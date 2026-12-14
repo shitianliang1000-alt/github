@@ -648,5 +648,18 @@ mod tests {
         assert!(compare_op(CmpOp::Gt, &q("2", "円"), &n("0")).unwrap());
         assert!(compare_op(CmpOp::Gt, &q("2", "円"), &n("1")).is_err());
         assert!(equal(&q("1", "km"), &q("1000", "m")));
+        // 万円 amounts have no cents.
+        let yen = unit_named("円").terms[0].0.clone();
+        let man = crate::units::scaled("万円", &crate::num::Ratio::from_i64(10_000), &yen);
+        let three_man = Value::Qty(
+            Num::parse_literal("3").unwrap(),
+            Rc::new(crate::units::Unit::single(man)),
+        );
+        assert_eq!(
+            binary(BinOp::Add, &three_man, &q("5000", "円"))
+                .unwrap()
+                .display(),
+            "3.5万円"
+        );
     }
 }

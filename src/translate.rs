@@ -516,8 +516,10 @@ fn fix_pragma(text: &str, to: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n");
     let detected = keywords::detect_langs(&without);
+    // Keep a `# lang:` line only where the words alone do not show the
+    // language (Spanish, French and Portuguese use the Latin alphabet).
     let needed = to != "en" && !detected.contains(&to);
-    match (pragma_line, needed || (to != "en" && pragma_line.is_some())) {
+    match (pragma_line, needed) {
         (Some(i), true) => lines[i] = format!("# lang: {}", to),
         (Some(i), false) => {
             lines.remove(i);

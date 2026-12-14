@@ -148,6 +148,22 @@ fn as_if_in_home(text: &str, dir: &std::path::Path) -> String {
         .join("\n")
 }
 
+/// Test summaries end with how long the tests took, which changes from
+/// run to run: compare them as if they took no time.
+fn without_timing(text: &str) -> String {
+    text.lines()
+        .map(|l| {
+            let summary = l.contains("件成功") || l.contains(" passed, ");
+            match l.rfind(['（', '(']) {
+                Some(i) if summary && l.ends_with("秒）") => format!("{}（0.00 秒）", &l[..i]),
+                Some(i) if summary && l.ends_with("s)") => format!("{}(0.00s)", &l[..i]),
+                _ => l.to_string(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// The commands an output block shows: lines starting with `$ kotoba`
 /// each run a command whose output follows; without them the block is
 /// what running the file prints.
@@ -220,8 +236,8 @@ fn code_in_the_docs_works() {
                         let args: Vec<&str> = args.iter().map(String::as_str).collect();
                         let (_, got) = kotoba_in(&dir, &args);
                         assert_eq!(
-                            as_if_in_home(&got, &dir).trim_end(),
-                            want.trim_end(),
+                            without_timing(&as_if_in_home(&got, &dir)).trim_end(),
+                            without_timing(&want).trim_end(),
                             "{}: kotoba {} printed something else",
                             place,
                             args.join(" ")

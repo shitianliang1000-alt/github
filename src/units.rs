@@ -320,13 +320,19 @@ impl Unit {
             return base.format_value(&value);
         }
         let mut s = v.to_string();
-        // Money is written with cents: $86.40, not $86.4 (yen and won have no cents).
+        // Money is written with cents: $86.40, not $86.4 (yen and won have
+        // no cents, and 3.5万円 is not an amount with cents either).
         if self.terms.len() == 1 && self.terms[0].1 == 1 && self.terms[0].0.kind == Kind::Currency {
             let name = &*self.terms[0].0.name;
-            let no_cents = matches!(
-                name,
-                "円" | "¥" | "￥" | "₩" | "ウォン" | "원" | "JPY" | "KRW" | "yen"
-            );
+            let scaled = name
+                .chars()
+                .next()
+                .is_some_and(|c| CJK_SCALES.iter().any(|(s, _)| *s == c));
+            let no_cents = scaled
+                || matches!(
+                    name,
+                    "円" | "¥" | "￥" | "₩" | "ウォン" | "원" | "JPY" | "KRW" | "yen"
+                );
             if !no_cents && s.find('.').is_some_and(|d| s.len() - d == 2) {
                 s.push('0');
             }
