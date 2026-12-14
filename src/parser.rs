@@ -218,6 +218,23 @@ impl<'a> Parser<'a> {
                 "割り算の余りは mod（例: 10 mod 3）と書きます",
                 "for the remainder of a division use mod (e.g. 10 mod 3)",
             )),
+            Tok::Ident(_)
+                if self.pos > 0
+                    && !self.toks[self.pos].spaced
+                    && matches!(self.toks[self.pos - 1].tok, Tok::Num(_)) =>
+            {
+                let span = self.prev_span().to(self.span());
+                let text = self.source_text(span).unwrap_or_default();
+                Err(syntax(
+                    span,
+                    format!("「{}」は名前に使えません", text),
+                    format!("'{}' cannot be a name", text),
+                )
+                .hint(
+                    "名前は数字で始められません（例: 一日、日数1）",
+                    "names cannot start with a digit (e.g. day1, first_day)",
+                ))
+            }
             Tok::Str(_) | Tok::Num(_) | Tok::Ident(_)
                 if self.pos > 0 && matches!(self.toks[self.pos - 1].tok, Tok::Ident(_)) =>
             {
@@ -1499,6 +1516,7 @@ mod tests {
             ("x = 7 % 3", "mod"),
             ("x = 7 // 2", "floor"),
             ("// a comment", "#"),
+            ("1日 = 5", "start with a digit"),
         ] {
             let f = crate::diag::add_source("test", src);
             let e = parse_program(src, f).expect_err(src);

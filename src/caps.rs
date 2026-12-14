@@ -264,8 +264,10 @@ impl Caps {
         if roots.iter().any(|r| full.starts_with(r)) {
             return Ok(full);
         }
-        let (ja, en) = if roots.is_empty() {
-            (
+        if roots.is_empty() {
+            return Err(KError::new(
+                ErrorKind::Capability,
+                None,
                 format!(
                     "このプログラムには「{}」の権限がありません（{}）",
                     kind.describe(),
@@ -277,27 +279,49 @@ impl Caps {
                     path
                 ),
             )
-        } else {
-            (
+            .hint(
                 format!(
-                    "「{}」は許可されたフォルダの外です（{}）",
-                    path,
-                    kind.describe()
+                    "ファイルの先頭に needs {} \"フォルダ\" と書き、実行時に許可します",
+                    kind.canonical()
                 ),
                 format!(
-                    "'{}' is outside the folders this program may {}",
-                    path,
-                    kind.describe()
+                    "declare it at the top of the file: needs {} \"folder\"",
+                    kind.canonical()
                 ),
-            )
-        };
-        Err(KError::new(ErrorKind::Capability, None, ja, en).hint(
+            ));
+        }
+        let allowed: Vec<String> = roots
+            .iter()
+            .map(|r| match r.strip_prefix(base) {
+                Ok(rel) if rel.as_os_str().is_empty() => ".".to_string(),
+                Ok(rel) => format!("./{}", rel.display()),
+                Err(_) => r.display().to_string(),
+            })
+            .collect();
+        Err(KError::new(
+            ErrorKind::Capability,
+            None,
             format!(
-                "ファイルの先頭に needs {} \"フォルダ\" と書き、実行時に許可します",
+                "「{}」は、{}を許可されたフォルダの外です",
+                path,
+                kind.describe()
+            ),
+            format!(
+                "'{}' is outside the folders where this program may {}",
+                path,
+                kind.describe()
+            ),
+        )
+        .hint(
+            format!(
+                "許可されているのは {} の中だけです。別のフォルダを使うなら needs {} \"フォルダ\" を書き足します",
+                allowed.join("、"),
                 kind.canonical()
             ),
             format!(
-                "declare it at the top of the file: needs {} \"folder\"",
+                "only {} {} allowed; to use another folder, add needs {} \"folder\"",
+                allowed.join(", "),
+                if allowed.len() == 1 { "is" } else { "are" },
                 kind.canonical()
             ),
         ))

@@ -224,6 +224,36 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         }
     }
 
+    // The folder each kind of file access first uses, read from a literal
+    // path (read_text("./notes/a.txt") → ./notes), to suggest a needs line.
+    let mut folders: HashMap<CapKind, String> = HashMap::new();
+    walk(&prog.stmts, false, &mut |n| {
+        let Node::Expr(e) = n else { return };
+        let ExprKind::Call(callee, args) = &e.kind else {
+            return;
+        };
+        let (ExprKind::Ident(name), Some(first)) = (&callee.kind, args.first()) else {
+            return;
+        };
+        let ExprKind::Str(path) = &first.kind else {
+            return;
+        };
+        let Some(c) = builtin_use(name, &defined) else {
+            return;
+        };
+        if let Some(cap) = builtin_cap(c) {
+            let folder = if c == "list_files" {
+                path.to_string()
+            } else {
+                match std::path::Path::new(&**path).parent() {
+                    Some(p) if !p.as_os_str().is_empty() => p.display().to_string(),
+                    _ => ".".to_string(),
+                }
+            };
+            folders.entry(cap).or_insert(folder);
+        }
+    });
+
     walk(&prog.stmts, false, &mut |n| {
         let (name, span, is_call_name) = match n {
             Node::Expr(e) => match &e.kind {
@@ -241,7 +271,11 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                 if !declared.contains(&cap) && reported.insert(format!("cap:{}", cap.canonical())) {
                     let example = match cap {
                         CapKind::Env => "needs env".to_string(),
-                        _ => format!("needs {} \"./data\"", cap.canonical()),
+                        _ => format!(
+                            "needs {} \"{}\"",
+                            cap.canonical(),
+                            folders.get(&cap).map(String::as_str).unwrap_or("./data")
+                        ),
                     };
                     errors.push(
                         KError::new(

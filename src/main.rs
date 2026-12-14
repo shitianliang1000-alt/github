@@ -337,6 +337,15 @@ pub fn help_topic(name: &str, lang_chosen: bool) -> i32 {
     EXIT_USAGE
 }
 
+/// "1 error", "2 errors", "no errors".
+fn count_en(n: usize, word: &str) -> String {
+    match n {
+        0 => format!("no {}s", word),
+        1 => format!("1 {}", word),
+        _ => format!("{} {}s", n, word),
+    }
+}
+
 fn usage(ja: &str, en: &str) -> i32 {
     eprintln!("kotoba: {}", tr(ja, en));
     eprintln!("{}", tr("使い方: kotoba help", "usage: kotoba help"));
@@ -831,7 +840,11 @@ fn check_cmd(args: &[String], opts: &Opts) -> i32 {
             if diag::is_ja() {
                 format!("エラー {} 件、警告 {} 件", errors, warnings)
             } else {
-                format!("{} error(s), {} warning(s)", errors, warnings)
+                format!(
+                    "{}, {}",
+                    count_en(errors, "error"),
+                    count_en(warnings, "warning")
+                )
             }
         );
     }
@@ -962,9 +975,9 @@ fn explain_cmd(path: &str, opts: &Opts) -> i32 {
             )
         } else {
             format!(
-                "\n⚠ {} problem(s) and {} warning(s) (see: kotoba check {})\n",
-                report.errors.len(),
-                report.warnings.len(),
+                "\n⚠ {} and {} (see: kotoba check {})\n",
+                count_en(report.errors.len(), "problem"),
+                count_en(report.warnings.len(), "warning"),
                 path
             )
         });

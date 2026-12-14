@@ -273,7 +273,10 @@ fn render_with(e: &KError, warning: bool) -> String {
         if let Some((name, text)) = source(span.file) {
             let (line_no, line, line_start) = line_of(&text, span.start as usize);
             let col_bytes = span.start as usize - line_start;
-            let col = str_width(&line[..col_bytes.min(line.len())]);
+            let before = &line[..col_bytes.min(line.len())];
+            // The caret lines up on screen (CJK characters are two columns
+            // wide), but the location counts characters, as editors do.
+            let col = str_width(before);
             let gutter = line_no.to_string().len();
             out.push_str(&format!(
                 "{}{} {}:{}:{}\n",
@@ -281,7 +284,7 @@ fn render_with(e: &KError, warning: bool) -> String {
                 paint("34", "-->"),
                 name,
                 line_no,
-                col + 1
+                before.chars().count() + 1
             ));
             out.push_str(&format!(
                 "{} {}\n",
