@@ -224,6 +224,16 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         }
     }
 
+    // Names that imported files are reached through (道具 in 道具.税込み).
+    let modules: Vec<String> = prog
+        .stmts
+        .iter()
+        .filter_map(|s| match &s.kind {
+            StmtKind::Import { path, alias } => Some(import_name(path, alias)),
+            _ => None,
+        })
+        .collect();
+
     // The folder each kind of file access first uses, read from a literal
     // path (read_text("./notes/a.txt") → ./notes), to suggest a needs line.
     let mut folders: HashMap<CapKind, String> = HashMap::new();
@@ -317,6 +327,8 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             format!("「{}」という名前はどこにも定義されていません", name),
             format!("'{}' is never defined", name),
         );
+        let suggestion = diag::suggest(&name, candidates);
+        let own_name = suggestion.as_ref().is_some_and(|s| defined.contains(s));
         if crate::units::is_known(&name) {
             e = e.hint(
                 format!(
@@ -328,7 +340,15 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                     n = name
                 ),
             );
-        } else if let Some(s) = diag::suggest(&name, candidates) {
+        } else if let (Some(m), false) = (modules.first(), own_name) {
+            e = e.hint(
+                format!(
+                    "読み込んだファイルの中の名前なら {}.{} のように書きます",
+                    m, name
+                ),
+                format!("if it comes from an imported file, write {}.{}", m, name),
+            );
+        } else if let Some(s) = suggestion {
             e = e.hint(
                 format!("もしかして: {}", s),
                 format!("did you mean '{}'?", s),
@@ -634,7 +654,9 @@ pub fn analyze(prog: &Program) -> Analysis {
     for s in &prog.stmts {
         match &s.kind {
             StmtKind::Test { .. } => tests += 1,
-            StmtKind::Import { path, .. } => imports.push(path.to_string()),
+            StmtKind::Import { path, .. } if !imports.iter().any(|p| p == &**path) => {
+                imports.push(path.to_string());
+            }
             _ => {}
         }
     }

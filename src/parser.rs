@@ -1235,13 +1235,27 @@ impl<'a> Parser<'a> {
                             "to write a literal {, use \\{",
                         ));
                     }
+                    // `"{" + "}"` reads as one string whose { } holds `" + "`:
+                    // when the code starts with a quote and is not a real
+                    // expression, the { was most likely meant literally.
+                    let quoted = code.trim_start().starts_with(['"', '\'', '「', '『']);
                     let toks = lex(&code, self.file, off, self.kw)?;
                     let mut sub = Parser::new(toks, self.file, self.kw);
                     sub.skip_newlines();
-                    let e = sub.expr()?;
+                    let e = match sub.expr() {
+                        Ok(e) => e,
+                        Err(_) if quoted => return Err(self.literal_brace(off)),
+                        Err(err) => return Err(err),
+                    };
                     sub.skip_newlines();
                     if !sub.at(&Tok::Eof) {
+                        if quoted {
+                            return Err(self.literal_brace(off));
+                        }
                         return Err(sub.unexpected("}", "}"));
+                    }
+                    if quoted && matches!(e.kind, ExprKind::Str(_)) {
+                        return Err(self.literal_brace(off));
                     }
                     self.info.units.extend(sub.info.units);
                     self.info.postfix.extend(sub.info.postfix);
@@ -1256,6 +1270,19 @@ impl<'a> Parser<'a> {
             kind: ExprKind::Interp(parts),
             span,
         })
+    }
+
+    /// The error for a `{` in a string that was surely meant as a character.
+    fn literal_brace(&self, off: usize) -> KError {
+        syntax(
+            Span::new(self.file, off - 1, off),
+            "文字列の中の { は、式の始まりとして読まれます",
+            "a { inside a string starts an expression",
+        )
+        .hint(
+            "文字 { そのものを書くには \\{ か {{ と書きます",
+            "to write a literal {, use \\{ or {{",
+        )
     }
 
     fn note_unit(&mut self, name: &str) {
@@ -1517,6 +1544,8 @@ mod tests {
             ("x = 7 // 2", "floor"),
             ("// a comment", "#"),
             ("1日 = 5", "start with a digit"),
+            ("x = \"{\" + \"}\"", "\\{ or {{"),
+            ("x = \"{\" + \"a\" + \"}\"", "\\{ or {{"),
         ] {
             let f = crate::diag::add_source("test", src);
             let e = parse_program(src, f).expect_err(src);
