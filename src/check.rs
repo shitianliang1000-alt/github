@@ -1,0 +1,530 @@
+//! Static checks and analysis, run before a program starts:
+//!
+//! * names that are never defined (typos) — with "did you mean …?"
+//! * built-in functions that need a permission the program did not declare
+//! * what each function *does* (reads files, prints, uses randomness …),
+//!   for `kotoba explain`
+
+use crate::ast::*;
+use crate::caps::{builtin_cap, collect_needs, CapKind, Need};
+use crate::diag::{self, ErrorKind, KError, Span};
+use crate::interp::{all_builtin_names, builtin_canonical, is_constant_name};
+use crate::keywords;
+use std::collections::{BTreeSet, HashMap, HashSet};
+
+#[derive(Clone, Copy)]
+pub enum Node<'a> {
+    Stmt(&'a Stmt),
+    Expr(&'a Expr),
+}
+
+/// Visit every statement and expression. With `skip_fn_bodies`, the
+/// bodies of named `fn` declarations are not entered.
+pub fn walk<'a>(stmts: &'a [Stmt], skip_fn_bodies: bool, f: &mut dyn FnMut(Node<'a>)) {
+    for s in stmts {
+        walk_stmt(s, skip_fn_bodies, f);
+    }
+}
+
+fn walk_stmt<'a>(s: &'a Stmt, skip: bool, f: &mut dyn FnMut(Node<'a>)) {
+    f(Node::Stmt(s));
+    match &s.kind {
+        StmtKind::Let { value, .. } => walk_expr(value, skip, f),
+        StmtKind::Assign { target, value, .. } => {
+            walk_expr(target, skip, f);
+            walk_expr(value, skip, f);
+        }
+        StmtKind::Expr(e) | StmtKind::Expect(e) | StmtKind::Throw(e) => walk_expr(e, skip, f),
+        StmtKind::Fn(def) => {
+            if !skip {
+                walk(&def.body, skip, f);
+            }
+        }
+        StmtKind::Return(e) => {
+            if let Some(e) = e {
+                walk_expr(e, skip, f);
+            }
+        }
+        StmtKind::If { cond, then, els } => {
+            walk_expr(cond, skip, f);
+            walk(then, skip, f);
+            if let Some(els) = els {
+                walk(els, skip, f);
+            }
+        }
+        StmtKind::While { cond, body } => {
+            walk_expr(cond, skip, f);
+            walk(body, skip, f);
+        }
+        StmtKind::Repeat { count, body } => {
+            if let Some(c) = count {
+                walk_expr(c, skip, f);
+            }
+            walk(body, skip, f);
+        }
+        StmtKind::For { iter, body, .. } => {
+            walk_expr(iter, skip, f);
+            walk(body, skip, f);
+        }
+        StmtKind::Test { body, .. } | StmtKind::Block(body) => walk(body, skip, f),
+        StmtKind::Try { body, handler, .. } => {
+            walk(body, skip, f);
+            walk(handler, skip, f);
+        }
+        StmtKind::Break | StmtKind::Continue | StmtKind::Needs { .. } | StmtKind::Import { .. } => {}
+    }
+}
+
+fn walk_expr<'a>(e: &'a Expr, skip: bool, f: &mut dyn FnMut(Node<'a>)) {
+    f(Node::Expr(e));
+    match &e.kind {
+        ExprKind::Interp(parts) => {
+            for p in parts {
+                if let Part::Expr(x) = p {
+                    walk_expr(x, skip, f);
+                }
+            }
+        }
+        ExprKind::List(items) => items.iter().for_each(|x| walk_expr(x, skip, f)),
+        ExprKind::Map(pairs) => pairs.iter().for_each(|(_, x)| walk_expr(x, skip, f)),
+        ExprKind::Neg(x) | ExprKind::Not(x) | ExprKind::Percent(x) | ExprKind::Convert(x, _) | ExprKind::Field(x, _) => {
+            walk_expr(x, skip, f)
+        }
+        ExprKind::Bin(_, a, b) | ExprKind::And(a, b) | ExprKind::Or(a, b) | ExprKind::Range(a, b, _) | ExprKind::Index(a, b) => {
+            walk_expr(a, skip, f);
+            walk_expr(b, skip, f);
+        }
+        ExprKind::Cmp(first, rest) => {
+            walk_expr(first, skip, f);
+            rest.iter().for_each(|(_, x)| walk_expr(x, skip, f));
+        }
+        ExprKind::Call(callee, args) => {
+            walk_expr(callee, skip, f);
+            args.iter().for_each(|x| walk_expr(x, skip, f));
+        }
+        ExprKind::Method(obj, _, args) => {
+            walk_expr(obj, skip, f);
+            args.iter().for_each(|x| walk_expr(x, skip, f));
+        }
+        ExprKind::Lambda(def) => walk(&def.body, false, f),
+        ExprKind::Num(_) | ExprKind::Qty(..) | ExprKind::Str(_) | ExprKind::Bool(_) | ExprKind::Nil | ExprKind::Ident(_) => {}
+    }
+}
+
+fn import_name(path: &str, alias: &Option<std::rc::Rc<str>>) -> String {
+    match alias {
+        Some(a) => a.to_string(),
+        None => std::path::Path::new(path)
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_else(|| path.to_string()),
+    }
+}
+
+/// Every name the program defines anywhere (variables, functions,
+/// parameters, loop variables, imports).
+pub fn defined_names(stmts: &[Stmt]) -> HashSet<String> {
+    let mut names = HashSet::new();
+    walk(stmts, false, &mut |n| match n {
+        Node::Stmt(s) => match &s.kind {
+            StmtKind::Let { name, .. } => {
+                names.insert(name.to_string());
+            }
+            StmtKind::Assign { target, .. } => {
+                if let ExprKind::Ident(name) = &target.kind {
+                    names.insert(name.to_string());
+                }
+            }
+            StmtKind::Fn(def) => {
+                if let Some(n) = &def.name {
+                    names.insert(n.to_string());
+                }
+                names.extend(def.params.iter().map(|p| p.to_string()));
+            }
+            StmtKind::For { var, var2, .. } => {
+                names.insert(var.to_string());
+                if let Some(v) = var2 {
+                    names.insert(v.to_string());
+                }
+            }
+            StmtKind::Try { var: Some(v), .. } => {
+                names.insert(v.to_string());
+            }
+            StmtKind::Import { path, alias } => {
+                names.insert(import_name(path, alias));
+            }
+            _ => {}
+        },
+        Node::Expr(e) => {
+            if let ExprKind::Lambda(def) = &e.kind {
+                names.extend(def.params.iter().map(|p| p.to_string()));
+            }
+        }
+    });
+    names
+}
+
+/// The canonical builtin a name refers to, unless the program redefines it.
+fn builtin_use<'a>(name: &str, defined: &HashSet<String>) -> Option<&'static str> {
+    if defined.contains(name) {
+        return None;
+    }
+    builtin_canonical(name)
+}
+
+pub struct Report {
+    pub errors: Vec<KError>,
+    pub warnings: Vec<KError>,
+}
+
+/// Check a program. `extra` are names known from earlier input (REPL).
+pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
+    let mut errors = Vec::new();
+    let mut warnings = Vec::new();
+    let mut defined = defined_names(&prog.stmts);
+    defined.extend(extra.iter().cloned());
+
+    let needs = match collect_needs(prog) {
+        Ok(n) => n,
+        Err(e) => {
+            errors.push(e);
+            Vec::new()
+        }
+    };
+    let declared: HashSet<CapKind> = needs.iter().map(|n| n.kind).collect();
+    let mut used_caps: HashSet<CapKind> = HashSet::new();
+    let mut reported: HashSet<String> = HashSet::new();
+    let builtin_names = all_builtin_names();
+
+    walk(&prog.stmts, false, &mut |n| {
+        let (name, span, is_call_name) = match n {
+            Node::Expr(e) => match &e.kind {
+                ExprKind::Ident(name) => (name.clone(), e.span, false),
+                ExprKind::Method(_, name, _) | ExprKind::Field(_, name) => (name.clone(), e.span, true),
+                _ => return,
+            },
+            _ => return,
+        };
+        if let Some(c) = builtin_use(&name, &defined) {
+            if let Some(cap) = builtin_cap(c) {
+                used_caps.insert(cap);
+                if !declared.contains(&cap) && reported.insert(format!("cap:{}", cap.canonical())) {
+                    let example = match cap {
+                        CapKind::Env => "needs env".to_string(),
+                        _ => format!("needs {} \"./data\"", cap.canonical()),
+                    };
+                    errors.push(
+                        KError::new(
+                            ErrorKind::Capability,
+                            Some(span),
+                            format!("{} を使うには権限の宣言が必要です（{}）", name, cap.describe()),
+                            format!("using {} requires declaring a permission ({})", name, cap.describe()),
+                        )
+                        .hint(
+                            format!("ファイルの先頭に書きます: {}", example),
+                            format!("add at the top of the file: {}", example),
+                        ),
+                    );
+                }
+            }
+            return;
+        }
+        if is_call_name || defined.contains(&*name) || is_constant_name(&name) {
+            return;
+        }
+        if !reported.insert(format!("name:{}", name)) {
+            return;
+        }
+        let candidates = defined.iter().map(|s| s.as_str()).chain(builtin_names.iter().copied());
+        let mut e = KError::new(
+            ErrorKind::Name,
+            Some(span),
+            format!("「{}」という名前はどこにも定義されていません", name),
+            format!("'{}' is never defined", name),
+        );
+        if let Some(s) = diag::suggest(&name, candidates) {
+            e = e.hint(format!("もしかして: {}", s), format!("did you mean '{}'?", s));
+        } else if let Some(kw) = keywords::all_spellings()
+            .into_iter()
+            .filter(|k| !k.is_ascii() && k.chars().count() >= 2 && name.len() > k.len() && name.starts_with(*k))
+            .max_by_key(|k| k.len())
+        {
+            e = e.hint(
+                format!("「{}」と「{}」の間に空白が必要かもしれません", kw, &name[kw.len()..]),
+                format!("maybe a space is missing between '{}' and '{}'", kw, &name[kw.len()..]),
+            );
+        }
+        errors.push(e);
+    });
+
+    for n in &needs {
+        if !used_caps.contains(&n.kind) {
+            warnings.push(KError::new(
+                ErrorKind::Capability,
+                Some(n.span),
+                format!("宣言された権限「{}」は使われていません", n.kind.canonical()),
+                format!("the declared permission '{}' is never used", n.kind.canonical()),
+            ));
+        }
+    }
+    Report { errors, warnings }
+}
+
+// ---------- effects (for `explain`) ----------
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Effects {
+    pub read: bool,
+    pub write: bool,
+    pub env: bool,
+    pub output: bool,
+    pub input: bool,
+    pub random: bool,
+    pub time: bool,
+    pub exit: bool,
+}
+
+impl Effects {
+    fn add_builtin(&mut self, canonical: &str) {
+        match canonical {
+            "print" => self.output = true,
+            "input" => self.input = true,
+            "random" | "random_int" | "choice" | "shuffle" => self.random = true,
+            "now" | "today" | "sleep" => self.time = true,
+            "exit" => self.exit = true,
+            other => match builtin_cap(other) {
+                Some(CapKind::FilesRead) => self.read = true,
+                Some(CapKind::FilesWrite) => self.write = true,
+                Some(CapKind::Env) => self.env = true,
+                None => {}
+            },
+        }
+    }
+
+    fn merge(&mut self, o: &Effects) -> bool {
+        let before = self.clone();
+        self.read |= o.read;
+        self.write |= o.write;
+        self.env |= o.env;
+        self.output |= o.output;
+        self.input |= o.input;
+        self.random |= o.random;
+        self.time |= o.time;
+        self.exit |= o.exit;
+        *self != before
+    }
+
+    pub fn is_pure(&self) -> bool {
+        *self == Effects::default()
+    }
+
+    /// Short descriptions in the current message language.
+    pub fn describe(&self) -> Vec<&'static str> {
+        let mut v = Vec::new();
+        let t = diag::tr;
+        if self.read {
+            v.push(t("ファイルを読む", "reads files"));
+        }
+        if self.write {
+            v.push(t("ファイルに書き込む", "writes files"));
+        }
+        if self.env {
+            v.push(t("環境変数を読む", "reads environment variables"));
+        }
+        if self.input {
+            v.push(t("キーボード入力を受け取る", "reads keyboard input"));
+        }
+        if self.output {
+            v.push(t("画面に表示する", "prints to the screen"));
+        }
+        if self.random {
+            v.push(t("乱数を使う", "uses randomness"));
+        }
+        if self.time {
+            v.push(t("時刻を使う", "uses the clock"));
+        }
+        if self.exit {
+            v.push(t("プログラムを終了させることがある", "may stop the program"));
+        }
+        v
+    }
+}
+
+pub struct FnInfo {
+    pub name: String,
+    pub params: Vec<String>,
+    pub span: Span,
+    pub effects: Effects,
+    /// Variables outside the function that it changes.
+    pub outer_writes: Vec<String>,
+}
+
+pub struct Analysis {
+    pub needs: Vec<Need>,
+    pub functions: Vec<FnInfo>,
+    pub top: Effects,
+    pub units: Vec<String>,
+    pub tests: usize,
+    pub imports: Vec<String>,
+    pub langs: Vec<&'static str>,
+}
+
+struct Direct {
+    effects: Effects,
+    calls: BTreeSet<String>,
+}
+
+fn direct(stmts: &[Stmt], skip: bool, defined: &HashSet<String>, fn_names: &HashSet<String>) -> Direct {
+    let mut d = Direct {
+        effects: Effects::default(),
+        calls: BTreeSet::new(),
+    };
+    walk(stmts, skip, &mut |n| {
+        if let Node::Expr(e) = n {
+            let name = match &e.kind {
+                ExprKind::Ident(name) | ExprKind::Method(_, name, _) | ExprKind::Field(_, name) => name,
+                _ => return,
+            };
+            if fn_names.contains(&**name) {
+                d.calls.insert(name.to_string());
+            } else if let Some(c) = builtin_use(name, defined) {
+                d.effects.add_builtin(c);
+            }
+        }
+    });
+    d
+}
+
+/// Names a function body declares for itself.
+fn locals(def: &FnDef) -> HashSet<String> {
+    let mut l: HashSet<String> = def.params.iter().map(|p| p.to_string()).collect();
+    walk(&def.body, false, &mut |n| {
+        if let Node::Stmt(s) = n {
+            match &s.kind {
+                StmtKind::Let { name, .. } => {
+                    l.insert(name.to_string());
+                }
+                StmtKind::For { var, var2, .. } => {
+                    l.insert(var.to_string());
+                    if let Some(v) = var2 {
+                        l.insert(v.to_string());
+                    }
+                }
+                StmtKind::Try { var: Some(v), .. } => {
+                    l.insert(v.to_string());
+                }
+                _ => {}
+            }
+        }
+    });
+    l
+}
+
+pub fn analyze(prog: &Program) -> Analysis {
+    let defined = defined_names(&prog.stmts);
+    let mut fns: Vec<std::rc::Rc<FnDef>> = Vec::new();
+    walk(&prog.stmts, false, &mut |n| {
+        if let Node::Stmt(s) = n {
+            if let StmtKind::Fn(def) = &s.kind {
+                fns.push(def.clone());
+            }
+        }
+    });
+    let fn_names: HashSet<String> = fns.iter().filter_map(|f| f.name.as_ref().map(|n| n.to_string())).collect();
+
+    // Top-level variable names (candidates for "changes an outer variable").
+    let mut globals: HashSet<String> = HashSet::new();
+    for s in &prog.stmts {
+        match &s.kind {
+            StmtKind::Let { name, .. } => {
+                globals.insert(name.to_string());
+            }
+            StmtKind::Assign { target, .. } => {
+                if let ExprKind::Ident(n) = &target.kind {
+                    globals.insert(n.to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let mut infos: Vec<(FnInfo, BTreeSet<String>)> = Vec::new();
+    for def in &fns {
+        let name = match &def.name {
+            Some(n) => n.to_string(),
+            None => continue,
+        };
+        let d = direct(&def.body, false, &defined, &fn_names);
+        let local = locals(def);
+        let mut outer = BTreeSet::new();
+        walk(&def.body, false, &mut |n| {
+            if let Node::Stmt(s) = n {
+                if let StmtKind::Assign { target, .. } = &s.kind {
+                    if let ExprKind::Ident(v) = &target.kind {
+                        if !local.contains(&**v) && globals.contains(&**v) {
+                            outer.insert(v.to_string());
+                        }
+                    }
+                }
+            }
+        });
+        infos.push((
+            FnInfo {
+                name,
+                params: def.params.iter().map(|p| p.to_string()).collect(),
+                span: def.span,
+                effects: d.effects,
+                outer_writes: outer.into_iter().collect(),
+            },
+            d.calls,
+        ));
+    }
+    // Propagate effects along calls until nothing changes.
+    let index: HashMap<String, usize> = infos.iter().enumerate().map(|(i, (f, _))| (f.name.clone(), i)).collect();
+    loop {
+        let mut changed = false;
+        for i in 0..infos.len() {
+            let callees: Vec<usize> = infos[i].1.iter().filter_map(|c| index.get(c).copied()).collect();
+            for j in callees {
+                let e = infos[j].0.effects.clone();
+                changed |= infos[i].0.effects.merge(&e);
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    let top_direct = direct(&prog.stmts, true, &defined, &fn_names);
+    let mut top = top_direct.effects;
+    for c in &top_direct.calls {
+        if let Some(&j) = index.get(c) {
+            let e = infos[j].0.effects.clone();
+            top.merge(&e);
+        }
+    }
+
+    let mut tests = 0;
+    let mut imports = Vec::new();
+    for s in &prog.stmts {
+        match &s.kind {
+            StmtKind::Test { .. } => tests += 1,
+            StmtKind::Import { path, .. } => imports.push(path.to_string()),
+            _ => {}
+        }
+    }
+    let mut units: Vec<String> = Vec::new();
+    for u in &prog.info.units {
+        if !units.contains(u) {
+            units.push(u.clone());
+        }
+    }
+    Analysis {
+        needs: collect_needs(prog).unwrap_or_default(),
+        functions: infos.into_iter().map(|(f, _)| f).collect(),
+        top,
+        units,
+        tests,
+        imports,
+        langs: prog.langs.clone(),
+    }
+}

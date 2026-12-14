@@ -119,7 +119,7 @@ pub struct KError {
     pub en: String,
     pub hint: Option<(String, String)>,
     pub span: Option<Span>,
-    /// Function calls active when a runtime error happened (innermost last).
+    /// Function calls active when a runtime error happened (innermost first).
     pub trace: Vec<(String, Span)>,
 }
 
@@ -178,6 +178,12 @@ pub fn add_source(name: &str, text: &str) -> u32 {
 
 pub fn source(file: u32) -> Option<(String, Rc<str>)> {
     SOURCES.with(|s| s.borrow().get(file as usize).cloned())
+}
+
+/// The source text a span covers.
+pub fn snippet(span: Span) -> Option<String> {
+    let (_, text) = source(span.file)?;
+    text.get(span.start as usize..span.end as usize).map(|s| s.to_string())
 }
 
 /// Terminal display width of a character (CJK = 2 columns).
@@ -270,8 +276,24 @@ pub fn render(e: &KError) -> String {
     if let Some(h) = e.hint_text() {
         out.push_str(&format!("  = {}: {}\n", paint("1;36", tr("ヒント", "hint")), h));
     }
-    for (name, span) in e.trace.iter().rev().take(8) {
-        out.push_str(&format!("  = {} {} ({})\n", tr("呼び出し元:", "called from"), name, location(*span)));
+    // Innermost call first: "inside f, which was called at file:12".
+    for (name, span) in e.trace.iter().take(8) {
+        out.push_str(&format!(
+            "  = {}: {} ({})\n",
+            tr("関数の中", "in function"),
+            name,
+            format!("{} {}", tr("呼び出し", "called at"), location(*span))
+        ));
+    }
+    if e.trace.len() > 8 {
+        out.push_str(&format!(
+            "  = … {}\n",
+            if is_ja() {
+                format!("ほか {} 段の呼び出し", e.trace.len() - 8)
+            } else {
+                format!("{} more calls", e.trace.len() - 8)
+            }
+        ));
     }
     out
 }

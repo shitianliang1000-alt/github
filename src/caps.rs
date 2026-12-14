@@ -1,0 +1,279 @@
+//! Capabilities: what a program is allowed to touch.
+//!
+//! A Kotoba program cannot read files, write files or read environment
+//! variables unless it says so at the top:
+//!
+//! ```text
+//! needs files.read "./data"
+//! needs files.write "./out"
+//! needs env
+//! ```
+//!
+//! Before running, `kotoba` shows these requests and asks for approval.
+//! At run time every file path is checked against the approved folders
+//! (after resolving `..` and symbolic links), so a program — including
+//! one written by an AI — can do exactly what it declared and nothing more.
+
+use crate::ast::{Program, StmtKind};
+use crate::diag::{tr, ErrorKind, KError, KResult, Span};
+use std::path::{Component, Path, PathBuf};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum CapKind {
+    FilesRead,
+    FilesWrite,
+    Env,
+}
+
+impl CapKind {
+    pub fn canonical(self) -> &'static str {
+        match self {
+            CapKind::FilesRead => "files.read",
+            CapKind::FilesWrite => "files.write",
+            CapKind::Env => "env",
+        }
+    }
+
+    /// Human description in the current message language.
+    pub fn describe(self) -> &'static str {
+        match self {
+            CapKind::FilesRead => tr("ファイルの読み取り", "read files"),
+            CapKind::FilesWrite => tr("ファイルの書き込み", "write files"),
+            CapKind::Env => tr("環境変数の読み取り", "read environment variables"),
+        }
+    }
+}
+
+const NAMES: &[(&str, CapKind)] = &[
+    ("files.read", CapKind::FilesRead),
+    ("file.read", CapKind::FilesRead),
+    ("ファイル.読む", CapKind::FilesRead),
+    ("ファイル.読み取り", CapKind::FilesRead),
+    ("文件.读取", CapKind::FilesRead),
+    ("파일.읽기", CapKind::FilesRead),
+    ("archivos.leer", CapKind::FilesRead),
+    ("fichiers.lire", CapKind::FilesRead),
+    ("arquivos.ler", CapKind::FilesRead),
+    ("files.write", CapKind::FilesWrite),
+    ("file.write", CapKind::FilesWrite),
+    ("ファイル.書く", CapKind::FilesWrite),
+    ("ファイル.書き込み", CapKind::FilesWrite),
+    ("文件.写入", CapKind::FilesWrite),
+    ("파일.쓰기", CapKind::FilesWrite),
+    ("archivos.escribir", CapKind::FilesWrite),
+    ("fichiers.écrire", CapKind::FilesWrite),
+    ("arquivos.escrever", CapKind::FilesWrite),
+    ("env", CapKind::Env),
+    ("環境変数", CapKind::Env),
+    ("环境变量", CapKind::Env),
+    ("환경변수", CapKind::Env),
+];
+
+pub fn cap_kind(name: &str) -> Option<CapKind> {
+    NAMES.iter().find(|(n, _)| *n == name).map(|(_, k)| *k)
+}
+
+/// The capability a built-in function requires, if any.
+pub fn builtin_cap(canonical: &str) -> Option<CapKind> {
+    match canonical {
+        "read_text" | "read_lines" | "read_csv" | "file_exists" | "list_files" => Some(CapKind::FilesRead),
+        "write_text" | "append_text" | "write_csv" => Some(CapKind::FilesWrite),
+        "env" => Some(CapKind::Env),
+        _ => None,
+    }
+}
+
+/// One `needs` line.
+#[derive(Clone, Debug)]
+pub struct Need {
+    pub kind: CapKind,
+    /// The folder as written (files only). `None` means the current folder.
+    pub path: Option<String>,
+    pub span: Span,
+}
+
+impl Need {
+    pub fn describe(&self) -> String {
+        match (self.kind, &self.path) {
+            (CapKind::Env, _) => self.kind.describe().to_string(),
+            (_, Some(p)) => format!("{}: {}", self.kind.describe(), p),
+            (_, None) => format!("{}: {}", self.kind.describe(), tr("今のフォルダ (.)", "current folder (.)")),
+        }
+    }
+}
+
+/// Collect and validate the `needs` lines of a program.
+pub fn collect_needs(prog: &Program) -> KResult<Vec<Need>> {
+    let mut out = Vec::new();
+    for s in &prog.stmts {
+        if let StmtKind::Needs { cap, arg } = &s.kind {
+            let kind = cap_kind(cap).ok_or_else(|| {
+                KError::new(
+                    ErrorKind::Capability,
+                    Some(s.span),
+                    format!("「{}」という権限はありません", cap),
+                    format!("unknown permission '{}'", cap),
+                )
+                .hint(
+                    "使える権限: files.read \"フォルダ\"、files.write \"フォルダ\"、env（日本語: ファイル.読む / ファイル.書く / 環境変数）",
+                    "available: files.read \"folder\", files.write \"folder\", env",
+                )
+            })?;
+            if kind == CapKind::Env && arg.is_some() {
+                return Err(KError::new(
+                    ErrorKind::Capability,
+                    Some(s.span),
+                    "needs env にはフォルダを書きません",
+                    "needs env does not take a folder",
+                ));
+            }
+            out.push(Need {
+                kind,
+                path: arg.as_ref().map(|a| a.to_string()),
+                span: s.span,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Approved capabilities, with folders resolved to absolute paths.
+#[derive(Clone, Debug, Default)]
+pub struct Caps {
+    pub read: Vec<PathBuf>,
+    pub write: Vec<PathBuf>,
+    pub env: bool,
+}
+
+/// Make a path absolute and remove `.` / `..` without touching the disk.
+pub fn normalize(base: &Path, p: &Path) -> PathBuf {
+    let joined = if p.is_absolute() { p.to_path_buf() } else { base.join(p) };
+    let mut out = PathBuf::new();
+    for c in joined.components() {
+        match c {
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::CurDir => {}
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
+/// Resolve symbolic links as far as the path exists.
+fn resolve(base: &Path, p: &Path) -> PathBuf {
+    let abs = normalize(base, p);
+    if let Ok(c) = abs.canonicalize() {
+        return c;
+    }
+    // The file does not exist (yet): resolve the deepest existing ancestor.
+    let mut existing = abs.clone();
+    let mut rest = Vec::new();
+    while !existing.exists() {
+        match existing.file_name() {
+            Some(name) => rest.push(name.to_os_string()),
+            None => return abs,
+        }
+        if !existing.pop() {
+            return abs;
+        }
+    }
+    let mut out = existing.canonicalize().unwrap_or(existing);
+    for name in rest.into_iter().rev() {
+        out.push(name);
+    }
+    out
+}
+
+impl Caps {
+    pub fn none() -> Caps {
+        Caps::default()
+    }
+
+    /// Grant everything a program asked for (after the user approved).
+    pub fn grant(needs: &[Need], base: &Path) -> Caps {
+        let mut caps = Caps::none();
+        for n in needs {
+            let folder = || resolve(base, Path::new(n.path.as_deref().unwrap_or(".")));
+            match n.kind {
+                CapKind::FilesRead => caps.read.push(folder()),
+                CapKind::FilesWrite => caps.write.push(folder()),
+                CapKind::Env => caps.env = true,
+            }
+        }
+        caps
+    }
+
+    fn check(&self, kind: CapKind, roots: &[PathBuf], path: &str, base: &Path) -> Result<PathBuf, KError> {
+        let full = resolve(base, Path::new(path));
+        if roots.iter().any(|r| full.starts_with(r)) {
+            return Ok(full);
+        }
+        let (ja, en) = if roots.is_empty() {
+            (
+                format!(
+                    "このプログラムには「{}」の権限がありません（{}）",
+                    kind.describe(),
+                    path
+                ),
+                format!("this program has no permission to {} ({})", kind.describe(), path),
+            )
+        } else {
+            (
+                format!("「{}」は許可されたフォルダの外です（{}）", path, kind.describe()),
+                format!("'{}' is outside the folders this program may {}", path, kind.describe()),
+            )
+        };
+        Err(KError::new(ErrorKind::Capability, None, ja, en).hint(
+            format!("ファイルの先頭に needs {} \"フォルダ\" と書き、実行時に許可します", kind.canonical()),
+            format!("declare it at the top of the file: needs {} \"folder\"", kind.canonical()),
+        ))
+    }
+
+    pub fn check_read(&self, path: &str, base: &Path) -> Result<PathBuf, KError> {
+        self.check(CapKind::FilesRead, &self.read, path, base)
+    }
+
+    pub fn check_write(&self, path: &str, base: &Path) -> Result<PathBuf, KError> {
+        self.check(CapKind::FilesWrite, &self.write, path, base)
+    }
+
+    pub fn check_env(&self) -> Result<(), KError> {
+        if self.env {
+            Ok(())
+        } else {
+            Err(KError::new(
+                ErrorKind::Capability,
+                None,
+                "このプログラムには環境変数を読む権限がありません",
+                "this program has no permission to read environment variables",
+            )
+            .hint("ファイルの先頭に needs env と書きます", "declare it at the top of the file: needs env"))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paths_stay_inside_roots() {
+        let base = std::env::temp_dir().join("kotoba_caps_test");
+        std::fs::create_dir_all(base.join("data")).unwrap();
+        let needs = vec![Need {
+            kind: CapKind::FilesRead,
+            path: Some("./data".into()),
+            span: Span::new(0, 0, 0),
+        }];
+        let caps = Caps::grant(&needs, &base);
+        assert!(caps.check_read("data/a.csv", &base).is_ok());
+        assert!(caps.check_read("./data/../data/b.txt", &base).is_ok());
+        assert!(caps.check_read("data/../secret.txt", &base).is_err());
+        assert!(caps.check_read("/etc/passwd", &base).is_err());
+        assert!(caps.check_write("data/a.csv", &base).is_err());
+        assert!(caps.check_env().is_err());
+        assert_eq!(cap_kind("ファイル.読む"), Some(CapKind::FilesRead));
+    }
+}

@@ -183,6 +183,13 @@ impl Value {
 
     /// How a value is shown inside a list or map (strings quoted).
     pub fn repr(&self) -> String {
+        self.repr_depth(0)
+    }
+
+    fn repr_depth(&self, depth: usize) -> String {
+        if depth > 64 {
+            return "…".into();
+        }
         match self {
             Value::Nil => "nil".into(),
             Value::Bool(b) => if *b { "true" } else { "false" }.into(),
@@ -190,7 +197,7 @@ impl Value {
             Value::Qty(n, u) => u.format_value(n),
             Value::Str(s) => quote(s),
             Value::List(l) => {
-                let items: Vec<String> = l.borrow().iter().map(|v| v.repr()).collect();
+                let items: Vec<String> = l.borrow().iter().map(|v| v.repr_depth(depth + 1)).collect();
                 format!("[{}]", items.join(", "))
             }
             Value::Map(m) => {
@@ -198,7 +205,10 @@ impl Value {
                 if m.is_empty() {
                     return "{}".into();
                 }
-                let items: Vec<String> = m.iter().map(|(k, v)| format!("{}: {}", quote(k), v.repr())).collect();
+                let items: Vec<String> = m
+                    .iter()
+                    .map(|(k, v)| format!("{}: {}", key_repr(k), v.repr_depth(depth + 1)))
+                    .collect();
                 format!("{{{}}}", items.join(", "))
             }
             Value::Range(a, b) => format!("{}..{}", a, b),
@@ -227,6 +237,20 @@ impl Value {
 
     pub fn is_callable(&self) -> bool {
         matches!(self, Value::Func(_) | Value::Builtin(_))
+    }
+}
+
+/// Map keys print bare when they look like names (`{名前: "太郎"}`).
+fn key_repr(k: &str) -> String {
+    let mut chars = k.chars();
+    let ok = match chars.next() {
+        Some(c) => (c.is_alphabetic() || c == '_') && k.chars().all(|c| c.is_alphanumeric() || c == '_'),
+        None => false,
+    };
+    if ok {
+        k.to_string()
+    } else {
+        quote(k)
     }
 }
 
