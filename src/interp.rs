@@ -512,7 +512,7 @@ impl Interp {
                         _ => None,
                     };
                     let n = n.ok_or_else(|| {
-                        KError::new(
+                        let e = KError::new(
                             ErrorKind::Type,
                             Some(c.span),
                             format!("繰り返す回数は 0 以上の整数にします（{} でした）", v.repr()),
@@ -520,7 +520,15 @@ impl Interp {
                                 "the repeat count must be a whole number ≥ 0 (got {})",
                                 v.repr()
                             ),
-                        )
+                        );
+                        if matches!(v, Value::Bool(_)) {
+                            e.hint(
+                                "条件が成り立つ間くり返すには「条件 の間 { … }」と書きます",
+                                "to repeat while a condition holds, write while condition { … }",
+                            )
+                        } else {
+                            e
+                        }
                     })?;
                     for _ in 0..n {
                         match self.exec_block(body, env)? {

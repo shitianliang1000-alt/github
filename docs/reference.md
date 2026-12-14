@@ -1,0 +1,260 @@
+# Kotoba リファレンス / Reference
+
+<!-- このファイルは src/reference.rs から生成されます。直接編集せず、`UPDATE_DOCS=1 cargo test --test docs` で作り直してください。 -->
+<!-- Generated from src/reference.rs: do not edit by hand; run `UPDATE_DOCS=1 cargo test --test docs`. -->
+
+英語のキーワードと関数名は、どの言語で書いたプログラムでも使えます。日本語・中国語・韓国語の言葉は文字から自動で有効になり、スペイン語・フランス語・ポルトガル語の言葉は1行目に `# lang: es` のように書くと有効になります。
+
+English keywords and function names work in every program. Japanese, Chinese and Korean words switch on by themselves when the program uses those scripts; Spanish, French and Portuguese words need a first line such as `# lang: es`.
+
+- [キーワード / Keywords](#キーワード--keywords)
+- [組み込み関数 / Built-in functions](#組み込み関数--built-in-functions)
+- [各言語での関数名 / Function names in each language](#各言語での関数名--function-names-in-each-language)
+
+## キーワード / Keywords
+
+| English | 日本語 | 中文 | 한국어 | Español | Français | Português |
+|---|---|---|---|---|---|---|
+| `let` | `定数` | `常量` | `상수` | `constante` | `constante` | `constante` |
+| `var` | `変数` | `变量` / `變量` | `변수` | `variable` | `variable` | `variável` / `variavel` |
+| `fn` / `function` | `関数` | `函数` / `函數` | `함수` | `función` / `funcion` | `fonction` | `função` / `funcao` |
+| `return` | `返す` / `戻す` | `返回` | `반환` | `devolver` / `retornar` | `retourner` / `renvoyer` | `retornar` / `devolver` |
+| `if` | `もし` | `如果` | `만약` | `si` | `si` | `se` |
+| `then` | `なら` / `ならば` | `那么` / `那麼` / `则` / `則` | `이면` / `라면` | `entonces` | `alors` | `então` / `entao` |
+| `else` | `でなければ` / `それ以外` | `否则` / `否則` | `아니면` | `sino` | `sinon` | `senão` / `senao` |
+| `while` | — | `当` / `當` | `동안` | `mientras` | `tantque` / `tant_que` | `enquanto` |
+| — | `の間` / `のあいだ` | — | — | — | — | — |
+| `repeat` | `繰り返す` / `繰り返し` / `くりかえす` | `重复` / `重複` | `반복` | `repetir` | `répéter` / `repeter` | `repetir` |
+| `for` | `それぞれ` / `各` | `对于` / `對於` | `각각` | `para` | `pour` | `para` |
+| `in` | `から` | `在` | `에서` | `en` | `dans` | `em` |
+| — | `を` | — | — | — | — | — |
+| `true` | `真` / `はい` | `真` | `참` | `verdadero` | `vrai` | `verdadeiro` |
+| `false` | `偽` / `いいえ` | `假` | `거짓` | `falso` | `faux` | `falso` |
+| `nil` / `null` | `無` / `なし` | `空` | `없음` | `nulo` | `nul` | `nulo` |
+| `and` | `かつ` | `并且` / `並且` / `且` | `그리고` | — | `et` | — |
+| `or` | `または` | `或者` / `或` | `또는` | — | `ou` | `ou` |
+| `not` | `否` | `非` / `不是` | `아님` | `no` | `non` | `não` / `nao` |
+| `break` | `抜ける` / `中断` | `跳出` | `중단` | `romper` | `sortir` | `parar` |
+| `continue` | `次へ` | `继续` / `繼續` | `계속` | `continuar` | `continuer` | `continuar` |
+| `test` | `テスト` | `测试` / `測試` | `테스트` | `prueba` | — | `teste` |
+| `expect` | `確認` / `期待` | `断言` / `斷言` | `확인` | `afirmar` | `vérifier` / `verifier` | `verificar` |
+| `needs` | `必要` | `需要` | `필요` | `necesita` | `nécessite` / `necessite` | `precisa` |
+| `try` | `試す` | `尝试` / `嘗試` | `시도` | `intentar` | `essayer` | `tentar` |
+| `catch` | `失敗したら` / `捕まえる` | `捕获` / `捕獲` | `잡기` | `capturar` | `attraper` | `capturar` |
+| `throw` | `投げる` | `抛出` / `拋出` | `던지기` | `lanzar` | `lancer` | `lançar` / `lancar` |
+| `import` | `読み込む` | `导入` / `導入` | `가져오기` | `importar` | `importer` | `importar` |
+| `as` | `として` | `作为` / `作為` | `별칭` | `como` | `comme` | `como` |
+| `to` | `換算` | `换算` / `換算` | `변환` | — | `vers` | — |
+| `mod` | `余り` | `取余` | `나머지` | — | — | — |
+
+日本語は語順に合わせて書けます: `もし 点 >= 60 なら { … }`、`x * 2 を 返す`、`3回 繰り返す { … }`、`それぞれ x を xs から { … }`。`なら` と `を` は省いてもかまいません。while にあたる単語はなく、条件の後ろに `の間` を付けて `点 < 100 の間 { … }` と書きます。1文字の言葉（スペイン語の y・o、ポルトガル語の e）は変数名とぶつかりやすいのでキーワードにしていません。代わりに `and`・`or` を使います。
+
+Japanese follows Japanese word order: `もし 点 >= 60 なら { … }`, `x * 2 を 返す`, `3回 繰り返す { … }`, `それぞれ x を xs から { … }`; `なら` and `を` may be left out. There is no word for *while*: put `の間` after the condition, as in `点 < 100 の間 { … }`. One-letter words (Spanish *y* and *o*, Portuguese *e*) are not keywords, because they clash with variable names; write `and` and `or` instead.
+
+## 組み込み関数 / Built-in functions
+
+🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `needs files.read "./data"`）。宣言のない使い方は、実行する前に `kotoba check` が見つけます。
+
+Functions marked 🔒 can only be used when the program declares the permission at the top (e.g. `needs files.read "./data"`); `kotoba check` finds any use that lacks one before the program runs.
+
+`kotoba help 関数名` でも同じ説明を読めます（どの言語の名前でも）。/ `kotoba help NAME` shows the same text, for a name in any language.
+
+### 表示と入力 / Output and input
+
+| 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
+|---|---|---|---|---|
+| `print(a, b, …)` | 値を空白で区切って表示し、改行します | shows values separated by spaces, then starts a new line | `print("total:", 3 kg)` | `total: 3 kg` |
+| `input(prompt?)` | キーボードから1行読みます（入力が終わっていれば nil） | reads one line from the keyboard (nil when the input has ended) | `name = input("Name? ")` |  |
+| `exit(code?)` | プログラムを終えます（終了コードは省略すると 0） | stops the program (exit code 0 unless given) | `exit(1)` |  |
+| `sleep(time)` | 指定した時間だけ待ちます（単位のない数は秒） | waits for a while (a plain number means seconds) | `sleep(500 ms)` |  |
+| `error(value)` | エラーを起こします。try … catch で受け取れます | raises an error, which try … catch can handle | `error("the file is empty")` |  |
+
+### 種類と変換 / Kinds and conversion
+
+| 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
+|---|---|---|---|---|
+| `len(x)` | 文字数・要素の数 | the number of characters or items | `len("こんにちは")` | `5` |
+| `type(x)` | 値の種類: number, quantity, percent, string, list, map, bool, nil, function | the kind of value: number, quantity, percent, string, list, map, bool, nil, function | `type(3 kg)` | `"quantity"` |
+| `str(x)` | 文字列にします | turns a value into text | `str(0.1 + 0.2)` | `"0.3"` |
+| `num(text)` | 文字列を数にします（"1,500円" "$12.50" "25%" も読めます） | reads a number from text ("1,500", "$12.50" and "25%" work) | `num("1,500円")` | `1500円` |
+| `unit(x)` | 単位を文字列で返します | the unit, as text | `unit(31円/kWh)` | `"円/kWh"` |
+| `value(x, unit?)` | 単位を外した数（unit を渡すと、その単位に換算してから） | the number without its unit (converted to unit first, if given) | `value(1.5 km, "m")` | `1500` |
+| `approx(x)` | 近似値（浮動小数点数）にします。速くなりますが誤差が出ます | makes a number approximate (floating point): faster, but it can be slightly off | `approx(1 / 3)` | `0.333333333333` |
+| `exact(x)` | 正確な数に戻します | makes a number exact again | `exact(approx(0.1)) == 0.1` | `true` |
+
+### 数 / Numbers
+
+| 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
+|---|---|---|---|---|
+| `abs(x)` | 絶対値 | the absolute value | `abs(-3 kg)` | `3 kg` |
+| `round(x, digits?)` | 四捨五入します（ちょうど半分は 0 から遠い方へ）。digits は小数点以下の桁数 | rounds to the nearest (halves away from zero); digits counts places after the point | `round(3.14159, 2)` | `3.14` |
+| `floor(x, digits?)` | 切り捨てます（digits を負にすると十の位・百の位で） | rounds down (negative digits round to tens, hundreds, …) | `floor(1234円, -2)` | `1200円` |
+| `ceil(x, digits?)` | 切り上げます | rounds up | `ceil(7 / 2)` | `4` |
+| `sqrt(x)` | 平方根（m² なら m になります） | the square root (m² gives m) | `sqrt(16 m^2)` | `4 m` |
+| `format(x, digits?)` | 3桁ごとに区切った文字列にします（digits は小数点以下の桁数） | text with thousands separators (digits: places after the point) | `format(1234567.891, 2)` | `"1,234,567.89"` |
+| `random()` | 0 以上 1 未満の乱数 | a random number from 0 up to (not including) 1 | `random()` |  |
+| `random_int(a, b)` | a 以上 b 以下の整数の乱数 | a random whole number from a to b | `random_int(1, 6)` |  |
+| `choice(list)` | ランダムに1つ選びます | picks one item at random | `choice(["rock", "paper", "scissors"])` |  |
+| `shuffle(list)` | リストをその場でランダムに並べ替えます | shuffles a list in place | `cards = [1, 2, 3]; shuffle(cards)` |  |
+
+### リスト / Lists
+
+| 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
+|---|---|---|---|---|
+| `push(list, x, …)` | 末尾に追加します | adds items to the end | `xs = [1, 2]; push(xs, 3); xs` | `[1, 2, 3]` |
+| `pop(list, i?)` | 最後（または i 番目）を取り除いて返します | removes and returns the last item (or the i-th) | `pop([1, 2, 3])` | `3` |
+| `insert(list, i, x)` | i 番目に x を入れます | puts x at position i | `xs = ["a", "c"]; insert(xs, 2, "b"); xs` | `["a", "b", "c"]` |
+| `remove(list, i) / remove(map, key)` | i 番目（辞書ならそのキー）を取り除いて返します | removes and returns the i-th item (or a map's key) | `remove(["a", "b", "c"], 1)` | `"a"` |
+| `sort(list, f?, order?)` | その場で並べ替えます。f は比べる値、"desc" や "降順" で大きい順 | sorts in place; f gives the value to compare, "desc" puts the largest first | `xs = [3, 1, 2]; sort(xs); xs` | `[1, 2, 3]` |
+| `sorted(list, f?, order?)` | 並べ替えた新しいリスト（辞書ならキーを並べたもの） | a sorted copy (for a map, its keys in order) | `sorted(["bb", "a", "ccc"], s => len(s))` | `["a", "bb", "ccc"]` |
+| `reverse(x)` | 逆順にしたもの（文字列にも使えます） | a reversed copy (works on text too) | `reverse([1, 2, 3])` | `[3, 2, 1]` |
+| `map(list, f)` | 各要素に f を使った結果のリスト | applies f to every item | `map([1, 2, 3], x => x * 2)` | `[2, 4, 6]` |
+| `filter(list, f)` | f が真になる要素だけを残します | keeps the items for which f is true | `filter([1, 2, 3, 4], x => x mod 2 == 0)` | `[2, 4]` |
+| `reduce(list, f, start?)` | f(それまでの結果, 要素) で1つにまとめます | combines the items with f(result so far, item) | `reduce([1, 2, 3, 4], (a, b) => a * b)` | `24` |
+| `sum(list, f?)` | 合計（単位つきの値も足せます） | the total (quantities with units work) | `sum([1200円, 800円, 1500円])` | `3500円` |
+| `avg(list, f?)` | 平均 | the average | `avg([80, 90, 100])` | `90` |
+| `min(list, f?) / min(a, b, …)` | いちばん小さいもの（f を渡すとその値で比べます） | the smallest (compared by f, if given) | `min(3 m, 250 cm)` | `250 cm` |
+| `max(list, f?) / max(a, b, …)` | いちばん大きいもの | the largest | `max(["apple", "fig"], s => len(s))` | `"apple"` |
+| `count(list, x?) / count(text, part)` | 数えます（x に等しいもの、または条件 f に合うもの） | counts the items (equal to x, or for which f is true) | `count("banana", "a")` | `3` |
+| `any(list, f?)` | どれか1つでも真か | whether any item (or f(item)) is true | `any([1, 2, 3], x => x > 2)` | `true` |
+| `all(list, f?)` | すべて真か | whether every item (or f(item)) is true | `all([1, 2, 3], x => x > 0)` | `true` |
+| `first(list, n?)` | 最初の要素（n を渡すと最初の n 個） | the first item (or the first n) | `first([5, 6, 7])` | `5` |
+| `last(list, n?)` | 最後の要素（n を渡すと最後の n 個） | the last item (or the last n) | `last([5, 6, 7], 2)` | `[6, 7]` |
+| `contains(x, value)` | 含んでいるか（リスト・文字列・辞書のキー） | whether x contains value (lists, text, map keys) | `contains("Kotoba", "tob")` | `true` |
+| `index_of(x, value)` | 何番目にあるか（1 から数えます。なければ nil） | the position of value, counting from 1 (nil if absent) | `index_of(["a", "b", "c"], "b")` | `2` |
+| `unique(list)` | 重複を取り除きます（順番はそのまま） | drops repeated items, keeping the order | `unique([1, 2, 2, 3, 1])` | `[1, 2, 3]` |
+| `zip(a, b, …)` | 同じ位置の要素を組にします | pairs up the items at the same position | `zip([1, 2], ["a", "b"])` | `[[1, "a"], [2, "b"]]` |
+| `range(n) / range(a, b, step?)` | 1〜n、または a〜b の数（両端を含みます） | the numbers 1 to n, or a to b (both ends included) | `range(0, 1, 0.25)` | `[0, 0.25, 0.5, 0.75, 1]` |
+
+### 辞書 / Maps
+
+| 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
+|---|---|---|---|---|
+| `keys(map)` | キーのリスト | the list of keys | `keys({a: 1, b: 2})` | `["a", "b"]` |
+| `values(map)` | 値のリスト | the list of values | `values({a: 1, b: 2})` | `[1, 2]` |
+| `has(map, key)` | キーがあるか | whether the key is there | `has({a: 1}, "a")` | `true` |
+| `get(map, key, default?)` | キーの値（なければ default か nil） | the value for key (default, or nil, if it is missing) | `get({a: 1}, "b", 0)` | `0` |
+
+### 文字列 / Text
+
+| 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
+|---|---|---|---|---|
+| `upper(text)` | 大文字にします | to capital letters | `upper("abc")` | `"ABC"` |
+| `lower(text)` | 小文字にします | to small letters | `lower("ABC")` | `"abc"` |
+| `trim(text)` | 前後の空白を取り除きます | removes spaces at both ends | `trim("  hi  ")` | `"hi"` |
+| `split(text, sep?)` | sep で区切って分けます（省略すると空白で） | splits at sep (at spaces if omitted) | `split("a,b,c", ",")` | `["a", "b", "c"]` |
+| `split_lines(text)` | 行ごとに分けます | splits into lines | `split_lines("a\nb")` | `["a", "b"]` |
+| `join(list, sep?)` | つなげて1つの文字列にします | joins the items into one text | `join(["a", "b", "c"], "-")` | `"a-b-c"` |
+| `replace(text, old, new)` | old をすべて new に置き換えます | replaces every old with new | `replace("2026/12/14", "/", "-")` | `"2026-12-14"` |
+| `starts_with(text, start)` | start で始まるか | whether text starts with start | `starts_with("kotoba.ktb", "kotoba")` | `true` |
+| `ends_with(text, end)` | end で終わるか | whether text ends with end | `ends_with("photo.jpg", ".png")` | `false` |
+| `chars(text)` | 1文字ずつのリスト | the list of characters | `chars("あいう")` | `["あ", "い", "う"]` |
+
+### 日付と時刻 / Date and time
+
+| 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
+|---|---|---|---|---|
+| `now()` | いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。日本語のプログラムでは 年・月・日・時・分・秒・曜日・文字列） | the current date and time: a map with year, month, day, hour, minute, second, weekday and text | `now().hour` |  |
+| `today()` | 今日の日付（"2026-12-14" の形） | today's date as text like "2026-12-14" | `today()` |  |
+
+### データ形式 / Data formats
+
+| 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
+|---|---|---|---|---|
+| `json_parse(text)` | JSON を読んで値にします | reads JSON into values | `json_parse("[1, 2.5, true, null]")` | `[1, 2.5, true, nil]` |
+| `json_text(x, indent?)` | 値を JSON の文字列にします（indent は true か字下げの幅） | writes a value as JSON (indent: true or a width) | `print(json_text({a: [1, 2]}))` | `{"a":[1,2]}` |
+
+### ファイルと環境（権限の宣言が必要） / Files and environment (need a declared permission)
+
+| 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
+|---|---|---|---|---|
+| `read_text(path)` 🔒`files.read` | ファイルの中身を文字列で読みます | reads a whole file as text | `read_text("./data/memo.txt")` |  |
+| `read_lines(path)` 🔒`files.read` | ファイルを行のリストとして読みます | reads a file as a list of lines | `read_lines("./data/memo.txt")` |  |
+| `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト） | reads CSV as a list of maps keyed by the header row | `read_csv("./data/家計簿.csv")` |  |
+| `write_text(path, text)` 🔒`files.write` | ファイルに書きます（中身を置き換えます） | writes text to a file (replacing what was there) | `write_text("./out/report.txt", "done")` |  |
+| `append_text(path, text)` 🔒`files.write` | ファイルの最後に書き足します | adds text to the end of a file | `append_text("./out/log.txt", "ok\n")` |  |
+| `write_csv(path, rows)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます | writes a list of maps (or lists) as CSV | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |
+| `file_exists(path)` 🔒`files.read` | ファイルがあるか | whether the file exists | `file_exists("./data/memo.txt")` |  |
+| `list_files(folder?)` 🔒`files.read` | フォルダの中の名前（名前順） | the names in a folder, in order | `list_files("./data")` |  |
+| `env(name)` 🔒`env` | 環境変数の値（なければ nil） | an environment variable (nil if it is not set) | `env("HOME")` |  |
+
+## 各言語での関数名 / Function names in each language
+
+| English | 日本語 | 中文 | 한국어 | Español | Français | Português |
+|---|---|---|---|---|---|---|
+| `print` | `表示` | `打印` | `출력` | `imprimir` | `afficher` | `mostrar` |
+| `input` | `入力` | `输入` | `입력` | `leer` | `lire` | `ler` |
+| `exit` | `終了` | `退出` | `종료` | `salir` | `quitter` | `sair` |
+| `sleep` | `待つ` | `等待` | `기다리기` | `esperar` | `attendre` | `aguardar` |
+| `error` | `エラー` | `错误` | `오류` | — | `erreur` | `erro` |
+| `len` | `長さ` | `长度` | `길이` | `longitud` | `longueur` | `tamanho` |
+| `type` | `型` | `类型` | `타입` | `tipo` | — | — |
+| `str` | `文字列` | `字符串` | `문자열` | `texto` | `texte` | `texto` |
+| `num` | `数値` | `数字` | `숫자` | `número` | `nombre` | `número` |
+| `unit` | `単位` | `单位` | `단위` | `unidad` | `unité` | `unidade` |
+| `value` | `値` | `数值` | `값` | `valor` | `valeur` | `valor` |
+| `approx` | `近似` | `近似` | `근사` | `aproximado` | `approché` | `aproximado` |
+| `exact` | `正確` | `精确` | `정확` | `exacto` | `exact` | `exato` |
+| `abs` | `絶対値` | `绝对值` | `절댓값` | `absoluto` | `absolu` | `absoluto` |
+| `round` | `四捨五入` | `四舍五入` | `반올림` | `redondear` | `arrondir` | `arredondar` |
+| `floor` | `切り捨て` | `向下取整` | `내림` | `piso` | `plancher` | `piso` |
+| `ceil` | `切り上げ` | `向上取整` | `올림` | `techo` | `plafond` | `teto` |
+| `sqrt` | `平方根` | `平方根` | `제곱근` | `raiz` | `racine` | `raiz` |
+| `format` | `書式` | `格式化` | `서식` | `formato` | `formater` | `formatar` |
+| `random` | `乱数` | `随机` | `난수` | `aleatorio` | `aléatoire` | `aleatório` |
+| `random_int` | `整数乱数` | `随机整数` | `정수난수` | `entero_aleatorio` | `entier_aléatoire` | `inteiro_aleatório` |
+| `choice` | `選ぶ` | `选择` | `고르기` | `elegir` | `choisir` | `escolher` |
+| `shuffle` | `混ぜる` | `打乱` | `섞기` | `barajar` | `mélanger` | `embaralhar` |
+| `push` | `追加` | `添加` | `추가` | `agregar` | `ajouter` | `adicionar` |
+| `pop` | `取り出す` | `弹出` | `꺼내기` | `sacar` | `retirer` | `retirar` |
+| `insert` | `挿入` | `插入` | `삽입` | `insertar` | `insérer` | `inserir` |
+| `remove` | `削除` | `删除` | `삭제` | `eliminar` | `supprimer` | `remover` |
+| `sort` | `並べ替え` | `排序` | `정렬` | `ordenar` | `trier` | `ordenar` |
+| `sorted` | `並べ替えた` | `已排序` | `정렬된` | `ordenado` | `trié` | `ordenado` |
+| `reverse` | `逆順` | `反转` | `뒤집기` | `invertir` | `inverser` | `inverter` |
+| `map` | `変換` | `映射` | `변환하기` | `mapear` | `transformer` | `mapear` |
+| `filter` | `絞り込み` | `过滤` | `거르기` | `filtrar` | `filtrer` | `filtrar` |
+| `reduce` | `畳み込み` | `归约` | `줄이기` | `reducir` | `réduire` | `reduzir` |
+| `sum` | `合計` | `求和` | `합계` | `suma` | `somme` | `soma` |
+| `avg` | `平均` | `平均值` | `평균` | `promedio` | `moyenne` | `média` |
+| `min` | `最小` | `最小值` | `최소` | `mínimo` | `minimum` | `mínimo` |
+| `max` | `最大` | `最大值` | `최대` | `máximo` | `maximum` | `máximo` |
+| `count` | `数える` | `计数` | `세기` | `contar` | `compter` | `contar` |
+| `any` | `どれか` | `任一` | `하나라도` | `alguno` | — | `algum` |
+| `all` | `すべて` | `全部` | `모두` | `todos` | `tous` | `todos` |
+| `first` | `最初` | `第一个` | `첫째` | `primero` | `premier` | `primeiro` |
+| `last` | `最後` | `最后一个` | `마지막` | `último` | `dernier` | `último` |
+| `contains` | `含む` | `包含` | `포함` | `contiene` | `contient` | `contém` |
+| `index_of` | `位置` | `位置` | `위치` | `posición` | `position` | `posição` |
+| `unique` | `重複なし` | `去重` | `중복제거` | `únicos` | `uniques` | `únicos` |
+| `zip` | `組にする` | `配对` | `짝짓기` | `emparejar` | `apparier` | `emparelhar` |
+| `range` | `範囲` | `范围` | `범위` | `rango` | `intervalle` | `intervalo` |
+| `keys` | `キー一覧` | `键` | `키목록` | `claves` | `clés` | `chaves` |
+| `values` | `値一覧` | `值列表` | `값목록` | `valores` | `valeurs` | `valores` |
+| `has` | `持つ` | `拥有` | `가짐` | `tiene` | `possède` | `possui` |
+| `get` | `取得` | `获取` | `가져오기값` | `obtener` | `obtenir` | `obter` |
+| `upper` | `大文字` | `大写` | `대문자` | `mayúsculas` | `majuscules` | `maiúsculas` |
+| `lower` | `小文字` | `小写` | `소문자` | `minúsculas` | `minuscules` | `minúsculas` |
+| `trim` | `空白除去` | `去空白` | `공백제거` | `recortar` | `rogner` | `aparar` |
+| `split` | `分割` | `分割` | `나누기` | `dividir` | `découper` | `dividir` |
+| `split_lines` | `行分割` | `分行` | `줄나누기` | — | — | — |
+| `join` | `結合` | `连接` | `합치기` | `unir` | `joindre` | `juntar` |
+| `replace` | `置換` | `替换` | `바꾸기` | `reemplazar` | `remplacer` | `substituir` |
+| `starts_with` | `で始まる` | `开头是` | `시작` | `empieza` | `commence` | `começa` |
+| `ends_with` | `で終わる` | `结尾是` | `끝남` | `termina` | `finit` | `termina_com` |
+| `chars` | `文字一覧` | `字符列表` | `글자목록` | `caracteres` | `caractères` | `caracteres` |
+| `now` | `現在時刻` | `现在` | `지금` | `ahora` | `maintenant` | `agora` |
+| `today` | `今日` | `今天` | `오늘` | `hoy` | `aujourdhui` | `hoje` |
+| `json_parse` | `JSON読込` | `解析JSON` | `JSON읽기` | — | — | — |
+| `json_text` | `JSON文字列` | `JSON文本` | `JSON문자열` | — | — | — |
+| `read_text` | `ファイル読込` | `读取文件` | `파일읽기` | `leer_archivo` | `lire_fichier` | `ler_arquivo` |
+| `read_lines` | `行読込` | `读取行` | `줄읽기` | `leer_lineas` | `lire_lignes` | `ler_linhas` |
+| `read_csv` | `CSV読込` | `读取CSV` | `CSV읽기` | `leer_csv` | `lire_csv` | `ler_csv` |
+| `write_text` | `ファイル書込` | `写入文件` | `파일쓰기` | `escribir_archivo` | `écrire_fichier` | `escrever_arquivo` |
+| `append_text` | `ファイル追記` | `追加文件` | `파일추가` | `añadir_archivo` | `ajouter_fichier` | `anexar_arquivo` |
+| `write_csv` | `CSV書込` | `写入CSV` | `CSV쓰기` | `escribir_csv` | `écrire_csv` | `escrever_csv` |
+| `file_exists` | `ファイルがある` | `文件存在` | `파일있음` | `existe_archivo` | `fichier_existe` | `arquivo_existe` |
+| `list_files` | `ファイル一覧` | `文件列表` | `파일목록` | `listar_archivos` | `lister_fichiers` | `listar_arquivos` |
+| `env` | `環境変数` | `环境变量` | `환경변수` | — | — | — |
+
+— の欄は英語の名前を使います。/ Where a cell shows —, use the English name.

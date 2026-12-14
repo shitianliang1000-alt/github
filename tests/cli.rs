@@ -207,6 +207,24 @@ fn eval_exit_codes_and_usage() {
 }
 
 #[test]
+fn help_explains_functions_in_the_asking_language() {
+    let d = examples_dir();
+    let out = run_in(&d, &["help", "表示"], None);
+    assert_eq!(out.status.code(), Some(0));
+    let t = text(&out.stdout);
+    assert!(t.contains("値を空白で区切って表示し"), "{}", t);
+    assert!(t.contains("例: 表示(\"total:\", 3 kg)"), "{}", t);
+    let out = run_in(&d, &["help", "read_csv"], None);
+    let t = text(&out.stdout);
+    assert!(t.contains("needs a `needs files.read` line"), "{}", t);
+    let out = run_in(&d, &["help", "もし"], None);
+    assert!(text(&out.stdout).contains("if (English)"));
+    let out = run_in(&d, &["help", "sortd"], None);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(text(&out.stderr).contains("did you mean sort?"));
+}
+
+#[test]
 fn messages_follow_the_program_language() {
     let d = scratch("lang");
     std::fs::write(d.join("ja.ktb"), "合計 = 0\n表示(合軽)\n").unwrap();

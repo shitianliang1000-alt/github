@@ -39,9 +39,7 @@ fn io_err(path: &str, e: std::io::Error) -> KError {
 /// Order words accepted by sort/sorted.
 fn is_desc(s: &str) -> Option<bool> {
     match s {
-        "desc" | "descending" | "降順" | "大きい順" | "降序" | "내림차순" | "desc." => {
-            Some(true)
-        }
+        "desc" | "descending" | "降順" | "大きい順" | "降序" | "내림차순" => Some(true),
         "asc" | "ascending" | "昇順" | "小さい順" | "升序" | "오름차순" => Some(false),
         _ => None,
     }

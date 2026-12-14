@@ -65,9 +65,12 @@ fn help() {
   関数 倍(x) { x * 2 を 返す }   （複数行も書けます）
 
 コマンド:
-  :help    このヘルプ        :units   使える単位の例
-  :lang ja|en  メッセージの言語  :reset   変数をすべて消す
-  :quit    終了（Ctrl+D でも終わります）"#,
+  :help          このヘルプ
+  :help 名前     関数やキーワードの説明（例: :help 表示）
+  :units         使える単位の例
+  :lang ja|en    メッセージの言語
+  :reset         変数をすべて消す
+  :quit          終了（Ctrl+D でも終わります）"#,
             r#"Type an expression or a statement and see the result. For example:
   0.1 + 0.2                    → 0.3 (decimals are exact)
   1500 W * 3 h -> kWh          → 4.5 kWh (units)
@@ -77,9 +80,12 @@ fn help() {
   fn double(x) { x * 2 }       (blocks can span lines)
 
 Commands:
-  :help    this help           :units   examples of units
-  :lang ja|en  message language :reset   forget all variables
-  :quit    leave (or press Ctrl+D)"#
+  :help          this help
+  :help NAME     about a function or keyword (e.g. :help sort)
+  :units         examples of units
+  :lang ja|en    message language
+  :reset         forget all variables
+  :quit          leave (or press Ctrl+D)"#
         )
     );
 }
@@ -154,7 +160,12 @@ pub fn run(opts: &Opts) -> i32 {
                 let mut parts = cmd.split_whitespace();
                 match parts.next().unwrap_or("") {
                     "q" | "quit" | "exit" | "終了" | "おわり" => return 0,
-                    "h" | "help" | "ヘルプ" => help(),
+                    "h" | "help" | "ヘルプ" => match parts.next() {
+                        Some(name) => {
+                            crate::help_topic(name, explicit);
+                        }
+                        None => help(),
+                    },
                     "units" | "単位" => units_help(),
                     "reset" | "リセット" => {
                         it = Interp::new(Caps::none(), base.clone());

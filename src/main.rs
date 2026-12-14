@@ -9,6 +9,7 @@ use kotoba::diag::{self, tr, KError, Lang};
 use kotoba::interp::{self, Ctrl, Interp, Out};
 use kotoba::keywords;
 use kotoba::parser::parse_program;
+use kotoba::reference;
 use kotoba::translate;
 use kotoba::value::Value;
 use std::cell::RefCell;
@@ -224,10 +225,13 @@ fn real_main() -> i32 {
                 run_source("<stdin>", src, None, &opts)
             }
         }
-        Some("help" | "ヘルプ") => {
-            print_help();
-            0
-        }
+        Some("help" | "ヘルプ") => match rest.first() {
+            None => {
+                print_help();
+                0
+            }
+            Some(name) => help_topic(name, explicit_lang(&opts).is_some()),
+        },
         Some("version" | "バージョン") => {
             println!("kotoba {}", VERSION);
             0
@@ -279,6 +283,58 @@ fn real_main() -> i32 {
             &format!("unknown command '{}'", other),
         ),
     }
+}
+
+/// `kotoba help NAME`: a built-in function or a keyword, in any language.
+/// A Japanese name is answered in Japanese unless a language was chosen.
+pub fn help_topic(name: &str, lang_chosen: bool) -> i32 {
+    let japanese_word = keywords::detect_langs(name).first() == Some(&"ja")
+        || keywords::lookup(name, "ja").is_some()
+        || keywords::builtin_canonical(name).map(|c| keywords::builtin_in(c, "ja")) == Some(name);
+    if japanese_word && !lang_chosen {
+        diag::set_lang(Lang::Ja);
+    }
+    if let Some(e) = reference::find(name) {
+        print!("{}", reference::describe(e, diag::is_ja()));
+        return 0;
+    }
+    for lang in keywords::LANGS {
+        if let Some(kw) = keywords::lookup(name, lang) {
+            let names: Vec<String> = keywords::LANGS
+                .iter()
+                .filter_map(|l| {
+                    let s = keywords::spellings(kw, l);
+                    (!s.is_empty())
+                        .then(|| format!("{} ({})", s.join(" / "), keywords::lang_name(l)))
+                })
+                .collect();
+            println!(
+                "{}",
+                tr(
+                    &format!("「{}」はキーワードです: {}", name, names.join(", ")),
+                    &format!("'{}' is a keyword: {}", name, names.join(", "))
+                )
+            );
+            println!(
+                "{}",
+                tr(
+                    "使い方は docs/guide.ja.md と docs/reference.md にあります。",
+                    "See docs/guide.en.md and docs/reference.md for how to use it."
+                )
+            );
+            return 0;
+        }
+    }
+    let mut msg = (
+        format!("「{}」という関数もキーワードもありません", name),
+        format!("there is no function or keyword called '{}'", name),
+    );
+    if let Some(s) = diag::suggest(name, interp::all_builtin_names()) {
+        msg.0.push_str(&format!("（もしかして {}？）", s));
+        msg.1.push_str(&format!(" (did you mean {}?)", s));
+    }
+    eprintln!("kotoba: {}", tr(&msg.0, &msg.1));
+    EXIT_USAGE
 }
 
 fn usage(ja: &str, en: &str) -> i32 {

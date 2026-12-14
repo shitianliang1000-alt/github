@@ -46,6 +46,41 @@ pub enum Kw {
     Mod,
 }
 
+/// Every keyword, in a sensible order for tables.
+pub const ALL_KWS: &[Kw] = &[
+    Kw::Let,
+    Kw::Var,
+    Kw::Fn,
+    Kw::Return,
+    Kw::If,
+    Kw::Then,
+    Kw::Else,
+    Kw::While,
+    Kw::During,
+    Kw::Repeat,
+    Kw::For,
+    Kw::In,
+    Kw::Wo,
+    Kw::True,
+    Kw::False,
+    Kw::Nil,
+    Kw::And,
+    Kw::Or,
+    Kw::Not,
+    Kw::Break,
+    Kw::Continue,
+    Kw::Test,
+    Kw::Expect,
+    Kw::Needs,
+    Kw::Try,
+    Kw::Catch,
+    Kw::Throw,
+    Kw::Import,
+    Kw::As,
+    Kw::To,
+    Kw::Mod,
+];
+
 impl Kw {
     pub fn is_filler(self) -> bool {
         matches!(self, Kw::Then | Kw::During | Kw::Wo)
@@ -303,6 +338,15 @@ pub fn spelling(kw: Kw, lang: &str) -> Option<&'static str> {
         .iter()
         .find(|(k, _)| *k == kw)
         .and_then(|(_, s)| s.first().copied())
+}
+
+/// Every spelling of a keyword in a language (empty if the language lacks it).
+pub fn spellings(kw: Kw, lang: &str) -> &'static [&'static str] {
+    table(lang)
+        .iter()
+        .find(|(k, _)| *k == kw)
+        .map(|(_, s)| *s)
+        .unwrap_or(&[])
 }
 
 /// The keyword a word means in one language.

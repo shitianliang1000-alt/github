@@ -21,6 +21,7 @@ pub mod lexer;
 pub mod num;
 pub mod ops;
 pub mod parser;
+pub mod reference;
 pub mod time;
 pub mod translate;
 pub mod units;
