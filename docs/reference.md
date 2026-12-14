@@ -53,7 +53,7 @@ Japanese follows Japanese word order: `もし 点 >= 60 なら { … }`, `x * 2 
 
 ## 組み込み関数 / Built-in functions
 
-🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `needs files.read "./data"`）。宣言のない使い方は、実行する前に `kotoba check` が見つけます。
+🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `必要 ファイル.読む "./data"`、英語では `needs files.read "./data"`）。宣言のない使い方は、実行する前に `kotoba check` が見つけます。
 
 Functions marked 🔒 can only be used when the program declares the permission at the top (e.g. `needs files.read "./data"`); `kotoba check` finds any use that lacks one before the program runs.
 

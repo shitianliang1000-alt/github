@@ -6,7 +6,7 @@
 //!   for `kotoba explain`
 
 use crate::ast::*;
-use crate::caps::{builtin_cap, collect_needs, CapKind, Need};
+use crate::caps::{builtin_cap, collect_needs, needs_line, CapKind, Need};
 use crate::diag::{self, ErrorKind, KError, Span};
 use crate::interp::{all_builtin_names, builtin_canonical, is_constant_name};
 use crate::keywords;
@@ -196,6 +196,9 @@ pub struct Report {
 pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
+    let program_lang = diag::source(prog.file)
+        .and_then(|(_, text)| main_language(&text))
+        .unwrap_or("en");
     let mut defined = defined_names(&prog.stmts);
     defined.extend(extra.iter().cloned());
 
@@ -279,11 +282,12 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             if let Some(cap) = builtin_cap(c) {
                 used_caps.insert(cap);
                 if !declared.contains(&cap) && reported.insert(format!("cap:{}", cap.canonical())) {
+                    let line = needs_line(cap, program_lang);
                     let example = match cap {
-                        CapKind::Env => "needs env".to_string(),
+                        CapKind::Env => line,
                         _ => format!(
-                            "needs {} \"{}\"",
-                            cap.canonical(),
+                            "{} \"{}\"",
+                            line,
                             folders.get(&cap).map(String::as_str).unwrap_or("./data")
                         ),
                     };
@@ -679,17 +683,18 @@ pub fn analyze(prog: &Program) -> Analysis {
 
 /// The human languages a program is actually written in, judged by the
 /// keywords and built-in names it uses (English always counts as a base).
-pub fn languages_used(src: &str, file: u32) -> Vec<&'static str> {
+/// How many keywords and built-in names of each language a program uses,
+/// in the order the languages first appear.
+fn language_counts(src: &str, file: u32) -> Vec<(&'static str, usize)> {
     let kw = keywords::KeywordSet::for_source(src);
     let toks = match crate::lexer::lex(src, file, 0, &kw) {
         Ok(t) => t,
-        Err(_) => return kw.langs.clone(),
+        Err(_) => return kw.langs.iter().map(|l| (*l, 0)).collect(),
     };
-    let mut used: Vec<&'static str> = Vec::new();
-    let mut add = |l: &'static str| {
-        if !used.contains(&l) {
-            used.push(l);
-        }
+    let mut counts: Vec<(&'static str, usize)> = Vec::new();
+    let mut add = |l: &'static str| match counts.iter_mut().find(|(x, _)| *x == l) {
+        Some((_, n)) => *n += 1,
+        None => counts.push((l, 1)),
     };
     for t in &toks {
         let text = match src.get(t.span.start as usize..t.span.end as usize) {
@@ -719,8 +724,47 @@ pub fn languages_used(src: &str, file: u32) -> Vec<&'static str> {
             _ => {}
         }
     }
+    counts
+}
+
+/// The languages a program's keywords and built-in names are in.
+pub fn languages_used(src: &str, file: u32) -> Vec<&'static str> {
+    let mut used: Vec<&'static str> = language_counts(src, file)
+        .into_iter()
+        .map(|(l, _)| l)
+        .collect();
     if used.is_empty() {
         used.push("en");
     }
     used
+}
+
+/// The language most of a program's keywords and built-in names are in
+/// (None when it uses none), so that hints can show code the way the
+/// program itself would spell it.
+pub fn main_language(src: &str) -> Option<&'static str> {
+    let mut best: Option<(&'static str, usize)> = None;
+    for (l, n) in language_counts(src, 0) {
+        if n > 0 && best.map_or(true, |(_, m)| n > m) {
+            best = Some((l, n));
+        }
+    }
+    best.map(|(l, _)| l)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_main_language_is_the_one_most_words_are_in() {
+        assert_eq!(main_language("表示(1)\nprint(2)\n表示(3)"), Some("ja"));
+        // Text in strings does not count: only keywords and built-in names.
+        assert_eq!(main_language("print(「こんにちは」)"), Some("en"));
+        assert_eq!(main_language("x = 1 + 2"), None);
+        assert_eq!(
+            languages_used("needs env\n表示(env(\"HOME\"))", 0),
+            vec!["en", "ja"]
+        );
+    }
 }

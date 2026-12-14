@@ -195,14 +195,30 @@ fn names_of(canonical: &str) -> Vec<(&'static str, &'static str)> {
     }
 }
 
+/// A permission line as a program in `lang` writes it.
+fn needs_example(cap: caps::CapKind, lang: &str) -> String {
+    match cap {
+        caps::CapKind::Env => caps::needs_line(cap, lang),
+        _ => format!(
+            "{} \"{}\"",
+            caps::needs_line(cap, lang),
+            if lang == "ja" {
+                "フォルダ"
+            } else {
+                "folder"
+            }
+        ),
+    }
+}
+
 /// What `kotoba help NAME` prints.
 pub fn describe(e: &Entry, ja: bool) -> String {
     let mut s = format!("{}\n  {}\n", e.sig, if ja { e.ja } else { e.en });
     if let Some(cap) = caps::builtin_cap(e.name) {
         s.push_str(&if ja {
             format!(
-                "  使うには、プログラムの先頭で needs {} の宣言が必要です\n",
-                caps::cap_name(cap, "en")
+                "  使うには、プログラムの先頭に「{}」と書きます\n",
+                needs_example(cap, "ja")
             )
         } else {
             format!(
@@ -304,7 +320,7 @@ pub fn markdown() -> String {
     line("");
     line("## 組み込み関数 / Built-in functions");
     line("");
-    line("🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `needs files.read \"./data\"`）。宣言のない使い方は、実行する前に `kotoba check` が見つけます。");
+    line("🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `必要 ファイル.読む \"./data\"`、英語では `needs files.read \"./data\"`）。宣言のない使い方は、実行する前に `kotoba check` が見つけます。");
     line("");
     line("Functions marked 🔒 can only be used when the program declares the permission at the top (e.g. `needs files.read \"./data\"`); `kotoba check` finds any use that lacks one before the program runs.");
     line("");
@@ -393,6 +409,7 @@ mod tests {
         assert_eq!(find("打印").map(|e| e.name), Some("print"));
         assert_eq!(find("imprimir").map(|e| e.name), Some("print"));
         assert!(find("no_such_function").is_none());
-        assert!(describe(find("read_csv").unwrap(), true).contains("needs files.read"));
+        assert!(describe(find("read_csv").unwrap(), true).contains("必要 ファイル.読む"));
+        assert!(describe(find("read_csv").unwrap(), false).contains("needs files.read"));
     }
 }

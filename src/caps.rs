@@ -187,6 +187,20 @@ pub struct Caps {
     pub read: Vec<PathBuf>,
     pub write: Vec<PathBuf>,
     pub env: bool,
+    /// The language the program is written in, so that hints show the
+    /// permission line as the program would spell it ("" for English).
+    pub lang: &'static str,
+}
+
+/// How a program written in `lang` declares a permission, without the
+/// folder: `needs files.read`, `必要 ファイル.読む`, ...
+pub fn needs_line(kind: CapKind, lang: &str) -> String {
+    let lang = if lang.is_empty() { "en" } else { lang };
+    let word = crate::keywords::spellings(crate::keywords::Kw::Needs, lang)
+        .first()
+        .copied()
+        .unwrap_or("needs");
+    format!("{} {}", word, cap_name(kind, lang))
 }
 
 /// Make a path absolute and remove `.` / `..` without touching the disk.
@@ -253,6 +267,12 @@ impl Caps {
         caps
     }
 
+    /// The same permissions, for a program written in `lang`.
+    pub fn for_lang(mut self, lang: &'static str) -> Caps {
+        self.lang = lang;
+        self
+    }
+
     fn check(
         &self,
         kind: CapKind,
@@ -281,12 +301,12 @@ impl Caps {
             )
             .hint(
                 format!(
-                    "ファイルの先頭に needs {} \"フォルダ\" と書き、実行時に許可します",
-                    kind.canonical()
+                    "ファイルの先頭に {} \"フォルダ\" と書き、実行時に許可します",
+                    needs_line(kind, self.lang)
                 ),
                 format!(
-                    "declare it at the top of the file: needs {} \"folder\"",
-                    kind.canonical()
+                    "declare it at the top of the file: {} \"folder\"",
+                    needs_line(kind, self.lang)
                 ),
             ));
         }
@@ -314,15 +334,15 @@ impl Caps {
         )
         .hint(
             format!(
-                "許可されているのは {} の中だけです。別のフォルダを使うなら needs {} \"フォルダ\" を書き足します",
+                "許可されているのは {} の中だけです。別のフォルダを使うなら {} \"フォルダ\" を書き足します",
                 allowed.join("、"),
-                kind.canonical()
+                needs_line(kind, self.lang)
             ),
             format!(
-                "only {} {} allowed; to use another folder, add needs {} \"folder\"",
+                "only {} {} allowed; to use another folder, add {} \"folder\"",
                 allowed.join(", "),
                 if allowed.len() == 1 { "is" } else { "are" },
-                kind.canonical()
+                needs_line(kind, self.lang)
             ),
         ))
     }
@@ -346,8 +366,14 @@ impl Caps {
                 "this program has no permission to read environment variables",
             )
             .hint(
-                "ファイルの先頭に needs env と書きます",
-                "declare it at the top of the file: needs env",
+                format!(
+                    "ファイルの先頭に {} と書きます",
+                    needs_line(CapKind::Env, self.lang)
+                ),
+                format!(
+                    "declare it at the top of the file: {}",
+                    needs_line(CapKind::Env, self.lang)
+                ),
             ))
         }
     }

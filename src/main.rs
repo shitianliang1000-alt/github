@@ -603,7 +603,10 @@ fn run_source(name: &str, src: String, dir: Option<PathBuf>, opts: &Opts) -> i32
     if !approve(&needs, opts, &base, can_ask) {
         return EXIT_DENIED;
     }
-    let mut it = Interp::new(Caps::grant(&needs, &base), l.dir.clone());
+    let mut it = Interp::new(
+        Caps::grant(&needs, &base).for_lang(check::main_language(&l.src).unwrap_or("en")),
+        l.dir.clone(),
+    );
     match it.run_program(&l.prog) {
         Ok(v) => {
             if is_eval && !matches!(v, Value::Nil) {
@@ -689,7 +692,10 @@ fn test_cmd(args: &[String], opts: &Opts) -> i32 {
             failed += 1;
             continue;
         }
-        let mut it = Interp::new(Caps::grant(&needs, &base), l.dir.clone());
+        let mut it = Interp::new(
+            Caps::grant(&needs, &base).for_lang(check::main_language(&l.src).unwrap_or("en")),
+            l.dir.clone(),
+        );
         it.collect_tests = true;
         let setup = Rc::new(RefCell::new(String::new()));
         it.out = Out::Capture(setup.clone());

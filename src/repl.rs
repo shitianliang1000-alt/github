@@ -220,6 +220,9 @@ pub fn run(opts: &Opts) -> i32 {
                 continue;
             }
         };
+        if let Some(l) = kotoba::check::main_language(&src) {
+            it.caps.lang = l;
+        }
         match caps::collect_needs(&prog) {
             Ok(needs) if !needs.is_empty() => {
                 if !approve(&needs, opts, &base, true) {
