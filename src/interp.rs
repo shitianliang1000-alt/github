@@ -112,9 +112,11 @@ pub fn builtin_canonical(name: &str) -> Option<&'static str> {
     BUILTINS.with(|m| m.get(name).copied())
 }
 
-/// Every built-in name in every language (for suggestions).
+/// Every built-in name in every language (for suggestions), sorted.
 pub fn all_builtin_names() -> Vec<&'static str> {
-    BUILTINS.with(|m| m.keys().copied().collect())
+    let mut v: Vec<&'static str> = BUILTINS.with(|m| m.keys().copied().collect());
+    v.sort_unstable();
+    v
 }
 
 fn constant(name: &str) -> Option<Value> {

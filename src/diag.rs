@@ -372,7 +372,9 @@ pub fn edit_distance(a: &str, b: &str) -> usize {
     prev[b.len()]
 }
 
-/// The closest candidate within a sensible distance.
+/// The closest candidate within a sensible distance. Ties go to the
+/// candidate closest in length, then to the first in alphabetical order,
+/// so the same mistake always gets the same suggestion.
 pub fn suggest<'a, I: IntoIterator<Item = &'a str>>(name: &str, candidates: I) -> Option<String> {
     let max = match name.chars().count() {
         0..=2 => 1,
@@ -380,7 +382,8 @@ pub fn suggest<'a, I: IntoIterator<Item = &'a str>>(name: &str, candidates: I) -
         _ => 3,
     };
     let short = name.chars().count() <= 2;
-    let mut best: Option<(usize, &str)> = None;
+    let len = name.chars().count();
+    let mut best: Option<(usize, usize, &str)> = None;
     for c in candidates {
         if c == name {
             continue;
@@ -391,9 +394,30 @@ pub fn suggest<'a, I: IntoIterator<Item = &'a str>>(name: &str, candidates: I) -
             continue;
         }
         let d = edit_distance(name, c);
-        if d <= max && best.map_or(true, |(bd, _)| d < bd) {
-            best = Some((d, c));
+        let key = (d, c.chars().count().abs_diff(len), c);
+        if d <= max && best.map_or(true, |b| key < b) {
+            best = Some(key);
         }
     }
-    best.map(|(_, c)| c.to_string())
+    best.map(|(_, _, c)| c.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn suggestions_do_not_depend_on_order() {
+        assert_eq!(
+            suggest("sortd", ["sorted", "sort"]).as_deref(),
+            Some("sort")
+        );
+        assert_eq!(
+            suggest("sortd", ["sort", "sorted"]).as_deref(),
+            Some("sort")
+        );
+        assert_eq!(suggest("totl", ["total", "tot"]).as_deref(), Some("tot"));
+        assert_eq!(suggest("x", ["y", "xs"]).as_deref(), Some("xs"));
+        assert_eq!(suggest("qqqq", ["total"]), None);
+    }
 }
