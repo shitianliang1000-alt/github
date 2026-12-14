@@ -475,6 +475,19 @@ pub fn custom(name: &str) -> Rc<UnitDef> {
     })
 }
 
+/// A unit name with a number-word prefix, kept as its own display unit:
+/// `万円` = 10000 × 円, so `25万円 * 12` shows as `300万円`.
+pub fn scaled(name: &str, factor: &Ratio, def: &Rc<UnitDef>) -> Rc<UnitDef> {
+    Rc::new(UnitDef {
+        name: Rc::from(name),
+        dim: def.dim.clone(),
+        scale: def.scale.mul(factor),
+        offset: def.offset.clone(),
+        kind: def.kind,
+        style: if def.style == Style::Prefix { Style::Tight } else { auto_style(name) },
+    })
+}
+
 /// The unit used for `%` (also the conversion target `-> %`).
 pub fn percent() -> Unit {
     match lookup("%") {

@@ -1,0 +1,313 @@
+//! Errors with friendly, localized messages (日本語 / English).
+//!
+//! Every error carries both a Japanese and an English message; the one
+//! shown depends on the selected message language. Errors point at the
+//! exact source location with a caret line and, where possible, a hint.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lang {
+    En,
+    Ja,
+}
+
+static LANG: AtomicU8 = AtomicU8::new(0);
+static COLOR: AtomicBool = AtomicBool::new(false);
+
+pub fn set_lang(l: Lang) {
+    LANG.store(if l == Lang::Ja { 1 } else { 0 }, Ordering::Relaxed);
+}
+
+pub fn lang() -> Lang {
+    if LANG.load(Ordering::Relaxed) == 1 {
+        Lang::Ja
+    } else {
+        Lang::En
+    }
+}
+
+pub fn is_ja() -> bool {
+    lang() == Lang::Ja
+}
+
+/// Pick the Japanese or English text.
+pub fn tr<'a>(ja: &'a str, en: &'a str) -> &'a str {
+    if is_ja() {
+        ja
+    } else {
+        en
+    }
+}
+
+pub fn set_color(on: bool) {
+    COLOR.store(on, Ordering::Relaxed);
+}
+
+fn paint(code: &str, s: &str) -> String {
+    if COLOR.load(Ordering::Relaxed) {
+        format!("\x1b[{}m{}\x1b[0m", code, s)
+    } else {
+        s.to_string()
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Span {
+    pub file: u32,
+    pub start: u32,
+    pub end: u32,
+}
+
+impl Span {
+    pub fn new(file: u32, start: usize, end: usize) -> Span {
+        Span {
+            file,
+            start: start as u32,
+            end: end as u32,
+        }
+    }
+
+    pub fn to(self, other: Span) -> Span {
+        Span {
+            file: self.file,
+            start: self.start.min(other.start),
+            end: self.end.max(other.end),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ErrorKind {
+    Syntax,
+    Name,
+    Type,
+    Unit,
+    Math,
+    Index,
+    Capability,
+    Io,
+    Test,
+    Thrown,
+    Limit,
+}
+
+impl ErrorKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            ErrorKind::Syntax => tr("書き方", "syntax"),
+            ErrorKind::Name => tr("名前", "name"),
+            ErrorKind::Type => tr("型", "type"),
+            ErrorKind::Unit => tr("単位", "unit"),
+            ErrorKind::Math => tr("計算", "math"),
+            ErrorKind::Index => tr("位置", "index"),
+            ErrorKind::Capability => tr("権限", "permission"),
+            ErrorKind::Io => tr("ファイル", "file"),
+            ErrorKind::Test => tr("テスト", "test"),
+            ErrorKind::Thrown => tr("投げられたエラー", "thrown"),
+            ErrorKind::Limit => tr("制限", "limit"),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct KError {
+    pub kind: ErrorKind,
+    pub ja: String,
+    pub en: String,
+    pub hint: Option<(String, String)>,
+    pub span: Option<Span>,
+    /// Function calls active when a runtime error happened (innermost last).
+    pub trace: Vec<(String, Span)>,
+}
+
+impl KError {
+    pub fn new(kind: ErrorKind, span: Option<Span>, ja: impl Into<String>, en: impl Into<String>) -> KError {
+        KError {
+            kind,
+            ja: ja.into(),
+            en: en.into(),
+            hint: None,
+            span,
+            trace: Vec::new(),
+        }
+    }
+
+    pub fn hint(mut self, ja: impl Into<String>, en: impl Into<String>) -> KError {
+        self.hint = Some((ja.into(), en.into()));
+        self
+    }
+
+    /// Attach a location if the error does not have one yet.
+    pub fn at(mut self, span: Span) -> KError {
+        if self.span.is_none() {
+            self.span = Some(span);
+        }
+        self
+    }
+
+    pub fn message(&self) -> &str {
+        if is_ja() {
+            &self.ja
+        } else {
+            &self.en
+        }
+    }
+
+    pub fn hint_text(&self) -> Option<&str> {
+        self.hint.as_ref().map(|(j, e)| if is_ja() { j.as_str() } else { e.as_str() })
+    }
+}
+
+pub type KResult<T> = Result<T, KError>;
+
+thread_local! {
+    static SOURCES: RefCell<Vec<(String, Rc<str>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Register a source text for error reporting; returns its file id.
+pub fn add_source(name: &str, text: &str) -> u32 {
+    SOURCES.with(|s| {
+        let mut s = s.borrow_mut();
+        s.push((name.to_string(), Rc::from(text)));
+        (s.len() - 1) as u32
+    })
+}
+
+pub fn source(file: u32) -> Option<(String, Rc<str>)> {
+    SOURCES.with(|s| s.borrow().get(file as usize).cloned())
+}
+
+/// Terminal display width of a character (CJK = 2 columns).
+pub fn char_width(c: char) -> usize {
+    let u = c as u32;
+    let wide = (0x1100..=0x115F).contains(&u)
+        || (0x2E80..=0xA4CF).contains(&u)
+        || (0xAC00..=0xD7A3).contains(&u)
+        || (0xF900..=0xFAFF).contains(&u)
+        || (0xFE30..=0xFE4F).contains(&u)
+        || (0xFF00..=0xFF60).contains(&u)
+        || (0xFFE0..=0xFFE6).contains(&u)
+        || (0x1F300..=0x1FAFF).contains(&u)
+        || (0x20000..=0x3FFFD).contains(&u);
+    if c == '\t' {
+        4
+    } else if wide {
+        2
+    } else {
+        1
+    }
+}
+
+pub fn str_width(s: &str) -> usize {
+    s.chars().map(char_width).sum()
+}
+
+/// (1-based line number, line text, byte offset of line start)
+pub fn line_of(text: &str, offset: usize) -> (usize, &str, usize) {
+    let offset = offset.min(text.len());
+    let start = text[..offset].rfind('\n').map(|i| i + 1).unwrap_or(0);
+    let end = text[start..].find('\n').map(|i| start + i).unwrap_or(text.len());
+    let line_no = text[..start].matches('\n').count() + 1;
+    (line_no, text[start..end].trim_end_matches('\r'), start)
+}
+
+/// `file:line` for a span (used in stack traces and `explain`).
+pub fn location(span: Span) -> String {
+    match source(span.file) {
+        Some((name, text)) => {
+            let (line, _, _) = line_of(&text, span.start as usize);
+            format!("{}:{}", name, line)
+        }
+        None => String::from("?"),
+    }
+}
+
+pub fn line_number(span: Span) -> usize {
+    match source(span.file) {
+        Some((_, text)) => line_of(&text, span.start as usize).0,
+        None => 0,
+    }
+}
+
+/// Render an error with its source excerpt, caret and hint.
+pub fn render(e: &KError) -> String {
+    let mut out = String::new();
+    let head = format!("{}[{}]", tr("エラー", "error"), e.kind.label());
+    out.push_str(&paint("1;31", &head));
+    out.push_str(&paint("1", &format!(": {}", e.message())));
+    out.push('\n');
+    if let Some(span) = e.span {
+        if let Some((name, text)) = source(span.file) {
+            let (line_no, line, line_start) = line_of(&text, span.start as usize);
+            let col_bytes = span.start as usize - line_start;
+            let col = str_width(&line[..col_bytes.min(line.len())]);
+            let gutter = line_no.to_string().len();
+            out.push_str(&format!(
+                "{}{} {}:{}:{}\n",
+                " ".repeat(gutter + 1),
+                paint("34", "-->"),
+                name,
+                line_no,
+                col + 1
+            ));
+            out.push_str(&format!("{} {}\n", " ".repeat(gutter + 1), paint("34", "|")));
+            let shown = line.replace('\t', "    ");
+            out.push_str(&format!("{} {} {}\n", paint("34", &line_no.to_string()), paint("34", "|"), shown));
+            let end = (span.end as usize).min(line_start + line.len()).max(span.start as usize);
+            let width = str_width(&line[col_bytes.min(line.len())..(end - line_start).min(line.len())]).max(1);
+            out.push_str(&format!(
+                "{} {} {}{}\n",
+                " ".repeat(gutter),
+                paint("34", "|"),
+                " ".repeat(col),
+                paint("1;31", &"^".repeat(width))
+            ));
+        }
+    }
+    if let Some(h) = e.hint_text() {
+        out.push_str(&format!("  = {}: {}\n", paint("1;36", tr("ヒント", "hint")), h));
+    }
+    for (name, span) in e.trace.iter().rev().take(8) {
+        out.push_str(&format!("  = {} {} ({})\n", tr("呼び出し元:", "called from"), name, location(*span)));
+    }
+    out
+}
+
+/// Levenshtein distance, for "did you mean …?" suggestions.
+pub fn edit_distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for i in 1..=a.len() {
+        let mut cur = vec![i; b.len() + 1];
+        for j in 1..=b.len() {
+            let cost = if a[i - 1] == b[j - 1] { 0 } else { 1 };
+            cur[j] = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + cost);
+        }
+        prev = cur;
+    }
+    prev[b.len()]
+}
+
+/// The closest candidate within a sensible distance.
+pub fn suggest<'a, I: IntoIterator<Item = &'a str>>(name: &str, candidates: I) -> Option<String> {
+    let max = match name.chars().count() {
+        0..=2 => 1,
+        3..=5 => 2,
+        _ => 3,
+    };
+    let mut best: Option<(usize, &str)> = None;
+    for c in candidates {
+        if c == name {
+            continue;
+        }
+        let d = edit_distance(name, c);
+        if d <= max && best.map_or(true, |(bd, _)| d < bd) {
+            best = Some((d, c));
+        }
+    }
+    best.map(|(_, c)| c.to_string())
+}
