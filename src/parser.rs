@@ -988,7 +988,21 @@ impl<'a> Parser<'a> {
                     }
                 }
                 Tok::Percent => {
-                    self.advance();
+                    let pct = self.advance();
+                    // `7 % 3` (remainder in other languages) would silently mean 7% then 3.
+                    let next = self.token_at(0);
+                    if next.spaced && matches!(next.tok, Tok::Num(_) | Tok::Ident(_) | Tok::LParen)
+                    {
+                        return Err(syntax(
+                            pct.span,
+                            "% はパーセントの記号です",
+                            "% means percent here",
+                        )
+                        .hint(
+                            "割り算の余りは mod（余り）で書きます。例: 7 mod 3 → 1",
+                            "for the remainder of a division write mod: 7 mod 3 → 1",
+                        ));
+                    }
                     let span = e.span.to(self.prev_span());
                     self.note_unit("%");
                     e = Expr {
@@ -1477,6 +1491,22 @@ mod tests {
         assert!(matches!(p.stmts[3].kind, StmtKind::Repeat { .. }));
         assert!(matches!(p.stmts[4].kind, StmtKind::While { .. }));
         assert_eq!(p.info.postfix.len(), 4);
+    }
+
+    #[test]
+    fn habits_from_other_languages_are_explained() {
+        for (src, needle) in [
+            ("x = 7 % 3", "mod"),
+            ("x = 7 // 2", "floor"),
+            ("// a comment", "#"),
+        ] {
+            let f = crate::diag::add_source("test", src);
+            let e = parse_program(src, f).expect_err(src);
+            let text = crate::diag::render(&e);
+            assert!(text.contains(needle), "{}: {}", src, text);
+        }
+        // A percent sign followed by an operator is still a percentage.
+        parse("x = 20% * 3\ny = 5% + 1%");
     }
 
     #[test]

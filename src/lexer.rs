@@ -258,7 +258,19 @@ impl<'a> Lexer<'a> {
                     self.spaced = true;
                 }
                 '#' => self.skip_comment(),
-                '/' if self.peek_at(1) == Some('/') => self.skip_comment(),
+                '/' if self.peek_at(1) == Some('/') => {
+                    // Not a comment: `7 // 2` must not quietly become 7.
+                    return Err(KError::new(
+                        ErrorKind::Syntax,
+                        Some(Span::new(self.file, start, start + 2)),
+                        "// は使えません",
+                        "// is not used in Kotoba",
+                    )
+                    .hint(
+                        "コメントは # で書きます。切り捨ての割り算は 切り捨て(a / b) です",
+                        "comments start with #; for whole-number division write floor(a / b)",
+                    ));
+                }
                 c if c.is_ascii_digit() => {
                     let n = self.number();
                     self.push(Tok::Num(n), start);
