@@ -90,9 +90,20 @@ pub fn cap_name(kind: CapKind, lang: &str) -> &'static str {
             "fichiers.écrire",
             "arquivos.escrever",
         ],
-        CapKind::Env => ["env", "環境変数", "环境变量", "환경변수", "env", "env", "env"],
+        CapKind::Env => [
+            "env",
+            "環境変数",
+            "环境变量",
+            "환경변수",
+            "env",
+            "env",
+            "env",
+        ],
     };
-    let i = crate::keywords::LANGS.iter().position(|l| *l == lang).unwrap_or(0);
+    let i = crate::keywords::LANGS
+        .iter()
+        .position(|l| *l == lang)
+        .unwrap_or(0);
     names[i]
 }
 
@@ -103,7 +114,9 @@ pub fn cap_kind(name: &str) -> Option<CapKind> {
 /// The capability a built-in function requires, if any.
 pub fn builtin_cap(canonical: &str) -> Option<CapKind> {
     match canonical {
-        "read_text" | "read_lines" | "read_csv" | "file_exists" | "list_files" => Some(CapKind::FilesRead),
+        "read_text" | "read_lines" | "read_csv" | "file_exists" | "list_files" => {
+            Some(CapKind::FilesRead)
+        }
         "write_text" | "append_text" | "write_csv" => Some(CapKind::FilesWrite),
         "env" => Some(CapKind::Env),
         _ => None,
@@ -124,7 +137,11 @@ impl Need {
         match (self.kind, &self.path) {
             (CapKind::Env, _) => self.kind.describe().to_string(),
             (_, Some(p)) => format!("{}: {}", self.kind.describe(), p),
-            (_, None) => format!("{}: {}", self.kind.describe(), tr("今のフォルダ (.)", "current folder (.)")),
+            (_, None) => format!(
+                "{}: {}",
+                self.kind.describe(),
+                tr("今のフォルダ (.)", "current folder (.)")
+            ),
         }
     }
 }
@@ -174,7 +191,11 @@ pub struct Caps {
 
 /// Make a path absolute and remove `.` / `..` without touching the disk.
 pub fn normalize(base: &Path, p: &Path) -> PathBuf {
-    let joined = if p.is_absolute() { p.to_path_buf() } else { base.join(p) };
+    let joined = if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        base.join(p)
+    };
     let mut out = PathBuf::new();
     for c in joined.components() {
         match c {
@@ -232,7 +253,13 @@ impl Caps {
         caps
     }
 
-    fn check(&self, kind: CapKind, roots: &[PathBuf], path: &str, base: &Path) -> Result<PathBuf, KError> {
+    fn check(
+        &self,
+        kind: CapKind,
+        roots: &[PathBuf],
+        path: &str,
+        base: &Path,
+    ) -> Result<PathBuf, KError> {
         let full = resolve(base, Path::new(path));
         if roots.iter().any(|r| full.starts_with(r)) {
             return Ok(full);
@@ -244,17 +271,35 @@ impl Caps {
                     kind.describe(),
                     path
                 ),
-                format!("this program has no permission to {} ({})", kind.describe(), path),
+                format!(
+                    "this program has no permission to {} ({})",
+                    kind.describe(),
+                    path
+                ),
             )
         } else {
             (
-                format!("「{}」は許可されたフォルダの外です（{}）", path, kind.describe()),
-                format!("'{}' is outside the folders this program may {}", path, kind.describe()),
+                format!(
+                    "「{}」は許可されたフォルダの外です（{}）",
+                    path,
+                    kind.describe()
+                ),
+                format!(
+                    "'{}' is outside the folders this program may {}",
+                    path,
+                    kind.describe()
+                ),
             )
         };
         Err(KError::new(ErrorKind::Capability, None, ja, en).hint(
-            format!("ファイルの先頭に needs {} \"フォルダ\" と書き、実行時に許可します", kind.canonical()),
-            format!("declare it at the top of the file: needs {} \"folder\"", kind.canonical()),
+            format!(
+                "ファイルの先頭に needs {} \"フォルダ\" と書き、実行時に許可します",
+                kind.canonical()
+            ),
+            format!(
+                "declare it at the top of the file: needs {} \"folder\"",
+                kind.canonical()
+            ),
         ))
     }
 
@@ -276,7 +321,10 @@ impl Caps {
                 "このプログラムには環境変数を読む権限がありません",
                 "this program has no permission to read environment variables",
             )
-            .hint("ファイルの先頭に needs env と書きます", "declare it at the top of the file: needs env"))
+            .hint(
+                "ファイルの先頭に needs env と書きます",
+                "declare it at the top of the file: needs env",
+            ))
         }
     }
 }

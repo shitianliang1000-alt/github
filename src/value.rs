@@ -197,7 +197,8 @@ impl Value {
             Value::Qty(n, u) => u.format_value(n),
             Value::Str(s) => quote(s),
             Value::List(l) => {
-                let items: Vec<String> = l.borrow().iter().map(|v| v.repr_depth(depth + 1)).collect();
+                let items: Vec<String> =
+                    l.borrow().iter().map(|v| v.repr_depth(depth + 1)).collect();
                 format!("[{}]", items.join(", "))
             }
             Value::Map(m) => {
@@ -244,7 +245,9 @@ impl Value {
 fn key_repr(k: &str) -> String {
     let mut chars = k.chars();
     let ok = match chars.next() {
-        Some(c) => (c.is_alphabetic() || c == '_') && k.chars().all(|c| c.is_alphanumeric() || c == '_'),
+        Some(c) => {
+            (c.is_alphabetic() || c == '_') && k.chars().all(|c| c.is_alphanumeric() || c == '_')
+        }
         None => false,
     };
     if ok {
@@ -285,7 +288,9 @@ pub fn equal(a: &Value, b: &Value) -> bool {
         (Value::Qty(x, u), Value::Num(y)) | (Value::Num(y), Value::Qty(x, u)) if u.is_percent() => {
             x.mul(&Num::ratio(1, 100)).num_eq(y)
         }
-        (Value::Qty(x, _), Value::Num(y)) | (Value::Num(y), Value::Qty(x, _)) if y.is_zero() => x.is_zero(),
+        (Value::Qty(x, _), Value::Num(y)) | (Value::Num(y), Value::Qty(x, _)) if y.is_zero() => {
+            x.is_zero()
+        }
         (Value::Str(x), Value::Str(y)) => x == y,
         (Value::List(_) | Value::Range(..), Value::List(_) | Value::Range(..)) => {
             if let (Value::Range(a1, b1), Value::Range(a2, b2)) = (a, b) {
@@ -296,7 +301,7 @@ pub fn equal(a: &Value, b: &Value) -> bool {
         }
         (Value::Map(x), Value::Map(y)) => {
             let (x, y) = (x.borrow(), y.borrow());
-            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).map_or(false, |w| equal(v, w)))
+            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| equal(v, w)))
         }
         (Value::Func(x), Value::Func(y)) => Rc::ptr_eq(x, y),
         (Value::Builtin(x), Value::Builtin(y)) => x == y,
@@ -309,8 +314,12 @@ pub fn compare(a: &Value, b: &Value) -> Option<Ordering> {
     match (a, b) {
         (Value::Num(x), Value::Num(y)) => Some(x.cmp(y)),
         (Value::Qty(x, u), Value::Qty(y, v)) => units::convert(y, v, u).map(|y2| x.cmp(&y2)),
-        (Value::Qty(x, u), Value::Num(y)) if u.is_percent() => Some(x.mul(&Num::ratio(1, 100)).cmp(y)),
-        (Value::Num(x), Value::Qty(y, u)) if u.is_percent() => Some(x.cmp(&y.mul(&Num::ratio(1, 100)))),
+        (Value::Qty(x, u), Value::Num(y)) if u.is_percent() => {
+            Some(x.mul(&Num::ratio(1, 100)).cmp(y))
+        }
+        (Value::Num(x), Value::Qty(y, u)) if u.is_percent() => {
+            Some(x.cmp(&y.mul(&Num::ratio(1, 100))))
+        }
         (Value::Qty(x, _), Value::Num(y)) if y.is_zero() => Some(x.cmp(y)),
         (Value::Num(x), Value::Qty(y, _)) if x.is_zero() => Some(x.cmp(y)),
         (Value::Str(x), Value::Str(y)) => Some(x.cmp(y)),

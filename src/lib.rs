@@ -1,4 +1,13 @@
 //! Kotoba (言葉) — a programming language anyone can read.
+
+// `KError` carries messages in two languages, a hint and a call trace, so
+// it is large; the interpreter's hot path already boxes it (`Ctrl::Err`).
+#![allow(clippy::result_large_err)]
+// `Num::cmp` returns `Option<Ordering>` (approximate NaN-free numbers
+// compare partially), so it is deliberately not `Ord::cmp`.
+#![allow(clippy::should_implement_trait)]
+// Unit terms are small tuples; naming every one would not make them clearer.
+#![allow(clippy::type_complexity)]
 pub mod ast;
 pub mod builtins;
 pub mod caps;

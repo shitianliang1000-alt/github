@@ -22,7 +22,10 @@ fn terr(ja: impl Into<String>, en: impl Into<String>) -> KError {
 fn io_err(path: &str, e: std::io::Error) -> KError {
     let (ja, en) = match e.kind() {
         std::io::ErrorKind::NotFound => ("見つかりません".to_string(), "not found".to_string()),
-        std::io::ErrorKind::PermissionDenied => ("アクセスが拒否されました".to_string(), "permission denied".to_string()),
+        std::io::ErrorKind::PermissionDenied => (
+            "アクセスが拒否されました".to_string(),
+            "permission denied".to_string(),
+        ),
         _ => (e.to_string(), e.to_string()),
     };
     KError::new(
@@ -36,7 +39,9 @@ fn io_err(path: &str, e: std::io::Error) -> KError {
 /// Order words accepted by sort/sorted.
 fn is_desc(s: &str) -> Option<bool> {
     match s {
-        "desc" | "descending" | "降順" | "大きい順" | "降序" | "내림차순" | "desc." => Some(true),
+        "desc" | "descending" | "降順" | "大きい順" | "降序" | "내림차순" | "desc." => {
+            Some(true)
+        }
         "asc" | "ascending" | "昇順" | "小さい順" | "升序" | "오름차순" => Some(false),
         _ => None,
     }
@@ -51,7 +56,9 @@ pub fn group_digits(s: &str) -> String {
     if rest.contains('e') {
         return s.to_string();
     }
-    let end = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
+    let end = rest
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(rest.len());
     let (int, tail) = rest.split_at(end);
     let mut out = String::new();
     for (i, c) in int.chars().enumerate() {
@@ -69,7 +76,9 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
     let t: String = s.trim().chars().map(crate::lexer::normalize).collect();
     let t = t.trim();
     let (prefix, rest) = match t.chars().next() {
-        Some(c) if crate::lexer::is_currency_symbol(c) => (Some(c.to_string()), t[c.len_utf8()..].trim_start()),
+        Some(c) if crate::lexer::is_currency_symbol(c) => {
+            (Some(c.to_string()), t[c.len_utf8()..].trim_start())
+        }
         _ => (None, t),
     };
     let bytes: Vec<char> = rest.chars().collect();
@@ -80,8 +89,11 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
         let c = bytes[i];
         if c.is_ascii_digit() {
             seen_digit = true;
-        } else if (c == '-' || c == '+') && i == 0 {
-        } else if c == '.' || ((c == ',' || c == '_') && seen_digit) {
+        } else if ((c == '-' || c == '+') && i == 0)
+            || c == '.'
+            || ((c == ',' || c == '_') && seen_digit)
+        {
+            // part of the number
         } else if (c == 'e' || c == 'E') && seen_digit && i + 1 < bytes.len() {
             let n = bytes[i + 1];
             let n2 = bytes.get(i + 2).copied().unwrap_or(' ');
@@ -100,7 +112,10 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
     if !seen_digit {
         return None;
     }
-    let num_text: String = bytes[..end].iter().filter(|c| **c != ',' && **c != '_').collect();
+    let num_text: String = bytes[..end]
+        .iter()
+        .filter(|c| **c != ',' && **c != '_')
+        .collect();
     let n = Num::E(Ratio::parse_decimal(&num_text)?);
     let unit_text: String = bytes[end..].iter().collect();
     let unit_text = unit_text.trim();
@@ -108,7 +123,12 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
         (None, "") => Some(Value::Num(n)),
         (None, "%") => Some(Value::Qty(n, Rc::new(units::percent()))),
         (Some(sym), "") => match units::resolve(&sym) {
-            Resolved::Unit(_, def, p) => Some(Value::qty(n, Unit { terms: vec![(def, p)] })),
+            Resolved::Unit(_, def, p) => Some(Value::qty(
+                n,
+                Unit {
+                    terms: vec![(def, p)],
+                },
+            )),
             Resolved::Factor(_) => None,
         },
         (Some(_), _) => None,
@@ -121,7 +141,12 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
                 if f != Ratio::one() && p == 1 && def.kind != units::Kind::Temperature {
                     Some(Value::qty(n, Unit::single(units::scaled(u, &f, &def))))
                 } else {
-                    Some(Value::qty(n.mul_ratio(&f), Unit { terms: vec![(def, p)] }))
+                    Some(Value::qty(
+                        n.mul_ratio(&f),
+                        Unit {
+                            terms: vec![(def, p)],
+                        },
+                    ))
                 }
             }
         },
@@ -132,7 +157,8 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
 /// everything else stays text. Codes with leading zeros stay text.
 fn parse_cell(s: &str) -> Value {
     let t = s.trim();
-    let digits_after_zero = t.starts_with('0') && t.chars().nth(1).map_or(false, |c| c.is_ascii_digit());
+    let digits_after_zero =
+        t.starts_with('0') && t.chars().nth(1).is_some_and(|c| c.is_ascii_digit());
     if t.is_empty() {
         return Value::str("");
     }
@@ -175,15 +201,32 @@ impl Interp {
             (format!("{}〜{}", min, max), format!("{} to {}", min, max))
         };
         Err(terr(
-            format!("{} には引数が {} 個必要です（{} 個渡されました）", n, want_ja, args.len()),
+            format!(
+                "{} には引数が {} 個必要です（{} 個渡されました）",
+                n,
+                want_ja,
+                args.len()
+            ),
             format!("{} takes {} argument(s) ({} given)", n, want_en, args.len()),
         ))
     }
 
     fn wrong(&self, name: &str, i: usize, want_ja: &str, want_en: &str, got: &Value) -> KError {
         terr(
-            format!("{} の {} 番目の引数には{}が必要です（{} が渡されました）", self.bname(name), i + 1, want_ja, got.type_name()),
-            format!("argument {} of {} must be {} (got {})", i + 1, self.bname(name), want_en, got.type_name()),
+            format!(
+                "{} の {} 番目の引数には{}が必要です（{} が渡されました）",
+                self.bname(name),
+                i + 1,
+                want_ja,
+                got.type_name()
+            ),
+            format!(
+                "argument {} of {} must be {} (got {})",
+                i + 1,
+                self.bname(name),
+                want_en,
+                got.type_name()
+            ),
         )
     }
 
@@ -203,7 +246,9 @@ impl Interp {
 
     fn arg_int(&self, name: &str, args: &[Value], i: usize) -> Result<i64, KError> {
         match &args[i] {
-            Value::Num(n) if n.is_integer() => n.to_i64().ok_or_else(|| self.wrong(name, i, "整数", "a whole number", &args[i])),
+            Value::Num(n) if n.is_integer() => n
+                .to_i64()
+                .ok_or_else(|| self.wrong(name, i, "整数", "a whole number", &args[i])),
             other => Err(self.wrong(name, i, "整数", "a whole number", other)),
         }
     }
@@ -213,7 +258,12 @@ impl Interp {
             Value::List(l) => Ok(l.borrow().clone()),
             Value::Range(a, b) => {
                 if b - a >= MAX_ITEMS {
-                    return Err(KError::new(ErrorKind::Limit, None, "範囲が大きすぎてリストにできません", "the range is too large to make a list"));
+                    return Err(KError::new(
+                        ErrorKind::Limit,
+                        None,
+                        "範囲が大きすぎてリストにできません",
+                        "the range is too large to make a list",
+                    ));
                 }
                 Ok(args[i].as_list().unwrap())
             }
@@ -221,7 +271,12 @@ impl Interp {
         }
     }
 
-    fn arg_list_ref(&self, name: &str, args: &[Value], i: usize) -> Result<Rc<std::cell::RefCell<Vec<Value>>>, KError> {
+    fn arg_list_ref(
+        &self,
+        name: &str,
+        args: &[Value],
+        i: usize,
+    ) -> Result<Rc<std::cell::RefCell<Vec<Value>>>, KError> {
         match &args[i] {
             Value::List(l) => Ok(l.clone()),
             other => Err(self.wrong(name, i, "リスト", "a list", other)),
@@ -270,7 +325,13 @@ impl Interp {
         }
     }
 
-    fn sort_values(&mut self, items: Vec<Value>, key: Option<&Value>, desc: bool, span: Span) -> R<Vec<Value>> {
+    fn sort_values(
+        &mut self,
+        items: Vec<Value>,
+        key: Option<&Value>,
+        desc: bool,
+        span: Span,
+    ) -> R<Vec<Value>> {
         let keys: Vec<Value> = match key {
             Some(f) => {
                 let mut ks = Vec::with_capacity(items.len());
@@ -314,13 +375,24 @@ impl Interp {
                 Value::Str(s) => {
                     desc = is_desc(s).ok_or_else(|| {
                         terr(
-                            format!("並び順は \"昇順\" か \"降順\" で指定します（\"{}\" は使えません）", s),
+                            format!(
+                                "並び順は \"昇順\" か \"降順\" で指定します（\"{}\" は使えません）",
+                                s
+                            ),
                             format!("order must be \"asc\" or \"desc\" (not \"{}\")", s),
                         )
                     })?
                 }
                 Value::Bool(b) => desc = *b,
-                other => return Err(self.wrong(name, i, "関数か並び順", "a function or an order", other)),
+                other => {
+                    return Err(self.wrong(
+                        name,
+                        i,
+                        "関数か並び順",
+                        "a function or an order",
+                        other,
+                    ))
+                }
             }
         }
         Ok((key, desc))
@@ -340,7 +412,12 @@ impl Interp {
 
     /// The values `sum`, `min`, `avg` … work on: a list argument, or all
     /// arguments, optionally mapped through a key function.
-    fn collect_values(&mut self, name: &str, args: &[Value], span: Span) -> R<(Vec<Value>, Vec<Value>)> {
+    fn collect_values(
+        &mut self,
+        name: &str,
+        args: &[Value],
+        span: Span,
+    ) -> R<(Vec<Value>, Vec<Value>)> {
         self.arity(name, args, 1, usize::MAX).at(span)?;
         let single_list = matches!(args[0], Value::List(_) | Value::Range(..));
         if single_list && args.len() <= 2 {
@@ -349,7 +426,11 @@ impl Interp {
                 let f = self.arg_fn(name, args, 1).at(span)?;
                 let mut keys = Vec::with_capacity(items.len());
                 for (k, it) in items.iter().enumerate() {
-                    keys.push(self.call_callback(&f, vec![it.clone(), Value::int(k as i64 + 1)], span)?);
+                    keys.push(self.call_callback(
+                        &f,
+                        vec![it.clone(), Value::int(k as i64 + 1)],
+                        span,
+                    )?);
                 }
                 return Ok((items, keys));
             }
@@ -364,8 +445,22 @@ impl Interp {
             return Err(KError::new(
                 ErrorKind::Index,
                 Some(span),
-                format!("空のリストの{}は決められません", if want == Ordering::Less { "最小" } else { "最大" }),
-                format!("cannot take the {} of an empty list", if want == Ordering::Less { "minimum" } else { "maximum" }),
+                format!(
+                    "空のリストの{}は決められません",
+                    if want == Ordering::Less {
+                        "最小"
+                    } else {
+                        "最大"
+                    }
+                ),
+                format!(
+                    "cannot take the {} of an empty list",
+                    if want == Ordering::Less {
+                        "minimum"
+                    } else {
+                        "maximum"
+                    }
+                ),
             )
             .into());
         }
@@ -427,7 +522,11 @@ impl Interp {
             }
             "exit" => {
                 arity!(0, 1);
-                let code = if a.is_empty() { 0 } else { self.arg_int(n, a, 0)? };
+                let code = if a.is_empty() {
+                    0
+                } else {
+                    self.arg_int(n, a, 0)?
+                };
                 Err(Ctrl::Exit(code as i32))
             }
             "sleep" => {
@@ -458,7 +557,11 @@ impl Interp {
                     Value::List(l) => l.borrow().len() as i64,
                     Value::Map(m) => m.borrow().len() as i64,
                     Value::Range(x, y) => (y - x + 1).max(0),
-                    other => return Err(self.wrong(n, 0, "文字列・リスト・辞書", "a string, list or map", other).into()),
+                    other => {
+                        return Err(self
+                            .wrong(n, 0, "文字列・リスト・辞書", "a string, list or map", other)
+                            .into())
+                    }
                 }))
             }
             "type" => {
@@ -474,7 +577,11 @@ impl Interp {
                 match &a[0] {
                     Value::Num(_) | Value::Qty(..) => Ok(a[0].clone()),
                     Value::Str(s) => parse_number_text(s).ok_or_else(|| {
-                        terr(format!("「{}」は数として読めません", s), format!("'{}' is not a number", s)).into()
+                        terr(
+                            format!("「{}」は数として読めません", s),
+                            format!("'{}' is not a number", s),
+                        )
+                        .into()
                     }),
                     Value::Bool(b) => Ok(Value::int(*b as i64)),
                     other => Err(self.wrong(n, 0, "文字列", "a string", other).into()),
@@ -493,7 +600,10 @@ impl Interp {
                 let v = if a.len() == 2 {
                     let us = self.arg_str(n, a, 1)?;
                     let u = unit_from_text(&us).ok_or_else(|| {
-                        terr(format!("「{}」は単位として読めません", us), format!("'{}' is not a unit", us))
+                        terr(
+                            format!("「{}」は単位として読めません", us),
+                            format!("'{}' is not a unit", us),
+                        )
                     })?;
                     ops::convert(&a[0], &u)?
                 } else {
@@ -516,7 +626,11 @@ impl Interp {
             }
             "round" | "floor" | "ceil" => {
                 arity!(1, 2);
-                let digits = if a.len() == 2 { self.arg_int(n, a, 1)? } else { 0 };
+                let digits = if a.len() == 2 {
+                    self.arg_int(n, a, 1)?
+                } else {
+                    0
+                };
                 let f = |x: &Num| match name {
                     "round" => x.round_to(digits),
                     "floor" => x.floor_to(digits),
@@ -552,7 +666,13 @@ impl Interp {
             }
             "approx" | "exact" => {
                 arity!(1, 1);
-                let f = |x: &Num| if name == "approx" { x.approx() } else { x.exact() };
+                let f = |x: &Num| {
+                    if name == "approx" {
+                        x.approx()
+                    } else {
+                        x.exact()
+                    }
+                };
                 match &a[0] {
                     Value::Num(x) => Ok(Value::Num(f(x))),
                     Value::Qty(x, u) => Ok(Value::Qty(f(x), u.clone())),
@@ -561,7 +681,11 @@ impl Interp {
             }
             "format" => {
                 arity!(1, 2);
-                let digits = if a.len() == 2 { Some(self.arg_int(n, a, 1)?.clamp(0, 100) as usize) } else { None };
+                let digits = if a.len() == 2 {
+                    Some(self.arg_int(n, a, 1)?.clamp(0, 100) as usize)
+                } else {
+                    None
+                };
                 let fmt = |x: &Num| match digits {
                     Some(d) => group_digits(&x.to_fixed(d)),
                     None => group_digits(&x.to_string()),
@@ -594,7 +718,13 @@ impl Interp {
                 arity!(1, 1);
                 let items = self.items(n, a, 0)?;
                 if items.is_empty() {
-                    return Err(KError::new(ErrorKind::Index, None, "空のリストからは選べません", "cannot choose from an empty list").into());
+                    return Err(KError::new(
+                        ErrorKind::Index,
+                        None,
+                        "空のリストからは選べません",
+                        "cannot choose from an empty list",
+                    )
+                    .into());
                 }
                 let k = self.rand_below(items.len() as u64) as usize;
                 Ok(items[k].clone())
@@ -622,9 +752,19 @@ impl Interp {
                 let l = self.arg_list_ref(n, a, 0)?;
                 let len = l.borrow().len();
                 if len == 0 {
-                    return Err(KError::new(ErrorKind::Index, None, "空のリストからは取り出せません", "cannot pop from an empty list").into());
+                    return Err(KError::new(
+                        ErrorKind::Index,
+                        None,
+                        "空のリストからは取り出せません",
+                        "cannot pop from an empty list",
+                    )
+                    .into());
                 }
-                let k = if a.len() == 2 { norm_index(&a[1], len)? } else { len - 1 };
+                let k = if a.len() == 2 {
+                    norm_index(&a[1], len)?
+                } else {
+                    len - 1
+                };
                 let v = l.borrow_mut().remove(k);
                 Ok(v)
             }
@@ -658,7 +798,9 @@ impl Interp {
                         let key = self.arg_str(n, a, 1)?;
                         Ok(m.borrow_mut().remove(&key).unwrap_or(Value::Nil))
                     }
-                    other => Err(self.wrong(n, 0, "リストか辞書", "a list or map", other).into()),
+                    other => Err(self
+                        .wrong(n, 0, "リストか辞書", "a list or map", other)
+                        .into()),
                 }
             }
             "sort" => {
@@ -673,11 +815,21 @@ impl Interp {
             "sorted" => {
                 arity!(1, 3);
                 let items = match &a[0] {
-                    Value::Map(m) => m.borrow().keys().iter().map(|k| Value::Str(k.clone())).collect(),
+                    Value::Map(m) => m
+                        .borrow()
+                        .keys()
+                        .iter()
+                        .map(|k| Value::Str(k.clone()))
+                        .collect(),
                     _ => self.items(n, a, 0)?,
                 };
                 let (key, desc) = self.sort_options(n, a)?;
-                Ok(Value::list(self.sort_values(items, key.as_ref(), desc, span)?))
+                Ok(Value::list(self.sort_values(
+                    items,
+                    key.as_ref(),
+                    desc,
+                    span,
+                )?))
             }
             "reverse" => {
                 arity!(1, 1);
@@ -694,7 +846,11 @@ impl Interp {
                 arity!(2, 2);
                 let f = self.arg_fn(n, a, 1)?;
                 if let Value::Map(m) = &a[0] {
-                    let pairs: Vec<(Rc<str>, Value)> = m.borrow().iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+                    let pairs: Vec<(Rc<str>, Value)> = m
+                        .borrow()
+                        .iter()
+                        .map(|(k, v)| (k.clone(), v.clone()))
+                        .collect();
                     let mut out = MapData::new();
                     for (k, v) in pairs {
                         let r = self.call_callback(&f, vec![v, Value::Str(k.clone())], span)?;
@@ -713,10 +869,15 @@ impl Interp {
                 arity!(2, 2);
                 let f = self.arg_fn(n, a, 1)?;
                 if let Value::Map(m) = &a[0] {
-                    let pairs: Vec<(Rc<str>, Value)> = m.borrow().iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+                    let pairs: Vec<(Rc<str>, Value)> = m
+                        .borrow()
+                        .iter()
+                        .map(|(k, v)| (k.clone(), v.clone()))
+                        .collect();
                     let mut out = MapData::new();
                     for (k, v) in pairs {
-                        let r = self.call_callback(&f, vec![v.clone(), Value::Str(k.clone())], span)?;
+                        let r =
+                            self.call_callback(&f, vec![v.clone(), Value::Str(k.clone())], span)?;
                         if ops::truthy(&r)? {
                             out.set(k, v);
                         }
@@ -726,7 +887,8 @@ impl Interp {
                 let items = self.items(n, a, 0)?;
                 let mut out = Vec::new();
                 for (k, it) in items.into_iter().enumerate() {
-                    let r = self.call_callback(&f, vec![it.clone(), Value::int(k as i64 + 1)], span)?;
+                    let r =
+                        self.call_callback(&f, vec![it.clone(), Value::int(k as i64 + 1)], span)?;
                     if ops::truthy(&r)? {
                         out.push(it);
                     }
@@ -741,7 +903,12 @@ impl Interp {
                 let mut acc = match a.get(2) {
                     Some(init) => init.clone(),
                     None => it.next().ok_or_else(|| {
-                        KError::new(ErrorKind::Index, None, "空のリストは畳み込めません（初期値を渡します）", "cannot reduce an empty list without a start value")
+                        KError::new(
+                            ErrorKind::Index,
+                            None,
+                            "空のリストは畳み込めません（初期値を渡します）",
+                            "cannot reduce an empty list without a start value",
+                        )
                     })?,
                 };
                 for x in it {
@@ -756,10 +923,20 @@ impl Interp {
             "avg" => {
                 let (_, keys) = self.collect_values(n, a, span)?;
                 if keys.is_empty() {
-                    return Err(KError::new(ErrorKind::Math, None, "空のリストの平均は計算できません", "cannot average an empty list").into());
+                    return Err(KError::new(
+                        ErrorKind::Math,
+                        None,
+                        "空のリストの平均は計算できません",
+                        "cannot average an empty list",
+                    )
+                    .into());
                 }
                 let total = self.sum_values(&keys)?;
-                Ok(ops::binary(crate::ast::BinOp::Div, &total, &Value::int(keys.len() as i64))?)
+                Ok(ops::binary(
+                    crate::ast::BinOp::Div,
+                    &total,
+                    &Value::int(keys.len() as i64),
+                )?)
             }
             "min" => self.extreme(n, a, Ordering::Less, span),
             "max" => self.extreme(n, a, Ordering::Greater, span),
@@ -783,7 +960,9 @@ impl Interp {
                         }
                         Ok(Value::int(c))
                     }
-                    Some(x) => Ok(Value::int(items.iter().filter(|it| equal(it, x)).count() as i64)),
+                    Some(x) => Ok(Value::int(
+                        items.iter().filter(|it| equal(it, x)).count() as i64
+                    )),
                 }
             }
             "any" | "all" => {
@@ -809,14 +988,24 @@ impl Interp {
                 if a.len() == 2 {
                     let k = self.arg_int(n, a, 1)?.max(0) as usize;
                     let k = k.min(items.len());
-                    let part = if name == "first" { items[..k].to_vec() } else { items[items.len() - k..].to_vec() };
+                    let part = if name == "first" {
+                        items[..k].to_vec()
+                    } else {
+                        items[items.len() - k..].to_vec()
+                    };
                     return Ok(if let Value::Str(_) = &a[0] {
                         Value::str(&part.iter().map(|v| v.display()).collect::<String>())
                     } else {
                         Value::list(part)
                     });
                 }
-                Ok(if name == "first" { items.first() } else { items.last() }.cloned().unwrap_or(Value::Nil))
+                Ok(if name == "first" {
+                    items.first()
+                } else {
+                    items.last()
+                }
+                .cloned()
+                .unwrap_or(Value::Nil))
             }
             "contains" | "has" => {
                 arity!(2, 2);
@@ -844,7 +1033,10 @@ impl Interp {
                 let mut seen: HashSet<String> = HashSet::new();
                 let mut out: Vec<Value> = Vec::new();
                 for it in items {
-                    let simple = matches!(it, Value::Num(_) | Value::Str(_) | Value::Bool(_) | Value::Nil);
+                    let simple = matches!(
+                        it,
+                        Value::Num(_) | Value::Str(_) | Value::Bool(_) | Value::Nil
+                    );
                     if simple {
                         let key = format!("{}:{}", it.type_id(), it.repr());
                         if seen.insert(key) {
@@ -858,9 +1050,15 @@ impl Interp {
             }
             "zip" => {
                 arity!(2, usize::MAX);
-                let lists: Vec<Vec<Value>> = (0..a.len()).map(|i| self.items(n, a, i)).collect::<Result<_, _>>()?;
+                let lists: Vec<Vec<Value>> = (0..a.len())
+                    .map(|i| self.items(n, a, i))
+                    .collect::<Result<_, _>>()?;
                 let len = lists.iter().map(|l| l.len()).min().unwrap_or(0);
-                Ok(Value::list((0..len).map(|i| Value::list(lists.iter().map(|l| l[i].clone()).collect())).collect()))
+                Ok(Value::list(
+                    (0..len)
+                        .map(|i| Value::list(lists.iter().map(|l| l[i].clone()).collect()))
+                        .collect(),
+                ))
             }
             "range" => {
                 arity!(1, 3);
@@ -870,17 +1068,33 @@ impl Interp {
                 if a.len() == 2 {
                     return Ok(Value::Range(self.arg_int(n, a, 0)?, self.arg_int(n, a, 1)?));
                 }
-                let (lo, hi, step) = (self.arg_num(n, a, 0)?, self.arg_num(n, a, 1)?, self.arg_num(n, a, 2)?);
+                let (lo, hi, step) = (
+                    self.arg_num(n, a, 0)?,
+                    self.arg_num(n, a, 1)?,
+                    self.arg_num(n, a, 2)?,
+                );
                 if step.is_zero() {
-                    return Err(terr("range の刻みに 0 は使えません", "range step cannot be 0").into());
+                    return Err(
+                        terr("range の刻みに 0 は使えません", "range step cannot be 0").into(),
+                    );
                 }
                 let mut out = Vec::new();
                 let mut x = lo;
                 let up = !step.is_negative();
-                while if up { x.cmp(&hi) != Ordering::Greater } else { x.cmp(&hi) != Ordering::Less } {
+                while if up {
+                    x.cmp(&hi) != Ordering::Greater
+                } else {
+                    x.cmp(&hi) != Ordering::Less
+                } {
                     out.push(Value::Num(x.clone()));
                     if out.len() as i64 > MAX_ITEMS {
-                        return Err(KError::new(ErrorKind::Limit, None, "範囲が大きすぎます", "the range is too large").into());
+                        return Err(KError::new(
+                            ErrorKind::Limit,
+                            None,
+                            "範囲が大きすぎます",
+                            "the range is too large",
+                        )
+                        .into());
                     }
                     x = x.add(&step);
                 }
@@ -910,14 +1124,18 @@ impl Interp {
                         let key = match &a[1] {
                             Value::Str(s) => s.clone(),
                             Value::Num(x) => Rc::from(x.to_string()),
-                            other => return Err(self.wrong(n, 1, "文字列", "a string", other).into()),
+                            other => {
+                                return Err(self.wrong(n, 1, "文字列", "a string", other).into())
+                            }
                         };
                         Ok(m.borrow().get(&key).cloned().unwrap_or(default))
                     }
                     Value::List(_) | Value::Range(..) | Value::Str(_) => {
                         Ok(crate::interp::index_value(&a[0], &a[1]).unwrap_or(default))
                     }
-                    other => Err(self.wrong(n, 0, "辞書かリスト", "a map or list", other).into()),
+                    other => Err(self
+                        .wrong(n, 0, "辞書かリスト", "a map or list", other)
+                        .into()),
                 }
             }
 
@@ -954,8 +1172,18 @@ impl Interp {
             "join" => {
                 arity!(1, 2);
                 let items = self.arg_list(n, a, 0)?;
-                let sep = if a.len() == 2 { self.arg_str(n, a, 1)?.to_string() } else { String::new() };
-                Ok(Value::str(&items.iter().map(|v| v.display()).collect::<Vec<_>>().join(&sep)))
+                let sep = if a.len() == 2 {
+                    self.arg_str(n, a, 1)?.to_string()
+                } else {
+                    String::new()
+                };
+                Ok(Value::str(
+                    &items
+                        .iter()
+                        .map(|v| v.display())
+                        .collect::<Vec<_>>()
+                        .join(&sep),
+                ))
             }
             "replace" => {
                 arity!(3, 3);
@@ -971,12 +1199,18 @@ impl Interp {
                 arity!(2, 2);
                 let s = self.arg_str(n, a, 0)?;
                 let p = self.arg_str(n, a, 1)?;
-                Ok(Value::Bool(if name == "starts_with" { s.starts_with(&*p) } else { s.ends_with(&*p) }))
+                Ok(Value::Bool(if name == "starts_with" {
+                    s.starts_with(&*p)
+                } else {
+                    s.ends_with(&*p)
+                }))
             }
             "chars" => {
                 arity!(1, 1);
                 let s = self.arg_str(n, a, 0)?;
-                Ok(Value::list(s.chars().map(|c| Value::str(&c.to_string())).collect()))
+                Ok(Value::list(
+                    s.chars().map(|c| Value::str(&c.to_string())).collect(),
+                ))
             }
 
             // ----- time -----
@@ -985,12 +1219,22 @@ impl Interp {
                 let t = time::now_local();
                 let ja = self.lang == "ja";
                 let wd_ja = ["日", "月", "火", "水", "木", "金", "土"];
-                let wd_en = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+                let wd_en = [
+                    "Sunday",
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday",
+                    "Saturday",
+                ];
                 let mut m = MapData::new();
                 let keys: [&str; 8] = if ja {
                     ["年", "月", "日", "時", "分", "秒", "曜日", "文字列"]
                 } else {
-                    ["year", "month", "day", "hour", "minute", "second", "weekday", "text"]
+                    [
+                        "year", "month", "day", "hour", "minute", "second", "weekday", "text",
+                    ]
                 };
                 let vals = [
                     Value::int(t.year),
@@ -999,7 +1243,11 @@ impl Interp {
                     Value::int(t.hour as i64),
                     Value::int(t.minute as i64),
                     Value::int(t.second as i64),
-                    Value::str(if ja { wd_ja[t.weekday as usize] } else { wd_en[t.weekday as usize] }),
+                    Value::str(if ja {
+                        wd_ja[t.weekday as usize]
+                    } else {
+                        wd_en[t.weekday as usize]
+                    }),
                     Value::str(&t.text()),
                 ];
                 for (k, v) in keys.iter().zip(vals) {
@@ -1100,7 +1348,12 @@ impl Interp {
                     for r in &rows {
                         if let Value::Map(m) = r {
                             let m = m.borrow();
-                            out.push(header.iter().map(|h| m.get(h).map(cell).unwrap_or_default()).collect());
+                            out.push(
+                                header
+                                    .iter()
+                                    .map(|h| m.get(h).map(cell).unwrap_or_default())
+                                    .collect(),
+                            );
                         }
                     }
                 } else {
@@ -1122,7 +1375,11 @@ impl Interp {
             }
             "list_files" => {
                 arity!(0, 1);
-                let path: Rc<str> = if a.is_empty() { Rc::from(".") } else { self.arg_str(n, a, 0)? };
+                let path: Rc<str> = if a.is_empty() {
+                    Rc::from(".")
+                } else {
+                    self.arg_str(n, a, 0)?
+                };
                 let full = self.check_read(&path)?;
                 let mut names: Vec<String> = std::fs::read_dir(&full)
                     .map_err(|e| io_err(&path, e))?
@@ -1160,7 +1417,7 @@ mod tests {
     fn number_text() {
         assert_eq!(parse_number_text("1,500").unwrap().display(), "1500");
         assert_eq!(parse_number_text("1,500円").unwrap().display(), "1500円");
-        assert_eq!(parse_number_text("$12.50").unwrap().display(), "$12.5");
+        assert_eq!(parse_number_text("$12.50").unwrap().display(), "$12.50");
         assert_eq!(parse_number_text("25%").unwrap().display(), "25%");
         assert_eq!(parse_number_text("3万円").unwrap().display(), "3万円");
         assert_eq!(parse_number_text("-2.5e3").unwrap().display(), "-2500");

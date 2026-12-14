@@ -13,7 +13,7 @@
 
 use crate::ast::*;
 use crate::diag::{ErrorKind, KError, KResult, Span};
-use crate::keywords::{Kw, KeywordSet};
+use crate::keywords::{KeywordSet, Kw};
 use crate::lexer::{lex, StrPiece, Tok, Token};
 use crate::num::{Num, Ratio};
 use crate::units::{self, Kind, Resolved, Unit, UnitDef};
@@ -130,7 +130,10 @@ impl<'a> Parser<'a> {
         match &t.tok {
             Tok::Eof => syntax(
                 t.span,
-                format!("プログラムが途中で終わっています（{}が必要です）", expected_ja),
+                format!(
+                    "プログラムが途中で終わっています（{}が必要です）",
+                    expected_ja
+                ),
                 format!("unexpected end of program (expected {})", expected_en),
             ),
             Tok::Newline => syntax(
@@ -151,7 +154,8 @@ impl<'a> Parser<'a> {
 
     fn source_text(&self, span: Span) -> Option<String> {
         let (_, text) = crate::diag::source(span.file)?;
-        text.get(span.start as usize..span.end as usize).map(|s| s.to_string())
+        text.get(span.start as usize..span.end as usize)
+            .map(|s| s.to_string())
     }
 
     fn expect(&mut self, t: Tok, ja: &str, en: &str) -> KResult<Span> {
@@ -176,7 +180,10 @@ impl<'a> Parser<'a> {
                     format!("「{}」 は予約語なので名前には使えません", word),
                     format!("'{}' is a keyword and cannot be used as a name", word),
                 )
-                .hint("別の名前にしてください（例: 「数」→「個数」）", "choose a different name"))
+                .hint(
+                    "別の名前にしてください（例: 「数」→「個数」）",
+                    "choose a different name",
+                ))
             }
             _ => Err(self.unexpected(ja, en)),
         }
@@ -207,8 +214,13 @@ impl<'a> Parser<'a> {
                 "% は「パーセント」の意味です",
                 "% means percent here",
             )
-            .hint("割り算の余りは mod（例: 10 mod 3）と書きます", "for the remainder of a division use mod (e.g. 10 mod 3)")),
-            Tok::Str(_) | Tok::Num(_) | Tok::Ident(_) if self.pos > 0 && matches!(self.toks[self.pos - 1].tok, Tok::Ident(_)) => {
+            .hint(
+                "割り算の余りは mod（例: 10 mod 3）と書きます",
+                "for the remainder of a division use mod (e.g. 10 mod 3)",
+            )),
+            Tok::Str(_) | Tok::Num(_) | Tok::Ident(_)
+                if self.pos > 0 && matches!(self.toks[self.pos - 1].tok, Tok::Ident(_)) =>
+            {
                 let name = self.source_text(self.prev_span()).unwrap_or_default();
                 Err(self.unexpected("行の終わり", "end of line").hint(
                     format!("関数を呼ぶときはかっこを付けます: {}(…)", name),
@@ -230,8 +242,15 @@ impl<'a> Parser<'a> {
         self.skip_newlines();
         while !self.at(&Tok::RBrace) {
             if self.at(&Tok::Eof) {
-                return Err(syntax(open, "この { に対応する } がありません", "this { is never closed")
-                    .hint("ブロックの最後に } を付けてください", "add a } to end the block"));
+                return Err(syntax(
+                    open,
+                    "この { に対応する } がありません",
+                    "this { is never closed",
+                )
+                .hint(
+                    "ブロックの最後に } を付けてください",
+                    "add a } to end the block",
+                ));
             }
             stmts.push(self.statement()?);
             if !self.at(&Tok::RBrace) {
@@ -266,7 +285,11 @@ impl<'a> Parser<'a> {
                 }
                 self.skip_newlines();
                 let value = self.expr()?;
-                StmtKind::Let { name, value, constant }
+                StmtKind::Let {
+                    name,
+                    value,
+                    constant,
+                }
             }
             Tok::Kw(Kw::Fn) if matches!(self.peek_at(1), Tok::Ident(_)) => {
                 self.advance();
@@ -287,7 +310,9 @@ impl<'a> Parser<'a> {
                     StmtKind::Return(None)
                 } else {
                     let e = self.expr()?;
-                    self.info.returns.push((kw.start, self.prev_span().end as usize));
+                    self.info
+                        .returns
+                        .push((kw.start, self.prev_span().end as usize));
                     StmtKind::Return(Some(e))
                 }
             }
@@ -299,7 +324,9 @@ impl<'a> Parser<'a> {
                 let kw = self.advance().span;
                 let cond = self.expr()?;
                 self.eat_kw(Kw::During);
-                self.info.bodies.push((kw.start, self.span().start as usize));
+                self.info
+                    .bodies
+                    .push((kw.start, self.span().start as usize));
                 let body = self.loop_block()?;
                 StmtKind::While { cond, body }
             }
@@ -315,9 +342,14 @@ impl<'a> Parser<'a> {
                         let body = self.loop_block()?;
                         StmtKind::While { cond: e, body }
                     } else {
-                        self.info.bodies.push((kw.start, self.span().start as usize));
+                        self.info
+                            .bodies
+                            .push((kw.start, self.span().start as usize));
                         let body = self.loop_block()?;
-                        StmtKind::Repeat { count: Some(e), body }
+                        StmtKind::Repeat {
+                            count: Some(e),
+                            body,
+                        }
                     }
                 }
             }
@@ -332,7 +364,9 @@ impl<'a> Parser<'a> {
                 let wo = self.eat_kw(Kw::Wo);
                 let iter = if self.eat_kw(Kw::In).is_some() {
                     let e = self.expr()?;
-                    self.info.bodies.push((for_kw.start, self.span().start as usize));
+                    self.info
+                        .bodies
+                        .push((for_kw.start, self.span().start as usize));
                     e
                 } else {
                     // Japanese order: それぞれ x を リスト から { … }
@@ -358,7 +392,12 @@ impl<'a> Parser<'a> {
                     }
                 };
                 let body = self.loop_block()?;
-                StmtKind::For { var, var2, iter, body }
+                StmtKind::For {
+                    var,
+                    var2,
+                    iter,
+                    body,
+                }
             }
             Tok::Kw(Kw::Break) => {
                 self.advance();
@@ -373,14 +412,22 @@ impl<'a> Parser<'a> {
             Tok::Kw(Kw::Test) => {
                 self.advance();
                 if self.fn_depth > 0 || self.block_depth > 0 {
-                    return Err(syntax(start, "test はファイルの一番外側に書きます", "test blocks must be at the top level"));
+                    return Err(syntax(
+                        start,
+                        "test はファイルの一番外側に書きます",
+                        "test blocks must be at the top level",
+                    ));
                 }
                 let name = match self.peek().clone() {
                     Tok::Str(pieces) => {
                         self.advance();
                         Rc::from(plain_string(&pieces).as_str())
                     }
-                    _ => return Err(self.unexpected("テストの名前（文字列）", "a test name (string)")),
+                    _ => {
+                        return Err(
+                            self.unexpected("テストの名前（文字列）", "a test name (string)")
+                        )
+                    }
                 };
                 let body = self.block()?;
                 StmtKind::Test { name, body }
@@ -398,7 +445,10 @@ impl<'a> Parser<'a> {
                         "needs must be written at the top level of the file",
                     ));
                 }
-                let (first, _) = self.ident("権限の名前（例: files.read）", "a permission (e.g. files.read)")?;
+                let (first, _) = self.ident(
+                    "権限の名前（例: files.read）",
+                    "a permission (e.g. files.read)",
+                )?;
                 let mut cap = first.to_string();
                 while self.eat(&Tok::Dot) {
                     let (part, _) = self.ident("権限の名前", "a permission name")?;
@@ -445,7 +495,9 @@ impl<'a> Parser<'a> {
                         self.advance();
                         Rc::from(plain_string(&pieces).as_str())
                     }
-                    _ => return Err(self.unexpected("ファイル名（文字列）", "a file name (string)")),
+                    _ => {
+                        return Err(self.unexpected("ファイル名（文字列）", "a file name (string)"))
+                    }
                 };
                 let alias = if self.eat_kw(Kw::As).is_some() {
                     Some(self.ident("名前", "a name")?.0)
@@ -465,7 +517,11 @@ impl<'a> Parser<'a> {
 
     fn check_in_fn(&self, span: Span) -> KResult<()> {
         if self.fn_depth == 0 {
-            return Err(syntax(span, "return は関数の中でだけ使えます", "return can only be used inside a function"));
+            return Err(syntax(
+                span,
+                "return は関数の中でだけ使えます",
+                "return can only be used inside a function",
+            ));
         }
         Ok(())
     }
@@ -484,7 +540,9 @@ impl<'a> Parser<'a> {
     fn if_rest(&mut self, start: Span) -> KResult<Stmt> {
         let cond = self.expr()?;
         if self.eat_kw(Kw::Then).is_none() {
-            self.info.bodies.push((start.start, self.span().start as usize));
+            self.info
+                .bodies
+                .push((start.start, self.span().start as usize));
         }
         let then = self.block()?;
         let els = self.else_part()?;
@@ -539,7 +597,10 @@ impl<'a> Parser<'a> {
             _ => None,
         };
         if let Some(op) = op {
-            if !matches!(e.kind, ExprKind::Ident(_) | ExprKind::Index(..) | ExprKind::Field(..)) {
+            if !matches!(
+                e.kind,
+                ExprKind::Ident(_) | ExprKind::Index(..) | ExprKind::Field(..)
+            ) {
                 return Err(syntax(e.span, "ここには代入できません", "cannot assign to this").hint(
                     "代入の左側には名前（x）、要素（xs[1]）、項目（人.名前）が書けます。比べるときは == を使います",
                     "the left side must be a name, an element (xs[1]) or a field (person.name); to compare use ==",
@@ -549,7 +610,11 @@ impl<'a> Parser<'a> {
             self.skip_newlines();
             let value = self.expr()?;
             return Ok(Stmt {
-                kind: StmtKind::Assign { target: e, op, value },
+                kind: StmtKind::Assign {
+                    target: e,
+                    op,
+                    value,
+                },
                 span: start.to(self.prev_span()),
             });
         }
@@ -587,7 +652,10 @@ impl<'a> Parser<'a> {
                     remove: vec![sp],
                 });
                 let body = self.loop_block()?;
-                StmtKind::Repeat { count: Some(e), body }
+                StmtKind::Repeat {
+                    count: Some(e),
+                    body,
+                }
             }
             Tok::Kw(Kw::Wo) | Tok::Kw(Kw::Return) => {
                 let mut remove = Vec::new();
@@ -620,7 +688,11 @@ impl<'a> Parser<'a> {
         while !self.at(&Tok::RParen) {
             let (p, sp) = self.ident("引数の名前", "a parameter name")?;
             if params.contains(&p) {
-                return Err(syntax(sp, format!("引数 {} が2回あります", p), format!("duplicate parameter {}", p)));
+                return Err(syntax(
+                    sp,
+                    format!("引数 {} が2回あります", p),
+                    format!("duplicate parameter {}", p),
+                ));
             }
             params.push(p);
             if !self.eat(&Tok::Comma) {
@@ -665,7 +737,9 @@ impl<'a> Parser<'a> {
         }
         match self.peek_at(k) {
             Tok::RBrace => true,
-            Tok::Ident(_) | Tok::Str(_) | Tok::Num(_) | Tok::Kw(_) => matches!(self.peek_at(k + 1), Tok::Colon),
+            Tok::Ident(_) | Tok::Str(_) | Tok::Num(_) | Tok::Kw(_) => {
+                matches!(self.peek_at(k + 1), Tok::Colon)
+            }
             _ => false,
         }
     }
@@ -952,7 +1026,11 @@ impl<'a> Parser<'a> {
             self.skip_newlines();
         }
         self.skip_newlines();
-        let (ja, en) = if close == Tok::RParen { (")", ")") } else { ("]", "]") };
+        let (ja, en) = if close == Tok::RParen {
+            (")", ")")
+        } else {
+            ("]", "]")
+        };
         self.expect(close, ja, en)?;
         Ok(args)
     }
@@ -1064,7 +1142,10 @@ impl<'a> Parser<'a> {
                 })
             }
             Tok::LBrace => self.map_literal(),
-            _ => Err(self.unexpected("値（数・文字列・名前など）", "a value (number, string, name, …)")),
+            _ => Err(self.unexpected(
+                "値（数・文字列・名前など）",
+                "a value (number, string, name, …)",
+            )),
         }
     }
 
@@ -1118,7 +1199,10 @@ impl<'a> Parser<'a> {
                             "{ } の中に式がありません",
                             "empty { } in a string",
                         )
-                        .hint("文字 { そのものを書くには \\{ と書きます", "to write a literal {, use \\{"));
+                        .hint(
+                            "文字 { そのものを書くには \\{ と書きます",
+                            "to write a literal {, use \\{",
+                        ));
                     }
                     let toks = lex(&code, self.file, off, self.kw)?;
                     let mut sub = Parser::new(toks, self.file, self.kw);
@@ -1165,7 +1249,13 @@ impl<'a> Parser<'a> {
             match self.peek().clone() {
                 Tok::Num(n) => {
                     self.advance();
-                    power = n.parse().map_err(|_| syntax(self.prev_span(), "単位の指数は整数です", "unit powers must be integers"))?;
+                    power = n.parse().map_err(|_| {
+                        syntax(
+                            self.prev_span(),
+                            "単位の指数は整数です",
+                            "unit powers must be integers",
+                        )
+                    })?;
                     if neg {
                         power = -power;
                     }
@@ -1181,7 +1271,10 @@ impl<'a> Parser<'a> {
                     if p == 1 && power == 1 && def.kind != Kind::Temperature {
                         (Ratio::one(), Some((units::scaled(&name, &f, &def), 1)))
                     } else {
-                        (f.pow(power as i64).unwrap_or_else(Ratio::one), Some((def, p * power)))
+                        (
+                            f.pow(power as i64).unwrap_or_else(Ratio::one),
+                            Some((def, p * power)),
+                        )
                     }
                 } else {
                     (Ratio::one(), Some((def, p * power)))
@@ -1195,7 +1288,12 @@ impl<'a> Parser<'a> {
         match self.peek() {
             Tok::Ident(_) => !matches!(
                 self.peek_at(1),
-                Tok::LParen | Tok::Assign | Tok::FatArrow | Tok::Colon | Tok::PlusAssign | Tok::MinusAssign
+                Tok::LParen
+                    | Tok::Assign
+                    | Tok::FatArrow
+                    | Tok::Colon
+                    | Tok::PlusAssign
+                    | Tok::MinusAssign
             ),
             _ => false,
         }
@@ -1216,13 +1314,29 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn build_unit(&mut self, first: Option<(Ratio, Option<(Rc<UnitDef>, i32)>)>) -> KResult<(Ratio, Option<Unit>)> {
+    fn build_unit(
+        &mut self,
+        first: Option<(Ratio, Option<(Rc<UnitDef>, i32)>)>,
+    ) -> KResult<(Ratio, Option<Unit>)> {
         let mut factor = Ratio::one();
         let mut acc = Unit { terms: Vec::new() };
-        let add = |acc: &mut Unit, factor: &mut Ratio, (f, term): (Ratio, Option<(Rc<UnitDef>, i32)>), sign: i32| {
-            *factor = if sign > 0 { factor.mul(&f) } else { factor.div(&f).unwrap() };
+        let add = |acc: &mut Unit,
+                   factor: &mut Ratio,
+                   (f, term): (Ratio, Option<(Rc<UnitDef>, i32)>),
+                   sign: i32| {
+            *factor = if sign > 0 {
+                factor.mul(&f)
+            } else {
+                factor.div(&f).unwrap()
+            };
             if let Some((def, p)) = term {
-                let (u, k) = units::combine(acc, &Unit { terms: vec![(def, p)] }, sign);
+                let (u, k) = units::combine(
+                    acc,
+                    &Unit {
+                        terms: vec![(def, p)],
+                    },
+                    sign,
+                );
                 *factor = factor.mul(&k);
                 *acc = u.unwrap_or(Unit { terms: Vec::new() });
             }
@@ -1235,12 +1349,23 @@ impl<'a> Parser<'a> {
             let a = self.unit_atom()?;
             add(&mut acc, &mut factor, a, sign);
         }
-        Ok((factor, if acc.terms.is_empty() { None } else { Some(acc) }))
+        Ok((
+            factor,
+            if acc.terms.is_empty() {
+                None
+            } else {
+                Some(acc)
+            },
+        ))
     }
 
     fn number_literal(&mut self, text: &str, prefix: Option<String>, start: Span) -> KResult<Expr> {
         let value = Num::parse_literal(text).ok_or_else(|| {
-            syntax(start, format!("「{}」 は数として読めません", text), format!("'{}' is not a valid number", text))
+            syntax(
+                start,
+                format!("「{}」 は数として読めません", text),
+                format!("'{}' is not a valid number", text),
+            )
         })?;
         let first = match prefix {
             Some(sym) => {
@@ -1285,9 +1410,19 @@ impl<'a> Parser<'a> {
         let mut sign = 1;
         loop {
             let (f, term) = self.unit_atom()?;
-            factor = if sign > 0 { factor.mul(&f) } else { factor.div(&f).unwrap() };
+            factor = if sign > 0 {
+                factor.mul(&f)
+            } else {
+                factor.div(&f).unwrap()
+            };
             if let Some((def, p)) = term {
-                let (u, k) = units::combine(&acc, &Unit { terms: vec![(def, p)] }, sign);
+                let (u, k) = units::combine(
+                    &acc,
+                    &Unit {
+                        terms: vec![(def, p)],
+                    },
+                    sign,
+                );
                 factor = factor.mul(&k);
                 acc = u.unwrap_or(Unit { terms: Vec::new() });
             }

@@ -267,7 +267,7 @@ impl Eq for Int {}
 
 impl PartialOrd for Int {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(Int::cmp(self, other))
+        Some(Ord::cmp(self, other))
     }
 }
 impl Ord for Int {
@@ -304,7 +304,10 @@ mod tests {
         let p = Int::S(2).pow(100);
         assert_eq!(p.to_decimal(), "1267650600228229401496703205376");
         assert_eq!(p.gcd(&Int::S(96)), Int::S(32));
-        assert_eq!(Int::parse("-1267650600228229401496703205376").unwrap(), p.neg());
+        assert_eq!(
+            Int::parse("-1267650600228229401496703205376").unwrap(),
+            p.neg()
+        );
         assert_eq!(p.exact_root(2).unwrap(), Int::S(2).pow(50));
     }
 }

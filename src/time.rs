@@ -27,7 +27,13 @@ impl DateTime {
     }
 
     pub fn text(&self) -> String {
-        format!("{} {:02}:{:02}:{:02}", self.date_text(), self.hour, self.minute, self.second)
+        format!(
+            "{} {:02}:{:02}:{:02}",
+            self.date_text(),
+            self.hour,
+            self.minute,
+            self.second
+        )
     }
 }
 
@@ -205,7 +211,7 @@ pub fn tzif_offset(data: &[u8], t: i64) -> Option<i64> {
     // Last transition at or before t.
     let (mut lo, mut hi) = (0usize, timecnt - 1);
     while lo < hi {
-        let mid = (lo + hi + 1) / 2;
+        let mid = (lo + hi).div_ceil(2);
         if time_at(mid)? <= t {
             lo = mid;
         } else {
@@ -257,7 +263,7 @@ impl<'a> Cursor<'a> {
             return Some(());
         }
         let start = self.i;
-        while self.peek().map_or(false, |c| c.is_ascii_alphabetic()) {
+        while self.peek().is_some_and(|c| c.is_ascii_alphabetic()) {
             self.i += 1;
         }
         if self.i - start >= 3 {
@@ -269,10 +275,13 @@ impl<'a> Cursor<'a> {
 
     fn number(&mut self) -> Option<i64> {
         let start = self.i;
-        while self.peek().map_or(false, |c| c.is_ascii_digit()) {
+        while self.peek().is_some_and(|c| c.is_ascii_digit()) {
             self.i += 1;
         }
-        std::str::from_utf8(&self.s[start..self.i]).ok()?.parse().ok()
+        std::str::from_utf8(&self.s[start..self.i])
+            .ok()?
+            .parse()
+            .ok()
     }
 
     /// [+-]hh[:mm[:ss]] in seconds.
@@ -329,7 +338,10 @@ impl<'a> Cursor<'a> {
 
 impl PosixTz {
     pub fn parse(s: &str) -> Option<PosixTz> {
-        let mut c = Cursor { s: s.as_bytes(), i: 0 };
+        let mut c = Cursor {
+            s: s.as_bytes(),
+            i: 0,
+        };
         c.name()?;
         // POSIX offsets are west-positive.
         let std_off = -c.hms()?;
@@ -345,7 +357,13 @@ impl PosixTz {
             // No rule: assume the US rule (POSIX default).
             return Some(PosixTz {
                 std_off,
-                dst: Some((dst_off, RuleDate::Month(3, 2, 0), 7200, RuleDate::Month(11, 1, 0), 7200)),
+                dst: Some((
+                    dst_off,
+                    RuleDate::Month(3, 2, 0),
+                    7200,
+                    RuleDate::Month(11, 1, 0),
+                    7200,
+                )),
             });
         }
         c.i += 1;
@@ -412,7 +430,10 @@ mod tests {
     fn civil_roundtrip() {
         assert_eq!(days_from_civil(1970, 1, 1), 0);
         assert_eq!(civil_from_days(0), (1970, 1, 1));
-        assert_eq!(civil_from_days(days_from_civil(2026, 12, 14)), (2026, 12, 14));
+        assert_eq!(
+            civil_from_days(days_from_civil(2026, 12, 14)),
+            (2026, 12, 14)
+        );
         assert_eq!(weekday_of_days(days_from_civil(2026, 12, 14)), 1); // Monday
         assert_eq!(from_timestamp(0, 9 * 3600).text(), "1970-01-01 09:00:00");
     }

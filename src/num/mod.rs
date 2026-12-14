@@ -55,10 +55,16 @@ impl Num {
     /// Parse a literal written in source code: `42`, `3.14`, `1_000`, `6.02e23`, `0xff`, `0b1010`.
     pub fn parse_literal(s: &str) -> Option<Num> {
         let clean: String = s.chars().filter(|&c| c != '_').collect();
-        if let Some(hex) = clean.strip_prefix("0x").or_else(|| clean.strip_prefix("0X")) {
+        if let Some(hex) = clean
+            .strip_prefix("0x")
+            .or_else(|| clean.strip_prefix("0X"))
+        {
             return Num::parse_radix(hex, 16);
         }
-        if let Some(bin) = clean.strip_prefix("0b").or_else(|| clean.strip_prefix("0B")) {
+        if let Some(bin) = clean
+            .strip_prefix("0b")
+            .or_else(|| clean.strip_prefix("0B"))
+        {
             return Num::parse_radix(bin, 2);
         }
         Ratio::parse_decimal(&clean).map(Num::E)
@@ -392,6 +398,12 @@ impl fmt::Display for Num {
     }
 }
 
+impl PartialEq for Num {
+    fn eq(&self, other: &Self) -> bool {
+        self.num_eq(other)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -413,7 +425,13 @@ mod tests {
         assert!(n("0.1").add(&n("0.2")).num_eq(&n("0.3")));
         assert_eq!(n("2").sqrt().unwrap().to_string(), "1.41421356237");
         assert_eq!(n("2.25").sqrt().unwrap().to_string(), "1.5");
-        assert_eq!(n("8").pow(&n("1").div(&n("3")).unwrap()).unwrap().to_string(), "2");
+        assert_eq!(
+            n("8")
+                .pow(&n("1").div(&n("3")).unwrap())
+                .unwrap()
+                .to_string(),
+            "2"
+        );
         assert_eq!(n("2").pow(&n("-2")).unwrap().to_string(), "0.25");
         assert_eq!(n("-7").modulo(&n("3")).unwrap().to_string(), "2");
         assert_eq!(n("1").div(&n("0")).unwrap_err(), NumError::DivByZero);
@@ -428,11 +446,5 @@ mod tests {
         assert_eq!(format_f64(2.0), "2");
         assert_eq!(Num::A(2.7).round_to(0).to_string(), "3");
         assert!(Num::A(2.7).floor().is_exact());
-    }
-}
-
-impl PartialEq for Num {
-    fn eq(&self, other: &Self) -> bool {
-        self.num_eq(other)
     }
 }

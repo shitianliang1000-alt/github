@@ -29,12 +29,12 @@ pub fn walk<'a>(stmts: &'a [Stmt], skip_fn_bodies: bool, f: &mut dyn FnMut(Node<
 fn walk_stmt<'a>(s: &'a Stmt, skip: bool, f: &mut dyn FnMut(Node<'a>)) {
     f(Node::Stmt(s));
     match &s.kind {
-        StmtKind::Let { value, .. } => walk_expr(value, skip, f),
+        StmtKind::Let { value, .. } => walk_expr(value, f),
         StmtKind::Assign { target, value, .. } => {
-            walk_expr(target, skip, f);
-            walk_expr(value, skip, f);
+            walk_expr(target, f);
+            walk_expr(value, f);
         }
-        StmtKind::Expr(e) | StmtKind::Expect(e) | StmtKind::Throw(e) => walk_expr(e, skip, f),
+        StmtKind::Expr(e) | StmtKind::Expect(e) | StmtKind::Throw(e) => walk_expr(e, f),
         StmtKind::Fn(def) => {
             if !skip {
                 walk(&def.body, skip, f);
@@ -42,28 +42,28 @@ fn walk_stmt<'a>(s: &'a Stmt, skip: bool, f: &mut dyn FnMut(Node<'a>)) {
         }
         StmtKind::Return(e) => {
             if let Some(e) = e {
-                walk_expr(e, skip, f);
+                walk_expr(e, f);
             }
         }
         StmtKind::If { cond, then, els } => {
-            walk_expr(cond, skip, f);
+            walk_expr(cond, f);
             walk(then, skip, f);
             if let Some(els) = els {
                 walk(els, skip, f);
             }
         }
         StmtKind::While { cond, body } => {
-            walk_expr(cond, skip, f);
+            walk_expr(cond, f);
             walk(body, skip, f);
         }
         StmtKind::Repeat { count, body } => {
             if let Some(c) = count {
-                walk_expr(c, skip, f);
+                walk_expr(c, f);
             }
             walk(body, skip, f);
         }
         StmtKind::For { iter, body, .. } => {
-            walk_expr(iter, skip, f);
+            walk_expr(iter, f);
             walk(body, skip, f);
         }
         StmtKind::Test { body, .. } | StmtKind::Block(body) => walk(body, skip, f),
@@ -71,43 +71,55 @@ fn walk_stmt<'a>(s: &'a Stmt, skip: bool, f: &mut dyn FnMut(Node<'a>)) {
             walk(body, skip, f);
             walk(handler, skip, f);
         }
-        StmtKind::Break | StmtKind::Continue | StmtKind::Needs { .. } | StmtKind::Import { .. } => {}
+        StmtKind::Break | StmtKind::Continue | StmtKind::Needs { .. } | StmtKind::Import { .. } => {
+        }
     }
 }
 
-fn walk_expr<'a>(e: &'a Expr, skip: bool, f: &mut dyn FnMut(Node<'a>)) {
+fn walk_expr<'a>(e: &'a Expr, f: &mut dyn FnMut(Node<'a>)) {
     f(Node::Expr(e));
     match &e.kind {
         ExprKind::Interp(parts) => {
             for p in parts {
                 if let Part::Expr(x) = p {
-                    walk_expr(x, skip, f);
+                    walk_expr(x, f);
                 }
             }
         }
-        ExprKind::List(items) => items.iter().for_each(|x| walk_expr(x, skip, f)),
-        ExprKind::Map(pairs) => pairs.iter().for_each(|(_, x)| walk_expr(x, skip, f)),
-        ExprKind::Neg(x) | ExprKind::Not(x) | ExprKind::Percent(x) | ExprKind::Convert(x, _) | ExprKind::Field(x, _) => {
-            walk_expr(x, skip, f)
-        }
-        ExprKind::Bin(_, a, b) | ExprKind::And(a, b) | ExprKind::Or(a, b) | ExprKind::Range(a, b, _) | ExprKind::Index(a, b) => {
-            walk_expr(a, skip, f);
-            walk_expr(b, skip, f);
+        ExprKind::List(items) => items.iter().for_each(|x| walk_expr(x, f)),
+        ExprKind::Map(pairs) => pairs.iter().for_each(|(_, x)| walk_expr(x, f)),
+        ExprKind::Neg(x)
+        | ExprKind::Not(x)
+        | ExprKind::Percent(x)
+        | ExprKind::Convert(x, _)
+        | ExprKind::Field(x, _) => walk_expr(x, f),
+        ExprKind::Bin(_, a, b)
+        | ExprKind::And(a, b)
+        | ExprKind::Or(a, b)
+        | ExprKind::Range(a, b, _)
+        | ExprKind::Index(a, b) => {
+            walk_expr(a, f);
+            walk_expr(b, f);
         }
         ExprKind::Cmp(first, rest) => {
-            walk_expr(first, skip, f);
-            rest.iter().for_each(|(_, x)| walk_expr(x, skip, f));
+            walk_expr(first, f);
+            rest.iter().for_each(|(_, x)| walk_expr(x, f));
         }
         ExprKind::Call(callee, args) => {
-            walk_expr(callee, skip, f);
-            args.iter().for_each(|x| walk_expr(x, skip, f));
+            walk_expr(callee, f);
+            args.iter().for_each(|x| walk_expr(x, f));
         }
         ExprKind::Method(obj, _, args) => {
-            walk_expr(obj, skip, f);
-            args.iter().for_each(|x| walk_expr(x, skip, f));
+            walk_expr(obj, f);
+            args.iter().for_each(|x| walk_expr(x, f));
         }
         ExprKind::Lambda(def) => walk(&def.body, false, f),
-        ExprKind::Num(_) | ExprKind::Qty(..) | ExprKind::Str(_) | ExprKind::Bool(_) | ExprKind::Nil | ExprKind::Ident(_) => {}
+        ExprKind::Num(_)
+        | ExprKind::Qty(..)
+        | ExprKind::Str(_)
+        | ExprKind::Bool(_)
+        | ExprKind::Nil
+        | ExprKind::Ident(_) => {}
     }
 }
 
@@ -131,7 +143,9 @@ pub fn defined_names(stmts: &[Stmt]) -> HashSet<String> {
                 names.insert(name.to_string());
             }
             // `x = …` creates x; `x += …` needs an x that already exists.
-            StmtKind::Assign { target, op: None, .. } => {
+            StmtKind::Assign {
+                target, op: None, ..
+            } => {
                 if let ExprKind::Ident(name) = &target.kind {
                     names.insert(name.to_string());
                 }
@@ -166,7 +180,7 @@ pub fn defined_names(stmts: &[Stmt]) -> HashSet<String> {
 }
 
 /// The canonical builtin a name refers to, unless the program redefines it.
-fn builtin_use<'a>(name: &str, defined: &HashSet<String>) -> Option<&'static str> {
+fn builtin_use(name: &str, defined: &HashSet<String>) -> Option<&'static str> {
     if defined.contains(name) {
         return None;
     }
@@ -195,13 +209,28 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
     let declared: HashSet<CapKind> = needs.iter().map(|n| n.kind).collect();
     let mut used_caps: HashSet<CapKind> = HashSet::new();
     let mut reported: HashSet<String> = HashSet::new();
-    let builtin_names = all_builtin_names();
+    // Suggest built-ins only in the languages this program is written in.
+    let mut builtin_names: Vec<&'static str> = Vec::new();
+    for name in all_builtin_names() {
+        if let Some(c) = builtin_canonical(name) {
+            let in_lang = prog
+                .langs
+                .iter()
+                .chain(std::iter::once(&"en"))
+                .any(|l| keywords::builtin_in(c, l) == name);
+            if in_lang {
+                builtin_names.push(name);
+            }
+        }
+    }
 
     walk(&prog.stmts, false, &mut |n| {
         let (name, span, is_call_name) = match n {
             Node::Expr(e) => match &e.kind {
                 ExprKind::Ident(name) => (name.clone(), e.span, false),
-                ExprKind::Method(_, name, _) | ExprKind::Field(_, name) => (name.clone(), e.span, true),
+                ExprKind::Method(_, name, _) | ExprKind::Field(_, name) => {
+                    (name.clone(), e.span, true)
+                }
                 _ => return,
             },
             _ => return,
@@ -218,8 +247,16 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                         KError::new(
                             ErrorKind::Capability,
                             Some(span),
-                            format!("{} を使うには権限の宣言が必要です（{}）", name, cap.describe()),
-                            format!("using {} requires declaring a permission ({})", name, cap.describe()),
+                            format!(
+                                "{} を使うには権限の宣言が必要です（{}）",
+                                name,
+                                cap.describe()
+                            ),
+                            format!(
+                                "using {} requires declaring a permission ({})",
+                                name,
+                                cap.describe()
+                            ),
                         )
                         .hint(
                             format!("ファイルの先頭に書きます: {}", example),
@@ -236,23 +273,53 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         if !reported.insert(format!("name:{}", name)) {
             return;
         }
-        let candidates = defined.iter().map(|s| s.as_str()).chain(builtin_names.iter().copied());
+        let candidates = defined
+            .iter()
+            .map(|s| s.as_str())
+            .chain(builtin_names.iter().copied());
         let mut e = KError::new(
             ErrorKind::Name,
             Some(span),
             format!("「{}」という名前はどこにも定義されていません", name),
             format!("'{}' is never defined", name),
         );
-        if let Some(s) = diag::suggest(&name, candidates) {
-            e = e.hint(format!("もしかして: {}", s), format!("did you mean '{}'?", s));
+        if crate::units::is_known(&name) {
+            e = e.hint(
+                format!(
+                    "単位として使うときは数のすぐ後に書きます（例: 5 {n}、€1.65/{n}）",
+                    n = name
+                ),
+                format!(
+                    "to use it as a unit, write it right after a number (e.g. 5 {n}, €1.65/{n})",
+                    n = name
+                ),
+            );
+        } else if let Some(s) = diag::suggest(&name, candidates) {
+            e = e.hint(
+                format!("もしかして: {}", s),
+                format!("did you mean '{}'?", s),
+            );
         } else if let Some(kw) = keywords::all_spellings()
             .into_iter()
-            .filter(|k| !k.is_ascii() && k.chars().count() >= 2 && name.len() > k.len() && name.starts_with(*k))
+            .filter(|k| {
+                !k.is_ascii()
+                    && k.chars().count() >= 2
+                    && name.len() > k.len()
+                    && name.starts_with(*k)
+            })
             .max_by_key(|k| k.len())
         {
             e = e.hint(
-                format!("「{}」と「{}」の間に空白が必要かもしれません", kw, &name[kw.len()..]),
-                format!("maybe a space is missing between '{}' and '{}'", kw, &name[kw.len()..]),
+                format!(
+                    "「{}」と「{}」の間に空白が必要かもしれません",
+                    kw,
+                    &name[kw.len()..]
+                ),
+                format!(
+                    "maybe a space is missing between '{}' and '{}'",
+                    kw,
+                    &name[kw.len()..]
+                ),
             );
         }
         errors.push(e);
@@ -264,7 +331,10 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                 ErrorKind::Capability,
                 Some(n.span),
                 format!("宣言された権限「{}」は使われていません", n.kind.canonical()),
-                format!("the declared permission '{}' is never used", n.kind.canonical()),
+                format!(
+                    "the declared permission '{}' is never used",
+                    n.kind.canonical()
+                ),
             ));
         }
     }
@@ -345,7 +415,10 @@ impl Effects {
             v.push(t("時刻を使う", "uses the clock"));
         }
         if self.exit {
-            v.push(t("プログラムを終了させることがある", "may stop the program"));
+            v.push(t(
+                "プログラムを終了させることがある",
+                "may stop the program",
+            ));
         }
         v
     }
@@ -375,7 +448,12 @@ struct Direct {
     calls: BTreeSet<String>,
 }
 
-fn direct(stmts: &[Stmt], skip: bool, defined: &HashSet<String>, fn_names: &HashSet<String>) -> Direct {
+fn direct(
+    stmts: &[Stmt],
+    skip: bool,
+    defined: &HashSet<String>,
+    fn_names: &HashSet<String>,
+) -> Direct {
     let mut d = Direct {
         effects: Effects::default(),
         calls: BTreeSet::new(),
@@ -383,7 +461,9 @@ fn direct(stmts: &[Stmt], skip: bool, defined: &HashSet<String>, fn_names: &Hash
     walk(stmts, skip, &mut |n| {
         if let Node::Expr(e) = n {
             let name = match &e.kind {
-                ExprKind::Ident(name) | ExprKind::Method(_, name, _) | ExprKind::Field(_, name) => name,
+                ExprKind::Ident(name) | ExprKind::Method(_, name, _) | ExprKind::Field(_, name) => {
+                    name
+                }
                 _ => return,
             };
             if fn_names.contains(&**name) {
@@ -431,7 +511,10 @@ pub fn analyze(prog: &Program) -> Analysis {
             }
         }
     });
-    let fn_names: HashSet<String> = fns.iter().filter_map(|f| f.name.as_ref().map(|n| n.to_string())).collect();
+    let fn_names: HashSet<String> = fns
+        .iter()
+        .filter_map(|f| f.name.as_ref().map(|n| n.to_string()))
+        .collect();
 
     // Top-level variable names (candidates for "changes an outer variable").
     let mut globals: HashSet<String> = HashSet::new();
@@ -481,11 +564,19 @@ pub fn analyze(prog: &Program) -> Analysis {
         ));
     }
     // Propagate effects along calls until nothing changes.
-    let index: HashMap<String, usize> = infos.iter().enumerate().map(|(i, (f, _))| (f.name.clone(), i)).collect();
+    let index: HashMap<String, usize> = infos
+        .iter()
+        .enumerate()
+        .map(|(i, (f, _))| (f.name.clone(), i))
+        .collect();
     loop {
         let mut changed = false;
         for i in 0..infos.len() {
-            let callees: Vec<usize> = infos[i].1.iter().filter_map(|c| index.get(c).copied()).collect();
+            let callees: Vec<usize> = infos[i]
+                .1
+                .iter()
+                .filter_map(|c| index.get(c).copied())
+                .collect();
             for j in callees {
                 let e = infos[j].0.effects.clone();
                 changed |= infos[i].0.effects.merge(&e);
@@ -551,16 +642,20 @@ pub fn languages_used(src: &str, file: u32) -> Vec<&'static str> {
         };
         match &t.tok {
             crate::lexer::Tok::Kw(_) => {
-                if let Some(l) = kw.langs.iter().find(|l| keywords::lookup(text, l).is_some()) {
+                if let Some(l) = kw
+                    .langs
+                    .iter()
+                    .find(|l| keywords::lookup(text, l).is_some())
+                {
                     add(l);
                 }
             }
             crate::lexer::Tok::Ident(name) => {
                 if let Some(c) = keywords::builtin_canonical(name) {
-                    if let Some(l) = keywords::LANGS
-                        .iter()
-                        .find(|l| keywords::builtin_in(c, l) == name.as_str() && (kw.langs.contains(*l) || **l == "en"))
-                    {
+                    if let Some(l) = keywords::LANGS.iter().find(|l| {
+                        keywords::builtin_in(c, l) == name.as_str()
+                            && (kw.langs.contains(*l) || **l == "en")
+                    }) {
                         add(l);
                     }
                 }

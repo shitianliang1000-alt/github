@@ -158,7 +158,10 @@ pub fn run(opts: &Opts) -> i32 {
                     "units" | "単位" => units_help(),
                     "reset" | "リセット" => {
                         it = Interp::new(Caps::none(), base.clone());
-                        println!("{}", tr("すべての変数を消しました。", "All variables are gone."));
+                        println!(
+                            "{}",
+                            tr("すべての変数を消しました。", "All variables are gone.")
+                        );
                     }
                     "lang" | "言語" => match parts.next().map(|s| s.to_lowercase()) {
                         Some(l) if l.starts_with("ja") || l == "日本語" => {
@@ -171,7 +174,13 @@ pub fn run(opts: &Opts) -> i32 {
                             explicit = true;
                             println!("Messages are now in English.");
                         }
-                        _ => println!("{}", tr("使い方: :lang ja または :lang en", "usage: :lang ja or :lang en")),
+                        _ => println!(
+                            "{}",
+                            tr(
+                                "使い方: :lang ja または :lang en",
+                                "usage: :lang ja or :lang en"
+                            )
+                        ),
                     },
                     other => println!(
                         "{}",

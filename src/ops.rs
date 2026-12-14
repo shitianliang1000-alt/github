@@ -27,8 +27,16 @@ fn err(kind: ErrorKind, ja: impl Into<String>, en: impl Into<String>) -> KError 
 
 pub fn num_err(e: NumError) -> KError {
     match e {
-        NumError::DivByZero => err(ErrorKind::Math, "0 で割ることはできません", "division by zero"),
-        NumError::TooLarge => err(ErrorKind::Math, "数が大きくなりすぎました", "the number became too large"),
+        NumError::DivByZero => err(
+            ErrorKind::Math,
+            "0 で割ることはできません",
+            "division by zero",
+        ),
+        NumError::TooLarge => err(
+            ErrorKind::Math,
+            "数が大きくなりすぎました",
+            "the number became too large",
+        ),
         NumError::Domain => err(
             ErrorKind::Math,
             "この計算は答えが定義されていません（例: 負の数の平方根）",
@@ -82,7 +90,14 @@ fn dim_mismatch(op: BinOp, a: &Value, u: &Unit, b: &Value, v: &Unit) -> KError {
     let (ja, en) = op_word(op);
     let e = err(
         ErrorKind::Unit,
-        format!("単位が合いません: {}（{}）と {}（{}）は{}", a.display(), dim_name(u), b.display(), dim_name(v), ja),
+        format!(
+            "単位が合いません: {}（{}）と {}（{}）は{}",
+            a.display(),
+            dim_name(u),
+            b.display(),
+            dim_name(v),
+            ja
+        ),
         format!(
             "units do not match: {} ({}) and {} ({}) cannot {}",
             a.display(),
@@ -108,7 +123,11 @@ fn plain_with_unit(op: BinOp, q: &Value, u: &Unit) -> KError {
     err(
         ErrorKind::Unit,
         format!("単位のある数（{}）と単位のない数は{}", q.display(), ja),
-        format!("a quantity ({}) and a plain number cannot {}", q.display(), en),
+        format!(
+            "a quantity ({}) and a plain number cannot {}",
+            q.display(),
+            en
+        ),
     )
     .hint(
         format!("数にも単位をつけます（例: 100{}）", unit_example(u)),
@@ -180,9 +199,11 @@ fn add_sub(a: &Value, b: &Value, sign: i32) -> OpResult {
             }
         }
         (Value::Qty(..), Value::Num(y)) if y.is_zero() => Ok(a.clone()),
-        (Value::Num(x), Value::Qty(y, u)) if x.is_zero() => {
-            Ok(if sign > 0 { b.clone() } else { Value::Qty(y.neg(), u.clone()) })
-        }
+        (Value::Num(x), Value::Qty(y, u)) if x.is_zero() => Ok(if sign > 0 {
+            b.clone()
+        } else {
+            Value::Qty(y.neg(), u.clone())
+        }),
         (Value::Qty(_, u), Value::Num(_)) => Err(plain_with_unit(op, a, u)),
         (Value::Num(_), Value::Qty(_, u)) => Err(plain_with_unit(op, b, u)),
         _ => Err(type_error(op, a, b)),
@@ -222,7 +243,11 @@ fn mul(a: &Value, b: &Value) -> OpResult {
         (Value::Str(s), Value::Num(n)) | (Value::Num(n), Value::Str(s)) => {
             let k = repeat_count(n)?;
             if s.len().saturating_mul(k) > MAX_REPEAT {
-                return Err(err(ErrorKind::Limit, "文字列が長くなりすぎます", "the string would be too long"));
+                return Err(err(
+                    ErrorKind::Limit,
+                    "文字列が長くなりすぎます",
+                    "the string would be too long",
+                ));
             }
             Ok(Value::Str(Rc::from(s.repeat(k))))
         }
@@ -230,7 +255,11 @@ fn mul(a: &Value, b: &Value) -> OpResult {
             let k = repeat_count(n)?;
             let items = a.as_list().unwrap();
             if items.len().saturating_mul(k) > MAX_REPEAT {
-                return Err(err(ErrorKind::Limit, "リストが長くなりすぎます", "the list would be too long"));
+                return Err(err(
+                    ErrorKind::Limit,
+                    "リストが長くなりすぎます",
+                    "the list would be too long",
+                ));
             }
             let mut v = Vec::with_capacity(items.len() * k);
             for _ in 0..k {
@@ -254,7 +283,10 @@ fn div(a: &Value, b: &Value) -> OpResult {
         }
         (Value::Qty(x, u), Value::Qty(y, v)) => {
             if u.is_percent() && v.is_percent() {
-                return percent_plain(x, u).div(&percent_plain(y, v)).map(Value::Num).map_err(num_err);
+                return percent_plain(x, u)
+                    .div(&percent_plain(y, v))
+                    .map(Value::Num)
+                    .map_err(num_err);
             }
             if u.is_percent() {
                 return div(&Value::Num(percent_plain(x, u)), b);
@@ -276,7 +308,9 @@ fn div(a: &Value, b: &Value) -> OpResult {
 fn modulo(a: &Value, b: &Value) -> OpResult {
     match (a, b) {
         (Value::Num(x), Value::Num(y)) => x.modulo(y).map(Value::Num).map_err(num_err),
-        (Value::Qty(x, u), Value::Num(y)) => Ok(Value::Qty(x.modulo(y).map_err(num_err)?, u.clone())),
+        (Value::Qty(x, u), Value::Num(y)) => {
+            Ok(Value::Qty(x.modulo(y).map_err(num_err)?, u.clone()))
+        }
         (Value::Qty(x, u), Value::Qty(y, v)) => match units::convert(y, v, u) {
             Some(y2) => Ok(Value::Qty(x.modulo(&y2).map_err(num_err)?, u.clone())),
             None => Err(dim_mismatch(BinOp::Mod, a, u, b, v)),
@@ -349,8 +383,20 @@ pub fn convert(v: &Value, target: &Unit) -> OpResult {
             };
             let e = err(
                 ErrorKind::Unit,
-                format!("{}（{}）は {}（{}）に換算できません", v.display(), dim_name(u), to, dim_name(target)),
-                format!("{} ({}) cannot be converted to {} ({})", v.display(), dim_name(u), to, dim_name(target)),
+                format!(
+                    "{}（{}）は {}（{}）に換算できません",
+                    v.display(),
+                    dim_name(u),
+                    to,
+                    dim_name(target)
+                ),
+                format!(
+                    "{} ({}) cannot be converted to {} ({})",
+                    v.display(),
+                    dim_name(u),
+                    to,
+                    dim_name(target)
+                ),
             );
             Err(if u.terms.is_empty() {
                 e.hint(
@@ -375,10 +421,16 @@ pub fn percent(v: &Value) -> OpResult {
         Value::Num(x) => Ok(Value::Qty(x.clone(), Rc::new(units::percent()))),
         _ => Err(err(
             ErrorKind::Type,
-            format!("% は数にだけつけられます（{} には使えません）", v.type_name()),
+            format!(
+                "% は数にだけつけられます（{} には使えません）",
+                v.type_name()
+            ),
             format!("% can only follow a number (not a {})", v.type_name()),
         )
-        .hint("余りを求めるときは mod を使います（例: 10 mod 3）", "for the remainder use mod (e.g. 10 mod 3)")),
+        .hint(
+            "余りを求めるときは mod を使います（例: 10 mod 3）",
+            "for the remainder use mod (e.g. 10 mod 3)",
+        )),
     }
 }
 
@@ -388,8 +440,16 @@ pub fn truthy(v: &Value) -> Result<bool, KError> {
         Value::Nil => Ok(false),
         _ => Err(err(
             ErrorKind::Type,
-            format!("条件には「真」か「偽」が必要ですが、{}（{}）でした", v.repr(), v.type_name()),
-            format!("a condition must be true or false, but got {} ({})", v.repr(), v.type_name()),
+            format!(
+                "条件には「真」か「偽」が必要ですが、{}（{}）でした",
+                v.repr(),
+                v.type_name()
+            ),
+            format!(
+                "a condition must be true or false, but got {} ({})",
+                v.repr(),
+                v.type_name()
+            ),
         )
         .hint(
             "比べる式にします（例: x != 0、len(xs) > 0、名前 != \"\"）",
@@ -406,13 +466,33 @@ pub fn order(a: &Value, b: &Value) -> Result<Ordering, KError> {
     Err(match (a, b) {
         (Value::Qty(_, u), Value::Qty(_, v)) => err(
             ErrorKind::Unit,
-            format!("単位が合わないので比べられません: {}（{}）と {}（{}）", a.display(), dim_name(u), b.display(), dim_name(v)),
-            format!("cannot compare {} ({}) with {} ({})", a.display(), dim_name(u), b.display(), dim_name(v)),
+            format!(
+                "単位が合わないので比べられません: {}（{}）と {}（{}）",
+                a.display(),
+                dim_name(u),
+                b.display(),
+                dim_name(v)
+            ),
+            format!(
+                "cannot compare {} ({}) with {} ({})",
+                a.display(),
+                dim_name(u),
+                b.display(),
+                dim_name(v)
+            ),
         ),
         (Value::Qty(_, u), Value::Num(_)) | (Value::Num(_), Value::Qty(_, u)) => err(
             ErrorKind::Unit,
-            format!("単位のある数と単位のない数は比べられません: {} と {}", a.display(), b.display()),
-            format!("cannot compare a quantity with a plain number: {} and {}", a.display(), b.display()),
+            format!(
+                "単位のある数と単位のない数は比べられません: {} と {}",
+                a.display(),
+                b.display()
+            ),
+            format!(
+                "cannot compare a quantity with a plain number: {} and {}",
+                a.display(),
+                b.display()
+            ),
         )
         .hint(
             format!("数にも単位をつけます（例: 1000{}）", unit_example(u)),
@@ -420,7 +500,11 @@ pub fn order(a: &Value, b: &Value) -> Result<Ordering, KError> {
         ),
         _ => err(
             ErrorKind::Type,
-            format!("{} と {} は大小を比べられません", a.type_name(), b.type_name()),
+            format!(
+                "{} と {} は大小を比べられません",
+                a.type_name(),
+                b.type_name()
+            ),
             format!("cannot order a {} and a {}", a.type_name(), b.type_name()),
         ),
     })
@@ -429,7 +513,7 @@ pub fn order(a: &Value, b: &Value) -> Result<Ordering, KError> {
 pub fn contains(container: &Value, item: &Value) -> Result<bool, KError> {
     match container {
         Value::Range(lo, hi) => Ok(match item {
-            Value::Num(n) => n.is_integer() && n.to_i64().map_or(false, |k| *lo <= k && k <= *hi),
+            Value::Num(n) => n.is_integer() && n.to_i64().is_some_and(|k| *lo <= k && k <= *hi),
             _ => false,
         }),
         Value::List(l) => Ok(l.borrow().iter().any(|x| equal(x, item))),
@@ -441,14 +525,26 @@ pub fn contains(container: &Value, item: &Value) -> Result<bool, KError> {
             Value::Str(sub) => Ok(s.contains(&**sub)),
             _ => Err(err(
                 ErrorKind::Type,
-                format!("文字列の中は文字列でだけ探せます（{} は探せません）", item.type_name()),
-                format!("can only look for a string inside a string (not a {})", item.type_name()),
+                format!(
+                    "文字列の中は文字列でだけ探せます（{} は探せません）",
+                    item.type_name()
+                ),
+                format!(
+                    "can only look for a string inside a string (not a {})",
+                    item.type_name()
+                ),
             )),
         },
         _ => Err(err(
             ErrorKind::Type,
-            format!("{} の中は探せません（in はリスト・辞書・文字列に使います）", container.type_name()),
-            format!("cannot look inside a {} (in works with lists, maps and strings)", container.type_name()),
+            format!(
+                "{} の中は探せません（in はリスト・辞書・文字列に使います）",
+                container.type_name()
+            ),
+            format!(
+                "cannot look inside a {} (in works with lists, maps and strings)",
+                container.type_name()
+            ),
         )),
     }
 }
@@ -484,23 +580,70 @@ mod tests {
 
     #[test]
     fn percent_rules() {
-        assert_eq!(binary(BinOp::Add, &q("1000", "円"), &pct("10")).unwrap().display(), "1100円");
-        assert_eq!(binary(BinOp::Sub, &n("200"), &pct("25")).unwrap().display(), "150");
-        assert_eq!(binary(BinOp::Mul, &pct("20"), &q("5000", "円")).unwrap().display(), "1000円");
-        assert_eq!(binary(BinOp::Div, &pct("30"), &n("3")).unwrap().display(), "10%");
-        assert_eq!(binary(BinOp::Div, &pct("50"), &pct("25")).unwrap().display(), "2");
-        assert_eq!(binary(BinOp::Add, &pct("10"), &pct("5")).unwrap().display(), "15%");
-        assert_eq!(convert(&n("0.25"), &units::percent()).unwrap().display(), "25%");
+        assert_eq!(
+            binary(BinOp::Add, &q("1000", "円"), &pct("10"))
+                .unwrap()
+                .display(),
+            "1100円"
+        );
+        assert_eq!(
+            binary(BinOp::Sub, &n("200"), &pct("25")).unwrap().display(),
+            "150"
+        );
+        assert_eq!(
+            binary(BinOp::Mul, &pct("20"), &q("5000", "円"))
+                .unwrap()
+                .display(),
+            "1000円"
+        );
+        assert_eq!(
+            binary(BinOp::Div, &pct("30"), &n("3")).unwrap().display(),
+            "10%"
+        );
+        assert_eq!(
+            binary(BinOp::Div, &pct("50"), &pct("25"))
+                .unwrap()
+                .display(),
+            "2"
+        );
+        assert_eq!(
+            binary(BinOp::Add, &pct("10"), &pct("5")).unwrap().display(),
+            "15%"
+        );
+        assert_eq!(
+            convert(&n("0.25"), &units::percent()).unwrap().display(),
+            "25%"
+        );
     }
 
     #[test]
     fn unit_rules() {
-        assert_eq!(binary(BinOp::Add, &q("1", "km"), &q("500", "m")).unwrap().display(), "1.5 km");
+        assert_eq!(
+            binary(BinOp::Add, &q("1", "km"), &q("500", "m"))
+                .unwrap()
+                .display(),
+            "1.5 km"
+        );
         assert!(binary(BinOp::Add, &q("1", "km"), &q("1", "kg")).is_err());
         assert!(binary(BinOp::Add, &q("1", "km"), &n("1")).is_err());
-        assert_eq!(binary(BinOp::Add, &n("0"), &q("300", "円")).unwrap().display(), "300円");
-        assert_eq!(binary(BinOp::Add, &q("20", "°C"), &q("5", "°C")).unwrap().display(), "25°C");
-        assert_eq!(binary(BinOp::Div, &q("100", "km"), &q("2", "h")).unwrap().display(), "50 km/h");
+        assert_eq!(
+            binary(BinOp::Add, &n("0"), &q("300", "円"))
+                .unwrap()
+                .display(),
+            "300円"
+        );
+        assert_eq!(
+            binary(BinOp::Add, &q("20", "°C"), &q("5", "°C"))
+                .unwrap()
+                .display(),
+            "25°C"
+        );
+        assert_eq!(
+            binary(BinOp::Div, &q("100", "km"), &q("2", "h"))
+                .unwrap()
+                .display(),
+            "50 km/h"
+        );
         assert!(compare_op(CmpOp::Gt, &q("2", "km"), &q("1500", "m")).unwrap());
         assert!(compare_op(CmpOp::Gt, &q("2", "円"), &n("0")).unwrap());
         assert!(compare_op(CmpOp::Gt, &q("2", "円"), &n("1")).is_err());

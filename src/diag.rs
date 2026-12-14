@@ -124,7 +124,12 @@ pub struct KError {
 }
 
 impl KError {
-    pub fn new(kind: ErrorKind, span: Option<Span>, ja: impl Into<String>, en: impl Into<String>) -> KError {
+    pub fn new(
+        kind: ErrorKind,
+        span: Option<Span>,
+        ja: impl Into<String>,
+        en: impl Into<String>,
+    ) -> KError {
         KError {
             kind,
             ja: ja.into(),
@@ -157,7 +162,9 @@ impl KError {
     }
 
     pub fn hint_text(&self) -> Option<&str> {
-        self.hint.as_ref().map(|(j, e)| if is_ja() { j.as_str() } else { e.as_str() })
+        self.hint
+            .as_ref()
+            .map(|(j, e)| if is_ja() { j.as_str() } else { e.as_str() })
     }
 }
 
@@ -183,7 +190,8 @@ pub fn source(file: u32) -> Option<(String, Rc<str>)> {
 /// The source text a span covers.
 pub fn snippet(span: Span) -> Option<String> {
     let (_, text) = source(span.file)?;
-    text.get(span.start as usize..span.end as usize).map(|s| s.to_string())
+    text.get(span.start as usize..span.end as usize)
+        .map(|s| s.to_string())
 }
 
 /// Terminal display width of a character (CJK = 2 columns).
@@ -215,7 +223,10 @@ pub fn str_width(s: &str) -> usize {
 pub fn line_of(text: &str, offset: usize) -> (usize, &str, usize) {
     let offset = offset.min(text.len());
     let start = text[..offset].rfind('\n').map(|i| i + 1).unwrap_or(0);
-    let end = text[start..].find('\n').map(|i| start + i).unwrap_or(text.len());
+    let end = text[start..]
+        .find('\n')
+        .map(|i| start + i)
+        .unwrap_or(text.len());
     let line_no = text[..start].matches('\n').count() + 1;
     (line_no, text[start..end].trim_end_matches('\r'), start)
 }
@@ -272,11 +283,24 @@ fn render_with(e: &KError, warning: bool) -> String {
                 line_no,
                 col + 1
             ));
-            out.push_str(&format!("{} {}\n", " ".repeat(gutter + 1), paint("34", "|")));
+            out.push_str(&format!(
+                "{} {}\n",
+                " ".repeat(gutter + 1),
+                paint("34", "|")
+            ));
             let shown = line.replace('\t', "    ");
-            out.push_str(&format!("{} {} {}\n", paint("34", &line_no.to_string()), paint("34", "|"), shown));
-            let end = (span.end as usize).min(line_start + line.len()).max(span.start as usize);
-            let width = str_width(&line[col_bytes.min(line.len())..(end - line_start).min(line.len())]).max(1);
+            out.push_str(&format!(
+                "{} {} {}\n",
+                paint("34", &line_no.to_string()),
+                paint("34", "|"),
+                shown
+            ));
+            let end = (span.end as usize)
+                .min(line_start + line.len())
+                .max(span.start as usize);
+            let width =
+                str_width(&line[col_bytes.min(line.len())..(end - line_start).min(line.len())])
+                    .max(1);
             out.push_str(&format!(
                 "{} {} {}{}\n",
                 " ".repeat(gutter),
@@ -287,7 +311,11 @@ fn render_with(e: &KError, warning: bool) -> String {
         }
     }
     if let Some(h) = e.hint_text() {
-        out.push_str(&format!("  = {}: {}\n", paint("1;36", tr("ヒント", "hint")), h));
+        out.push_str(&format!(
+            "  = {}: {}\n",
+            paint("1;36", tr("ヒント", "hint")),
+            h
+        ));
     }
     // Innermost call first: "inside f, which was called at file:12".
     // Repeated frames (recursion) are shown once with a count.
@@ -300,7 +328,11 @@ fn render_with(e: &KError, warning: bool) -> String {
         }
     }
     for (name, loc, count) in groups.iter().take(8) {
-        let times = if *count > 1 { format!(" ×{}", count) } else { String::new() };
+        let times = if *count > 1 {
+            format!(" ×{}", count)
+        } else {
+            String::new()
+        };
         out.push_str(&format!(
             "  = {}: {} ({} {}){}\n",
             tr("関数の中", "in function"),
@@ -347,9 +379,15 @@ pub fn suggest<'a, I: IntoIterator<Item = &'a str>>(name: &str, candidates: I) -
         3..=5 => 2,
         _ => 3,
     };
+    let short = name.chars().count() <= 2;
     let mut best: Option<(usize, &str)> = None;
     for c in candidates {
         if c == name {
+            continue;
+        }
+        // For one- or two-letter names any other short name is "close";
+        // only suggest one that shares a letter (x → xs, i → ix).
+        if short && !c.chars().any(|ch| name.contains(ch)) {
             continue;
         }
         let d = edit_distance(name, c);

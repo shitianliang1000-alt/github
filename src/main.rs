@@ -48,7 +48,11 @@ fn main() {
     // Deep recursion in Kotoba programs needs a deep native stack.
     let mut code = None;
     for size in [1usize << 30, 256 << 20, 64 << 20] {
-        if let Ok(h) = std::thread::Builder::new().name("kotoba".into()).stack_size(size).spawn(real_main) {
+        if let Ok(h) = std::thread::Builder::new()
+            .name("kotoba".into())
+            .stack_size(size)
+            .spawn(real_main)
+        {
             code = Some(h.join().unwrap_or(101));
             break;
         }
@@ -69,7 +73,10 @@ fn parse_lang(s: &str) -> Option<Lang> {
 
 /// The system's message language (KOTOBA_LANG, then the locale).
 pub fn env_lang() -> Lang {
-    if let Some(l) = std::env::var("KOTOBA_LANG").ok().and_then(|v| parse_lang(&v)) {
+    if let Some(l) = std::env::var("KOTOBA_LANG")
+        .ok()
+        .and_then(|v| parse_lang(&v))
+    {
         return l;
     }
     system_lang()
@@ -79,7 +86,11 @@ fn system_lang() -> Lang {
     for v in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
         if let Ok(s) = std::env::var(v) {
             if !s.is_empty() {
-                return if s.to_lowercase().starts_with("ja") { Lang::Ja } else { Lang::En };
+                return if s.to_lowercase().starts_with("ja") {
+                    Lang::Ja
+                } else {
+                    Lang::En
+                };
             }
         }
     }
@@ -88,8 +99,11 @@ fn system_lang() -> Lang {
 
 /// Messages follow the program: Japanese code gets Japanese messages.
 pub fn explicit_lang(opts: &Opts) -> Option<Lang> {
-    opts.lang
-        .or_else(|| std::env::var("KOTOBA_LANG").ok().and_then(|v| parse_lang(&v)))
+    opts.lang.or_else(|| {
+        std::env::var("KOTOBA_LANG")
+            .ok()
+            .and_then(|v| parse_lang(&v))
+    })
 }
 
 fn lang_for_source(opts: &Opts, src: &str) -> Lang {
@@ -97,6 +111,11 @@ fn lang_for_source(opts: &Opts, src: &str) -> Lang {
         return l;
     }
     if keywords::detect_langs(src).first() == Some(&"ja") {
+        return Lang::Ja;
+    }
+    // Kanji-only programs: the words decide (表示 is Japanese, 打印 is Chinese).
+    let used = check::languages_used(src, 0);
+    if used.contains(&"ja") && !used.contains(&"zh") {
         return Lang::Ja;
     }
     system_lang()
@@ -122,7 +141,12 @@ fn parse_args(args: Vec<String>) -> Result<(Opts, Vec<String>), (String, String)
     let mut pos = Vec::new();
     let mut it = args.into_iter();
     let value = |it: &mut std::vec::IntoIter<String>, flag: &str| {
-        it.next().ok_or_else(|| (format!("{} の後に値が必要です", flag), format!("{} needs a value", flag)))
+        it.next().ok_or_else(|| {
+            (
+                format!("{} の後に値が必要です", flag),
+                format!("{} needs a value", flag),
+            )
+        })
     };
     while let Some(a) = it.next() {
         let (flag, inline) = match a.split_once('=') {
@@ -161,7 +185,10 @@ fn parse_args(args: Vec<String>) -> Result<(Opts, Vec<String>), (String, String)
             "-e" => pos.push("eval".to_string()),
             "--" => pos.extend(it.by_ref()),
             f if f.starts_with('-') && f.len() > 1 && f.parse::<f64>().is_err() => {
-                return Err((format!("知らないオプションです: {}", f), format!("unknown option: {}", f)));
+                return Err((
+                    format!("知らないオプションです: {}", f),
+                    format!("unknown option: {}", f),
+                ));
             }
             _ => pos.push(a),
         }
@@ -207,23 +234,44 @@ fn real_main() -> i32 {
         }
         Some("run" | "実行") => match rest.first() {
             Some(f) => run_file(f, &opts),
-            None => usage("run には実行するファイルを指定します", "run needs a file to run"),
+            None => usage(
+                "run には実行するファイルを指定します",
+                "run needs a file to run",
+            ),
         },
         Some("test" | "テスト") => test_cmd(rest, &opts),
         Some("check" | "チェック" | "確認") => check_cmd(rest, &opts),
         Some("explain" | "説明") => match rest.first() {
             Some(f) => explain_cmd(f, &opts),
-            None => usage("explain には説明するファイルを指定します", "explain needs a file"),
+            None => usage(
+                "explain には説明するファイルを指定します",
+                "explain needs a file",
+            ),
         },
         Some("translate" | "翻訳") => match rest.first() {
             Some(f) => translate_cmd(f, &opts),
-            None => usage("translate には翻訳するファイルを指定します", "translate needs a file"),
+            None => usage(
+                "translate には翻訳するファイルを指定します",
+                "translate needs a file",
+            ),
         },
         Some("eval" | "計算") => {
             if rest.is_empty() {
-                return usage("eval には式を指定します（例: kotoba eval \"1 + 2\"）", "eval needs code, e.g. kotoba eval \"1 + 2\"");
+                return usage(
+                    "eval には式を指定します（例: kotoba eval \"1 + 2\"）",
+                    "eval needs code, e.g. kotoba eval \"1 + 2\"",
+                );
             }
-            run_source("<eval>", rest.join(" "), None, &Opts { allow: opts.allow, lang: opts.lang, ..Opts::default() })
+            run_source(
+                "<eval>",
+                rest.join(" "),
+                None,
+                &Opts {
+                    allow: opts.allow,
+                    lang: opts.lang,
+                    ..Opts::default()
+                },
+            )
         }
         Some(f) if Path::new(f).is_file() || f.ends_with(".ktb") => run_file(f, &opts),
         Some(other) => usage(
@@ -350,7 +398,10 @@ fn load_file(path: &str, opts: &Opts) -> Result<Loaded, i32> {
 }
 
 fn folder_of(path: &str) -> PathBuf {
-    let p = Path::new(path).parent().map(Path::to_path_buf).unwrap_or_default();
+    let p = Path::new(path)
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_default();
     if p.as_os_str().is_empty() {
         PathBuf::from(".")
     } else {
@@ -374,7 +425,12 @@ pub fn describe_need(n: &Need, base: &Path) -> String {
         CapKind::Env => n.kind.describe().to_string(),
         _ => {
             let p = n.path.as_deref().unwrap_or(".");
-            format!("{}: {}  ({})", n.kind.describe(), p, caps::normalize(base, Path::new(p)).display())
+            format!(
+                "{}: {}  ({})",
+                n.kind.describe(),
+                p,
+                caps::normalize(base, Path::new(p)).display()
+            )
         }
     }
 }
@@ -384,7 +440,13 @@ pub fn approve(needs: &[Need], opts: &Opts, base: &Path, can_ask: bool) -> bool 
     if needs.is_empty() || opts.allow {
         return true;
     }
-    eprintln!("{}", tr("このプログラムは次の権限を求めています:", "This program asks for permission to:"));
+    eprintln!(
+        "{}",
+        tr(
+            "このプログラムは次の権限を求めています:",
+            "This program asks for permission to:"
+        )
+    );
     for n in needs {
         eprintln!("  • {}", describe_need(n, base));
     }
@@ -408,7 +470,13 @@ pub fn approve(needs: &[Need], opts: &Opts, base: &Path, can_ask: bool) -> bool 
     let a = line.trim().to_lowercase();
     let ok = matches!(a.as_str(), "y" | "yes" | "ｙ" | "はい" | "許可" | "ok");
     if !ok {
-        eprintln!("{}", tr("許可されなかったので実行しません。", "Not allowed, so the program was not run."));
+        eprintln!(
+            "{}",
+            tr(
+                "許可されなかったので実行しません。",
+                "Not allowed, so the program was not run."
+            )
+        );
     }
     ok
 }
@@ -434,7 +502,11 @@ fn precheck(l: &Loaded) -> Result<Vec<Need>, i32> {
             if diag::is_ja() {
                 format!("{} 件の問題があるため実行しませんでした。", n)
             } else {
-                format!("not run: {} problem{} found.", n, if n == 1 { "" } else { "s" })
+                format!(
+                    "not run: {} problem{} found.",
+                    n,
+                    if n == 1 { "" } else { "s" }
+                )
             }
         );
         return Err(EXIT_ERROR);
@@ -479,7 +551,9 @@ fn run_source(name: &str, src: String, dir: Option<PathBuf>, opts: &Opts) -> i32
 }
 
 fn has_tests(prog: &Program) -> bool {
-    prog.stmts.iter().any(|s| matches!(s.kind, StmtKind::Test { .. }))
+    prog.stmts
+        .iter()
+        .any(|s| matches!(s.kind, StmtKind::Test { .. }))
 }
 
 fn find_ktb(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -489,7 +563,10 @@ fn find_ktb(dir: &Path, out: &mut Vec<PathBuf>) {
     };
     entries.sort();
     for p in entries {
-        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let name = p
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
         if p.is_dir() {
             if !name.starts_with('.') && name != "target" && name != "node_modules" {
                 find_ktb(&p, out);
@@ -552,7 +629,13 @@ fn test_cmd(args: &[String], opts: &Opts) -> i32 {
         let setup = Rc::new(RefCell::new(String::new()));
         it.out = Out::Capture(setup.clone());
         if let Err(c) = it.run_program(&l.prog) {
-            println!("  ✗ {}", tr("テスト前の準備（ファイル本体）で失敗しました", "the file itself failed before the tests"));
+            println!(
+                "  ✗ {}",
+                tr(
+                    "テスト前の準備（ファイル本体）で失敗しました",
+                    "the file itself failed before the tests"
+                )
+            );
             match interp::ctrl_to_error(c) {
                 Ok(e) => print!("{}", indent(&diag::render(&e))),
                 Err(code) => println!("    exit({})", code),
@@ -576,7 +659,10 @@ fn test_cmd(args: &[String], opts: &Opts) -> i32 {
                     print!("{}", indent(&diag::render(&e)));
                     let out = buf.borrow();
                     if !out.is_empty() {
-                        println!("    {}", tr("--- このテストの出力 ---", "--- output of this test ---"));
+                        println!(
+                            "    {}",
+                            tr("--- このテストの出力 ---", "--- output of this test ---")
+                        );
                         print!("{}", indent(&out));
                         if !out.ends_with('\n') {
                             println!();
@@ -588,15 +674,28 @@ fn test_cmd(args: &[String], opts: &Opts) -> i32 {
     }
     let secs = start.elapsed().as_secs_f64();
     if files_run == 0 && failed == 0 {
-        println!("{}", tr("テストが見つかりませんでした。", "No tests found."));
+        println!(
+            "{}",
+            tr("テストが見つかりませんでした。", "No tests found.")
+        );
         return 0;
     }
     let summary = if diag::is_ja() {
-        format!("結果: {} 件成功、{} 件失敗（{:.2} 秒）", passed, failed, secs)
+        format!(
+            "結果: {} 件成功、{} 件失敗（{:.2} 秒）",
+            passed, failed, secs
+        )
     } else {
         format!("{} passed, {} failed ({:.2}s)", passed, failed, secs)
     };
-    println!("\n{}", if failed == 0 { paint_ok(&summary) } else { paint_bad(&summary) });
+    println!(
+        "\n{}",
+        if failed == 0 {
+            paint_ok(&summary)
+        } else {
+            paint_bad(&summary)
+        }
+    );
     if failed == 0 {
         0
     } else {
@@ -663,7 +762,11 @@ fn check_cmd(args: &[String], opts: &Opts) -> i32 {
             paint_ok(&if diag::is_ja() {
                 format!("✓ 問題は見つかりませんでした（{} ファイル）", n)
             } else {
-                format!("✓ no problems found ({} file{})", n, if n == 1 { "" } else { "s" })
+                format!(
+                    "✓ no problems found ({} file{})",
+                    n,
+                    if n == 1 { "" } else { "s" }
+                )
             })
         );
     } else {
@@ -695,11 +798,24 @@ fn explain_cmd(path: &str, opts: &Opts) -> i32 {
     let lines = l.src.lines().count();
     let mut out = String::new();
     let file = diag::add_source(path, &l.src);
-    let langs: Vec<&str> = check::languages_used(&l.src, file).iter().map(|c| keywords::lang_name(c)).collect();
+    let langs: Vec<&str> = check::languages_used(&l.src, file)
+        .iter()
+        .map(|c| keywords::lang_name(c))
+        .collect();
     if ja {
-        out.push_str(&format!("{}（{} 行、書かれている言語: {}）\n\n", path, lines, langs.join("・")));
+        out.push_str(&format!(
+            "{}（{} 行、書かれている言語: {}）\n\n",
+            path,
+            lines,
+            langs.join("・")
+        ));
     } else {
-        out.push_str(&format!("{} ({} lines, written in {})\n\n", path, lines, langs.join(", ")));
+        out.push_str(&format!(
+            "{} ({} lines, written in {})\n\n",
+            path,
+            lines,
+            langs.join(", ")
+        ));
     }
 
     out.push_str(tr("■ 権限（needs）\n", "■ Permissions (needs)\n"));
@@ -717,7 +833,10 @@ fn explain_cmd(path: &str, opts: &Opts) -> i32 {
     out.push_str(tr("\n■ 全体として\n", "\n■ When run\n"));
     let top = a.top.describe();
     if top.is_empty() {
-        out.push_str(tr("  計算するだけで、外には何もしません。\n", "  it only computes; it does nothing outside.\n"));
+        out.push_str(tr(
+            "  計算するだけで、外には何もしません。\n",
+            "  it only computes; it does nothing outside.\n",
+        ));
     } else {
         for d in top {
             out.push_str(&format!("  • {}\n", d));
@@ -731,20 +850,34 @@ fn explain_cmd(path: &str, opts: &Opts) -> i32 {
     if !a.functions.is_empty() {
         out.push_str(tr("\n■ 関数\n", "\n■ Functions\n"));
         for f in &a.functions {
-            let mut what: Vec<String> = f.effects.describe().iter().map(|s| s.to_string()).collect();
+            let mut what: Vec<String> =
+                f.effects.describe().iter().map(|s| s.to_string()).collect();
             if !f.outer_writes.is_empty() {
                 what.push(if ja {
                     format!("外の変数 {} を変更する", f.outer_writes.join("・"))
                 } else {
-                    format!("changes outer variable{} {}", if f.outer_writes.len() == 1 { "" } else { "s" }, f.outer_writes.join(", "))
+                    format!(
+                        "changes outer variable{} {}",
+                        if f.outer_writes.len() == 1 { "" } else { "s" },
+                        f.outer_writes.join(", ")
+                    )
                 });
             }
             let desc = if what.is_empty() {
-                tr("計算だけ（同じ入力なら必ず同じ結果）", "pure: same input, same result").to_string()
+                tr(
+                    "計算だけ（同じ入力なら必ず同じ結果）",
+                    "pure: same input, same result",
+                )
+                .to_string()
             } else {
                 what.join(if ja { "、" } else { ", " })
             };
-            out.push_str(&format!("  • {}({}) — {}\n", f.name, f.params.join(", "), desc));
+            out.push_str(&format!(
+                "  • {}({}) — {}\n",
+                f.name,
+                f.params.join(", "),
+                desc
+            ));
         }
     }
     if !a.units.is_empty() {
@@ -795,7 +928,12 @@ fn translate_cmd(path: &str, opts: &Opts) -> i32 {
                 )
             }
         },
-        None => return usage("--to で翻訳先の言語を指定します（例: --to en）", "choose a target language with --to (e.g. --to ja)"),
+        None => {
+            return usage(
+                "--to で翻訳先の言語を指定します（例: --to en）",
+                "choose a target language with --to (e.g. --to ja)",
+            )
+        }
     };
     let src = match read_file(path) {
         Ok(s) => s,
@@ -814,8 +952,14 @@ fn translate_cmd(path: &str, opts: &Opts) -> i32 {
         eprintln!(
             "{}",
             tr(
-                &format!("注意: 「{}」は翻訳先の言語の単語と重なるため「{}」に変えました", old, new),
-                &format!("note: renamed '{}' to '{}' (it is a word in the target language)", old, new)
+                &format!(
+                    "注意: 「{}」は翻訳先の言語の単語と重なるため「{}」に変えました",
+                    old, new
+                ),
+                &format!(
+                    "note: renamed '{}' to '{}' (it is a word in the target language)",
+                    old, new
+                )
             )
         );
     }
@@ -824,7 +968,10 @@ fn translate_cmd(path: &str, opts: &Opts) -> i32 {
             if let Err(e) = std::fs::write(out, &t.text) {
                 eprintln!(
                     "kotoba: {}",
-                    tr(&format!("「{}」に書き込めません: {}", out, e), &format!("cannot write '{}': {}", out, e))
+                    tr(
+                        &format!("「{}」に書き込めません: {}", out, e),
+                        &format!("cannot write '{}': {}", out, e)
+                    )
                 );
                 return EXIT_ERROR;
             }

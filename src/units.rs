@@ -73,10 +73,18 @@ impl Dim {
             (&[("T", -1)], "周波数", "frequency"),
             (&[("M", 1), ("L", -1), ("T", -2)], "圧力", "pressure"),
             (&[("A", 1), ("T", 1)], "電気量", "electric charge"),
-            (&[("M", 1), ("L", 2), ("T", -3), ("A", -1)], "電圧", "voltage"),
+            (
+                &[("M", 1), ("L", 2), ("T", -3), ("A", -1)],
+                "電圧",
+                "voltage",
+            ),
         ];
         if self.is_none() {
-            return if ja { "単位なしの数".into() } else { "plain number".into() };
+            return if ja {
+                "単位なしの数".into()
+            } else {
+                "plain number".into()
+            };
         }
         for (parts, j, e) in named {
             if *self == Dim::of(parts) {
@@ -111,14 +119,26 @@ impl Dim {
         let mut num = Vec::new();
         let mut den = Vec::new();
         for (k, p) in &self.0 {
-            let s = format!("{}{}", base_name(k), if p.abs() > 1 { superscript(p.abs()) } else { String::new() });
+            let s = format!(
+                "{}{}",
+                base_name(k),
+                if p.abs() > 1 {
+                    superscript(p.abs())
+                } else {
+                    String::new()
+                }
+            );
             if *p > 0 {
                 num.push(s)
             } else {
                 den.push(s)
             }
         }
-        let n = if num.is_empty() { "1".to_string() } else { num.join("·") };
+        let n = if num.is_empty() {
+            "1".to_string()
+        } else {
+            num.join("·")
+        };
         if den.is_empty() {
             n
         } else {
@@ -191,7 +211,7 @@ fn is_prefix_symbol(name: &str) -> bool {
 fn auto_style(name: &str) -> Style {
     if is_prefix_symbol(name) {
         Style::Prefix
-    } else if name.chars().next().map_or(false, is_tight_char) {
+    } else if name.chars().next().is_some_and(is_tight_char) {
         Style::Tight
     } else {
         Style::Spaced
@@ -235,7 +255,12 @@ impl Unit {
 
     pub fn pow(&self, p: i32) -> Unit {
         Unit {
-            terms: self.terms.iter().map(|(d, q)| (d.clone(), q * p)).filter(|(_, q)| *q != 0).collect(),
+            terms: self
+                .terms
+                .iter()
+                .map(|(d, q)| (d.clone(), q * p))
+                .filter(|(_, q)| *q != 0)
+                .collect(),
         }
     }
 
@@ -255,7 +280,7 @@ impl Unit {
             .find(|(_, p)| *p > 0)
             .or_else(|| self.terms.first());
         match first {
-            Some((d, p)) => *p > 0 && d.name.chars().next().map_or(false, is_tight_char),
+            Some((d, p)) => *p > 0 && d.name.chars().next().is_some_and(is_tight_char),
             None => false,
         }
     }
@@ -277,7 +302,11 @@ impl Unit {
                 den.push(term(d, -*p));
             }
         }
-        let n = if num.is_empty() { "1".to_string() } else { num.join("·") };
+        let n = if num.is_empty() {
+            "1".to_string()
+        } else {
+            num.join("·")
+        };
         match den.len() {
             0 => n,
             1 => format!("{}/{}", n, den[0]),
@@ -290,7 +319,18 @@ impl Unit {
         if let Some((base, value)) = self.unscaled(v) {
             return base.format_value(&value);
         }
-        let s = v.to_string();
+        let mut s = v.to_string();
+        // Money is written with cents: $86.40, not $86.4 (yen and won have no cents).
+        if self.terms.len() == 1 && self.terms[0].1 == 1 && self.terms[0].0.kind == Kind::Currency {
+            let name = &*self.terms[0].0.name;
+            let no_cents = matches!(
+                name,
+                "円" | "¥" | "￥" | "₩" | "ウォン" | "원" | "JPY" | "KRW" | "yen"
+            );
+            if !no_cents && s.find('.').is_some_and(|d| s.len() - d == 2) {
+                s.push('0');
+            }
+        }
         self.attach(&s)
     }
 
@@ -343,7 +383,10 @@ pub fn convert(v: &Num, from: &Unit, to: &Unit) -> Option<Num> {
         let f = &from.terms[0].0;
         let t = &to.terms[0].0;
         let base = v.add(&Num::E(f.offset.clone())).mul_ratio(&f.scale);
-        return Some(base.mul_ratio(&t.scale.recip()?).sub(&Num::E(t.offset.clone())));
+        return Some(
+            base.mul_ratio(&t.scale.recip()?)
+                .sub(&Num::E(t.offset.clone())),
+        );
     }
     let factor = from.scale().div(&to.scale())?;
     Some(v.mul_ratio(&factor))
@@ -514,7 +557,11 @@ pub fn scaled(name: &str, factor: &Ratio, def: &Rc<UnitDef>) -> Rc<UnitDef> {
         scale: def.scale.mul(factor),
         offset: def.offset.clone(),
         kind: def.kind,
-        style: if def.style == Style::Prefix { Style::Tight } else { auto_style(name) },
+        style: if def.style == Style::Prefix {
+            Style::Tight
+        } else {
+            auto_style(name)
+        },
     })
 }
 
@@ -529,7 +576,9 @@ pub fn percent() -> Unit {
 /// A unit by name (custom if unknown, factors ignored) — used by builtins.
 pub fn unit_named(name: &str) -> Unit {
     match resolve(name) {
-        Resolved::Unit(_, d, p) => Unit { terms: vec![(d, p)] },
+        Resolved::Unit(_, d, p) => Unit {
+            terms: vec![(d, p)],
+        },
         Resolved::Factor(_) => Unit { terms: vec![] },
     }
 }
@@ -569,7 +618,9 @@ fn dec(s: &str) -> Ratio {
 }
 
 fn build_table() -> HashMap<String, Entry> {
-    let mut b = Builder { map: HashMap::new() };
+    let mut b = Builder {
+        map: HashMap::new(),
+    };
     let n = Kind::Normal;
     let length = Dim::base("L");
     let area = Dim::of(&[("L", 2)]);
@@ -589,36 +640,170 @@ fn build_table() -> HashMap<String, Entry> {
     let voltage = Dim::of(&[("M", 1), ("L", 2), ("T", -3), ("A", -1)]);
 
     // Length (base: metre)
-    b.unit(&["m", "meter", "meters", "metre", "metres", "メートル", "米"], &length, Ratio::one(), n);
-    b.unit(&["km", "kilometer", "kilometers", "kilometre", "kilometres", "キロメートル", "公里", "킬로미터"], &length, dec("1000"), n);
-    b.unit(&["cm", "centimeter", "centimeters", "センチ", "センチメートル", "厘米", "센티미터"], &length, dec("0.01"), n);
-    b.unit(&["mm", "millimeter", "millimeters", "ミリ", "ミリメートル", "毫米", "밀리미터"], &length, dec("0.001"), n);
-    b.unit(&["μm", "µm", "um", "micrometer", "マイクロメートル"], &length, dec("1e-6"), n);
-    b.unit(&["nm", "nanometer", "ナノメートル"], &length, dec("1e-9"), n);
-    b.unit(&["inch", "inches", "インチ", "英寸", "인치"], &length, dec("0.0254"), n);
-    b.unit(&["ft", "foot", "feet", "フィート", "英尺", "피트"], &length, dec("0.3048"), n);
-    b.unit(&["yd", "yard", "yards", "ヤード", "码", "야드"], &length, dec("0.9144"), n);
-    b.unit(&["mi", "mile", "miles", "マイル", "英里", "마일"], &length, dec("1609.344"), n);
+    b.unit(
+        &["m", "meter", "meters", "metre", "metres", "メートル", "米"],
+        &length,
+        Ratio::one(),
+        n,
+    );
+    b.unit(
+        &[
+            "km",
+            "kilometer",
+            "kilometers",
+            "kilometre",
+            "kilometres",
+            "キロメートル",
+            "公里",
+            "킬로미터",
+        ],
+        &length,
+        dec("1000"),
+        n,
+    );
+    b.unit(
+        &[
+            "cm",
+            "centimeter",
+            "centimeters",
+            "センチ",
+            "センチメートル",
+            "厘米",
+            "센티미터",
+        ],
+        &length,
+        dec("0.01"),
+        n,
+    );
+    b.unit(
+        &[
+            "mm",
+            "millimeter",
+            "millimeters",
+            "ミリ",
+            "ミリメートル",
+            "毫米",
+            "밀리미터",
+        ],
+        &length,
+        dec("0.001"),
+        n,
+    );
+    b.unit(
+        &["μm", "µm", "um", "micrometer", "マイクロメートル"],
+        &length,
+        dec("1e-6"),
+        n,
+    );
+    b.unit(
+        &["nm", "nanometer", "ナノメートル"],
+        &length,
+        dec("1e-9"),
+        n,
+    );
+    b.unit(
+        &["inch", "inches", "インチ", "英寸", "인치"],
+        &length,
+        dec("0.0254"),
+        n,
+    );
+    b.unit(
+        &["ft", "foot", "feet", "フィート", "英尺", "피트"],
+        &length,
+        dec("0.3048"),
+        n,
+    );
+    b.unit(
+        &["yd", "yard", "yards", "ヤード", "码", "야드"],
+        &length,
+        dec("0.9144"),
+        n,
+    );
+    b.unit(
+        &["mi", "mile", "miles", "マイル", "英里", "마일"],
+        &length,
+        dec("1609.344"),
+        n,
+    );
     b.unit(&["nmi", "海里"], &length, dec("1852"), n);
     b.unit(&["尺"], &length, Ratio::frac(10, 33), n);
     b.unit(&["寸"], &length, Ratio::frac(1, 33), n);
 
     // Area (base: m²)
-    b.unit(&["平米", "平方メートル", "平方米", "제곱미터"], &area, Ratio::one(), n);
-    b.unit(&["ha", "hectare", "hectares", "ヘクタール", "公顷", "헥타르"], &area, dec("10000"), n);
-    b.unit(&["acre", "acres", "エーカー", "英亩", "에이커"], &area, dec("4046.8564224"), n);
+    b.unit(
+        &["平米", "平方メートル", "平方米", "제곱미터"],
+        &area,
+        Ratio::one(),
+        n,
+    );
+    b.unit(
+        &["ha", "hectare", "hectares", "ヘクタール", "公顷", "헥타르"],
+        &area,
+        dec("10000"),
+        n,
+    );
+    b.unit(
+        &["acre", "acres", "エーカー", "英亩", "에이커"],
+        &area,
+        dec("4046.8564224"),
+        n,
+    );
     b.unit(&["坪", "평"], &area, Ratio::frac(400, 121), n);
     b.unit(&["畳"], &area, dec("1.62"), n);
 
     // Volume (base: m³)
-    b.unit(&["L", "l", "liter", "liters", "litre", "litres", "リットル", "公升", "리터"], &volume, dec("0.001"), n);
-    b.unit(&["mL", "ml", "milliliter", "milliliters", "ミリリットル", "cc", "毫升", "밀리리터"], &volume, dec("1e-6"), n);
+    b.unit(
+        &[
+            "L",
+            "l",
+            "liter",
+            "liters",
+            "litre",
+            "litres",
+            "リットル",
+            "公升",
+            "리터",
+        ],
+        &volume,
+        dec("0.001"),
+        n,
+    );
+    b.unit(
+        &[
+            "mL",
+            "ml",
+            "milliliter",
+            "milliliters",
+            "ミリリットル",
+            "cc",
+            "毫升",
+            "밀리리터",
+        ],
+        &volume,
+        dec("1e-6"),
+        n,
+    );
     b.unit(&["dL", "dl", "デシリットル"], &volume, dec("1e-4"), n);
     b.unit(&["kL", "kl"], &volume, Ratio::one(), n);
-    b.unit(&["gal", "gallon", "gallons", "ガロン", "加仑", "갤런"], &volume, dec("0.003785411784"), n);
+    b.unit(
+        &["gal", "gallon", "gallons", "ガロン", "加仑", "갤런"],
+        &volume,
+        dec("0.003785411784"),
+        n,
+    );
     b.unit(&["cup", "cups"], &volume, dec("0.0002365882365"), n);
-    b.unit(&["tbsp", "tablespoon", "tablespoons"], &volume, dec("0.00001478676478125"), n);
-    b.unit(&["tsp", "teaspoon", "teaspoons"], &volume, dec("0.00000492892159375"), n);
+    b.unit(
+        &["tbsp", "tablespoon", "tablespoons"],
+        &volume,
+        dec("0.00001478676478125"),
+        n,
+    );
+    b.unit(
+        &["tsp", "teaspoon", "teaspoons"],
+        &volume,
+        dec("0.00000492892159375"),
+        n,
+    );
     b.unit(&["floz", "fl_oz"], &volume, dec("0.0000295735295625"), n);
     b.unit(&["カップ", "컵"], &volume, dec("0.0002"), n);
     b.unit(&["大さじ"], &volume, dec("0.000015"), n);
@@ -628,29 +813,137 @@ fn build_table() -> HashMap<String, Entry> {
     b.unit(&["合"], &volume, Ratio::frac(2401, 13_310_000), n);
 
     // Mass (base: kg)
-    b.unit(&["kg", "kilogram", "kilograms", "キログラム", "公斤", "킬로그램"], &mass, Ratio::one(), n);
-    b.unit(&["g", "gram", "grams", "グラム", "克", "그램"], &mass, dec("0.001"), n);
-    b.unit(&["mg", "milligram", "milligrams", "ミリグラム", "毫克", "밀리그램"], &mass, dec("1e-6"), n);
+    b.unit(
+        &[
+            "kg",
+            "kilogram",
+            "kilograms",
+            "キログラム",
+            "公斤",
+            "킬로그램",
+        ],
+        &mass,
+        Ratio::one(),
+        n,
+    );
+    b.unit(
+        &["g", "gram", "grams", "グラム", "克", "그램"],
+        &mass,
+        dec("0.001"),
+        n,
+    );
+    b.unit(
+        &[
+            "mg",
+            "milligram",
+            "milligrams",
+            "ミリグラム",
+            "毫克",
+            "밀리그램",
+        ],
+        &mass,
+        dec("1e-6"),
+        n,
+    );
     b.unit(&["μg", "µg", "ug", "microgram"], &mass, dec("1e-9"), n);
-    b.unit(&["t", "tonne", "tonnes", "トン", "吨", "톤"], &mass, dec("1000"), n);
-    b.unit(&["lb", "lbs", "pound", "pounds"], &mass, dec("0.45359237"), n);
-    b.unit(&["oz", "ounce", "ounces", "オンス", "盎司", "온스"], &mass, dec("0.028349523125"), n);
+    b.unit(
+        &["t", "tonne", "tonnes", "トン", "吨", "톤"],
+        &mass,
+        dec("1000"),
+        n,
+    );
+    b.unit(
+        &["lb", "lbs", "pound", "pounds"],
+        &mass,
+        dec("0.45359237"),
+        n,
+    );
+    b.unit(
+        &["oz", "ounce", "ounces", "オンス", "盎司", "온스"],
+        &mass,
+        dec("0.028349523125"),
+        n,
+    );
 
     // Time (base: second)
-    b.unit(&["s", "sec", "secs", "second", "seconds", "秒", "초"], &time, Ratio::one(), n);
-    b.unit(&["ms", "millisecond", "milliseconds", "ミリ秒", "毫秒", "밀리초"], &time, dec("0.001"), n);
-    b.unit(&["μs", "µs", "us", "microsecond", "microseconds"], &time, dec("1e-6"), n);
+    b.unit(
+        &["s", "sec", "secs", "second", "seconds", "秒", "초"],
+        &time,
+        Ratio::one(),
+        n,
+    );
+    b.unit(
+        &[
+            "ms",
+            "millisecond",
+            "milliseconds",
+            "ミリ秒",
+            "毫秒",
+            "밀리초",
+        ],
+        &time,
+        dec("0.001"),
+        n,
+    );
+    b.unit(
+        &["μs", "µs", "us", "microsecond", "microseconds"],
+        &time,
+        dec("1e-6"),
+        n,
+    );
     b.unit(&["ns", "nanosecond", "nanoseconds"], &time, dec("1e-9"), n);
-    b.unit(&["min", "mins", "minute", "minutes", "分", "分钟", "분"], &time, dec("60"), n);
-    b.unit(&["h", "hr", "hrs", "hour", "hours", "時間", "小时", "시간"], &time, dec("3600"), n);
-    b.unit(&["day", "days", "日", "日間", "天", "일"], &time, dec("86400"), n);
-    b.unit(&["week", "weeks", "wk", "週", "週間", "周", "주"], &time, dec("604800"), n);
-    b.unit(&["month", "months", "ヶ月", "か月", "カ月", "ヵ月", "月", "个月", "개월", "달"], &time, dec("2628000"), n);
-    b.unit(&["year", "years", "yr", "yrs", "年", "년"], &time, dec("31536000"), n);
+    b.unit(
+        &["min", "mins", "minute", "minutes", "分", "分钟", "분"],
+        &time,
+        dec("60"),
+        n,
+    );
+    b.unit(
+        &["h", "hr", "hrs", "hour", "hours", "時間", "小时", "시간"],
+        &time,
+        dec("3600"),
+        n,
+    );
+    b.unit(
+        &["day", "days", "日", "日間", "天", "일"],
+        &time,
+        dec("86400"),
+        n,
+    );
+    b.unit(
+        &["week", "weeks", "wk", "週", "週間", "周", "주"],
+        &time,
+        dec("604800"),
+        n,
+    );
+    b.unit(
+        &[
+            "month", "months", "ヶ月", "か月", "カ月", "ヵ月", "月", "个月", "개월", "달",
+        ],
+        &time,
+        dec("2628000"),
+        n,
+    );
+    b.unit(
+        &["year", "years", "yr", "yrs", "年", "년"],
+        &time,
+        dec("31536000"),
+        n,
+    );
 
     // Data (base: bit)
-    b.unit(&["bit", "bits", "ビット", "比特", "비트"], &data, Ratio::one(), n);
-    b.unit(&["B", "byte", "bytes", "バイト", "字节", "바이트"], &data, dec("8"), n);
+    b.unit(
+        &["bit", "bits", "ビット", "比特", "비트"],
+        &data,
+        Ratio::one(),
+        n,
+    );
+    b.unit(
+        &["B", "byte", "bytes", "バイト", "字节", "바이트"],
+        &data,
+        dec("8"),
+        n,
+    );
     b.unit(&["kB", "KB"], &data, dec("8e3"), n);
     b.unit(&["MB"], &data, dec("8e6"), n);
     b.unit(&["GB"], &data, dec("8e9"), n);
@@ -669,66 +962,184 @@ fn build_table() -> HashMap<String, Entry> {
     b.unit(&["Gbps"], &rate, dec("1e9"), n);
 
     // Energy (base: joule)
-    b.unit(&["J", "joule", "joules", "ジュール", "焦耳", "줄"], &energy, Ratio::one(), n);
+    b.unit(
+        &["J", "joule", "joules", "ジュール", "焦耳", "줄"],
+        &energy,
+        Ratio::one(),
+        n,
+    );
     b.unit(&["kJ"], &energy, dec("1e3"), n);
     b.unit(&["MJ"], &energy, dec("1e6"), n);
-    b.unit(&["cal", "calorie", "calories", "カロリー", "卡", "칼로리"], &energy, dec("4.184"), n);
-    b.unit(&["kcal", "キロカロリー", "千卡", "킬로칼로리"], &energy, dec("4184"), n);
+    b.unit(
+        &["cal", "calorie", "calories", "カロリー", "卡", "칼로리"],
+        &energy,
+        dec("4.184"),
+        n,
+    );
+    b.unit(
+        &["kcal", "キロカロリー", "千卡", "킬로칼로리"],
+        &energy,
+        dec("4184"),
+        n,
+    );
     b.unit(&["Wh"], &energy, dec("3600"), n);
-    b.unit(&["kWh", "キロワット時", "度电", "킬로와트시"], &energy, dec("3.6e6"), n);
+    b.unit(
+        &["kWh", "キロワット時", "度电", "킬로와트시"],
+        &energy,
+        dec("3.6e6"),
+        n,
+    );
     b.unit(&["MWh"], &energy, dec("3.6e9"), n);
     b.unit(&["GWh"], &energy, dec("3.6e12"), n);
 
     // Power (base: watt)
-    b.unit(&["W", "watt", "watts", "ワット", "瓦", "와트"], &power, Ratio::one(), n);
+    b.unit(
+        &["W", "watt", "watts", "ワット", "瓦", "와트"],
+        &power,
+        Ratio::one(),
+        n,
+    );
     b.unit(&["mW"], &power, dec("0.001"), n);
-    b.unit(&["kW", "キロワット", "千瓦", "킬로와트"], &power, dec("1e3"), n);
+    b.unit(
+        &["kW", "キロワット", "千瓦", "킬로와트"],
+        &power,
+        dec("1e3"),
+        n,
+    );
     b.unit(&["MW"], &power, dec("1e6"), n);
     b.unit(&["GW"], &power, dec("1e9"), n);
 
     // Electricity
-    b.unit(&["A", "amp", "amps", "ampere", "アンペア", "安培", "암페어"], &current, Ratio::one(), n);
+    b.unit(
+        &["A", "amp", "amps", "ampere", "アンペア", "安培", "암페어"],
+        &current,
+        Ratio::one(),
+        n,
+    );
     b.unit(&["mA"], &current, dec("0.001"), n);
     b.unit(&["Ah"], &charge, dec("3600"), n);
     b.unit(&["mAh"], &charge, dec("3.6"), n);
-    b.unit(&["V", "volt", "volts", "ボルト", "伏特", "볼트"], &voltage, Ratio::one(), n);
+    b.unit(
+        &["V", "volt", "volts", "ボルト", "伏特", "볼트"],
+        &voltage,
+        Ratio::one(),
+        n,
+    );
     b.unit(&["mV"], &voltage, dec("0.001"), n);
     b.unit(&["kV"], &voltage, dec("1000"), n);
 
     // Speed, frequency, pressure
     b.unit(&["mph"], &speed, Ratio::frac(1_609_344, 3_600_000), n);
-    b.unit(&["knot", "knots", "kn", "ノット", "节", "노트"], &speed, Ratio::frac(1852, 3600), n);
-    b.unit(&["Hz", "hertz", "ヘルツ", "赫兹", "헤르츠"], &freq, Ratio::one(), n);
+    b.unit(
+        &["knot", "knots", "kn", "ノット", "节", "노트"],
+        &speed,
+        Ratio::frac(1852, 3600),
+        n,
+    );
+    b.unit(
+        &["Hz", "hertz", "ヘルツ", "赫兹", "헤르츠"],
+        &freq,
+        Ratio::one(),
+        n,
+    );
     b.unit(&["kHz"], &freq, dec("1e3"), n);
     b.unit(&["MHz"], &freq, dec("1e6"), n);
     b.unit(&["GHz"], &freq, dec("1e9"), n);
-    b.unit(&["Pa", "pascal", "パスカル", "帕", "파스칼"], &pressure, Ratio::one(), n);
-    b.unit(&["hPa", "ヘクトパスカル", "百帕", "헥토파스칼"], &pressure, dec("100"), n);
+    b.unit(
+        &["Pa", "pascal", "パスカル", "帕", "파스칼"],
+        &pressure,
+        Ratio::one(),
+        n,
+    );
+    b.unit(
+        &["hPa", "ヘクトパスカル", "百帕", "헥토파스칼"],
+        &pressure,
+        dec("100"),
+        n,
+    );
     b.unit(&["kPa"], &pressure, dec("1000"), n);
     b.unit(&["MPa"], &pressure, dec("1e6"), n);
     b.unit(&["atm", "気圧"], &pressure, dec("101325"), n);
 
     // Temperature (affine): K = (v + offset) * scale
     let t = Kind::Temperature;
-    b.unit_off(&["K", "kelvin", "ケルビン"], &temp, Ratio::one(), Ratio::zero(), t);
-    b.unit_off(&["°C", "℃", "degC", "celsius", "摂氏", "摄氏度", "섭씨"], &temp, Ratio::one(), dec("273.15"), t);
-    b.unit_off(&["°F", "℉", "degF", "fahrenheit", "華氏", "华氏度", "화씨"], &temp, Ratio::frac(5, 9), dec("459.67"), t);
+    b.unit_off(
+        &["K", "kelvin", "ケルビン"],
+        &temp,
+        Ratio::one(),
+        Ratio::zero(),
+        t,
+    );
+    b.unit_off(
+        &["°C", "℃", "degC", "celsius", "摂氏", "摄氏度", "섭씨"],
+        &temp,
+        Ratio::one(),
+        dec("273.15"),
+        t,
+    );
+    b.unit_off(
+        &["°F", "℉", "degF", "fahrenheit", "華氏", "华氏度", "화씨"],
+        &temp,
+        Ratio::frac(5, 9),
+        dec("459.67"),
+        t,
+    );
 
     // Percent
-    b.unit(&["%", "percent", "パーセント", "百分比", "퍼센트"], &Dim::none(), dec("0.01"), Kind::Percent);
+    b.unit(
+        &["%", "percent", "パーセント", "百分比", "퍼센트"],
+        &Dim::none(),
+        dec("0.01"),
+        Kind::Percent,
+    );
     // 割 (wari): tenths, as in 3割引 = 30% off.
     b.unit(&["割"], &Dim::none(), dec("0.1"), Kind::Percent);
 
     // Money: each currency is its own dimension (no hidden exchange rates).
     let c = Kind::Currency;
     let cur = |code: &str| Dim::base(&format!("¤{}", code));
-    b.unit(&["円", "¥", "JPY", "yen", "日元", "엔"], &cur("JPY"), Ratio::one(), c);
-    b.unit(&["$", "USD", "dollar", "dollars", "ドル", "美元", "달러"], &cur("USD"), Ratio::one(), c);
-    b.unit(&["€", "EUR", "euro", "euros", "ユーロ", "欧元", "유로"], &cur("EUR"), Ratio::one(), c);
-    b.unit(&["£", "GBP", "英镑", "파운드"], &cur("GBP"), Ratio::one(), c);
-    b.unit(&["元", "CNY", "RMB", "yuan", "人民元", "人民币", "위안"], &cur("CNY"), Ratio::one(), c);
-    b.unit(&["₩", "KRW", "won", "ウォン", "韩元", "원"], &cur("KRW"), Ratio::one(), c);
-    b.unit(&["₹", "INR", "rupee", "rupees", "ルピー", "卢比", "루피"], &cur("INR"), Ratio::one(), c);
+    b.unit(
+        &["円", "¥", "JPY", "yen", "日元", "엔"],
+        &cur("JPY"),
+        Ratio::one(),
+        c,
+    );
+    b.unit(
+        &["$", "USD", "dollar", "dollars", "ドル", "美元", "달러"],
+        &cur("USD"),
+        Ratio::one(),
+        c,
+    );
+    b.unit(
+        &["€", "EUR", "euro", "euros", "ユーロ", "欧元", "유로"],
+        &cur("EUR"),
+        Ratio::one(),
+        c,
+    );
+    b.unit(
+        &["£", "GBP", "英镑", "파운드"],
+        &cur("GBP"),
+        Ratio::one(),
+        c,
+    );
+    b.unit(
+        &["元", "CNY", "RMB", "yuan", "人民元", "人民币", "위안"],
+        &cur("CNY"),
+        Ratio::one(),
+        c,
+    );
+    b.unit(
+        &["₩", "KRW", "won", "ウォン", "韩元", "원"],
+        &cur("KRW"),
+        Ratio::one(),
+        c,
+    );
+    b.unit(
+        &["₹", "INR", "rupee", "rupees", "ルピー", "卢比", "루피"],
+        &cur("INR"),
+        Ratio::one(),
+        c,
+    );
     for code in [
         "CHF", "CAD", "AUD", "NZD", "HKD", "SGD", "TWD", "THB", "VND", "PHP", "IDR", "MYR", "BRL",
         "MXN", "SEK", "NOK", "DKK", "ZAR", "TRY", "SAR", "AED", "PLN", "CZK", "HUF", "ILS", "EGP",
@@ -740,9 +1151,10 @@ fn build_table() -> HashMap<String, Entry> {
     // Counters (助数詞): pure counts, dropped from the value.
     b.factor(
         &[
-            "個", "人", "回", "本", "枚", "匹", "冊", "台", "件", "杯", "箱", "袋", "着", "足", "軒",
-            "頭", "羽", "粒", "錠", "名", "点", "つ", "歳", "才", "階", "番", "倍", "個目", "回目",
-            "times", "pcs", "pc", "piece", "pieces", "个", "次", "位", "개", "명", "번", "살",
+            "個", "人", "回", "本", "枚", "匹", "冊", "台", "件", "杯", "箱", "袋", "着", "足",
+            "軒", "頭", "羽", "粒", "錠", "名", "点", "つ", "歳", "才", "階", "番", "倍", "個目",
+            "回目", "times", "pcs", "pc", "piece", "pieces", "个", "次", "位", "개", "명", "번",
+            "살",
         ],
         Ratio::one(),
     );
@@ -766,7 +1178,9 @@ mod tests {
 
     fn u(name: &str) -> Unit {
         match resolve(name) {
-            Resolved::Unit(_, d, p) => Unit { terms: vec![(d, p)] },
+            Resolved::Unit(_, d, p) => Unit {
+                terms: vec![(d, p)],
+            },
             _ => panic!("not a unit"),
         }
     }
@@ -777,10 +1191,22 @@ mod tests {
 
     #[test]
     fn conversions_are_exact() {
-        assert_eq!(convert(&n("1"), &u("mi"), &u("km")).unwrap().to_string(), "1.609344");
-        assert_eq!(convert(&n("100"), &u("°C"), &u("°F")).unwrap().to_string(), "212");
-        assert_eq!(convert(&n("36.5"), &u("℃"), &u("°F")).unwrap().to_string(), "97.7");
-        assert_eq!(convert(&n("1"), &u("升"), &u("合")).unwrap().to_string(), "10");
+        assert_eq!(
+            convert(&n("1"), &u("mi"), &u("km")).unwrap().to_string(),
+            "1.609344"
+        );
+        assert_eq!(
+            convert(&n("100"), &u("°C"), &u("°F")).unwrap().to_string(),
+            "212"
+        );
+        assert_eq!(
+            convert(&n("36.5"), &u("℃"), &u("°F")).unwrap().to_string(),
+            "97.7"
+        );
+        assert_eq!(
+            convert(&n("1"), &u("升"), &u("合")).unwrap().to_string(),
+            "10"
+        );
         assert!(convert(&n("1"), &u("km"), &u("kg")).is_none());
     }
 

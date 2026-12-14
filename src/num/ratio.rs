@@ -332,7 +332,7 @@ impl Ratio {
             Some(r) => (true, r),
             None => (false, s.strip_prefix('+').unwrap_or(s)),
         };
-        let (mant, exp) = match s.find(|c| c == 'e' || c == 'E') {
+        let (mant, exp) = match s.find(['e', 'E']) {
             Some(i) => (&s[..i], s[i + 1..].parse::<i64>().ok()?),
             None => (s, 0),
         };
@@ -486,10 +486,16 @@ mod tests {
     fn exact_decimal_arithmetic() {
         assert_eq!(r("0.1").add(&r("0.2")), r("0.3"));
         assert_eq!(r("1.1").mul(&r("1.1")).to_decimal_string(), "1.21");
-        assert_eq!(r("1").div(&r("3")).unwrap().to_decimal_string(), "0.333333333333…");
+        assert_eq!(
+            r("1").div(&r("3")).unwrap().to_decimal_string(),
+            "0.333333333333…"
+        );
         assert_eq!(r("10").div(&r("4")).unwrap().to_decimal_string(), "2.5");
         assert_eq!(r("-1").div(&r("8")).unwrap().to_decimal_string(), "-0.125");
-        assert_eq!(r("1e-30").to_decimal_string(), "0.000000000000000000000000000001");
+        assert_eq!(
+            r("1e-30").to_decimal_string(),
+            "0.000000000000000000000000000001"
+        );
         assert_eq!(r("3.0e3").to_decimal_string(), "3000");
     }
 
@@ -513,6 +519,14 @@ mod tests {
         assert_eq!(Ratio::from_f64_exact(0.5).unwrap(), r("0.5"));
         let big = Ratio::from_int(Int::S(10).pow(40)).div(&r("3")).unwrap();
         assert!((big.to_f64() - 3.333333333333333e39).abs() / 3.3e39 < 1e-12);
-        assert_eq!(r("4").div(&r("9")).unwrap().exact_root(2).unwrap().to_decimal_string(), "0.666666666666…");
+        assert_eq!(
+            r("4")
+                .div(&r("9"))
+                .unwrap()
+                .exact_root(2)
+                .unwrap()
+                .to_decimal_string(),
+            "0.666666666666…"
+        );
     }
 }

@@ -110,12 +110,16 @@ mod tests {
 
     #[test]
     fn parse_and_write() {
-        let rows = parse_rows("\u{feff}名前,金額\r\n\"山田, 太郎\",\"1,500円\"\n\n\"say \"\"hi\"\"\",3\n");
+        let rows =
+            parse_rows("\u{feff}名前,金額\r\n\"山田, 太郎\",\"1,500円\"\n\n\"say \"\"hi\"\"\",3\n");
         assert_eq!(rows.len(), 3);
         assert_eq!(rows[1], vec!["山田, 太郎", "1,500円"]);
         assert_eq!(rows[2], vec!["say \"hi\"", "3"]);
         let text = write_rows(&rows);
         assert_eq!(parse_rows(&text), rows);
-        assert_eq!(parse_rows("a\tb\n1\t2"), vec![vec!["a", "b"], vec!["1", "2"]]);
+        assert_eq!(
+            parse_rows("a\tb\n1\t2"),
+            vec![vec!["a", "b"], vec!["1", "2"]]
+        );
     }
 }

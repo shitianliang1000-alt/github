@@ -119,7 +119,9 @@ pub fn all_builtin_names() -> Vec<&'static str> {
 
 fn constant(name: &str) -> Option<Value> {
     match name {
-        "pi" | "π" | "円周率" | "圆周率" | "원주율" => Some(Value::Num(Num::A(std::f64::consts::PI))),
+        "pi" | "π" | "円周率" | "圆周率" | "원주율" => {
+            Some(Value::Num(Num::A(std::f64::consts::PI)))
+        }
         _ => None,
     }
 }
@@ -138,9 +140,9 @@ fn lookup_env(env: &Env, name: &str) -> Option<Value> {
             }
             s.parent.clone()
         };
-        match parent {
-            Some(p) => cur = p,
-            None => return None,
+        {
+            let p = parent?;
+            cur = p
         }
     }
 }
@@ -327,14 +329,23 @@ impl Interp {
 
     pub fn undefined(&self, name: &str, env: &Env, span: Span, as_fn: bool) -> KError {
         let (ja, en) = if as_fn {
-            (format!("「{}」という関数は見つかりません", name), format!("there is no function named '{}'", name))
+            (
+                format!("「{}」という関数は見つかりません", name),
+                format!("there is no function named '{}'", name),
+            )
         } else {
-            (format!("「{}」という名前は見つかりません", name), format!("'{}' is not defined", name))
+            (
+                format!("「{}」という名前は見つかりません", name),
+                format!("'{}' is not defined", name),
+            )
         };
         let e = KError::new(ErrorKind::Name, Some(span), ja, en);
         let names = self.visible_names(env);
         if let Some(s) = diag::suggest(name, names.iter().map(|s| s.as_str())) {
-            return e.hint(format!("もしかして: {}", s), format!("did you mean '{}'?", s));
+            return e.hint(
+                format!("もしかして: {}", s),
+                format!("did you mean '{}'?", s),
+            );
         }
         if let Some((kw, rest)) = keyword_prefix(name) {
             return e.hint(
@@ -443,7 +454,11 @@ impl Interp {
             StmtKind::Expr(e) => {
                 self.eval(e, env)?;
             }
-            StmtKind::Let { name, value, constant } => {
+            StmtKind::Let {
+                name,
+                value,
+                constant,
+            } => {
                 let v = self.eval(value, env)?;
                 env.borrow_mut().vars.insert(
                     name.clone(),
@@ -453,7 +468,9 @@ impl Interp {
                     },
                 );
             }
-            StmtKind::Assign { target, op, value } => self.assign_stmt(target, *op, value, env, s.span)?,
+            StmtKind::Assign { target, op, value } => {
+                self.assign_stmt(target, *op, value, env, s.span)?
+            }
             StmtKind::Fn(def) => self.define_fn(def, env),
             StmtKind::Return(e) => {
                 let v = match e {
@@ -499,7 +516,10 @@ impl Interp {
                             ErrorKind::Type,
                             Some(c.span),
                             format!("繰り返す回数は 0 以上の整数にします（{} でした）", v.repr()),
-                            format!("the repeat count must be a whole number ≥ 0 (got {})", v.repr()),
+                            format!(
+                                "the repeat count must be a whole number ≥ 0 (got {})",
+                                v.repr()
+                            ),
                         )
                     })?;
                     for _ in 0..n {
@@ -511,7 +531,12 @@ impl Interp {
                     }
                 }
             },
-            StmtKind::For { var, var2, iter, body } => return self.exec_for(var, var2.as_ref(), iter, body, env),
+            StmtKind::For {
+                var,
+                var2,
+                iter,
+                body,
+            } => return self.exec_for(var, var2.as_ref(), iter, body, env),
             StmtKind::Break => return Ok(Flow::Break),
             StmtKind::Continue => return Ok(Flow::Continue),
             StmtKind::Test { name, body } => {
@@ -560,7 +585,14 @@ impl Interp {
         Ok(Flow::Next)
     }
 
-    fn exec_for(&mut self, var: &Rc<str>, var2: Option<&Rc<str>>, iter: &Expr, body: &[Stmt], env: &Env) -> R<Flow> {
+    fn exec_for(
+        &mut self,
+        var: &Rc<str>,
+        var2: Option<&Rc<str>>,
+        iter: &Expr,
+        body: &[Stmt],
+        env: &Env,
+    ) -> R<Flow> {
         let it = self.eval(iter, env)?;
         // Bind (index-or-key, value) or just the item.
         macro_rules! step {
@@ -595,7 +627,11 @@ impl Interp {
                 }
             }
             Value::Map(m) => {
-                let pairs: Vec<(Rc<str>, Value)> = m.borrow().iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+                let pairs: Vec<(Rc<str>, Value)> = m
+                    .borrow()
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect();
                 for (k, v) in pairs {
                     step!(Value::Str(k.clone()), v, Value::Str(k));
                 }
@@ -614,15 +650,24 @@ impl Interp {
                     format!("数 {} そのものは繰り返せません", n),
                     format!("cannot loop over the number {}", n),
                 )
-                .hint(format!("1..{} のように範囲を書きます", n), format!("write a range such as 1..{}", n))
+                .hint(
+                    format!("1..{} のように範囲を書きます", n),
+                    format!("write a range such as 1..{}", n),
+                )
                 .into())
             }
             other => {
                 return Err(KError::new(
                     ErrorKind::Type,
                     Some(iter.span),
-                    format!("{} は繰り返しに使えません（リスト・範囲・辞書・文字列が使えます）", other.type_name()),
-                    format!("cannot loop over a {} (use a list, range, map or string)", other.type_name()),
+                    format!(
+                        "{} は繰り返しに使えません（リスト・範囲・辞書・文字列が使えます）",
+                        other.type_name()
+                    ),
+                    format!(
+                        "cannot loop over a {} (use a list, range, map or string)",
+                        other.type_name()
+                    ),
                 )
                 .into())
             }
@@ -643,8 +688,18 @@ impl Interp {
                 return Err(KError::new(
                     ErrorKind::Test,
                     Some(span),
-                    format!("確認に失敗しました: {}\n    左: {}\n    右: {}", src, a.repr(), b.repr()),
-                    format!("expectation failed: {}\n    left:  {}\n    right: {}", src, a.repr(), b.repr()),
+                    format!(
+                        "確認に失敗しました: {}\n    左: {}\n    右: {}",
+                        src,
+                        a.repr(),
+                        b.repr()
+                    ),
+                    format!(
+                        "expectation failed: {}\n    left:  {}\n    right: {}",
+                        src,
+                        a.repr(),
+                        b.repr()
+                    ),
                 )
                 .into());
             }
@@ -662,13 +717,21 @@ impl Interp {
         .into())
     }
 
-    fn assign_stmt(&mut self, target: &Expr, op: Option<BinOp>, value: &Expr, env: &Env, span: Span) -> R<()> {
+    fn assign_stmt(
+        &mut self,
+        target: &Expr,
+        op: Option<BinOp>,
+        value: &Expr,
+        env: &Env,
+        span: Span,
+    ) -> R<()> {
         match &target.kind {
             ExprKind::Ident(name) => {
                 let v = self.eval(value, env)?;
                 let v = match op {
                     Some(op) => {
-                        let cur = lookup_env(env, name).ok_or_else(|| self.undefined(name, env, target.span, false))?;
+                        let cur = lookup_env(env, name)
+                            .ok_or_else(|| self.undefined(name, env, target.span, false))?;
                         ops::binary(op, &cur, &v).at(span)?
                     }
                     None => v,
@@ -696,7 +759,9 @@ impl Interp {
                         let v = match op {
                             Some(op) => {
                                 let cur = m.borrow().get(name).cloned();
-                                let cur = cur.ok_or_else(|| missing_key(&m.borrow(), name)).at(target.span)?;
+                                let cur = cur
+                                    .ok_or_else(|| missing_key(&m.borrow(), name))
+                                    .at(target.span)?;
                                 ops::binary(op, &cur, &v).at(span)?
                             }
                             None => v,
@@ -707,13 +772,27 @@ impl Interp {
                     other => Err(KError::new(
                         ErrorKind::Type,
                         Some(target.span),
-                        format!("項目（.{}）を設定できるのは辞書だけです（{} には設定できません）", name, other.type_name()),
-                        format!("only maps have fields to set (.{} on a {})", name, other.type_name()),
+                        format!(
+                            "項目（.{}）を設定できるのは辞書だけです（{} には設定できません）",
+                            name,
+                            other.type_name()
+                        ),
+                        format!(
+                            "only maps have fields to set (.{} on a {})",
+                            name,
+                            other.type_name()
+                        ),
                     )
                     .into()),
                 }
             }
-            _ => Err(KError::new(ErrorKind::Syntax, Some(target.span), "ここには代入できません", "cannot assign to this").into()),
+            _ => Err(KError::new(
+                ErrorKind::Syntax,
+                Some(target.span),
+                "ここには代入できません",
+                "cannot assign to this",
+            )
+            .into()),
         }
     }
 
@@ -759,7 +838,10 @@ impl Interp {
         let file = diag::add_source(&p.display().to_string(), &text);
         let prog = parse_program(&text, file)?;
         self.loading.push(key.clone());
-        let saved_dir = std::mem::replace(&mut self.base_dir, p.parent().map(Path::to_path_buf).unwrap_or_default());
+        let saved_dir = std::mem::replace(
+            &mut self.base_dir,
+            p.parent().map(Path::to_path_buf).unwrap_or_default(),
+        );
         let saved_tests = self.collect_tests;
         let saved_lang = self.lang;
         self.collect_tests = false;
@@ -777,7 +859,12 @@ impl Interp {
         self.lang = saved_lang;
         self.loading.pop();
         result?;
-        let mut names: Vec<(Rc<str>, Value)> = env.borrow().vars.iter().map(|(k, b)| (k.clone(), b.value.clone())).collect();
+        let mut names: Vec<(Rc<str>, Value)> = env
+            .borrow()
+            .vars
+            .iter()
+            .map(|(k, b)| (k.clone(), b.value.clone()))
+            .collect();
         names.sort_by(|a, b| a.0.cmp(&b.0));
         let mut m = MapData::new();
         for (k, v) in names {
@@ -882,7 +969,10 @@ impl Interp {
                         other => Err(KError::new(
                             ErrorKind::Type,
                             Some(sp),
-                            format!("範囲（..）の端は整数にします（{} は使えません）", other.repr()),
+                            format!(
+                                "範囲（..）の端は整数にします（{} は使えません）",
+                                other.repr()
+                            ),
                             format!("range ends must be whole numbers (not {})", other.repr()),
                         )
                         .into()),
@@ -930,8 +1020,16 @@ impl Interp {
                         other => KError::new(
                             ErrorKind::Name,
                             Some(e.span),
-                            format!("{} には「{}」という項目も関数もありません", other.type_name(), name),
-                            format!("a {} has no field or function named '{}'", other.type_name(), name),
+                            format!(
+                                "{} には「{}」という項目も関数もありません",
+                                other.type_name(),
+                                name
+                            ),
+                            format!(
+                                "a {} has no field or function named '{}'",
+                                other.type_name(),
+                                name
+                            ),
                         ),
                     }
                     .into()),
@@ -980,8 +1078,16 @@ impl Interp {
             other => Err(KError::new(
                 ErrorKind::Type,
                 Some(span),
-                format!("{}（{}）は関数ではないので呼び出せません", other.repr(), other.type_name()),
-                format!("{} ({}) is not a function and cannot be called", other.repr(), other.type_name()),
+                format!(
+                    "{}（{}）は関数ではないので呼び出せません",
+                    other.repr(),
+                    other.type_name()
+                ),
+                format!(
+                    "{} ({}) is not a function and cannot be called",
+                    other.repr(),
+                    other.type_name()
+                ),
             )
             .into()),
         }
@@ -1008,14 +1114,28 @@ impl Interp {
 
     pub fn call_closure(&mut self, c: &Rc<Closure>, args: Vec<Value>, span: Span) -> R<Value> {
         let def = &c.def;
-        let fname = def.name.as_deref().unwrap_or(tr("無名関数", "anonymous function")).to_string();
+        let fname = def
+            .name
+            .as_deref()
+            .unwrap_or(tr("無名関数", "anonymous function"))
+            .to_string();
         if args.len() != def.params.len() {
             let sig = format!("{}({})", fname, def.params.join(", "));
             return Err(KError::new(
                 ErrorKind::Type,
                 Some(span),
-                format!("{} には引数が {} 個必要ですが、{} 個渡されました", sig, def.params.len(), args.len()),
-                format!("{} takes {} argument(s) but {} were given", sig, def.params.len(), args.len()),
+                format!(
+                    "{} には引数が {} 個必要ですが、{} 個渡されました",
+                    sig,
+                    def.params.len(),
+                    args.len()
+                ),
+                format!(
+                    "{} takes {} argument(s) but {} were given",
+                    sig,
+                    def.params.len(),
+                    args.len()
+                ),
             )
             .into());
         }
@@ -1066,7 +1186,10 @@ fn keyword_prefix(name: &str) -> Option<(&'static str, String)> {
         if kw.is_ascii() || kw.chars().count() < 2 {
             continue;
         }
-        if name.len() > kw.len() && name.starts_with(kw) && best.map_or(true, |b| kw.len() > b.len()) {
+        if name.len() > kw.len()
+            && name.starts_with(kw)
+            && best.map_or(true, |b| kw.len() > b.len())
+        {
             best = Some(kw);
         }
     }
@@ -1081,7 +1204,10 @@ fn missing_key(m: &MapData, key: &str) -> KError {
         format!("the map has no key '{}'", key),
     );
     match diag::suggest(key, m.keys().iter().map(|k| &**k)) {
-        Some(s) => e.hint(format!("もしかして: {}", s), format!("did you mean '{}'?", s)),
+        Some(s) => e.hint(
+            format!("もしかして: {}", s),
+            format!("did you mean '{}'?", s),
+        ),
         None => e.hint(
             "無いかもしれない項目は get(辞書, \"キー\", 既定値) で取り出せます",
             "use get(map, \"key\", default) for keys that may be missing",
@@ -1096,7 +1222,10 @@ fn map_key(i: &Value) -> Result<Rc<str>, KError> {
         other => Err(KError::new(
             ErrorKind::Type,
             None,
-            format!("辞書のキーには文字列を使います（{} は使えません）", other.type_name()),
+            format!(
+                "辞書のキーには文字列を使います（{} は使えません）",
+                other.type_name()
+            ),
             format!("map keys must be strings (not a {})", other.type_name()),
         )),
     }
@@ -1117,14 +1246,27 @@ pub fn norm_index(i: &Value, len: usize) -> Result<usize, KError> {
         )
     })?;
     if k == 0 {
-        return Err(KError::new(ErrorKind::Index, None, "位置は 1 から数えます（[0] はありません）", "positions start at 1 (there is no [0])")
-            .hint("最初は [1]、最後は [-1] です", "the first item is [1] and the last is [-1]"));
+        return Err(KError::new(
+            ErrorKind::Index,
+            None,
+            "位置は 1 から数えます（[0] はありません）",
+            "positions start at 1 (there is no [0])",
+        )
+        .hint(
+            "最初は [1]、最後は [-1] です",
+            "the first item is [1] and the last is [-1]",
+        ));
     }
     let n = len as i64;
     let idx = if k > 0 { k - 1 } else { n + k };
     if idx < 0 || idx >= n {
         return Err(if n == 0 {
-            KError::new(ErrorKind::Index, None, format!("空なので位置 {} はありません", k), format!("it is empty, so there is no position {}", k))
+            KError::new(
+                ErrorKind::Index,
+                None,
+                format!("空なので位置 {} はありません", k),
+                format!("it is empty, so there is no position {}", k),
+            )
         } else {
             KError::new(
                 ErrorKind::Index,
@@ -1167,7 +1309,11 @@ pub fn index_value(c: &Value, i: &Value) -> Result<Value, KError> {
             match i {
                 Value::Range(a, b) => {
                     let (x, y) = slice_bounds(*a, *b, len);
-                    Ok(if x >= y { Value::list(vec![]) } else { Value::Range(lo + x as i64, lo + y as i64 - 1) })
+                    Ok(if x >= y {
+                        Value::list(vec![])
+                    } else {
+                        Value::Range(lo + x as i64, lo + y as i64 - 1)
+                    })
                 }
                 _ => Ok(Value::int(lo + norm_index(i, len)? as i64)),
             }
@@ -1218,7 +1364,10 @@ pub fn set_index(c: &Value, i: &Value, v: Value) -> Result<(), KError> {
             "文字列の一部は書き換えられません",
             "strings cannot be changed in place",
         )
-        .hint("replace(文字列, \"古い\", \"新しい\") で新しい文字列を作ります", "make a new string with replace(s, old, new)")),
+        .hint(
+            "replace(文字列, \"古い\", \"新しい\") で新しい文字列を作ります",
+            "make a new string with replace(s, old, new)",
+        )),
         other => Err(KError::new(
             ErrorKind::Type,
             None,

@@ -402,8 +402,7 @@ fn knuth_d(u: &[u32], v: &[u32]) -> (BigUint, BigUint) {
         let mut qhat = num / vn[n - 1] as u64;
         let mut rhat = num % vn[n - 1] as u64;
         while qhat >= b
-            || (qhat as u128) * (vn[n - 2] as u128)
-                > ((rhat as u128) << 32) + un[j + n - 2] as u128
+            || (qhat as u128) * (vn[n - 2] as u128) > ((rhat as u128) << 32) + un[j + n - 2] as u128
         {
             qhat -= 1;
             rhat += vn[n - 1] as u64;
@@ -565,7 +564,13 @@ mod tests {
 
     #[test]
     fn roundtrip_decimal() {
-        for s in ["0", "1", "4294967296", "18446744073709551616", "123456789012345678901234567890"] {
+        for s in [
+            "0",
+            "1",
+            "4294967296",
+            "18446744073709551616",
+            "123456789012345678901234567890",
+        ] {
             assert_eq!(big(s).to_decimal(), s);
         }
     }

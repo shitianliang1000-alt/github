@@ -8,7 +8,7 @@
 //! (nested 「」 are fine) and may contain `{expressions}`.
 
 use crate::diag::{ErrorKind, KError, KResult, Span};
-use crate::keywords::{Kw, KeywordSet};
+use crate::keywords::{KeywordSet, Kw};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum StrPiece {
@@ -187,7 +187,11 @@ impl<'a> Lexer<'a> {
     }
 
     fn off(&self) -> usize {
-        self.chars.get(self.i).map(|x| x.0).unwrap_or(self.src.len()) + self.base
+        self.chars
+            .get(self.i)
+            .map(|x| x.0)
+            .unwrap_or(self.src.len())
+            + self.base
     }
 
     fn bump(&mut self) {
@@ -209,12 +213,25 @@ impl<'a> Lexer<'a> {
     }
 
     fn err(&self, start: usize, ja: String, en: String) -> KError {
-        KError::new(ErrorKind::Syntax, Some(Span::new(self.file, start, start + 1)), ja, en)
+        KError::new(
+            ErrorKind::Syntax,
+            Some(Span::new(self.file, start, start + 1)),
+            ja,
+            en,
+        )
     }
 
     fn newline(&mut self, start: usize) {
         let suppressed = matches!(self.stack.last(), Some('(') | Some('['));
-        if !suppressed && !matches!(self.out.last(), Some(Token { tok: Tok::Newline, .. }) | None) {
+        if !suppressed
+            && !matches!(
+                self.out.last(),
+                Some(Token {
+                    tok: Tok::Newline,
+                    ..
+                }) | None
+            )
+        {
             self.push(Tok::Newline, start);
         }
         self.spaced = true;
@@ -252,7 +269,7 @@ impl<'a> Lexer<'a> {
                 }
                 c if is_currency_symbol(c) => {
                     self.bump();
-                    if self.peek().map_or(false, |d| d.is_ascii_digit()) {
+                    if self.peek().is_some_and(|d| d.is_ascii_digit()) {
                         let n = self.number();
                         self.push(Tok::CurNum(c.to_string(), n), start);
                     } else {
@@ -305,7 +322,7 @@ impl<'a> Lexer<'a> {
                     'b' | 'B' => 2,
                     _ => 0,
                 };
-                if radix > 0 && self.peek_at(2).map_or(false, |d| d.is_digit(radix)) {
+                if radix > 0 && self.peek_at(2).is_some_and(|d| d.is_digit(radix)) {
                     s.push('0');
                     s.push(p);
                     self.bump();
@@ -330,7 +347,7 @@ impl<'a> Lexer<'a> {
                 break;
             }
         }
-        if self.peek() == Some('.') && self.peek_at(1).map_or(false, |d| d.is_ascii_digit()) {
+        if self.peek() == Some('.') && self.peek_at(1).is_some_and(|d| d.is_ascii_digit()) {
             s.push('.');
             self.bump();
             while let Some(d) = self.peek() {
@@ -343,8 +360,12 @@ impl<'a> Lexer<'a> {
             }
         }
         if matches!(self.peek(), Some('e') | Some('E')) {
-            let k = if matches!(self.peek_at(1), Some('+') | Some('-')) { 2 } else { 1 };
-            if self.peek_at(k).map_or(false, |d| d.is_ascii_digit()) {
+            let k = if matches!(self.peek_at(1), Some('+') | Some('-')) {
+                2
+            } else {
+                1
+            };
+            if self.peek_at(k).is_some_and(|d| d.is_ascii_digit()) {
                 for _ in 0..k {
                     s.push(self.peek().unwrap());
                     self.bump();
@@ -422,7 +443,9 @@ impl<'a> Lexer<'a> {
                             }
                         }
                     }
-                    Some(ch @ ('\\' | '"' | '\'' | '{' | '}' | '」' | '』' | '”' | '’')) => lit.push(ch),
+                    Some(ch @ ('\\' | '"' | '\'' | '{' | '}' | '」' | '』' | '”' | '’')) => {
+                        lit.push(ch)
+                    }
                     Some(ch) => {
                         lit.push('\\');
                         lit.push(ch);
@@ -460,15 +483,16 @@ impl<'a> Lexer<'a> {
                 loop {
                     match self.raw_at(0) {
                         None => {
-                            return Err(self.err(
-                                code_start - 1,
-                                "文字列の中の { が } で閉じられていません".into(),
-                                "a { inside a string is never closed with }".into(),
-                            )
-                            .hint(
-                                "文字 { そのものを書くには \\{ か {{ と書きます",
-                                "to write a literal {, use \\{ or {{",
-                            ))
+                            return Err(self
+                                .err(
+                                    code_start - 1,
+                                    "文字列の中の { が } で閉じられていません".into(),
+                                    "a { inside a string is never closed with }".into(),
+                                )
+                                .hint(
+                                    "文字 { そのものを書くには \\{ か {{ と書きます",
+                                    "to write a literal {, use \\{ or {{",
+                                ))
                         }
                         Some('{') => d += 1,
                         Some('}') => {
@@ -497,7 +521,10 @@ impl<'a> Lexer<'a> {
                     }
                     self.bump();
                 }
-                let code: String = self.chars[code_from..self.i].iter().map(|&(_, c)| c).collect();
+                let code: String = self.chars[code_from..self.i]
+                    .iter()
+                    .map(|&(_, c)| c)
+                    .collect();
                 self.bump(); // the closing }
                 if !lit.is_empty() {
                     pieces.push(StrPiece::Lit(std::mem::take(&mut lit)));
@@ -605,7 +632,11 @@ mod tests {
 
     fn toks(src: &str) -> Vec<Tok> {
         let ks = KeywordSet::for_source(src);
-        lex(src, 0, 0, &ks).unwrap().into_iter().map(|t| t.tok).collect()
+        lex(src, 0, 0, &ks)
+            .unwrap()
+            .into_iter()
+            .map(|t| t.tok)
+            .collect()
     }
 
     #[test]

@@ -43,7 +43,10 @@ impl<'a> P<'a> {
         if self.depth > MAX_DEPTH {
             return Err(bad(self.i, "入れ子が深すぎます", "nesting too deep"));
         }
-        let c = *self.s.get(self.i).ok_or_else(|| bad(self.i, "途中で終わっています", "unexpected end"))?;
+        let c = *self
+            .s
+            .get(self.i)
+            .ok_or_else(|| bad(self.i, "途中で終わっています", "unexpected end"))?;
         match c {
             b'{' => {
                 self.i += 1;
@@ -58,7 +61,11 @@ impl<'a> P<'a> {
                 loop {
                     self.ws();
                     if self.s.get(self.i) != Some(&b'"') {
-                        return Err(bad(self.i, "キーは \"…\" で書きます", "expected a string key"));
+                        return Err(bad(
+                            self.i,
+                            "キーは \"…\" で書きます",
+                            "expected a string key",
+                        ));
                     }
                     let k = self.string()?;
                     self.ws();
@@ -113,7 +120,12 @@ impl<'a> P<'a> {
             b'-' | b'0'..=b'9' => {
                 let start = self.i;
                 self.i += 1;
-                while self.i < self.s.len() && matches!(self.s[self.i], b'0'..=b'9' | b'.' | b'e' | b'E' | b'+' | b'-') {
+                while self.i < self.s.len()
+                    && matches!(
+                        self.s[self.i],
+                        b'0'..=b'9' | b'.' | b'e' | b'E' | b'+' | b'-'
+                    )
+                {
                     self.i += 1;
                 }
                 let text = std::str::from_utf8(&self.s[start..self.i]).unwrap();
@@ -126,7 +138,10 @@ impl<'a> P<'a> {
     }
 
     fn hex4(&mut self) -> Result<u32, KError> {
-        let h = self.s.get(self.i..self.i + 4).ok_or_else(|| bad(self.i, "\\u の後に4桁が必要です", "expected 4 hex digits"))?;
+        let h = self
+            .s
+            .get(self.i..self.i + 4)
+            .ok_or_else(|| bad(self.i, "\\u の後に4桁が必要です", "expected 4 hex digits"))?;
         let v = u32::from_str_radix(std::str::from_utf8(h).unwrap_or("x"), 16)
             .map_err(|_| bad(self.i, "\\u の後に4桁が必要です", "expected 4 hex digits"))?;
         self.i += 4;
@@ -141,7 +156,10 @@ impl<'a> P<'a> {
             while self.i < self.s.len() && self.s[self.i] != b'"' && self.s[self.i] != b'\\' {
                 self.i += 1;
             }
-            out.push_str(std::str::from_utf8(&self.s[start..self.i]).map_err(|_| bad(start, "文字コードが不正です", "invalid UTF-8"))?);
+            out.push_str(
+                std::str::from_utf8(&self.s[start..self.i])
+                    .map_err(|_| bad(start, "文字コードが不正です", "invalid UTF-8"))?,
+            );
             match self.s.get(self.i) {
                 Some(b'"') => {
                     self.i += 1;
@@ -149,7 +167,10 @@ impl<'a> P<'a> {
                 }
                 Some(b'\\') => {
                     self.i += 1;
-                    let e = *self.s.get(self.i).ok_or_else(|| bad(self.i, "途中で終わっています", "unexpected end"))?;
+                    let e = *self
+                        .s
+                        .get(self.i)
+                        .ok_or_else(|| bad(self.i, "途中で終わっています", "unexpected end"))?;
                     self.i += 1;
                     match e {
                         b'"' => out.push('"'),
@@ -162,10 +183,14 @@ impl<'a> P<'a> {
                         b't' => out.push('\t'),
                         b'u' => {
                             let mut cp = self.hex4()?;
-                            if (0xD800..0xDC00).contains(&cp) && self.s.get(self.i..self.i + 2) == Some(b"\\u") {
+                            if (0xD800..0xDC00).contains(&cp)
+                                && self.s.get(self.i..self.i + 2) == Some(b"\\u")
+                            {
                                 self.i += 2;
                                 let lo = self.hex4()?;
-                                cp = 0x10000 + ((cp - 0xD800) << 10) + (lo.wrapping_sub(0xDC00) & 0x3FF);
+                                cp = 0x10000
+                                    + ((cp - 0xD800) << 10)
+                                    + (lo.wrapping_sub(0xDC00) & 0x3FF);
                             }
                             out.push(char::from_u32(cp).unwrap_or('\u{FFFD}'));
                         }
@@ -188,7 +213,11 @@ pub fn parse(text: &str) -> Result<Value, KError> {
     let v = p.value()?;
     p.ws();
     if p.i != p.s.len() {
-        return Err(bad(p.i, "余分な文字があります", "extra characters after the value"));
+        return Err(bad(
+            p.i,
+            "余分な文字があります",
+            "extra characters after the value",
+        ));
     }
     Ok(v)
 }
@@ -211,7 +240,7 @@ fn escape(s: &str, out: &mut String) {
 
 fn number(n: &Num) -> String {
     match n {
-        Num::E(r) if r.terminating_digits().map_or(false, |k| k <= 30) => r.to_decimal_string(),
+        Num::E(r) if r.terminating_digits().is_some_and(|k| k <= 30) => r.to_decimal_string(),
         _ => {
             let f = n.to_f64();
             if f.is_finite() {
@@ -225,7 +254,12 @@ fn number(n: &Num) -> String {
 
 fn write(v: &Value, indent: Option<usize>, level: usize, out: &mut String) -> Result<(), KError> {
     if level > MAX_DEPTH {
-        return Err(KError::new(ErrorKind::Limit, None, "入れ子が深すぎて JSON にできません", "too deeply nested for JSON"));
+        return Err(KError::new(
+            ErrorKind::Limit,
+            None,
+            "入れ子が深すぎて JSON にできません",
+            "too deeply nested for JSON",
+        ));
     }
     let nl = |out: &mut String, lvl: usize| {
         if let Some(n) = indent {
@@ -279,7 +313,12 @@ fn write(v: &Value, indent: Option<usize>, level: usize, out: &mut String) -> Re
             out.push('}');
         }
         Value::Func(_) | Value::Builtin(_) => {
-            return Err(KError::new(ErrorKind::Type, None, "関数は JSON にできません", "functions cannot be turned into JSON"))
+            return Err(KError::new(
+                ErrorKind::Type,
+                None,
+                "関数は JSON にできません",
+                "functions cannot be turned into JSON",
+            ))
         }
     }
     Ok(())
@@ -297,7 +336,10 @@ mod tests {
 
     #[test]
     fn roundtrip() {
-        let v = parse(r#"{"名前": "太郎", "点数": [90, 85.5, -1e2], "ok": true, "x": null, "s": "a\"bé"}"#).unwrap();
+        let v = parse(
+            r#"{"名前": "太郎", "点数": [90, 85.5, -1e2], "ok": true, "x": null, "s": "a\"bé"}"#,
+        )
+        .unwrap();
         assert_eq!(
             to_text(&v, None).unwrap(),
             r#"{"名前":"太郎","点数":[90,85.5,-100],"ok":true,"x":null,"s":"a\"bé"}"#

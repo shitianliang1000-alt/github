@@ -17,7 +17,9 @@ use crate::ast::ExprKind;
 use crate::caps::{cap_kind, cap_name};
 use crate::check::{defined_names, walk, Node};
 use crate::diag::KResult;
-use crate::keywords::{self, builtin_canonical, builtin_in, lookup, spelling, words, Kw, KeywordSet};
+use crate::keywords::{
+    self, builtin_canonical, builtin_in, lookup, spelling, words, KeywordSet, Kw,
+};
 use crate::lexer::{lex, StrPiece, Tok, Token};
 use crate::num::Ratio;
 use crate::parser::parse_program;
@@ -77,7 +79,7 @@ fn is_counter(name: &str) -> bool {
 
 /// Split the program into token runs: the main text and the code inside
 /// every `{…}` of every string.
-fn runs(src: &str, file: u32, kw: &KeywordSet, toks: Vec<Token>, out: &mut Vec<Vec<Token>>) -> KResult<()> {
+fn runs(file: u32, kw: &KeywordSet, toks: Vec<Token>, out: &mut Vec<Vec<Token>>) -> KResult<()> {
     let mut inner = Vec::new();
     for t in &toks {
         if let Tok::Str(pieces) = &t.tok {
@@ -90,7 +92,7 @@ fn runs(src: &str, file: u32, kw: &KeywordSet, toks: Vec<Token>, out: &mut Vec<V
     }
     out.push(toks);
     for t in inner {
-        runs(src, file, kw, t, out)?;
+        runs(file, kw, t, out)?;
     }
     Ok(())
 }
@@ -149,7 +151,9 @@ impl<'a> Tr<'a> {
     }
 
     fn kw_text(&self, k: Kw) -> &'static str {
-        spelling(k, self.to).or_else(|| spelling(k, "en")).unwrap_or("")
+        spelling(k, self.to)
+            .or_else(|| spelling(k, "en"))
+            .unwrap_or("")
     }
 
     /// Mark the unit names that follow a number or a `->` so they are left alone.
@@ -162,7 +166,14 @@ impl<'a> Tr<'a> {
                     matches!(tok(i + 1), Some(Tok::Ident(_)))
                         && !matches!(
                             tok(i + 2),
-                            Some(Tok::LParen | Tok::Assign | Tok::FatArrow | Tok::Colon | Tok::PlusAssign | Tok::MinusAssign)
+                            Some(
+                                Tok::LParen
+                                    | Tok::Assign
+                                    | Tok::FatArrow
+                                    | Tok::Colon
+                                    | Tok::PlusAssign
+                                    | Tok::MinusAssign
+                            )
                         )
                 }
                 Tok::Arrow | Tok::Kw(Kw::To) => matches!(tok(i + 1), Some(Tok::Ident(_))),
@@ -178,7 +189,11 @@ impl<'a> Tr<'a> {
             loop {
                 // j is a unit name
                 let t = &seq[j];
-                if !after_arrow && j == number + 1 && !t.spaced && matches!(seq[number].tok, Tok::Num(_)) {
+                if !after_arrow
+                    && j == number + 1
+                    && !t.spaced
+                    && matches!(seq[number].tok, Tok::Num(_))
+                {
                     if let Tok::Ident(name) = &t.tok {
                         if matches!(self.to, "en" | "es" | "fr" | "pt") && is_counter(name) {
                             // 3回 → 3 : counters only say what is being counted.
@@ -282,7 +297,10 @@ impl<'a> Tr<'a> {
                     return;
                 }
                 (Kw::Repeat, Some(b)) => {
-                    let inside: Vec<&Token> = seq[i + 1..].iter().take_while(|x| (x.span.start as usize) < b).collect();
+                    let inside: Vec<&Token> = seq[i + 1..]
+                        .iter()
+                        .take_while(|x| (x.span.start as usize) < b)
+                        .collect();
                     self.delete_leading(s, e);
                     if inside.len() == 1 && matches!(inside[0].tok, Tok::Num(_)) {
                         self.insert(inside[0].span.end as usize, "回");
@@ -337,7 +355,8 @@ impl<'a> Tr<'a> {
                 }
             } else if !self.map_keys.contains(name) {
                 let ja = self.to == "ja";
-                if let Some((en_k, ja_k)) = DATE_KEYS.iter().find(|(a, b)| *a == name || *b == name) {
+                if let Some((en_k, ja_k)) = DATE_KEYS.iter().find(|(a, b)| *a == name || *b == name)
+                {
                     let new = if ja { ja_k } else { en_k };
                     if *new != name {
                         self.set(s, e, new);
@@ -396,7 +415,7 @@ pub fn translate(src: &str, file: u32, to: &'static str) -> KResult<Translation>
     let kw = KeywordSet::for_source(src);
     let toks = lex(src, file, 0, &kw)?;
     let mut all = Vec::new();
-    runs(src, file, &kw, toks, &mut all)?;
+    runs(file, &kw, toks, &mut all)?;
 
     let defined = defined_names(&prog.stmts);
     let mut map_keys = HashSet::new();
@@ -485,7 +504,10 @@ pub fn translate(src: &str, file: u32, to: &'static str) -> KResult<Translation>
 /// Make sure the target language's keywords are switched on.
 fn fix_pragma(text: &str, to: &str) -> String {
     let mut lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
-    let pragma_line = lines.iter().take(30).position(|l| keywords::pragma_langs(l).is_some());
+    let pragma_line = lines
+        .iter()
+        .take(30)
+        .position(|l| keywords::pragma_langs(l).is_some());
     let without: String = lines
         .iter()
         .enumerate()
@@ -516,7 +538,9 @@ mod tests {
 
     fn tr(src: &str, to: &'static str) -> String {
         let f = crate::diag::add_source("t", src);
-        translate(src, f, to).unwrap_or_else(|e| panic!("{}", crate::diag::render(&e))).text
+        translate(src, f, to)
+            .unwrap_or_else(|e| panic!("{}", crate::diag::render(&e)))
+            .text
     }
 
     #[test]
@@ -541,9 +565,18 @@ mod tests {
 
     #[test]
     fn units_strings_and_names_are_kept() {
-        let src = "needs files.read \"./data\"\nt = 5 min\nsi = 1\nprint(\"if {si + 1}\", t -> s)\n";
+        let src =
+            "needs files.read \"./data\"\nt = 5 min\nsi = 1\nprint(\"if {si + 1}\", t -> s)\n";
         let out = tr(src, "es");
-        assert!(out.starts_with("# lang: es\nnecesita archivos.leer \"./data\"\nt = 5 min\nsi_ = 1\n"), "{}", out);
-        assert!(out.contains("imprimir(\"if {si_ + 1}\", t -> s)"), "{}", out);
+        assert!(
+            out.starts_with("# lang: es\nnecesita archivos.leer \"./data\"\nt = 5 min\nsi_ = 1\n"),
+            "{}",
+            out
+        );
+        assert!(
+            out.contains("imprimir(\"if {si_ + 1}\", t -> s)"),
+            "{}",
+            out
+        );
     }
 }
