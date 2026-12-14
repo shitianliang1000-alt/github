@@ -281,12 +281,14 @@ impl<'a> Parser<'a> {
                 }))
             }
             Tok::Kw(Kw::Return) => {
-                self.advance();
+                let kw = self.advance().span;
                 self.check_in_fn(start)?;
                 if matches!(self.peek(), Tok::Newline | Tok::Eof | Tok::RBrace) {
                     StmtKind::Return(None)
                 } else {
-                    StmtKind::Return(Some(self.expr()?))
+                    let e = self.expr()?;
+                    self.info.returns.push((kw.start, self.prev_span().end as usize));
+                    StmtKind::Return(Some(e))
                 }
             }
             Tok::Kw(Kw::If) => {
@@ -297,7 +299,7 @@ impl<'a> Parser<'a> {
                 let kw = self.advance().span;
                 let cond = self.expr()?;
                 self.eat_kw(Kw::During);
-                self.info.while_bodies.push((kw.start, self.span().start as usize));
+                self.info.bodies.push((kw.start, self.span().start as usize));
                 let body = self.loop_block()?;
                 StmtKind::While { cond, body }
             }
@@ -313,13 +315,14 @@ impl<'a> Parser<'a> {
                         let body = self.loop_block()?;
                         StmtKind::While { cond: e, body }
                     } else {
+                        self.info.bodies.push((kw.start, self.span().start as usize));
                         let body = self.loop_block()?;
                         StmtKind::Repeat { count: Some(e), body }
                     }
                 }
             }
             Tok::Kw(Kw::For) => {
-                self.advance();
+                let for_kw = self.advance().span;
                 let (var, _) = self.ident("繰り返しに使う名前", "a loop variable")?;
                 let var2 = if self.eat(&Tok::Comma) {
                     Some(self.ident("2つ目の名前", "a second loop variable")?.0)
@@ -328,7 +331,9 @@ impl<'a> Parser<'a> {
                 };
                 let wo = self.eat_kw(Kw::Wo);
                 let iter = if self.eat_kw(Kw::In).is_some() {
-                    self.expr()?
+                    let e = self.expr()?;
+                    self.info.bodies.push((for_kw.start, self.span().start as usize));
+                    e
                 } else {
                     // Japanese order: それぞれ x を リスト から { … }
                     let iter_start = self.span().start as usize;
@@ -478,7 +483,9 @@ impl<'a> Parser<'a> {
 
     fn if_rest(&mut self, start: Span) -> KResult<Stmt> {
         let cond = self.expr()?;
-        self.eat_kw(Kw::Then);
+        if self.eat_kw(Kw::Then).is_none() {
+            self.info.bodies.push((start.start, self.span().start as usize));
+        }
         let then = self.block()?;
         let els = self.else_part()?;
         Ok(Stmt {
@@ -720,7 +727,13 @@ impl<'a> Parser<'a> {
             Tok::Le => Some(CmpOp::Le),
             Tok::Gt => Some(CmpOp::Gt),
             Tok::Ge => Some(CmpOp::Ge),
-            Tok::Kw(Kw::In) => Some(CmpOp::In),
+            Tok::Kw(Kw::In) => {
+                // Japanese から only closes a loop header: それぞれ x を xs から { … }
+                match self.source_text(self.span()) {
+                    Some(t) if crate::keywords::lookup(&t, "ja") == Some(Kw::In) => None,
+                    _ => Some(CmpOp::In),
+                }
+            }
             _ => None,
         }
     }
@@ -1116,6 +1129,10 @@ impl<'a> Parser<'a> {
                         return Err(sub.unexpected("}", "}"));
                     }
                     self.info.units.extend(sub.info.units);
+                    self.info.postfix.extend(sub.info.postfix);
+                    self.info.kw_override.extend(sub.info.kw_override);
+                    self.info.bodies.extend(sub.info.bodies);
+                    self.info.returns.extend(sub.info.returns);
                     parts.push(Part::Expr(e));
                 }
             }

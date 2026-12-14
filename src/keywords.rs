@@ -305,6 +305,16 @@ pub fn spelling(kw: Kw, lang: &str) -> Option<&'static str> {
         .and_then(|(_, s)| s.first().copied())
 }
 
+/// The keyword a word means in one language.
+pub fn lookup(word: &str, lang: &str) -> Option<Kw> {
+    table(lang).iter().find(|(_, s)| s.contains(&word)).map(|(k, _)| *k)
+}
+
+/// Every keyword spelling of one language.
+pub fn words(lang: &str) -> Vec<&'static str> {
+    table(lang).iter().flat_map(|(_, s)| s.iter().copied()).collect()
+}
+
 /// All spellings of all keywords across every language (for hints).
 pub fn all_spellings() -> Vec<&'static str> {
     let mut v = Vec::new();

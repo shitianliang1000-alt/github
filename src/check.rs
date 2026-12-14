@@ -130,7 +130,8 @@ pub fn defined_names(stmts: &[Stmt]) -> HashSet<String> {
             StmtKind::Let { name, .. } => {
                 names.insert(name.to_string());
             }
-            StmtKind::Assign { target, .. } => {
+            // `x = …` creates x; `x += …` needs an x that already exists.
+            StmtKind::Assign { target, op: None, .. } => {
                 if let ExprKind::Ident(name) = &target.kind {
                     names.insert(name.to_string());
                 }
@@ -527,4 +528,48 @@ pub fn analyze(prog: &Program) -> Analysis {
         imports,
         langs: prog.langs.clone(),
     }
+}
+
+/// The human languages a program is actually written in, judged by the
+/// keywords and built-in names it uses (English always counts as a base).
+pub fn languages_used(src: &str, file: u32) -> Vec<&'static str> {
+    let kw = keywords::KeywordSet::for_source(src);
+    let toks = match crate::lexer::lex(src, file, 0, &kw) {
+        Ok(t) => t,
+        Err(_) => return kw.langs.clone(),
+    };
+    let mut used: Vec<&'static str> = Vec::new();
+    let mut add = |l: &'static str| {
+        if !used.contains(&l) {
+            used.push(l);
+        }
+    };
+    for t in &toks {
+        let text = match src.get(t.span.start as usize..t.span.end as usize) {
+            Some(x) => x,
+            None => continue,
+        };
+        match &t.tok {
+            crate::lexer::Tok::Kw(_) => {
+                if let Some(l) = kw.langs.iter().find(|l| keywords::lookup(text, l).is_some()) {
+                    add(l);
+                }
+            }
+            crate::lexer::Tok::Ident(name) => {
+                if let Some(c) = keywords::builtin_canonical(name) {
+                    if let Some(l) = keywords::LANGS
+                        .iter()
+                        .find(|l| keywords::builtin_in(c, l) == name.as_str() && (kw.langs.contains(*l) || **l == "en"))
+                    {
+                        add(l);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    if used.is_empty() {
+        used.push("en");
+    }
+    used
 }

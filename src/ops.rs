@@ -37,8 +37,9 @@ pub fn num_err(e: NumError) -> KError {
     }
 }
 
-fn percent_plain(p: &Num) -> Num {
-    p.mul(&Num::ratio(1, 100))
+/// The plain number a percentage stands for: 25% → 0.25, 3割 → 0.3.
+fn percent_plain(p: &Num, u: &Unit) -> Num {
+    p.mul_ratio(&u.terms[0].0.scale)
 }
 
 fn is_numeric(v: &Value) -> bool {
@@ -152,14 +153,14 @@ fn add_sub(a: &Value, b: &Value, sign: i32) -> OpResult {
         }
         // X ± p%  →  X × (1 ± p/100)
         (_, Value::Qty(p, u)) if u.is_percent() && !a.is_percent() && is_numeric(a) => {
-            let f = combine(&Num::one(), &percent_plain(p));
+            let f = combine(&Num::one(), &percent_plain(p, u));
             Ok(scale(a, &f))
         }
         (Value::Qty(p, u), Value::Num(y)) if u.is_percent() => {
             if y.is_zero() {
                 Ok(a.clone())
             } else {
-                Ok(Value::Num(combine(&percent_plain(p), y)))
+                Ok(Value::Num(combine(&percent_plain(p, u), y)))
             }
         }
         (Value::Qty(x, u), Value::Qty(y, v)) => {
@@ -206,10 +207,10 @@ fn mul(a: &Value, b: &Value) -> OpResult {
         (Value::Qty(x, u), Value::Num(y)) => Ok(Value::Qty(x.mul(y), u.clone())),
         (Value::Qty(x, u), Value::Qty(y, v)) => {
             if u.is_percent() {
-                return mul(&Value::Num(percent_plain(x)), b);
+                return mul(&Value::Num(percent_plain(x, u)), b);
             }
             if v.is_percent() {
-                return mul(a, &Value::Num(percent_plain(y)));
+                return mul(a, &Value::Num(percent_plain(y, v)));
             }
             let (unit, f) = units::combine(u, v, 1);
             let n = x.mul(y).mul_ratio(&f);
@@ -247,19 +248,19 @@ fn div(a: &Value, b: &Value) -> OpResult {
         (Value::Qty(x, u), Value::Num(y)) => Ok(Value::Qty(x.div(y).map_err(num_err)?, u.clone())),
         (Value::Num(x), Value::Qty(y, v)) => {
             if v.is_percent() {
-                return x.div(&percent_plain(y)).map(Value::Num).map_err(num_err);
+                return x.div(&percent_plain(y, v)).map(Value::Num).map_err(num_err);
             }
             Ok(Value::qty(x.div(y).map_err(num_err)?, v.pow(-1)))
         }
         (Value::Qty(x, u), Value::Qty(y, v)) => {
             if u.is_percent() && v.is_percent() {
-                return x.div(y).map(Value::Num).map_err(num_err);
+                return percent_plain(x, u).div(&percent_plain(y, v)).map(Value::Num).map_err(num_err);
             }
             if u.is_percent() {
-                return div(&Value::Num(percent_plain(x)), b);
+                return div(&Value::Num(percent_plain(x, u)), b);
             }
             if v.is_percent() {
-                return div(a, &Value::Num(percent_plain(y)));
+                return div(a, &Value::Num(percent_plain(y, v)));
             }
             let (unit, f) = units::combine(u, v, -1);
             let n = x.div(y).map_err(num_err)?.mul_ratio(&f);
@@ -289,7 +290,7 @@ fn pow(a: &Value, b: &Value) -> OpResult {
         (Value::Num(x), Value::Num(y)) => x.pow(y).map(Value::Num).map_err(num_err),
         (Value::Qty(x, u), Value::Num(y)) => {
             if u.is_percent() {
-                return pow(&Value::Num(percent_plain(x)), b);
+                return pow(&Value::Num(percent_plain(x, u)), b);
             }
             match y.to_i64() {
                 Some(k) if k.abs() <= 64 => {

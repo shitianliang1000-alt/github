@@ -257,29 +257,30 @@ impl Interp {
     /// Run the collected `test` blocks.
     pub fn run_tests(&mut self) -> Vec<TestResult> {
         let tests = std::mem::take(&mut self.tests);
-        let mut results = Vec::new();
-        for t in tests {
-            let env = new_env(Some(self.globals.clone()));
-            self.hoist(&t.body, &env);
-            let error = match self.exec_block(&t.body, &env) {
-                Ok(_) => None,
-                Err(c) => match ctrl_to_error(c) {
-                    Ok(e) => Some(e),
-                    Err(code) => Some(KError::new(
-                        ErrorKind::Test,
-                        Some(t.span),
-                        format!("テストの途中で exit({}) が呼ばれました", code),
-                        format!("exit({}) was called during the test", code),
-                    )),
-                },
-            };
-            results.push(TestResult {
-                name: t.name,
-                span: t.span,
-                error,
-            });
+        tests.into_iter().map(|t| self.run_test(t)).collect()
+    }
+
+    /// Run one `test` block in a fresh scope (globals stay visible).
+    pub fn run_test(&mut self, t: TestCase) -> TestResult {
+        let env = new_env(Some(self.globals.clone()));
+        self.hoist(&t.body, &env);
+        let error = match self.exec_block(&t.body, &env) {
+            Ok(_) => None,
+            Err(c) => match ctrl_to_error(c) {
+                Ok(e) => Some(e),
+                Err(code) => Some(KError::new(
+                    ErrorKind::Test,
+                    Some(t.span),
+                    format!("テストの途中で exit({}) が呼ばれました", code),
+                    format!("exit({}) was called during the test", code),
+                )),
+            },
+        };
+        TestResult {
+            name: t.name,
+            span: t.span,
+            error,
         }
-        results
     }
 
     fn hoist(&mut self, stmts: &[Stmt], env: &Env) {
@@ -720,6 +721,19 @@ impl Interp {
         let mut p = self.base_dir.join(path);
         if p.extension().is_none() {
             p.set_extension("ktb");
+        }
+        if p.extension().and_then(|e| e.to_str()) != Some("ktb") {
+            return Err(KError::new(
+                ErrorKind::Io,
+                Some(span),
+                format!("読み込めるのは .ktb ファイルだけです（{}）", path),
+                format!("only .ktb files can be imported ({})", path),
+            )
+            .hint(
+                "データファイルは needs files.read を宣言して read_text などで読みます",
+                "read data files with read_text and friends after declaring needs files.read",
+            )
+            .into());
         }
         let key = p.canonicalize().unwrap_or_else(|_| p.clone());
         if let Some(m) = self.modules.get(&key) {

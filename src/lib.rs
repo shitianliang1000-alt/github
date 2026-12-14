@@ -13,5 +13,6 @@ pub mod num;
 pub mod ops;
 pub mod parser;
 pub mod time;
+pub mod translate;
 pub mod units;
 pub mod value;

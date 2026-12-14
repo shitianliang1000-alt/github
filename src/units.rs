@@ -287,8 +287,35 @@ impl Unit {
 
     /// Format a value in this unit: `5 km`, `300円`, `$12.5`, `-$3`.
     pub fn format_value(&self, v: &Num) -> String {
+        if let Some((base, value)) = self.unscaled(v) {
+            return base.format_value(&value);
+        }
         let s = v.to_string();
         self.attach(&s)
+    }
+
+    /// `0.75万円` reads badly: amounts that are not a tidy number of 万/億
+    /// are shown in the plain unit instead (`7500円`).
+    fn unscaled(&self, v: &Num) -> Option<(Unit, Num)> {
+        if self.terms.len() != 1 || self.terms[0].1 != 1 {
+            return None;
+        }
+        let name = &*self.terms[0].0.name;
+        let is_scale = |c: char| CJK_SCALES.iter().any(|(s, _)| *s == c);
+        if !name.chars().next().is_some_and(is_scale) {
+            return None;
+        }
+        let tidy = v.to_f64().abs() >= 1.0 && v.mul(&Num::int(10)).is_integer();
+        if tidy {
+            return None;
+        }
+        let rest = name.trim_start_matches(is_scale);
+        if rest.is_empty() {
+            return None;
+        }
+        let base = unit_named(rest);
+        let value = convert(v, self, &base)?;
+        Some((base, value))
     }
 
     /// Attach this unit to an already formatted number.
@@ -350,6 +377,9 @@ pub fn combine(a: &Unit, b: &Unit, sign: i32) -> (Option<Unit>, Ratio) {
     }
     terms.retain(|t| t.1 != 0);
     let unit = Unit { terms };
+    if unit.is_percent() {
+        return (Some(unit), factor); // 3割 stays a ratio, not 0.3
+    }
     let dim = unit.dim();
     if dim.is_none() {
         return (None, factor.mul(&unit.scale()));
@@ -602,7 +632,7 @@ fn build_table() -> HashMap<String, Entry> {
     b.unit(&["g", "gram", "grams", "グラム", "克", "그램"], &mass, dec("0.001"), n);
     b.unit(&["mg", "milligram", "milligrams", "ミリグラム", "毫克", "밀리그램"], &mass, dec("1e-6"), n);
     b.unit(&["μg", "µg", "ug", "microgram"], &mass, dec("1e-9"), n);
-    b.unit(&["tonne", "tonnes", "トン", "吨", "톤"], &mass, dec("1000"), n);
+    b.unit(&["t", "tonne", "tonnes", "トン", "吨", "톤"], &mass, dec("1000"), n);
     b.unit(&["lb", "lbs", "pound", "pounds"], &mass, dec("0.45359237"), n);
     b.unit(&["oz", "ounce", "ounces", "オンス", "盎司", "온스"], &mass, dec("0.028349523125"), n);
 
@@ -686,6 +716,8 @@ fn build_table() -> HashMap<String, Entry> {
 
     // Percent
     b.unit(&["%", "percent", "パーセント", "百分比", "퍼센트"], &Dim::none(), dec("0.01"), Kind::Percent);
+    // 割 (wari): tenths, as in 3割引 = 30% off.
+    b.unit(&["割"], &Dim::none(), dec("0.1"), Kind::Percent);
 
     // Money: each currency is its own dimension (no hidden exchange rates).
     let c = Kind::Currency;

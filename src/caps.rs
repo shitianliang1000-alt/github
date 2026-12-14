@@ -69,6 +69,33 @@ const NAMES: &[(&str, CapKind)] = &[
     ("환경변수", CapKind::Env),
 ];
 
+/// How a permission is spelled in a language (for `kotoba translate`).
+pub fn cap_name(kind: CapKind, lang: &str) -> &'static str {
+    let names: [&str; 7] = match kind {
+        CapKind::FilesRead => [
+            "files.read",
+            "ファイル.読む",
+            "文件.读取",
+            "파일.읽기",
+            "archivos.leer",
+            "fichiers.lire",
+            "arquivos.ler",
+        ],
+        CapKind::FilesWrite => [
+            "files.write",
+            "ファイル.書く",
+            "文件.写入",
+            "파일.쓰기",
+            "archivos.escribir",
+            "fichiers.écrire",
+            "arquivos.escrever",
+        ],
+        CapKind::Env => ["env", "環境変数", "环境变量", "환경변수", "env", "env", "env"],
+    };
+    let i = crate::keywords::LANGS.iter().position(|l| *l == lang).unwrap_or(0);
+    names[i]
+}
+
 pub fn cap_kind(name: &str) -> Option<CapKind> {
     NAMES.iter().find(|(n, _)| *n == name).map(|(_, k)| *k)
 }

@@ -181,8 +181,11 @@ pub struct SourceInfo {
     pub postfix: Vec<Postfix>,
     /// Keyword tokens that mean something else here (e.g. 繰り返す … の間 = while), by start offset.
     pub kw_override: Vec<(u32, Kw)>,
-    /// `while` statements: (keyword start offset, offset of the body's `{`).
-    pub while_bodies: Vec<(u32, usize)>,
+    /// Keyword-first `if` / `while` / `repeat` / `for` statements:
+    /// (keyword start offset, offset of the body's `{`).
+    pub bodies: Vec<(u32, usize)>,
+    /// `return value`: (keyword start offset, end offset of the value).
+    pub returns: Vec<(u32, usize)>,
     /// Unit names used in literals and conversions.
     pub units: Vec<String>,
 }

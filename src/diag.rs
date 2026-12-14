@@ -240,9 +240,22 @@ pub fn line_number(span: Span) -> usize {
 
 /// Render an error with its source excerpt, caret and hint.
 pub fn render(e: &KError) -> String {
+    render_with(e, false)
+}
+
+/// Render a problem that does not stop the program.
+pub fn render_warning(e: &KError) -> String {
+    render_with(e, true)
+}
+
+fn render_with(e: &KError, warning: bool) -> String {
     let mut out = String::new();
-    let head = format!("{}[{}]", tr("エラー", "error"), e.kind.label());
-    out.push_str(&paint("1;31", &head));
+    let head = if warning {
+        format!("{}[{}]", tr("警告", "warning"), e.kind.label())
+    } else {
+        format!("{}[{}]", tr("エラー", "error"), e.kind.label())
+    };
+    out.push_str(&paint(if warning { "1;33" } else { "1;31" }, &head));
     out.push_str(&paint("1", &format!(": {}", e.message())));
     out.push('\n');
     if let Some(span) = e.span {
@@ -269,7 +282,7 @@ pub fn render(e: &KError) -> String {
                 " ".repeat(gutter),
                 paint("34", "|"),
                 " ".repeat(col),
-                paint("1;31", &"^".repeat(width))
+                paint(if warning { "1;33" } else { "1;31" }, &"^".repeat(width))
             ));
         }
     }
@@ -277,21 +290,34 @@ pub fn render(e: &KError) -> String {
         out.push_str(&format!("  = {}: {}\n", paint("1;36", tr("ヒント", "hint")), h));
     }
     // Innermost call first: "inside f, which was called at file:12".
-    for (name, span) in e.trace.iter().take(8) {
+    // Repeated frames (recursion) are shown once with a count.
+    let mut groups: Vec<(&str, String, usize)> = Vec::new();
+    for (name, span) in &e.trace {
+        let loc = location(*span);
+        match groups.last_mut() {
+            Some((n, l, count)) if *n == name.as_str() && *l == loc => *count += 1,
+            _ => groups.push((name.as_str(), loc, 1)),
+        }
+    }
+    for (name, loc, count) in groups.iter().take(8) {
+        let times = if *count > 1 { format!(" ×{}", count) } else { String::new() };
         out.push_str(&format!(
-            "  = {}: {} ({})\n",
+            "  = {}: {} ({} {}){}\n",
             tr("関数の中", "in function"),
             name,
-            format!("{} {}", tr("呼び出し", "called at"), location(*span))
+            tr("呼び出し", "called at"),
+            loc,
+            times
         ));
     }
-    if e.trace.len() > 8 {
+    if groups.len() > 8 {
+        let rest: usize = groups[8..].iter().map(|g| g.2).sum();
         out.push_str(&format!(
             "  = … {}\n",
             if is_ja() {
-                format!("ほか {} 段の呼び出し", e.trace.len() - 8)
+                format!("ほか {} 段の呼び出し", rest)
             } else {
-                format!("{} more calls", e.trace.len() - 8)
+                format!("{} more calls", rest)
             }
         ));
     }
