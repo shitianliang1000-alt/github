@@ -1459,10 +1459,24 @@ impl<'a> Parser<'a> {
         let first = match prefix {
             Some(sym) => {
                 self.note_unit(&sym);
-                Some(match units::resolve(&sym) {
+                let (mut f, unit) = match units::resolve(&sym) {
                     Resolved::Unit(_, def, p) => (Ratio::one(), Some((def, p))),
                     Resolved::Factor(f) => (f, None),
-                })
+                };
+                // `$2.5 million`: a scale word after an amount of money.
+                while let Tok::Ident(w) = self.peek().clone() {
+                    if !matches!(
+                        w.as_str(),
+                        "hundred" | "thousand" | "million" | "billion" | "trillion"
+                    ) {
+                        break;
+                    }
+                    if let Resolved::Factor(k) = units::resolve(&w) {
+                        f = f.mul(&k);
+                    }
+                    self.advance();
+                }
+                Some((f, unit))
             }
             None if self.unit_follows() => Some(self.unit_atom()?),
             None => None,
@@ -1582,6 +1596,17 @@ mod tests {
             let e = parse_program(src, f).expect_err(src);
             let text = crate::diag::render(&e);
             assert!(text.contains(needle), "{}: {}", src, text);
+        }
+        // A scale word after an amount of money.
+        match &parse("x = $2.5 million").stmts[0].kind {
+            StmtKind::Assign { value, .. } => match &value.kind {
+                ExprKind::Qty(n, u) => {
+                    assert_eq!(n.to_string(), "2500000");
+                    assert_eq!(u.display(), "$");
+                }
+                k => panic!("{:?}", k),
+            },
+            _ => panic!(),
         }
         // A percent sign followed by an operator is still a percentage.
         parse("x = 20% * 3\ny = 5% + 1%");
