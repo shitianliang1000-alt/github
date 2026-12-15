@@ -105,7 +105,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `pop(list, i?)` | 最後（または i 番目）を取り除いて返します | removes and returns the last item (or the i-th) | `pop([1, 2, 3])` | `3` |
 | `insert(list, i, x)` | i 番目に x を入れます | puts x at position i | `xs = ["a", "c"]; insert(xs, 2, "b"); xs` | `["a", "b", "c"]` |
 | `remove(list, i) / remove(map, key)` | i 番目（辞書ならそのキー）を取り除いて返します | removes and returns the i-th item (or a map's key) | `remove(["a", "b", "c"], 1)` | `"a"` |
-| `sort(list, f?, order?)` | その場で並べ替えます。f は比べる値、"desc" や "降順" で大きい順 | sorts in place; f gives the value to compare, "desc" puts the largest first | `xs = [3, 1, 2]; sort(xs); xs` | `[1, 2, 3]` |
+| `sort(list, f?, order?)` | その場で並べ替えます。f は比べる値、"降順" で大きい順（"desc"、"descendente" など、どの言葉でも書けます） | sorts in place; f gives the value to compare, and "desc" puts the largest first (in any language: "降順", "descendente", "décroissant", …) | `xs = [3, 1, 2]; sort(xs); xs` | `[1, 2, 3]` |
 | `sorted(list, f?, order?)` | 並べ替えた新しいリスト（辞書ならキーを並べたもの） | a sorted copy (for a map, its keys in order) | `sorted(["bb", "a", "ccc"], s => len(s))` | `["a", "bb", "ccc"]` |
 | `reverse(x)` | 逆順にしたもの（文字列にも使えます） | a reversed copy (works on text too) | `reverse([1, 2, 3])` | `[3, 2, 1]` |
 | `map(list, f)` | 各要素に f を使った結果のリスト | applies f to every item | `map([1, 2, 3], x => x * 2)` | `[2, 4, 6]` |

@@ -1,7 +1,6 @@
 //! Runtime values.
 
 use crate::ast::FnDef;
-use crate::diag::tr;
 use crate::num::Num;
 use crate::units::{self, Unit};
 use std::cell::RefCell;
@@ -146,15 +145,15 @@ impl Value {
     /// Type name in the current message language.
     pub fn type_name(&self) -> String {
         match self {
-            Value::Nil => tr("無（nil）", "nil").into(),
-            Value::Bool(_) => tr("真偽値", "bool").into(),
-            Value::Num(_) => tr("数", "number").into(),
-            Value::Qty(_, u) if u.is_percent() => tr("パーセント", "percent").into(),
-            Value::Qty(_, u) => format!("{} ({})", tr("単位付きの数", "quantity"), u.display()),
-            Value::Str(_) => tr("文字列", "string").into(),
-            Value::List(_) | Value::Range(..) => tr("リスト", "list").into(),
-            Value::Map(_) => tr("辞書", "map").into(),
-            Value::Func(_) | Value::Builtin(_) => tr("関数", "function").into(),
+            Value::Nil => t!("nil"),
+            Value::Bool(_) => t!("bool"),
+            Value::Num(_) => t!("number"),
+            Value::Qty(_, u) if u.is_percent() => t!("percent"),
+            Value::Qty(_, u) => format!("{} ({})", t!("quantity"), u.display()),
+            Value::Str(_) => t!("string"),
+            Value::List(_) | Value::Range(..) => t!("list"),
+            Value::Map(_) => t!("map"),
+            Value::Func(_) | Value::Builtin(_) => t!("function"),
         }
     }
 
@@ -214,10 +213,10 @@ impl Value {
             }
             Value::Range(a, b) => format!("{}..{}", a, b),
             Value::Func(c) => match &c.def.name {
-                Some(n) => format!("<{} {}>", tr("関数", "fn"), n),
-                None => format!("<{}>", tr("関数", "fn")),
+                Some(n) => format!("<{} {}>", t!("fn"), n),
+                None => format!("<{}>", t!("fn")),
             },
-            Value::Builtin(n) => format!("<{} {}>", tr("組み込み関数", "builtin"), n),
+            Value::Builtin(n) => format!("<{} {}>", t!("builtin"), n),
         }
     }
 

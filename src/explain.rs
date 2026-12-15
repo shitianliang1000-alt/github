@@ -5,8 +5,9 @@
 use crate::ast::Program;
 use crate::caps::{self, CapKind, Need};
 use crate::check;
-use crate::diag::{self, tr};
+use crate::diag;
 use crate::keywords;
+use crate::messages::{list, singular};
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -19,19 +20,37 @@ pub enum Place<'a> {
     Page,
 }
 
-/// "1 error", "2 errors", "no errors".
-pub fn count_en(n: usize, word: &str) -> String {
+/// "no errors", "1 error", "2 errors".
+pub fn errors(n: usize) -> String {
     match n {
-        0 => format!("no {}s", word),
-        1 => format!("1 {}", word),
-        _ => format!("{} {}s", n, word),
+        0 => t!("no errors"),
+        1 => t!("1 error"),
+        _ => t!("{} errors", n),
+    }
+}
+
+/// "no warnings", "1 warning", "2 warnings".
+pub fn warnings(n: usize) -> String {
+    match n {
+        0 => t!("no warnings"),
+        1 => t!("1 warning"),
+        _ => t!("{} warnings", n),
+    }
+}
+
+/// "no problems", "1 problem", "2 problems".
+pub fn problems(n: usize) -> String {
+    match n {
+        0 => t!("no problems"),
+        1 => t!("1 problem"),
+        _ => t!("{} problems", n),
     }
 }
 
 /// Describe one permission request with the folder it resolves to.
 pub fn describe_need(n: &Need, base: &Path) -> String {
     match n.kind {
-        CapKind::Env => n.kind.describe().to_string(),
+        CapKind::Env => n.kind.describe(),
         _ => {
             let p = n.path.as_deref().unwrap_or(".");
             format!(
@@ -49,43 +68,30 @@ pub fn describe_need(n: &Need, base: &Path) -> String {
 pub fn report(prog: &Program, src: &str, file: u32, place: &Place) -> String {
     let a = check::analyze(prog);
     let checked = check::check(prog, &HashSet::new());
-    let ja = diag::is_ja();
     let lines = src.lines().count();
     let mut out = String::new();
-    let langs: Vec<&str> = check::languages_used(src, file)
+    let langs: Vec<String> = check::languages_used(src, file)
         .iter()
-        .map(|c| keywords::lang_name(c))
+        .map(|c| keywords::lang_name(c).to_string())
         .collect();
+    let langs = list(&langs);
     let name = match place {
         Place::File { path, .. } => path.to_string(),
-        Place::Page => tr("このプログラム", "This program").to_string(),
+        Place::Page => t!("This program"),
     };
-    if ja {
-        out.push_str(&format!(
-            "{}（{} 行、書かれている言語: {}）\n\n",
-            name,
-            lines,
-            langs.join("・")
-        ));
+    out.push_str(&if singular(lines) {
+        t!("{} ({} line, written in {})", name, lines, langs)
     } else {
-        out.push_str(&format!(
-            "{} ({} lines, written in {})\n\n",
-            name,
-            lines,
-            langs.join(", ")
-        ));
-    }
+        t!("{} ({} lines, written in {})", name, lines, langs)
+    });
+    out.push_str("\n\n");
 
     let needs_word = keywords::kw(keywords::Kw::Needs);
-    out.push_str(&if ja {
-        format!("■ 権限（{}）\n", needs_word)
-    } else {
-        format!("■ Permissions ({})\n", needs_word)
-    });
+    out.push_str(&format!("■ {}\n", t!("Permissions ({})", needs_word)));
     if a.needs.is_empty() {
-        out.push_str(tr(
-            "  なし — ファイルにも環境変数にも触れられません。\n",
-            "  none — it cannot touch files or environment variables.\n",
+        out.push_str(&format!(
+            "  {}\n",
+            t!("none — it cannot touch files or environment variables.")
         ));
     } else {
         for n in &a.needs {
@@ -97,47 +103,39 @@ pub fn report(prog: &Program, src: &str, file: u32, place: &Place) -> String {
         }
     }
 
-    out.push_str(tr("\n■ 全体として\n", "\n■ When run\n"));
+    out.push_str(&format!("\n■ {}\n", t!("When run")));
     let top = a.top.describe();
     if top.is_empty() {
-        out.push_str(tr(
-            "  計算するだけで、外には何もしません。\n",
-            "  it only computes; it does nothing outside.\n",
+        out.push_str(&format!(
+            "  {}\n",
+            t!("it only computes; it does nothing outside.")
         ));
     } else {
         for d in top {
             out.push_str(&format!("  • {}\n", d));
         }
     }
-    out.push_str(tr(
-        "  ネットワーク: 使えません（Kotoba にはネットワーク機能がありません）\n",
-        "  network: never (Kotoba has no network access)\n",
+    out.push_str(&format!(
+        "  {}\n",
+        t!("network: never (Kotoba has no network access)")
     ));
 
     if !a.functions.is_empty() {
-        out.push_str(tr("\n■ 関数\n", "\n■ Functions\n"));
+        out.push_str(&format!("\n■ {}\n", t!("Functions")));
         for f in &a.functions {
-            let mut what: Vec<String> =
-                f.effects.describe().iter().map(|s| s.to_string()).collect();
+            let mut what: Vec<String> = f.effects.describe();
             if !f.outer_writes.is_empty() {
-                what.push(if ja {
-                    format!("外の変数 {} を変更する", f.outer_writes.join("・"))
+                let vars = list(&f.outer_writes);
+                what.push(if f.outer_writes.len() == 1 {
+                    t!("changes the outer variable {}", vars)
                 } else {
-                    format!(
-                        "changes outer variable{} {}",
-                        if f.outer_writes.len() == 1 { "" } else { "s" },
-                        f.outer_writes.join(", ")
-                    )
+                    t!("changes the outer variables {}", vars)
                 });
             }
             let desc = if what.is_empty() {
-                tr(
-                    "計算だけ（同じ入力なら必ず同じ結果）",
-                    "pure: same input, same result",
-                )
-                .to_string()
+                t!("pure: same input, same result")
             } else {
-                what.join(if ja { "、" } else { ", " })
+                list(&what)
             };
             out.push_str(&format!(
                 "  • {}({}) — {}\n",
@@ -148,59 +146,36 @@ pub fn report(prog: &Program, src: &str, file: u32, place: &Place) -> String {
         }
     }
     if !a.units.is_empty() {
-        out.push_str(tr("\n■ 使っている単位\n", "\n■ Units used\n"));
+        out.push_str(&format!("\n■ {}\n", t!("Units used")));
         out.push_str(&format!("  {}\n", a.units.join("  ")));
     }
-    out.push_str(tr("\n■ テスト\n", "\n■ Tests\n"));
-    out.push_str(&match place {
-        Place::File { path, .. } => {
-            if ja {
-                format!("  {} 件（kotoba test {} で実行）\n", a.tests, path)
-            } else {
-                format!("  {} (run with: kotoba test {})\n", a.tests, path)
-            }
+    out.push_str(&format!("\n■ {}\n", t!("Tests")));
+    out.push_str(&format!(
+        "  {}\n",
+        match place {
+            Place::File { path, .. } => t!("{} (run with: kotoba test {})", a.tests, path),
+            Place::Page => t!("{} (run them with the Test button)", a.tests),
         }
-        Place::Page => {
-            if ja {
-                format!("  {} 件（「テスト」ボタンで実行）\n", a.tests)
-            } else {
-                format!("  {} (run them with the Test button)\n", a.tests)
-            }
-        }
-    });
+    ));
     if !a.imports.is_empty() {
-        out.push_str(tr("\n■ 読み込むファイル\n", "\n■ Imports\n"));
+        out.push_str(&format!("\n■ {}\n", t!("Imports")));
         for i in &a.imports {
             out.push_str(&format!("  • {}\n", i));
         }
     }
     if !checked.errors.is_empty() || !checked.warnings.is_empty() {
-        let (e, w) = (checked.errors.len(), checked.warnings.len());
+        let (e, w) = (
+            problems(checked.errors.len()),
+            warnings(checked.warnings.len()),
+        );
         match place {
-            Place::File { path, .. } => out.push_str(&if ja {
-                format!(
-                    "\n⚠ 問題 {} 件、警告 {} 件があります（kotoba check {} で確認）\n",
-                    e, w, path
-                )
-            } else {
-                format!(
-                    "\n⚠ {} and {} (see: kotoba check {})\n",
-                    count_en(e, "problem"),
-                    count_en(w, "warning"),
-                    path
-                )
-            }),
+            Place::File { path, .. } => out.push_str(&format!(
+                "\n⚠ {}\n",
+                t!("{} and {} (see: kotoba check {})", e, w, path)
+            )),
             // A page has no `kotoba check`, so the problems are shown here.
             Place::Page => {
-                out.push_str(&if ja {
-                    format!("\n⚠ 問題 {} 件、警告 {} 件があります\n\n", e, w)
-                } else {
-                    format!(
-                        "\n⚠ {} and {}\n\n",
-                        count_en(e, "problem"),
-                        count_en(w, "warning")
-                    )
-                });
+                out.push_str(&format!("\n⚠ {}\n\n", t!("{} and {}", e, w)));
                 for p in &checked.errors {
                     out.push_str(&diag::render(p));
                 }

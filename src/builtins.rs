@@ -3,6 +3,7 @@
 
 use crate::diag::{ErrorKind, KError, Span};
 use crate::interp::{norm_index, At, Ctrl, Interp, R};
+use crate::messages::singular;
 use crate::num::{Num, Ratio};
 use crate::ops;
 use crate::units::{self, Resolved, Unit};
@@ -15,25 +16,17 @@ use std::rc::Rc;
 /// Largest list a range may produce.
 const MAX_ITEMS: i64 = 50_000_000;
 
-fn terr(ja: impl Into<String>, en: impl Into<String>) -> KError {
-    KError::new(ErrorKind::Type, None, ja, en)
+fn terr(message: String) -> KError {
+    KError::new(ErrorKind::Type, None, message)
 }
 
 fn io_err(path: &str, e: std::io::Error) -> KError {
-    let (ja, en) = match e.kind() {
-        std::io::ErrorKind::NotFound => ("見つかりません".to_string(), "not found".to_string()),
-        std::io::ErrorKind::PermissionDenied => (
-            "アクセスが拒否されました".to_string(),
-            "permission denied".to_string(),
-        ),
-        _ => (e.to_string(), e.to_string()),
+    let why = match e.kind() {
+        std::io::ErrorKind::NotFound => t!("not found"),
+        std::io::ErrorKind::PermissionDenied => t!("permission denied"),
+        _ => e.to_string(),
     };
-    KError::new(
-        ErrorKind::Io,
-        None,
-        format!("ファイル「{}」: {}", path, ja),
-        format!("file '{}': {}", path, en),
-    )
+    KError::new(ErrorKind::Io, None, t!("file '{}': {}", path, why))
 }
 
 /// A text file's contents, in whichever common encoding it was saved:
@@ -45,22 +38,36 @@ fn read_text_file(full: &std::path::Path, path: &str) -> Result<String, KError> 
         None => Err(KError::new(
             ErrorKind::Io,
             None,
-            format!("ファイル「{}」はテキストとして読めません", path),
-            format!("file '{}' cannot be read as text", path),
+            t!("file '{}' cannot be read as text", path),
         )
-        .hint(
-            "読めるのは UTF-8・Shift_JIS・UTF-16 のテキストです。Excel なら「CSV UTF-8」で保存し直します",
-            "Kotoba reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8",
-        )),
+        .hint(t!(
+            "Kotoba reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8"
+        ))),
     }
 }
 
 /// Order words accepted by sort/sorted.
 fn is_desc(s: &str) -> Option<bool> {
     match s {
-        "desc" | "descending" | "降順" | "大きい順" | "降序" | "내림차순" => Some(true),
-        "asc" | "ascending" | "昇順" | "小さい順" | "升序" | "오름차순" => Some(false),
+        "desc" | "descending" | "降順" | "大きい順" | "降序" | "내림차순" | "descendente"
+        | "décroissant" | "decroissant" | "decrescente" => Some(true),
+        "asc" | "ascending" | "昇順" | "小さい順" | "升序" | "오름차순" | "ascendente"
+        | "croissant" | "crescente" => Some(false),
         _ => None,
+    }
+}
+
+/// The order words a program in `lang` would write: (smallest first,
+/// largest first).
+fn order_words(lang: &str) -> (&'static str, &'static str) {
+    match lang {
+        "ja" => ("昇順", "降順"),
+        "zh" => ("升序", "降序"),
+        "ko" => ("오름차순", "내림차순"),
+        "es" => ("ascendente", "descendente"),
+        "fr" => ("croissant", "décroissant"),
+        "pt" => ("crescente", "decrescente"),
+        _ => ("asc", "desc"),
     }
 }
 
@@ -210,54 +217,41 @@ impl Interp {
             return Ok(());
         }
         let n = self.bname(name);
-        let (want_ja, want_en) = if min == max {
-            (format!("{}", min), format!("{}", min))
+        let given = args.len();
+        Err(terr(if min == max && singular(min) {
+            t!("{} takes {} argument ({} given)", n, min, given)
+        } else if min == max {
+            t!("{} takes {} arguments ({} given)", n, min, given)
+        } else if max == usize::MAX && singular(min) {
+            t!("{} takes at least {} argument ({} given)", n, min, given)
         } else if max == usize::MAX {
-            (format!("{} 個以上", min), format!("at least {}", min))
+            t!("{} takes at least {} arguments ({} given)", n, min, given)
         } else {
-            (format!("{}〜{}", min, max), format!("{} to {}", min, max))
-        };
-        Err(terr(
-            format!(
-                "{} には引数が {} 個必要です（{} 個渡されました）",
-                n,
-                want_ja,
-                args.len()
-            ),
-            format!("{} takes {} argument(s) ({} given)", n, want_en, args.len()),
-        ))
+            t!("{} takes {} to {} arguments ({} given)", n, min, max, given)
+        }))
     }
 
-    fn wrong(&self, name: &str, i: usize, want_ja: &str, want_en: &str, got: &Value) -> KError {
-        terr(
-            format!(
-                "{} の {} 番目の引数には{}が必要です（{} が渡されました）",
-                self.bname(name),
-                i + 1,
-                want_ja,
-                got.type_name()
-            ),
-            format!(
-                "argument {} of {} must be {} (got {})",
-                i + 1,
-                self.bname(name),
-                want_en,
-                got.type_name()
-            ),
-        )
+    fn wrong(&self, name: &str, i: usize, want: &str, got: &Value) -> KError {
+        terr(t!(
+            "argument {} of {} must be {} (got {})",
+            i + 1,
+            self.bname(name),
+            want,
+            got.type_name()
+        ))
     }
 
     fn arg_str(&self, name: &str, args: &[Value], i: usize) -> Result<Rc<str>, KError> {
         match &args[i] {
             Value::Str(s) => Ok(s.clone()),
-            other => Err(self.wrong(name, i, "文字列", "a string", other)),
+            other => Err(self.wrong(name, i, &t!("a string"), other)),
         }
     }
 
     fn arg_num(&self, name: &str, args: &[Value], i: usize) -> Result<Num, KError> {
         match &args[i] {
             Value::Num(n) => Ok(n.clone()),
-            other => Err(self.wrong(name, i, "数", "a number", other)),
+            other => Err(self.wrong(name, i, &t!("a number"), other)),
         }
     }
 
@@ -265,8 +259,8 @@ impl Interp {
         match &args[i] {
             Value::Num(n) if n.is_integer() => n
                 .to_i64()
-                .ok_or_else(|| self.wrong(name, i, "整数", "a whole number", &args[i])),
-            other => Err(self.wrong(name, i, "整数", "a whole number", other)),
+                .ok_or_else(|| self.wrong(name, i, &t!("a whole number"), &args[i])),
+            other => Err(self.wrong(name, i, &t!("a whole number"), other)),
         }
     }
 
@@ -278,13 +272,12 @@ impl Interp {
                     return Err(KError::new(
                         ErrorKind::Limit,
                         None,
-                        "範囲が大きすぎてリストにできません",
-                        "the range is too large to make a list",
+                        t!("the range is too large to make a list"),
                     ));
                 }
                 Ok(args[i].as_list().unwrap())
             }
-            other => Err(self.wrong(name, i, "リスト", "a list", other)),
+            other => Err(self.wrong(name, i, &t!("a list"), other)),
         }
     }
 
@@ -296,14 +289,14 @@ impl Interp {
     ) -> Result<Rc<std::cell::RefCell<Vec<Value>>>, KError> {
         match &args[i] {
             Value::List(l) => Ok(l.clone()),
-            other => Err(self.wrong(name, i, "リスト", "a list", other)),
+            other => Err(self.wrong(name, i, &t!("a list"), other)),
         }
     }
 
     fn arg_fn(&self, name: &str, args: &[Value], i: usize) -> Result<Value, KError> {
         match &args[i] {
             f if f.is_callable() => Ok(f.clone()),
-            other => Err(self.wrong(name, i, "関数", "a function", other)),
+            other => Err(self.wrong(name, i, &t!("a function"), other)),
         }
     }
 
@@ -391,25 +384,17 @@ impl Interp {
                 f if f.is_callable() => key = Some(f.clone()),
                 Value::Str(s) => {
                     desc = is_desc(s).ok_or_else(|| {
-                        terr(
-                            format!(
-                                "並び順は \"昇順\" か \"降順\" で指定します（\"{}\" は使えません）",
-                                s
-                            ),
-                            format!("order must be \"asc\" or \"desc\" (not \"{}\")", s),
-                        )
+                        let (asc, desc) = order_words(self.lang);
+                        terr(t!(
+                            "order must be \"{}\" or \"{}\" (not \"{}\")",
+                            asc,
+                            desc,
+                            s
+                        ))
                     })?
                 }
                 Value::Bool(b) => desc = *b,
-                other => {
-                    return Err(self.wrong(
-                        name,
-                        i,
-                        "関数か並び順",
-                        "a function or an order",
-                        other,
-                    ))
-                }
+                other => return Err(self.wrong(name, i, &t!("a function or an order"), other)),
             }
         }
         Ok((key, desc))
@@ -462,22 +447,11 @@ impl Interp {
             return Err(KError::new(
                 ErrorKind::Index,
                 Some(span),
-                format!(
-                    "空のリストの{}は決められません",
-                    if want == Ordering::Less {
-                        "最小"
-                    } else {
-                        "最大"
-                    }
-                ),
-                format!(
-                    "cannot take the {} of an empty list",
-                    if want == Ordering::Less {
-                        "minimum"
-                    } else {
-                        "maximum"
-                    }
-                ),
+                if want == Ordering::Less {
+                    t!("cannot take the minimum of an empty list")
+                } else {
+                    t!("cannot take the maximum of an empty list")
+                },
             )
             .into());
         }
@@ -571,9 +545,9 @@ impl Interp {
                     Value::Num(x) => x.to_f64(),
                     Value::Qty(x, u) => match units::convert(x, u, &units::unit_named("s")) {
                         Some(s) => s.to_f64(),
-                        None => return Err(self.wrong(n, 0, "時間", "a duration", &a[0]).into()),
+                        None => return Err(self.wrong(n, 0, &t!("a duration"), &a[0]).into()),
                     },
-                    other => return Err(self.wrong(n, 0, "時間", "a duration", other).into()),
+                    other => return Err(self.wrong(n, 0, &t!("a duration"), other).into()),
                 };
                 // A web page shows the output only when the program ends,
                 // so waiting there would only hold the page up.
@@ -596,9 +570,7 @@ impl Interp {
                     Value::Map(m) => m.borrow().len() as i64,
                     Value::Range(x, y) => (y - x + 1).max(0),
                     other => {
-                        return Err(self
-                            .wrong(n, 0, "文字列・リスト・辞書", "a string, list or map", other)
-                            .into())
+                        return Err(self.wrong(n, 0, &t!("a string, list or map"), other).into())
                     }
                 }))
             }
@@ -614,15 +586,10 @@ impl Interp {
                 arity!(1, 1);
                 match &a[0] {
                     Value::Num(_) | Value::Qty(..) => Ok(a[0].clone()),
-                    Value::Str(s) => parse_number_text(s).ok_or_else(|| {
-                        terr(
-                            format!("「{}」は数として読めません", s),
-                            format!("'{}' is not a number", s),
-                        )
-                        .into()
-                    }),
+                    Value::Str(s) => parse_number_text(s)
+                        .ok_or_else(|| terr(t!("'{}' is not a number", s)).into()),
                     Value::Bool(b) => Ok(Value::int(*b as i64)),
-                    other => Err(self.wrong(n, 0, "文字列", "a string", other).into()),
+                    other => Err(self.wrong(n, 0, &t!("a string"), other).into()),
                 }
             }
             "unit" => {
@@ -630,26 +597,22 @@ impl Interp {
                 Ok(Value::str(&match &a[0] {
                     Value::Qty(_, u) => u.display(),
                     Value::Num(_) => String::new(),
-                    other => return Err(self.wrong(n, 0, "数", "a number", other).into()),
+                    other => return Err(self.wrong(n, 0, &t!("a number"), other).into()),
                 }))
             }
             "value" => {
                 arity!(1, 2);
                 let v = if a.len() == 2 {
                     let us = self.arg_str(n, a, 1)?;
-                    let u = unit_from_text(&us).ok_or_else(|| {
-                        terr(
-                            format!("「{}」は単位として読めません", us),
-                            format!("'{}' is not a unit", us),
-                        )
-                    })?;
+                    let u =
+                        unit_from_text(&us).ok_or_else(|| terr(t!("'{}' is not a unit", us)))?;
                     ops::convert(&a[0], &u)?
                 } else {
                     a[0].clone()
                 };
                 match v {
                     Value::Num(x) | Value::Qty(x, _) => Ok(Value::Num(x)),
-                    other => Err(self.wrong(n, 0, "数", "a number", &other).into()),
+                    other => Err(self.wrong(n, 0, &t!("a number"), &other).into()),
                 }
             }
 
@@ -659,7 +622,7 @@ impl Interp {
                 match &a[0] {
                     Value::Num(x) => Ok(Value::Num(x.abs())),
                     Value::Qty(x, u) => Ok(Value::Qty(x.abs(), u.clone())),
-                    other => Err(self.wrong(n, 0, "数", "a number", other).into()),
+                    other => Err(self.wrong(n, 0, &t!("a number"), other).into()),
                 }
             }
             "round" | "floor" | "ceil" => {
@@ -677,7 +640,7 @@ impl Interp {
                 match &a[0] {
                     Value::Num(x) => Ok(Value::Num(f(x))),
                     Value::Qty(x, u) => Ok(Value::Qty(f(x), u.clone())),
-                    other => Err(self.wrong(n, 0, "数", "a number", other).into()),
+                    other => Err(self.wrong(n, 0, &t!("a number"), other).into()),
                 }
             }
             "sqrt" => {
@@ -689,8 +652,7 @@ impl Interp {
                             return Err(KError::new(
                                 ErrorKind::Unit,
                                 None,
-                                format!("{} の平方根は単位で表せません", a[0].display()),
-                                format!("the square root of {} has no unit", a[0].display()),
+                                t!("the square root of {} has no unit", a[0].display()),
                             )
                             .into());
                         }
@@ -699,7 +661,7 @@ impl Interp {
                         };
                         Ok(Value::qty(x.sqrt().map_err(ops::num_err)?, half))
                     }
-                    other => Err(self.wrong(n, 0, "数", "a number", other).into()),
+                    other => Err(self.wrong(n, 0, &t!("a number"), other).into()),
                 }
             }
             "approx" | "exact" => {
@@ -714,7 +676,7 @@ impl Interp {
                 match &a[0] {
                     Value::Num(x) => Ok(Value::Num(f(x))),
                     Value::Qty(x, u) => Ok(Value::Qty(f(x), u.clone())),
-                    other => Err(self.wrong(n, 0, "数", "a number", other).into()),
+                    other => Err(self.wrong(n, 0, &t!("a number"), other).into()),
                 }
             }
             "format" => {
@@ -743,10 +705,12 @@ impl Interp {
                 arity!(2, 2);
                 let (lo, hi) = (self.arg_int(n, a, 0)?, self.arg_int(n, a, 1)?);
                 if hi < lo {
-                    return Err(terr(
-                        format!("random_int の範囲が逆です（{} > {}）", lo, hi),
-                        format!("random_int range is reversed ({} > {})", lo, hi),
-                    )
+                    return Err(terr(t!(
+                        "the range of {} is reversed ({} > {})",
+                        self.bname("random_int"),
+                        lo,
+                        hi
+                    ))
                     .into());
                 }
                 let span_len = (hi - lo) as u64 + 1;
@@ -759,8 +723,7 @@ impl Interp {
                     return Err(KError::new(
                         ErrorKind::Index,
                         None,
-                        "空のリストからは選べません",
-                        "cannot choose from an empty list",
+                        t!("cannot choose from an empty list"),
                     )
                     .into());
                 }
@@ -793,8 +756,7 @@ impl Interp {
                     return Err(KError::new(
                         ErrorKind::Index,
                         None,
-                        "空のリストからは取り出せません",
-                        "cannot pop from an empty list",
+                        t!("cannot pop from an empty list"),
                     )
                     .into());
                 }
@@ -815,8 +777,7 @@ impl Interp {
                     return Err(KError::new(
                         ErrorKind::Index,
                         None,
-                        format!("位置 {} には挿入できません（1〜{}）", k, len + 1),
-                        format!("cannot insert at position {} (1 to {})", k, len + 1),
+                        t!("cannot insert at position {} (1 to {})", k, len + 1),
                     )
                     .into());
                 }
@@ -836,9 +797,7 @@ impl Interp {
                         let key = self.arg_str(n, a, 1)?;
                         Ok(m.borrow_mut().remove(&key).unwrap_or(Value::Nil))
                     }
-                    other => Err(self
-                        .wrong(n, 0, "リストか辞書", "a list or map", other)
-                        .into()),
+                    other => Err(self.wrong(n, 0, &t!("a list or map"), other).into()),
                 }
             }
             "sort" => {
@@ -944,8 +903,7 @@ impl Interp {
                         KError::new(
                             ErrorKind::Index,
                             None,
-                            "空のリストは畳み込めません（初期値を渡します）",
-                            "cannot reduce an empty list without a start value",
+                            t!("cannot reduce an empty list without a start value"),
                         )
                     })?,
                 };
@@ -964,8 +922,7 @@ impl Interp {
                     return Err(KError::new(
                         ErrorKind::Math,
                         None,
-                        "空のリストの平均は計算できません",
-                        "cannot average an empty list",
+                        t!("cannot average an empty list"),
                     )
                     .into());
                 }
@@ -1112,11 +1069,7 @@ impl Interp {
                     self.arg_num(n, a, 2)?,
                 );
                 if step.is_zero() {
-                    return Err(terr(
-                        format!("{} の刻みに 0 は使えません", self.bname("range")),
-                        format!("the step of {} cannot be 0", self.bname("range")),
-                    )
-                    .into());
+                    return Err(terr(t!("the step of {} cannot be 0", self.bname("range"))).into());
                 }
                 let mut out = Vec::new();
                 let mut x = lo;
@@ -1131,8 +1084,7 @@ impl Interp {
                         return Err(KError::new(
                             ErrorKind::Limit,
                             None,
-                            "範囲が大きすぎます",
-                            "the range is too large",
+                            t!("the range is too large"),
                         )
                         .into());
                     }
@@ -1153,7 +1105,7 @@ impl Interp {
                             m.iter().map(|(_, v)| v.clone()).collect()
                         }))
                     }
-                    other => Err(self.wrong(n, 0, "辞書", "a map", other).into()),
+                    other => Err(self.wrong(n, 0, &t!("a map"), other).into()),
                 }
             }
             "get" => {
@@ -1164,18 +1116,14 @@ impl Interp {
                         let key = match &a[1] {
                             Value::Str(s) => s.clone(),
                             Value::Num(x) => Rc::from(x.to_string()),
-                            other => {
-                                return Err(self.wrong(n, 1, "文字列", "a string", other).into())
-                            }
+                            other => return Err(self.wrong(n, 1, &t!("a string"), other).into()),
                         };
                         Ok(m.borrow().get(&key).cloned().unwrap_or(default))
                     }
                     Value::List(_) | Value::Range(..) | Value::Str(_) => {
                         Ok(crate::interp::index_value(&a[0], &a[1]).unwrap_or(default))
                     }
-                    other => Err(self
-                        .wrong(n, 0, "辞書かリスト", "a map or list", other)
-                        .into()),
+                    other => Err(self.wrong(n, 0, &t!("a map or list"), other).into()),
                 }
             }
 
@@ -1441,8 +1389,7 @@ impl Interp {
             _ => Err(KError::new(
                 ErrorKind::Name,
                 None,
-                format!("組み込み関数 {} はまだ使えません", name),
-                format!("built-in function {} is not available", name),
+                t!("built-in function {} is not available", name),
             )
             .into()),
         }

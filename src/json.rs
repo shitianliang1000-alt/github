@@ -7,12 +7,11 @@ use std::rc::Rc;
 
 const MAX_DEPTH: usize = 512;
 
-fn bad(pos: usize, ja: &str, en: &str) -> KError {
+fn bad(pos: usize, why: String) -> KError {
     KError::new(
         ErrorKind::Type,
         None,
-        format!("JSON を読めません（{} 文字目付近）: {}", pos + 1, ja),
-        format!("invalid JSON (near character {}): {}", pos + 1, en),
+        t!("invalid JSON (near character {}): {}", pos + 1, why),
     )
 }
 
@@ -34,19 +33,19 @@ impl<'a> P<'a> {
             self.i += word.len();
             Ok(v)
         } else {
-            Err(bad(self.i, "知らない単語です", "unexpected word"))
+            Err(bad(self.i, t!("unexpected word")))
         }
     }
 
     fn value(&mut self) -> Result<Value, KError> {
         self.ws();
         if self.depth > MAX_DEPTH {
-            return Err(bad(self.i, "入れ子が深すぎます", "nesting too deep"));
+            return Err(bad(self.i, t!("nesting too deep")));
         }
         let c = *self
             .s
             .get(self.i)
-            .ok_or_else(|| bad(self.i, "途中で終わっています", "unexpected end"))?;
+            .ok_or_else(|| bad(self.i, t!("unexpected end")))?;
         match c {
             b'{' => {
                 self.i += 1;
@@ -61,16 +60,12 @@ impl<'a> P<'a> {
                 loop {
                     self.ws();
                     if self.s.get(self.i) != Some(&b'"') {
-                        return Err(bad(
-                            self.i,
-                            "キーは \"…\" で書きます",
-                            "expected a string key",
-                        ));
+                        return Err(bad(self.i, t!("expected a string key")));
                     }
                     let k = self.string()?;
                     self.ws();
                     if self.s.get(self.i) != Some(&b':') {
-                        return Err(bad(self.i, ": が必要です", "expected ':'"));
+                        return Err(bad(self.i, t!("expected ':'")));
                     }
                     self.i += 1;
                     let v = self.value()?;
@@ -82,7 +77,7 @@ impl<'a> P<'a> {
                             self.i += 1;
                             break;
                         }
-                        _ => return Err(bad(self.i, ", か } が必要です", "expected ',' or '}'")),
+                        _ => return Err(bad(self.i, t!("expected ',' or '}}'"))),
                     }
                 }
                 self.depth -= 1;
@@ -107,7 +102,7 @@ impl<'a> P<'a> {
                             self.i += 1;
                             break;
                         }
-                        _ => return Err(bad(self.i, ", か ] が必要です", "expected ',' or ']'")),
+                        _ => return Err(bad(self.i, t!("expected ',' or ']'"))),
                     }
                 }
                 self.depth -= 1;
@@ -131,9 +126,9 @@ impl<'a> P<'a> {
                 let text = std::str::from_utf8(&self.s[start..self.i]).unwrap();
                 Ratio::parse_decimal(text)
                     .map(|r| Value::Num(Num::E(r)))
-                    .ok_or_else(|| bad(start, "数として読めません", "invalid number"))
+                    .ok_or_else(|| bad(start, t!("invalid number")))
             }
-            _ => Err(bad(self.i, "予期しない文字です", "unexpected character")),
+            _ => Err(bad(self.i, t!("unexpected character"))),
         }
     }
 
@@ -141,9 +136,9 @@ impl<'a> P<'a> {
         let h = self
             .s
             .get(self.i..self.i + 4)
-            .ok_or_else(|| bad(self.i, "\\u の後に4桁が必要です", "expected 4 hex digits"))?;
+            .ok_or_else(|| bad(self.i, t!("expected 4 hex digits")))?;
         let v = u32::from_str_radix(std::str::from_utf8(h).unwrap_or("x"), 16)
-            .map_err(|_| bad(self.i, "\\u の後に4桁が必要です", "expected 4 hex digits"))?;
+            .map_err(|_| bad(self.i, t!("expected 4 hex digits")))?;
         self.i += 4;
         Ok(v)
     }
@@ -158,7 +153,7 @@ impl<'a> P<'a> {
             }
             out.push_str(
                 std::str::from_utf8(&self.s[start..self.i])
-                    .map_err(|_| bad(start, "文字コードが不正です", "invalid UTF-8"))?,
+                    .map_err(|_| bad(start, t!("invalid UTF-8")))?,
             );
             match self.s.get(self.i) {
                 Some(b'"') => {
@@ -170,7 +165,7 @@ impl<'a> P<'a> {
                     let e = *self
                         .s
                         .get(self.i)
-                        .ok_or_else(|| bad(self.i, "途中で終わっています", "unexpected end"))?;
+                        .ok_or_else(|| bad(self.i, t!("unexpected end")))?;
                     self.i += 1;
                     match e {
                         b'"' => out.push('"'),
@@ -194,10 +189,10 @@ impl<'a> P<'a> {
                             }
                             out.push(char::from_u32(cp).unwrap_or('\u{FFFD}'));
                         }
-                        _ => return Err(bad(self.i, "不正なエスケープです", "invalid escape")),
+                        _ => return Err(bad(self.i, t!("invalid escape"))),
                     }
                 }
-                _ => return Err(bad(self.i, "文字列が閉じていません", "unterminated string")),
+                _ => return Err(bad(self.i, t!("unterminated string"))),
             }
         }
     }
@@ -213,11 +208,7 @@ pub fn parse(text: &str) -> Result<Value, KError> {
     let v = p.value()?;
     p.ws();
     if p.i != p.s.len() {
-        return Err(bad(
-            p.i,
-            "余分な文字があります",
-            "extra characters after the value",
-        ));
+        return Err(bad(p.i, t!("extra characters after the value")));
     }
     Ok(v)
 }
@@ -257,8 +248,7 @@ fn write(v: &Value, indent: Option<usize>, level: usize, out: &mut String) -> Re
         return Err(KError::new(
             ErrorKind::Limit,
             None,
-            "入れ子が深すぎて JSON にできません",
-            "too deeply nested for JSON",
+            t!("too deeply nested for JSON"),
         ));
     }
     let nl = |out: &mut String, lvl: usize| {
@@ -316,8 +306,7 @@ fn write(v: &Value, indent: Option<usize>, level: usize, out: &mut String) -> Re
             return Err(KError::new(
                 ErrorKind::Type,
                 None,
-                "関数は JSON にできません",
-                "functions cannot be turned into JSON",
+                t!("functions cannot be turned into JSON"),
             ))
         }
     }

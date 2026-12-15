@@ -22,7 +22,7 @@ cost per month: $64.26
 
 Kotoba is a new programming language made for **everyone**, not only for programmers.
 
-- **Write in your own language.** Kotoba speaks English, 日本語, 中文, 한국어, Español, Français and Português. `kotoba translate` turns a program into any of the others, and error messages come in Japanese or English.
+- **Write in your own language.** Kotoba speaks English, 日本語, 中文, 한국어, Español, Français and Português. `kotoba translate` turns a program into any of the others, and error messages come in all seven.
 - **Exact numbers.** `0.1 + 0.2` is `0.3`. Money adds up to the cent.
 - **Real units.** Watts times hours is energy; kilometres over hours is speed. Adding `5 km + 3 kg` is an error, not a number.
 - **Safe to run.** A program declares at the top which files it reads or writes, and it can do nothing else. `kotoba explain` tells you what a program does before you run it. There is no network access at all.

@@ -54,51 +54,42 @@ impl Dim {
         Dim(v)
     }
 
-    /// A human description such as "長さ" / "length" or "お金 (USD)".
-    pub fn describe(&self, ja: bool) -> String {
-        let named: &[(&[(&str, i32)], &str, &str)] = &[
-            (&[("L", 1)], "長さ", "length"),
-            (&[("M", 1)], "重さ", "mass"),
-            (&[("T", 1)], "時間", "time"),
-            (&[("I", 1)], "データ量", "data size"),
-            (&[("Θ", 1)], "温度", "temperature"),
-            (&[("A", 1)], "電流", "electric current"),
-            (&[("L", 2)], "面積", "area"),
-            (&[("L", 3)], "体積", "volume"),
-            (&[("L", 1), ("T", -1)], "速さ", "speed"),
-            (&[("L", 1), ("T", -2)], "加速度", "acceleration"),
-            (&[("M", 1), ("L", 2), ("T", -2)], "エネルギー", "energy"),
-            (&[("M", 1), ("L", 2), ("T", -3)], "電力", "power"),
-            (&[("I", 1), ("T", -1)], "通信速度", "data rate"),
-            (&[("T", -1)], "周波数", "frequency"),
-            (&[("M", 1), ("L", -1), ("T", -2)], "圧力", "pressure"),
-            (&[("A", 1), ("T", 1)], "電気量", "electric charge"),
-            (
-                &[("M", 1), ("L", 2), ("T", -3), ("A", -1)],
-                "電圧",
-                "voltage",
-            ),
+    /// A description in the current message language, such as "length",
+    /// "長さ" or "money (USD)".
+    pub fn describe(&self) -> String {
+        let named: &[(&[(&str, i32)], fn() -> String)] = &[
+            (&[("L", 1)], || t!("length")),
+            (&[("M", 1)], || t!("mass")),
+            (&[("T", 1)], || t!("time")),
+            (&[("I", 1)], || t!("data size")),
+            (&[("Θ", 1)], || t!("temperature")),
+            (&[("A", 1)], || t!("electric current")),
+            (&[("L", 2)], || t!("area")),
+            (&[("L", 3)], || t!("volume")),
+            (&[("L", 1), ("T", -1)], || t!("speed")),
+            (&[("L", 1), ("T", -2)], || t!("acceleration")),
+            (&[("M", 1), ("L", 2), ("T", -2)], || t!("energy")),
+            (&[("M", 1), ("L", 2), ("T", -3)], || t!("power")),
+            (&[("I", 1), ("T", -1)], || t!("data rate")),
+            (&[("T", -1)], || t!("frequency")),
+            (&[("M", 1), ("L", -1), ("T", -2)], || t!("pressure")),
+            (&[("A", 1), ("T", 1)], || t!("electric charge")),
+            (&[("M", 1), ("L", 2), ("T", -3), ("A", -1)], || {
+                t!("voltage")
+            }),
         ];
         if self.is_none() {
-            return if ja {
-                "単位なしの数".into()
-            } else {
-                "plain number".into()
-            };
+            return t!("plain number");
         }
-        for (parts, j, e) in named {
+        for (parts, name) in named {
             if *self == Dim::of(parts) {
-                return if ja { j.to_string() } else { e.to_string() };
+                return name();
             }
         }
         if self.0.len() == 1 && self.0[0].1 == 1 {
             let k = &self.0[0].0;
             if let Some(code) = k.strip_prefix('¤') {
-                return if ja {
-                    format!("お金 ({})", code)
-                } else {
-                    format!("money ({})", code)
-                };
+                return t!("money ({})", code);
             }
             if let Some(name) = k.strip_prefix('#') {
                 return name.to_string();
@@ -1258,7 +1249,10 @@ mod tests {
         assert_eq!(u("$").format_value(&n("-5")), "-$5");
         assert_eq!(u("円").format_value(&n("300")), "300円");
         assert_eq!(u("km").format_value(&n("5")), "5 km");
-        assert_eq!(u("apples").dim().describe(false), "apples");
-        assert_eq!(u("km").dim().describe(true), "長さ");
+        crate::diag::set_lang(crate::diag::Lang::Ja);
+        assert_eq!(u("km").dim().describe(), "長さ");
+        crate::diag::set_lang(crate::diag::Lang::En);
+        assert_eq!(u("apples").dim().describe(), "apples");
+        assert_eq!(u("km").dim().describe(), "length");
     }
 }

@@ -17,7 +17,8 @@ This guide explains how to write Kotoba, step by step from the start. Every code
 11. [Importing other files](#importing-other-files)
 12. [Translating a program](#translating-a-program)
 13. [Checking before you run](#checking-before-you-run)
-14. [If you know other programming languages](#if-you-know-other-programming-languages)
+14. [Messages in your language](#messages-in-your-language)
+15. [If you know other programming languages](#if-you-know-other-programming-languages)
 
 The examples here are in English. Every keyword and built-in function also has a name in Japanese, Chinese, Korean, Spanish, French and Portuguese, and `kotoba translate` turns a program from one language into another.
 
@@ -919,6 +920,25 @@ sales.ktb (15 lines, written in English)
 ■ Tests
   0 (run with: kotoba test sales.ktb)
 ```
+
+## Messages in your language
+
+Error messages, hints and the reports of `kotoba check`, `test` and `explain` come in all seven languages. Kotoba picks the language from the program: a program that calls `表示` gets Japanese messages, and one that calls `imprimir` gets Spanish ones. When the words of a program do not decide, its `# lang:` line does, and after that the language of the computer. `--lang` chooses outright, and the environment variable `KOTOBA_LANG` does the same for every program:
+
+```text
+$ kotoba check --lang es oops.ktb
+error[nombre]: «totl» no está definido en ninguna parte
+  --> oops.ktb:5:7
+  |
+5 | print(totl)
+  |       ^^^^
+  = sugerencia: ¿quisiste decir «total»?
+1 error, ninguna advertencia
+```
+
+Hints show code the way the program writes it, in any message language: for a program in Japanese, a hint in Spanish still says `表示`, not `print`.
+
+Every message is in [src/messages.txt](../src/messages.txt): its English, then one line for each other language. Anyone who knows a language can fix a message there without touching the code, and `cargo test` checks that every message is in every language.
 
 ## If you know other programming languages
 

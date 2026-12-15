@@ -7,7 +7,7 @@
 
 use crate::ast::*;
 use crate::caps::{CapKind, Caps};
-use crate::diag::{self, tr, ErrorKind, KError, Span};
+use crate::diag::{self, ErrorKind, KError, Span};
 use crate::keywords::{self, Kw};
 use crate::num::Num;
 use crate::ops;
@@ -200,7 +200,7 @@ pub fn ctrl_to_error(c: Ctrl) -> Result<KError, i32> {
         Ctrl::Err(e) => Ok(*e),
         Ctrl::Throw(v, span) => {
             let m = thrown_message(&v);
-            Ok(KError::new(ErrorKind::Thrown, Some(span), m.clone(), m))
+            Ok(KError::new(ErrorKind::Thrown, Some(span), m))
         }
         Ctrl::Exit(code) => Err(code),
     }
@@ -285,8 +285,11 @@ impl Interp {
                 Err(code) => Some(KError::new(
                     ErrorKind::Test,
                     Some(t.span),
-                    format!("テストの途中で exit({}) が呼ばれました", code),
-                    format!("exit({}) was called during the test", code),
+                    t!(
+                        "{}({}) was called during the test",
+                        self.bname("exit"),
+                        code
+                    ),
                 )),
             },
         };
@@ -340,38 +343,27 @@ impl Interp {
     }
 
     pub fn undefined(&self, name: &str, env: &Env, span: Span, as_fn: bool) -> KError {
-        let (ja, en) = if as_fn {
-            (
-                format!("「{}」という関数は見つかりません", name),
-                format!("there is no function named '{}'", name),
-            )
+        let message = if as_fn {
+            t!("there is no function named '{}'", name)
         } else {
-            (
-                format!("「{}」という名前は見つかりません", name),
-                format!("'{}' is not defined", name),
-            )
+            t!("'{}' is not defined", name)
         };
-        let e = KError::new(ErrorKind::Name, Some(span), ja, en);
+        let e = KError::new(ErrorKind::Name, Some(span), message);
         let names = self.visible_names(env);
         if let Some(s) = diag::suggest(name, names.iter().map(|s| s.as_str())) {
-            return e.hint(
-                format!("もしかして: {}", s),
-                format!("did you mean '{}'?", s),
-            );
+            return e.hint(t!("did you mean '{}'?", s));
         }
         if let Some((kw, rest)) = keyword_prefix(name) {
-            return e.hint(
-                format!("「{}」と「{}」の間に空白が必要かもしれません", kw, rest),
-                format!("maybe a space is missing between '{}' and '{}'", kw, rest),
-            );
+            return e.hint(t!(
+                "maybe a space is missing between '{}' and '{}'",
+                kw,
+                rest
+            ));
         }
         if as_fn {
             e
         } else {
-            e.hint(
-                format!("使う前に値を入れます（例: {} = 0）", name),
-                format!("give it a value first (e.g. {} = 0)", name),
-            )
+            e.hint(t!("give it a value first (e.g. {} = 0)", name))
         }
     }
 
@@ -382,32 +374,25 @@ impl Interp {
                 let mut s = cur.borrow_mut();
                 if let Some(b) = s.vars.get_mut(name) {
                     if b.constant {
-                        return Err(KError::new(
-                            ErrorKind::Name,
-                            Some(span),
-                            match keywords::kw(Kw::Let) {
-                                "定数" => format!("「{}」は定数なので変更できません", name),
-                                w => format!("「{}」は定数（{}）なので変更できません", name, w),
-                            },
-                            format!(
-                                "'{}' is a constant ({}) and cannot be changed",
-                                name,
-                                keywords::kw(Kw::Let)
-                            ),
-                        )
-                        .hint(
-                            format!(
-                                "変更したいなら {} {} = … で宣言します",
-                                keywords::kw(Kw::Var),
-                                name
-                            ),
-                            format!(
+                        // Programs in the message language declare constants
+                        // with that language's word for "constant" (定数,
+                        // constante …): no need to repeat it.
+                        let word = keywords::kw(Kw::Let);
+                        let lang = diag::lang();
+                        let message = if lang != diag::Lang::En
+                            && keywords::spellings(Kw::Let, lang.code()).contains(&word)
+                        {
+                            t!("'{}' is a constant and cannot be changed", name)
+                        } else {
+                            t!("'{}' is a constant ({}) and cannot be changed", name, word)
+                        };
+                        return Err(KError::new(ErrorKind::Name, Some(span), message)
+                            .hint(t!(
                                 "declare it with {} {} = … to allow changes",
                                 keywords::kw(Kw::Var),
                                 name
-                            ),
-                        )
-                        .into());
+                            ))
+                            .into());
                     }
                     b.value = value;
                     return Ok(());
@@ -432,13 +417,11 @@ impl Interp {
                 return Err(KError::new(
                     ErrorKind::Limit,
                     stmts.first().map(|s| s.span),
-                    "時間がかかりすぎるため、ここで止めました",
-                    "stopped here: the program was taking too long",
+                    t!("stopped here: the program was taking too long"),
                 )
-                .hint(
-                    "終わらない繰り返しになっていませんか？ 止まる条件を確認してください",
-                    "is there a loop that never ends? check the condition that stops it",
-                )
+                .hint(t!(
+                    "is there a loop that never ends? check the condition that stops it"
+                ))
                 .into());
             }
             *left -= 1;
@@ -565,17 +548,16 @@ impl Interp {
                         let e = KError::new(
                             ErrorKind::Type,
                             Some(c.span),
-                            format!("繰り返す回数は 0 以上の整数にします（{} でした）", v.repr()),
-                            format!(
+                            t!(
                                 "the repeat count must be a whole number ≥ 0 (got {})",
                                 v.repr()
                             ),
                         );
                         if matches!(v, Value::Bool(_)) {
-                            e.hint(
-                                "条件が成り立つ間くり返すには「条件 の間 { … }」と書きます",
-                                "to repeat while a condition holds, write while condition { … }",
-                            )
+                            e.hint(t!(
+                                "to repeat while a condition holds, write {}",
+                                keywords::while_example(&t!("condition"))
+                            ))
                         } else {
                             e
                         }
@@ -705,24 +687,16 @@ impl Interp {
                 return Err(KError::new(
                     ErrorKind::Type,
                     Some(iter.span),
-                    format!("数 {} そのものは繰り返せません", n),
-                    format!("cannot loop over the number {}", n),
+                    t!("cannot loop over the number {}", n),
                 )
-                .hint(
-                    format!("1..{} のように範囲を書きます", n),
-                    format!("write a range such as 1..{}", n),
-                )
+                .hint(t!("write a range such as 1..{}", n))
                 .into())
             }
             other => {
                 return Err(KError::new(
                     ErrorKind::Type,
                     Some(iter.span),
-                    format!(
-                        "{} は繰り返しに使えません（リスト・範囲・辞書・文字列が使えます）",
-                        other.type_name()
-                    ),
-                    format!(
+                    t!(
                         "cannot loop over a {} (use a list, range, map or string)",
                         other.type_name()
                     ),
@@ -746,13 +720,7 @@ impl Interp {
                 return Err(KError::new(
                     ErrorKind::Test,
                     Some(span),
-                    format!(
-                        "確認に失敗しました: {}\n    左: {}\n    右: {}",
-                        src,
-                        a.repr(),
-                        b.repr()
-                    ),
-                    format!(
+                    t!(
                         "expectation failed: {}\n    left:  {}\n    right: {}",
                         src,
                         a.repr(),
@@ -769,8 +737,7 @@ impl Interp {
         Err(KError::new(
             ErrorKind::Test,
             Some(span),
-            format!("確認に失敗しました: {}", src),
-            format!("expectation failed: {}", src),
+            t!("expectation failed: {}", src),
         )
         .into())
     }
@@ -830,12 +797,7 @@ impl Interp {
                     other => Err(KError::new(
                         ErrorKind::Type,
                         Some(target.span),
-                        format!(
-                            "項目（.{}）を設定できるのは辞書だけです（{} には設定できません）",
-                            name,
-                            other.type_name()
-                        ),
-                        format!(
+                        t!(
                             "only maps have fields to set (.{} on a {})",
                             name,
                             other.type_name()
@@ -847,8 +809,7 @@ impl Interp {
             _ => Err(KError::new(
                 ErrorKind::Syntax,
                 Some(target.span),
-                "ここには代入できません",
-                "cannot assign to this",
+                t!("cannot assign to this"),
             )
             .into()),
         }
@@ -863,21 +824,13 @@ impl Interp {
             return Err(KError::new(
                 ErrorKind::Io,
                 Some(span),
-                format!("読み込めるのは .ktb ファイルだけです（{}）", path),
-                format!("only .ktb files can be imported ({})", path),
+                t!("only .ktb files can be imported ({})", path),
             )
-            .hint(
-                format!(
-                    "データファイルは {} を宣言して {} などで読みます",
-                    crate::caps::needs_line(CapKind::FilesRead, self.lang),
-                    self.bname("read_text")
-                ),
-                format!(
-                    "read data files with {} and friends after declaring {}",
-                    self.bname("read_text"),
-                    crate::caps::needs_line(CapKind::FilesRead, self.lang)
-                ),
-            )
+            .hint(t!(
+                "read data files with {} and friends after declaring {}",
+                self.bname("read_text"),
+                crate::caps::needs_line(CapKind::FilesRead, self.lang)
+            ))
             .into());
         }
         let key = p.canonicalize().unwrap_or_else(|_| p.clone());
@@ -888,8 +841,7 @@ impl Interp {
             return Err(KError::new(
                 ErrorKind::Name,
                 Some(span),
-                format!("読み込みが循環しています（{}）", path),
-                format!("circular import ({})", path),
+                t!("circular import ({})", path),
             )
             .into());
         }
@@ -897,8 +849,7 @@ impl Interp {
             KError::new(
                 ErrorKind::Io,
                 Some(span),
-                format!("「{}」を読み込めません: {}", p.display(), e),
-                format!("cannot import '{}': {}", p.display(), e),
+                t!("cannot import '{}': {}", p.display(), e),
             )
         })?;
         let text = match crate::encoding::decode(&bytes) {
@@ -907,8 +858,7 @@ impl Interp {
                 return Err(KError::new(
                     ErrorKind::Io,
                     Some(span),
-                    format!("「{}」はテキストとして読めません", p.display()),
-                    format!("'{}' cannot be read as text", p.display()),
+                    t!("'{}' cannot be read as text", p.display()),
                 )
                 .into())
             }
@@ -1050,19 +1000,14 @@ impl Interp {
                             KError::new(
                                 ErrorKind::Type,
                                 Some(sp),
-                                format!("範囲（..）の端は整数にします（{} は使えません）", n),
-                                format!("range ends must be whole numbers (not {})", n),
+                                t!("range ends must be whole numbers (not {})", n),
                             )
                             .into()
                         }),
                         other => Err(KError::new(
                             ErrorKind::Type,
                             Some(sp),
-                            format!(
-                                "範囲（..）の端は整数にします（{} は使えません）",
-                                other.repr()
-                            ),
-                            format!("range ends must be whole numbers (not {})", other.repr()),
+                            t!("range ends must be whole numbers (not {})", other.repr()),
                         )
                         .into()),
                     }
@@ -1109,12 +1054,7 @@ impl Interp {
                         other => KError::new(
                             ErrorKind::Name,
                             Some(e.span),
-                            format!(
-                                "{} には「{}」という項目も関数もありません",
-                                other.type_name(),
-                                name
-                            ),
-                            format!(
+                            t!(
                                 "a {} has no field or function named '{}'",
                                 other.type_name(),
                                 name
@@ -1167,12 +1107,7 @@ impl Interp {
             other => Err(KError::new(
                 ErrorKind::Type,
                 Some(span),
-                format!(
-                    "{}（{}）は関数ではないので呼び出せません",
-                    other.repr(),
-                    other.type_name()
-                ),
-                format!(
+                t!(
                     "{} ({}) is not a function and cannot be called",
                     other.repr(),
                     other.type_name()
@@ -1203,28 +1138,21 @@ impl Interp {
 
     pub fn call_closure(&mut self, c: &Rc<Closure>, args: Vec<Value>, span: Span) -> R<Value> {
         let def = &c.def;
-        let fname = def
-            .name
-            .as_deref()
-            .unwrap_or(tr("無名関数", "anonymous function"))
-            .to_string();
+        let fname = match def.name.as_deref() {
+            Some(n) => n.to_string(),
+            None => t!("anonymous function"),
+        };
         if args.len() != def.params.len() {
             let sig = format!("{}({})", fname, def.params.join(", "));
+            let (want, given) = (def.params.len(), args.len());
             return Err(KError::new(
                 ErrorKind::Type,
                 Some(span),
-                format!(
-                    "{} には引数が {} 個必要ですが、{} 個渡されました",
-                    sig,
-                    def.params.len(),
-                    args.len()
-                ),
-                format!(
-                    "{} takes {} argument(s) but {} were given",
-                    sig,
-                    def.params.len(),
-                    args.len()
-                ),
+                if crate::messages::singular(want) {
+                    t!("{} takes {} argument ({} given)", sig, want, given)
+                } else {
+                    t!("{} takes {} arguments ({} given)", sig, want, given)
+                },
             )
             .into());
         }
@@ -1232,19 +1160,14 @@ impl Interp {
             return Err(KError::new(
                 ErrorKind::Limit,
                 Some(span),
-                format!(
-                    "関数の呼び出しが深くなりすぎました（{} 段）",
-                    self.max_depth
-                ),
-                format!(
+                t!(
                     "function calls nested too deeply ({} levels)",
                     self.max_depth
                 ),
             )
-            .hint(
-                "終わらない再帰になっていませんか？ 止まる条件を確認してください",
-                "is there a recursion that never stops? check the stopping condition",
-            )
+            .hint(t!(
+                "is there a recursion that never stops? check the stopping condition"
+            ))
             .into());
         }
         let local = new_env(Some(c.env.clone()));
@@ -1292,27 +1215,13 @@ fn keyword_prefix(name: &str) -> Option<(&'static str, String)> {
 }
 
 fn missing_key(m: &MapData, key: &str) -> KError {
-    let e = KError::new(
-        ErrorKind::Name,
-        None,
-        format!("辞書に「{}」という項目はありません", key),
-        format!("the map has no key '{}'", key),
-    );
+    let e = KError::new(ErrorKind::Name, None, t!("the map has no key '{}'", key));
     match diag::suggest(key, m.keys().iter().map(|k| &**k)) {
-        Some(s) => e.hint(
-            format!("もしかして: {}", s),
-            format!("did you mean '{}'?", s),
-        ),
-        None => e.hint(
-            format!(
-                "無いかもしれない項目は {}(辞書, \"キー\", 既定値) で取り出せます",
-                keywords::builtin("get")
-            ),
-            format!(
-                "use {}(map, \"key\", default) for keys that may be missing",
-                keywords::builtin("get")
-            ),
-        ),
+        Some(s) => e.hint(t!("did you mean '{}'?", s)),
+        None => e.hint(t!(
+            "use {}(map, \"key\", default) for keys that may be missing",
+            keywords::builtin("get")
+        )),
     }
 }
 
@@ -1323,11 +1232,7 @@ fn map_key(i: &Value) -> Result<Rc<str>, KError> {
         other => Err(KError::new(
             ErrorKind::Type,
             None,
-            format!(
-                "辞書のキーには文字列を使います（{} は使えません）",
-                other.type_name()
-            ),
-            format!("map keys must be strings (not a {})", other.type_name()),
+            t!("map keys must be strings (not a {})", other.type_name()),
         )),
     }
 }
@@ -1342,21 +1247,16 @@ pub fn norm_index(i: &Value, len: usize) -> Result<usize, KError> {
         KError::new(
             ErrorKind::Type,
             None,
-            format!("位置は整数で指定します（{} は使えません）", i.repr()),
-            format!("positions must be whole numbers (not {})", i.repr()),
+            t!("positions must be whole numbers (not {})", i.repr()),
         )
     })?;
     if k == 0 {
         return Err(KError::new(
             ErrorKind::Index,
             None,
-            "位置は 1 から数えます（[0] はありません）",
-            "positions start at 1 (there is no [0])",
+            t!("positions start at 1 (there is no [0])"),
         )
-        .hint(
-            "最初は [1]、最後は [-1] です",
-            "the first item is [1] and the last is [-1]",
-        ));
+        .hint(t!("the first item is [1] and the last is [-1]")));
     }
     let n = len as i64;
     let idx = if k > 0 { k - 1 } else { n + k };
@@ -1365,15 +1265,17 @@ pub fn norm_index(i: &Value, len: usize) -> Result<usize, KError> {
             KError::new(
                 ErrorKind::Index,
                 None,
-                format!("空なので位置 {} はありません", k),
-                format!("it is empty, so there is no position {}", k),
+                t!("it is empty, so there is no position {}", k),
             )
         } else {
             KError::new(
                 ErrorKind::Index,
                 None,
-                format!("位置 {} は範囲外です（要素は {} 個）", k, n),
-                format!("position {} is out of range (there are {} items)", k, n),
+                if crate::messages::singular(n as usize) {
+                    t!("position {} is out of range (there is {} item)", k, n)
+                } else {
+                    t!("position {} is out of range (there are {} items)", k, n)
+                },
             )
         });
     }
@@ -1440,8 +1342,7 @@ pub fn index_value(c: &Value, i: &Value) -> Result<Value, KError> {
         other => Err(KError::new(
             ErrorKind::Type,
             None,
-            format!("{} には [ ] で位置を指定できません", other.type_name()),
-            format!("cannot index a {} with [ ]", other.type_name()),
+            t!("cannot index a {} with [ ]", other.type_name()),
         )),
     }
 }
@@ -1462,18 +1363,16 @@ pub fn set_index(c: &Value, i: &Value, v: Value) -> Result<(), KError> {
         Value::Str(_) => Err(KError::new(
             ErrorKind::Type,
             None,
-            "文字列の一部は書き換えられません",
-            "strings cannot be changed in place",
+            t!("strings cannot be changed in place"),
         )
-        .hint(
-            "replace(文字列, \"古い\", \"新しい\") で新しい文字列を作ります",
-            "make a new string with replace(s, old, new)",
-        )),
+        .hint(t!(
+            "make a new string with {}(s, \"old\", \"new\")",
+            keywords::builtin("replace")
+        ))),
         other => Err(KError::new(
             ErrorKind::Type,
             None,
-            format!("{} には [ ] で代入できません", other.type_name()),
-            format!("cannot assign into a {} with [ ]", other.type_name()),
+            t!("cannot assign into a {} with [ ]", other.type_name()),
         )),
     }
 }

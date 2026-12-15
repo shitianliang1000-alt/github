@@ -1,16 +1,54 @@
-//! Errors with friendly, localized messages (日本語 / English).
+//! Errors with friendly messages in the language of the person reading
+//! them: English, 日本語, 中文, 한국어, español, français or português.
 //!
-//! Every error carries both a Japanese and an English message; the one
-//! shown depends on the selected message language. Errors point at the
+//! Messages come from `messages.txt` through the `t!` macro, in the
+//! message language chosen when the error is made. Errors point at the
 //! exact source location with a caret line and, where possible, a hint.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+/// The languages messages can be shown in: the same seven that programs
+/// can be written in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Lang {
     En,
     Ja,
+    Zh,
+    Ko,
+    Es,
+    Fr,
+    Pt,
+}
+
+impl Lang {
+    /// Every language, in the order of `keywords::LANGS`.
+    pub const ALL: [Lang; 7] = [
+        Lang::En,
+        Lang::Ja,
+        Lang::Zh,
+        Lang::Ko,
+        Lang::Es,
+        Lang::Fr,
+        Lang::Pt,
+    ];
+
+    /// The two-letter code: "en", "ja", "zh", "ko", "es", "fr" or "pt".
+    pub fn code(self) -> &'static str {
+        match self {
+            Lang::En => "en",
+            Lang::Ja => "ja",
+            Lang::Zh => "zh",
+            Lang::Ko => "ko",
+            Lang::Es => "es",
+            Lang::Fr => "fr",
+            Lang::Pt => "pt",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Lang> {
+        Lang::ALL.into_iter().find(|l| l.code() == code)
+    }
 }
 
 // Each thread has its own settings: the `kotoba` command works in one
@@ -30,15 +68,6 @@ pub fn lang() -> Lang {
 
 pub fn is_ja() -> bool {
     lang() == Lang::Ja
-}
-
-/// Pick the Japanese or English text.
-pub fn tr<'a>(ja: &'a str, en: &'a str) -> &'a str {
-    if is_ja() {
-        ja
-    } else {
-        en
-    }
 }
 
 thread_local! {
@@ -109,19 +138,19 @@ pub enum ErrorKind {
 }
 
 impl ErrorKind {
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            ErrorKind::Syntax => tr("書き方", "syntax"),
-            ErrorKind::Name => tr("名前", "name"),
-            ErrorKind::Type => tr("型", "type"),
-            ErrorKind::Unit => tr("単位", "unit"),
-            ErrorKind::Math => tr("計算", "math"),
-            ErrorKind::Index => tr("位置", "index"),
-            ErrorKind::Capability => tr("権限", "permission"),
-            ErrorKind::Io => tr("ファイル", "file"),
-            ErrorKind::Test => tr("テスト", "test"),
-            ErrorKind::Thrown => tr("投げられたエラー", "thrown"),
-            ErrorKind::Limit => tr("制限", "limit"),
+            ErrorKind::Syntax => t!("syntax"),
+            ErrorKind::Name => t!("name"),
+            ErrorKind::Type => t!("type"),
+            ErrorKind::Unit => t!("unit"),
+            ErrorKind::Math => t!("math"),
+            ErrorKind::Index => t!("index"),
+            ErrorKind::Capability => t!("permission"),
+            ErrorKind::Io => t!("file"),
+            ErrorKind::Test => t!("test"),
+            ErrorKind::Thrown => t!("thrown"),
+            ErrorKind::Limit => t!("limit"),
         }
     }
 }
@@ -129,33 +158,27 @@ impl ErrorKind {
 #[derive(Clone, Debug)]
 pub struct KError {
     pub kind: ErrorKind,
-    pub ja: String,
-    pub en: String,
-    pub hint: Option<(String, String)>,
+    /// The message, in the message language of the moment it was made.
+    pub message: String,
+    pub hint: Option<String>,
     pub span: Option<Span>,
     /// Function calls active when a runtime error happened (innermost first).
     pub trace: Vec<(String, Span)>,
 }
 
 impl KError {
-    pub fn new(
-        kind: ErrorKind,
-        span: Option<Span>,
-        ja: impl Into<String>,
-        en: impl Into<String>,
-    ) -> KError {
+    pub fn new(kind: ErrorKind, span: Option<Span>, message: impl Into<String>) -> KError {
         KError {
             kind,
-            ja: ja.into(),
-            en: en.into(),
+            message: message.into(),
             hint: None,
             span,
             trace: Vec::new(),
         }
     }
 
-    pub fn hint(mut self, ja: impl Into<String>, en: impl Into<String>) -> KError {
-        self.hint = Some((ja.into(), en.into()));
+    pub fn hint(mut self, hint: impl Into<String>) -> KError {
+        self.hint = Some(hint.into());
         self
     }
 
@@ -168,17 +191,11 @@ impl KError {
     }
 
     pub fn message(&self) -> &str {
-        if is_ja() {
-            &self.ja
-        } else {
-            &self.en
-        }
+        &self.message
     }
 
     pub fn hint_text(&self) -> Option<&str> {
-        self.hint
-            .as_ref()
-            .map(|(j, e)| if is_ja() { j.as_str() } else { e.as_str() })
+        self.hint.as_deref()
     }
 }
 
@@ -283,9 +300,9 @@ pub fn render_warning(e: &KError) -> String {
 fn render_with(e: &KError, warning: bool) -> String {
     let mut out = String::new();
     let head = if warning {
-        format!("{}[{}]", tr("警告", "warning"), e.kind.label())
+        format!("{}[{}]", t!("warning"), e.kind.label())
     } else {
-        format!("{}[{}]", tr("エラー", "error"), e.kind.label())
+        format!("{}[{}]", t!("error"), e.kind.label())
     };
     out.push_str(&paint(if warning { "1;33" } else { "1;31" }, &head));
     out.push_str(&paint("1", &format!(": {}", e.message())));
@@ -331,11 +348,7 @@ fn render_with(e: &KError, warning: bool) -> String {
         }
     }
     if let Some(h) = e.hint_text() {
-        out.push_str(&format!(
-            "  = {}: {}\n",
-            paint("1;36", tr("ヒント", "hint")),
-            h
-        ));
+        out.push_str(&format!("  = {}: {}\n", paint("1;36", &t!("hint")), h));
     }
     // Innermost call first: "inside f, which was called at file:12".
     // Repeated frames (recursion) are shown once with a count.
@@ -355,23 +368,21 @@ fn render_with(e: &KError, warning: bool) -> String {
         };
         out.push_str(&format!(
             "  = {}: {} ({} {}){}\n",
-            tr("関数の中", "in function"),
+            t!("in function"),
             name,
-            tr("呼び出し", "called at"),
+            t!("called at"),
             loc,
             times
         ));
     }
     if groups.len() > 8 {
         let rest: usize = groups[8..].iter().map(|g| g.2).sum();
-        out.push_str(&format!(
-            "  = … {}\n",
-            if is_ja() {
-                format!("ほか {} 段の呼び出し", rest)
-            } else {
-                format!("{} more calls", rest)
-            }
-        ));
+        let more = if crate::messages::singular(rest) {
+            t!("{} more call", rest)
+        } else {
+            t!("{} more calls", rest)
+        };
+        out.push_str(&format!("  = … {}\n", more));
     }
     out
 }

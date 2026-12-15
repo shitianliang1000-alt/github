@@ -10,7 +10,7 @@
 use crate::ast::StmtKind;
 use crate::caps::{self, Caps};
 use crate::check;
-use crate::diag::{self, tr, Lang};
+use crate::diag::{self, Lang};
 use crate::explain::{self, Place};
 use crate::interp::{self, Interp, Out};
 use crate::parser::parse_program;
@@ -55,10 +55,13 @@ impl Outcome {
 fn begin(src: &str, page: Lang) -> u32 {
     diag::set_color(false);
     diag::clear_sources();
-    // As in the terminal: Japanese code gets Japanese messages; otherwise
+    // A program in no particular language spells keywords in English, not
+    // in the language of the program run before it.
+    diag::set_code_lang("en");
+    // As in the terminal: code in Spanish gets Spanish messages; otherwise
     // the page's language decides.
     diag::set_lang(check::message_lang(src).unwrap_or(page));
-    diag::add_source(tr("プログラム", "program"), src)
+    diag::add_source(&t!("program"), src)
 }
 
 /// Parse and check a program, or say why it cannot run in a page.
@@ -73,18 +76,14 @@ fn prepare(src: &str, file: u32) -> Result<crate::ast::Program, String> {
     }
     let needs = caps::collect_needs(&prog).unwrap_or_default();
     if !needs.is_empty() {
-        let mut text = String::from(tr(
-            "このプログラムは次の権限を求めています:\n",
-            "This program asks for permission to:\n",
-        ));
+        let mut text = format!("{}\n", t!("This program asks for permission to:"));
         for n in &needs {
             text.push_str(&format!("  • {}\n", n.describe()));
         }
-        text.push_str(tr(
-            "\nこのページの中では、ファイルや環境変数は使えません。\n\
-             自分のパソコンに kotoba を入れて実行してください（README を参照）。\n",
-            "\nPrograms in this page cannot use files or environment variables.\n\
-             Install kotoba on your computer to run it (see the README).\n",
+        text.push_str(&format!(
+            "\n{}\n{}\n",
+            t!("Programs in this page cannot use files or environment variables."),
+            t!("Install kotoba on your computer to run it (see the README).")
         ));
         return Err(text);
     }
@@ -157,11 +156,7 @@ pub fn test(src: &str, page: Lang) -> Outcome {
         .any(|s| matches!(s.kind, StmtKind::Test { .. }))
     {
         return Outcome {
-            text: tr(
-                "このプログラムにはテストがありません。\n",
-                "This program has no tests.\n",
-            )
-            .to_string(),
+            text: format!("{}\n", t!("This program has no tests.")),
             notes: String::new(),
             ok: true,
         };
@@ -173,10 +168,7 @@ pub fn test(src: &str, page: Lang) -> Outcome {
     if let Err(c) = it.run_program(&prog) {
         text.push_str(&format!(
             "  ✗ {}\n",
-            tr(
-                "テスト前の準備（プログラム本体）で失敗しました",
-                "the program itself failed before the tests"
-            )
+            t!("the program itself failed before the tests")
         ));
         match interp::ctrl_to_error(c) {
             Ok(e) => text.push_str(&indent(&diag::render(&e))),
@@ -202,20 +194,16 @@ pub fn test(src: &str, page: Lang) -> Outcome {
                 text.push_str(&indent(&diag::render(&e)));
                 let out = buf.borrow();
                 if !out.is_empty() {
-                    text.push_str(&format!(
-                        "    {}\n",
-                        tr("--- このテストの出力 ---", "--- output of this test ---")
-                    ));
+                    text.push_str(&format!("    {}\n", t!("--- output of this test ---")));
                     text.push_str(&indent(&out));
                 }
             }
         }
     }
-    text.push_str(&if diag::is_ja() {
-        format!("\n結果: {} 件成功、{} 件失敗\n", passed, failed)
-    } else {
-        format!("\n{} passed, {} failed\n", passed, failed)
-    });
+    text.push_str(&format!(
+        "\n{}\n",
+        t!("{} passed, {} failed", passed, failed)
+    ));
     Outcome {
         text,
         notes: String::new(),
@@ -244,9 +232,8 @@ pub fn translate(src: &str, to: &str, page: Lang) -> Outcome {
         Some(l) => *l,
         None => {
             return Outcome::failed(format!(
-                "{} {}\n",
-                tr("翻訳先の言語がわかりません:", "unknown target language:"),
-                to
+                "{}\n",
+                t!("unknown target language: {} (ja en zh ko es fr pt)", to)
             ))
         }
     };
@@ -254,17 +241,14 @@ pub fn translate(src: &str, to: &str, page: Lang) -> Outcome {
         Ok(t) => {
             let mut notes = String::new();
             for (old, new) in &t.renamed {
-                notes.push_str(&if diag::is_ja() {
-                    format!(
-                        "注意: 「{}」は翻訳先の言語の単語と重なるため「{}」に変えました\n",
-                        old, new
+                notes.push_str(&format!(
+                    "{}\n",
+                    t!(
+                        "note: renamed '{}' to '{}' (it is a word in the target language)",
+                        old,
+                        new
                     )
-                } else {
-                    format!(
-                        "note: renamed '{}' to '{}' (it is a word in the target language)\n",
-                        old, new
-                    )
-                });
+                ));
             }
             Outcome {
                 text: t.text,
@@ -402,8 +386,7 @@ mod tests {
         // Japanese code gets Japanese messages, and the problems are listed.
         let o = explain("表示(なまえ)\n", Lang::En);
         assert!(
-            o.text
-                .contains("⚠ 問題 1 件、警告 0 件があります\n\nエラー["),
+            o.text.contains("⚠ 問題 1 件、警告なし\n\nエラー["),
             "{}",
             o.text
         );

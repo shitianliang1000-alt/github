@@ -242,6 +242,39 @@ fn messages_follow_the_program_language() {
     let err = text(&out.stderr);
     assert!(err.contains("'totl' is never defined"), "{}", err);
     assert!(err.contains("did you mean 'total'?"), "{}", err);
+
+    // Each of the seven languages: a program that prints in it gets
+    // messages in it, and --lang chooses it for any program.
+    let undefined = [
+        (
+            "ja",
+            "表示",
+            "「totl」という名前はどこにも定義されていません",
+        ),
+        ("en", "print", "'totl' is never defined"),
+        ("zh", "打印", "没有任何地方定义了“totl”"),
+        (
+            "ko",
+            "출력",
+            "'totl' 이름은 어디에도 정의되어 있지 않습니다",
+        ),
+        ("es", "imprimir", "«totl» no está definido en ninguna parte"),
+        ("fr", "afficher", "« totl » n'est défini nulle part"),
+        ("pt", "mostrar", "“totl” não está definido em lugar nenhum"),
+    ];
+    for (lang, print, message) in undefined {
+        let file = format!("print_{}.ktb", lang);
+        std::fs::write(d.join(&file), format!("{}(totl)\n", print)).unwrap();
+        let err = text(&run_in(&d, &[&file], None).stderr);
+        assert!(err.contains(message), "{}: {}", file, err);
+        let err = text(&run_in(&d, &["--lang", lang, "en.ktb"], None).stderr);
+        assert!(err.contains(message), "--lang {}: {}", lang, err);
+    }
+
+    // A mistake in a program's first words: the `# lang:` line decides.
+    std::fs::write(d.join("amp.ktb"), "# lang: es\nx = 3 & 4\n").unwrap();
+    let err = text(&run_in(&d, &["amp.ktb"], None).stderr);
+    assert!(err.contains("carácter inesperado «&»"), "{}", err);
 }
 
 /// Hints show code the way the program writes it, even when messages are

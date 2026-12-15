@@ -49,8 +49,8 @@ pub fn parse_program(src: &str, file: u32) -> KResult<Program> {
     })
 }
 
-fn syntax(span: Span, ja: impl Into<String>, en: impl Into<String>) -> KError {
-    KError::new(ErrorKind::Syntax, Some(span), ja, en)
+fn syntax(span: Span, message: String) -> KError {
+    KError::new(ErrorKind::Syntax, Some(span), message)
 }
 
 impl<'a> Parser<'a> {
@@ -130,29 +130,17 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn unexpected(&self, expected_ja: &str, expected_en: &str) -> KError {
+    fn unexpected(&self, expected: &str) -> KError {
         let t = &self.toks[self.pos];
         match &t.tok {
             Tok::Eof => syntax(
                 t.span,
-                format!(
-                    "プログラムが途中で終わっています（{}が必要です）",
-                    expected_ja
-                ),
-                format!("unexpected end of program (expected {})", expected_en),
+                t!("unexpected end of program (expected {})", expected),
             ),
-            Tok::Newline => syntax(
-                t.span,
-                format!("行が途中で終わっています（{}が必要です）", expected_ja),
-                format!("unexpected end of line (expected {})", expected_en),
-            ),
+            Tok::Newline => syntax(t.span, t!("unexpected end of line (expected {})", expected)),
             other => {
                 let d = self.source_text(t.span).unwrap_or_else(|| other.describe());
-                syntax(
-                    t.span,
-                    format!("ここに 「{}」 は書けません（{}が必要です）", d, expected_ja),
-                    format!("unexpected '{}' (expected {})", d, expected_en),
-                )
+                syntax(t.span, t!("unexpected '{}' (expected {})", d, expected))
             }
         }
     }
@@ -163,15 +151,18 @@ impl<'a> Parser<'a> {
             .map(|s| s.to_string())
     }
 
-    fn expect(&mut self, t: Tok, ja: &str, en: &str) -> KResult<Span> {
+    /// `what` is the token as written, such as ")".
+    fn expect(&mut self, t: Tok, what: &str) -> KResult<Span> {
         if self.at(&t) {
             Ok(self.advance().span)
         } else {
-            Err(self.unexpected(ja, en))
+            Err(self.unexpected(what))
         }
     }
 
-    fn ident(&mut self, ja: &str, en: &str) -> KResult<(Rc<str>, Span)> {
+    /// `what` describes the name expected; it is only made when the name
+    /// is missing.
+    fn ident(&mut self, what: fn() -> String) -> KResult<(Rc<str>, Span)> {
         match self.peek().clone() {
             Tok::Ident(s) => {
                 let sp = self.advance().span;
@@ -182,15 +173,11 @@ impl<'a> Parser<'a> {
                 let word = self.source_text(sp).unwrap_or_default();
                 Err(syntax(
                     sp,
-                    format!("「{}」 は予約語なので名前には使えません", word),
-                    format!("'{}' is a keyword and cannot be used as a name", word),
+                    t!("'{}' is a keyword and cannot be used as a name", word),
                 )
-                .hint(
-                    "別の名前にしてください（例: 「数」→「個数」）",
-                    "choose a different name",
-                ))
+                .hint(t!("choose a different name")))
             }
-            _ => Err(self.unexpected(ja, en)),
+            _ => Err(self.unexpected(&what())),
         }
     }
 
@@ -214,21 +201,10 @@ impl<'a> Parser<'a> {
                 Ok(())
             }
             Tok::Eof | Tok::RBrace => Ok(()),
-            Tok::Percent => Err(syntax(
-                self.span(),
-                "% は「パーセント」の意味です",
-                "% means percent here",
-            )
-            .hint(
-                format!(
-                    "割り算の余りは 10 {} 3 のように書きます",
-                    keywords::kw(Kw::Mod)
-                ),
-                format!(
-                    "for the remainder of a division write 10 {} 3",
-                    keywords::kw(Kw::Mod)
-                ),
-            )),
+            Tok::Percent => Err(syntax(self.span(), t!("% means percent here")).hint(t!(
+                "for the remainder of a division write 10 {} 3",
+                keywords::kw(Kw::Mod)
+            ))),
             Tok::Ident(_)
                 if self.pos > 0
                     && !self.toks[self.pos].spaced
@@ -236,33 +212,25 @@ impl<'a> Parser<'a> {
             {
                 let span = self.prev_span().to(self.span());
                 let text = self.source_text(span).unwrap_or_default();
-                Err(syntax(
-                    span,
-                    format!("「{}」は名前に使えません", text),
-                    format!("'{}' cannot be a name", text),
-                )
-                .hint(
-                    "名前は数字で始められません（例: 一日、日数1）",
-                    "names cannot start with a digit (e.g. day1, first_day)",
-                ))
+                Err(syntax(span, t!("'{}' cannot be a name", text))
+                    .hint(t!("names cannot start with a digit (e.g. day1, first_day)")))
             }
             Tok::Str(_) | Tok::Num(_) | Tok::Ident(_)
                 if self.pos > 0 && matches!(self.toks[self.pos - 1].tok, Tok::Ident(_)) =>
             {
                 let name = self.source_text(self.prev_span()).unwrap_or_default();
-                Err(self.unexpected("行の終わり", "end of line").hint(
-                    format!("関数を呼ぶときはかっこを付けます: {}(…)", name),
-                    format!("to call a function, use parentheses: {}(…)", name),
-                ))
+                Err(self
+                    .unexpected(&t!("end of line"))
+                    .hint(t!("to call a function, use parentheses: {}(…)", name)))
             }
-            _ => Err(self.unexpected("行の終わり", "end of line")),
+            _ => Err(self.unexpected(&t!("end of line"))),
         }
     }
 
     pub fn block(&mut self) -> KResult<Vec<Stmt>> {
         let open = self.span();
         if !self.at(&Tok::LBrace) {
-            return Err(self.unexpected("{", "{"));
+            return Err(self.unexpected("{"));
         }
         self.advance();
         self.block_depth += 1;
@@ -270,15 +238,8 @@ impl<'a> Parser<'a> {
         self.skip_newlines();
         while !self.at(&Tok::RBrace) {
             if self.at(&Tok::Eof) {
-                return Err(syntax(
-                    open,
-                    "この { に対応する } がありません",
-                    "this { is never closed",
-                )
-                .hint(
-                    "ブロックの最後に } を付けてください",
-                    "add a } to end the block",
-                ));
+                return Err(syntax(open, t!("this {{ is never closed"))
+                    .hint(t!("add a }} to end the block")));
             }
             stmts.push(self.statement()?);
             if !self.at(&Tok::RBrace) {
@@ -304,12 +265,9 @@ impl<'a> Parser<'a> {
             Tok::Kw(Kw::Let) | Tok::Kw(Kw::Var) => {
                 let constant = self.at_kw(Kw::Let);
                 self.advance();
-                let (name, _) = self.ident("名前", "a name")?;
+                let (name, _) = self.ident(|| t!("a name"))?;
                 if !self.eat(&Tok::Assign) {
-                    return Err(self.unexpected("=", "=").hint(
-                        format!("例: {} = 10", name),
-                        format!("for example: {} = 10", name),
-                    ));
+                    return Err(self.unexpected("=").hint(t!("for example: {} = 10", name)));
                 }
                 self.skip_newlines();
                 let value = self.expr()?;
@@ -321,7 +279,7 @@ impl<'a> Parser<'a> {
             }
             Tok::Kw(Kw::Fn) if matches!(self.peek_at(1), Tok::Ident(_)) => {
                 self.advance();
-                let (name, _) = self.ident("関数の名前", "a function name")?;
+                let (name, _) = self.ident(|| t!("a function name"))?;
                 let params = self.params()?;
                 let body = self.fn_body()?;
                 StmtKind::Fn(Rc::new(FnDef {
@@ -383,9 +341,9 @@ impl<'a> Parser<'a> {
             }
             Tok::Kw(Kw::For) => {
                 let for_kw = self.advance().span;
-                let (var, _) = self.ident("繰り返しに使う名前", "a loop variable")?;
+                let (var, _) = self.ident(|| t!("a loop variable"))?;
                 let var2 = if self.eat(&Tok::Comma) {
-                    Some(self.ident("2つ目の名前", "a second loop variable")?.0)
+                    Some(self.ident(|| t!("a second loop variable"))?.0)
                 } else {
                     None
                 };
@@ -412,10 +370,9 @@ impl<'a> Parser<'a> {
                             e
                         }
                         None => {
-                            return Err(self.unexpected("in", "in").hint(
-                                "例: for x in リスト { … } / それぞれ x を リスト から { … }",
-                                "for example: for x in items { … }",
-                            ))
+                            return Err(self
+                                .unexpected(keywords::kw(Kw::In))
+                                .hint(t!("for example: {}", keywords::for_example(&t!("items")))))
                         }
                     }
                 };
@@ -442,8 +399,7 @@ impl<'a> Parser<'a> {
                 if self.fn_depth > 0 || self.block_depth > 0 {
                     return Err(syntax(
                         start,
-                        format!("{} はファイルの一番外側に書きます", keywords::kw(Kw::Test)),
-                        format!("{} blocks must be at the top level", keywords::kw(Kw::Test)),
+                        t!("{} blocks must be at the top level", keywords::kw(Kw::Test)),
                     ));
                 }
                 let name = match self.peek().clone() {
@@ -451,11 +407,7 @@ impl<'a> Parser<'a> {
                         self.advance();
                         Rc::from(plain_string(&pieces).as_str())
                     }
-                    _ => {
-                        return Err(
-                            self.unexpected("テストの名前（文字列）", "a test name (string)")
-                        )
-                    }
+                    _ => return Err(self.unexpected(&t!("a test name (string)"))),
                 };
                 let body = self.block()?;
                 StmtKind::Test { name, body }
@@ -469,20 +421,16 @@ impl<'a> Parser<'a> {
                 if self.fn_depth > 0 || self.block_depth > 0 {
                     return Err(syntax(
                         start,
-                        format!("{} はファイルの一番外側に書きます", keywords::kw(Kw::Needs)),
-                        format!(
+                        t!(
                             "{} must be written at the top level of the file",
                             keywords::kw(Kw::Needs)
                         ),
                     ));
                 }
-                let (first, _) = self.ident(
-                    "権限の名前（例: files.read）",
-                    "a permission (e.g. files.read)",
-                )?;
+                let (first, _) = self.ident(|| t!("a permission (e.g. files.read)"))?;
                 let mut cap = first.to_string();
                 while self.eat(&Tok::Dot) {
-                    let (part, _) = self.ident("権限の名前", "a permission name")?;
+                    let (part, _) = self.ident(|| t!("a permission name"))?;
                     cap.push('.');
                     cap.push_str(&part);
                 }
@@ -503,7 +451,7 @@ impl<'a> Parser<'a> {
                 let body = self.block()?;
                 self.skip_newlines();
                 if self.eat_kw(Kw::Catch).is_none() {
-                    return Err(self.unexpected("catch", "catch"));
+                    return Err(self.unexpected(keywords::kw(Kw::Catch)));
                 }
                 let var = match self.peek().clone() {
                     Tok::Ident(s) => {
@@ -526,12 +474,10 @@ impl<'a> Parser<'a> {
                         self.advance();
                         Rc::from(plain_string(&pieces).as_str())
                     }
-                    _ => {
-                        return Err(self.unexpected("ファイル名（文字列）", "a file name (string)"))
-                    }
+                    _ => return Err(self.unexpected(&t!("a file name (string)"))),
                 };
                 let alias = if self.eat_kw(Kw::As).is_some() {
-                    Some(self.ident("名前", "a name")?.0)
+                    Some(self.ident(|| t!("a name"))?.0)
                 } else {
                     None
                 };
@@ -550,8 +496,7 @@ impl<'a> Parser<'a> {
         if self.fn_depth == 0 {
             return Err(syntax(
                 span,
-                format!("{} は関数の中でだけ使えます", keywords::kw(Kw::Return)),
-                format!(
+                t!(
                     "{} can only be used inside a function",
                     keywords::kw(Kw::Return)
                 ),
@@ -564,12 +509,7 @@ impl<'a> Parser<'a> {
         if self.loop_depth == 0 {
             return Err(syntax(
                 span,
-                format!(
-                    "{} / {} は繰り返しの中でだけ使えます",
-                    keywords::kw(Kw::Break),
-                    keywords::kw(Kw::Continue)
-                ),
-                format!(
+                t!(
                     "{} / {} can only be used inside a loop",
                     keywords::kw(Kw::Break),
                     keywords::kw(Kw::Continue)
@@ -613,7 +553,7 @@ impl<'a> Parser<'a> {
         let cond = self.expr()?;
         let then_span = match self.eat_kw(Kw::Then) {
             Some(s) => s,
-            None => return Err(self.unexpected("{ または なら", "{ or if")),
+            None => return Err(self.unexpected(&t!("{{ or {}", keywords::kw(Kw::Then)))),
         };
         self.info.postfix.push(Postfix {
             kw: Kw::If,
@@ -643,9 +583,8 @@ impl<'a> Parser<'a> {
                 e.kind,
                 ExprKind::Ident(_) | ExprKind::Index(..) | ExprKind::Field(..)
             ) {
-                return Err(syntax(e.span, "ここには代入できません", "cannot assign to this").hint(
-                    "代入の左側には名前（x）、要素（xs[1]）、項目（人.名前）が書けます。比べるときは == を使います",
-                    "the left side must be a name, an element (xs[1]) or a field (person.name); to compare use ==",
+                return Err(syntax(e.span, t!("cannot assign to this")).hint(
+                    t!("the left side must be a name, an element (xs[1]) or a field (person.name); to compare use =="),
                 ));
             }
             self.advance();
@@ -706,7 +645,7 @@ impl<'a> Parser<'a> {
                 }
                 match self.eat_kw(Kw::Return) {
                     Some(r) => remove.push(r),
-                    None => return Err(self.unexpected("返す", "return")),
+                    None => return Err(self.unexpected(keywords::kw(Kw::Return))),
                 }
                 self.check_in_fn(start)?;
                 self.info.postfix.push(Postfix {
@@ -725,23 +664,19 @@ impl<'a> Parser<'a> {
     }
 
     fn params(&mut self) -> KResult<Vec<Rc<str>>> {
-        self.expect(Tok::LParen, "(", "(")?;
+        self.expect(Tok::LParen, "(")?;
         let mut params = Vec::new();
         while !self.at(&Tok::RParen) {
-            let (p, sp) = self.ident("引数の名前", "a parameter name")?;
+            let (p, sp) = self.ident(|| t!("a parameter name"))?;
             if params.contains(&p) {
-                return Err(syntax(
-                    sp,
-                    format!("引数 {} が2回あります", p),
-                    format!("duplicate parameter {}", p),
-                ));
+                return Err(syntax(sp, t!("duplicate parameter {}", p)));
             }
             params.push(p);
             if !self.eat(&Tok::Comma) {
                 break;
             }
         }
-        self.expect(Tok::RParen, ")", ")")?;
+        self.expect(Tok::RParen, ")")?;
         Ok(params)
     }
 
@@ -993,7 +928,7 @@ impl<'a> Parser<'a> {
                 Tok::LBracket => {
                     self.advance();
                     let idx = self.expr()?;
-                    self.expect(Tok::RBracket, "]", "]")?;
+                    self.expect(Tok::RBracket, "]")?;
                     let span = e.span.to(self.prev_span());
                     e = Expr {
                         kind: ExprKind::Index(Box::new(e), Box::new(idx)),
@@ -1011,7 +946,7 @@ impl<'a> Parser<'a> {
                             let sp = self.advance().span;
                             Rc::from(self.source_text(sp).unwrap_or_default().as_str())
                         }
-                        _ => return Err(self.unexpected("名前", "a name")),
+                        _ => return Err(self.unexpected(&t!("a name"))),
                     };
                     if self.at(&Tok::LParen) {
                         self.advance();
@@ -1035,21 +970,10 @@ impl<'a> Parser<'a> {
                     let next = self.token_at(0);
                     if next.spaced && matches!(next.tok, Tok::Num(_) | Tok::Ident(_) | Tok::LParen)
                     {
-                        return Err(syntax(
-                            pct.span,
-                            "% はパーセントの記号です",
-                            "% means percent here",
-                        )
-                        .hint(
-                            format!(
-                                "割り算の余りは 7 {} 3 のように書きます（答えは 1）",
-                                keywords::kw(Kw::Mod)
-                            ),
-                            format!(
-                                "for the remainder of a division write 7 {} 3 (which is 1)",
-                                keywords::kw(Kw::Mod)
-                            ),
-                        ));
+                        return Err(syntax(pct.span, t!("% means percent here")).hint(t!(
+                            "for the remainder of a division write 7 {} 3 (which is 1)",
+                            keywords::kw(Kw::Mod)
+                        )));
                     }
                     let span = e.span.to(self.prev_span());
                     self.note_unit("%");
@@ -1088,12 +1012,8 @@ impl<'a> Parser<'a> {
             self.skip_newlines();
         }
         self.skip_newlines();
-        let (ja, en) = if close == Tok::RParen {
-            (")", ")")
-        } else {
-            ("]", "]")
-        };
-        self.expect(close, ja, en)?;
+        let what = if close == Tok::RParen { ")" } else { "]" };
+        self.expect(close, what)?;
         Ok(args)
     }
 
@@ -1191,7 +1111,7 @@ impl<'a> Parser<'a> {
                 self.skip_newlines();
                 let mut e = self.expr()?;
                 self.skip_newlines();
-                self.expect(Tok::RParen, ")", ")")?;
+                self.expect(Tok::RParen, ")")?;
                 e.span = start.to(self.prev_span());
                 Ok(e)
             }
@@ -1204,10 +1124,7 @@ impl<'a> Parser<'a> {
                 })
             }
             Tok::LBrace => self.map_literal(),
-            _ => Err(self.unexpected(
-                "値（数・文字列・名前など）",
-                "a value (number, string, name, …)",
-            )),
+            _ => Err(self.unexpected(&t!("a value (number, string, name, …)"))),
         }
     }
 
@@ -1222,10 +1139,10 @@ impl<'a> Parser<'a> {
                 Tok::Num(s) => Rc::from(s.as_str()),
                 Tok::Str(p) => Rc::from(plain_string(&p).as_str()),
                 Tok::Kw(_) => Rc::from(self.source_text(self.span()).unwrap_or_default().as_str()),
-                _ => return Err(self.unexpected("項目の名前", "a key")),
+                _ => return Err(self.unexpected(&t!("a key"))),
             };
             self.advance();
-            self.expect(Tok::Colon, ":", ":")?;
+            self.expect(Tok::Colon, ":")?;
             self.skip_newlines();
             let v = self.expr()?;
             entries.push((key, v));
@@ -1236,7 +1153,7 @@ impl<'a> Parser<'a> {
             self.skip_newlines();
         }
         self.skip_newlines();
-        self.expect(Tok::RBrace, "}", "}")?;
+        self.expect(Tok::RBrace, "}")?;
         Ok(Expr {
             kind: ExprKind::Map(entries),
             span: start.to(self.prev_span()),
@@ -1258,13 +1175,9 @@ impl<'a> Parser<'a> {
                     if code.trim().is_empty() {
                         return Err(syntax(
                             Span::new(self.file, off - 1, off + 1),
-                            "{ } の中に式がありません",
-                            "empty { } in a string",
+                            t!("empty {{ }} in a string"),
                         )
-                        .hint(
-                            "文字 { そのものを書くには \\{ と書きます",
-                            "to write a literal {, use \\{",
-                        ));
+                        .hint(t!("to write a literal {{, use \\{{")));
                     }
                     // `"{" + "}"` reads as one string whose { } holds `" + "`:
                     // when the code starts with a quote and is not a real
@@ -1283,7 +1196,7 @@ impl<'a> Parser<'a> {
                         if quoted {
                             return Err(self.literal_brace(off));
                         }
-                        return Err(sub.unexpected("}", "}"));
+                        return Err(sub.unexpected("}"));
                     }
                     if quoted && matches!(e.kind, ExprKind::Str(_)) {
                         return Err(self.literal_brace(off));
@@ -1307,13 +1220,9 @@ impl<'a> Parser<'a> {
     fn literal_brace(&self, off: usize) -> KError {
         syntax(
             Span::new(self.file, off - 1, off),
-            "文字列の中の { は、式の始まりとして読まれます",
-            "a { inside a string starts an expression",
+            t!("a {{ inside a string starts an expression"),
         )
-        .hint(
-            "文字 { そのものを書くには \\{ か {{ と書きます",
-            "to write a literal {, use \\{ or {{",
-        )
+        .hint(t!("to write a literal {{, use \\{{ or {{{{"))
     }
 
     fn note_unit(&mut self, name: &str) {
@@ -1329,7 +1238,7 @@ impl<'a> Parser<'a> {
                 self.advance();
                 s
             }
-            _ => return Err(self.unexpected("単位", "a unit")),
+            _ => return Err(self.unexpected(&t!("a unit"))),
         };
         let mut power = 1i32;
         if self.at(&Tok::Caret) && !self.token_at(0).spaced {
@@ -1339,17 +1248,13 @@ impl<'a> Parser<'a> {
                 Tok::Num(n) => {
                     self.advance();
                     power = n.parse().map_err(|_| {
-                        syntax(
-                            self.prev_span(),
-                            "単位の指数は整数です",
-                            "unit powers must be integers",
-                        )
+                        syntax(self.prev_span(), t!("unit powers must be integers"))
                     })?;
                     if neg {
                         power = -power;
                     }
                 }
-                _ => return Err(self.unexpected("指数", "an exponent")),
+                _ => return Err(self.unexpected(&t!("an exponent"))),
             }
         }
         self.note_unit(&name);
@@ -1449,13 +1354,8 @@ impl<'a> Parser<'a> {
     }
 
     fn number_literal(&mut self, text: &str, prefix: Option<String>, start: Span) -> KResult<Expr> {
-        let value = Num::parse_literal(text).ok_or_else(|| {
-            syntax(
-                start,
-                format!("「{}」 は数として読めません", text),
-                format!("'{}' is not a valid number", text),
-            )
-        })?;
+        let value = Num::parse_literal(text)
+            .ok_or_else(|| syntax(start, t!("'{}' is not a valid number", text)))?;
         let first = match prefix {
             Some(sym) => {
                 self.note_unit(&sym);
@@ -1539,8 +1439,7 @@ impl<'a> Parser<'a> {
         if factor != Ratio::one() {
             return Err(syntax(
                 start.to(self.prev_span()),
-                "換算先には単位を書きます（万・千などの数の単語だけでは換算できません）",
-                "convert to a unit (a number word alone is not a unit)",
+                t!("convert to a unit (a number word alone is not a unit)"),
             ));
         }
         Ok(Rc::new(acc))

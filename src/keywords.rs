@@ -359,6 +359,27 @@ pub fn kw(k: Kw) -> &'static str {
         .unwrap_or("?")
 }
 
+/// A loop over a list as the program at hand would write it:
+/// `for x in items { … }`, `それぞれ x を items から { … }`.
+pub fn for_example(items: &str) -> String {
+    match spellings(Kw::Wo, crate::diag::code_lang()).first() {
+        Some(wo) => format!("{} x {} {} {} {{ … }}", kw(Kw::For), wo, items, kw(Kw::In)),
+        None => format!("{} x {} {} {{ … }}", kw(Kw::For), kw(Kw::In), items),
+    }
+}
+
+/// A loop that runs while a condition holds, as the program at hand would
+/// write it: `while condition { … }`, `条件 の間 { … }`.
+pub fn while_example(condition: &str) -> String {
+    let lang = crate::diag::code_lang();
+    match spellings(Kw::During, lang).first() {
+        Some(during) if spellings(Kw::While, lang).is_empty() => {
+            format!("{} {} {{ … }}", condition, during)
+        }
+        _ => format!("{} {} {{ … }}", kw(Kw::While), condition),
+    }
+}
+
 /// A built-in function's name as the program at hand spells it.
 pub fn builtin(canonical: &str) -> &'static str {
     builtin_in(canonical, crate::diag::code_lang())
@@ -1023,6 +1044,20 @@ pub fn builtin_canonical(name: &str) -> Option<&'static str> {
         .iter()
         .find(|row| row.iter().any(|n| !n.is_empty() && *n == name))
         .map(|row| row[0])
+}
+
+/// The languages whose own name for a built-in function is `name`:
+/// "imprimir" → es; "ordenar" → es and pt; "print" → en.
+pub fn builtin_langs(name: &str) -> Vec<&'static str> {
+    let mut langs = Vec::new();
+    for row in BUILTIN_NAMES {
+        for (n, l) in row.iter().zip(LANGS) {
+            if !n.is_empty() && *n == name && !langs.contains(l) {
+                langs.push(*l);
+            }
+        }
+    }
+    langs
 }
 
 /// The translation of a builtin into `lang` (falls back to the canonical name).

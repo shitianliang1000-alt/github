@@ -2,11 +2,11 @@
 
 use crate::{approve, explicit_lang, Opts, VERSION};
 use kotoba::caps::{self, Caps};
-use kotoba::diag::{self, tr, Lang};
+use kotoba::diag;
 use kotoba::interp::{self, Interp};
-use kotoba::keywords;
 use kotoba::parser::parse_program;
 use kotoba::value::Value;
+use kotoba::{check, t};
 use std::io::{self, BufRead, Write};
 
 /// Is the input unfinished (open brackets or an open string)?
@@ -55,7 +55,7 @@ fn needs_more(src: &str) -> bool {
 fn help() {
     println!(
         "{}",
-        tr(
+        if diag::is_ja() {
             r#"式や文を入力すると、すぐに結果が表示されます。例:
   0.1 + 0.2                    → 0.3（小数も正確）
   1500 W * 3 h -> kWh          → 4.5 kWh（単位つきの計算）
@@ -68,9 +68,10 @@ fn help() {
   :help          このヘルプ
   :help 名前     関数やキーワードの説明（例: :help 表示）
   :units         使える単位の例
-  :lang ja|en    メッセージの言語
+  :lang 言語     メッセージの言語（ja en zh ko es fr pt）
   :reset         変数をすべて消す
-  :quit          終了（Ctrl+D でも終わります）"#,
+  :quit          終了（Ctrl+D でも終わります）"#
+        } else {
             r#"Type an expression or a statement and see the result. For example:
   0.1 + 0.2                    → 0.3 (decimals are exact)
   1500 W * 3 h -> kWh          → 4.5 kWh (units)
@@ -83,17 +84,17 @@ Commands:
   :help          this help
   :help NAME     about a function or keyword (e.g. :help sort)
   :units         examples of units
-  :lang ja|en    message language
+  :lang LANG     message language (ja en zh ko es fr pt)
   :reset         forget all variables
   :quit          leave (or press Ctrl+D)"#
-        )
+        }
     );
 }
 
 fn units_help() {
     println!(
         "{}",
-        tr(
+        if diag::is_ja() {
             r#"単位の例（数のすぐ後に書きます。-> または 換算 で変換）:
   長さ   mm cm m km in ft yd mi  ミリ センチ メートル キロメートル
   重さ   mg g kg t lb oz  グラム キログラム トン
@@ -108,7 +109,8 @@ fn units_help() {
   割合   % 割（3割 = 30%）
   数の単語  千 万 億 兆（3万円 = 30000円）
   助数詞   個 人 回 本 枚 …（数えるだけ。値は変わりません）
-知らない単語も単位になります: 3 りんご + 2 りんご = 5 りんご"#,
+知らない単語も単位になります: 3 りんご + 2 りんご = 5 りんご"#
+        } else {
             r#"Examples of units (write them right after a number; convert with -> or to):
   length   mm cm m km in ft yd mi
   mass     mg g kg t lb oz
@@ -122,7 +124,7 @@ fn units_help() {
   money    $ € £ ¥ 円 (currencies are never converted automatically)
   ratio    %
 Any other word works as a unit too: 3 apples + 2 apples = 5 apples"#
-        )
+        }
     );
 }
 
@@ -131,10 +133,7 @@ pub fn run(opts: &Opts) -> i32 {
     println!(
         "Kotoba {} — {}",
         VERSION,
-        tr(
-            "日本語でも English でも書けます。:help でヘルプ、:quit で終了",
-            "write in English, 日本語 or other languages. :help for help, :quit to leave"
-        )
+        t!("write in English, 日本語, 中文, 한국어, español, français or português. :help for help, :quit to leave")
     );
     let base = std::env::current_dir().unwrap_or_default();
     let mut it = Interp::new(Caps::none(), base.clone());
@@ -169,37 +168,17 @@ pub fn run(opts: &Opts) -> i32 {
                     "units" | "単位" => units_help(),
                     "reset" | "リセット" => {
                         it = Interp::new(Caps::none(), base.clone());
-                        println!(
-                            "{}",
-                            tr("すべての変数を消しました。", "All variables are gone.")
-                        );
+                        println!("{}", t!("All variables are gone."));
                     }
-                    "lang" | "言語" => match parts.next().map(|s| s.to_lowercase()) {
-                        Some(l) if l.starts_with("ja") || l == "日本語" => {
-                            diag::set_lang(Lang::Ja);
+                    "lang" | "言語" => match parts.next().and_then(crate::parse_lang) {
+                        Some(l) => {
+                            diag::set_lang(l);
                             explicit = true;
-                            println!("メッセージを日本語にしました。");
+                            println!("{}", t!("Messages are now in English."));
                         }
-                        Some(l) if l.starts_with("en") => {
-                            diag::set_lang(Lang::En);
-                            explicit = true;
-                            println!("Messages are now in English.");
-                        }
-                        _ => println!(
-                            "{}",
-                            tr(
-                                "使い方: :lang ja または :lang en",
-                                "usage: :lang ja or :lang en"
-                            )
-                        ),
+                        None => println!("{}", t!("usage: :lang ja, en, zh, ko, es, fr or pt")),
                     },
-                    other => println!(
-                        "{}",
-                        tr(
-                            &format!("「:{}」というコマンドはありません（:help を参照）", other),
-                            &format!("no command ':{}' (see :help)", other)
-                        )
-                    ),
+                    other => println!("{}", t!("no command ':{}' (see :help)", other)),
                 }
                 continue;
             }
@@ -209,10 +188,10 @@ pub fn run(opts: &Opts) -> i32 {
             continue;
         }
         let src = std::mem::take(&mut buf);
-        if !explicit && keywords::detect_langs(&src).first() == Some(&"ja") {
-            diag::set_lang(Lang::Ja);
+        if let (false, Some(l)) = (explicit, check::message_lang(&src)) {
+            diag::set_lang(l);
         }
-        let file = diag::add_source(tr("<入力>", "<input>"), &src);
+        let file = diag::add_source(&t!("<input>"), &src);
         let prog = match parse_program(&src, file) {
             Ok(p) => p,
             Err(e) => {

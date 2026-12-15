@@ -71,6 +71,19 @@ check("files stay closed", !r.ok && !r.crashed, r.text);
 r = await call("explain", ["表示(0.1 + 0.2)\n"], EN);
 check("explain in Japanese for Japanese code", r.ok && r.text.startsWith("このプログラム（1 行、書かれている言語: 日本語）"), r.text);
 
+r = await call("run", ["imprimir(totl)\n", ""], EN);
+check("a Spanish program gets Spanish messages", !r.ok && r.text.startsWith("error[nombre]: «totl» no está definido") && r.text.includes("--> programa:1:10"), r.text);
+
+// The page marks errors, warnings and places in every language's words.
+const messages = readFileSync(join(here, "../src/messages.txt"), "utf8").replace(/\r\n/g, "\n");
+const page = readFileSync(join(here, "page.html"), "utf8");
+for (const key of ["error", "warning", "program"]) {
+  const block = messages.split("\n\n").find((b) => b.split("\n").includes(`en: ${key}`)) || "";
+  const words = block.split("\n").filter((l) => /^[a-z]{2}: /.test(l)).map((l) => l.slice(4));
+  const missing = words.filter((w) => !page.includes(`"${w}"`));
+  check(`the page knows every language's word for "${key}"`, words.length === 7 && missing.length === 0, `missing: ${missing.join(" ")}`);
+}
+
 r = await call("run", ["print(\"after a crash, the next run still works\")\n", ""], EN);
 check("still running after everything above", r.ok, r.text);
 

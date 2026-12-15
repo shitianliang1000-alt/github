@@ -10,6 +10,7 @@ use crate::caps::{builtin_cap, collect_needs, needs_line, CapKind, Need};
 use crate::diag::{self, ErrorKind, KError, Lang, Span};
 use crate::interp::{all_builtin_names, builtin_canonical, is_constant_name};
 use crate::keywords;
+use crate::lexer::Tok;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 #[derive(Clone, Copy)]
@@ -220,6 +221,7 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                 .langs
                 .iter()
                 .chain(std::iter::once(&"en"))
+                .chain(prog.lang.iter())
                 .any(|l| keywords::builtin_in(c, l) == name);
             if in_lang {
                 builtin_names.push(name);
@@ -295,21 +297,13 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                         KError::new(
                             ErrorKind::Capability,
                             Some(span),
-                            format!(
-                                "{} を使うには権限の宣言が必要です（{}）",
-                                name,
-                                cap.describe()
-                            ),
-                            format!(
+                            t!(
                                 "using {} requires declaring a permission ({})",
                                 name,
                                 cap.describe()
                             ),
                         )
-                        .hint(
-                            format!("ファイルの先頭に書きます: {}", example),
-                            format!("add at the top of the file: {}", example),
-                        ),
+                        .hint(t!("add at the top of the file: {}", example)),
                     );
                 }
             }
@@ -328,35 +322,23 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         let mut e = KError::new(
             ErrorKind::Name,
             Some(span),
-            format!("「{}」という名前はどこにも定義されていません", name),
-            format!("'{}' is never defined", name),
+            t!("'{}' is never defined", name),
         );
         let suggestion = diag::suggest(&name, candidates);
         let own_name = suggestion.as_ref().is_some_and(|s| defined.contains(s));
         if crate::units::is_known(&name) {
-            e = e.hint(
-                format!(
-                    "単位として使うときは数のすぐ後に書きます（例: 5 {n}、€1.65/{n}）",
-                    n = name
-                ),
-                format!(
-                    "to use it as a unit, write it right after a number (e.g. 5 {n}, €1.65/{n})",
-                    n = name
-                ),
-            );
+            e = e.hint(t!(
+                "to use it as a unit, write it right after a number (e.g. 5 {0}, €1.65/{0})",
+                name
+            ));
         } else if let (Some(m), false) = (modules.first(), own_name) {
-            e = e.hint(
-                format!(
-                    "読み込んだファイルの中の名前なら {}.{} のように書きます",
-                    m, name
-                ),
-                format!("if it comes from an imported file, write {}.{}", m, name),
-            );
+            e = e.hint(t!(
+                "if it comes from an imported file, write {}.{}",
+                m,
+                name
+            ));
         } else if let Some(s) = suggestion {
-            e = e.hint(
-                format!("もしかして: {}", s),
-                format!("did you mean '{}'?", s),
-            );
+            e = e.hint(t!("did you mean '{}'?", s));
         } else if let Some(kw) = keywords::all_spellings()
             .into_iter()
             .filter(|k| {
@@ -367,18 +349,11 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             })
             .max_by_key(|k| k.len())
         {
-            e = e.hint(
-                format!(
-                    "「{}」と「{}」の間に空白が必要かもしれません",
-                    kw,
-                    &name[kw.len()..]
-                ),
-                format!(
-                    "maybe a space is missing between '{}' and '{}'",
-                    kw,
-                    &name[kw.len()..]
-                ),
-            );
+            e = e.hint(t!(
+                "maybe a space is missing between '{}' and '{}'",
+                kw,
+                &name[kw.len()..]
+            ));
         }
         errors.push(e);
     });
@@ -388,8 +363,7 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             warnings.push(KError::new(
                 ErrorKind::Capability,
                 Some(n.span),
-                format!("宣言された権限「{}」は使われていません", n.kind.canonical()),
-                format!(
+                t!(
                     "the declared permission '{}' is never used",
                     n.kind.canonical()
                 ),
@@ -448,35 +422,31 @@ impl Effects {
     }
 
     /// Short descriptions in the current message language.
-    pub fn describe(&self) -> Vec<&'static str> {
+    pub fn describe(&self) -> Vec<String> {
         let mut v = Vec::new();
-        let t = diag::tr;
         if self.read {
-            v.push(t("ファイルを読む", "reads files"));
+            v.push(t!("reads files"));
         }
         if self.write {
-            v.push(t("ファイルに書き込む", "writes files"));
+            v.push(t!("writes files"));
         }
         if self.env {
-            v.push(t("環境変数を読む", "reads environment variables"));
+            v.push(t!("reads environment variables"));
         }
         if self.input {
-            v.push(t("キーボード入力を受け取る", "reads keyboard input"));
+            v.push(t!("reads keyboard input"));
         }
         if self.output {
-            v.push(t("画面に表示する", "prints to the screen"));
+            v.push(t!("prints to the screen"));
         }
         if self.random {
-            v.push(t("乱数を使う", "uses randomness"));
+            v.push(t!("uses randomness"));
         }
         if self.time {
-            v.push(t("時刻を使う", "uses the clock"));
+            v.push(t!("uses the clock"));
         }
         if self.exit {
-            v.push(t(
-                "プログラムを終了させることがある",
-                "may stop the program",
-            ));
+            v.push(t!("may stop the program"));
         }
         v
     }
@@ -687,44 +657,65 @@ pub fn analyze(prog: &Program) -> Analysis {
 /// in the order the languages first appear.
 fn language_counts(src: &str, file: u32) -> Vec<(&'static str, usize)> {
     let kw = keywords::KeywordSet::for_source(src);
-    let toks = match crate::lexer::lex(src, file, 0, &kw) {
-        Ok(t) => t,
-        Err(_) => return kw.langs.iter().map(|l| (*l, 0)).collect(),
-    };
+    // A program with a mistake still counts the words before it, so that
+    // the error about the mistake comes in the program's language.
+    let toks = crate::lexer::lex_until_error(src, file, &kw);
+    let declared = keywords::pragma_langs(src).is_some();
     let mut counts: Vec<(&'static str, usize)> = Vec::new();
-    let mut add = |l: &'static str| match counts.iter_mut().find(|(x, _)| *x == l) {
-        Some((_, n)) => *n += 1,
-        None => counts.push((l, 1)),
-    };
-    for t in &toks {
+    // Names that more than one language uses ("ordenar" is Spanish and
+    // Portuguese) wait until the other words have been counted.
+    let mut shared: Vec<Vec<&'static str>> = Vec::new();
+    for (i, t) in toks.iter().enumerate() {
         let text = match src.get(t.span.start as usize..t.span.end as usize) {
             Some(x) => x,
             None => continue,
         };
         match &t.tok {
-            crate::lexer::Tok::Kw(_) => {
+            Tok::Kw(_) => {
                 if let Some(l) = kw
                     .langs
                     .iter()
                     .find(|l| keywords::lookup(text, l).is_some())
                 {
-                    add(l);
+                    count(&mut counts, l);
                 }
             }
-            crate::lexer::Tok::Ident(name) => {
-                if let Some(c) = keywords::builtin_canonical(name) {
-                    if let Some(l) = keywords::LANGS.iter().find(|l| {
-                        keywords::builtin_in(c, l) == name.as_str()
-                            && (kw.langs.contains(*l) || **l == "en")
-                    }) {
-                        add(l);
-                    }
+            Tok::Ident(name) => {
+                // A built-in name counts wherever it appears when its
+                // language is one the keywords are in. Spanish, French and
+                // Portuguese ones count where they are called, unless a
+                // `# lang:` line names the languages: a variable called
+                // `texto` does not make a program Spanish.
+                let called = matches!(toks.get(i + 1), Some(next) if next.tok == Tok::LParen);
+                let langs: Vec<&'static str> = keywords::builtin_langs(name)
+                    .into_iter()
+                    .filter(|l| kw.langs.contains(l) || (called && !declared))
+                    .collect();
+                match langs[..] {
+                    [] => {}
+                    [l] => count(&mut counts, l),
+                    _ => shared.push(langs),
                 }
             }
             _ => {}
         }
     }
+    // A shared name goes to the language the rest of the program uses
+    // most (the first of them when none is used more).
+    for langs in shared {
+        let times = |l: &&'static str| counts.iter().find(|(x, _)| x == l).map_or(0, |c| c.1);
+        if let Some(l) = langs.iter().min_by_key(|l| std::cmp::Reverse(times(l))) {
+            count(&mut counts, l);
+        }
+    }
     counts
+}
+
+fn count(counts: &mut Vec<(&'static str, usize)>, lang: &'static str) {
+    match counts.iter_mut().find(|(l, _)| *l == lang) {
+        Some((_, n)) => *n += 1,
+        None => counts.push((lang, 1)),
+    }
 }
 
 /// The languages a program's keywords and built-in names are in.
@@ -739,9 +730,9 @@ pub fn languages_used(src: &str, file: u32) -> Vec<&'static str> {
     used
 }
 
-/// The language most of a program's keywords and built-in names are in
-/// (None when it uses none), so that hints can show code the way the
-/// program itself would spell it.
+/// The language most of a program's keywords and built-in names are in,
+/// so that hints can show code the way the program itself would spell it.
+/// A program that uses none follows its `# lang:` line; None without one.
 pub fn main_language(src: &str) -> Option<&'static str> {
     let mut best: Option<(&'static str, usize)> = None;
     for (l, n) in language_counts(src, 0) {
@@ -750,32 +741,31 @@ pub fn main_language(src: &str) -> Option<&'static str> {
         }
     }
     best.map(|(l, _)| l)
+        .or_else(|| keywords::pragma_langs(src).and_then(|v| v.first().copied()))
 }
 
-/// The language messages follow when nobody chose one: Japanese code gets
-/// Japanese messages. `None` when the program does not decide.
+/// The language messages follow when nobody chose one: a program written
+/// in Japanese, Chinese, Korean, Spanish, French or Portuguese gets its
+/// messages in that language. A program in English words whose text is
+/// Japanese or Korean gets Japanese or Korean messages: whoever wrote it
+/// reads that language. `None` when the program does not decide.
 pub fn message_lang(src: &str) -> Option<Lang> {
-    if keywords::detect_langs(src).first() == Some(&"ja") {
-        return Some(Lang::Ja);
+    if let Some(l) = main_language(src).filter(|l| *l != "en") {
+        return Lang::from_code(l);
     }
-    // Kanji-only programs: the words decide (表示 is Japanese, 打印 is Chinese).
-    let used = languages_used(src, 0);
-    if used.contains(&"ja") && !used.contains(&"zh") {
-        return Some(Lang::Ja);
+    match keywords::detect_langs(src).first() {
+        Some(&"ja") => Some(Lang::Ja),
+        Some(&"ko") => Some(Lang::Ko),
+        _ => None,
     }
-    None
 }
 
 /// The line shown when problems stop a program from running.
 pub fn not_run_message(problems: usize) -> String {
-    if diag::is_ja() {
-        format!("{} 件の問題があるため実行しませんでした。", problems)
+    if crate::messages::singular(problems) {
+        t!("not run: {} problem found.", problems)
     } else {
-        format!(
-            "not run: {} problem{} found.",
-            problems,
-            if problems == 1 { "" } else { "s" }
-        )
+        t!("not run: {} problems found.", problems)
     }
 }
 
@@ -789,6 +779,21 @@ mod tests {
         // Text in strings does not count: only keywords and built-in names.
         assert_eq!(main_language("print(「こんにちは」)"), Some("en"));
         assert_eq!(main_language("x = 1 + 2"), None);
+        // Spanish, French and Portuguese functions count where they are
+        // called, and a name two languages share goes to the one the rest
+        // of the program uses…
+        assert_eq!(main_language("imprimir(1)"), Some("es"));
+        assert_eq!(main_language("afficher(1)"), Some("fr"));
+        assert_eq!(main_language("ordenar(xs)\nmostrar(xs)"), Some("pt"));
+        assert_eq!(main_language("ordenar(xs)\nimprimir(xs)"), Some("es"));
+        // …but a variable with a Spanish name is only a name.
+        assert_eq!(main_language("texto = 1\nprint(texto)"), Some("en"));
+        // A program with a mistake still counts the words before it…
+        assert_eq!(main_language("表示(7 // 2)"), Some("ja"));
+        // …and one that uses no words follows its `# lang:` line.
+        assert_eq!(main_language("# lang: es\nx = 1 +"), Some("es"));
+        assert_eq!(message_lang("# lang: fr\nx = 3 & 4"), Some(Lang::Fr));
+        assert_eq!(message_lang("x = 3 & 4"), None);
         assert_eq!(
             languages_used("needs env\n表示(env(\"HOME\"))", 0),
             vec!["en", "ja"]

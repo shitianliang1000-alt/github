@@ -9,7 +9,7 @@
 //!   (so `total = 0; total += 300円` works).
 
 use crate::ast::{BinOp, CmpOp};
-use crate::diag::{is_ja, ErrorKind, KError};
+use crate::diag::{ErrorKind, KError};
 use crate::keywords::{self, Kw};
 use crate::num::{Num, NumError};
 use crate::units::{self, Unit};
@@ -22,26 +22,17 @@ pub type OpResult = Result<Value, KError>;
 /// Longest string or list that `*` may build.
 const MAX_REPEAT: usize = 100_000_000;
 
-fn err(kind: ErrorKind, ja: impl Into<String>, en: impl Into<String>) -> KError {
-    KError::new(kind, None, ja, en)
+fn err(kind: ErrorKind, message: String) -> KError {
+    KError::new(kind, None, message)
 }
 
 pub fn num_err(e: NumError) -> KError {
     match e {
-        NumError::DivByZero => err(
-            ErrorKind::Math,
-            "0 で割ることはできません",
-            "division by zero",
-        ),
-        NumError::TooLarge => err(
-            ErrorKind::Math,
-            "数が大きくなりすぎました",
-            "the number became too large",
-        ),
+        NumError::DivByZero => err(ErrorKind::Math, t!("division by zero")),
+        NumError::TooLarge => err(ErrorKind::Math, t!("the number became too large")),
         NumError::Domain => err(
             ErrorKind::Math,
-            "この計算は答えが定義されていません（例: 負の数の平方根）",
-            "this calculation has no defined result (e.g. square root of a negative number)",
+            t!("this calculation has no defined result (e.g. square root of a negative number)"),
         ),
     }
 }
@@ -64,56 +55,76 @@ fn scale(v: &Value, f: &Num) -> Value {
 }
 
 fn dim_name(u: &Unit) -> String {
-    u.dim().describe(is_ja())
-}
-
-fn op_word(op: BinOp) -> (&'static str, &'static str) {
-    match op {
-        BinOp::Add => ("足せません", "be added"),
-        BinOp::Sub => ("引けません", "be subtracted"),
-        BinOp::Mul => ("掛けられません", "be multiplied"),
-        BinOp::Div => ("割れません", "be divided"),
-        BinOp::Mod => ("余りを計算できません", "be used with mod"),
-        BinOp::Pow => ("累乗できません", "be raised to a power"),
-    }
+    u.dim().describe()
 }
 
 fn type_error(op: BinOp, a: &Value, b: &Value) -> KError {
-    let (ja, en) = op_word(op);
+    let (a, b) = (a.type_name(), b.type_name());
     err(
         ErrorKind::Type,
-        format!("{} と {} は{}", a.type_name(), b.type_name(), ja),
-        format!("{} and {} cannot {}", a.type_name(), b.type_name(), en),
+        match op {
+            BinOp::Add => t!("{} and {} cannot be added", a, b),
+            BinOp::Sub => t!("{} and {} cannot be subtracted", a, b),
+            BinOp::Mul => t!("{} and {} cannot be multiplied", a, b),
+            BinOp::Div => t!("{} and {} cannot be divided", a, b),
+            BinOp::Mod => t!("{} and {} cannot be used with mod", a, b),
+            BinOp::Pow => t!("{} and {} cannot be raised to a power", a, b),
+        },
     )
 }
 
 fn dim_mismatch(op: BinOp, a: &Value, u: &Unit, b: &Value, v: &Unit) -> KError {
-    let (ja, en) = op_word(op);
-    let e = err(
-        ErrorKind::Unit,
-        format!(
-            "単位が合いません: {}（{}）と {}（{}）は{}",
-            a.display(),
-            dim_name(u),
-            b.display(),
-            dim_name(v),
-            ja
+    let (x, xd, y, yd) = (a.display(), dim_name(u), b.display(), dim_name(v));
+    let message = match op {
+        BinOp::Add => t!(
+            "units do not match: {} ({}) and {} ({}) cannot be added",
+            x,
+            xd,
+            y,
+            yd
         ),
-        format!(
-            "units do not match: {} ({}) and {} ({}) cannot {}",
-            a.display(),
-            dim_name(u),
-            b.display(),
-            dim_name(v),
-            en
+        BinOp::Sub => t!(
+            "units do not match: {} ({}) and {} ({}) cannot be subtracted",
+            x,
+            xd,
+            y,
+            yd
         ),
-    );
+        BinOp::Mul => t!(
+            "units do not match: {} ({}) and {} ({}) cannot be multiplied",
+            x,
+            xd,
+            y,
+            yd
+        ),
+        BinOp::Div => t!(
+            "units do not match: {} ({}) and {} ({}) cannot be divided",
+            x,
+            xd,
+            y,
+            yd
+        ),
+        BinOp::Mod => t!(
+            "units do not match: {} ({}) and {} ({}) cannot be used with mod",
+            x,
+            xd,
+            y,
+            yd
+        ),
+        BinOp::Pow => t!(
+            "units do not match: {} ({}) and {} ({}) cannot be raised to a power",
+            x,
+            xd,
+            y,
+            yd
+        ),
+    };
+    let e = err(ErrorKind::Unit, message);
     let money = |x: &Unit| x.terms.iter().any(|(d, _)| d.kind == units::Kind::Currency);
     if money(u) && money(v) {
-        e.hint(
-            "通貨が違います。為替レートを掛けて換算します（例: $5 * 150円/$）",
-            "different currencies: multiply by an exchange rate (e.g. $5 * 150円/$)",
-        )
+        e.hint(t!(
+            "different currencies: multiply by an exchange rate (e.g. $5 * 150円/$)"
+        ))
     } else {
         e
     }
@@ -121,23 +132,28 @@ fn dim_mismatch(op: BinOp, a: &Value, u: &Unit, b: &Value, v: &Unit) -> KError {
 
 /// `3 m + 20`: the hint shows the plain number with the unit (`20 m`).
 fn plain_with_unit(op: BinOp, q: &Value, plain: &Num, u: &Unit) -> KError {
-    let (ja, en) = op_word(op);
+    let q = q.display();
     err(
         ErrorKind::Unit,
-        format!("単位のある数（{}）と単位のない数は{}", q.display(), ja),
-        format!(
-            "a quantity ({}) and a plain number cannot {}",
-            q.display(),
-            en
-        ),
+        match op {
+            BinOp::Add => t!("a quantity ({}) and a plain number cannot be added", q),
+            BinOp::Sub => t!("a quantity ({}) and a plain number cannot be subtracted", q),
+            BinOp::Mul => t!("a quantity ({}) and a plain number cannot be multiplied", q),
+            BinOp::Div => t!("a quantity ({}) and a plain number cannot be divided", q),
+            BinOp::Mod => t!(
+                "a quantity ({}) and a plain number cannot be used with mod",
+                q
+            ),
+            BinOp::Pow => t!(
+                "a quantity ({}) and a plain number cannot be raised to a power",
+                q
+            ),
+        },
     )
-    .hint(
-        format!("数にも単位をつけます（例: {}）", u.format_value(plain)),
-        format!(
-            "give the number a unit too (e.g. {})",
-            u.format_value(plain)
-        ),
-    )
+    .hint(t!(
+        "give the number a unit too (e.g. {})",
+        u.format_value(plain)
+    ))
 }
 
 fn unit_example(u: &Unit) -> String {
@@ -220,8 +236,7 @@ fn repeat_count(n: &Num) -> Result<usize, KError> {
         Some(k) if k >= 0 => Ok(k as usize),
         _ => Err(err(
             ErrorKind::Type,
-            format!("繰り返す回数は 0 以上の整数にします（{} は使えません）", n),
-            format!("the repeat count must be a whole number ≥ 0 (not {})", n),
+            t!("the repeat count must be a whole number ≥ 0 (not {})", n),
         )),
     }
 }
@@ -248,11 +263,7 @@ fn mul(a: &Value, b: &Value) -> OpResult {
         (Value::Str(s), Value::Num(n)) | (Value::Num(n), Value::Str(s)) => {
             let k = repeat_count(n)?;
             if s.len().saturating_mul(k) > MAX_REPEAT {
-                return Err(err(
-                    ErrorKind::Limit,
-                    "文字列が長くなりすぎます",
-                    "the string would be too long",
-                ));
+                return Err(err(ErrorKind::Limit, t!("the string would be too long")));
             }
             Ok(Value::Str(Rc::from(s.repeat(k))))
         }
@@ -260,11 +271,7 @@ fn mul(a: &Value, b: &Value) -> OpResult {
             let k = repeat_count(n)?;
             let items = a.as_list().unwrap();
             if items.len().saturating_mul(k) > MAX_REPEAT {
-                return Err(err(
-                    ErrorKind::Limit,
-                    "リストが長くなりすぎます",
-                    "the list would be too long",
-                ));
+                return Err(err(ErrorKind::Limit, t!("the list would be too long")));
             }
             let mut v = Vec::with_capacity(items.len() * k);
             for _ in 0..k {
@@ -338,15 +345,13 @@ fn pow(a: &Value, b: &Value) -> OpResult {
                 }
                 _ => Err(err(
                     ErrorKind::Unit,
-                    "単位のある数は整数乗だけできます（例: (3 m)^2）",
-                    "a quantity can only be raised to a whole-number power (e.g. (3 m)^2)",
+                    t!("a quantity can only be raised to a whole-number power (e.g. (3 m)^2)"),
                 )),
             }
         }
         (_, Value::Qty(..)) => Err(err(
             ErrorKind::Unit,
-            "指数（^ の右側）には単位をつけられません",
-            "an exponent (right of ^) cannot have a unit",
+            t!("an exponent (right of ^) cannot have a unit"),
         )),
         _ => Err(type_error(BinOp::Pow, a, b)),
     }
@@ -358,8 +363,7 @@ pub fn negate(v: &Value) -> OpResult {
         Value::Qty(x, u) => Ok(Value::Qty(x.neg(), u.clone())),
         _ => Err(err(
             ErrorKind::Type,
-            format!("{} にはマイナスをつけられません", v.type_name()),
-            format!("cannot negate a {}", v.type_name()),
+            t!("cannot negate a {}", v.type_name()),
         )),
     }
 }
@@ -373,8 +377,7 @@ pub fn convert(v: &Value, target: &Unit) -> OpResult {
         _ => {
             return Err(err(
                 ErrorKind::Type,
-                format!("{} は単位を換算できません", v.type_name()),
-                format!("a {} cannot be converted to a unit", v.type_name()),
+                t!("a {} cannot be converted to a unit", v.type_name()),
             ))
         }
     };
@@ -382,20 +385,13 @@ pub fn convert(v: &Value, target: &Unit) -> OpResult {
         Some(n) => Ok(Value::qty(n, target.clone())),
         None => {
             let to = if target.terms.is_empty() {
-                (crate::diag::tr("単位のない数", "a plain number")).to_string()
+                t!("a plain number")
             } else {
                 target.display()
             };
             let e = err(
                 ErrorKind::Unit,
-                format!(
-                    "{}（{}）は {}（{}）に換算できません",
-                    v.display(),
-                    dim_name(u),
-                    to,
-                    dim_name(target)
-                ),
-                format!(
+                t!(
                     "{} ({}) cannot be converted to {} ({})",
                     v.display(),
                     dim_name(u),
@@ -405,20 +401,13 @@ pub fn convert(v: &Value, target: &Unit) -> OpResult {
             );
             Err(if u.terms.is_empty() {
                 e.hint(
-                    format!("数に単位をつけてから換算します（例: 5 km -> m）。単位をつけるだけなら {} * 1{} と書きます", x, unit_example(target)),
-                    format!("give the number a unit first (e.g. 5 km -> m); to attach a unit write {} * 1{}", x, unit_example(target)),
+                    t!("give the number a unit first (e.g. 5 km -> m); to attach a unit write {} * 1{}", x, unit_example(target)),
                 )
             } else if target.terms.is_empty() {
-                e.hint(
-                    format!(
-                        "数の部分だけ取り出すには {}(x) を使います",
-                        keywords::builtin("value")
-                    ),
-                    format!(
-                        "use {}(x) to get just the number",
-                        keywords::builtin("value")
-                    ),
-                )
+                e.hint(t!(
+                    "use {}(x) to get just the number",
+                    keywords::builtin("value")
+                ))
             } else {
                 e
             })
@@ -432,19 +421,9 @@ pub fn percent(v: &Value) -> OpResult {
         Value::Num(x) => Ok(Value::Qty(x.clone(), Rc::new(units::percent()))),
         _ => Err(err(
             ErrorKind::Type,
-            format!(
-                "% は数にだけつけられます（{} には使えません）",
-                v.type_name()
-            ),
-            format!("% can only follow a number (not a {})", v.type_name()),
+            t!("% can only follow a number (not a {})", v.type_name()),
         )
-        .hint(
-            format!(
-                "余りを求めるときは 10 {} 3 のように書きます",
-                keywords::kw(Kw::Mod)
-            ),
-            format!("for the remainder write 10 {} 3", keywords::kw(Kw::Mod)),
-        )),
+        .hint(t!("for the remainder write 10 {} 3", keywords::kw(Kw::Mod)))),
     }
 }
 
@@ -454,27 +433,16 @@ pub fn truthy(v: &Value) -> Result<bool, KError> {
         Value::Nil => Ok(false),
         _ => Err(err(
             ErrorKind::Type,
-            format!(
-                "条件には「真」か「偽」が必要ですが、{}（{}）でした",
-                v.repr(),
-                v.type_name()
-            ),
-            format!(
+            t!(
                 "a condition must be true or false, but got {} ({})",
                 v.repr(),
                 v.type_name()
             ),
         )
-        .hint(
-            format!(
-                "比べる式にします（例: x != 0、{}(xs) > 0、名前 != \"\"）",
-                keywords::builtin("len")
-            ),
-            format!(
-                "use a comparison (e.g. x != 0, {}(xs) > 0, name != \"\")",
-                keywords::builtin("len")
-            ),
-        )),
+        .hint(t!(
+            "use a comparison (e.g. x != 0, {}(xs) > 0, name != \"\")",
+            keywords::builtin("len")
+        ))),
     }
 }
 
@@ -486,14 +454,7 @@ pub fn order(a: &Value, b: &Value) -> Result<Ordering, KError> {
     Err(match (a, b) {
         (Value::Qty(_, u), Value::Qty(_, v)) => err(
             ErrorKind::Unit,
-            format!(
-                "単位が合わないので比べられません: {}（{}）と {}（{}）",
-                a.display(),
-                dim_name(u),
-                b.display(),
-                dim_name(v)
-            ),
-            format!(
+            t!(
                 "cannot compare {} ({}) with {} ({})",
                 a.display(),
                 dim_name(u),
@@ -503,29 +464,19 @@ pub fn order(a: &Value, b: &Value) -> Result<Ordering, KError> {
         ),
         (Value::Qty(_, u), Value::Num(n)) | (Value::Num(n), Value::Qty(_, u)) => err(
             ErrorKind::Unit,
-            format!(
-                "単位のある数と単位のない数は比べられません: {} と {}",
-                a.display(),
-                b.display()
-            ),
-            format!(
+            t!(
                 "cannot compare a quantity with a plain number: {} and {}",
                 a.display(),
                 b.display()
             ),
         )
-        .hint(
-            format!("数にも単位をつけます（例: {}）", u.format_value(n)),
-            format!("give the number a unit too (e.g. {})", u.format_value(n)),
-        ),
+        .hint(t!(
+            "give the number a unit too (e.g. {})",
+            u.format_value(n)
+        )),
         _ => err(
             ErrorKind::Type,
-            format!(
-                "{} と {} は大小を比べられません",
-                a.type_name(),
-                b.type_name()
-            ),
-            format!("cannot order a {} and a {}", a.type_name(), b.type_name()),
+            t!("cannot order a {} and a {}", a.type_name(), b.type_name()),
         ),
     })
 }
@@ -545,11 +496,7 @@ pub fn contains(container: &Value, item: &Value) -> Result<bool, KError> {
             Value::Str(sub) => Ok(s.contains(&**sub)),
             _ => Err(err(
                 ErrorKind::Type,
-                format!(
-                    "文字列の中は文字列でだけ探せます（{} は探せません）",
-                    item.type_name()
-                ),
-                format!(
+                t!(
                     "can only look for a string inside a string (not a {})",
                     item.type_name()
                 ),
@@ -557,13 +504,10 @@ pub fn contains(container: &Value, item: &Value) -> Result<bool, KError> {
         },
         _ => Err(err(
             ErrorKind::Type,
-            format!(
-                "{} の中は探せません（in はリスト・辞書・文字列に使います）",
-                container.type_name()
-            ),
-            format!(
-                "cannot look inside a {} (in works with lists, maps and strings)",
-                container.type_name()
+            t!(
+                "cannot look inside a {} ('{}' works with lists, maps and strings)",
+                container.type_name(),
+                keywords::kw(Kw::In)
             ),
         )),
     }

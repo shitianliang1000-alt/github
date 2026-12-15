@@ -15,7 +15,7 @@
 //! one written by an AI — can do exactly what it declared and nothing more.
 
 use crate::ast::{Program, StmtKind};
-use crate::diag::{tr, ErrorKind, KError, KResult, Span};
+use crate::diag::{ErrorKind, KError, KResult, Span};
 use std::path::{Component, Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -35,11 +35,11 @@ impl CapKind {
     }
 
     /// Human description in the current message language.
-    pub fn describe(self) -> &'static str {
+    pub fn describe(self) -> String {
         match self {
-            CapKind::FilesRead => tr("ファイルの読み取り", "read files"),
-            CapKind::FilesWrite => tr("ファイルの書き込み", "write files"),
-            CapKind::Env => tr("環境変数の読み取り", "read environment variables"),
+            CapKind::FilesRead => t!("read files"),
+            CapKind::FilesWrite => t!("write files"),
+            CapKind::Env => t!("read environment variables"),
         }
     }
 }
@@ -135,13 +135,9 @@ pub struct Need {
 impl Need {
     pub fn describe(&self) -> String {
         match (self.kind, &self.path) {
-            (CapKind::Env, _) => self.kind.describe().to_string(),
+            (CapKind::Env, _) => self.kind.describe(),
             (_, Some(p)) => format!("{}: {}", self.kind.describe(), p),
-            (_, None) => format!(
-                "{}: {}",
-                self.kind.describe(),
-                tr("今のフォルダ (.)", "current folder (.)")
-            ),
+            (_, None) => format!("{}: {}", self.kind.describe(), t!("current folder (.)")),
         }
     }
 }
@@ -155,21 +151,18 @@ pub fn collect_needs(prog: &Program) -> KResult<Vec<Need>> {
                 KError::new(
                     ErrorKind::Capability,
                     Some(s.span),
-                    format!("「{}」という権限はありません", cap),
-                    format!("unknown permission '{}'", cap),
+                    t!("unknown permission '{}'", cap),
                 )
-                .hint(
-                    "使える権限: files.read \"フォルダ\"、files.write \"フォルダ\"、env（日本語: ファイル.読む / ファイル.書く / 環境変数）",
-                    "available: files.read \"folder\", files.write \"folder\", env",
-                )
+                .hint(t!(
+                    "available: files.read \"folder\", files.write \"folder\", env"
+                ))
             })?;
             if kind == CapKind::Env && arg.is_some() {
                 let line = needs_line(CapKind::Env, crate::diag::code_lang());
                 return Err(KError::new(
                     ErrorKind::Capability,
                     Some(s.span),
-                    format!("{} にはフォルダを書きません", line),
-                    format!("{} does not take a folder", line),
+                    t!("{} does not take a folder", line),
                 ));
             }
             out.push(Need {
@@ -302,27 +295,16 @@ impl Caps {
             return Err(KError::new(
                 ErrorKind::Capability,
                 None,
-                format!(
-                    "このプログラムには「{}」の権限がありません（{}）",
-                    kind.describe(),
-                    path
-                ),
-                format!(
+                t!(
                     "this program has no permission to {} ({})",
                     kind.describe(),
                     path
                 ),
             )
-            .hint(
-                format!(
-                    "ファイルの先頭に {} \"フォルダ\" と書き、実行時に許可します",
-                    needs_line(kind, self.lang)
-                ),
-                format!(
-                    "declare it at the top of the file: {} \"folder\"",
-                    needs_line(kind, self.lang)
-                ),
-            ));
+            .hint(t!(
+                "declare it at the top of the file: {} \"folder\"",
+                needs_line(kind, self.lang)
+            )));
         }
         // The folders were resolved (on Windows, to long `\\?\` names), so
         // compare them with the resolved working folder too.
@@ -346,30 +328,25 @@ impl Caps {
         Err(KError::new(
             ErrorKind::Capability,
             None,
-            format!(
-                "「{}」は、{}を許可されたフォルダの外です",
-                path,
-                kind.describe()
-            ),
-            format!(
+            t!(
                 "'{}' is outside the folders where this program may {}",
                 path,
                 kind.describe()
             ),
         )
-        .hint(
-            format!(
-                "許可されているのは {} の中だけです。別のフォルダを使うなら {} \"フォルダ\" を書き足します",
-                allowed.join("、"),
+        .hint(if allowed.len() == 1 {
+            t!(
+                "only {} is allowed; to use another folder, add {} \"folder\"",
+                allowed[0],
                 needs_line(kind, self.lang)
-            ),
-            format!(
-                "only {} {} allowed; to use another folder, add {} \"folder\"",
-                allowed.join(", "),
-                if allowed.len() == 1 { "is" } else { "are" },
+            )
+        } else {
+            t!(
+                "only {} are allowed; to use another folder, add {} \"folder\"",
+                crate::messages::list(&allowed),
                 needs_line(kind, self.lang)
-            ),
-        ))
+            )
+        }))
     }
 
     pub fn check_read(&self, path: &str, base: &Path) -> Result<PathBuf, KError> {
@@ -387,19 +364,12 @@ impl Caps {
             Err(KError::new(
                 ErrorKind::Capability,
                 None,
-                "このプログラムには環境変数を読む権限がありません",
-                "this program has no permission to read environment variables",
+                t!("this program has no permission to read environment variables"),
             )
-            .hint(
-                format!(
-                    "ファイルの先頭に {} と書きます",
-                    needs_line(CapKind::Env, self.lang)
-                ),
-                format!(
-                    "declare it at the top of the file: {}",
-                    needs_line(CapKind::Env, self.lang)
-                ),
-            ))
+            .hint(t!(
+                "declare it at the top of the file: {}",
+                needs_line(CapKind::Env, self.lang)
+            )))
         }
     }
 }

@@ -158,22 +158,34 @@ struct Lexer<'a> {
 
 /// Tokenize `src`. `base` is added to all offsets (used for `{…}` inside strings).
 pub fn lex(src: &str, file: u32, base: usize, kw: &KeywordSet) -> KResult<Vec<Token>> {
-    let mut lx = Lexer {
-        src,
-        chars: src.char_indices().collect(),
-        i: 0,
-        file,
-        base,
-        kw,
-        out: Vec::new(),
-        stack: Vec::new(),
-        spaced: true,
-    };
+    let mut lx = Lexer::new(src, file, base, kw);
     lx.run()?;
     Ok(lx.out)
 }
 
+/// The tokens before the first mistake in `src`: enough to tell which
+/// language a program is written in, even one that does not lex.
+pub fn lex_until_error(src: &str, file: u32, kw: &KeywordSet) -> Vec<Token> {
+    let mut lx = Lexer::new(src, file, 0, kw);
+    let _ = lx.run();
+    lx.out
+}
+
 impl<'a> Lexer<'a> {
+    fn new(src: &'a str, file: u32, base: usize, kw: &'a KeywordSet) -> Lexer<'a> {
+        Lexer {
+            src,
+            chars: src.char_indices().collect(),
+            i: 0,
+            file,
+            base,
+            kw,
+            out: Vec::new(),
+            stack: Vec::new(),
+            spaced: true,
+        }
+    }
+
     fn raw_at(&self, k: usize) -> Option<char> {
         self.chars.get(self.i + k).map(|&(_, c)| c)
     }
@@ -212,12 +224,11 @@ impl<'a> Lexer<'a> {
         self.spaced = false;
     }
 
-    fn err(&self, start: usize, ja: String, en: String) -> KError {
+    fn err(&self, start: usize, message: String) -> KError {
         KError::new(
             ErrorKind::Syntax,
             Some(Span::new(self.file, start, start + 1)),
-            ja,
-            en,
+            message,
         )
     }
 
@@ -263,13 +274,12 @@ impl<'a> Lexer<'a> {
                     return Err(KError::new(
                         ErrorKind::Syntax,
                         Some(Span::new(self.file, start, start + 2)),
-                        "// は使えません",
-                        "// is not used in Kotoba",
+                        t!("// is not used in Kotoba"),
                     )
-                    .hint(
-                        "コメントは # で書きます。切り捨ての割り算は 切り捨て(a / b) です",
-                        "comments start with #; for whole-number division write floor(a / b)",
-                    ));
+                    .hint(t!(
+                        "comments start with #; for whole-number division write {}(a / b)",
+                        crate::keywords::builtin("floor")
+                    )));
                 }
                 c if c.is_ascii_digit() => {
                     let n = self.number();
@@ -414,15 +424,8 @@ impl<'a> Lexer<'a> {
                 Some(c) => c,
                 None => {
                     return Err(self
-                        .err(
-                            start,
-                            format!("文字列が閉じられていません（{} が見つかりません）", close),
-                            format!("unterminated string (missing {})", close),
-                        )
-                        .hint(
-                            format!("文字列の最後に {} を付けてください", close),
-                            format!("add {} at the end of the string", close),
-                        ));
+                        .err(start, t!("unterminated string (missing {})", close))
+                        .hint(t!("add {} at the end of the string", close)));
                 }
             };
             if c == '\\' {
@@ -449,8 +452,7 @@ impl<'a> Lexer<'a> {
                             None => {
                                 return Err(self.err(
                                     start,
-                                    format!("\\u{{{}}} は正しい文字コードではありません", hex),
-                                    format!("\\u{{{}}} is not a valid character code", hex),
+                                    t!("\\u{{{}}} is not a valid character code", hex),
                                 ))
                             }
                         }
@@ -498,13 +500,9 @@ impl<'a> Lexer<'a> {
                             return Err(self
                                 .err(
                                     code_start - 1,
-                                    "文字列の中の { が } で閉じられていません".into(),
-                                    "a { inside a string is never closed with }".into(),
+                                    t!("a {{ inside a string is never closed with }}"),
                                 )
-                                .hint(
-                                    "文字 { そのものを書くには \\{ か {{ と書きます",
-                                    "to write a literal {, use \\{ or {{",
-                                ))
+                                .hint(t!("to write a literal {{, use \\{{ or {{{{")))
                         }
                         Some('{') => d += 1,
                         Some('}') => {
@@ -609,16 +607,13 @@ impl<'a> Lexer<'a> {
             ('〜', _) | ('~', _) => (Tok::DotDot, 1),
             _ => {
                 let shown = self.raw_at(0).unwrap_or(c);
-                let mut e = self.err(
-                    start,
-                    format!("ここでは使えない文字 「{}」 があります", shown),
-                    format!("unexpected character '{}'", shown),
-                );
+                let mut e = self.err(start, t!("unexpected character '{}'", shown));
                 if c == '&' || c == '|' {
-                    e = e.hint(
-                        "「かつ」は and か &&、「または」は or か || と書きます",
-                        "write and / && for 'and', or / || for 'or'",
-                    );
+                    e = e.hint(t!(
+                        "for 'and' write {} or &&; for 'or' write {} or ||",
+                        crate::keywords::kw(Kw::And),
+                        crate::keywords::kw(Kw::Or)
+                    ));
                 }
                 return Err(e);
             }

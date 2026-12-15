@@ -308,6 +308,17 @@ function load(key) {
   save();
 }
 
+// The words messages mark errors, warnings and places with, in every
+// language (src/messages.txt; web/test.mjs checks that none is missing).
+const WORDS = {
+  error: ["error", "エラー", "错误", "오류", "erreur", "erro"],
+  warning: ["warning", "警告", "경고", "advertencia", "avertissement", "aviso"],
+  program: ["program", "プログラム", "程序", "프로그램", "programa", "programme"],
+};
+const ERROR = new RegExp(`^\\s*(${WORDS.error.join("|")})\\[`);
+const WARNING = new RegExp(`^\\s*(${WORDS.warning.join("|")})\\[`);
+const PLACE = `(?:${WORDS.program.join("|")}):(\\d+)(?::(\\d+))?`;
+
 // Output: lines colored by kind; "program:3:5" jumps to that place.
 function show(text, ok) {
   out.textContent = "";
@@ -315,10 +326,10 @@ function show(text, ok) {
   const lines = text.replace(/\n$/, "").split("\n");
   for (const line of lines) {
     const span = document.createElement("span");
-    if (/^\s*(エラー|error)\[/.test(line) || /^\s*✗/.test(line)) span.className = "err";
-    else if (/^\s*(警告|warning)\[/.test(line)) span.className = "warn";
+    if (ERROR.test(line) || /^\s*✗/.test(line)) span.className = "err";
+    else if (WARNING.test(line)) span.className = "warn";
     else if (/^\s*✓/.test(line)) span.className = "pass";
-    const re = /(?:program|プログラム):(\d+)(?::(\d+))?/g;
+    const re = new RegExp(PLACE, "g");
     let last = 0, m;
     while ((m = re.exec(line))) {
       span.append(line.slice(last, m.index));

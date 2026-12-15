@@ -1,0 +1,2794 @@
+# Kotoba's messages, in every language programs can be written in.
+#
+# Each message is a block of lines: "en:" first, then ja zh ko es fr pt,
+# in that order. The English text is also how the code names the message,
+# so changing it means changing the code too; the other lines can be
+# changed freely. A blank line ends a block, and lines that start with "#"
+# are notes.
+#
+# In a text, {} stands for the next value and {0}, {1} … for a given one
+# (use these when the values come in another order); {{ and }} are
+# braces, and \n starts a new line. Keep the same values in every
+# language: a test checks it.
+
+# ── How errors look (diag.rs) ───────────────────────────────────
+
+en: syntax
+ja: 書き方
+zh: 语法
+ko: 문법
+es: sintaxis
+fr: syntaxe
+pt: sintaxe
+
+en: name
+ja: 名前
+zh: 名称
+ko: 이름
+es: nombre
+fr: nom
+pt: nome
+
+en: type
+ja: 型
+zh: 类型
+ko: 타입
+es: tipo
+fr: type
+pt: tipo
+
+en: unit
+ja: 単位
+zh: 单位
+ko: 단위
+es: unidad
+fr: unité
+pt: unidade
+
+en: math
+ja: 計算
+zh: 计算
+ko: 계산
+es: cálculo
+fr: calcul
+pt: cálculo
+
+en: index
+ja: 位置
+zh: 位置
+ko: 위치
+es: posición
+fr: position
+pt: posição
+
+en: permission
+ja: 権限
+zh: 权限
+ko: 권한
+es: permiso
+fr: permission
+pt: permissão
+
+en: file
+ja: ファイル
+zh: 文件
+ko: 파일
+es: archivo
+fr: fichier
+pt: arquivo
+
+en: test
+ja: テスト
+zh: 测试
+ko: 테스트
+es: prueba
+fr: test
+pt: teste
+
+en: thrown
+ja: 投げられたエラー
+zh: 抛出
+ko: 던지기
+es: lanzado
+fr: lancée
+pt: lançado
+
+en: limit
+ja: 制限
+zh: 限制
+ko: 제한
+es: límite
+fr: limite
+pt: limite
+
+en: warning
+ja: 警告
+zh: 警告
+ko: 경고
+es: advertencia
+fr: avertissement
+pt: aviso
+
+en: error
+ja: エラー
+zh: 错误
+ko: 오류
+es: error
+fr: erreur
+pt: erro
+
+en: hint
+ja: ヒント
+zh: 提示
+ko: 힌트
+es: sugerencia
+fr: conseil
+pt: dica
+
+en: in function
+ja: 関数の中
+zh: 在函数中
+ko: 함수 안
+es: en la función
+fr: dans la fonction
+pt: na função
+
+en: called at
+ja: 呼び出し
+zh: 调用位置
+ko: 호출 위치
+es: llamada en
+fr: appelée depuis
+pt: chamada em
+
+en: {} more calls
+ja: ほか {} 段の呼び出し
+zh: 还有 {} 层调用
+ko: 호출 {}개 더
+es: {} llamadas más
+fr: {} appels de plus
+pt: mais {} chamadas
+
+en: {} more call
+ja: ほか {} 段の呼び出し
+zh: 还有 {} 层调用
+ko: 호출 {}개 더
+es: {} llamada más
+fr: {} appel de plus
+pt: mais {} chamada
+
+# ── Reading the words of a program (lexer.rs) ───────────────────
+
+en: // is not used in Kotoba
+ja: // は使えません
+zh: Kotoba 不使用 //
+ko: Kotoba에서는 // 기호를 쓰지 않습니다
+es: Kotoba no usa //
+fr: Kotoba n'utilise pas //
+pt: o Kotoba não usa //
+
+en: comments start with #; for whole-number division write {}(a / b)
+ja: コメントは # で書きます。切り捨ての割り算は {}(a / b) です
+zh: 注释以 # 开头；整数除法请写 {}(a / b)
+ko: 주석은 # 기호로 시작합니다. 정수 나눗셈은 {}(a / b) 형태로 씁니다
+es: los comentarios empiezan con #; para la división entera escribe {}(a / b)
+fr: les commentaires commencent par # ; pour la division entière, écrivez {}(a / b)
+pt: comentários começam com #; para a divisão inteira escreva {}(a / b)
+
+en: add {} at the end of the string
+ja: 文字列の最後に {} を付けてください
+zh: 请在字符串末尾加上 {}
+ko: 문자열 끝에 {} 기호를 붙이세요
+es: añade {} al final del texto
+fr: ajoutez {} à la fin du texte
+pt: adicione {} no final do texto
+
+en: \\u{{{}}} is not a valid character code
+ja: \\u{{{}}} は正しい文字コードではありません
+zh: \\u{{{}}} 不是有效的字符编码
+ko: 올바른 문자 코드가 아닙니다: \\u{{{}}}
+es: \\u{{{}}} no es un código de carácter válido
+fr: \\u{{{}}} n'est pas un code de caractère valide
+pt: \\u{{{}}} não é um código de caractere válido
+
+en: to write a literal {{, use \\{{ or {{{{
+ja: 文字 {{ そのものを書くには \\{{ か {{{{ と書きます
+zh: 要写出 {{ 本身，请用 \\{{ 或 {{{{
+ko: {{ 문자 자체를 쓰려면 \\{{ 또는 {{{{ 형태로 씁니다
+es: para escribir {{ tal cual, usa \\{{ o {{{{
+fr: pour écrire {{ tel quel, utilisez \\{{ ou {{{{
+pt: para escrever {{ literalmente, use \\{{ ou {{{{
+
+en: unexpected character '{}'
+ja: ここでは使えない文字 「{}」 があります
+zh: 这里不能使用字符“{}”
+ko: 여기에는 '{}' 문자를 쓸 수 없습니다
+es: carácter inesperado «{}»
+fr: caractère inattendu « {} »
+pt: caractere inesperado “{}”
+
+en: for 'and' write {} or &&; for 'or' write {} or ||
+ja: 「かつ」は {} か &&、「または」は {} か || と書きます
+zh: “并且”请写 {} 或 &&，“或者”请写 {} 或 ||
+ko: 그리고(and): {} / &&, 또는(or): {} / ||
+es: para «y» escribe {} o &&; para «o» escribe {} o ||
+fr: « et » : {} / && ; « ou » : {} / ||
+pt: “e”: {} / &&; “ou”: {} / ||
+
+en: unterminated string (missing {})
+ja: 文字列が閉じられていません（{} が見つかりません）
+zh: 字符串没有结束（缺少 {}）
+ko: 문자열이 닫히지 않았습니다 ({} 기호가 없습니다)
+es: el texto entre comillas no está cerrado (falta {})
+fr: le texte entre guillemets n'est pas fermé (il manque {})
+pt: o texto entre aspas não foi fechado (falta {})
+
+en: a {{ inside a string is never closed with }}
+ja: 文字列の中の {{ が }} で閉じられていません
+zh: 字符串中的 {{ 没有用 }} 闭合
+ko: 문자열 안의 {{ 기호가 }} 기호로 닫히지 않았습니다
+es: la llave {{ dentro del texto nunca se cierra con }}
+fr: l'accolade {{ dans le texte n'est jamais fermée par }}
+pt: a chave {{ dentro do texto nunca é fechada com }}
+
+# ── Reading the shape of a program (parser.rs) ──────────────────
+
+en: '{}' is a keyword and cannot be used as a name
+ja: 「{}」 は予約語なので名前には使えません
+zh: “{}”是关键字，不能用作名字
+ko: '{}' 단어는 키워드여서 이름으로 쓸 수 없습니다
+es: «{}» es una palabra clave y no se puede usar como nombre
+fr: « {} » est un mot-clé et ne peut pas servir de nom
+pt: “{}” é uma palavra-chave e não pode ser usada como nome
+
+en: choose a different name
+ja: 別の名前にしてください（例: 「数」→「個数」）
+zh: 请换一个名字
+ko: 다른 이름을 쓰세요
+es: elige otro nombre
+fr: choisissez un autre nom
+pt: escolha outro nome
+
+en: % means percent here
+ja: % は「パーセント」の意味です
+zh: 这里的 % 表示百分比
+ko: 여기서 % 기호는 퍼센트를 뜻합니다
+es: aquí % significa porcentaje
+fr: ici, % veut dire pourcentage
+pt: aqui % significa porcentagem
+
+en: for the remainder of a division write 10 {} 3
+ja: 割り算の余りは 10 {} 3 のように書きます
+zh: 求除法的余数请写 10 {} 3
+ko: 나눗셈의 나머지는 10 {} 3 형태로 씁니다
+es: para el resto de una división escribe 10 {} 3
+fr: pour le reste d'une division, écrivez 10 {} 3
+pt: para o resto de uma divisão escreva 10 {} 3
+
+en: '{}' cannot be a name
+ja: 「{}」は名前に使えません
+zh: “{}”不能用作名字
+ko: '{}' 단어는 이름으로 쓸 수 없습니다
+es: «{}» no puede ser un nombre
+fr: « {} » ne peut pas être un nom
+pt: “{}” não pode ser um nome
+
+en: names cannot start with a digit (e.g. day1, first_day)
+ja: 名前は数字で始められません（例: 一日、日数1）
+zh: 名字不能以数字开头（例如 day1、第一天）
+ko: 이름은 숫자로 시작할 수 없습니다 (예: day1, 첫날)
+es: los nombres no pueden empezar con un dígito (p. ej., dia1, primer_dia)
+fr: les noms ne peuvent pas commencer par un chiffre (p. ex. jour1, premier_jour)
+pt: nomes não podem começar com um dígito (ex.: dia1, primeiro_dia)
+
+en: to call a function, use parentheses: {}(…)
+ja: 関数を呼ぶときはかっこを付けます: {}(…)
+zh: 调用函数时要加括号：{}(…)
+ko: 함수를 호출할 때는 괄호를 붙입니다: {}(…)
+es: para llamar a una función, usa paréntesis: {}(…)
+fr: pour appeler une fonction, utilisez des parenthèses : {}(…)
+pt: para chamar uma função, use parênteses: {}(…)
+
+en: this {{ is never closed
+ja: この {{ に対応する }} がありません
+zh: 这个 {{ 没有对应的 }}
+ko: 이 {{ 기호와 짝이 되는 }} 기호가 없습니다
+es: esta llave {{ nunca se cierra
+fr: cette accolade {{ n'est jamais fermée
+pt: esta chave {{ nunca é fechada
+
+en: add a }} to end the block
+ja: ブロックの最後に }} を付けてください
+zh: 请在代码块末尾加上 }}
+ko: 블록 끝에 }} 기호를 붙이세요
+es: añade una }} para cerrar el bloque
+fr: ajoutez une }} pour fermer le bloc
+pt: adicione uma }} para fechar o bloco
+
+en: for example: {} = 10
+ja: 例: {} = 10
+zh: 例如：{} = 10
+ko: 예: {} = 10
+es: por ejemplo: {} = 10
+fr: par exemple : {} = 10
+pt: por exemplo: {} = 10
+
+en: for example: {}
+ja: 例: {}
+zh: 例如：{}
+ko: 예: {}
+es: por ejemplo: {}
+fr: par exemple : {}
+pt: por exemplo: {}
+
+en: {} blocks must be at the top level
+ja: {} はファイルの一番外側に書きます
+zh: {} 块必须写在文件的最外层
+ko: {} 블록은 파일의 가장 바깥에 씁니다
+es: los bloques {} deben estar en el nivel superior del archivo
+fr: les blocs {} doivent être au niveau principal du fichier
+pt: os blocos {} devem ficar no nível principal do arquivo
+
+en: {} must be written at the top level of the file
+ja: {} はファイルの一番外側に書きます
+zh: {} 必须写在文件的最外层
+ko: {} 문장은 파일의 가장 바깥에 씁니다
+es: {} debe escribirse en el nivel superior del archivo
+fr: {} doit être écrit au niveau principal du fichier
+pt: {} deve ser escrito no nível principal do arquivo
+
+en: {} can only be used inside a function
+ja: {} は関数の中でだけ使えます
+zh: {} 只能在函数内部使用
+ko: {} 키워드는 함수 안에서만 쓸 수 있습니다
+es: {} solo se puede usar dentro de una función
+fr: {} ne peut être utilisé qu'à l'intérieur d'une fonction
+pt: {} só pode ser usado dentro de uma função
+
+en: {} / {} can only be used inside a loop
+ja: {} / {} は繰り返しの中でだけ使えます
+zh: {} / {} 只能在循环内部使用
+ko: {} / {} 키워드는 반복 안에서만 쓸 수 있습니다
+es: {} / {} solo se pueden usar dentro de un bucle
+fr: {} / {} ne peuvent être utilisés qu'à l'intérieur d'une boucle
+pt: {} / {} só podem ser usados dentro de um laço
+
+en: the left side must be a name, an element (xs[1]) or a field (person.name); to compare use ==
+ja: 代入の左側には名前（x）、要素（xs[1]）、項目（人.名前）が書けます。比べるときは == を使います
+zh: 赋值的左边必须是名字（x）、元素（xs[1]）或字段（人.名字）；比较请用 ==
+ko: 대입의 왼쪽에는 이름(x), 요소(xs[1]), 항목(사람.이름)을 쓸 수 있습니다. 비교할 때는 == 기호를 씁니다
+es: el lado izquierdo debe ser un nombre, un elemento (xs[1]) o un campo (persona.nombre); para comparar usa ==
+fr: le côté gauche doit être un nom, un élément (xs[1]) ou un champ (personne.nom) ; pour comparer, utilisez ==
+pt: o lado esquerdo deve ser um nome, um elemento (xs[1]) ou um campo (pessoa.nome); para comparar use ==
+
+en: duplicate parameter {}
+ja: 引数 {} が2回あります
+zh: 参数 {} 重复了
+ko: 매개변수 {} 이름이 두 번 있습니다
+es: parámetro {} repetido
+fr: paramètre {} en double
+pt: parâmetro {} repetido
+
+en: for the remainder of a division write 7 {} 3 (which is 1)
+ja: 割り算の余りは 7 {} 3 のように書きます（答えは 1）
+zh: 求除法的余数请写 7 {} 3（结果是 1）
+ko: 나눗셈의 나머지는 7 {} 3 형태로 씁니다 (결과는 1)
+es: para el resto de una división escribe 7 {} 3 (que da 1)
+fr: pour le reste d'une division, écrivez 7 {} 3 (ce qui donne 1)
+pt: para o resto de uma divisão escreva 7 {} 3 (que dá 1)
+
+en: empty {{ }} in a string
+ja: {{ }} の中に式がありません
+zh: 字符串中的 {{ }} 是空的
+ko: 문자열 안의 {{ }} 안에 식이 없습니다
+es: {{ }} vacío dentro de un texto
+fr: {{ }} vide dans un texte
+pt: {{ }} vazio dentro de um texto
+
+en: to write a literal {{, use \\{{
+ja: 文字 {{ そのものを書くには \\{{ と書きます
+zh: 要写出 {{ 本身，请用 \\{{
+ko: {{ 문자 자체를 쓰려면 \\{{ 형태로 씁니다
+es: para escribir {{ tal cual, usa \\{{
+fr: pour écrire {{ tel quel, utilisez \\{{
+pt: para escrever {{ literalmente, use \\{{
+
+en: a {{ inside a string starts an expression
+ja: 文字列の中の {{ は、式の始まりとして読まれます
+zh: 字符串中的 {{ 表示表达式的开始
+ko: 문자열 안의 {{ 기호는 식의 시작으로 읽힙니다
+es: una {{ dentro de un texto empieza una expresión
+fr: une {{ dans un texte commence une expression
+pt: uma {{ dentro de um texto começa uma expressão
+
+en: unit powers must be integers
+ja: 単位の指数は整数です
+zh: 单位的指数必须是整数
+ko: 단위의 지수는 정수여야 합니다
+es: los exponentes de las unidades deben ser enteros
+fr: les exposants des unités doivent être entiers
+pt: os expoentes das unidades devem ser inteiros
+
+en: '{}' is not a valid number
+ja: 「{}」 は数として読めません
+zh: “{}”不是有效的数字
+ko: '{}' 값은 올바른 숫자가 아닙니다
+es: «{}» no es un número válido
+fr: « {} » n'est pas un nombre valide
+pt: “{}” não é um número válido
+
+en: convert to a unit (a number word alone is not a unit)
+ja: 換算先には単位を書きます（万・千などの数の単語だけでは換算できません）
+zh: 换算的目标要写单位（单独的数词，如 万、千，不是单位）
+ko: 변환 대상에는 단위를 씁니다 (만, 천 같은 수 단어만으로는 단위가 아닙니다)
+es: convierte a una unidad (una palabra numérica sola no es una unidad)
+fr: convertissez vers une unité (un mot de nombre seul n'est pas une unité)
+pt: converta para uma unidade (uma palavra de número sozinha não é uma unidade)
+
+en: a name
+ja: 名前
+zh: 名字
+ko: 이름
+es: un nombre
+fr: un nom
+pt: um nome
+
+en: a function name
+ja: 関数の名前
+zh: 函数名
+ko: 함수 이름
+es: el nombre de una función
+fr: un nom de fonction
+pt: o nome de uma função
+
+en: a loop variable
+ja: 繰り返しに使う名前
+zh: 循环变量名
+ko: 반복에 쓸 이름
+es: una variable de bucle
+fr: une variable de boucle
+pt: uma variável de laço
+
+en: a second loop variable
+ja: 2つ目の名前
+zh: 第二个变量名
+ko: 두 번째 이름
+es: una segunda variable de bucle
+fr: une deuxième variable de boucle
+pt: uma segunda variável de laço
+
+en: a permission (e.g. files.read)
+ja: 権限の名前（例: files.read）
+zh: 权限名（例如 文件.读取）
+ko: 권한 이름 (예: 파일.읽기)
+es: un permiso (p. ej., archivos.leer)
+fr: une permission (p. ex. fichiers.lire)
+pt: uma permissão (ex.: arquivos.ler)
+
+en: a permission name
+ja: 権限の名前
+zh: 权限名
+ko: 권한 이름
+es: el nombre de un permiso
+fr: un nom de permission
+pt: o nome de uma permissão
+
+en: a parameter name
+ja: 引数の名前
+zh: 参数名
+ko: 매개변수 이름
+es: el nombre de un parámetro
+fr: un nom de paramètre
+pt: o nome de um parâmetro
+
+en: end of line
+ja: 行の終わり
+zh: 行尾
+ko: 줄 끝
+es: el final de la línea
+fr: la fin de la ligne
+pt: o fim da linha
+
+en: a test name (string)
+ja: テストの名前（文字列）
+zh: 测试名（字符串）
+ko: 테스트 이름 (문자열)
+es: el nombre de la prueba (un texto)
+fr: un nom de test (un texte)
+pt: o nome do teste (um texto)
+
+en: a file name (string)
+ja: ファイル名（文字列）
+zh: 文件名（字符串）
+ko: 파일 이름 (문자열)
+es: un nombre de archivo (un texto)
+fr: un nom de fichier (un texte)
+pt: um nome de arquivo (um texto)
+
+en: a value (number, string, name, …)
+ja: 値（数・文字列・名前など）
+zh: 值（数字、字符串、名字等）
+ko: 값 (숫자, 문자열, 이름 등)
+es: un valor (número, texto, nombre…)
+fr: une valeur (nombre, texte, nom…)
+pt: um valor (número, texto, nome…)
+
+en: a key
+ja: 項目の名前
+zh: 键
+ko: 키
+es: una clave
+fr: une clé
+pt: uma chave
+
+en: a unit
+ja: 単位
+zh: 单位
+ko: 단위
+es: una unidad
+fr: une unité
+pt: uma unidade
+
+en: an exponent
+ja: 指数
+zh: 指数
+ko: 지수
+es: un exponente
+fr: un exposant
+pt: um expoente
+
+en: {{ or {}
+ja: {{ または {}
+zh: {{ 或 {}
+ko: {{ 또는 {}
+es: {{ o {}
+fr: {{ ou {}
+pt: {{ ou {}
+
+en: unexpected end of program (expected {})
+ja: プログラムが途中で終わっています（{}が必要です）
+zh: 程序意外结束（需要 {}）
+ko: 프로그램이 도중에 끝났습니다 ({} 필요)
+es: fin inesperado del programa (se esperaba {})
+fr: fin inattendue du programme (il fallait {})
+pt: fim inesperado do programa (esperava-se {})
+
+en: unexpected end of line (expected {})
+ja: 行が途中で終わっています（{}が必要です）
+zh: 这一行意外结束（需要 {}）
+ko: 줄이 도중에 끝났습니다 ({} 필요)
+es: fin de línea inesperado (se esperaba {})
+fr: fin de ligne inattendue (il fallait {})
+pt: fim de linha inesperado (esperava-se {})
+
+en: unexpected '{}' (expected {})
+ja: ここに 「{}」 は書けません（{}が必要です）
+zh: 这里不能写“{}”（需要 {}）
+ko: 예상하지 못한 '{}' ({} 필요)
+es: «{}» inesperado (se esperaba {})
+fr: « {} » inattendu (il fallait {})
+pt: “{}” inesperado (esperava-se {})
+
+en: items
+ja: リスト
+zh: 列表
+ko: 목록
+es: lista
+fr: liste
+pt: lista
+
+# ── Checks before a program runs (check.rs) ─────────────────────
+
+en: using {} requires declaring a permission ({})
+ja: {} を使うには権限の宣言が必要です（{}）
+zh: 使用 {} 需要声明权限（{}）
+ko: {} 함수를 쓰려면 권한을 선언해야 합니다 ({})
+es: usar {} requiere declarar un permiso ({})
+fr: utiliser {} nécessite de déclarer une permission ({})
+pt: usar {} exige declarar uma permissão ({})
+
+en: add at the top of the file: {}
+ja: ファイルの先頭に書きます: {}
+zh: 请在文件开头加上：{}
+ko: 파일 맨 위에 추가합니다: {}
+es: añade al principio del archivo: {}
+fr: ajoutez en haut du fichier : {}
+pt: adicione no início do arquivo: {}
+
+en: '{}' is never defined
+ja: 「{}」という名前はどこにも定義されていません
+zh: 没有任何地方定义了“{}”
+ko: '{}' 이름은 어디에도 정의되어 있지 않습니다
+es: «{}» no está definido en ninguna parte
+fr: « {} » n'est défini nulle part
+pt: “{}” não está definido em lugar nenhum
+
+en: if it comes from an imported file, write {}.{}
+ja: 読み込んだファイルの中の名前なら {}.{} のように書きます
+zh: 如果它来自导入的文件，请写成 {}.{}
+ko: 가져온 파일에 있는 이름이라면 {}.{} 형태로 씁니다
+es: si viene de un archivo importado, escribe {}.{}
+fr: s'il vient d'un fichier importé, écrivez {}.{}
+pt: se vem de um arquivo importado, escreva {}.{}
+
+en: did you mean '{}'?
+ja: もしかして: {}
+zh: 你是不是想写“{}”？
+ko: 혹시 '{}' 말인가요?
+es: ¿quisiste decir «{}»?
+fr: vouliez-vous dire « {} » ?
+pt: você quis dizer “{}”?
+
+en: maybe a space is missing between '{}' and '{}'
+ja: 「{}」と「{}」の間に空白が必要かもしれません
+zh: “{}”和“{}”之间可能少了空格
+ko: '{}', '{}' 사이에 공백이 빠진 것 같습니다
+es: quizá falta un espacio entre «{}» y «{}»
+fr: il manque peut-être une espace entre « {} » et « {} »
+pt: talvez falte um espaço entre “{}” e “{}”
+
+en: the declared permission '{}' is never used
+ja: 宣言された権限「{}」は使われていません
+zh: 声明的权限“{}”从未使用
+ko: '{}' 권한을 선언했지만 쓰지 않습니다
+es: el permiso declarado «{}» nunca se usa
+fr: la permission déclarée « {} » n'est jamais utilisée
+pt: a permissão declarada “{}” nunca é usada
+
+en: not run: {} problem found.
+ja: {} 件の問題があるため実行しませんでした。
+zh: 发现 {} 个问题，没有运行。
+ko: 문제가 {}개 있어서 실행하지 않았습니다.
+es: no se ejecutó: se encontró {} problema.
+fr: non exécuté : {} problème trouvé.
+pt: não executado: {} problema encontrado.
+
+en: not run: {} problems found.
+ja: {} 件の問題があるため実行しませんでした。
+zh: 发现 {} 个问题，没有运行。
+ko: 문제가 {}개 있어서 실행하지 않았습니다.
+es: no se ejecutó: se encontraron {} problemas.
+fr: non exécuté : {} problèmes trouvés.
+pt: não executado: {} problemas encontrados.
+
+en: to use it as a unit, write it right after a number (e.g. 5 {0}, €1.65/{0})
+ja: 単位として使うときは数のすぐ後に書きます（例: 5 {0}、€1.65/{0}）
+zh: 作为单位使用时，请紧跟在数字后面（例如 5 {0}、€1.65/{0}）
+ko: 단위로 쓰려면 숫자 바로 뒤에 씁니다 (예: 5 {0}, €1.65/{0})
+es: para usarlo como unidad, escríbelo justo después de un número (p. ej., 5 {0}, €1.65/{0})
+fr: pour l'utiliser comme unité, écrivez-le juste après un nombre (p. ex. 5 {0}, €1.65/{0})
+pt: para usá-lo como unidade, escreva-o logo depois de um número (ex.: 5 {0}, €1.65/{0})
+
+en: reads files
+ja: ファイルを読む
+zh: 读取文件
+ko: 파일을 읽음
+es: lee archivos
+fr: lit des fichiers
+pt: lê arquivos
+
+en: writes files
+ja: ファイルに書き込む
+zh: 写入文件
+ko: 파일에 씀
+es: escribe archivos
+fr: écrit des fichiers
+pt: escreve arquivos
+
+en: reads environment variables
+ja: 環境変数を読む
+zh: 读取环境变量
+ko: 환경 변수를 읽음
+es: lee variables de entorno
+fr: lit des variables d'environnement
+pt: lê variáveis de ambiente
+
+en: reads keyboard input
+ja: キーボード入力を受け取る
+zh: 读取键盘输入
+ko: 키보드 입력을 받음
+es: lee la entrada del teclado
+fr: lit la saisie au clavier
+pt: lê a entrada do teclado
+
+en: prints to the screen
+ja: 画面に表示する
+zh: 在屏幕上显示
+ko: 화면에 출력함
+es: muestra texto en pantalla
+fr: affiche à l'écran
+pt: mostra texto na tela
+
+en: uses randomness
+ja: 乱数を使う
+zh: 使用随机数
+ko: 난수를 사용함
+es: usa números aleatorios
+fr: utilise le hasard
+pt: usa números aleatórios
+
+en: uses the clock
+ja: 時刻を使う
+zh: 使用时钟
+ko: 시계를 사용함
+es: usa el reloj
+fr: utilise l'horloge
+pt: usa o relógio
+
+en: may stop the program
+ja: プログラムを終了させることがある
+zh: 可能会结束程序
+ko: 프로그램을 끝낼 수 있음
+es: puede detener el programa
+fr: peut arrêter le programme
+pt: pode encerrar o programa
+
+# ── Running a program (interp.rs) ───────────────────────────────
+
+en: {}({}) was called during the test
+ja: テストの途中で {}({}) が呼ばれました
+zh: 测试过程中调用了 {}({})
+ko: 테스트 도중에 {}({}) 호출이 있었습니다
+es: se llamó a {}({}) durante la prueba
+fr: {}({}) a été appelé pendant le test
+pt: {}({}) foi chamado durante o teste
+
+en: give it a value first (e.g. {} = 0)
+ja: 使う前に値を入れます（例: {} = 0）
+zh: 请先给它赋值（例如 {} = 0）
+ko: 쓰기 전에 값을 넣습니다 (예: {} = 0)
+es: dale un valor primero (p. ej., {} = 0)
+fr: donnez-lui d'abord une valeur (p. ex. {} = 0)
+pt: dê um valor a ele primeiro (ex.: {} = 0)
+
+en: declare it with {} {} = … to allow changes
+ja: 変更したいなら {} {} = … で宣言します
+zh: 如果要修改，请用 {} {} = … 声明
+ko: 값을 바꾸려면 {} {} = … 형태로 선언합니다
+es: para poder cambiarlo, decláralo con {} {} = …
+fr: pour pouvoir le modifier, déclarez-le avec {} {} = …
+pt: para poder alterá-lo, declare com {} {} = …
+
+en: stopped here: the program was taking too long
+ja: 時間がかかりすぎるため、ここで止めました
+zh: 在这里停止：程序运行时间太长
+ko: 여기서 멈췄습니다: 프로그램이 너무 오래 걸렸습니다
+es: se detuvo aquí: el programa tardaba demasiado
+fr: arrêté ici : le programme prenait trop de temps
+pt: parado aqui: o programa estava demorando demais
+
+en: is there a loop that never ends? check the condition that stops it
+ja: 終わらない繰り返しになっていませんか？ 止まる条件を確認してください
+zh: 是否有永远不会结束的循环？请检查让它停止的条件
+ko: 끝나지 않는 반복이 있나요? 반복을 멈추는 조건을 확인하세요
+es: ¿hay un bucle que nunca termina? revisa la condición que lo detiene
+fr: y a-t-il une boucle qui ne s'arrête jamais ? vérifiez la condition qui l'arrête
+pt: há um laço que nunca termina? verifique a condição que o interrompe
+
+en: the repeat count must be a whole number ≥ 0 (got {})
+ja: 繰り返す回数は 0 以上の整数にします（{} でした）
+zh: 重复次数必须是 ≥ 0 的整数（这里是 {}）
+ko: 반복 횟수는 0 이상의 정수여야 합니다 (받은 값: {})
+es: el número de repeticiones debe ser un entero ≥ 0 (se recibió {})
+fr: le nombre de répétitions doit être un entier ≥ 0 (reçu : {})
+pt: o número de repetições deve ser um inteiro ≥ 0 (recebido: {})
+
+en: to repeat while a condition holds, write {}
+ja: 条件が成り立つ間くり返すには「{}」と書きます
+zh: 要在条件成立时重复，请写成 {}
+ko: 조건이 맞는 동안 반복하려면 {} 형태로 씁니다
+es: para repetir mientras se cumpla una condición, escribe {}
+fr: pour répéter tant qu'une condition est vraie, écrivez {}
+pt: para repetir enquanto uma condição for verdadeira, escreva {}
+
+en: cannot loop over the number {}
+ja: 数 {} そのものは繰り返せません
+zh: 不能直接遍历数字 {}
+ko: 숫자 {} 자체로는 반복할 수 없습니다
+es: no se puede recorrer el número {}
+fr: impossible de parcourir le nombre {}
+pt: não é possível percorrer o número {}
+
+en: write a range such as 1..{}
+ja: 1..{} のように範囲を書きます
+zh: 请写成范围，例如 1..{}
+ko: 1..{} 같은 범위를 씁니다
+es: escribe un rango como 1..{}
+fr: écrivez une plage comme 1..{}
+pt: escreva um intervalo como 1..{}
+
+en: cannot loop over a {} (use a list, range, map or string)
+ja: {} は繰り返しに使えません（リスト・範囲・辞書・文字列が使えます）
+zh: 不能遍历{}（可以遍历列表、范围、字典或字符串）
+ko: {} 값으로는 반복할 수 없습니다 (리스트, 범위, 사전, 문자열을 쓸 수 있습니다)
+es: no se puede recorrer {} (usa una lista, un rango, un diccionario o un texto)
+fr: impossible de parcourir {} (utilisez une liste, une plage, un dictionnaire ou un texte)
+pt: não é possível percorrer {} (use uma lista, um intervalo, um dicionário ou um texto)
+
+en: expectation failed: {}\n    left:  {}\n    right: {}
+ja: 確認に失敗しました: {}\n    左: {}\n    右: {}
+zh: 检查失败：{}\n    左边：{}\n    右边：{}
+ko: 확인 실패: {}\n    왼쪽:   {}\n    오른쪽: {}
+es: la comprobación falló: {}\n    izquierda: {}\n    derecha:   {}
+fr: la vérification a échoué : {}\n    gauche : {}\n    droite : {}
+pt: a verificação falhou: {}\n    esquerda: {}\n    direita:  {}
+
+en: expectation failed: {}
+ja: 確認に失敗しました: {}
+zh: 检查失败：{}
+ko: 확인 실패: {}
+es: la comprobación falló: {}
+fr: la vérification a échoué : {}
+pt: a verificação falhou: {}
+
+en: only maps have fields to set (.{} on a {})
+ja: 項目（.{}）を設定できるのは辞書だけです（{} には設定できません）
+zh: 只有字典可以设置字段（.{} 不能用在{}上）
+ko: 항목(.{})을 설정할 수 있는 것은 사전뿐입니다 ({} 값에는 설정할 수 없습니다)
+es: solo los diccionarios tienen campos que se puedan asignar (.{} en {})
+fr: seuls les dictionnaires ont des champs modifiables (.{} sur {})
+pt: só dicionários têm campos que podem ser definidos (.{} em {})
+
+en: cannot assign to this
+ja: ここには代入できません
+zh: 不能给这里赋值
+ko: 여기에는 대입할 수 없습니다
+es: no se puede asignar a esto
+fr: impossible d'affecter une valeur ici
+pt: não é possível atribuir a isto
+
+en: only .ktb files can be imported ({})
+ja: 読み込めるのは .ktb ファイルだけです（{}）
+zh: 只能导入 .ktb 文件（{}）
+ko: .ktb 파일만 가져올 수 있습니다 ({})
+es: solo se pueden importar archivos .ktb ({})
+fr: seuls les fichiers .ktb peuvent être importés ({})
+pt: só arquivos .ktb podem ser importados ({})
+
+en: read data files with {} and friends after declaring {}
+ja: データファイルは {1} を宣言して {0} などで読みます
+zh: 数据文件请先声明 {1}，再用 {0} 等函数读取
+ko: 데이터 파일은 {1} 선언을 한 뒤 {0} 등의 함수로 읽습니다
+es: lee archivos de datos con {} y funciones similares después de declarar {}
+fr: lisez les fichiers de données avec {} et les fonctions voisines après avoir déclaré {}
+pt: leia arquivos de dados com {} e funções parecidas depois de declarar {}
+
+en: circular import ({})
+ja: 読み込みが循環しています（{}）
+zh: 循环导入（{}）
+ko: 가져오기가 순환합니다 ({})
+es: importación circular ({})
+fr: importation circulaire ({})
+pt: importação circular ({})
+
+en: cannot import '{}': {}
+ja: 「{}」を読み込めません: {}
+zh: 无法导入“{}”：{}
+ko: '{}' 파일을 가져올 수 없습니다: {}
+es: no se puede importar «{}»: {}
+fr: impossible d'importer « {} » : {}
+pt: não é possível importar “{}”: {}
+
+en: '{}' cannot be read as text
+ja: 「{}」はテキストとして読めません
+zh: 无法将“{}”作为文本读取
+ko: '{}' 파일을 텍스트로 읽을 수 없습니다
+es: «{}» no se puede leer como texto
+fr: « {} » ne peut pas être lu comme du texte
+pt: “{}” não pode ser lido como texto
+
+en: range ends must be whole numbers (not {})
+ja: 範囲（..）の端は整数にします（{} は使えません）
+zh: 范围（..）的两端必须是整数（不能是 {}）
+ko: 범위(..)의 양 끝은 정수여야 합니다 ({} 값은 쓸 수 없습니다)
+es: los extremos de un rango deben ser enteros (no {})
+fr: les bornes d'une plage doivent être des entiers (pas {})
+pt: os extremos de um intervalo devem ser inteiros (não {})
+
+en: a {} has no field or function named '{}'
+ja: {} には「{}」という項目も関数もありません
+zh: {}没有名为“{}”的字段或函数
+ko: {} 값에는 이름이 '{}'인 항목이나 함수가 없습니다
+es: {} no tiene ningún campo ni función llamado «{}»
+fr: {} n'a ni champ ni fonction nommé « {} »
+pt: {} não tem campo nem função chamado “{}”
+
+en: {} ({}) is not a function and cannot be called
+ja: {}（{}）は関数ではないので呼び出せません
+zh: {}（{}）不是函数，不能调用
+ko: {} ({}) 값은 함수가 아니어서 호출할 수 없습니다
+es: {} ({}) no es una función y no se puede llamar
+fr: {} ({}) n'est pas une fonction : impossible de l'appeler
+pt: não é possível chamar {} ({}): não é uma função
+
+en: anonymous function
+ja: 無名関数
+zh: 匿名函数
+ko: 이름 없는 함수
+es: función anónima
+fr: fonction anonyme
+pt: função anônima
+
+en: function calls nested too deeply ({} levels)
+ja: 関数の呼び出しが深くなりすぎました（{} 段）
+zh: 函数调用嵌套太深（{} 层）
+ko: 함수 호출이 너무 깊어졌습니다 ({}단계)
+es: las llamadas a funciones se anidaron demasiado ({} niveles)
+fr: appels de fonctions imbriqués trop profondément ({} niveaux)
+pt: chamadas de função aninhadas demais ({} níveis)
+
+en: is there a recursion that never stops? check the stopping condition
+ja: 終わらない再帰になっていませんか？ 止まる条件を確認してください
+zh: 是否有永远不会停止的递归？请检查停止条件
+ko: 끝나지 않는 재귀가 있나요? 멈추는 조건을 확인하세요
+es: ¿hay una recursión que nunca se detiene? revisa la condición de parada
+fr: y a-t-il une récursion qui ne s'arrête jamais ? vérifiez la condition d'arrêt
+pt: há uma recursão que nunca para? verifique a condição de parada
+
+en: the map has no key '{}'
+ja: 辞書に「{}」という項目はありません
+zh: 字典中没有键“{}”
+ko: 사전에 '{}' 키가 없습니다
+es: el diccionario no tiene la clave «{}»
+fr: le dictionnaire n'a pas de clé « {} »
+pt: o dicionário não tem a chave “{}”
+
+en: use {}(map, "key", default) for keys that may be missing
+ja: 無いかもしれない項目は {}(辞書, "キー", 既定値) で取り出せます
+zh: 可能不存在的键可以用 {}(字典, "键", 默认值) 取出
+ko: 없을 수도 있는 키는 {}(사전, "키", 기본값) 형태로 꺼냅니다
+es: para claves que pueden faltar usa {}(diccionario, "clave", predeterminado)
+fr: pour les clés qui peuvent manquer, utilisez {}(dictionnaire, "clé", défaut)
+pt: para chaves que podem faltar use {}(dicionário, "chave", padrão)
+
+en: map keys must be strings (not a {})
+ja: 辞書のキーには文字列を使います（{} は使えません）
+zh: 字典的键必须是字符串（不能是{}）
+ko: 사전의 키는 문자열이어야 합니다 ({} 값은 쓸 수 없습니다)
+es: las claves de un diccionario deben ser textos (no {})
+fr: les clés d'un dictionnaire doivent être des textes (pas {})
+pt: as chaves de um dicionário devem ser textos (não {})
+
+en: positions must be whole numbers (not {})
+ja: 位置は整数で指定します（{} は使えません）
+zh: 位置必须是整数（不能是 {}）
+ko: 위치는 정수로 지정합니다 ({} 값은 쓸 수 없습니다)
+es: las posiciones deben ser números enteros (no {})
+fr: les positions doivent être des nombres entiers (pas {})
+pt: as posições devem ser números inteiros (não {})
+
+en: positions start at 1 (there is no [0])
+ja: 位置は 1 から数えます（[0] はありません）
+zh: 位置从 1 开始（没有 [0]）
+ko: 위치는 1부터 셉니다 ([0]은 없습니다)
+es: las posiciones empiezan en 1 (no existe [0])
+fr: les positions commencent à 1 (il n'y a pas de [0])
+pt: as posições começam em 1 (não existe [0])
+
+en: the first item is [1] and the last is [-1]
+ja: 最初は [1]、最後は [-1] です
+zh: 第一个是 [1]，最后一个是 [-1]
+ko: 첫 번째는 [1], 마지막은 [-1]입니다
+es: el primer elemento es [1] y el último es [-1]
+fr: le premier élément est [1] et le dernier [-1]
+pt: o primeiro item é [1] e o último é [-1]
+
+en: it is empty, so there is no position {}
+ja: 空なので位置 {} はありません
+zh: 它是空的，所以没有位置 {}
+ko: 비어 있으므로 {} 위치는 없습니다
+es: no hay elementos, así que no existe la posición {}
+fr: c'est vide, donc il n'y a pas de position {}
+pt: não há itens, então não existe a posição {}
+
+en: position {} is out of range (there are {} items)
+ja: 位置 {} は範囲外です（要素は {} 個）
+zh: 位置 {} 超出范围（共有 {} 个元素）
+ko: {} 위치는 범위를 벗어났습니다 (요소는 {}개)
+es: la posición {} está fuera de rango (hay {} elementos)
+fr: la position {} est hors limites (il y a {} éléments)
+pt: a posição {} está fora do intervalo (há {} itens)
+
+en: cannot index a {} with [ ]
+ja: {} には [ ] で位置を指定できません
+zh: 不能对{}用 [ ] 指定位置
+ko: {} 값에는 [ ] 기호로 위치를 지정할 수 없습니다
+es: no se puede usar [ ] con {}
+fr: impossible d'utiliser [ ] sur {}
+pt: não é possível usar [ ] com {}
+
+en: strings cannot be changed in place
+ja: 文字列の一部は書き換えられません
+zh: 不能直接修改字符串的一部分
+ko: 문자열의 일부는 바꿀 수 없습니다
+es: no se puede cambiar una parte de un texto
+fr: on ne peut pas modifier une partie d'un texte
+pt: não é possível alterar parte de um texto
+
+en: make a new string with {}(s, "old", "new")
+ja: {}(文字列, "古い", "新しい") で新しい文字列を作ります
+zh: 用 {}(字符串, "旧", "新") 生成新的字符串
+ko: {}(문자열, "이전", "새것") 형태로 새 문자열을 만듭니다
+es: crea un texto nuevo con {}(texto, "viejo", "nuevo")
+fr: créez un nouveau texte avec {}(texte, "ancien", "nouveau")
+pt: crie um texto novo com {}(texto, "antigo", "novo")
+
+en: cannot assign into a {} with [ ]
+ja: {} には [ ] で代入できません
+zh: 不能用 [ ] 给{}赋值
+ko: {} 값에는 [ ] 기호로 대입할 수 없습니다
+es: no se puede asignar con [ ] dentro de {}
+fr: impossible d'affecter avec [ ] dans {}
+pt: não é possível atribuir com [ ] dentro de {}
+
+en: there is no function named '{}'
+ja: 「{}」という関数は見つかりません
+zh: 没有名为“{}”的函数
+ko: 이름이 '{}'인 함수는 없습니다
+es: no hay ninguna función llamada «{}»
+fr: il n'y a pas de fonction nommée « {} »
+pt: não há função chamada “{}”
+
+en: '{}' is not defined
+ja: 「{}」という名前は見つかりません
+zh: “{}”没有定义
+ko: '{}' 이름은 정의되어 있지 않습니다
+es: «{}» no está definido
+fr: « {} » n'est pas défini
+pt: “{}” não está definido
+
+en: '{}' is a constant and cannot be changed
+ja: 「{}」は定数なので変更できません
+zh: “{}”是常量，不能修改
+ko: '{}' 값은 상수여서 바꿀 수 없습니다
+es: «{}» es una constante y no se puede cambiar
+fr: « {} » est une constante et ne peut pas être modifiée
+pt: “{}” é uma constante e não pode ser alterada
+
+en: '{}' is a constant ({}) and cannot be changed
+ja: 「{}」は定数（{}）なので変更できません
+zh: “{}”是常量（{}），不能修改
+ko: '{}' 값은 상수({})여서 바꿀 수 없습니다
+es: «{}» es una constante ({}) y no se puede cambiar
+fr: « {} » est une constante ({}) et ne peut pas être modifiée
+pt: “{}” é uma constante ({}) e não pode ser alterada
+
+en: condition
+ja: 条件
+zh: 条件
+ko: 조건
+es: condición
+fr: condition
+pt: condição
+
+en: position {} is out of range (there is {} item)
+ja: 位置 {} は範囲外です（要素は {} 個）
+zh: 位置 {} 超出范围（共有 {} 个元素）
+ko: {} 위치는 범위를 벗어났습니다 (요소는 {}개)
+es: la posición {} está fuera de rango (hay {} elemento)
+fr: la position {} est hors limites (il y a {} élément)
+pt: a posição {} está fora do intervalo (há {} item)
+
+# ── Arithmetic (ops.rs) ─────────────────────────────────────────
+
+en: division by zero
+ja: 0 で割ることはできません
+zh: 不能除以 0
+ko: 0으로 나눌 수 없습니다
+es: división entre cero
+fr: division par zéro
+pt: divisão por zero
+
+en: the number became too large
+ja: 数が大きくなりすぎました
+zh: 数字变得太大了
+ko: 숫자가 너무 커졌습니다
+es: el número se hizo demasiado grande
+fr: le nombre est devenu trop grand
+pt: o número ficou grande demais
+
+en: this calculation has no defined result (e.g. square root of a negative number)
+ja: この計算は答えが定義されていません（例: 負の数の平方根）
+zh: 这个计算没有定义的结果（例如负数的平方根）
+ko: 이 계산은 결과가 정의되어 있지 않습니다 (예: 음수의 제곱근)
+es: este cálculo no tiene un resultado definido (p. ej., la raíz cuadrada de un número negativo)
+fr: ce calcul n'a pas de résultat défini (p. ex. la racine carrée d'un nombre négatif)
+pt: este cálculo não tem resultado definido (ex.: a raiz quadrada de um número negativo)
+
+en: different currencies: multiply by an exchange rate (e.g. $5 * 150円/$)
+ja: 通貨が違います。為替レートを掛けて換算します（例: $5 * 150円/$）
+zh: 货币不同：请乘以汇率（例如 $5 * 150円/$）
+ko: 통화가 다릅니다. 환율을 곱해서 바꿉니다 (예: $5 * 150円/$)
+es: monedas distintas: multiplica por un tipo de cambio (p. ej., $5 * 150円/$)
+fr: devises différentes : multipliez par un taux de change (p. ex. $5 * 150円/$)
+pt: moedas diferentes: multiplique por uma taxa de câmbio (ex.: $5 * 150円/$)
+
+en: give the number a unit too (e.g. {})
+ja: 数にも単位をつけます（例: {}）
+zh: 给这个数也加上单位（例如 {}）
+ko: 숫자에도 단위를 붙입니다 (예: {})
+es: pon también una unidad al número (p. ej., {})
+fr: donnez aussi une unité au nombre (p. ex. {})
+pt: dê uma unidade ao número também (ex.: {})
+
+en: the repeat count must be a whole number ≥ 0 (not {})
+ja: 繰り返す回数は 0 以上の整数にします（{} は使えません）
+zh: 重复次数必须是 ≥ 0 的整数（不能是 {}）
+ko: 반복 횟수는 0 이상의 정수여야 합니다 ({} 값은 쓸 수 없습니다)
+es: el número de repeticiones debe ser un entero ≥ 0 (no {})
+fr: le nombre de répétitions doit être un entier ≥ 0 (pas {})
+pt: o número de repetições deve ser um inteiro ≥ 0 (não {})
+
+en: the string would be too long
+ja: 文字列が長くなりすぎます
+zh: 字符串会太长
+ko: 문자열이 너무 길어집니다
+es: el texto quedaría demasiado largo
+fr: le texte serait trop long
+pt: o texto ficaria longo demais
+
+en: the list would be too long
+ja: リストが長くなりすぎます
+zh: 列表会太长
+ko: 리스트가 너무 길어집니다
+es: la lista quedaría demasiado larga
+fr: la liste serait trop longue
+pt: a lista ficaria longa demais
+
+en: a quantity can only be raised to a whole-number power (e.g. (3 m)^2)
+ja: 単位のある数は整数乗だけできます（例: (3 m)^2）
+zh: 带单位的数只能取整数次幂（例如 (3 m)^2）
+ko: 단위가 있는 수는 정수 거듭제곱만 할 수 있습니다 (예: (3 m)^2)
+es: un número con unidad solo se puede elevar a una potencia entera (p. ej., (3 m)^2)
+fr: un nombre avec unité ne peut être élevé qu'à une puissance entière (p. ex. (3 m)^2)
+pt: um número com unidade só pode ser elevado a uma potência inteira (ex.: (3 m)^2)
+
+en: an exponent (right of ^) cannot have a unit
+ja: 指数（^ の右側）には単位をつけられません
+zh: 指数（^ 右边）不能带单位
+ko: 지수(^의 오른쪽)에는 단위를 붙일 수 없습니다
+es: un exponente (a la derecha de ^) no puede tener unidad
+fr: un exposant (à droite de ^) ne peut pas avoir d'unité
+pt: um expoente (à direita de ^) não pode ter unidade
+
+en: cannot negate a {}
+ja: {} にはマイナスをつけられません
+zh: 不能对{}取负
+ko: {} 값에는 마이너스를 붙일 수 없습니다
+es: no se puede cambiar el signo de {}
+fr: le signe moins ne s'applique pas à {}
+pt: não é possível inverter o sinal de {}
+
+en: a {} cannot be converted to a unit
+ja: {} は単位を換算できません
+zh: {}不能换算成单位
+ko: {} 값은 단위로 변환할 수 없습니다
+es: {} no se puede convertir a una unidad
+fr: impossible de convertir {} en unité
+pt: não é possível converter {} em unidade
+
+en: {} ({}) cannot be converted to {} ({})
+ja: {}（{}）は {}（{}）に換算できません
+zh: {}（{}）不能换算成 {}（{}）
+ko: {} ({}) 값은 {} ({}) 단위로 변환할 수 없습니다
+es: {} ({}) no se puede convertir a {} ({})
+fr: impossible de convertir {} ({}) en {} ({})
+pt: não é possível converter {} ({}) em {} ({})
+
+en: give the number a unit first (e.g. 5 km -> m); to attach a unit write {} * 1{}
+ja: 数に単位をつけてから換算します（例: 5 km -> m）。単位をつけるだけなら {} * 1{} と書きます
+zh: 先给数字加上单位再换算（例如 5 km -> m）；只想加上单位时写 {} * 1{}
+ko: 먼저 숫자에 단위를 붙인 다음 변환합니다 (예: 5 km -> m). 단위만 붙이려면 {} * 1{} 형태로 씁니다
+es: primero pon una unidad al número (p. ej., 5 km -> m); para solo añadir una unidad escribe {} * 1{}
+fr: donnez d'abord une unité au nombre (p. ex. 5 km -> m) ; pour simplement ajouter une unité, écrivez {} * 1{}
+pt: primeiro dê uma unidade ao número (ex.: 5 km -> m); para só acrescentar uma unidade escreva {} * 1{}
+
+en: use {}(x) to get just the number
+ja: 数の部分だけ取り出すには {}(x) を使います
+zh: 用 {}(x) 只取出数值部分
+ko: 숫자 부분만 꺼내려면 {}(x) 형태로 씁니다
+es: usa {}(x) para obtener solo el número
+fr: utilisez {}(x) pour obtenir seulement le nombre
+pt: use {}(x) para obter só o número
+
+en: % can only follow a number (not a {})
+ja: % は数にだけつけられます（{} には使えません）
+zh: % 只能放在数字后面（不能放在{}后面）
+ko: %는 숫자 뒤에만 붙일 수 있습니다 ({} 값에는 쓸 수 없습니다)
+es: % solo puede ir después de un número (no después de {})
+fr: % ne peut suivre qu'un nombre (pas {})
+pt: % só pode vir depois de um número (não depois de {})
+
+en: for the remainder write 10 {} 3
+ja: 余りを求めるときは 10 {} 3 のように書きます
+zh: 求余数请写 10 {} 3
+ko: 나머지를 구하려면 10 {} 3 형태로 씁니다
+es: para el resto escribe 10 {} 3
+fr: pour le reste, écrivez 10 {} 3
+pt: para o resto escreva 10 {} 3
+
+en: a condition must be true or false, but got {} ({})
+ja: 条件には「真」か「偽」が必要ですが、{}（{}）でした
+zh: 条件必须是真或假，但这里是 {}（{}）
+ko: 조건은 참이나 거짓이어야 하는데 {} ({}) 값이 왔습니다
+es: una condición debe ser verdadera o falsa, pero es {} ({})
+fr: une condition doit être vraie ou fausse, mais ici c'est {} ({})
+pt: uma condição deve ser verdadeira ou falsa, mas é {} ({})
+
+en: use a comparison (e.g. x != 0, {}(xs) > 0, name != "")
+ja: 比べる式にします（例: x != 0、{}(xs) > 0、名前 != ""）
+zh: 请写成比较式（例如 x != 0、{}(xs) > 0、名字 != ""）
+ko: 비교식을 씁니다 (예: x != 0, {}(xs) > 0, 이름 != "")
+es: usa una comparación (p. ej., x != 0, {}(xs) > 0, nombre != "")
+fr: utilisez une comparaison (p. ex. x != 0, {}(xs) > 0, nom != "")
+pt: use uma comparação (ex.: x != 0, {}(xs) > 0, nome != "")
+
+en: cannot compare {} ({}) with {} ({})
+ja: 単位が合わないので比べられません: {}（{}）と {}（{}）
+zh: 单位不同，无法比较：{}（{}）和 {}（{}）
+ko: 단위가 맞지 않아 비교할 수 없습니다: {} ({}), {} ({})
+es: no se puede comparar {} ({}) con {} ({})
+fr: impossible de comparer {} ({}) avec {} ({})
+pt: não é possível comparar {} ({}) com {} ({})
+
+en: cannot compare a quantity with a plain number: {} and {}
+ja: 単位のある数と単位のない数は比べられません: {} と {}
+zh: 带单位的数不能和不带单位的数比较：{} 和 {}
+ko: 단위가 있는 수와 단위가 없는 수는 비교할 수 없습니다: {}, {}
+es: no se puede comparar un número con unidad con uno sin unidad: {} y {}
+fr: impossible de comparer un nombre avec unité et un nombre sans unité : {} et {}
+pt: não é possível comparar um número com unidade e um sem unidade: {} e {}
+
+en: cannot order a {} and a {}
+ja: {} と {} は大小を比べられません
+zh: {}和{}无法比较大小
+ko: {}, {} 값은 크기를 비교할 수 없습니다
+es: no se puede saber si {} es mayor o menor que {}
+fr: impossible de savoir si {} est plus grand ou plus petit que {}
+pt: não é possível saber se {} é maior ou menor que {}
+
+en: can only look for a string inside a string (not a {})
+ja: 文字列の中は文字列でだけ探せます（{} は探せません）
+zh: 在字符串中只能查找字符串（不能查找{}）
+ko: 문자열 안에서는 문자열만 찾을 수 있습니다 ({} 값은 찾을 수 없습니다)
+es: dentro de un texto solo se puede buscar un texto (no {})
+fr: dans un texte, on ne peut chercher qu'un texte (pas {})
+pt: dentro de um texto só é possível procurar um texto (não {})
+
+en: cannot look inside a {} ('{}' works with lists, maps and strings)
+ja: {} の中は探せません（「{}」はリスト・辞書・文字列に使います）
+zh: 无法在{}中查找（“{}”用于列表、字典和字符串）
+ko: {} 값 안에서는 찾을 수 없습니다 ('{}' 키워드는 리스트, 사전, 문자열에 씁니다)
+es: no se puede buscar dentro de {} («{}» funciona con listas, diccionarios y textos)
+fr: impossible de chercher dans {} (« {} » fonctionne avec les listes, les dictionnaires et les textes)
+pt: não é possível procurar dentro de {} (“{}” funciona com listas, dicionários e textos)
+
+en: {} and {} cannot be added
+ja: {} と {} は足せません
+zh: {}和{}不能相加
+ko: {}, {} 값은 더할 수 없습니다
+es: no se pueden sumar {} y {}
+fr: impossible d'additionner {} et {}
+pt: não é possível somar {} e {}
+
+en: {} and {} cannot be subtracted
+ja: {} と {} は引けません
+zh: {}和{}不能相减
+ko: {}, {} 값은 뺄 수 없습니다
+es: no se pueden restar {} y {}
+fr: impossible de soustraire {} et {}
+pt: não é possível subtrair {} e {}
+
+en: {} and {} cannot be multiplied
+ja: {} と {} は掛けられません
+zh: {}和{}不能相乘
+ko: {}, {} 값은 곱할 수 없습니다
+es: no se pueden multiplicar {} y {}
+fr: impossible de multiplier {} et {}
+pt: não é possível multiplicar {} e {}
+
+en: {} and {} cannot be divided
+ja: {} と {} は割れません
+zh: {}和{}不能相除
+ko: {}, {} 값은 나눌 수 없습니다
+es: no se pueden dividir {} y {}
+fr: impossible de diviser {} et {}
+pt: não é possível dividir {} e {}
+
+en: {} and {} cannot be used with mod
+ja: {} と {} は余りを計算できません
+zh: {}和{}不能求余数
+ko: {}, {} 값으로는 나머지를 구할 수 없습니다
+es: no se puede calcular el resto con {} y {}
+fr: impossible de calculer le reste avec {} et {}
+pt: não é possível calcular o resto com {} e {}
+
+en: {} and {} cannot be raised to a power
+ja: {} と {} は累乗できません
+zh: {}和{}不能求幂
+ko: {}, {} 값으로는 거듭제곱을 할 수 없습니다
+es: no se puede calcular una potencia con {} y {}
+fr: impossible de calculer une puissance avec {} et {}
+pt: não é possível calcular uma potência com {} e {}
+
+en: units do not match: {} ({}) and {} ({}) cannot be added
+ja: 単位が合いません: {}（{}）と {}（{}）は足せません
+zh: 单位不一致：{}（{}）和 {}（{}）不能相加
+ko: 단위가 맞지 않습니다: {} ({}), {} ({}) 값은 더할 수 없습니다
+es: las unidades no coinciden: no se pueden sumar {} ({}) y {} ({})
+fr: les unités ne correspondent pas : impossible d'additionner {} ({}) et {} ({})
+pt: as unidades não batem: não é possível somar {} ({}) e {} ({})
+
+en: units do not match: {} ({}) and {} ({}) cannot be subtracted
+ja: 単位が合いません: {}（{}）と {}（{}）は引けません
+zh: 单位不一致：{}（{}）和 {}（{}）不能相减
+ko: 단위가 맞지 않습니다: {} ({}), {} ({}) 값은 뺄 수 없습니다
+es: las unidades no coinciden: no se pueden restar {} ({}) y {} ({})
+fr: les unités ne correspondent pas : impossible de soustraire {} ({}) et {} ({})
+pt: as unidades não batem: não é possível subtrair {} ({}) e {} ({})
+
+en: units do not match: {} ({}) and {} ({}) cannot be multiplied
+ja: 単位が合いません: {}（{}）と {}（{}）は掛けられません
+zh: 单位不一致：{}（{}）和 {}（{}）不能相乘
+ko: 단위가 맞지 않습니다: {} ({}), {} ({}) 값은 곱할 수 없습니다
+es: las unidades no coinciden: no se pueden multiplicar {} ({}) y {} ({})
+fr: les unités ne correspondent pas : impossible de multiplier {} ({}) et {} ({})
+pt: as unidades não batem: não é possível multiplicar {} ({}) e {} ({})
+
+en: units do not match: {} ({}) and {} ({}) cannot be divided
+ja: 単位が合いません: {}（{}）と {}（{}）は割れません
+zh: 单位不一致：{}（{}）和 {}（{}）不能相除
+ko: 단위가 맞지 않습니다: {} ({}), {} ({}) 값은 나눌 수 없습니다
+es: las unidades no coinciden: no se pueden dividir {} ({}) y {} ({})
+fr: les unités ne correspondent pas : impossible de diviser {} ({}) et {} ({})
+pt: as unidades não batem: não é possível dividir {} ({}) e {} ({})
+
+en: units do not match: {} ({}) and {} ({}) cannot be used with mod
+ja: 単位が合いません: {}（{}）と {}（{}）は余りを計算できません
+zh: 单位不一致：{}（{}）和 {}（{}）不能求余数
+ko: 단위가 맞지 않습니다: {} ({}), {} ({}) 값으로는 나머지를 구할 수 없습니다
+es: las unidades no coinciden: no se puede calcular el resto con {} ({}) y {} ({})
+fr: les unités ne correspondent pas : impossible de calculer le reste avec {} ({}) et {} ({})
+pt: as unidades não batem: não é possível calcular o resto com {} ({}) e {} ({})
+
+en: units do not match: {} ({}) and {} ({}) cannot be raised to a power
+ja: 単位が合いません: {}（{}）と {}（{}）は累乗できません
+zh: 单位不一致：{}（{}）和 {}（{}）不能求幂
+ko: 단위가 맞지 않습니다: {} ({}), {} ({}) 값으로는 거듭제곱을 할 수 없습니다
+es: las unidades no coinciden: no se puede calcular una potencia con {} ({}) y {} ({})
+fr: les unités ne correspondent pas : impossible de calculer une puissance avec {} ({}) et {} ({})
+pt: as unidades não batem: não é possível calcular uma potência com {} ({}) e {} ({})
+
+en: a quantity ({}) and a plain number cannot be added
+ja: 単位のある数（{}）と単位のない数は足せません
+zh: 带单位的数（{}）和不带单位的数不能相加
+ko: 단위가 있는 수({})와 단위가 없는 수는 더할 수 없습니다
+es: no se pueden sumar un número con unidad ({}) y un número sin unidad
+fr: impossible d'additionner un nombre avec unité ({}) et un nombre sans unité
+pt: não é possível somar um número com unidade ({}) e um número sem unidade
+
+en: a quantity ({}) and a plain number cannot be subtracted
+ja: 単位のある数（{}）と単位のない数は引けません
+zh: 带单位的数（{}）和不带单位的数不能相减
+ko: 단위가 있는 수({})와 단위가 없는 수는 뺄 수 없습니다
+es: no se pueden restar un número con unidad ({}) y un número sin unidad
+fr: impossible de soustraire un nombre avec unité ({}) et un nombre sans unité
+pt: não é possível subtrair um número com unidade ({}) e um número sem unidade
+
+en: a quantity ({}) and a plain number cannot be multiplied
+ja: 単位のある数（{}）と単位のない数は掛けられません
+zh: 带单位的数（{}）和不带单位的数不能相乘
+ko: 단위가 있는 수({})와 단위가 없는 수는 곱할 수 없습니다
+es: no se pueden multiplicar un número con unidad ({}) y un número sin unidad
+fr: impossible de multiplier un nombre avec unité ({}) et un nombre sans unité
+pt: não é possível multiplicar um número com unidade ({}) e um número sem unidade
+
+en: a quantity ({}) and a plain number cannot be divided
+ja: 単位のある数（{}）と単位のない数は割れません
+zh: 带单位的数（{}）和不带单位的数不能相除
+ko: 단위가 있는 수({})와 단위가 없는 수는 나눌 수 없습니다
+es: no se pueden dividir un número con unidad ({}) y un número sin unidad
+fr: impossible de diviser un nombre avec unité ({}) et un nombre sans unité
+pt: não é possível dividir um número com unidade ({}) e um número sem unidade
+
+en: a quantity ({}) and a plain number cannot be used with mod
+ja: 単位のある数（{}）と単位のない数は余りを計算できません
+zh: 带单位的数（{}）和不带单位的数不能求余数
+ko: 단위가 있는 수({})와 단위가 없는 수로는 나머지를 구할 수 없습니다
+es: no se puede calcular el resto con un número con unidad ({}) y un número sin unidad
+fr: impossible de calculer le reste avec un nombre avec unité ({}) et un nombre sans unité
+pt: não é possível calcular o resto com um número com unidade ({}) e um número sem unidade
+
+en: a quantity ({}) and a plain number cannot be raised to a power
+ja: 単位のある数（{}）と単位のない数は累乗できません
+zh: 带单位的数（{}）和不带单位的数不能求幂
+ko: 단위가 있는 수({})와 단위가 없는 수로는 거듭제곱을 할 수 없습니다
+es: no se puede calcular una potencia con un número con unidad ({}) y un número sin unidad
+fr: impossible de calculer une puissance avec un nombre avec unité ({}) et un nombre sans unité
+pt: não é possível calcular uma potência com um número com unidade ({}) e um número sem unidade
+
+en: a plain number
+ja: 単位のない数
+zh: 不带单位的数
+ko: 단위가 없는 수
+es: un número sin unidad
+fr: un nombre sans unité
+pt: um número sem unidade
+
+# ── Built-in functions (builtins.rs) ────────────────────────────
+
+en: file '{}' cannot be read as text
+ja: ファイル「{}」はテキストとして読めません
+zh: 无法将文件“{}”作为文本读取
+ko: '{}' 파일을 텍스트로 읽을 수 없습니다
+es: el archivo «{}» no se puede leer como texto
+fr: le fichier « {} » ne peut pas être lu comme du texte
+pt: o arquivo “{}” não pode ser lido como texto
+
+en: Kotoba reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8
+ja: 読めるのは UTF-8・Shift_JIS・UTF-16 のテキストです。Excel なら「CSV UTF-8」で保存し直します
+zh: Kotoba 能读取 UTF-8、Shift_JIS 和 UTF-16 文本；在 Excel 中请另存为“CSV UTF-8”
+ko: Kotoba는 UTF-8, Shift_JIS, UTF-16 텍스트를 읽습니다. Excel에서는 'CSV UTF-8' 형식으로 다시 저장하세요
+es: Kotoba lee texto en UTF-8, Shift_JIS y UTF-16; en Excel, vuelve a guardarlo como «CSV UTF-8»
+fr: Kotoba lit le texte en UTF-8, Shift_JIS et UTF-16 ; dans Excel, enregistrez-le à nouveau en « CSV UTF-8 »
+pt: o Kotoba lê texto em UTF-8, Shift_JIS e UTF-16; no Excel, salve de novo como “CSV UTF-8”
+
+en: a string
+ja: 文字列
+zh: 字符串
+ko: 문자열
+es: un texto
+fr: un texte
+pt: um texto
+
+en: a number
+ja: 数
+zh: 数字
+ko: 숫자
+es: un número
+fr: un nombre
+pt: um número
+
+en: a whole number
+ja: 整数
+zh: 整数
+ko: 정수
+es: un número entero
+fr: un nombre entier
+pt: um número inteiro
+
+en: the range is too large to make a list
+ja: 範囲が大きすぎてリストにできません
+zh: 范围太大，无法生成列表
+ko: 범위가 너무 커서 리스트로 만들 수 없습니다
+es: el rango es demasiado grande para hacer una lista
+fr: la plage est trop grande pour en faire une liste
+pt: o intervalo é grande demais para virar uma lista
+
+en: a list
+ja: リスト
+zh: 列表
+ko: 리스트
+es: una lista
+fr: une liste
+pt: uma lista
+
+en: a function
+ja: 関数
+zh: 函数
+ko: 함수
+es: una función
+fr: une fonction
+pt: uma função
+
+en: order must be "{}" or "{}" (not "{}")
+ja: 並び順は "{}" か "{}" で指定します（"{}" は使えません）
+zh: 排序方式必须是 "{}" 或 "{}"（不能是 "{}"）
+ko: 정렬 순서에는 "{}" 또는 "{}" 값을 씁니다 ("{}" 값은 쓸 수 없습니다)
+es: el orden debe ser "{}" o "{}" (no "{}")
+fr: l'ordre doit être "{}" ou "{}" (pas "{}")
+pt: a ordem deve ser "{}" ou "{}" (não "{}")
+
+en: a function or an order
+ja: 関数か並び順
+zh: 函数或排序方式
+ko: 함수나 정렬 순서
+es: una función o un orden
+fr: une fonction ou un ordre
+pt: uma função ou uma ordem
+
+en: a duration
+ja: 時間
+zh: 时长
+ko: 시간 길이
+es: una duración
+fr: une durée
+pt: uma duração
+
+en: a string, list or map
+ja: 文字列・リスト・辞書
+zh: 字符串、列表或字典
+ko: 문자열이나 리스트나 사전
+es: un texto, una lista o un diccionario
+fr: un texte, une liste ou un dictionnaire
+pt: um texto, uma lista ou um dicionário
+
+en: '{}' is not a number
+ja: 「{}」は数として読めません
+zh: “{}”不是数字
+ko: '{}' 값은 숫자로 읽을 수 없습니다
+es: «{}» no es un número
+fr: « {} » n'est pas un nombre
+pt: “{}” não é um número
+
+en: '{}' is not a unit
+ja: 「{}」は単位として読めません
+zh: “{}”不是单位
+ko: '{}' 값은 단위로 읽을 수 없습니다
+es: «{}» no es una unidad
+fr: « {} » n'est pas une unité
+pt: “{}” não é uma unidade
+
+en: the square root of {} has no unit
+ja: {} の平方根は単位で表せません
+zh: {} 的平方根无法用单位表示
+ko: {} 값의 제곱근은 단위로 나타낼 수 없습니다
+es: la raíz cuadrada de {} no tiene unidad
+fr: la racine carrée de {} n'a pas d'unité
+pt: a raiz quadrada de {} não tem unidade
+
+en: the range of {} is reversed ({} > {})
+ja: {} の範囲が逆です（{} > {}）
+zh: {} 的范围颠倒了（{} > {}）
+ko: {} 함수의 범위가 거꾸로입니다 ({} > {})
+es: el rango de {} está al revés ({} > {})
+fr: la plage de {} est inversée ({} > {})
+pt: o intervalo de {} está invertido ({} > {})
+
+en: cannot choose from an empty list
+ja: 空のリストからは選べません
+zh: 不能从空列表中选择
+ko: 빈 리스트에서는 고를 수 없습니다
+es: no se puede elegir de una lista vacía
+fr: impossible de choisir dans une liste vide
+pt: não é possível escolher de uma lista vazia
+
+en: cannot pop from an empty list
+ja: 空のリストからは取り出せません
+zh: 不能从空列表中取出元素
+ko: 빈 리스트에서는 꺼낼 수 없습니다
+es: no se puede sacar nada de una lista vacía
+fr: impossible de retirer un élément d'une liste vide
+pt: não é possível tirar nada de uma lista vazia
+
+en: cannot insert at position {} (1 to {})
+ja: 位置 {} には挿入できません（1〜{}）
+zh: 不能在位置 {} 插入（只能是 1 到 {}）
+ko: {} 위치에는 넣을 수 없습니다 (1~{})
+es: no se puede insertar en la posición {} (de 1 a {})
+fr: impossible d'insérer à la position {} (de 1 à {})
+pt: não é possível inserir na posição {} (de 1 a {})
+
+en: a list or map
+ja: リストか辞書
+zh: 列表或字典
+ko: 리스트나 사전
+es: una lista o un diccionario
+fr: une liste ou un dictionnaire
+pt: uma lista ou um dicionário
+
+en: cannot reduce an empty list without a start value
+ja: 空のリストは畳み込めません（初期値を渡します）
+zh: 没有初始值时，不能归约空列表
+ko: 빈 리스트는 초깃값 없이 합칠 수 없습니다
+es: no se puede reducir una lista vacía sin un valor inicial
+fr: impossible de réduire une liste vide sans valeur de départ
+pt: não é possível reduzir uma lista vazia sem um valor inicial
+
+en: cannot average an empty list
+ja: 空のリストの平均は計算できません
+zh: 不能求空列表的平均值
+ko: 빈 리스트의 평균은 구할 수 없습니다
+es: no se puede calcular el promedio de una lista vacía
+fr: impossible de calculer la moyenne d'une liste vide
+pt: não é possível calcular a média de uma lista vazia
+
+en: the step of {} cannot be 0
+ja: {} の刻みに 0 は使えません
+zh: {} 的步长不能是 0
+ko: {} 함수의 간격은 0일 수 없습니다
+es: el paso de {} no puede ser 0
+fr: le pas de {} ne peut pas être 0
+pt: o passo de {} não pode ser 0
+
+en: the range is too large
+ja: 範囲が大きすぎます
+zh: 范围太大
+ko: 범위가 너무 큽니다
+es: el rango es demasiado grande
+fr: la plage est trop grande
+pt: o intervalo é grande demais
+
+en: a map
+ja: 辞書
+zh: 字典
+ko: 사전
+es: un diccionario
+fr: un dictionnaire
+pt: um dicionário
+
+en: a map or list
+ja: 辞書かリスト
+zh: 字典或列表
+ko: 사전이나 리스트
+es: un diccionario o una lista
+fr: un dictionnaire ou une liste
+pt: um dicionário ou uma lista
+
+en: built-in function {} is not available
+ja: 組み込み関数 {} はまだ使えません
+zh: 内置函数 {} 不可用
+ko: 아직 쓸 수 없는 내장 함수입니다: {}
+es: la función integrada {} no está disponible
+fr: la fonction intégrée {} n'est pas disponible
+pt: a função embutida {} não está disponível
+
+en: not found
+ja: 見つかりません
+zh: 找不到
+ko: 찾을 수 없습니다
+es: no se encontró
+fr: introuvable
+pt: não encontrado
+
+en: permission denied
+ja: アクセスが拒否されました
+zh: 拒绝访问
+ko: 접근이 거부되었습니다
+es: permiso denegado
+fr: accès refusé
+pt: permissão negada
+
+en: file '{}': {}
+ja: ファイル「{}」: {}
+zh: 文件“{}”：{}
+ko: '{}' 파일: {}
+es: archivo «{}»: {}
+fr: fichier « {} » : {}
+pt: arquivo “{}”: {}
+
+en: {} takes {} argument ({} given)
+ja: {} には引数が {} 個必要です（{} 個渡されました）
+zh: {} 需要 {} 个参数（收到 {} 个）
+ko: {} 함수에는 인수가 {}개 필요합니다 ({}개를 받았습니다)
+es: {} espera {} argumento (recibió {})
+fr: {} attend {} argument (reçu : {})
+pt: {} espera {} argumento (recebeu {})
+
+en: {} takes {} arguments ({} given)
+ja: {} には引数が {} 個必要です（{} 個渡されました）
+zh: {} 需要 {} 个参数（收到 {} 个）
+ko: {} 함수에는 인수가 {}개 필요합니다 ({}개를 받았습니다)
+es: {} espera {} argumentos (recibió {})
+fr: {} attend {} arguments (reçu : {})
+pt: {} espera {} argumentos (recebeu {})
+
+en: argument {} of {} must be {} (got {})
+ja: {1} の {0} 番目の引数には{2}が必要です（{3} が渡されました）
+zh: {1} 的第 {0} 个参数必须是{2}（收到的是{3}）
+ko: {1} 함수의 {0}번째 인수로 {2} 값이 필요합니다 (받은 값: {3})
+es: el argumento {} de {} debe ser {} (se recibió {})
+fr: l'argument {} de {} doit être {} (reçu : {})
+pt: o argumento {} de {} deve ser {} (recebido: {})
+
+en: cannot take the minimum of an empty list
+ja: 空のリストの最小は決められません
+zh: 空列表没有最小值
+ko: 빈 리스트의 최솟값은 정할 수 없습니다
+es: una lista vacía no tiene mínimo
+fr: une liste vide n'a pas de minimum
+pt: uma lista vazia não tem mínimo
+
+en: cannot take the maximum of an empty list
+ja: 空のリストの最大は決められません
+zh: 空列表没有最大值
+ko: 빈 리스트의 최댓값은 정할 수 없습니다
+es: una lista vacía no tiene máximo
+fr: une liste vide n'a pas de maximum
+pt: uma lista vazia não tem máximo
+
+en: {} takes at least {} argument ({} given)
+ja: {} には引数が {} 個以上必要です（{} 個渡されました）
+zh: {} 至少需要 {} 个参数（收到 {} 个）
+ko: {} 함수에는 인수가 {}개 이상 필요합니다 ({}개를 받았습니다)
+es: {} espera al menos {} argumento (recibió {})
+fr: {} attend au moins {} argument (reçu : {})
+pt: {} espera pelo menos {} argumento (recebeu {})
+
+en: {} takes at least {} arguments ({} given)
+ja: {} には引数が {} 個以上必要です（{} 個渡されました）
+zh: {} 至少需要 {} 个参数（收到 {} 个）
+ko: {} 함수에는 인수가 {}개 이상 필요합니다 ({}개를 받았습니다)
+es: {} espera al menos {} argumentos (recibió {})
+fr: {} attend au moins {} arguments (reçu : {})
+pt: {} espera pelo menos {} argumentos (recebeu {})
+
+en: {} takes {} to {} arguments ({} given)
+ja: {} には引数が {}〜{} 個必要です（{} 個渡されました）
+zh: {} 需要 {} 到 {} 个参数（收到 {} 个）
+ko: {} 함수에는 인수가 {}~{}개 필요합니다 ({}개를 받았습니다)
+es: {} espera de {} a {} argumentos (recibió {})
+fr: {} attend de {} à {} arguments (reçu : {})
+pt: {} espera de {} a {} argumentos (recebeu {})
+
+# ── Units (units.rs) ────────────────────────────────────────────
+
+en: length
+ja: 長さ
+zh: 长度
+ko: 길이
+es: longitud
+fr: longueur
+pt: comprimento
+
+en: mass
+ja: 重さ
+zh: 质量
+ko: 질량
+es: masa
+fr: masse
+pt: massa
+
+en: time
+ja: 時間
+zh: 时间
+ko: 시간
+es: tiempo
+fr: durée
+pt: tempo
+
+en: data size
+ja: データ量
+zh: 数据量
+ko: 데이터 크기
+es: tamaño de datos
+fr: taille de données
+pt: tamanho de dados
+
+en: temperature
+ja: 温度
+zh: 温度
+ko: 온도
+es: temperatura
+fr: température
+pt: temperatura
+
+en: electric current
+ja: 電流
+zh: 电流
+ko: 전류
+es: corriente eléctrica
+fr: courant électrique
+pt: corrente elétrica
+
+en: area
+ja: 面積
+zh: 面积
+ko: 면적
+es: área
+fr: aire
+pt: área
+
+en: volume
+ja: 体積
+zh: 体积
+ko: 부피
+es: volumen
+fr: volume
+pt: volume
+
+en: speed
+ja: 速さ
+zh: 速度
+ko: 속도
+es: velocidad
+fr: vitesse
+pt: velocidade
+
+en: acceleration
+ja: 加速度
+zh: 加速度
+ko: 가속도
+es: aceleración
+fr: accélération
+pt: aceleração
+
+en: energy
+ja: エネルギー
+zh: 能量
+ko: 에너지
+es: energía
+fr: énergie
+pt: energia
+
+en: power
+ja: 電力
+zh: 功率
+ko: 전력
+es: potencia
+fr: puissance
+pt: potência
+
+en: data rate
+ja: 通信速度
+zh: 传输速率
+ko: 전송 속도
+es: velocidad de transferencia
+fr: débit
+pt: taxa de transferência
+
+en: frequency
+ja: 周波数
+zh: 频率
+ko: 주파수
+es: frecuencia
+fr: fréquence
+pt: frequência
+
+en: pressure
+ja: 圧力
+zh: 压强
+ko: 압력
+es: presión
+fr: pression
+pt: pressão
+
+en: electric charge
+ja: 電気量
+zh: 电荷
+ko: 전하
+es: carga eléctrica
+fr: charge électrique
+pt: carga elétrica
+
+en: voltage
+ja: 電圧
+zh: 电压
+ko: 전압
+es: voltaje
+fr: tension
+pt: tensão
+
+en: plain number
+ja: 単位なしの数
+zh: 无单位的数
+ko: 단위 없는 수
+es: número sin unidad
+fr: nombre sans unité
+pt: número sem unidade
+
+en: money ({})
+ja: お金 ({})
+zh: 金额（{}）
+ko: 금액 ({})
+es: dinero ({})
+fr: argent ({})
+pt: dinheiro ({})
+
+# ── Values and their types (value.rs) ───────────────────────────
+
+en: nil
+ja: 無（nil）
+zh: 空（nil）
+ko: 없음(nil)
+es: nulo (nil)
+fr: nul (nil)
+pt: nulo (nil)
+
+en: bool
+ja: 真偽値
+zh: 真假值
+ko: 참/거짓 값
+es: un valor verdadero/falso
+fr: une valeur vrai/faux
+pt: um valor verdadeiro/falso
+
+en: number
+ja: 数
+zh: 数字
+ko: 숫자
+es: un número
+fr: un nombre
+pt: um número
+
+en: percent
+ja: パーセント
+zh: 百分比
+ko: 퍼센트
+es: un porcentaje
+fr: un pourcentage
+pt: uma porcentagem
+
+en: quantity
+ja: 単位付きの数
+zh: 带单位的数
+ko: 단위가 있는 수
+es: un número con unidad
+fr: un nombre avec unité
+pt: um número com unidade
+
+en: string
+ja: 文字列
+zh: 字符串
+ko: 문자열
+es: un texto
+fr: un texte
+pt: um texto
+
+en: list
+ja: リスト
+zh: 列表
+ko: 리스트
+es: una lista
+fr: une liste
+pt: uma lista
+
+en: map
+ja: 辞書
+zh: 字典
+ko: 사전
+es: un diccionario
+fr: un dictionnaire
+pt: um dicionário
+
+en: function
+ja: 関数
+zh: 函数
+ko: 함수
+es: una función
+fr: une fonction
+pt: uma função
+
+en: fn
+ja: 関数
+zh: 函数
+ko: 함수
+es: función
+fr: fonction
+pt: função
+
+en: builtin
+ja: 組み込み関数
+zh: 内置函数
+ko: 내장 함수
+es: función integrada
+fr: fonction intégrée
+pt: função embutida
+
+# ── JSON (json.rs) ──────────────────────────────────────────────
+
+en: unexpected word
+ja: 知らない単語です
+zh: 无法识别的单词
+ko: 알 수 없는 단어
+es: palabra inesperada
+fr: mot inattendu
+pt: palavra inesperada
+
+en: nesting too deep
+ja: 入れ子が深すぎます
+zh: 嵌套太深
+ko: 중첩이 너무 깊습니다
+es: anidamiento demasiado profundo
+fr: imbrication trop profonde
+pt: aninhamento profundo demais
+
+en: unexpected end
+ja: 途中で終わっています
+zh: 意外结束
+ko: 도중에 끝났습니다
+es: final inesperado
+fr: fin inattendue
+pt: fim inesperado
+
+en: expected a string key
+ja: キーは "…" で書きます
+zh: 键必须是用 "…" 写的字符串
+ko: 키는 "…" 형태로 씁니다
+es: se esperaba una clave entre comillas
+fr: une clé entre guillemets est attendue
+pt: esperava-se uma chave entre aspas
+
+en: expected ':'
+ja: : が必要です
+zh: 需要 ':'
+ko: ':' 기호가 필요합니다
+es: se esperaba ':'
+fr: ':' attendu
+pt: esperava-se ':'
+
+en: expected ',' or '}}'
+ja: , か }} が必要です
+zh: 需要 ',' 或 '}}'
+ko: ',' 또는 '}}' 기호가 필요합니다
+es: se esperaba ',' o '}}'
+fr: ',' ou '}}' attendu
+pt: esperava-se ',' ou '}}'
+
+en: expected ',' or ']'
+ja: , か ] が必要です
+zh: 需要 ',' 或 ']'
+ko: ',' 또는 ']' 기호가 필요합니다
+es: se esperaba ',' o ']'
+fr: ',' ou ']' attendu
+pt: esperava-se ',' ou ']'
+
+en: invalid number
+ja: 数として読めません
+zh: 无效的数字
+ko: 올바르지 않은 숫자
+es: número no válido
+fr: nombre invalide
+pt: número inválido
+
+en: unexpected character
+ja: 予期しない文字です
+zh: 意外的字符
+ko: 예상하지 못한 문자
+es: carácter inesperado
+fr: caractère inattendu
+pt: caractere inesperado
+
+en: expected 4 hex digits
+ja: \\u の後に4桁が必要です
+zh: \\u 后面需要 4 位十六进制数
+ko: \\u 뒤에 16진수 4자리가 필요합니다
+es: se esperaban 4 dígitos hexadecimales
+fr: 4 chiffres hexadécimaux attendus
+pt: esperavam-se 4 dígitos hexadecimais
+
+en: invalid UTF-8
+ja: 文字コードが不正です
+zh: 无效的 UTF-8
+ko: 올바르지 않은 UTF-8
+es: UTF-8 no válido
+fr: UTF-8 invalide
+pt: UTF-8 inválido
+
+en: invalid escape
+ja: 不正なエスケープです
+zh: 无效的转义
+ko: 올바르지 않은 이스케이프
+es: secuencia de escape no válida
+fr: séquence d'échappement invalide
+pt: sequência de escape inválida
+
+en: unterminated string
+ja: 文字列が閉じていません
+zh: 字符串没有结束
+ko: 문자열이 닫히지 않았습니다
+es: texto sin cerrar
+fr: texte non fermé
+pt: texto não fechado
+
+en: extra characters after the value
+ja: 余分な文字があります
+zh: 值后面有多余的字符
+ko: 값 뒤에 불필요한 문자가 있습니다
+es: caracteres de más después del valor
+fr: caractères en trop après la valeur
+pt: caracteres a mais depois do valor
+
+en: too deeply nested for JSON
+ja: 入れ子が深すぎて JSON にできません
+zh: 嵌套太深，无法转为 JSON
+ko: 중첩이 너무 깊어 JSON으로 만들 수 없습니다
+es: anidamiento demasiado profundo para JSON
+fr: imbrication trop profonde pour du JSON
+pt: aninhamento profundo demais para JSON
+
+en: functions cannot be turned into JSON
+ja: 関数は JSON にできません
+zh: 函数无法转为 JSON
+ko: 함수는 JSON으로 만들 수 없습니다
+es: las funciones no se pueden convertir a JSON
+fr: les fonctions ne peuvent pas être converties en JSON
+pt: funções não podem ser convertidas em JSON
+
+en: invalid JSON (near character {}): {}
+ja: JSON を読めません（{} 文字目付近）: {}
+zh: JSON 无效（第 {} 个字符附近）：{}
+ko: 올바르지 않은 JSON ({}번째 문자 근처): {}
+es: JSON no válido (cerca del carácter {}): {}
+fr: JSON invalide (vers le caractère {}) : {}
+pt: JSON inválido (perto do caractere {}): {}
+
+# ── Permissions (caps.rs) ───────────────────────────────────────
+
+en: read files
+ja: ファイルの読み取り
+zh: 读取文件
+ko: 파일 읽기
+es: leer archivos
+fr: lire des fichiers
+pt: ler arquivos
+
+en: write files
+ja: ファイルの書き込み
+zh: 写入文件
+ko: 파일 쓰기
+es: escribir archivos
+fr: écrire des fichiers
+pt: escrever arquivos
+
+en: read environment variables
+ja: 環境変数の読み取り
+zh: 读取环境变量
+ko: 환경 변수 읽기
+es: leer variables de entorno
+fr: lire les variables d'environnement
+pt: ler variáveis de ambiente
+
+en: current folder (.)
+ja: 今のフォルダ (.)
+zh: 当前文件夹 (.)
+ko: 현재 폴더 (.)
+es: carpeta actual (.)
+fr: dossier actuel (.)
+pt: pasta atual (.)
+
+en: unknown permission '{}'
+ja: 「{}」という権限はありません
+zh: 没有名为“{}”的权限
+ko: 이름이 '{}'인 권한은 없습니다
+es: no existe el permiso «{}»
+fr: permission inconnue : « {} »
+pt: permissão desconhecida: “{}”
+
+en: available: files.read "folder", files.write "folder", env
+ja: 使える権限: files.read "フォルダ"、files.write "フォルダ"、env（日本語: ファイル.読む / ファイル.書く / 環境変数）
+zh: 可用的权限：文件.读取 "文件夹"、文件.写入 "文件夹"、环境变量（英文：files.read / files.write / env）
+ko: 사용할 수 있는 권한: 파일.읽기 "폴더", 파일.쓰기 "폴더", 환경변수 (영어: files.read / files.write / env)
+es: permisos disponibles: archivos.leer "carpeta", archivos.escribir "carpeta", env (en inglés: files.read / files.write)
+fr: permissions disponibles : fichiers.lire "dossier", fichiers.écrire "dossier", env (en anglais : files.read / files.write)
+pt: permissões disponíveis: arquivos.ler "pasta", arquivos.escrever "pasta", env (em inglês: files.read / files.write)
+
+en: {} does not take a folder
+ja: {} にはフォルダを書きません
+zh: {} 后面不写文件夹
+ko: {} 뒤에는 폴더를 쓰지 않습니다
+es: {} no lleva carpeta
+fr: {} ne prend pas de dossier
+pt: {} não leva pasta
+
+en: this program has no permission to {} ({})
+ja: このプログラムには「{}」の権限がありません（{}）
+zh: 此程序没有“{}”的权限（{}）
+ko: 이 프로그램에는 {} 권한이 없습니다 ({})
+es: este programa no tiene permiso para {} ({})
+fr: ce programme n'a pas cette permission : {} ({})
+pt: este programa não tem permissão para {} ({})
+
+en: declare it at the top of the file: {} "folder"
+ja: ファイルの先頭に {} "フォルダ" と書き、実行時に許可します
+zh: 请在文件开头声明：{} "文件夹"
+ko: 파일 맨 위에 선언합니다: {} "폴더"
+es: decláralo al principio del archivo: {} "carpeta"
+fr: déclarez-la en haut du fichier : {} "dossier"
+pt: declare no início do arquivo: {} "pasta"
+
+en: '{}' is outside the folders where this program may {}
+ja: 「{}」は、{}を許可されたフォルダの外です
+zh: “{}”不在此程序可以{}的文件夹中
+ko: '{}' 경로는 {} 권한이 허용된 폴더 밖에 있습니다
+es: «{}» está fuera de las carpetas donde este programa puede {}
+fr: « {} » est en dehors des dossiers où ce programme peut {}
+pt: “{}” está fora das pastas onde este programa pode {}
+
+en: this program has no permission to read environment variables
+ja: このプログラムには環境変数を読む権限がありません
+zh: 此程序没有读取环境变量的权限
+ko: 이 프로그램에는 환경 변수 읽기 권한이 없습니다
+es: este programa no tiene permiso para leer variables de entorno
+fr: ce programme n'a pas la permission de lire les variables d'environnement
+pt: este programa não tem permissão para ler variáveis de ambiente
+
+en: declare it at the top of the file: {}
+ja: ファイルの先頭に {} と書きます
+zh: 请在文件开头声明：{}
+ko: 파일 맨 위에 선언합니다: {}
+es: decláralo al principio del archivo: {}
+fr: déclarez-la en haut du fichier : {}
+pt: declare no início do arquivo: {}
+
+en: only {} is allowed; to use another folder, add {} "folder"
+ja: 許可されているのは {} の中だけです。別のフォルダを使うなら {} "フォルダ" を書き足します
+zh: 只允许 {}；要使用其他文件夹，请加上 {} "文件夹"
+ko: {} 폴더만 허용됩니다. 다른 폴더를 쓰려면 {} "폴더"를 추가합니다
+es: solo se permite la carpeta {}; para usar otra, añade {} "carpeta"
+fr: seul le dossier {} est autorisé ; pour en utiliser un autre, ajoutez {} "dossier"
+pt: só a pasta {} é permitida; para usar outra, adicione {} "pasta"
+
+en: only {} are allowed; to use another folder, add {} "folder"
+ja: 許可されているのは {} の中だけです。別のフォルダを使うなら {} "フォルダ" を書き足します
+zh: 只允许 {}；要使用其他文件夹，请加上 {} "文件夹"
+ko: {} 폴더만 허용됩니다. 다른 폴더를 쓰려면 {} "폴더"를 추가합니다
+es: solo se permiten las carpetas {}; para usar otra, añade {} "carpeta"
+fr: seuls les dossiers {} sont autorisés ; pour en utiliser un autre, ajoutez {} "dossier"
+pt: só as pastas {} são permitidas; para usar outra, adicione {} "pasta"
+
+# ── kotoba explain (explain.rs) ─────────────────────────────────
+
+en: This program
+ja: このプログラム
+zh: 这个程序
+ko: 이 프로그램
+es: Este programa
+fr: Ce programme
+pt: Este programa
+
+en: pure: same input, same result
+ja: 計算だけ（同じ入力なら必ず同じ結果）
+zh: 纯计算（输入相同，结果一定相同）
+ko: 계산만 함 (입력이 같으면 결과도 항상 같음)
+es: pura: misma entrada, mismo resultado
+fr: pure : même entrée, même résultat
+pt: pura: mesma entrada, mesmo resultado
+
+en: no errors
+ja: エラーなし
+zh: 没有错误
+ko: 오류 없음
+es: ningún error
+fr: aucune erreur
+pt: nenhum erro
+
+en: 1 error
+ja: エラー 1 件
+zh: 1 个错误
+ko: 오류 1개
+es: 1 error
+fr: 1 erreur
+pt: 1 erro
+
+en: {} errors
+ja: エラー {} 件
+zh: {} 个错误
+ko: 오류 {}개
+es: {} errores
+fr: {} erreurs
+pt: {} erros
+
+en: no warnings
+ja: 警告なし
+zh: 没有警告
+ko: 경고 없음
+es: ninguna advertencia
+fr: aucun avertissement
+pt: nenhum aviso
+
+en: 1 warning
+ja: 警告 1 件
+zh: 1 个警告
+ko: 경고 1개
+es: 1 advertencia
+fr: 1 avertissement
+pt: 1 aviso
+
+en: {} warnings
+ja: 警告 {} 件
+zh: {} 个警告
+ko: 경고 {}개
+es: {} advertencias
+fr: {} avertissements
+pt: {} avisos
+
+en: no problems
+ja: 問題なし
+zh: 没有问题
+ko: 문제 없음
+es: ningún problema
+fr: aucun problème
+pt: nenhum problema
+
+en: 1 problem
+ja: 問題 1 件
+zh: 1 个问题
+ko: 문제 1개
+es: 1 problema
+fr: 1 problème
+pt: 1 problema
+
+en: {} problems
+ja: 問題 {} 件
+zh: {} 个问题
+ko: 문제 {}개
+es: {} problemas
+fr: {} problèmes
+pt: {} problemas
+
+en: {} ({} line, written in {})
+ja: {}（{} 行、書かれている言語: {}）
+zh: {}（{} 行，使用的语言：{}）
+ko: {} ({}줄, 사용한 언어: {})
+es: {} ({} línea, escrito en: {})
+fr: {} ({} ligne, écrit en : {})
+pt: {} ({} linha, escrito em: {})
+
+en: {} ({} lines, written in {})
+ja: {}（{} 行、書かれている言語: {}）
+zh: {}（{} 行，使用的语言：{}）
+ko: {} ({}줄, 사용한 언어: {})
+es: {} ({} líneas, escrito en: {})
+fr: {} ({} lignes, écrit en : {})
+pt: {} ({} linhas, escrito em: {})
+
+en: Permissions ({})
+ja: 権限（{}）
+zh: 权限（{}）
+ko: 권한 ({})
+es: Permisos ({})
+fr: Permissions ({})
+pt: Permissões ({})
+
+en: none — it cannot touch files or environment variables.
+ja: なし — ファイルにも環境変数にも触れられません。
+zh: 无 — 不能访问文件或环境变量。
+ko: 없음 — 파일이나 환경 변수에 접근할 수 없습니다.
+es: ninguno — no puede tocar archivos ni variables de entorno.
+fr: aucune — il ne peut toucher ni aux fichiers ni aux variables d'environnement.
+pt: nenhuma — não pode mexer em arquivos nem em variáveis de ambiente.
+
+en: When run
+ja: 全体として
+zh: 运行时
+ko: 실행하면
+es: Al ejecutarse
+fr: À l'exécution
+pt: Ao executar
+
+en: it only computes; it does nothing outside.
+ja: 計算するだけで、外には何もしません。
+zh: 只做计算，不会对外部做任何事。
+ko: 계산만 하고 바깥에는 아무것도 하지 않습니다.
+es: solo calcula; no hace nada fuera del programa.
+fr: il ne fait que calculer ; rien à l'extérieur.
+pt: só calcula; não faz nada fora do programa.
+
+en: network: never (Kotoba has no network access)
+ja: ネットワーク: 使えません（Kotoba にはネットワーク機能がありません）
+zh: 网络：不能使用（Kotoba 没有网络功能）
+ko: 네트워크: 사용할 수 없음 (Kotoba에는 네트워크 기능이 없습니다)
+es: red: nunca (Kotoba no tiene acceso a la red)
+fr: réseau : jamais (Kotoba n'a pas accès au réseau)
+pt: rede: nunca (o Kotoba não tem acesso à rede)
+
+en: Functions
+ja: 関数
+zh: 函数
+ko: 함수
+es: Funciones
+fr: Fonctions
+pt: Funções
+
+en: changes the outer variable {}
+ja: 外の変数 {} を変更する
+zh: 修改外部变量 {}
+ko: 바깥 변수 {} 값을 바꿈
+es: cambia la variable externa {}
+fr: modifie la variable extérieure {}
+pt: altera a variável externa {}
+
+en: changes the outer variables {}
+ja: 外の変数 {} を変更する
+zh: 修改外部变量 {}
+ko: 바깥 변수 {} 값을 바꿈
+es: cambia las variables externas {}
+fr: modifie les variables extérieures {}
+pt: altera as variáveis externas {}
+
+en: Units used
+ja: 使っている単位
+zh: 使用的单位
+ko: 사용한 단위
+es: Unidades usadas
+fr: Unités utilisées
+pt: Unidades usadas
+
+en: Tests
+ja: テスト
+zh: 测试
+ko: 테스트
+es: Pruebas
+fr: Tests
+pt: Testes
+
+en: {} (run with: kotoba test {})
+ja: {} 件（kotoba test {} で実行）
+zh: {} 个（用 kotoba test {} 运行）
+ko: {}개 (실행: kotoba test {})
+es: {} (ejecútalas con: kotoba test {})
+fr: {} (à lancer avec : kotoba test {})
+pt: {} (execute com: kotoba test {})
+
+en: {} (run them with the Test button)
+ja: {} 件（「テスト」ボタンで実行）
+zh: {} 个（用 Test 按钮运行）
+ko: {}개 (Test 버튼으로 실행)
+es: {} (ejecútalas con el botón Test)
+fr: {} (lancez-les avec le bouton Test)
+pt: {} (execute com o botão Test)
+
+en: Imports
+ja: 読み込むファイル
+zh: 导入的文件
+ko: 가져오는 파일
+es: Archivos importados
+fr: Fichiers importés
+pt: Arquivos importados
+
+en: {} and {} (see: kotoba check {})
+ja: {}、{}（kotoba check {} で確認）
+zh: {}、{}（用 kotoba check {} 查看）
+ko: {}, {} (확인: kotoba check {})
+es: {} y {} (compruébalo con: kotoba check {})
+fr: {} et {} (voir : kotoba check {})
+pt: {} e {} (veja: kotoba check {})
+
+en: {} and {}
+ja: {}、{}
+zh: {}、{}
+ko: {}, {}
+es: {} y {}
+fr: {} et {}
+pt: {} e {}
+
+# ── The kotoba command (main.rs) ────────────────────────────────
+
+en: internal error in kotoba (not a problem in your program). Please report it:
+ja: kotoba の内部エラーです（あなたのプログラムのせいではありません）。お手数ですが報告してください:
+zh: kotoba 内部错误（不是你的程序的问题）。请报告：
+ko: kotoba 내부 오류입니다 (작성한 프로그램의 문제가 아닙니다). 제보해 주세요:
+es: error interno de kotoba (no es un problema de tu programa). Por favor, infórmalo:
+fr: erreur interne de kotoba (ce n'est pas un problème de votre programme). Merci de la signaler :
+pt: erro interno do kotoba (não é um problema do seu programa). Por favor, informe:
+
+en: usage: kotoba help
+ja: 使い方: kotoba help
+zh: 用法：kotoba help
+ko: 사용법: kotoba help
+es: uso: kotoba help
+fr: utilisation : kotoba help
+pt: uso: kotoba help
+
+en: See docs/guide.en.md and docs/reference.md for how to use it.
+ja: 使い方は docs/guide.ja.md と docs/reference.md にあります。
+zh: 用法请见 docs/guide.en.md 和 docs/reference.md。
+ko: 사용법은 docs/guide.en.md와 docs/reference.md에 있습니다.
+es: Consulta docs/guide.en.md y docs/reference.md para saber cómo usarlo.
+fr: Voir docs/guide.en.md et docs/reference.md pour savoir comment l'utiliser.
+pt: Veja docs/guide.en.md e docs/reference.md para saber como usar.
+
+en: This program asks for permission to:
+ja: このプログラムは次の権限を求めています:
+zh: 这个程序请求以下权限：
+ko: 이 프로그램이 요청하는 권한:
+es: Este programa pide permiso para:
+fr: Ce programme demande les permissions suivantes :
+pt: Este programa pede permissão para:
+
+en: To allow this, run again with --allow.
+ja: 許可する場合は --allow を付けて実行してください。
+zh: 如果允许，请加上 --allow 重新运行。
+ko: 허용하려면 --allow를 붙여 다시 실행하세요.
+es: Para permitirlo, vuelve a ejecutarlo con --allow.
+fr: Pour l'autoriser, relancez avec --allow.
+pt: Para permitir, execute novamente com --allow.
+
+en: Not allowed, so the program was not run.
+ja: 許可されなかったので実行しません。
+zh: 未获允许，因此没有运行程序。
+ko: 허용하지 않았으므로 프로그램을 실행하지 않았습니다.
+es: No se permitió, así que el programa no se ejecutó.
+fr: Non autorisé : le programme n'a pas été exécuté.
+pt: Não permitido, então o programa não foi executado.
+
+en: no tests
+ja: テストがありません
+zh: 没有测试
+ko: 테스트 없음
+es: no hay pruebas
+fr: aucun test
+pt: nenhum teste
+
+en: the file itself failed before the tests
+ja: テスト前の準備（ファイル本体）で失敗しました
+zh: 在测试之前，文件本身就出错了
+ko: 테스트 전에 파일 자체에서 실패했습니다
+es: el propio archivo falló antes de las pruebas
+fr: le fichier lui-même a échoué avant les tests
+pt: o próprio arquivo falhou antes dos testes
+
+en: --- output of this test ---
+ja: --- このテストの出力 ---
+zh: --- 这个测试的输出 ---
+ko: --- 이 테스트의 출력 ---
+es: --- salida de esta prueba ---
+fr: --- sortie de ce test ---
+pt: --- saída deste teste ---
+
+en: No tests found.
+ja: テストが見つかりませんでした。
+zh: 没有找到测试。
+ko: 테스트를 찾지 못했습니다.
+es: No se encontraron pruebas.
+fr: Aucun test trouvé.
+pt: Nenhum teste encontrado.
+
+en: {} needs a value
+ja: {} の後に値が必要です
+zh: {} 后面需要一个值
+ko: {} 뒤에 값이 필요합니다
+es: {} necesita un valor
+fr: {} attend une valeur
+pt: {} precisa de um valor
+
+en: the message language must be one of ja en zh ko es fr pt (not {})
+ja: メッセージの言語は ja en zh ko es fr pt のどれかです（{} ではありません）
+zh: 消息语言必须是 ja en zh ko es fr pt 之一（不能是 {}）
+ko: 메시지 언어는 ja en zh ko es fr pt 중 하나여야 합니다 ({} 값은 쓸 수 없습니다)
+es: el idioma de los mensajes debe ser uno de ja en zh ko es fr pt (no {})
+fr: la langue des messages doit être l'une de ja en zh ko es fr pt (pas {})
+pt: o idioma das mensagens deve ser um de ja en zh ko es fr pt (não {})
+
+en: unknown option: {}
+ja: 知らないオプションです: {}
+zh: 未知选项：{}
+ko: 알 수 없는 옵션: {}
+es: opción desconocida: {}
+fr: option inconnue : {}
+pt: opção desconhecida: {}
+
+en: run needs a file to run
+ja: run には実行するファイルを指定します
+zh: run 需要指定要运行的文件
+ko: run 명령에는 실행할 파일을 지정합니다
+es: run necesita un archivo que ejecutar
+fr: run a besoin d'un fichier à exécuter
+pt: run precisa de um arquivo para executar
+
+en: explain needs a file
+ja: explain には説明するファイルを指定します
+zh: explain 需要指定一个文件
+ko: explain 명령에는 설명할 파일을 지정합니다
+es: explain necesita un archivo
+fr: explain a besoin d'un fichier
+pt: explain precisa de um arquivo
+
+en: translate needs a file
+ja: translate には翻訳するファイルを指定します
+zh: translate 需要指定一个文件
+ko: translate 명령에는 번역할 파일을 지정합니다
+es: translate necesita un archivo
+fr: translate a besoin d'un fichier
+pt: translate precisa de um arquivo
+
+en: eval needs code, e.g. kotoba eval "1 + 2"
+ja: eval には式を指定します（例: kotoba eval "1 + 2"）
+zh: eval 需要代码，例如 kotoba eval "1 + 2"
+ko: eval 명령에는 코드를 지정합니다 (예: kotoba eval "1 + 2")
+es: eval necesita código, p. ej., kotoba eval "1 + 2"
+fr: eval a besoin de code, p. ex. kotoba eval "1 + 2"
+pt: eval precisa de código, ex.: kotoba eval "1 + 2"
+
+en: unknown command '{}'
+ja: 「{}」というコマンドはありません
+zh: 没有“{}”这个命令
+ko: '{}' 명령은 없습니다
+es: comando desconocido: «{}»
+fr: commande inconnue : « {} »
+pt: comando desconhecido: “{}”
+
+en: '{}' is a keyword: {}
+ja: 「{}」はキーワードです: {}
+zh: “{}”是关键字：{}
+ko: '{}' 단어는 키워드입니다: {}
+es: «{}» es una palabra clave: {}
+fr: « {} » est un mot-clé : {}
+pt: “{}” é uma palavra-chave: {}
+
+en: there is no function or keyword called '{}' (did you mean {}?)
+ja: 「{}」という関数もキーワードもありません（もしかして {}？）
+zh: 没有名为“{}”的函数或关键字（你是不是想找 {}？）
+ko: 이름이 '{}'인 함수나 키워드는 없습니다 (혹시 {}?)
+es: no hay ninguna función ni palabra clave llamada «{}» (¿quisiste decir {}?)
+fr: il n'existe aucune fonction ni aucun mot-clé nommé « {} » (vouliez-vous dire {} ?)
+pt: não há função nem palavra-chave chamada “{}” (você quis dizer {}?)
+
+en: there is no function or keyword called '{}'
+ja: 「{}」という関数もキーワードもありません
+zh: 没有名为“{}”的函数或关键字
+ko: 이름이 '{}'인 함수나 키워드는 없습니다
+es: no hay ninguna función ni palabra clave llamada «{}»
+fr: il n'existe aucune fonction ni aucun mot-clé nommé « {} »
+pt: não há função nem palavra-chave chamada “{}”
+
+en: '{}' cannot be read as text (save it as UTF-8, Shift_JIS or UTF-16)
+ja: 「{}」はテキストとして読めません（UTF-8・Shift_JIS・UTF-16 で保存してください）
+zh: 无法将“{}”作为文本读取（请保存为 UTF-8、Shift_JIS 或 UTF-16）
+ko: '{}' 파일을 텍스트로 읽을 수 없습니다 (UTF-8, Shift_JIS, UTF-16 중 하나로 저장하세요)
+es: «{}» no se puede leer como texto (guárdalo como UTF-8, Shift_JIS o UTF-16)
+fr: « {} » ne peut pas être lu comme du texte (enregistrez-le en UTF-8, Shift_JIS ou UTF-16)
+pt: “{}” não pode ser lido como texto (salve-o como UTF-8, Shift_JIS ou UTF-16)
+
+en: cannot open '{}': {}
+ja: 「{}」を開けません: {}
+zh: 无法打开“{}”：{}
+ko: '{}' 파일을 열 수 없습니다: {}
+es: no se puede abrir «{}»: {}
+fr: impossible d'ouvrir « {} » : {}
+pt: não é possível abrir “{}”: {}
+
+en: {} passed, {} failed ({}s)
+ja: 結果: {} 件成功、{} 件失敗（{} 秒）
+zh: 结果：{} 个通过，{} 个失败（{} 秒）
+ko: 결과: 성공 {}개, 실패 {}개 ({}초)
+es: correctas: {}, fallidas: {} ({} s)
+fr: réussis : {}, échoués : {} ({} s)
+pt: aprovados: {}, reprovados: {} ({} s)
+
+en: ✓ no problems found ({} file)
+ja: ✓ 問題は見つかりませんでした（{} ファイル）
+zh: ✓ 没有发现问题（{} 个文件）
+ko: ✓ 문제를 찾지 못했습니다 (파일 {}개)
+es: ✓ no se encontraron problemas ({} archivo)
+fr: ✓ aucun problème trouvé ({} fichier)
+pt: ✓ nenhum problema encontrado ({} arquivo)
+
+en: ✓ no problems found ({} files)
+ja: ✓ 問題は見つかりませんでした（{} ファイル）
+zh: ✓ 没有发现问题（{} 个文件）
+ko: ✓ 문제를 찾지 못했습니다 (파일 {}개)
+es: ✓ no se encontraron problemas ({} archivos)
+fr: ✓ aucun problème trouvé ({} fichiers)
+pt: ✓ nenhum problema encontrado ({} arquivos)
+
+en: unknown target language: {} (ja en zh ko es fr pt)
+ja: 翻訳先の言語がわかりません: {}（ja en zh ko es fr pt）
+zh: 未知的目标语言：{}（ja en zh ko es fr pt）
+ko: 알 수 없는 번역 대상 언어: {} (ja en zh ko es fr pt)
+es: idioma de destino desconocido: {} (ja en zh ko es fr pt)
+fr: langue cible inconnue : {} (ja en zh ko es fr pt)
+pt: idioma de destino desconhecido: {} (ja en zh ko es fr pt)
+
+en: choose a target language with --to (e.g. --to ja)
+ja: --to で翻訳先の言語を指定します（例: --to en）
+zh: 请用 --to 指定目标语言（例如 --to en）
+ko: --to 옵션으로 번역할 언어를 지정합니다 (예: --to en)
+es: elige el idioma de destino con --to (p. ej., --to en)
+fr: choisissez la langue cible avec --to (p. ex. --to en)
+pt: escolha o idioma de destino com --to (ex.: --to en)
+
+en: note: renamed '{}' to '{}' (it is a word in the target language)
+ja: 注意: 「{}」は翻訳先の言語の単語と重なるため「{}」に変えました
+zh: 注意：“{}”与目标语言中的单词重名，已改为“{}”
+ko: 참고: '{}' 이름이 번역 대상 언어의 단어와 겹쳐서 '{}' 이름으로 바꿨습니다
+es: nota: «{}» pasó a llamarse «{}» (es una palabra del idioma de destino)
+fr: remarque : « {} » a été renommé en « {} » (c'est un mot de la langue cible)
+pt: nota: “{}” foi renomeado para “{}” (é uma palavra do idioma de destino)
+
+en: cannot write '{}': {}
+ja: 「{}」に書き込めません: {}
+zh: 无法写入“{}”：{}
+ko: '{}' 파일에 쓸 수 없습니다: {}
+es: no se puede escribir «{}»: {}
+fr: impossible d'écrire « {} » : {}
+pt: não é possível escrever “{}”: {}
+
+en: Allow? [y/N]
+ja: 許可しますか？ [y/N]
+zh: 允许吗？[y/N]
+ko: 허용할까요? [y/N]
+es: ¿Permitir? [s/N]
+fr: Autoriser ? [o/N]
+pt: Permitir? [s/N]
+
+# ── Interactive mode (repl.rs) ──────────────────────────────────
+
+en: All variables are gone.
+ja: すべての変数を消しました。
+zh: 已清除所有变量。
+ko: 모든 변수를 지웠습니다.
+es: Se borraron todas las variables.
+fr: Toutes les variables ont été effacées.
+pt: Todas as variáveis foram apagadas.
+
+en: <input>
+ja: <入力>
+zh: <输入>
+ko: <입력>
+es: <entrada>
+fr: <saisie>
+pt: <entrada>
+
+en: Messages are now in English.
+ja: メッセージを日本語にしました。
+zh: 消息已切换为中文。
+ko: 메시지를 한국어로 바꿨습니다.
+es: Los mensajes ahora están en español.
+fr: Les messages sont maintenant en français.
+pt: As mensagens agora estão em português.
+
+en: usage: :lang ja, en, zh, ko, es, fr or pt
+ja: 使い方: :lang ja（ほかに en zh ko es fr pt）
+zh: 用法：:lang zh（还有 ja en ko es fr pt）
+ko: 사용법: :lang ko (그 밖에 ja en zh es fr pt)
+es: uso: :lang es (también ja en zh ko fr pt)
+fr: utilisation : :lang fr (aussi ja en zh ko es pt)
+pt: uso: :lang pt (também ja en zh ko es fr)
+
+en: no command ':{}' (see :help)
+ja: 「:{}」というコマンドはありません（:help を参照）
+zh: 没有命令“:{}”（参见 :help）
+ko: ':{}' 명령은 없습니다 (:help 참고)
+es: no existe el comando «:{}» (consulta :help)
+fr: la commande « :{} » n'existe pas (voir :help)
+pt: não existe o comando “:{}” (veja :help)
+
+en: write in English, 日本語, 中文, 한국어, español, français or português. :help for help, :quit to leave
+ja: 日本語・English・中文・한국어・español・français・português で書けます。:help でヘルプ、:quit で終了
+zh: 可以用中文、English、日本語、한국어、español、français、português 编写。:help 查看帮助，:quit 退出
+ko: 한국어, English, 日本語, 中文, español, français, português로 쓸 수 있습니다. 도움말은 :help, 끝내려면 :quit
+es: escribe en español, English, 日本語, 中文, 한국어, français o português. :help para ver la ayuda, :quit para salir
+fr: écrivez en français, English, 日本語, 中文, 한국어, español ou português. :help pour l'aide, :quit pour quitter
+pt: escreva em português, English, 日本語, 中文, 한국어, español ou français. :help para ajuda, :quit para sair
+
+# ── The web page (playground.rs) ────────────────────────────────
+
+en: program
+ja: プログラム
+zh: 程序
+ko: 프로그램
+es: programa
+fr: programme
+pt: programa
+
+en: the program itself failed before the tests
+ja: テスト前の準備（プログラム本体）で失敗しました
+zh: 在测试之前，程序本身就出错了
+ko: 테스트 전에 프로그램 자체에서 실패했습니다
+es: el propio programa falló antes de las pruebas
+fr: le programme lui-même a échoué avant les tests
+pt: o próprio programa falhou antes dos testes
+
+en: Programs in this page cannot use files or environment variables.
+ja: このページの中では、ファイルや環境変数は使えません。
+zh: 此页面中的程序不能使用文件或环境变量。
+ko: 이 페이지의 프로그램은 파일이나 환경 변수를 쓸 수 없습니다.
+es: Los programas de esta página no pueden usar archivos ni variables de entorno.
+fr: Les programmes de cette page ne peuvent utiliser ni fichiers ni variables d'environnement.
+pt: Os programas desta página não podem usar arquivos nem variáveis de ambiente.
+
+en: Install kotoba on your computer to run it (see the README).
+ja: 自分のパソコンに kotoba を入れて実行してください（README を参照）。
+zh: 请在自己的电脑上安装 kotoba 来运行（参见 README）。
+ko: 실행하려면 컴퓨터에 kotoba를 설치하세요 (README 참고).
+es: Instala kotoba en tu computadora para ejecutarlo (consulta el README).
+fr: Installez kotoba sur votre ordinateur pour l'exécuter (voir le README).
+pt: Instale o kotoba no seu computador para executá-lo (veja o README).
+
+en: This program has no tests.
+ja: このプログラムにはテストがありません。
+zh: 这个程序没有测试。
+ko: 이 프로그램에는 테스트가 없습니다.
+es: Este programa no tiene pruebas.
+fr: Ce programme n'a pas de tests.
+pt: Este programa não tem testes.
+
+en: {} passed, {} failed
+ja: 結果: {} 件成功、{} 件失敗
+zh: 结果：{} 个通过，{} 个失败
+ko: 결과: 성공 {}개, 실패 {}개
+es: correctas: {}, fallidas: {}
+fr: réussis : {}, échoués : {}
+pt: aprovados: {}, reprovados: {}

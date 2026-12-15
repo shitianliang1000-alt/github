@@ -27,7 +27,8 @@ Keywords and built-in functions have names in seven languages: English, Japanese
 - Spanish, French and Portuguese keywords are ordinary words (`si`, `para`, `en`, `pour`) that people also use as names. A program in one of them says so on a first line such as `# lang: es`.
 - One program can mix languages: `print` and `表示` are the same function.
 - `kotoba translate` translates keywords and built-in names only. Names and text written by people stay as they are, so a translated program does exactly the same thing. The tests run every example of the reference in all seven languages.
-- Error messages are in Japanese and English for now. A program written in Japanese gets Japanese messages; otherwise the system's language decides, and `--lang` or `KOTOBA_LANG` chooses outright. Hints spell keywords the way the program does.
+- Error messages come in all seven languages. A program gets messages in the language its words are in, so a program written in Spanish gets Spanish messages. When its words do not decide, its `# lang:` line or the system's language does, and `--lang` or `KOTOBA_LANG` chooses outright. Hints spell keywords the way the program does.
+- The messages are in one plain text file, `src/messages.txt`, so that anyone who knows a language can improve its messages without reading the code. The tests check that every message is in every language.
 
 **Why not just write programs in plain sentences and let an AI interpret them?** Because a program must mean exactly one thing every time it runs. Kotoba keeps a precise grammar. Only the words change from language to language.
 
@@ -103,6 +104,6 @@ Every error names its kind, shows the line with the exact place marked, says wha
 
 - The browser playground now exists, in [web/](../web/README.md) (WebAssembly). Next, it could read files you pick in the page, only when you allow it, as the `kotoba` command does.
 - Network access as a permission limited to named hosts, such as `needs net "api.example.com"`.
-- Error messages in all seven languages, and keywords in more languages.
+- Keywords and messages in more languages, and the playground page's own text in all seven.
 - Editor support: syntax highlighting, and the same checks and hints while typing.
 - A faster engine, such as a bytecode virtual machine.
