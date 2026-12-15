@@ -537,6 +537,17 @@ impl Interp {
                     let p = p.display();
                     self.write_out(&p);
                 }
+                if let Some(lines) = self.given_input.as_mut() {
+                    // Show the line as if it had been typed.
+                    let line = lines.pop_front();
+                    return match line {
+                        Some(line) => {
+                            self.write_out(&format!("{}\n", line));
+                            Ok(Value::str(&line))
+                        }
+                        None => nil,
+                    };
+                }
                 use std::io::Write;
                 let _ = std::io::stdout().flush();
                 let mut s = String::new();
@@ -564,7 +575,9 @@ impl Interp {
                     },
                     other => return Err(self.wrong(n, 0, "時間", "a duration", other).into()),
                 };
-                if secs > 0.0 && secs.is_finite() {
+                // A web page shows the output only when the program ends,
+                // so waiting there would only hold the page up.
+                if secs > 0.0 && secs.is_finite() && !crate::host::IN_WEB_PAGE {
                     std::thread::sleep(std::time::Duration::from_secs_f64(secs.min(86_400.0)));
                 }
                 nil

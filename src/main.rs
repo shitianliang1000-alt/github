@@ -3,9 +3,10 @@
 mod repl;
 
 use kotoba::ast::{Program, StmtKind};
-use kotoba::caps::{self, CapKind, Caps, Need};
+use kotoba::caps::{self, Caps, Need};
 use kotoba::check;
 use kotoba::diag::{self, tr, KError, Lang};
+use kotoba::explain::{self, count_en, describe_need, Place};
 use kotoba::interp::{self, Ctrl, Interp, Out};
 use kotoba::keywords;
 use kotoba::parser::parse_program;
@@ -108,18 +109,9 @@ pub fn explicit_lang(opts: &Opts) -> Option<Lang> {
 }
 
 fn lang_for_source(opts: &Opts, src: &str) -> Lang {
-    if let Some(l) = explicit_lang(opts) {
-        return l;
-    }
-    if keywords::detect_langs(src).first() == Some(&"ja") {
-        return Lang::Ja;
-    }
-    // Kanji-only programs: the words decide (表示 is Japanese, 打印 is Chinese).
-    let used = check::languages_used(src, 0);
-    if used.contains(&"ja") && !used.contains(&"zh") {
-        return Lang::Ja;
-    }
-    system_lang()
+    explicit_lang(opts)
+        .or_else(|| check::message_lang(src))
+        .unwrap_or_else(system_lang)
 }
 
 fn target_lang(s: &str) -> Option<&'static str> {
@@ -337,15 +329,6 @@ pub fn help_topic(name: &str, lang_chosen: bool) -> i32 {
     EXIT_USAGE
 }
 
-/// "1 error", "2 errors", "no errors".
-fn count_en(n: usize, word: &str) -> String {
-    match n {
-        0 => format!("no {}s", word),
-        1 => format!("1 {}", word),
-        _ => format!("{} {}s", n, word),
-    }
-}
-
 fn usage(ja: &str, en: &str) -> i32 {
     eprintln!("kotoba: {}", tr(ja, en));
     eprintln!("{}", tr("使い方: kotoba help", "usage: kotoba help"));
@@ -490,22 +473,6 @@ fn print_errors(errors: &[KError]) {
     }
 }
 
-/// Describe one permission request with the folder it resolves to.
-pub fn describe_need(n: &Need, base: &Path) -> String {
-    match n.kind {
-        CapKind::Env => n.kind.describe().to_string(),
-        _ => {
-            let p = n.path.as_deref().unwrap_or(".");
-            format!(
-                "{}: {}  ({})",
-                n.kind.describe(),
-                p,
-                caps::normalize(base, Path::new(p)).display()
-            )
-        }
-    }
-}
-
 /// Ask the person before a program may touch files or the environment.
 pub fn approve(needs: &[Need], opts: &Opts, base: &Path, can_ask: bool) -> bool {
     if needs.is_empty() || opts.allow {
@@ -567,19 +534,7 @@ fn precheck(l: &Loaded) -> Result<Vec<Need>, i32> {
     let report = check::check(&l.prog, &HashSet::new());
     if !report.errors.is_empty() {
         print_errors(&report.errors);
-        let n = report.errors.len();
-        eprintln!(
-            "{}",
-            if diag::is_ja() {
-                format!("{} 件の問題があるため実行しませんでした。", n)
-            } else {
-                format!(
-                    "not run: {} problem{} found.",
-                    n,
-                    if n == 1 { "" } else { "s" }
-                )
-            }
-        );
+        eprintln!("{}", check::not_run_message(report.errors.len()));
         return Err(EXIT_ERROR);
     }
     Ok(caps::collect_needs(&l.prog).unwrap_or_default())
@@ -876,134 +831,12 @@ fn explain_cmd(path: &str, opts: &Opts) -> i32 {
         Ok(l) => l,
         Err(c) => return c,
     };
-    let a = check::analyze(&l.prog);
-    let report = check::check(&l.prog, &HashSet::new());
-    let ja = diag::is_ja();
-    let base = cwd();
-    let lines = l.src.lines().count();
-    let mut out = String::new();
     let file = diag::add_source(path, &l.src);
-    let langs: Vec<&str> = check::languages_used(&l.src, file)
-        .iter()
-        .map(|c| keywords::lang_name(c))
-        .collect();
-    if ja {
-        out.push_str(&format!(
-            "{}（{} 行、書かれている言語: {}）\n\n",
-            path,
-            lines,
-            langs.join("・")
-        ));
-    } else {
-        out.push_str(&format!(
-            "{} ({} lines, written in {})\n\n",
-            path,
-            lines,
-            langs.join(", ")
-        ));
-    }
-
-    let needs_word = keywords::kw(keywords::Kw::Needs);
-    out.push_str(&if ja {
-        format!("■ 権限（{}）\n", needs_word)
-    } else {
-        format!("■ Permissions ({})\n", needs_word)
-    });
-    if a.needs.is_empty() {
-        out.push_str(tr(
-            "  なし — ファイルにも環境変数にも触れられません。\n",
-            "  none — it cannot touch files or environment variables.\n",
-        ));
-    } else {
-        for n in &a.needs {
-            out.push_str(&format!("  • {}\n", describe_need(n, &base)));
-        }
-    }
-
-    out.push_str(tr("\n■ 全体として\n", "\n■ When run\n"));
-    let top = a.top.describe();
-    if top.is_empty() {
-        out.push_str(tr(
-            "  計算するだけで、外には何もしません。\n",
-            "  it only computes; it does nothing outside.\n",
-        ));
-    } else {
-        for d in top {
-            out.push_str(&format!("  • {}\n", d));
-        }
-    }
-    out.push_str(tr(
-        "  ネットワーク: 使えません（Kotoba にはネットワーク機能がありません）\n",
-        "  network: never (Kotoba has no network access)\n",
-    ));
-
-    if !a.functions.is_empty() {
-        out.push_str(tr("\n■ 関数\n", "\n■ Functions\n"));
-        for f in &a.functions {
-            let mut what: Vec<String> =
-                f.effects.describe().iter().map(|s| s.to_string()).collect();
-            if !f.outer_writes.is_empty() {
-                what.push(if ja {
-                    format!("外の変数 {} を変更する", f.outer_writes.join("・"))
-                } else {
-                    format!(
-                        "changes outer variable{} {}",
-                        if f.outer_writes.len() == 1 { "" } else { "s" },
-                        f.outer_writes.join(", ")
-                    )
-                });
-            }
-            let desc = if what.is_empty() {
-                tr(
-                    "計算だけ（同じ入力なら必ず同じ結果）",
-                    "pure: same input, same result",
-                )
-                .to_string()
-            } else {
-                what.join(if ja { "、" } else { ", " })
-            };
-            out.push_str(&format!(
-                "  • {}({}) — {}\n",
-                f.name,
-                f.params.join(", "),
-                desc
-            ));
-        }
-    }
-    if !a.units.is_empty() {
-        out.push_str(tr("\n■ 使っている単位\n", "\n■ Units used\n"));
-        out.push_str(&format!("  {}\n", a.units.join("  ")));
-    }
-    out.push_str(tr("\n■ テスト\n", "\n■ Tests\n"));
-    out.push_str(&if ja {
-        format!("  {} 件（kotoba test {} で実行）\n", a.tests, path)
-    } else {
-        format!("  {} (run with: kotoba test {})\n", a.tests, path)
-    });
-    if !a.imports.is_empty() {
-        out.push_str(tr("\n■ 読み込むファイル\n", "\n■ Imports\n"));
-        for i in &a.imports {
-            out.push_str(&format!("  • {}\n", i));
-        }
-    }
-    if !report.errors.is_empty() || !report.warnings.is_empty() {
-        out.push_str(&if ja {
-            format!(
-                "\n⚠ 問題 {} 件、警告 {} 件があります（kotoba check {} で確認）\n",
-                report.errors.len(),
-                report.warnings.len(),
-                path
-            )
-        } else {
-            format!(
-                "\n⚠ {} and {} (see: kotoba check {})\n",
-                count_en(report.errors.len(), "problem"),
-                count_en(report.warnings.len(), "warning"),
-                path
-            )
-        });
-    }
-    print!("{}", out);
+    let base = cwd();
+    print!(
+        "{}",
+        explain::report(&l.prog, &l.src, file, &Place::File { path, base: &base })
+    );
     0
 }
 

@@ -101,7 +101,7 @@ Every error names its kind, shows the line with the exact place marked, says wha
 
 ## What could come next
 
-- A playground in the browser (WebAssembly), so anyone can try Kotoba without installing anything.
+- The browser playground now exists, in [web/](../web/README.md) (WebAssembly). Next, it could read files you pick in the page, only when you allow it, as the `kotoba` command does.
 - Network access as a permission limited to named hosts, such as `needs net "api.example.com"`.
 - Error messages in all seven languages, and keywords in more languages.
 - Editor support: syntax highlighting, and the same checks and hints while typing.

@@ -194,6 +194,10 @@ starts the interactive mode: try one line at a time, and read about any function
 
 Exit codes: 0 success, 1 an error or a failing test, 2 wrong usage, 3 permission not given.
 
+### Try it in the browser
+
+The playground in [web/](web/README.md) runs Kotoba in the browser, compiled to WebAssembly. Pick an example and press Run, Test, Explain or Translate; programs are sent nowhere. `node web/build.mjs` builds it as one HTML file you can pass around.
+
 ## Learn more
 
 - [Guide](docs/guide.en.md): numbers, units, text, lists, conditions, loops, functions, errors, tests, files and permissions, translation

@@ -7,7 +7,7 @@
 
 use crate::ast::*;
 use crate::caps::{builtin_cap, collect_needs, needs_line, CapKind, Need};
-use crate::diag::{self, ErrorKind, KError, Span};
+use crate::diag::{self, ErrorKind, KError, Lang, Span};
 use crate::interp::{all_builtin_names, builtin_canonical, is_constant_name};
 use crate::keywords;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -750,6 +750,33 @@ pub fn main_language(src: &str) -> Option<&'static str> {
         }
     }
     best.map(|(l, _)| l)
+}
+
+/// The language messages follow when nobody chose one: Japanese code gets
+/// Japanese messages. `None` when the program does not decide.
+pub fn message_lang(src: &str) -> Option<Lang> {
+    if keywords::detect_langs(src).first() == Some(&"ja") {
+        return Some(Lang::Ja);
+    }
+    // Kanji-only programs: the words decide (表示 is Japanese, 打印 is Chinese).
+    let used = languages_used(src, 0);
+    if used.contains(&"ja") && !used.contains(&"zh") {
+        return Some(Lang::Ja);
+    }
+    None
+}
+
+/// The line shown when problems stop a program from running.
+pub fn not_run_message(problems: usize) -> String {
+    if diag::is_ja() {
+        format!("{} 件の問題があるため実行しませんでした。", problems)
+    } else {
+        format!(
+            "not run: {} problem{} found.",
+            problems,
+            if problems == 1 { "" } else { "s" }
+        )
+    }
 }
 
 #[cfg(test)]

@@ -2,10 +2,10 @@
 //!
 //! The local UTC offset comes from `TZ` or `/etc/localtime` (TZif files,
 //! including the POSIX rule in their footer, so daylight saving time is
-//! handled). When neither is available, UTC is used.
+//! handled). When neither is available, UTC is used. In a web page the
+//! page tells the offset (see `host`).
 
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DateTime {
@@ -101,10 +101,7 @@ pub fn from_timestamp(utc: i64, offset: i64) -> DateTime {
 }
 
 pub fn now_utc_seconds() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
+    crate::host::now_seconds()
 }
 
 pub fn now_local() -> DateTime {
@@ -114,6 +111,9 @@ pub fn now_local() -> DateTime {
 
 /// Local UTC offset (seconds east) at the given instant.
 pub fn local_offset(t: i64) -> Option<i64> {
+    if let Some(o) = crate::host::page_utc_offset(t) {
+        return Some(o);
+    }
     if let Ok(tz) = std::env::var("TZ") {
         let tz = tz.trim().trim_start_matches(':');
         if tz.is_empty() || tz == "UTC" || tz == "UTC0" || tz == "GMT" {

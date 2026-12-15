@@ -1,0 +1,25 @@
+[package]
+name = "kotoba-web"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+publish = false
+description = "Kotoba in a web page: the playground, built as WebAssembly."
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+path = "lib.rs"
+
+[dependencies]
+kotoba = { path = ".." }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Not part of the main package: built on its own with `node web/build.mjs`.
+[workspace]

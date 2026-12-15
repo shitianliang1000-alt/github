@@ -88,6 +88,15 @@ pub struct Interp {
     /// Main spoken language of the program (for names in messages).
     pub lang: &'static str,
     depth: usize,
+    /// How deeply functions may call each other.
+    pub max_depth: usize,
+    /// How many more blocks (loop rounds, branches, function bodies) may
+    /// run, or `None` for no limit. A web page sets one, so that a loop
+    /// that never ends stops with a message instead of freezing the page.
+    pub step_budget: Option<u64>,
+    /// Lines that `input` reads instead of the keyboard, or `None` to read
+    /// the keyboard. A web page fills them from a box on the page.
+    pub given_input: Option<std::collections::VecDeque<String>>,
     pub(crate) rng: u64,
     loading: Vec<PathBuf>,
     modules: HashMap<PathBuf, Value>,
@@ -165,10 +174,7 @@ fn seed() -> u64 {
             return n.max(1);
         }
     }
-    let t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos() as u64)
-        .unwrap_or(0x9E37_79B9_7F4A_7C15);
+    let t = crate::host::entropy();
     let local = 0u8;
     (t ^ ((&local as *const u8 as u64).rotate_left(32))) | 1
 }
@@ -211,6 +217,9 @@ impl Interp {
             tests: Vec::new(),
             lang: "en",
             depth: 0,
+            max_depth: MAX_DEPTH,
+            step_budget: None,
+            given_input: None,
             rng: seed(),
             loading: Vec::new(),
             modules: HashMap::new(),
@@ -416,7 +425,29 @@ impl Interp {
 
     // ---------- statements ----------
 
+    /// Count one more block against the step budget, if there is one.
+    fn tick(&mut self, stmts: &[Stmt]) -> R<()> {
+        if let Some(left) = self.step_budget.as_mut() {
+            if *left == 0 {
+                return Err(KError::new(
+                    ErrorKind::Limit,
+                    stmts.first().map(|s| s.span),
+                    "時間がかかりすぎるため、ここで止めました",
+                    "stopped here: the program was taking too long",
+                )
+                .hint(
+                    "終わらない繰り返しになっていませんか？ 止まる条件を確認してください",
+                    "is there a loop that never ends? check the condition that stops it",
+                )
+                .into());
+            }
+            *left -= 1;
+        }
+        Ok(())
+    }
+
     pub fn exec_block(&mut self, stmts: &[Stmt], env: &Env) -> R<Flow> {
+        self.tick(stmts)?;
         for s in stmts {
             match self.exec(s, env)? {
                 Flow::Next => {}
@@ -428,6 +459,7 @@ impl Interp {
 
     /// Run a function body: the last expression is the return value.
     fn exec_body(&mut self, body: &[Stmt], env: &Env) -> R<Value> {
+        self.tick(body)?;
         let n = body.len();
         for (i, s) in body.iter().enumerate() {
             if i + 1 == n {
@@ -1196,12 +1228,18 @@ impl Interp {
             )
             .into());
         }
-        if self.depth >= MAX_DEPTH {
+        if self.depth >= self.max_depth {
             return Err(KError::new(
                 ErrorKind::Limit,
                 Some(span),
-                format!("関数の呼び出しが深くなりすぎました（{} 段）", MAX_DEPTH),
-                format!("function calls nested too deeply ({} levels)", MAX_DEPTH),
+                format!(
+                    "関数の呼び出しが深くなりすぎました（{} 段）",
+                    self.max_depth
+                ),
+                format!(
+                    "function calls nested too deeply ({} levels)",
+                    self.max_depth
+                ),
             )
             .hint(
                 "終わらない再帰になっていませんか？ 止まる条件を確認してください",

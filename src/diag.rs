@@ -4,9 +4,8 @@
 //! shown depends on the selected message language. Errors point at the
 //! exact source location with a caret line and, where possible, a hint.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Lang {
@@ -14,19 +13,19 @@ pub enum Lang {
     Ja,
 }
 
-static LANG: AtomicU8 = AtomicU8::new(0);
-static COLOR: AtomicBool = AtomicBool::new(false);
+// Each thread has its own settings: the `kotoba` command works in one
+// thread, and tests running side by side do not change each other's.
+thread_local! {
+    static LANG: Cell<Lang> = const { Cell::new(Lang::En) };
+    static COLOR: Cell<bool> = const { Cell::new(false) };
+}
 
 pub fn set_lang(l: Lang) {
-    LANG.store(if l == Lang::Ja { 1 } else { 0 }, Ordering::Relaxed);
+    LANG.with(|c| c.set(l));
 }
 
 pub fn lang() -> Lang {
-    if LANG.load(Ordering::Relaxed) == 1 {
-        Lang::Ja
-    } else {
-        Lang::En
-    }
+    LANG.with(|c| c.get())
 }
 
 pub fn is_ja() -> bool {
@@ -43,7 +42,7 @@ pub fn tr<'a>(ja: &'a str, en: &'a str) -> &'a str {
 }
 
 thread_local! {
-    static CODE_LANG: std::cell::Cell<&'static str> = const { std::cell::Cell::new("en") };
+    static CODE_LANG: Cell<&'static str> = const { Cell::new("en") };
 }
 
 /// Set the language the program at hand is written in, so that messages
@@ -58,11 +57,11 @@ pub fn code_lang() -> &'static str {
 }
 
 pub fn set_color(on: bool) {
-    COLOR.store(on, Ordering::Relaxed);
+    COLOR.with(|c| c.set(on));
 }
 
 fn paint(code: &str, s: &str) -> String {
-    if COLOR.load(Ordering::Relaxed) {
+    if COLOR.with(|c| c.get()) {
         format!("\x1b[{}m{}\x1b[0m", code, s)
     } else {
         s.to_string()
@@ -196,6 +195,13 @@ pub fn add_source(name: &str, text: &str) -> u32 {
         s.push((name.to_string(), Rc::from(text)));
         (s.len() - 1) as u32
     })
+}
+
+/// Forget every registered source. The web page does this before each
+/// button press, so that a page left open for a day does not keep every
+/// version of the program it ran.
+pub fn clear_sources() {
+    SOURCES.with(|s| s.borrow_mut().clear());
 }
 
 pub fn source(file: u32) -> Option<(String, Rc<str>)> {
