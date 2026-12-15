@@ -1,0 +1,930 @@
+# The Kotoba guide
+
+This guide explains how to write Kotoba, step by step from the start. Every code example in it is run by the test suite (`cargo test`), which checks that it prints exactly what is shown.
+
+[日本語](guide.ja.md) · [README](../README.en.md) · [Functions and keywords](reference.md) · [Why Kotoba is the way it is](design.md)
+
+1. [A first program](#a-first-program)
+2. [Numbers](#numbers)
+3. [Units](#units)
+4. [Text](#text)
+5. [Lists and maps](#lists-and-maps)
+6. [Conditions and loops](#conditions-and-loops)
+7. [Functions](#functions)
+8. [Errors](#errors)
+9. [Tests](#tests)
+10. [Files and permissions](#files-and-permissions)
+11. [Importing other files](#importing-other-files)
+12. [Translating a program](#translating-a-program)
+13. [Checking before you run](#checking-before-you-run)
+14. [If you know other programming languages](#if-you-know-other-programming-languages)
+
+The examples here are in English. Every keyword and built-in function also has a name in Japanese, Chinese, Korean, Spanish, French and Portuguese, and `kotoba translate` turns a program from one language into another.
+
+## A first program
+
+A Kotoba program is a text file whose name ends in `.ktb`. Save this line as `hello.ktb`:
+
+```kotoba file=hello.ktb
+print("Hello, world")
+```
+
+Then run it from a terminal:
+
+```text
+$ kotoba hello.ktb
+Hello, world
+```
+
+The README explains [how to install Kotoba](../README.en.md#getting-started). Typing just `kotoba` starts the REPL, where you can try one line at a time and see the result at once.
+
+### Comments
+
+Everything from `#` to the end of the line is a note for people (a comment). It does not change what the program does.
+
+```kotoba
+# A year of pocket money
+allowance = $50   # each month
+print(allowance * 12)
+```
+
+```text
+$600
+```
+
+### Names
+
+`name = value` gives a value a name. You can put a different value in the same name later.
+
+```kotoba
+apple = $1.20
+apple = apple + $0.10
+print(apple)
+```
+
+```text
+$1.30
+```
+
+A name given with `let` cannot change. If you try to change it by mistake, Kotoba tells you:
+
+```kotoba
+let tax = 10%
+tax = 8%
+```
+
+```text
+error[name]: 'tax' is a constant (let) and cannot be changed
+  --> example.ktb:2:1
+  |
+2 | tax = 8%
+  | ^^^
+  = hint: declare it with var tax = … to allow changes
+```
+
+The `-->` line of an error gives the file, line and column, and `^` marks the place. Most errors come with a **hint** on how to fix them.
+
+### Printing
+
+`print` shows its values on one line, separated by spaces.
+
+```kotoba
+print("total:", 3 kg, "and", 200 g)
+```
+
+```text
+total: 3 kg and 200 g
+```
+
+## Numbers
+
+### Arithmetic is exact
+
+Kotoba keeps numbers exact. In most programming languages `0.1 + 0.2` is `0.30000000000000004`; in Kotoba it is `0.3`.
+
+```kotoba
+print(0.1 + 0.2)
+print(0.1 + 0.2 == 0.3)
+print(1 / 3)
+print(1 / 3 * 3)
+```
+
+```text
+0.3
+true
+0.333333333333…
+1
+```
+
+A number that does not come out even is kept as an exact fraction. It is shown with 12 decimal places, and "…" says that more digits follow. Multiply `1 / 3` by 3 and you get exactly 1 again.
+
+### Operators
+
+| Write | Meaning | Example | Result |
+|---|---|---|---|
+| `+` `-` `*` `/` | add, subtract, multiply, divide | `7 / 2` | `3.5` |
+| `×` `÷` | the same as `*` and `/` | `12 × 3` | `36` |
+| `^` | power | `2 ^ 10` | `1024` |
+| `mod` | remainder of a division | `7 mod 3` | `1` |
+
+```kotoba
+print(7 / 2, 2 ^ 10, 7 mod 3)
+print(12 × 3)
+print(2 ^ 100)
+```
+
+```text
+3.5 1024 1
+36
+1267650600228229401496703205376
+```
+
+Whole numbers never overflow, however large they get. Full-width digits, as typed on a Japanese or Chinese keyboard (`１２×３`), work too.
+
+### Percentages
+
+```kotoba
+print($19.80 * 20%)
+print($19.80 - 20%)
+print($10 + 10%)
+```
+
+```text
+$3.96
+$15.84
+$11
+```
+
+`+ 10%` means "10% more" and `- 20%` means "20% off".
+
+### Rounding
+
+```kotoba
+print(round(2.675, 2))
+print(round(-2.5))
+print(floor(1234.5), ceil(1234.5))
+print(round(1234, -2))
+print(format(1234567))
+```
+
+```text
+2.68
+-3
+1234 1235
+1200
+1,234,567
+```
+
+The second number of `round` is the number of decimal places; a negative one rounds to tens, hundreds and so on. A number exactly halfway is rounded away from zero. In Kotoba `2.675` really is 2.675, so it rounds to `2.68` (languages that use binary floating point often give `2.67`).
+
+When speed matters more than exactness, such as a calculation repeated millions of times, `approx(x)` switches to ordinary floating point numbers, which are faster but have small errors.
+
+## Units
+
+### Numbers with units
+
+Write a unit right after a number. Calculations with units work as written.
+
+```kotoba
+distance = 42.195 km
+time = 2 h + 30 min
+print(distance / time)
+```
+
+```text
+16.878 km/h
+```
+
+### Converting
+
+`->` or `to` converts to another unit.
+
+```kotoba
+print(5 km -> m)
+print(100 km/h -> m/s)
+print(1500 W * 3 h)
+print(1500 W * 3 h to kWh)
+```
+
+```text
+5000 m
+27.777777777777… m/s
+4500 W·h
+4.5 kWh
+```
+
+### Units that do not match
+
+A calculation whose units do not match stops with an error, so mistakes show up at once.
+
+```kotoba
+print(3 m + 20)
+```
+
+```text
+error[unit]: a quantity (3 m) and a plain number cannot be added
+  --> example.ktb:1:7
+  |
+1 | print(3 m + 20)
+  |       ^^^^^^^^
+  = hint: give the number a unit too (e.g. 20 m)
+```
+
+### Money
+
+Currencies such as `$`, `€`, `£` and `円` (yen) work like units. Amounts can be written with `thousand`, `million` and `billion`.
+
+```kotoba
+print($12.50 * 3)
+print(€10 / 3)
+print($2.5 million * 12)
+```
+
+```text
+$37.50
+€3.333333333333…
+$30000000
+```
+
+Different currencies cannot be added as they are: multiply by an exchange rate first.
+
+```kotoba
+rate = €0.92/$
+print($12 * rate)
+```
+
+```text
+€11.04
+```
+
+### Many kinds of units
+
+Kotoba knows units of length, weight, time, speed, area, volume, temperature, energy, power, data and more, both metric and US. Temperatures convert correctly.
+
+```kotoba
+print(1 mi -> km)
+print(98.6 °F -> °C)
+print(500 MB * 3 -> GB)
+```
+
+```text
+1.609344 km
+37°C
+1.5 GB
+```
+
+Type `:units` in the REPL to see them all.
+
+### Counting things
+
+A word Kotoba does not know becomes a unit of its own when it follows a number. Apples and oranges do not add up.
+
+```kotoba
+print(5 apples + 3 apples)
+print(5 apples + 3 oranges)
+```
+
+```text
+8 apples
+error[unit]: units do not match: 5 apples (apples) and 3 oranges (oranges) cannot be added
+  --> example.ktb:2:7
+  |
+2 | print(5 apples + 3 oranges)
+  |       ^^^^^^^^^^^^^^^^^^^^
+```
+
+### Taking the unit off
+
+```kotoba
+distance = 42.195 km
+print(value(distance))
+print(value(distance, "m"))
+print(unit(distance))
+```
+
+```text
+42.195
+42195
+km
+```
+
+`value(x)` gives the number without its unit; `value(x, "m")` converts to metres first.
+
+## Text
+
+### Writing text
+
+Text (a string) goes in `"…"` or `'…'`; the Japanese quotes `「…」` and `『…』` work as well. An expression in `{` and `}` is replaced by its value.
+
+```kotoba
+name = "Sakura"
+print("Hello, {name}!")
+print('{name} has {len(name)} letters')
+print("1 + 2 = {1 + 2}")
+```
+
+```text
+Hello, Sakura!
+Sakura has 6 letters
+1 + 2 = 3
+```
+
+To write a `{` itself, write `\{` or `{{`.
+
+```kotoba
+print("a set \{1, 2} and {{3}}")
+```
+
+```text
+a set {1, 2} and {3}
+```
+
+### Functions for text
+
+```kotoba
+print("ice" + " cream")
+print(split("apple,orange,grape", ","))
+print(join(["a", "b", "c"], "-"))
+print(replace("rainy today", "rainy", "sunny"))
+print(contains("ice cream", "cream"))
+print("hello"[1], "hello"[-1], "hello"[1..3])
+print(num("$1,200.50") + $10)
+```
+
+```text
+ice cream
+["apple", "orange", "grape"]
+a-b-c
+sunny today
+true
+h o hel
+$1210.50
+```
+
+`num` reads numbers and amounts as people write them, such as `"$1,200.50"` or `"25%"`.
+
+## Lists and maps
+
+### Lists
+
+A list is values between `[` and `]`. Positions are counted **from 1**.
+
+```kotoba
+fruits = ["apple", "orange", "grape"]
+print(fruits[1])
+print(fruits[-1])
+print(fruits[2..3])
+print(len(fruits))
+push(fruits, "peach")
+print(fruits)
+```
+
+```text
+apple
+grape
+["orange", "grape"]
+3
+["apple", "orange", "grape", "peach"]
+```
+
+`[-1]` is the last item and `[2..3]` the second to the third. There is no `[0]`:
+
+```kotoba
+fruits = ["apple", "orange"]
+print(fruits[0])
+```
+
+```text
+error[index]: positions start at 1 (there is no [0])
+  --> example.ktb:2:7
+  |
+2 | print(fruits[0])
+  |       ^^^^^^^^^
+  = hint: the first item is [1] and the last is [-1]
+```
+
+### Ranges
+
+`1..5` is the numbers 1 to 5, both ends included.
+
+```kotoba
+print(sum(1..100))
+print(range(2, 10, 2))
+```
+
+```text
+5050
+[2, 4, 6, 8, 10]
+```
+
+### Working on a whole list
+
+```kotoba
+scores = [72, 45, 90, 60]
+print(sum(scores), avg(scores), max(scores), min(scores))
+print(map(scores, s => s + 5))
+print(filter(scores, s => s >= 60))
+print(sorted(scores))
+print(sorted(scores, "desc"))
+```
+
+```text
+267 66.75 90 45
+[77, 50, 95, 65]
+[72, 90, 60]
+[45, 60, 72, 90]
+[90, 72, 60, 45]
+```
+
+`s => s + 5` is a small function that takes `s` and gives back `s + 5` (see [Functions](#functions)).
+
+### Maps
+
+`{name: value, …}` keeps named values together. Read them with `.name` or `["name"]`.
+
+```kotoba
+prices = {apple: $1.20, orange: $0.80}
+print(prices.apple)
+print(prices["orange"])
+prices.grape = $3
+print(prices)
+print(keys(prices))
+print(sum(values(prices)))
+print(get(prices, "peach", $0))
+```
+
+```text
+$1.20
+$0.80
+{apple: $1.20, orange: $0.80, grape: $3}
+["apple", "orange", "grape"]
+$5
+$0
+```
+
+`get(map, "name", default)` gives the default when the name is missing.
+
+### Tables
+
+A list of maps works like a table.
+
+```kotoba
+shopping = [
+    {item: "milk", price: $1.98, count: 2},
+    {item: "eggs", price: $2.48, count: 1},
+    {item: "bread", price: $1.60, count: 3},
+]
+print(sum(shopping, row => row.price * row.count))
+print(max(shopping, row => row.price).item)
+```
+
+```text
+$11.24
+eggs
+```
+
+Reading a CSV file gives you a table like this (see [Files and permissions](#files-and-permissions)).
+
+## Conditions and loops
+
+### if
+
+```kotoba
+temperature = 28 °C
+if temperature >= 30 °C {
+    print("hot")
+} else if temperature >= 20 °C {
+    print("warm")
+} else {
+    print("cool")
+}
+```
+
+```text
+warm
+```
+
+Compare with `==` (equal), `!=` (not equal), `<`, `<=`, `>` and `>=`, and combine conditions with `and`, `or` and `not`.
+
+```kotoba
+age = 15
+if age >= 13 and age < 20 { print("a teenager") }
+if not (age >= 18) { print("too young to vote") }
+```
+
+```text
+a teenager
+too young to vote
+```
+
+A condition must be true or false. `if 3 { … }` is an error, which tells you to write a comparison instead.
+
+### while
+
+`while condition { … }` repeats while the condition is true.
+
+```kotoba
+left = 3
+while left > 0 {
+    print("left:", left)
+    left -= 1
+}
+```
+
+```text
+left: 3
+left: 2
+left: 1
+```
+
+`left -= 1` is the same as `left = left - 1` (there is `+=` too).
+
+### repeat
+
+```kotoba
+repeat 3 {
+    print("good morning")
+}
+```
+
+```text
+good morning
+good morning
+good morning
+```
+
+### for
+
+`for name in list { … }` takes the items of a list one at a time.
+
+```kotoba
+for fruit in ["apple", "orange"] {
+    print("I like", fruit)
+}
+```
+
+```text
+I like apple
+I like orange
+```
+
+`continue` skips to the next round and `break` ends the loop.
+
+```kotoba
+for i in 1..10 {
+    if i mod 2 == 0 { continue }
+    if i > 7 { break }
+    print(i)
+}
+```
+
+```text
+1
+3
+5
+7
+```
+
+## Functions
+
+`fn name(inputs) { … }` gives a calculation a name, so you can use it again.
+
+```kotoba
+fn with_tax(price) {
+    return price * 1.1
+}
+print(with_tax($10))
+```
+
+```text
+$11
+```
+
+Without `return`, a function gives back the value of its last expression.
+
+```kotoba
+fn greet(name, title) {
+    "Hello, {title} {name}"
+}
+print(greet("Tanaka", "Ms."))
+```
+
+```text
+Hello, Ms. Tanaka
+```
+
+Short functions can be written with `=>`. Functions are values: you can name them and pass them to other functions.
+
+```kotoba
+double = x => x * 2
+print(double(21))
+print(map([1, 2, 3], double))
+```
+
+```text
+42
+[2, 4, 6]
+```
+
+A function can be defined after the place where it is used.
+
+## Errors
+
+`error(description)` or `throw description` raises an error. With `try { … } catch e { … }` the program carries on after an error; `e` holds the description.
+
+```kotoba
+fn divide(a, b) {
+    if b == 0 { error("cannot divide by 0") }
+    a / b
+}
+
+try {
+    print(divide(10, 0))
+} catch e {
+    print("failed:", e)
+}
+print("the program goes on")
+```
+
+```text
+failed: cannot divide by 0
+the program goes on
+```
+
+An error outside `try` stops the program and shows where it happened and why.
+
+## Tests
+
+Write `expect condition` inside `test "name" { … }` to check that a program does what it should.
+
+```kotoba file=split.ktb
+fn split_bill(total, people) {
+    ceil(total / people, 2)
+}
+
+test "three people round up to the cent" {
+    expect split_bill($100, 3) == $33.34
+}
+
+test "one person pays it all" {
+    expect split_bill($100, 1) == $100
+}
+```
+
+```text
+$ kotoba test split.ktb
+split.ktb
+  ✓ three people round up to the cent
+  ✓ one person pays it all
+
+2 passed, 0 failed (0.00s)
+```
+
+When an expectation fails, both sides of the comparison are shown.
+
+```kotoba file=split2.ktb
+fn split_bill(total, people) {
+    ceil(total / people, 2)
+}
+
+test "four people" {
+    expect split_bill($100, 4) == $24
+}
+```
+
+```text
+$ kotoba test split2.ktb
+split2.ktb
+  ✗ four people
+    error[test]: expectation failed: split_bill($100, 4) == $24
+        left:  $25
+        right: $24
+      --> split2.ktb:6:5
+      |
+    6 |     expect split_bill($100, 4) == $24
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+0 passed, 1 failed (0.00s)
+```
+
+`kotoba test` without a file name runs the tests of every `.ktb` file in the folder. Running a program the usual way (`kotoba split.ktb`) does not run its tests.
+
+## Files and permissions
+
+Unless it says otherwise, a Kotoba program cannot touch files or environment variables, and Kotoba has no network functions at all. A program that reads or writes files names the folders it uses at the top.
+
+| Write | Allows |
+|---|---|
+| `needs files.read "folder"` | reading files in that folder |
+| `needs files.write "folder"` | writing files in that folder |
+| `needs env` | reading environment variables |
+
+```kotoba file=memo.ktb
+needs files.write "./out"
+needs files.read "./out"
+
+write_text("./out/memo.txt", "buy milk\n")
+append_text("./out/memo.txt", "buy eggs\n")
+for line in read_lines("./out/memo.txt") {
+    print("-", line)
+}
+```
+
+When you run a program that asks for permissions in a terminal, Kotoba shows what it asks for and asks whether to allow it. To allow it without asking, or when nobody is there to answer, add `--allow`. Without either, it does not run.
+
+```text
+$ kotoba memo.ktb
+this program asks for these permissions:
+  • write files: ./out  (/home/you/project/out)
+  • read files: ./out  (/home/you/project/out)
+run it with --allow to grant them.
+$ kotoba --allow memo.ktb
+- buy milk
+- buy eggs
+```
+
+A folder to write in is made if it is not there yet. Files outside the allowed folders cannot be read or written, `../` included.
+
+```kotoba file=peek.ktb
+needs files.read "./out"
+print(read_text("../secret.txt"))
+```
+
+```text
+$ kotoba --allow peek.ktb
+error[permission]: '../secret.txt' is outside the folders where this program may read files
+  --> peek.ktb:2:7
+  |
+2 | print(read_text("../secret.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.read "folder"
+```
+
+### CSV files
+
+`read_csv` reads a CSV file into a list of maps, using the first line as the names. Values such as `$1,500` are read as amounts with units. `write_csv` writes a list of maps to a CSV file.
+
+```csv file=data/sales.csv
+date,store,sales
+2026-12-01,Main St,"$1,500"
+2026-12-01,Station,$980
+2026-12-02,Main St,"$2,200"
+```
+
+```kotoba file=sales.ktb
+needs files.read "./data"
+needs files.write "./out"
+
+sales = read_csv("./data/sales.csv")
+print("total:", sum(sales, row => row.sales))
+
+by_store = {}
+for row in sales {
+    by_store[row.store] = get(by_store, row.store, $0) + row.sales
+}
+summary = map(keys(by_store), store => {store: store, sales: by_store[store]})
+write_csv("./out/by_store.csv", summary)
+for row in summary {
+    print(row.store, row.sales)
+}
+```
+
+```text
+$ kotoba --allow sales.ktb
+total: $4680
+Main St $3700
+Station $980
+```
+
+The file it writes, `out/by_store.csv`, looks like this:
+
+```text
+store,sales
+Main St,$3700
+Station,$980
+```
+
+## Importing other files
+
+Functions you use often can live in a file of their own and be loaded with `import`. Names in the imported file are written `file.name`.
+
+```kotoba file=tools.ktb
+let tax_rate = 10%
+
+fn with_tax(price) {
+    price * (1 + tax_rate)
+}
+```
+
+```kotoba file=shop.ktb
+import "tools.ktb"
+
+print(tools.with_tax($19.80))
+print(tools.tax_rate)
+```
+
+```text
+$ kotoba shop.ktb
+$21.78
+10%
+```
+
+`import "tools.ktb" as calc` lets you write `calc.with_tax(…)` instead.
+
+## Translating a program
+
+`kotoba translate` translates a program into another language. Only the keywords and the names of built-in functions are translated; your own names and text stay as they are, so the translated program does exactly the same thing.
+
+```kotoba file=grades.ktb
+scores = [72, 45, 90]
+for score in scores {
+    if score >= 60 {
+        print(score, "passed")
+    } else {
+        print(score, "failed")
+    }
+}
+```
+
+```text
+$ kotoba translate grades.ktb --to ja
+scores = [72, 45, 90]
+それぞれ score を scores から {
+    もし score >= 60 なら {
+        表示(score, "passed")
+    } でなければ {
+        表示(score, "failed")
+    }
+}
+$ kotoba translate grades.ktb --to es
+# lang: es
+scores = [72, 45, 90]
+para score en scores {
+    si score >= 60 {
+        imprimir(score, "passed")
+    } sino {
+        imprimir(score, "failed")
+    }
+}
+```
+
+The languages are Japanese (`ja`), English (`en`), Chinese (`zh`), Korean (`ko`), Spanish (`es`), French (`fr`) and Portuguese (`pt`). Kotoba tells Japanese, Chinese, Korean and English programs apart by their letters. A Spanish, French or Portuguese program says which it is in a first line such as `# lang: es`.
+
+One program may mix languages: `print` and `表示` are the same function. `kotoba help print` explains a function and gives its name in all seven languages.
+
+## Checking before you run
+
+`kotoba check` looks for mistakes without running the program: misspelled names, missing permissions and more.
+
+```kotoba file=oops.ktb
+total = 0
+for x in [1, 2, 3] {
+    total += x
+}
+print(totl)
+```
+
+```text
+$ kotoba check oops.ktb
+error[name]: 'totl' is never defined
+  --> oops.ktb:5:7
+  |
+5 | print(totl)
+  |       ^^^^
+  = hint: did you mean 'total'?
+1 error, no warnings
+```
+
+`kotoba explain` says what a program does: the permissions it asks for, what it does with files and the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you.
+
+```text
+$ kotoba explain sales.ktb
+sales.ktb (17 lines, written in English)
+
+■ Permissions (needs)
+  • read files: ./data  (/home/you/project/data)
+  • write files: ./out  (/home/you/project/out)
+
+■ Overall
+  • reads files
+  • writes files
+  • prints to the screen
+  network: none (Kotoba has no network functions)
+
+■ Tests
+  0 (run them with kotoba test sales.ktb)
+```
+
+## If you know other programming languages
+
+Kotoba differs from many languages in a few ways. Where these are easy to trip over, the error hints point them out.
+
+- **Positions start at 1.** The first item is `xs[1]` and the last `xs[-1]`; `xs[0]` is an error.
+- **`%` means percent.** The remainder of a division is `mod`; writing `7 % 3` tells you so.
+- **Comments start with `#`.** `//` is not a comment. Division rounded down is `floor(7 / 2)`.
+- **`7 / 2` is `3.5`.** Dividing whole numbers does not round.
+- **Numbers are exact.** `0.1 + 0.2 == 0.3` is true. There is no need to count money in cents to avoid rounding errors.
+- **Conditions are true or false.** `if 0 { … }` and `if name { … }` are errors, and both sides of `and` and `or` must be true or false.
+- **`{` in text starts an expression.** Write a `{` itself as `\{` or `{{`.
+- **Numbers can have units.** Adding a number with a unit to a plain number, as in `3 m + 20`, is an error.
+- **A program cannot touch everything.** Programs that use files or environment variables declare it at the top, and there are no network functions.

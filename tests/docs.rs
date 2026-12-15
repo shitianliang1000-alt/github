@@ -199,7 +199,12 @@ fn commands(output: &str, file: &str) -> Vec<(Vec<String>, String)> {
 fn code_in_the_docs_works() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut checked = 0;
-    for doc in ["README.md", "README.en.md"] {
+    for doc in [
+        "README.md",
+        "README.en.md",
+        "docs/guide.ja.md",
+        "docs/guide.en.md",
+    ] {
         let dir = std::env::temp_dir().join(format!(
             "kotoba-doc-{}-{}",
             doc.replace('/', "-"),
@@ -253,5 +258,5 @@ fn code_in_the_docs_works() {
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
-    assert!(checked >= 10, "only {} code blocks were checked", checked);
+    assert!(checked >= 90, "only {} code blocks were checked", checked);
 }
