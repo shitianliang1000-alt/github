@@ -370,7 +370,7 @@ fn print_help() {
                                  式をその場で計算
 
 オプション:
-  --lang ja|en     メッセージの言語（既定: プログラムの言語、KOTOBA_LANG、LANG）
+  --lang ja|en     メッセージの言語（既定: KOTOBA_LANG、プログラムの言語、LANG の順）
   --allow, -y      プログラムが宣言した権限（needs）を確認なしで許可
   --to 言語        translate の翻訳先
   -o ファイル      translate の出力先
@@ -397,8 +397,8 @@ Usage:
                                  evaluate an expression
 
 Options:
-  --lang ja|en     message language (default: the program's language,
-                   KOTOBA_LANG, LANG)
+  --lang ja|en     message language (default: KOTOBA_LANG, then the
+                   program's language, then LANG)
   --allow, -y      grant the permissions a program declares (needs) without asking
   --to LANG        target language for translate
   -o FILE          output file for translate
