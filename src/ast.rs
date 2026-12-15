@@ -196,4 +196,7 @@ pub struct Program {
     pub file: u32,
     pub info: SourceInfo,
     pub langs: Vec<&'static str>,
+    /// The language most of its keywords and built-in names are in
+    /// (None when it uses none, like `x = 1 + 2`).
+    pub lang: Option<&'static str>,
 }

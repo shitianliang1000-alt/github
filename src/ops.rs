@@ -10,6 +10,7 @@
 
 use crate::ast::{BinOp, CmpOp};
 use crate::diag::{is_ja, ErrorKind, KError};
+use crate::keywords::{self, Kw};
 use crate::num::{Num, NumError};
 use crate::units::{self, Unit};
 use crate::value::{compare, equal, Value};
@@ -405,8 +406,14 @@ pub fn convert(v: &Value, target: &Unit) -> OpResult {
                 )
             } else if target.terms.is_empty() {
                 e.hint(
-                    "数の部分だけ取り出すには value(x) を使います",
-                    "use value(x) to get just the number",
+                    format!(
+                        "数の部分だけ取り出すには {}(x) を使います",
+                        keywords::builtin("value")
+                    ),
+                    format!(
+                        "use {}(x) to get just the number",
+                        keywords::builtin("value")
+                    ),
                 )
             } else {
                 e
@@ -428,8 +435,11 @@ pub fn percent(v: &Value) -> OpResult {
             format!("% can only follow a number (not a {})", v.type_name()),
         )
         .hint(
-            "余りを求めるときは mod を使います（例: 10 mod 3）",
-            "for the remainder use mod (e.g. 10 mod 3)",
+            format!(
+                "余りを求めるときは 10 {} 3 のように書きます",
+                keywords::kw(Kw::Mod)
+            ),
+            format!("for the remainder write 10 {} 3", keywords::kw(Kw::Mod)),
         )),
     }
 }
@@ -452,8 +462,14 @@ pub fn truthy(v: &Value) -> Result<bool, KError> {
             ),
         )
         .hint(
-            "比べる式にします（例: x != 0、len(xs) > 0、名前 != \"\"）",
-            "use a comparison (e.g. x != 0, len(xs) > 0, name != \"\")",
+            format!(
+                "比べる式にします（例: x != 0、{}(xs) > 0、名前 != \"\"）",
+                keywords::builtin("len")
+            ),
+            format!(
+                "use a comparison (e.g. x != 0, {}(xs) > 0, name != \"\")",
+                keywords::builtin("len")
+            ),
         )),
     }
 }

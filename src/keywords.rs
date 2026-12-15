@@ -349,6 +349,21 @@ pub fn spellings(kw: Kw, lang: &str) -> &'static [&'static str] {
         .unwrap_or(&[])
 }
 
+/// A keyword as the program at hand spells it (in English when its
+/// language has no word for it).
+pub fn kw(k: Kw) -> &'static str {
+    spellings(k, crate::diag::code_lang())
+        .first()
+        .or_else(|| spellings(k, "en").first())
+        .copied()
+        .unwrap_or("?")
+}
+
+/// A built-in function's name as the program at hand spells it.
+pub fn builtin(canonical: &str) -> &'static str {
+    builtin_in(canonical, crate::diag::code_lang())
+}
+
 /// The keyword a word means in one language.
 pub fn lookup(word: &str, lang: &str) -> Option<Kw> {
     table(lang)

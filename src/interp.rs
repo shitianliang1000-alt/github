@@ -6,9 +6,9 @@
 //! always declares a fresh variable in the current function.
 
 use crate::ast::*;
-use crate::caps::Caps;
+use crate::caps::{CapKind, Caps};
 use crate::diag::{self, tr, ErrorKind, KError, Span};
-use crate::keywords;
+use crate::keywords::{self, Kw};
 use crate::num::Num;
 use crate::ops;
 use crate::parser::parse_program;
@@ -240,8 +240,9 @@ impl Interp {
     /// Run a whole program; returns the value of the last expression
     /// statement (shown by the REPL).
     pub fn run_program(&mut self, prog: &Program) -> R<Value> {
-        if let Some(l) = prog.langs.first() {
+        if let Some(l) = prog.lang {
             self.lang = l;
+            diag::set_code_lang(l);
         }
         let env = self.globals.clone();
         self.hoist(&prog.stmts, &env);
@@ -375,12 +376,27 @@ impl Interp {
                         return Err(KError::new(
                             ErrorKind::Name,
                             Some(span),
-                            format!("「{}」は定数（let）なので変更できません", name),
-                            format!("'{}' is a constant (let) and cannot be changed", name),
+                            match keywords::kw(Kw::Let) {
+                                "定数" => format!("「{}」は定数なので変更できません", name),
+                                w => format!("「{}」は定数（{}）なので変更できません", name, w),
+                            },
+                            format!(
+                                "'{}' is a constant ({}) and cannot be changed",
+                                name,
+                                keywords::kw(Kw::Let)
+                            ),
                         )
                         .hint(
-                            format!("変更したいなら var {} = … で宣言します", name),
-                            format!("declare it with var {} = … to allow changes", name),
+                            format!(
+                                "変更したいなら {} {} = … で宣言します",
+                                keywords::kw(Kw::Var),
+                                name
+                            ),
+                            format!(
+                                "declare it with {} {} = … to allow changes",
+                                keywords::kw(Kw::Var),
+                                name
+                            ),
                         )
                         .into());
                     }
@@ -819,8 +835,16 @@ impl Interp {
                 format!("only .ktb files can be imported ({})", path),
             )
             .hint(
-                "データファイルは needs files.read を宣言して read_text などで読みます",
-                "read data files with read_text and friends after declaring needs files.read",
+                format!(
+                    "データファイルは {} を宣言して {} などで読みます",
+                    crate::caps::needs_line(CapKind::FilesRead, self.lang),
+                    self.bname("read_text")
+                ),
+                format!(
+                    "read data files with {} and friends after declaring {}",
+                    self.bname("read_text"),
+                    crate::caps::needs_line(CapKind::FilesRead, self.lang)
+                ),
             )
             .into());
         }
@@ -846,7 +870,13 @@ impl Interp {
             )
         })?;
         let file = diag::add_source(&p.display().to_string(), &text);
-        let prog = parse_program(&text, file)?;
+        // Messages about the imported file spell words the way it does.
+        let saved_code_lang = diag::code_lang();
+        let parsed = parse_program(&text, file);
+        if parsed.is_err() {
+            diag::set_code_lang(saved_code_lang);
+        }
+        let prog = parsed?;
         self.loading.push(key.clone());
         let saved_dir = std::mem::replace(
             &mut self.base_dir,
@@ -854,6 +884,10 @@ impl Interp {
         );
         let saved_tests = self.collect_tests;
         let saved_lang = self.lang;
+        if let Some(l) = prog.lang {
+            self.lang = l;
+            diag::set_code_lang(l);
+        }
         self.collect_tests = false;
         let env = new_env(None);
         self.hoist(&prog.stmts, &env);
@@ -867,6 +901,7 @@ impl Interp {
         self.collect_tests = saved_tests;
         self.base_dir = saved_dir;
         self.lang = saved_lang;
+        diag::set_code_lang(saved_code_lang);
         self.loading.pop();
         result?;
         let mut names: Vec<(Rc<str>, Value)> = env
@@ -1219,8 +1254,14 @@ fn missing_key(m: &MapData, key: &str) -> KError {
             format!("did you mean '{}'?", s),
         ),
         None => e.hint(
-            "無いかもしれない項目は get(辞書, \"キー\", 既定値) で取り出せます",
-            "use get(map, \"key\", default) for keys that may be missing",
+            format!(
+                "無いかもしれない項目は {}(辞書, \"キー\", 既定値) で取り出せます",
+                keywords::builtin("get")
+            ),
+            format!(
+                "use {}(map, \"key\", default) for keys that may be missing",
+                keywords::builtin("get")
+            ),
         ),
     }
 }

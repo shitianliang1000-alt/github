@@ -164,11 +164,12 @@ pub fn collect_needs(prog: &Program) -> KResult<Vec<Need>> {
                 )
             })?;
             if kind == CapKind::Env && arg.is_some() {
+                let line = needs_line(CapKind::Env, crate::diag::code_lang());
                 return Err(KError::new(
                     ErrorKind::Capability,
                     Some(s.span),
-                    "needs env にはフォルダを書きません",
-                    "needs env does not take a folder",
+                    format!("{} にはフォルダを書きません", line),
+                    format!("{} does not take a folder", line),
                 ));
             }
             out.push(Need {

@@ -13,7 +13,7 @@
 
 use crate::ast::*;
 use crate::diag::{ErrorKind, KError, KResult, Span};
-use crate::keywords::{KeywordSet, Kw};
+use crate::keywords::{self, KeywordSet, Kw};
 use crate::lexer::{lex, StrPiece, Tok, Token};
 use crate::num::{Num, Ratio};
 use crate::units::{self, Kind, Resolved, Unit, UnitDef};
@@ -32,6 +32,10 @@ pub struct Parser<'a> {
 
 /// Parse a whole source file.
 pub fn parse_program(src: &str, file: u32) -> KResult<Program> {
+    let lang = crate::check::main_language(src);
+    if let Some(l) = lang {
+        crate::diag::set_code_lang(l);
+    }
     let kw = KeywordSet::for_source(src);
     let toks = lex(src, file, 0, &kw)?;
     let mut p = Parser::new(toks, file, &kw);
@@ -41,6 +45,7 @@ pub fn parse_program(src: &str, file: u32) -> KResult<Program> {
         file,
         info: p.info,
         langs: kw.langs.clone(),
+        lang,
     })
 }
 
@@ -215,8 +220,14 @@ impl<'a> Parser<'a> {
                 "% means percent here",
             )
             .hint(
-                "割り算の余りは mod（例: 10 mod 3）と書きます",
-                "for the remainder of a division use mod (e.g. 10 mod 3)",
+                format!(
+                    "割り算の余りは 10 {} 3 のように書きます",
+                    keywords::kw(Kw::Mod)
+                ),
+                format!(
+                    "for the remainder of a division write 10 {} 3",
+                    keywords::kw(Kw::Mod)
+                ),
             )),
             Tok::Ident(_)
                 if self.pos > 0
@@ -431,8 +442,8 @@ impl<'a> Parser<'a> {
                 if self.fn_depth > 0 || self.block_depth > 0 {
                     return Err(syntax(
                         start,
-                        "test はファイルの一番外側に書きます",
-                        "test blocks must be at the top level",
+                        format!("{} はファイルの一番外側に書きます", keywords::kw(Kw::Test)),
+                        format!("{} blocks must be at the top level", keywords::kw(Kw::Test)),
                     ));
                 }
                 let name = match self.peek().clone() {
@@ -458,8 +469,11 @@ impl<'a> Parser<'a> {
                 if self.fn_depth > 0 || self.block_depth > 0 {
                     return Err(syntax(
                         start,
-                        "needs（必要）はファイルの一番外側に書きます",
-                        "needs must be written at the top level of the file",
+                        format!("{} はファイルの一番外側に書きます", keywords::kw(Kw::Needs)),
+                        format!(
+                            "{} must be written at the top level of the file",
+                            keywords::kw(Kw::Needs)
+                        ),
                     ));
                 }
                 let (first, _) = self.ident(
@@ -536,8 +550,11 @@ impl<'a> Parser<'a> {
         if self.fn_depth == 0 {
             return Err(syntax(
                 span,
-                "return は関数の中でだけ使えます",
-                "return can only be used inside a function",
+                format!("{} は関数の中でだけ使えます", keywords::kw(Kw::Return)),
+                format!(
+                    "{} can only be used inside a function",
+                    keywords::kw(Kw::Return)
+                ),
             ));
         }
         Ok(())
@@ -547,8 +564,16 @@ impl<'a> Parser<'a> {
         if self.loop_depth == 0 {
             return Err(syntax(
                 span,
-                "break / continue は繰り返しの中でだけ使えます",
-                "break / continue can only be used inside a loop",
+                format!(
+                    "{} / {} は繰り返しの中でだけ使えます",
+                    keywords::kw(Kw::Break),
+                    keywords::kw(Kw::Continue)
+                ),
+                format!(
+                    "{} / {} can only be used inside a loop",
+                    keywords::kw(Kw::Break),
+                    keywords::kw(Kw::Continue)
+                ),
             ));
         }
         Ok(())
@@ -1016,8 +1041,14 @@ impl<'a> Parser<'a> {
                             "% means percent here",
                         )
                         .hint(
-                            "割り算の余りは mod（余り）で書きます。例: 7 mod 3 → 1",
-                            "for the remainder of a division write mod: 7 mod 3 → 1",
+                            format!(
+                                "割り算の余りは 7 {} 3 のように書きます（答えは 1）",
+                                keywords::kw(Kw::Mod)
+                            ),
+                            format!(
+                                "for the remainder of a division write 7 {} 3 (which is 1)",
+                                keywords::kw(Kw::Mod)
+                            ),
                         ));
                     }
                     let span = e.span.to(self.prev_span());

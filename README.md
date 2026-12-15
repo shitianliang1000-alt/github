@@ -133,7 +133,7 @@ true
 $ kotoba explain 家計簿.ktb
 家計簿.ktb（4 行、書かれている言語: 日本語）
 
-■ 権限（needs）
+■ 権限（必要）
   • ファイルの読み取り: ./data  (/home/you/project/data)
 
 ■ 全体として

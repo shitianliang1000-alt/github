@@ -893,7 +893,12 @@ fn explain_cmd(path: &str, opts: &Opts) -> i32 {
         ));
     }
 
-    out.push_str(tr("■ 権限（needs）\n", "■ Permissions (needs)\n"));
+    let needs_word = keywords::kw(keywords::Kw::Needs);
+    out.push_str(&if ja {
+        format!("■ 権限（{}）\n", needs_word)
+    } else {
+        format!("■ Permissions ({})\n", needs_word)
+    });
     if a.needs.is_empty() {
         out.push_str(tr(
             "  なし — ファイルにも環境変数にも触れられません。\n",

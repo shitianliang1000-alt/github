@@ -42,6 +42,21 @@ pub fn tr<'a>(ja: &'a str, en: &'a str) -> &'a str {
     }
 }
 
+thread_local! {
+    static CODE_LANG: std::cell::Cell<&'static str> = const { std::cell::Cell::new("en") };
+}
+
+/// Set the language the program at hand is written in, so that messages
+/// show keywords and names the way the program itself spells them.
+pub fn set_code_lang(lang: &'static str) {
+    CODE_LANG.with(|c| c.set(lang));
+}
+
+/// The language the program at hand is written in ("en" by default).
+pub fn code_lang() -> &'static str {
+    CODE_LANG.with(|c| c.get())
+}
+
 pub fn set_color(on: bool) {
     COLOR.store(on, Ordering::Relaxed);
 }

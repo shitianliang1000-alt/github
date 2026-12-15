@@ -244,6 +244,37 @@ fn messages_follow_the_program_language() {
     assert!(err.contains("did you mean 'total'?"), "{}", err);
 }
 
+/// Hints show code the way the program writes it, even when messages are
+/// in another language.
+#[test]
+fn hints_spell_code_like_the_program() {
+    let d = scratch("spell");
+    std::fs::write(d.join("ja.ktb"), "定数 税率 = 10%\n税率 = 8%\n").unwrap();
+    let err = text(&run_in(&d, &["ja.ktb"], None).stderr);
+    assert!(
+        err.contains("「税率」は定数なので変更できません"),
+        "{}",
+        err
+    );
+    assert!(err.contains("変数 税率 = …"), "{}", err);
+    let err = text(&run_in(&d, &["--lang", "en", "ja.ktb"], None).stderr);
+    assert!(err.contains("declare it with 変数 税率 = …"), "{}", err);
+
+    std::fs::write(d.join("en.ktb"), "let rate = 10%\nrate = 8%\n").unwrap();
+    let err = text(&run_in(&d, &["en.ktb"], None).stderr);
+    assert!(err.contains("declare it with var rate = …"), "{}", err);
+
+    std::fs::write(d.join("mod.ktb"), "表示(7 % 3)\n").unwrap();
+    let err = text(&run_in(&d, &["mod.ktb"], None).stderr);
+    assert!(err.contains("7 余り 3"), "{}", err);
+
+    // The date and time come with keys in the program's language.
+    std::fs::write(d.join("now.ktb"), "表示(キー一覧(現在時刻())[1])\n").unwrap();
+    assert_eq!(text(&run_in(&d, &["now.ktb"], None).stdout), "年\n");
+    std::fs::write(d.join("now_en.ktb"), "print(keys(now())[1])\n").unwrap();
+    assert_eq!(text(&run_in(&d, &["now_en.ktb"], None).stdout), "year\n");
+}
+
 #[test]
 fn failing_tests_show_both_sides() {
     let d = scratch("tests");

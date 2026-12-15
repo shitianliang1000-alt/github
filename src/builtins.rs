@@ -1072,9 +1072,11 @@ impl Interp {
                     self.arg_num(n, a, 2)?,
                 );
                 if step.is_zero() {
-                    return Err(
-                        terr("range の刻みに 0 は使えません", "range step cannot be 0").into(),
-                    );
+                    return Err(terr(
+                        format!("{} の刻みに 0 は使えません", self.bname("range")),
+                        format!("the step of {} cannot be 0", self.bname("range")),
+                    )
+                    .into());
                 }
                 let mut out = Vec::new();
                 let mut x = lo;
