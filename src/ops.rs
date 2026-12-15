@@ -119,7 +119,8 @@ fn dim_mismatch(op: BinOp, a: &Value, u: &Unit, b: &Value, v: &Unit) -> KError {
     }
 }
 
-fn plain_with_unit(op: BinOp, q: &Value, u: &Unit) -> KError {
+/// `3 m + 20`: the hint shows the plain number with the unit (`20 m`).
+fn plain_with_unit(op: BinOp, q: &Value, plain: &Num, u: &Unit) -> KError {
     let (ja, en) = op_word(op);
     err(
         ErrorKind::Unit,
@@ -131,8 +132,11 @@ fn plain_with_unit(op: BinOp, q: &Value, u: &Unit) -> KError {
         ),
     )
     .hint(
-        format!("数にも単位をつけます（例: 100{}）", unit_example(u)),
-        format!("give the number a unit too (e.g. 100{})", unit_example(u)),
+        format!("数にも単位をつけます（例: {}）", u.format_value(plain)),
+        format!(
+            "give the number a unit too (e.g. {})",
+            u.format_value(plain)
+        ),
     )
 }
 
@@ -205,8 +209,8 @@ fn add_sub(a: &Value, b: &Value, sign: i32) -> OpResult {
         } else {
             Value::Qty(y.neg(), u.clone())
         }),
-        (Value::Qty(_, u), Value::Num(_)) => Err(plain_with_unit(op, a, u)),
-        (Value::Num(_), Value::Qty(_, u)) => Err(plain_with_unit(op, b, u)),
+        (Value::Qty(_, u), Value::Num(n)) => Err(plain_with_unit(op, a, n, u)),
+        (Value::Num(n), Value::Qty(_, u)) => Err(plain_with_unit(op, b, n, u)),
         _ => Err(type_error(op, a, b)),
     }
 }
@@ -497,7 +501,7 @@ pub fn order(a: &Value, b: &Value) -> Result<Ordering, KError> {
                 dim_name(v)
             ),
         ),
-        (Value::Qty(_, u), Value::Num(_)) | (Value::Num(_), Value::Qty(_, u)) => err(
+        (Value::Qty(_, u), Value::Num(n)) | (Value::Num(n), Value::Qty(_, u)) => err(
             ErrorKind::Unit,
             format!(
                 "単位のある数と単位のない数は比べられません: {} と {}",
@@ -511,8 +515,8 @@ pub fn order(a: &Value, b: &Value) -> Result<Ordering, KError> {
             ),
         )
         .hint(
-            format!("数にも単位をつけます（例: 1000{}）", unit_example(u)),
-            format!("give the number a unit too (e.g. 1000{})", unit_example(u)),
+            format!("数にも単位をつけます（例: {}）", u.format_value(n)),
+            format!("give the number a unit too (e.g. {})", u.format_value(n)),
         ),
         _ => err(
             ErrorKind::Type,

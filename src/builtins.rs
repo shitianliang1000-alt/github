@@ -475,8 +475,16 @@ impl Interp {
         self.caps.check_read(path, &self.cwd())
     }
 
+    /// A path the program may write to. Its folder is made if it is not
+    /// there yet: the program declared it, so it is not an error.
     fn check_write(&self, path: &str) -> Result<std::path::PathBuf, KError> {
-        self.caps.check_write(path, &self.cwd())
+        let full = self.caps.check_write(path, &self.cwd())?;
+        if let Some(folder) = full.parent() {
+            if !folder.exists() {
+                std::fs::create_dir_all(folder).map_err(|e| io_err(path, e))?;
+            }
+        }
+        Ok(full)
     }
 
     pub fn call_builtin(&mut self, name: &'static str, args: Vec<Value>, span: Span) -> R<Value> {
