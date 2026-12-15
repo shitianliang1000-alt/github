@@ -196,14 +196,14 @@ Exit codes: 0 success, 1 an error or a failing test, 2 wrong usage, 3 permission
 
 ### Try it in the browser
 
-The playground in [web/](web/README.md) runs Kotoba in the browser, compiled to WebAssembly. Pick an example and press Run, Test, Explain or Translate; programs are sent nowhere. `node web/build.mjs` builds it as one HTML file you can pass around.
+The playground in [web/](web/README.md) runs Kotoba in the browser, compiled to WebAssembly. Pick an example and press Run, Test, Explain or Translate; programs are sent nowhere. The page speaks all seven languages too: it opens in the visitor's own, with an example written in it. `node web/build.mjs` builds it as one HTML file you can pass around.
 
 ## Learn more
 
 - [Guide](docs/guide.en.md): numbers, units, text, lists, conditions, loops, functions, errors, tests, files and permissions, translation
 - [Functions and keywords](docs/reference.md): their names in seven languages, with tested examples
 - [Design](docs/design.en.md): why the language is the way it is
-- [examples/](examples): electricity bill, splitting a bill, household budget, recipe, travel budget
+- [examples/](examples): electricity bill, splitting a bill, household budget, recipe, travel budget, and a first program in each of the seven languages
 
 Every code example on this page is run by the tests (`cargo test`), which check that it prints exactly what is shown.
 

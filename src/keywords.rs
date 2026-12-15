@@ -281,6 +281,7 @@ const FR: Table = &[
     (Kw::Not, &["non"]),
     (Kw::Break, &["sortir"]),
     (Kw::Continue, &["continuer"]),
+    (Kw::Test, &["test"]),
     (Kw::Expect, &["vérifier", "verifier"]),
     (Kw::Needs, &["nécessite", "necessite"]),
     (Kw::Try, &["essayer"]),

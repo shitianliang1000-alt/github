@@ -4,7 +4,8 @@
 //   await call("run", [program, inputLines], page)
 //   await call("test" | "explain", [program], page)
 //   await call("translate", [program, "ja"], page)
-// page: 1 = Japanese messages, 0 = English. It resolves to
+// page: the language of messages, 0 to 6 for en ja zh ko es fr pt (the
+// order of Lang::ALL in src/diag.rs). It resolves to
 // { ok, text, notes }, plus crashed: true if the module itself failed.
 export async function kotobaEngine(bytes) {
   const enc = new TextEncoder();

@@ -22,12 +22,14 @@ for (const f of readdirSync(exDir).filter((f) => f.endsWith(".ktb")).sort()) {
 }
 // "<" is escaped so that no example can end the page's <script>.
 const json = JSON.stringify(examples).replace(/</g, "\\u003c");
+// The page's own words: text.json, checked to be JSON here.
+const text = JSON.stringify(JSON.parse(readFileSync(join(here, "text.json"), "utf8"))).replace(/</g, "\\u003c");
 const engine = readFileSync(join(here, "engine.js"), "utf8").replace(/^export /m, "");
 const wasm = readFileSync(wasmPath).toString("base64");
 
 let page = readFileSync(join(here, "page.html"), "utf8");
 // Functions as replacements, so that "$" in the inserted text stays as it is.
-for (const [mark, value] of [["/*ENGINE*/", engine], ['"__EXAMPLES__"', json], ["__WASM__", wasm]]) {
+for (const [mark, value] of [["/*ENGINE*/", engine], ['"__TEXT__"', text], ['"__EXAMPLES__"', json], ["__WASM__", wasm]]) {
   if (page.split(mark).length !== 2) throw new Error(`page.html must hold ${mark} once`);
   page = page.replace(mark, () => value);
 }

@@ -10,7 +10,9 @@ import { kotobaEngine } from "./engine.js";
 const here = dirname(fileURLToPath(import.meta.url));
 const wasmPath = process.argv[2] || join(here, "target/wasm32-unknown-unknown/release/kotoba_web.wasm");
 const call = await kotobaEngine(readFileSync(wasmPath));
-const EN = 0, JA = 1;
+// The page's languages, numbered as the engine numbers them (Lang::ALL).
+const LANGS = ["en", "ja", "zh", "ko", "es", "fr", "pt"];
+const EN = LANGS.indexOf("en");
 let failures = 0;
 function check(name, cond, detail) {
   if (cond) {
@@ -24,7 +26,7 @@ function check(name, cond, detail) {
 const exDir = join(here, "../examples");
 for (const f of readdirSync(exDir).filter((f) => f.endsWith(".ktb")).sort()) {
   const src = readFileSync(join(exDir, f), "utf8");
-  if (/^\s*(needs|必要)\s/m.test(src)) {
+  if (/^\s*(needs|必要|需要|필요|necesita|nécessite|necessite|precisa)\s/m.test(src)) {
     const r = await call("run", [src, ""], EN);
     check(`${f}: asks for permission instead of running`, !r.ok && r.text.includes("Install kotoba") || r.text.includes("kotoba を入れて"), r.text);
     const e = await call("explain", [src], EN);
@@ -74,14 +76,63 @@ check("explain in Japanese for Japanese code", r.ok && r.text.startsWith("この
 r = await call("run", ["imprimir(totl)\n", ""], EN);
 check("a Spanish program gets Spanish messages", !r.ok && r.text.startsWith("error[nombre]: «totl» no está definido") && r.text.includes("--> programa:1:10"), r.text);
 
-// The page marks errors, warnings and places in every language's words.
+// A message in every language, in the order of LANGS (src/messages.txt).
 const messages = readFileSync(join(here, "../src/messages.txt"), "utf8").replace(/\r\n/g, "\n");
+function translations(key) {
+  const block = messages.split("\n\n").find((b) => b.split("\n").includes(`en: ${key}`)) || "";
+  return block.split("\n").filter((l) => /^[a-z]{2}: /.test(l)).map((l) => l.slice(4));
+}
+
+// The page tells the engine its language as a number.
+const [err, cat, undef] = ["error", "name", "'{}' is never defined"].map(translations);
+for (const [i, l] of LANGS.entries()) {
+  r = await call("run", ["print(totl)\n", ""], i);
+  const want = `${err[i]}[${cat[i]}]: ${undef[i].replace("{}", "totl")}\n`;
+  check(`page language ${i} gives messages in ${l}`, !r.ok && r.text.startsWith(want), r.text);
+}
+
+// The page marks errors, warnings and places in every language's words.
 const page = readFileSync(join(here, "page.html"), "utf8");
 for (const key of ["error", "warning", "program"]) {
-  const block = messages.split("\n\n").find((b) => b.split("\n").includes(`en: ${key}`)) || "";
-  const words = block.split("\n").filter((l) => /^[a-z]{2}: /.test(l)).map((l) => l.slice(4));
+  const words = translations(key);
   const missing = words.filter((w) => !page.includes(`"${w}"`));
   check(`the page knows every language's word for "${key}"`, words.length === 7 && missing.length === 0, `missing: ${missing.join(" ")}`);
+}
+
+// The page's own words (web/text.json): each in all seven languages, each
+// one the page uses there, and none there that the page does not use.
+const text = JSON.parse(readFileSync(join(here, "text.json"), "utf8"));
+const problems = [];
+for (const [key, entry] of Object.entries(text)) {
+  if (Object.keys(entry).join(" ") !== LANGS.join(" ")) problems.push(`${key}: has ${Object.keys(entry).join(" ")}, not ${LANGS.join(" ")}`);
+  for (const [l, s] of Object.entries(entry)) {
+    if (typeof s !== "string" || !s.trim() || s !== s.trim()) problems.push(`${key}.${l}: empty, or spaces at an end`);
+  }
+  const listed = key.startsWith("lang.") && LANGS.includes(key.slice(5));
+  if (!listed && !page.includes(`"${key}"`)) problems.push(`${key}: page.html does not use it`);
+}
+for (const l of LANGS) if (!text[`lang.${l}`]) problems.push(`lang.${l}: missing (the name of the language)`);
+const used = [...page.matchAll(/data-t="([^"]+)"/g), ...page.matchAll(/\bt\("([^"]+)"\)/g), ...page.matchAll(/\["\w\w", "([^"]+)"\]/g)];
+for (const key of new Set(used.map((m) => m[1]))) if (!text[key]) problems.push(`${key}: page.html uses it, text.json lacks it`);
+check("text.json has the page's words in all seven languages", problems.length === 0, problems.join("\n"));
+
+// Each example is listed under the language its code is written in: the
+// language of its explanation in an English page.
+const about = Object.fromEntries([...page.matchAll(/"([^"]+)": \["(\w\w)", "ex\.\w+"\]/g)].map((m) => [m[1], m[2]]));
+const thisProgram = translations("This program");
+const header = translations("{} ({} lines, written in {})");
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+for (const f of readdirSync(exDir).filter((f) => f.endsWith(".ktb")).sort()) {
+  const i = LANGS.indexOf(about[f]);
+  if (i < 0) {
+    check(`${f} is in the page's list of examples`, false, "give it a language and a title in ABOUT, in web/page.html");
+    continue;
+  }
+  const e = await call("explain", [readFileSync(join(exDir, f), "utf8")], EN);
+  const [a, b, c, d] = header[i].split("{}");
+  const first = e.text.split("\n")[0];
+  const re = new RegExp(`^${esc(a + thisProgram[i] + b)}\\d+${esc(c)}.+${esc(d)}$`);
+  check(`${f} is listed under ${LANGS[i]}, the language it is written in`, re.test(first), first);
 }
 
 r = await call("run", ["print(\"after a crash, the next run still works\")\n", ""], EN);

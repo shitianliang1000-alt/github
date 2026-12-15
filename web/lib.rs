@@ -4,8 +4,9 @@
 //! asks `alloc` for room, writes the bytes there, calls `run`, `test`,
 //! `explain` or `translate`, reads the answer through `text_ptr` and
 //! `text_len` (and `notes_ptr`, `notes_len`), then gives the room back
-//! with `dealloc`. `page` is the page's language: 1 for Japanese, 0 for
-//! English. The functions return 1 when all went well.
+//! with `dealloc`. `page` is the page's language, as its place in
+//! `Lang::ALL`: 0 English, 1 Japanese, 2 Chinese, 3 Korean, 4 Spanish,
+//! 5 French, 6 Portuguese. The functions return 1 when all went well.
 //!
 //! The page provides the clock, the time zone and random numbers; see
 //! `kotoba::host`.
@@ -38,11 +39,7 @@ unsafe fn text(ptr: *const u8, len: usize) -> String {
 }
 
 fn lang(page: u32) -> Lang {
-    if page == 1 {
-        Lang::Ja
-    } else {
-        Lang::En
-    }
+    Lang::ALL.get(page as usize).copied().unwrap_or(Lang::En)
 }
 
 fn keep(o: Outcome) -> u32 {

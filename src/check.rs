@@ -672,11 +672,10 @@ fn language_counts(src: &str, file: u32) -> Vec<(&'static str, usize)> {
         };
         match &t.tok {
             Tok::Kw(_) => {
-                if let Some(l) = kw
-                    .langs
-                    .iter()
-                    .find(|l| keywords::lookup(text, l).is_some())
-                {
+                // A keyword that is also an English one (`test` in French)
+                // counts for the program's own language.
+                let mut langs = kw.langs.iter().filter(|l| **l != "en").chain(["en"].iter());
+                if let Some(l) = langs.find(|l| keywords::lookup(text, l).is_some()) {
                     count(&mut counts, l);
                 }
             }
@@ -687,6 +686,16 @@ fn language_counts(src: &str, file: u32) -> Vec<(&'static str, usize)> {
                 // `# lang:` line names the languages: a variable called
                 // `texto` does not make a program Spanish.
                 let called = matches!(toks.get(i + 1), Some(next) if next.tok == Tok::LParen);
+                // A unit after a number or a conversion (`35 min`,
+                // `-> min/km`) is not the built-in of the same name.
+                let unit = i > 0
+                    && matches!(
+                        toks[i - 1].tok,
+                        Tok::Num(_) | Tok::Arrow | Tok::Kw(keywords::Kw::To)
+                    );
+                if unit && !called {
+                    continue;
+                }
                 let langs: Vec<&'static str> = keywords::builtin_langs(name)
                     .into_iter()
                     .filter(|l| kw.langs.contains(l) || (called && !declared))
@@ -797,6 +806,17 @@ mod tests {
         assert_eq!(
             languages_used("needs env\n表示(env(\"HOME\"))", 0),
             vec!["en", "ja"]
+        );
+        // `min` after a number or `->` is minutes, not the function min.
+        assert_eq!(
+            languages_used("打印(35 min)\n打印(5 km -> min/km)", 0),
+            vec!["zh"]
+        );
+        assert_eq!(languages_used("打印(min(1, 2))", 0), vec!["zh", "en"]);
+        // `test` is also the French word.
+        assert_eq!(
+            languages_used("# lang: fr\ntest \"un\" {\n  vérifier 1 == 1\n}", 0),
+            vec!["fr"]
         );
     }
 }

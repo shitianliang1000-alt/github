@@ -36,7 +36,7 @@ English keywords and function names work in every program. Japanese, Chinese and
 | `not` | `否` | `非` / `不是` | `아님` | `no` | `non` | `não` / `nao` |
 | `break` | `抜ける` / `中断` | `跳出` | `중단` | `romper` | `sortir` | `parar` |
 | `continue` | `次へ` | `继续` / `繼續` | `계속` | `continuar` | `continuer` | `continuar` |
-| `test` | `テスト` | `测试` / `測試` | `테스트` | `prueba` | — | `teste` |
+| `test` | `テスト` | `测试` / `測試` | `테스트` | `prueba` | `test` | `teste` |
 | `expect` | `確認` / `期待` | `断言` / `斷言` | `확인` | `afirmar` | `vérifier` / `verifier` | `verificar` |
 | `needs` | `必要` | `需要` | `필요` | `necesita` | `nécessite` / `necessite` | `precisa` |
 | `try` | `試す` | `尝试` / `嘗試` | `시도` | `intentar` | `essayer` | `tentar` |

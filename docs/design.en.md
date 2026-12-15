@@ -102,8 +102,8 @@ Every error names its kind, shows the line with the exact place marked, says wha
 
 ## What could come next
 
-- The browser playground now exists, in [web/](../web/README.md) (WebAssembly). Next, it could read files you pick in the page, only when you allow it, as the `kotoba` command does.
+- The browser playground now exists, in [web/](../web/README.md) (WebAssembly), with its own text in all seven languages. Next, it could read files you pick in the page, only when you allow it, as the `kotoba` command does.
 - Network access as a permission limited to named hosts, such as `needs net "api.example.com"`.
-- Keywords and messages in more languages, and the playground page's own text in all seven.
+- Keywords, messages and the playground page in more languages.
 - Editor support: syntax highlighting, and the same checks and hints while typing.
 - A faster engine, such as a bytecode virtual machine.
