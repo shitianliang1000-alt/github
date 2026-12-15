@@ -2,7 +2,7 @@
 
 **A programming language anyone can read, and anyone can run safely**
 
-[日本語](README.md) · [Guide](docs/guide.en.md) · [Functions and keywords](docs/reference.md) · [Design](docs/design.md)
+[日本語](README.md) · [Guide](docs/guide.en.md) · [Functions and keywords](docs/reference.md) · [Design](docs/design.en.md)
 
 ```kotoba file=power.ktb
 # What a month of electricity costs
@@ -198,7 +198,7 @@ Exit codes: 0 success, 1 an error or a failing test, 2 wrong usage, 3 permission
 
 - [Guide](docs/guide.en.md): numbers, units, text, lists, conditions, loops, functions, errors, tests, files and permissions, translation
 - [Functions and keywords](docs/reference.md): their names in seven languages, with tested examples
-- [Design](docs/design.md): why the language is the way it is
+- [Design](docs/design.en.md): why the language is the way it is
 - [examples/](examples): electricity bill, splitting a bill, household budget, recipe, travel budget
 
 Every code example on this page is run by the tests (`cargo test`), which check that it prints exactly what is shown.

@@ -2,7 +2,7 @@
 
 **誰でも読めて、安心して実行できるプログラミング言語**
 
-[English](README.en.md) ・ [ガイド](docs/guide.ja.md) ・ [関数とキーワードの一覧](docs/reference.md) ・ [設計の考え方](docs/design.md)
+[English](README.en.md) ・ [ガイド](docs/guide.ja.md) ・ [関数とキーワードの一覧](docs/reference.md) ・ [設計の考え方](docs/design.ja.md)
 
 ```kotoba file=電気代.ktb
 # 1か月の電気代
@@ -198,7 +198,7 @@ kotoba
 
 - [ガイド](docs/guide.ja.md) — 数・単位・文字列・リスト・条件・繰り返し・関数・エラー・テスト・ファイルと権限・翻訳
 - [関数とキーワードの一覧](docs/reference.md) — 7 つの言葉での名前と、動作を確かめた例
-- [設計の考え方](docs/design.md) — なぜこのような言語にしたのか
+- [設計の考え方](docs/design.ja.md) — なぜこのような言語にしたのか
 - [examples/](examples) — 電気代、割り勘、家計簿、レシピ、旅行の予算
 
 このページのコード例はすべて、テスト（`cargo test`）で実際に動かして、書いてある結果になることを確かめています。

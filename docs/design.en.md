@@ -1,0 +1,108 @@
+# Why Kotoba is the way it is
+
+[日本語](design.ja.md) · [README](../README.en.md) · [Guide](guide.en.md) · [Functions and keywords](reference.md)
+
+Kotoba is built around one question: **can a person who is not a programmer read a program, trust it and run it?** Each decision below follows from that question. Some of them make Kotoba less familiar to programmers. This page says what was decided, why, and what it costs.
+
+## Who it is for
+
+Kotoba is for people who calculate with money, units and lists in daily life: household budgets, bills, recipes, travel plans, school work. It is also for anyone who has to check a program that someone else, or an AI, wrote.
+
+Programmers are welcome too. Where their habits differ from what everyone else expects, such as `0.1 + 0.2` not being `0.3`, or lists starting at 0, Kotoba follows everyone else. When a programmer writes it the familiar way, the error message explains the difference.
+
+## Code written by AI, read by people
+
+In September 2026, AI agents opened more than 40% of the pull requests on GitHub ([Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/)). Writing code is no longer the slow part. Reading it, checking it and deciding whether to run it is. So Kotoba puts these first:
+
+- **A small language.** Few concepts: numbers with units, text, lists, maps, functions, conditions, loops, errors and tests. No classes, no threads, no macros.
+- **Effects declared at the top.** A program says which folders it reads and writes. It cannot do anything else (see [Safe to run](#safe-to-run)).
+- **An explanation before running.** `kotoba explain` lists the permissions a program asks for, what it does with files and the screen, the units it uses and its tests.
+- **Mistakes found without running.** `kotoba check` finds undefined names, misspellings, missing permissions and similar mistakes before anything happens.
+
+## Your own language
+
+Keywords and built-in functions have names in seven languages: English, Japanese, Chinese, Korean, Spanish, French and Portuguese. All the names are in one table (`src/keywords.rs`).
+
+- English is always understood. Japanese, Chinese and Korean are recognized from their scripts, so their keywords can never be confused with English names.
+- Spanish, French and Portuguese keywords are ordinary words (`si`, `para`, `en`, `pour`) that people also use as names. A program in one of them says so on a first line such as `# lang: es`.
+- One program can mix languages: `print` and `表示` are the same function.
+- `kotoba translate` translates keywords and built-in names only. Names and text written by people stay as they are, so a translated program does exactly the same thing. The tests run every example of the reference in all seven languages.
+- Error messages are in Japanese and English for now. A program written in Japanese gets Japanese messages; otherwise the system's language decides, and `--lang` or `KOTOBA_LANG` chooses outright. Hints spell keywords the way the program does.
+
+**Why not just write programs in plain sentences and let an AI interpret them?** Because a program must mean exactly one thing every time it runs. Kotoba keeps a precise grammar. Only the words change from language to language.
+
+## Exact numbers
+
+Every number written in a program is an exact fraction of unlimited size (`src/num`). So `0.1 + 0.2 == 0.3` is true, `1 / 3 * 3` is exactly `1`, and a sum of prices is never off by a cent.
+
+- A number that does not end, such as `1 / 3`, is shown with 12 decimal places followed by "…". It is still exact inside.
+- `round` rounds halves away from zero, as taught in school, and takes the number of decimal places: `round(2.675, 2)` is `2.68`.
+- Only operations that cannot be exact, such as the square root of 2, trigonometry or `random()`, give an approximate number. `approx(x)` switches to fast floating point on purpose.
+
+**The cost:** exact arithmetic is slower than floating point. For the sizes of everyday calculations the difference does not matter, and a wrong answer that arrives quickly is still wrong.
+
+## Units are part of the number
+
+A quantity is an exact number with a unit. A unit knows its dimension (length, time, money in yen, energy, …) and its exact factor to the base unit, so conversions lose nothing.
+
+- Arithmetic combines dimensions: watts times hours is energy, kilometres over hours is speed. `->` or `to` converts to any unit of the same dimension.
+- Adding quantities of different dimensions is an error. In 1999 the Mars Climate Orbiter was lost because one program gave pound-force seconds and another expected newton-seconds.
+- Temperatures convert with their offsets, so `25 °C -> °F` is `77°F`.
+- Each currency is a dimension of its own. Exchange rates change, so Kotoba never guesses one: you multiply by a rate you write, such as `150円/$`.
+- `+ 10%` means "10% more" and `- 20%` means "20% off", as on a price tag. `x * 20%` is 20% of `x`.
+- A word Kotoba does not know becomes a unit of counting: `5 apples + 3 apples` is `8 apples`, and adding apples to oranges is an error.
+- Scale words are part of numbers: `3万円`, `1億円`, `$2.5 million`.
+
+## Safe to run
+
+A Kotoba program starts with no permissions. It can calculate and print, but it cannot touch files or environment variables unless it declares them at the top:
+
+```text
+needs files.read "./data"
+needs files.write "./out"
+needs env
+```
+
+- Before running, Kotoba shows the requests and asks whether to allow them. `--allow` allows them in scripts. Without permission the program does not start (exit code 3).
+- Every file access is checked while the program runs. The path is resolved first, including `..` and symbolic links, and must be inside an allowed folder. The check does not depend on how the function is called, so passing `read_text` around under another name does not get past it.
+- `kotoba check` reports missing declarations before the program runs. The runtime check is the guarantee; the early report is a courtesy.
+- There are no network functions at all.
+
+**Why declarations in the program, rather than a sandbox around it?** Because then the permissions can be read. They are written in the program's own language, they show up in a diff, and they are part of what a reviewer approves.
+
+## Familiar to people, explained to programmers
+
+| Kotoba | Many programming languages | Why |
+|---|---|---|
+| Positions start at 1; `[-1]` is the last | Start at 0 | People and spreadsheets count from 1 |
+| `%` means percent | `%` is the remainder | `20%` means percent everywhere else; the remainder is `mod` |
+| `7 / 2` is `3.5` | Sometimes `3` | That is what division means |
+| Conditions must be true or false | `0`, `""` and `[]` count as false | A rule nobody has to remember |
+| `{expr}` works in every string | Only in special strings | Nothing to forget |
+| Comments start with `#` | Often `//` | One symbol, used by many languages |
+
+Each row has an error hint: writing `7 % 3`, `xs[0]`, `//`, `if 3 { … }` or `"{" + "}"` explains what to write instead.
+
+## Errors that teach
+
+Every error names its kind, shows the line with the exact place marked, says what went wrong and, where possible, gives a hint with a fix written the way the program spells things. Tests are part of the language: `test "name" { expect … }` blocks run with `kotoba test`, and a failed comparison shows both sides.
+
+## How it is built
+
+- **Rust with no dependencies at all.** There is nothing to audit beyond this repository, it builds wherever Rust builds, and it is a single program that starts instantly. Big integers, fractions, CSV, JSON, dates and time zones are implemented here (`src/num`, `src/csv.rs`, `src/json.rs`, `src/time.rs`).
+- **A tree-walking interpreter.** It is simple, and it keeps the source position of everything, which makes precise error messages easy. It is fast enough for everyday programs. A faster engine can come later without changing the language.
+- **Documents that cannot go stale.** `cargo test` runs every example in the READMEs, the guides and the function reference, and checks that each prints exactly what is shown.
+
+## What Kotoba does not try to be
+
+- A language for operating systems, games or heavy numerical work. Rust, C++ and Python with NumPy do that well.
+- A language for servers or web scraping. It has no network access.
+- A language with many ways to say one thing. New features have to be explainable to someone who has never programmed.
+
+## What could come next
+
+- A playground in the browser (WebAssembly), so anyone can try Kotoba without installing anything.
+- Network access as a permission limited to named hosts, such as `needs net "api.example.com"`.
+- Error messages in all seven languages, and keywords in more languages.
+- Editor support: syntax highlighting, and the same checks and hints while typing.
+- A faster engine, such as a bytecode virtual machine.

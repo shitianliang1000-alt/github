@@ -2,7 +2,7 @@
 
 This guide explains how to write Kotoba, step by step from the start. Every code example in it is run by the test suite (`cargo test`), which checks that it prints exactly what is shown.
 
-[日本語](guide.ja.md) · [README](../README.en.md) · [Functions and keywords](reference.md) · [Why Kotoba is the way it is](design.md)
+[日本語](guide.ja.md) · [README](../README.en.md) · [Functions and keywords](reference.md) · [Why Kotoba is the way it is](design.en.md)
 
 1. [A first program](#a-first-program)
 2. [Numbers](#numbers)
