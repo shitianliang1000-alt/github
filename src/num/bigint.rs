@@ -115,8 +115,8 @@ impl BigUint {
         };
         let mut out = Vec::with_capacity(a.limbs.len() + 1);
         let mut carry = 0u64;
-        for i in 0..a.limbs.len() {
-            let s = a.limbs[i] as u64 + b.limbs.get(i).copied().unwrap_or(0) as u64 + carry;
+        for (i, &x) in a.limbs.iter().enumerate() {
+            let s = x as u64 + b.limbs.get(i).copied().unwrap_or(0) as u64 + carry;
             out.push(s as u32);
             carry = s >> 32;
         }
@@ -131,9 +131,8 @@ impl BigUint {
         debug_assert!(self.cmp_mag(other) != Ordering::Less);
         let mut out = Vec::with_capacity(self.limbs.len());
         let mut borrow = 0i64;
-        for i in 0..self.limbs.len() {
-            let mut d =
-                self.limbs[i] as i64 - other.limbs.get(i).copied().unwrap_or(0) as i64 - borrow;
+        for (i, &x) in self.limbs.iter().enumerate() {
+            let mut d = x as i64 - other.limbs.get(i).copied().unwrap_or(0) as i64 - borrow;
             if d < 0 {
                 d += 1i64 << 32;
                 borrow = 1;
