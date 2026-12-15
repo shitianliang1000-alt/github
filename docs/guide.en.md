@@ -711,7 +711,7 @@ split2.ktb
 
 ## Files and permissions
 
-Unless it says otherwise, a Kotoba program cannot touch files or environment variables, and Kotoba has no network functions at all. A program that reads or writes files names the folders it uses at the top.
+Unless it says otherwise, a Kotoba program cannot touch files or environment variables, and Kotoba has no network access at all. A program that reads or writes files names the folders it uses at the top.
 
 | Write | Allows |
 |---|---|
@@ -734,10 +734,10 @@ When you run a program that asks for permissions in a terminal, Kotoba shows wha
 
 ```text
 $ kotoba memo.ktb
-this program asks for these permissions:
+This program asks for permission to:
   • write files: ./out  (/home/you/project/out)
   • read files: ./out  (/home/you/project/out)
-run it with --allow to grant them.
+To allow this, run again with --allow.
 $ kotoba --allow memo.ktb
 - buy milk
 - buy eggs
@@ -798,7 +798,7 @@ Station $980
 
 The file it writes, `out/by_store.csv`, looks like this:
 
-```text
+```csv from=out/by_store.csv
 store,sales
 Main St,$3700
 Station,$980
@@ -899,20 +899,23 @@ error[name]: 'totl' is never defined
 
 ```text
 $ kotoba explain sales.ktb
-sales.ktb (17 lines, written in English)
+sales.ktb (15 lines, written in English)
 
 ■ Permissions (needs)
   • read files: ./data  (/home/you/project/data)
   • write files: ./out  (/home/you/project/out)
 
-■ Overall
+■ When run
   • reads files
   • writes files
   • prints to the screen
-  network: none (Kotoba has no network functions)
+  network: never (Kotoba has no network access)
+
+■ Units used
+  $
 
 ■ Tests
-  0 (run them with kotoba test sales.ktb)
+  0 (run with: kotoba test sales.ktb)
 ```
 
 ## If you know other programming languages
@@ -927,4 +930,4 @@ Kotoba differs from many languages in a few ways. Where these are easy to trip o
 - **Conditions are true or false.** `if 0 { … }` and `if name { … }` are errors, and both sides of `and` and `or` must be true or false.
 - **`{` in text starts an expression.** Write a `{` itself as `\{` or `{{`.
 - **Numbers can have units.** Adding a number with a unit to a plain number, as in `3 m + 20`, is an error.
-- **A program cannot touch everything.** Programs that use files or environment variables declare it at the top, and there are no network functions.
+- **A program cannot touch everything.** Programs that use files or environment variables declare it at the top, and there is no network access.

@@ -186,6 +186,21 @@ fn commands(output: &str, file: &str) -> Vec<(Vec<String>, String)> {
     out
 }
 
+/// Runs the commands an output block shows and compares what they print.
+fn shown_output_matches(dir: &std::path::Path, output: &str, file: &str, place: &str) {
+    for (args, want) in commands(output, file) {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let (_, got) = kotoba_in(dir, &args);
+        assert_eq!(
+            without_timing(&as_if_in_home(&got, dir)).trim_end(),
+            without_timing(&want).trim_end(),
+            "{}: kotoba {} printed something else",
+            place,
+            args.join(" ")
+        );
+    }
+}
+
 /// Every ```kotoba block in the README and the guides works:
 ///
 /// - a ```text block right after it holds what running it prints, or,
@@ -195,6 +210,10 @@ fn commands(output: &str, file: &str) -> Vec<(Vec<String>, String)> {
 /// `file=NAME` names the file the code is saved as (example.ktb if not
 /// given). Other blocks with `file=NAME`, such as a CSV, are saved too, so
 /// the programs can read them.
+///
+/// A ```text block of `$ kotoba …` lines elsewhere is run where it stands,
+/// with the files shown so far, and a block marked `from=NAME` must match
+/// the file NAME that the programs so far have written.
 #[test]
 fn code_in_the_docs_works() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -215,18 +234,39 @@ fn code_in_the_docs_works() {
         let markdown = std::fs::read_to_string(root.join(doc)).unwrap();
         let lines: Vec<&str> = markdown.lines().collect();
         let all = fences(&markdown);
+        // Blocks already compared as the output of the code before them.
+        let mut outputs = std::collections::HashSet::new();
         for (k, f) in all.iter().enumerate() {
             let words: Vec<&str> = f.info.split_whitespace().collect();
             let file = words.iter().find_map(|w| w.strip_prefix("file="));
+            let place = format!("{}:{}", doc, f.open);
             if words.first() != Some(&"kotoba") {
                 if let Some(path) = file {
                     let target = dir.join(path);
                     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
                     std::fs::write(target, format!("{}\n", f.body)).unwrap();
+                } else if let Some(path) = words.iter().find_map(|w| w.strip_prefix("from=")) {
+                    let have = std::fs::read_to_string(dir.join(path))
+                        .unwrap_or_else(|e| panic!("{}: cannot read {}: {}", place, path, e));
+                    assert_eq!(
+                        have.trim_start_matches('\u{feff}')
+                            .replace("\r\n", "\n")
+                            .trim_end(),
+                        f.body.trim_end(),
+                        "{}: {} holds something else",
+                        place,
+                        path
+                    );
+                    checked += 1;
+                } else if f.info == "text"
+                    && f.body.starts_with("$ kotoba")
+                    && !outputs.contains(&k)
+                {
+                    shown_output_matches(&dir, &f.body, "example.ktb", &place);
+                    checked += 1;
                 }
                 continue;
             }
-            let place = format!("{}:{}", doc, f.open);
             let name = file.unwrap_or("example.ktb");
             std::fs::write(dir.join(name), format!("{}\n", f.body)).unwrap();
             let output = all.get(k + 1).filter(|next| {
@@ -235,19 +275,12 @@ fn code_in_the_docs_works() {
                         .iter()
                         .all(|l| l.trim().is_empty())
             });
+            if output.is_some() {
+                outputs.insert(k + 1);
+            }
             match output {
                 Some(out) if !words.contains(&"no-run") => {
-                    for (args, want) in commands(&out.body, name) {
-                        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-                        let (_, got) = kotoba_in(&dir, &args);
-                        assert_eq!(
-                            without_timing(&as_if_in_home(&got, &dir)).trim_end(),
-                            without_timing(&want).trim_end(),
-                            "{}: kotoba {} printed something else",
-                            place,
-                            args.join(" ")
-                        );
-                    }
+                    shown_output_matches(&dir, &out.body, name, &place);
                 }
                 _ => {
                     let (code, got) = kotoba_in(&dir, &["check", name]);
