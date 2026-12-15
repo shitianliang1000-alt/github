@@ -301,11 +301,7 @@ fn render_with(e: &KError, warning: bool) -> String {
                 line_no,
                 before.chars().count() + 1
             ));
-            out.push_str(&format!(
-                "{} {}\n",
-                " ".repeat(gutter + 1),
-                paint("34", "|")
-            ));
+            out.push_str(&format!("{} {}\n", " ".repeat(gutter), paint("34", "|")));
             let shown = line.replace('\t', "    ");
             out.push_str(&format!(
                 "{} {} {}\n",

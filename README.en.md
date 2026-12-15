@@ -104,7 +104,7 @@ print(5 km + 3 kg)
 ```text
 error[unit]: units do not match: 5 km (length) and 3 kg (mass) cannot be added
   --> example.ktb:1:7
-   |
+  |
 1 | print(5 km + 3 kg)
   |       ^^^^^^^^^^^
 ```
@@ -157,7 +157,7 @@ print(read_text("./diary.txt"))
 $ kotoba diary.ktb
 error[permission]: using read_text requires declaring a permission (read files)
   --> diary.ktb:1:7
-   |
+  |
 1 | print(read_text("./diary.txt"))
   |       ^^^^^^^^^
   = hint: add at the top of the file: needs files.read "."
