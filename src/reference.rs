@@ -158,9 +158,9 @@ pub const GROUPS: &[Group] = &[
         ja: "ファイルと環境（権限の宣言が必要）",
         en: "Files and environment (need a declared permission)",
         entries: &[
-            e!("read_text", "read_text(path)", "ファイルの中身を文字列で読みます", "reads a whole file as text", r#"read_text("./data/memo.txt")"#, ""),
+            e!("read_text", "read_text(path)", "ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも）", "reads a whole file as text (UTF-8, Shift_JIS or UTF-16)", r#"read_text("./data/memo.txt")"#, ""),
             e!("read_lines", "read_lines(path)", "ファイルを行のリストとして読みます", "reads a file as a list of lines", r#"read_lines("./data/memo.txt")"#, ""),
-            e!("read_csv", "read_csv(path)", "CSV を読みます（1行目を見出しにした辞書のリスト）", "reads CSV as a list of maps keyed by the header row", r#"read_csv("./data/家計簿.csv")"#, ""),
+            e!("read_csv", "read_csv(path)", "CSV を読みます（1行目を見出しにした辞書のリスト）。Excel や銀行の Shift_JIS の CSV もそのまま読めます", "reads CSV as a list of maps keyed by the header row; Shift_JIS files from Excel or a bank work as they are", r#"read_csv("./data/家計簿.csv")"#, ""),
             e!("write_text", "write_text(path, text)", "ファイルに書きます（中身を置き換えます）", "writes text to a file (replacing what was there)", r#"write_text("./out/report.txt", "done")"#, ""),
             e!("append_text", "append_text(path, text)", "ファイルの最後に書き足します", "adds text to the end of a file", r#"append_text("./out/log.txt", "ok\n")"#, ""),
             e!("write_csv", "write_csv(path, rows)", "辞書（またはリスト）のリストを CSV に書きます", "writes a list of maps (or lists) as CSV", r#"write_csv("./out/total.csv", [{item: "tea", price: 300}])"#, ""),

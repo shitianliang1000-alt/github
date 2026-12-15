@@ -168,9 +168,9 @@ Functions marked 🔒 can only be used when the program declares the permission 
 
 | 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
 |---|---|---|---|---|
-| `read_text(path)` 🔒`files.read` | ファイルの中身を文字列で読みます | reads a whole file as text | `read_text("./data/memo.txt")` |  |
+| `read_text(path)` 🔒`files.read` | ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも） | reads a whole file as text (UTF-8, Shift_JIS or UTF-16) | `read_text("./data/memo.txt")` |  |
 | `read_lines(path)` 🔒`files.read` | ファイルを行のリストとして読みます | reads a file as a list of lines | `read_lines("./data/memo.txt")` |  |
-| `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト） | reads CSV as a list of maps keyed by the header row | `read_csv("./data/家計簿.csv")` |  |
+| `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。Excel や銀行の Shift_JIS の CSV もそのまま読めます | reads CSV as a list of maps keyed by the header row; Shift_JIS files from Excel or a bank work as they are | `read_csv("./data/家計簿.csv")` |  |
 | `write_text(path, text)` 🔒`files.write` | ファイルに書きます（中身を置き換えます） | writes text to a file (replacing what was there) | `write_text("./out/report.txt", "done")` |  |
 | `append_text(path, text)` 🔒`files.write` | ファイルの最後に書き足します | adds text to the end of a file | `append_text("./out/log.txt", "ok\n")` |  |
 | `write_csv(path, rows)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます | writes a list of maps (or lists) as CSV | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |

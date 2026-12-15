@@ -36,6 +36,25 @@ fn io_err(path: &str, e: std::io::Error) -> KError {
     )
 }
 
+/// A text file's contents, in whichever common encoding it was saved:
+/// UTF-8 (with or without a BOM), UTF-16 or Shift_JIS.
+fn read_text_file(full: &std::path::Path, path: &str) -> Result<String, KError> {
+    let bytes = std::fs::read(full).map_err(|e| io_err(path, e))?;
+    match crate::encoding::decode(&bytes) {
+        Some((text, _)) => Ok(text),
+        None => Err(KError::new(
+            ErrorKind::Io,
+            None,
+            format!("ファイル「{}」はテキストとして読めません", path),
+            format!("file '{}' cannot be read as text", path),
+        )
+        .hint(
+            "読めるのは UTF-8・Shift_JIS・UTF-16 のテキストです。Excel なら「CSV UTF-8」で保存し直します",
+            "Kotoba reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8",
+        )),
+    }
+}
+
 /// Order words accepted by sort/sorted.
 fn is_desc(s: &str) -> Option<bool> {
     match s {
@@ -1289,7 +1308,7 @@ impl Interp {
                 arity!(1, 1);
                 let path = self.arg_str(n, a, 0)?;
                 let full = self.check_read(&path)?;
-                let text = std::fs::read_to_string(&full).map_err(|e| io_err(&path, e))?;
+                let text = read_text_file(&full, &path)?;
                 Ok(match name {
                     "read_text" => Value::str(&text),
                     "read_lines" => Value::list(text.lines().map(Value::str).collect()),

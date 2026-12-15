@@ -309,3 +309,38 @@ fn explain_reports_permissions_and_effects() {
     let s = text(&out.stdout);
     assert!(s.contains("月額(機器) — pure"), "{}", s);
 }
+
+/// Files saved by Excel or downloaded from a bank are read as they are.
+#[test]
+fn files_in_other_encodings_are_read() {
+    let d = scratch("encodings");
+    std::fs::create_dir_all(d.join("data")).unwrap();
+    // 日付,摘要,金額 / 12/01,ｺﾝﾋﾞﾆ,"1,280" / 12/03,電気代,8820 in Shift_JIS.
+    std::fs::write(
+        d.join("data/bank.csv"),
+        b"\x93\xfa\x95\x74,\x93\x45\x97\x76,\x8b\xe0\x8a\x7a\r\n12/01,\xba\xdd\xcb\xde\xc6,\"1,280\"\r\n12/03,\x93\x64\x8b\x43\x91\xe3,8820\r\n",
+    )
+    .unwrap();
+    // UTF-8 with a byte order mark, as Notepad and Excel can save it.
+    std::fs::write(d.join("data/memo.txt"), "\u{feff}牛乳を買う").unwrap();
+    std::fs::write(
+        d.join("bank.ktb"),
+        "必要 ファイル.読む \"./data\"\n明細 = CSV読込(\"./data/bank.csv\")\n表示(明細[1].摘要, 合計(明細, 行 => 行.金額))\n表示(ファイル読込(\"./data/memo.txt\") == \"牛乳を買う\")\n",
+    )
+    .unwrap();
+    let out = run_in(&d, &["--allow", "bank.ktb"], None);
+    assert_eq!(
+        text(&out.stdout),
+        "ｺﾝﾋﾞﾆ 10100\ntrue\n",
+        "{}",
+        text(&out.stderr)
+    );
+    // A program saved in Shift_JIS runs too.
+    std::fs::write(
+        d.join("hello.ktb"),
+        b"\x95\x5c\x8e\xa6(\"\x82\xb1\x82\xf1\x82\xc9\x82\xbf\x82\xcd\")\n",
+    )
+    .unwrap();
+    let out = run_in(&d, &["hello.ktb"], None);
+    assert_eq!(text(&out.stdout), "こんにちは\n", "{}", text(&out.stderr));
+}

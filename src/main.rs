@@ -418,14 +418,20 @@ pub struct Loaded {
 
 fn read_file(path: &str) -> Result<String, i32> {
     match std::fs::read(path) {
-        Ok(bytes) => match String::from_utf8(bytes) {
-            Ok(s) => Ok(s),
-            Err(_) => {
+        Ok(bytes) => match kotoba::encoding::decode(&bytes) {
+            Some((s, _)) => Ok(s),
+            None => {
                 eprintln!(
                     "kotoba: {}",
                     tr(
-                        &format!("「{}」は UTF-8 のテキストではありません", path),
-                        &format!("'{}' is not UTF-8 text", path)
+                        &format!(
+                            "「{}」はテキストとして読めません（UTF-8・Shift_JIS・UTF-16 で保存してください）",
+                            path
+                        ),
+                        &format!(
+                            "'{}' cannot be read as text (save it as UTF-8, Shift_JIS or UTF-16)",
+                            path
+                        )
                     )
                 );
                 Err(EXIT_ERROR)

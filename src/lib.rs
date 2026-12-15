@@ -14,6 +14,7 @@ pub mod caps;
 pub mod check;
 pub mod csv;
 pub mod diag;
+pub mod encoding;
 pub mod interp;
 pub mod json;
 pub mod keywords;

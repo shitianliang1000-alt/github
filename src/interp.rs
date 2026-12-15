@@ -861,7 +861,7 @@ impl Interp {
             )
             .into());
         }
-        let text = std::fs::read_to_string(&p).map_err(|e| {
+        let bytes = std::fs::read(&p).map_err(|e| {
             KError::new(
                 ErrorKind::Io,
                 Some(span),
@@ -869,6 +869,18 @@ impl Interp {
                 format!("cannot import '{}': {}", p.display(), e),
             )
         })?;
+        let text = match crate::encoding::decode(&bytes) {
+            Some((text, _)) => text,
+            None => {
+                return Err(KError::new(
+                    ErrorKind::Io,
+                    Some(span),
+                    format!("「{}」はテキストとして読めません", p.display()),
+                    format!("'{}' cannot be read as text", p.display()),
+                )
+                .into())
+            }
+        };
         let file = diag::add_source(&p.display().to_string(), &text);
         // Messages about the imported file spell words the way it does.
         let saved_code_lang = diag::code_lang();

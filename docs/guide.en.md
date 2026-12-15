@@ -764,6 +764,8 @@ error[permission]: '../secret.txt' is outside the folders where this program may
 
 `read_csv` reads a CSV file into a list of maps, using the first line as the names. Values such as `$1,500` are read as amounts with units. `write_csv` writes a list of maps to a CSV file.
 
+Files can be in UTF-8, UTF-16 or Shift_JIS (which Excel in Japan and many Japanese banks use); Kotoba reads them as they are.
+
 ```csv file=data/sales.csv
 date,store,sales
 2026-12-01,Main St,"$1,500"
