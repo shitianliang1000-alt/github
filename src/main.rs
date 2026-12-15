@@ -624,6 +624,12 @@ fn has_tests(prog: &Program) -> bool {
         .any(|s| matches!(s.kind, StmtKind::Test { .. }))
 }
 
+/// A file name the way people type it: `./a.ktb`, or `.\a.ktb` on Windows,
+/// shows as `a.ktb`.
+fn shown_name(path: &Path) -> String {
+    path.strip_prefix(".").unwrap_or(path).display().to_string()
+}
+
 fn find_ktb(dir: &Path, out: &mut Vec<PathBuf>) {
     let mut entries: Vec<PathBuf> = match std::fs::read_dir(dir) {
         Ok(rd) => rd.filter_map(|e| e.ok().map(|e| e.path())).collect(),
@@ -664,8 +670,7 @@ fn test_cmd(args: &[String], opts: &Opts) -> i32 {
     let (mut passed, mut failed, mut files_run) = (0usize, 0usize, 0usize);
     let base = cwd();
     for path in &files {
-        let shown = path.display().to_string();
-        let shown = shown.strip_prefix("./").unwrap_or(&shown).to_string();
+        let shown = shown_name(path);
         let l = match load_file(&shown, opts) {
             Ok(l) => l,
             Err(_) => {
@@ -807,8 +812,7 @@ fn check_cmd(args: &[String], opts: &Opts) -> i32 {
     }
     let (mut errors, mut warnings) = (0usize, 0usize);
     for path in &files {
-        let shown = path.display().to_string();
-        let shown = shown.strip_prefix("./").unwrap_or(&shown).to_string();
+        let shown = shown_name(path);
         let l = match load_file(&shown, opts) {
             Ok(l) => l,
             Err(_) => {

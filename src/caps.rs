@@ -224,6 +224,19 @@ pub fn normalize(base: &Path, p: &Path) -> PathBuf {
     out
 }
 
+/// A path as people write it: without the `\\?\` that Windows puts in
+/// front of resolved paths.
+pub fn show_path(p: &Path) -> String {
+    let s = p.display().to_string();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{}", rest)
+    } else if let Some(rest) = s.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        s
+    }
+}
+
 /// Resolve symbolic links as far as the path exists.
 fn resolve(base: &Path, p: &Path) -> PathBuf {
     let abs = normalize(base, p);
@@ -311,13 +324,24 @@ impl Caps {
                 ),
             ));
         }
+        // The folders were resolved (on Windows, to long `\\?\` names), so
+        // compare them with the resolved working folder too.
+        let real_base = resolve(base, Path::new("."));
         let allowed: Vec<String> = roots
             .iter()
-            .map(|r| match r.strip_prefix(base) {
-                Ok(rel) if rel.as_os_str().is_empty() => ".".to_string(),
-                Ok(rel) => format!("./{}", rel.display()),
-                Err(_) => r.display().to_string(),
-            })
+            .map(
+                |r| match r.strip_prefix(&real_base).or_else(|_| r.strip_prefix(base)) {
+                    Ok(rel) if rel.as_os_str().is_empty() => ".".to_string(),
+                    Ok(rel) => {
+                        let parts: Vec<String> = rel
+                            .components()
+                            .map(|c| c.as_os_str().to_string_lossy().to_string())
+                            .collect();
+                        format!("./{}", parts.join("/"))
+                    }
+                    Err(_) => show_path(r),
+                },
+            )
             .collect();
         Err(KError::new(
             ErrorKind::Capability,
@@ -401,5 +425,50 @@ mod tests {
         assert!(caps.check_write("data/a.csv", &base).is_err());
         assert!(caps.check_env().is_err());
         assert_eq!(cap_kind("ファイル.読む"), Some(CapKind::FilesRead));
+    }
+
+    /// The working folder may be spelled differently from the resolved
+    /// folders (a symbolic link here; a short 8.3 name or a `\\?\` prefix on
+    /// Windows): hints still show the folder the way the program wrote it.
+    #[cfg(unix)]
+    #[test]
+    fn hints_show_folders_as_written() {
+        let real = std::env::temp_dir().join(format!("kotoba_caps_real_{}", std::process::id()));
+        let link = std::env::temp_dir().join(format!("kotoba_caps_link_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&real);
+        let _ = std::fs::remove_file(&link);
+        std::fs::create_dir_all(real.join("data")).unwrap();
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        let needs = vec![
+            Need {
+                kind: CapKind::FilesRead,
+                path: Some("./data".into()),
+                span: Span::new(0, 0, 0),
+            },
+            Need {
+                kind: CapKind::FilesRead,
+                path: Some("./out/sub".into()),
+                span: Span::new(0, 0, 0),
+            },
+        ];
+        let caps = Caps::grant(&needs, &link);
+        let err = caps.check_read("../x.txt", &link).unwrap_err();
+        let hint = crate::diag::render(&err);
+        assert!(hint.contains("./data, ./out/sub"), "{}", hint);
+        let _ = std::fs::remove_file(&link);
+        let _ = std::fs::remove_dir_all(&real);
+    }
+
+    #[test]
+    fn windows_prefixes_are_not_shown() {
+        assert_eq!(
+            show_path(Path::new(r"\\?\C:\Users\a\data")),
+            r"C:\Users\a\data"
+        );
+        assert_eq!(
+            show_path(Path::new(r"\\?\UNC\server\share")),
+            r"\\server\share"
+        );
+        assert_eq!(show_path(Path::new("/home/a/data")), "/home/a/data");
     }
 }
