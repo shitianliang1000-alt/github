@@ -1,0 +1,25 @@
+[package]
+name = "kotoba"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+description = "Kotoba (言葉): a programming language anyone can read — write in your own language, compute with exact numbers and real-world units, and see exactly what a program is allowed to touch."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["language", "interpreter", "multilingual", "units", "education"]
+categories = ["compilers", "command-line-utilities"]
+
+[lib]
+name = "kotoba"
+path = "src/lib.rs"
+
+[[bin]]
+name = "kotoba"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kotoba playground</title>
+<meta name="claude:search" content="An in-browser playground for Kotoba, a programming language you can write in Japanese, English, Chinese, Korean, Spanish, French or Portuguese. Pick an example or type a program, then run it, run its tests, see what it is allowed to touch, or translate its keywords into another language. A code editor with line numbers sits beside an output panel under an indigo title strip. Also called an online interpreter, sandbox or REPL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#101318);--ink:light-dark(#15181d,#e8eaee);--muted:light-dark(#596070,#9aa2b1);
+  --line:light-dark(#d5d9e0,#2b313b);--panel:light-dark(#f3f5f8,#171b22);
+  --ai:light-dark(#1b3b8a,#13285c);--ai-ink:#ffffff;--ai-soft:light-dark(#e8edf9,#1a2440);
+  --link:light-dark(#1b3b8a,#9db7ff);--shu:light-dark(#c2330b,#ff7a4d);--shu-ink:light-dark(#ffffff,#1d0800);--ok:light-dark(#1b3b8a,#9db7ff);
+  --sans:"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
+  --mono:"BIZ UDGothic","Osaka-Mono","MS Gothic",ui-monospace,monospace}
+:root:lang(zh){--sans:"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
+  --mono:ui-monospace,Menlo,Consolas,"PingFang SC","Microsoft YaHei","Noto Sans Mono CJK SC",monospace}
+:root:lang(ko){--sans:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR","Source Han Sans KR",system-ui,sans-serif;
+  --mono:ui-monospace,Menlo,Consolas,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans Mono CJK KR",monospace}
+:root:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+header{background:var(--ai);color:var(--ai-ink);padding-block:18px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}
+h1{margin:0;font-size:36px;line-height:1.05;font-weight:700;letter-spacing:.01em}
+h1 span{font-size:22px;font-weight:400;margin-left:.4em;opacity:.85}
+header p{margin:0;flex:1 1 320px;font-size:16px;opacity:.92}
+.langs{display:flex;align-items:center;gap:8px;color:var(--ai-ink)}
+.langs svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
+#ui{min-height:40px;padding:0 34px 0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 13px center/12px 8px;color:var(--ai-ink);font-size:15px;appearance:none;-webkit-appearance:none;cursor:pointer}
+#ui:hover{border-color:#fff}
+#ui option{color:#15181d;background:#fff}
+main{padding-top:20px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.bar label{font-size:15px;color:var(--muted)}
+select,button{font:inherit;font-size:16px}
+select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#ex{flex:0 1 300px}
+.act{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:700}
+.act:hover:not(:disabled){border-color:var(--ink)}
+.act:disabled{opacity:.5;cursor:default}
+#run{background:var(--shu);color:var(--shu-ink);border-color:var(--shu);padding:0 26px}
+.tr{display:inline-flex;gap:0}
+.tr .act{border-radius:8px 0 0 8px}
+.tr select{border-radius:0 8px 8px 0;border-left:0}
+.hint{font-size:14px;color:var(--muted);margin-left:auto}
+:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:880px){.work{grid-template-columns:minmax(0,1fr)}.hint{display:none}}
+.code{display:grid;grid-template-columns:auto minmax(0,1fr);height:clamp(320px,60vh,640px);border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+#nums,#src{margin:0;padding:14px 12px;font:16px/1.6 var(--mono)}
+#nums{color:var(--muted);text-align:right;overflow:hidden;user-select:none;border-right:1px solid var(--line);padding-right:10px;opacity:.8}
+#src{border:0;resize:none;background:transparent;color:var(--ink);white-space:pre;overflow:auto;tab-size:2;outline:none}
+.code:focus-within{border-color:var(--ai);box-shadow:0 0 0 2px var(--ai-soft)}
+details{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);font-size:15px}
+#input{width:100%;margin:0 0 12px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:16px/1.5 var(--mono);background:var(--panel);color:var(--ink);resize:vertical}
+.out{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:clamp(320px,60vh,640px)}
+.out.bad{border-color:var(--shu)}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);min-height:52px}
+.head b{font-size:15px}
+#status{font-size:14px;color:var(--muted)}
+.head .act{min-height:36px;padding:0 12px;font-size:14px;margin-left:auto}
+#stop{border-color:var(--shu);color:var(--shu)}
+#out{flex:1;margin:0;padding:14px 12px;overflow:auto;font:15px/1.6 var(--mono);white-space:pre}
+#out .err{color:var(--shu);font-weight:700}
+#out .warn{font-weight:700}
+#out .pass{color:var(--ok)}
+#out .loc{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:880px){.out{height:auto;min-height:220px;max-height:70vh}}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.feats{background:var(--ai-soft)}
+.feats .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 28px}
+@media(max-width:1000px){.feats .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.feats .wrap{grid-template-columns:minmax(0,1fr)}}
+h2{margin:0 0 6px;font-size:20px;line-height:1.25}
+.feats p{margin:0 0 10px;font-size:15px}
+.feats code,.inst code{font:14px/1.5 var(--mono)}
+.feats pre{margin:0;padding:8px 10px;background:var(--bg);border-radius:8px;overflow-x:auto}
+.inst .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 40px;align-items:start}
+@media(max-width:880px){.inst .wrap{grid-template-columns:minmax(0,1fr)}}
+.inst p{margin:0 0 8px;font-size:15px}
+.cmd{display:flex;gap:8px;align-items:stretch}
+.cmd pre{flex:1;margin:0;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.cmd .act{min-height:auto;font-size:14px}
+a{color:var(--link)}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Kotoba<span>言葉</span></h1>
+    <p data-t="tag">自分の言葉で書けて、数が正確で、何をするかが実行前にわかるプログラミング言語</p>
+    <label class="langs">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5s-1.3 6.7-3.9 9.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5"/></svg>
+      <select id="ui" aria-label="言語 (Language)">
+        <option value="en" lang="en">English</option><option value="ja" lang="ja" selected>日本語</option><option value="zh" lang="zh-Hans">中文</option>
+        <option value="ko" lang="ko">한국어</option><option value="es" lang="es">Español</option><option value="fr" lang="fr">Français</option>
+        <option value="pt" lang="pt">Português</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <div class="bar">
+      <label for="ex" data-t="ex">例</label>
+      <select id="ex"></select>
+      <button id="run" class="act" type="button" disabled data-t="run">実行</button>
+      <button id="test" class="act" type="button" disabled data-t="test">テスト</button>
+      <button id="explain" class="act" type="button" disabled data-t="explain">説明</button>
+      <span class="tr">
+        <button id="translate" class="act" type="button" disabled data-t="translate">翻訳</button>
+        <select id="to" aria-label="翻訳先">
+          <option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option><option value="zh" lang="zh-Hans">中文</option>
+          <option value="ko" lang="ko">한국어</option><option value="es" lang="es">Español</option><option value="fr" lang="fr">Français</option>
+          <option value="pt" lang="pt">Português</option>
+        </select>
+      </span>
+      <span class="hint" data-t="keys">Ctrl+Enter で実行</span>
+    </div>
+    <div class="work">
+      <section>
+        <div class="code">
+          <pre id="nums" aria-hidden="true">1</pre>
+          <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="プログラム"></textarea>
+        </div>
+        <details id="inbox">
+          <summary data-t="inbox">入力 — 入力() / input() が 1 行ずつ読みます</summary>
+          <textarea id="input" rows="3" aria-label="入力"></textarea>
+        </details>
+      </section>
+      <section class="out" id="outbox" aria-live="polite">
+        <div class="head">
+          <b id="what" data-t="out">出力</b>
+          <span id="status">準備中…</span>
+          <button id="use" class="act" type="button" hidden data-t="use">このコードで実行</button>
+          <button id="stop" class="act" type="button" hidden data-t="stop">止める</button>
+        </div>
+        <pre id="out"></pre>
+      </section>
+    </div>
+    <p class="note" data-t="note">このページの中では、ファイルと環境変数は使えません。needs で権限を求めるプログラムは、「説明」で中身を確かめられます。</p>
+  </div>
+</main>
+
+<section class="band feats">
+  <div class="wrap">
+    <div>
+      <h2 data-t="f1">自分の言葉で書ける</h2>
+      <p data-t="f1p">日本語・英語・中国語・韓国語・スペイン語・フランス語・ポルトガル語で書けて、「翻訳」で行き来できます。</p>
+      <pre><code data-t="f1c">表示("こんにちは")
+print("こんにちは")</code></pre>
+    </div>
+    <div>
+      <h2 data-t="f2">数が正確</h2>
+      <p data-t="f2p">0.1 + 0.2 は 0.3 です。お金を分けても 1 円もずれません。</p>
+      <pre><code>0.1 + 0.2 == 0.3   # true</code></pre>
+    </div>
+    <div>
+      <h2 data-t="f3">単位がわかる</h2>
+      <p data-t="f3p">km、kWh、円、$ をそのまま書けて、換算も単位の間違いも自動です。</p>
+      <pre><code>1500 W * 3 h -> kWh   # 4.5 kWh</code></pre>
+    </div>
+    <div>
+      <h2 data-t="f4">何をするかが先にわかる</h2>
+      <p data-t="f4p">ファイルや環境変数に触れるなら needs で宣言。AI が書いたプログラムも、実行前に確かめられます。</p>
+      <pre><code>needs files.read "./data"</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="band inst">
+  <div class="wrap">
+    <div>
+      <h2 data-t="i1">自分のパソコンで使う</h2>
+      <p data-t="i1p">Rust を入れてから、次のコマンドで kotoba が使えるようになります。ファイルの読み書きもできます。</p>
+      <div class="cmd"><pre><code id="cmd">cargo install --git https://github.com/shitianliang1000-alt/github kotoba</code></pre><button id="copy" class="act" type="button" data-t="copy">コピー</button></div>
+    </div>
+    <div>
+      <h2 data-t="i2">もっと知る</h2>
+      <p data-t="i2p">使い方の説明書、言語の設計、全関数の一覧は GitHub にあります。</p>
+      <p><a href="https://github.com/shitianliang1000-alt/github">github.com/shitianliang1000-alt/github</a></p>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap" data-t="foot">Kotoba はオープンソースです（MIT または Apache-2.0）。このページはプログラムをブラウザの中だけで動かし、どこにも送りません。</div></footer>
+
+<script>
+{
+/*ENGINE*/
+
+const EXAMPLES = "__EXAMPLES__";
+// The page's own words in every language (web/text.json).
+const TEXT = "__TEXT__";
+const WASM = "__WASM__";
+
+// The page's languages, in the order the engine numbers them (Lang::ALL).
+const LANGS = ["en", "ja", "zh", "ko", "es", "fr", "pt"];
+
+const EXTRA = {
+  units: { src: "# 単位の計算と換算。間違った組み合わせは、その場で止まります\n距離 = 42.195 km\n時間 = 2 h + 35 min\n表示(\"平均の速さ: {四捨五入(距離 / 時間 -> km/h, 1)}\")\n表示(\"1 km あたり: {四捨五入(時間 / 距離 -> min/km, 2)}\")\n表示(\"マイルでは: {四捨五入(距離 -> mi, 2)}\")\n表示(距離 + 時間)\n" },
+  greet: { src: "# 入力() は、ページの「入力」欄を 1 行ずつ読みます\n名前 = 入力(\"お名前は？ \")\n生まれた年 = 数値(入力(\"何年生まれですか？ \"))\n表示(\"こんにちは、{名前}さん！\")\n表示(\"今年で {現在時刻().年 - 生まれた年} 歳になります\")\n", input: "花子\n1990\n" },
+};
+// Each example: the language its code is written in, and the key of its
+// title in text.json. The list groups them by language, the page's first.
+const ABOUT = {
+  "hello.ktb": ["en", "ex.first"],
+  "hello_ja.ktb": ["ja", "ex.first"],
+  "hello_zh.ktb": ["zh", "ex.first"],
+  "hello_ko.ktb": ["ko", "ex.first"],
+  "hello_es.ktb": ["es", "ex.first"],
+  "hello_fr.ktb": ["fr", "ex.first"],
+  "hello_pt.ktb": ["pt", "ex.first"],
+  "units": ["ja", "ex.units"],
+  "split_bill.ktb": ["ja", "ex.split"],
+  "electricity.ktb": ["ja", "ex.power"],
+  "recipe.ktb": ["en", "ex.recipe"],
+  "viaje.ktb": ["es", "ex.trip"],
+  "greet": ["ja", "ex.greet"],
+  "budget.ktb": ["ja", "ex.budget"],
+};
+
+const $ = (id) => document.getElementById(id);
+const NEEDS = /^\s*(needs|必要|需要|필요|necesita|nécessite|necessite|precisa)\s/m;
+const src = $("src"), nums = $("nums"), inp = $("input"), out = $("out"), exSel = $("ex");
+const acts = ["run", "test", "explain", "translate"].map($);
+const store = {
+  get(k) { try { return localStorage.getItem("kotoba." + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("kotoba." + k, v); } catch {} },
+};
+// The language chosen here before, else the first of the browser's
+// languages that the page speaks, else English.
+function firstUi() {
+  const saved = store.get("ui");
+  if (LANGS.includes(saved)) return saved;
+  for (const l of navigator.languages || [navigator.language || ""]) {
+    const code = String(l).toLowerCase().split("-")[0];
+    if (LANGS.includes(code)) return code;
+  }
+  return "en";
+}
+let ui = firstUi();
+let what = "out";
+const t = (k) => (TEXT[k] ? TEXT[k][ui] ?? TEXT[k].en : k);
+const examples = Object.assign({}, EXTRA);
+for (const [name, text] of Object.entries(EXAMPLES)) examples[name] = { src: text };
+// The example a visitor sees first: the one in their language.
+const firstExample = (l) => Object.keys(ABOUT).find((k) => ABOUT[k][0] === l && examples[k]) || "hello.ktb";
+const defaultTo = () => (ui === "en" ? "ja" : "en");
+
+function fillExamples() {
+  const keep = exSel.value || store.get("ex") || "";
+  exSel.textContent = "";
+  exSel.append(new Option(t("custom"), ""));
+  for (const l of [ui, ...LANGS.filter((x) => x !== ui)]) {
+    const keys = Object.keys(ABOUT).filter((k) => ABOUT[k][0] === l && examples[k]);
+    if (!keys.length) continue;
+    const group = document.createElement("optgroup");
+    group.label = t("lang." + l);
+    for (const k of keys) group.append(new Option(t(ABOUT[k][1]), k));
+    exSel.append(group);
+  }
+  for (const k of Object.keys(examples).filter((k) => !ABOUT[k]).sort()) exSel.append(new Option(k, k));
+  exSel.value = examples[keep] ? keep : "";
+}
+
+function applyUi() {
+  document.documentElement.lang = ui === "zh" ? "zh-Hans" : ui;
+  document.title = t("title");
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+  $("what").textContent = t(what);
+  $("ui").value = ui;
+  $("ui").setAttribute("aria-label", ui === "en" ? "Language" : `${t("lang")} (Language)`);
+  $("to").setAttribute("aria-label", t("to"));
+  $("src").setAttribute("aria-label", t("code"));
+  $("input").setAttribute("aria-label", t("input"));
+  fillExamples();
+  if (!ready) $("status").textContent = t("loading");
+}
+
+function renumber() {
+  const n = src.value.split("\n").length;
+  let s = "1";
+  for (let i = 2; i <= n; i++) s += "\n" + i;
+  nums.textContent = s;
+  nums.scrollTop = src.scrollTop;
+}
+
+function save() {
+  store.set("src", src.value);
+  store.set("input", inp.value);
+  store.set("ex", exSel.value);
+}
+
+function load(key) {
+  const ex = examples[key];
+  if (!ex) return;
+  src.value = ex.src;
+  inp.value = ex.input || "";
+  $("inbox").open = !!ex.input;
+  exSel.value = key;
+  src.scrollTop = 0;
+  renumber();
+  save();
+}
+
+// The words messages mark errors, warnings and places with, in every
+// language (src/messages.txt; web/test.mjs checks that none is missing).
+const WORDS = {
+  error: ["error", "エラー", "错误", "오류", "erreur", "erro"],
+  warning: ["warning", "警告", "경고", "advertencia", "avertissement", "aviso"],
+  program: ["program", "プログラム", "程序", "프로그램", "programa", "programme"],
+};
+const ERROR = new RegExp(`^\\s*(${WORDS.error.join("|")})\\[`);
+const WARNING = new RegExp(`^\\s*(${WORDS.warning.join("|")})\\[`);
+const PLACE = `(?:${WORDS.program.join("|")}):(\\d+)(?::(\\d+))?`;
+
+// Output: lines colored by kind; "program:3:5" jumps to that place.
+function show(text, ok) {
+  out.textContent = "";
+  $("outbox").classList.toggle("bad", !ok);
+  const lines = text.replace(/\n$/, "").split("\n");
+  for (const line of lines) {
+    const span = document.createElement("span");
+    if (ERROR.test(line) || /^\s*✗/.test(line)) span.className = "err";
+    else if (WARNING.test(line)) span.className = "warn";
+    else if (/^\s*✓/.test(line)) span.className = "pass";
+    const re = new RegExp(PLACE, "g");
+    let last = 0, m;
+    while ((m = re.exec(line))) {
+      span.append(line.slice(last, m.index));
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "loc";
+      b.textContent = m[0];
+      const at = [Number(m[1]), Number(m[2] || 1)];
+      b.addEventListener("click", () => jump(at[0], at[1]));
+      span.append(b);
+      last = re.lastIndex;
+    }
+    span.append(line.slice(last) + "\n");
+    out.append(span);
+  }
+  out.scrollTop = 0;
+}
+
+function jump(line, col) {
+  const rows = src.value.split("\n");
+  let pos = 0;
+  for (let i = 0; i < line - 1 && i < rows.length; i++) pos += rows[i].length + 1;
+  const chars = Array.from(rows[line - 1] || "");
+  pos += chars.slice(0, col - 1).join("").length;
+  src.focus();
+  src.setSelectionRange(pos, pos + (chars[col - 1] || "").length);
+  const lh = parseFloat(getComputedStyle(src).lineHeight) || 25;
+  src.scrollTop = Math.max(0, (line - 4) * lh);
+}
+
+function wasmBytes() {
+  const s = atob(WASM);
+  const b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b;
+}
+
+// The engine runs in a Web Worker, so a long program never freezes the
+// page and Stop can end it. Where workers are not allowed, it runs here.
+let worker = null, waiting = null, ready = false, inPage = null, booted = false;
+function boot() {
+  ready = false;
+  setBusy(false);
+  try {
+    const code = kotobaEngine.toString() + "\nlet call;\nonmessage = async (e) => {\n  try {\n    if (e.data.bytes) {\n      call = await kotobaEngine(e.data.bytes);\n      postMessage({ ready: true });\n    } else {\n      postMessage(await call(e.data.fn, e.data.texts, e.data.page));\n    }\n  } catch (err) {\n    postMessage({ failed: String(err) });\n  }\n};\n";
+    worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+    worker.onmessage = (e) => {
+      if (e.data.ready) return onReady();
+      if (e.data.failed && !ready) return fallBack();
+      const w = waiting;
+      waiting = null;
+      if (w) w(e.data.failed ? { crashed: true, text: e.data.failed } : e.data);
+    };
+    worker.onerror = (e) => {
+      e.preventDefault();
+      if (!ready) return fallBack();
+      const w = waiting;
+      waiting = null;
+      if (w) w({ crashed: true, text: String(e.message || "worker stopped") });
+      boot();
+    };
+    const bytes = wasmBytes();
+    worker.postMessage({ bytes }, [bytes.buffer]);
+  } catch {
+    fallBack();
+  }
+}
+function fallBack() {
+  if (worker) worker.terminate();
+  worker = null;
+  bootInPage();
+}
+async function bootInPage() {
+  try {
+    inPage = await kotobaEngine(wasmBytes());
+    onReady();
+  } catch {
+    $("status").textContent = "";
+    show(t("nowasm"), false);
+  }
+}
+function engine(fn, texts, page) {
+  if (inPage) return inPage(fn, texts, page);
+  return new Promise((res) => { waiting = res; worker.postMessage({ fn, texts, page }); });
+}
+function onReady() {
+  ready = true;
+  $("status").textContent = "";
+  for (const b of acts) b.disabled = false;
+  if (!booted) {
+    booted = true;
+    if (!NEEDS.test(src.value)) act("run");
+  }
+}
+
+let busy = false, stopTimer = 0, lastCode = "";
+function setBusy(on) {
+  busy = on;
+  for (const b of acts) b.disabled = on || !ready;
+  clearTimeout(stopTimer);
+  $("stop").hidden = true;
+  $("status").textContent = on ? t("running") : (ready ? "" : t("loading"));
+  if (on && worker) stopTimer = setTimeout(() => { $("stop").hidden = false; }, 300);
+}
+
+async function act(kind) {
+  if (busy || !ready) return;
+  const page = LANGS.indexOf(ui);
+  const texts = kind === "run" ? [src.value, inp.value] : kind === "translate" ? [src.value, $("to").value] : [src.value];
+  setBusy(true);
+  const r = await engine(kind, texts, page);
+  setBusy(false);
+  $("use").hidden = true;
+  if (r.stopped) return show(t("stopped"), false);
+  if (r.crashed) return show(/RangeError|stack/i.test(r.text) ? t("deep") : t("crash") + "\n" + r.text, false);
+  what = { run: "out", test: "tests", explain: "report", translate: "translation" }[kind];
+  $("what").textContent = t(what);
+  let text = r.text;
+  if (kind === "run" && r.ok && !text) text = t("nothing");
+  if (kind === "translate" && r.ok) {
+    lastCode = r.text;
+    $("use").hidden = false;
+  }
+  show((r.notes ? r.notes + "\n" : "") + text, r.ok);
+}
+
+function stop() {
+  if (!worker || !waiting) return;
+  worker.terminate();
+  const w = waiting;
+  waiting = null;
+  w({ stopped: true });
+  boot();
+}
+
+function insertText(text) {
+  src.focus();
+  if (!document.execCommand || !document.execCommand("insertText", false, text)) {
+    src.setRangeText(text, src.selectionStart, src.selectionEnd, "end");
+    src.dispatchEvent(new Event("input"));
+  }
+}
+
+src.addEventListener("input", () => { renumber(); save(); });
+src.addEventListener("scroll", () => { nums.scrollTop = src.scrollTop; });
+src.addEventListener("keydown", (e) => {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    act("run");
+  } else if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
+    // Keep the indent, and indent one more step after "{".
+    const before = src.value.slice(0, src.selectionStart);
+    const line = before.slice(before.lastIndexOf("\n") + 1);
+    const indent = line.match(/^\s*/)[0] + (/\{\s*$/.test(line) ? "  " : "");
+    e.preventDefault();
+    insertText("\n" + indent);
+  }
+});
+inp.addEventListener("input", save);
+exSel.addEventListener("change", () => { if (exSel.value) { load(exSel.value); act(NEEDS.test(src.value) ? "explain" : "run"); } });
+$("run").addEventListener("click", () => act("run"));
+$("test").addEventListener("click", () => act("test"));
+$("explain").addEventListener("click", () => act("explain"));
+$("translate").addEventListener("click", () => act("translate"));
+$("to").addEventListener("change", () => { store.set("to", $("to").value); });
+$("stop").addEventListener("click", stop);
+$("use").addEventListener("click", () => {
+  src.value = lastCode;
+  exSel.value = "";
+  renumber();
+  save();
+  act("run");
+});
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("cmd").textContent);
+    $("copy").textContent = t("copied");
+    setTimeout(() => { $("copy").textContent = t("copy"); }, 1500);
+  } catch {
+    getSelection().selectAllChildren($("cmd"));
+  }
+});
+$("ui").addEventListener("change", () => {
+  // An example nobody has changed follows the page into the new language.
+  const pristine = src.value === examples[firstExample(ui)]?.src;
+  ui = $("ui").value;
+  store.set("ui", ui);
+  applyUi();
+  if (!store.get("to")) $("to").value = defaultTo();
+  if (pristine) {
+    load(firstExample(ui));
+    act("run");
+  }
+});
+
+function start(data) {
+  applyUi();
+  const saved = data.src ?? store.get("src");
+  if (saved) {
+    src.value = saved;
+    inp.value = data.input ?? store.get("input") ?? "";
+    renumber();
+  } else {
+    load(firstExample(ui));
+  }
+  $("to").value = store.get("to") || defaultTo();
+  if (inp.value) $("inbox").open = true;
+  window.claude?.hot?.snapshot?.(() => ({ src: src.value, input: inp.value }));
+  if (typeof WebAssembly !== "object") return show(t("nowasm"), false);
+  boot();
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

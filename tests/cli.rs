@@ -1,0 +1,379 @@
+//! End-to-end tests: run the `kotoba` command the way people do.
+
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+const LANGS: [&str; 7] = ["ja", "en", "zh", "ko", "es", "fr", "pt"];
+
+fn kotoba() -> Command {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_kotoba"));
+    c.env("NO_COLOR", "1")
+        .env_remove("KOTOBA_LANG")
+        .env("LANG", "C");
+    c
+}
+
+fn examples_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("examples")
+}
+
+fn examples() -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = std::fs::read_dir(examples_dir())
+        .unwrap()
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|e| e == "ktb"))
+        .collect();
+    v.sort();
+    assert!(v.len() >= 5, "examples are missing");
+    v
+}
+
+fn run_in(dir: &Path, args: &[&str], stdin: Option<&str>) -> Output {
+    let mut c = kotoba();
+    c.current_dir(dir).args(args);
+    c.stdin(if stdin.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::null()
+    });
+    c.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = c.spawn().expect("kotoba runs");
+    if let Some(text) = stdin {
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(text.as_bytes())
+            .unwrap();
+    }
+    child.wait_with_output().unwrap()
+}
+
+fn text(b: &[u8]) -> String {
+    String::from_utf8_lossy(b).replace("\r\n", "\n")
+}
+
+fn expected(example: &Path) -> String {
+    std::fs::read_to_string(example.with_extension("out"))
+        .unwrap()
+        .replace("\r\n", "\n")
+}
+
+#[test]
+fn examples_print_what_they_should() {
+    for ex in examples() {
+        let name = ex.file_name().unwrap().to_str().unwrap();
+        let out = run_in(&examples_dir(), &["--allow", name], None);
+        assert!(
+            out.status.success(),
+            "{} failed:\n{}",
+            name,
+            text(&out.stderr)
+        );
+        assert_eq!(text(&out.stdout), expected(&ex), "output of {}", name);
+    }
+}
+
+#[test]
+fn example_tests_pass_and_check_is_clean() {
+    for ex in examples() {
+        let name = ex.file_name().unwrap().to_str().unwrap();
+        let out = run_in(&examples_dir(), &["test", "--allow", name], None);
+        assert!(
+            out.status.success(),
+            "tests in {} failed:\n{}",
+            name,
+            text(&out.stdout)
+        );
+        let out = run_in(&examples_dir(), &["check", name], None);
+        assert!(
+            out.status.success(),
+            "check {}:\n{}",
+            name,
+            text(&out.stderr)
+        );
+    }
+}
+
+/// Every example, translated into every language, still prints the same thing.
+#[test]
+fn translations_behave_identically() {
+    for ex in examples() {
+        let name = ex.file_name().unwrap().to_str().unwrap();
+        for lang in LANGS {
+            let tr = run_in(&examples_dir(), &["translate", name, "--to", lang], None);
+            assert!(
+                tr.status.success(),
+                "translate {} to {}: {}",
+                name,
+                lang,
+                text(&tr.stderr)
+            );
+            let program = text(&tr.stdout);
+            let out = run_in(&examples_dir(), &["--allow"], Some(&program));
+            assert!(
+                out.status.success(),
+                "{} in {} failed:\n{}\n--- program ---\n{}",
+                name,
+                lang,
+                text(&out.stderr),
+                program
+            );
+            assert_eq!(
+                text(&out.stdout),
+                expected(&ex),
+                "{} translated to {}:\n{}",
+                name,
+                lang,
+                program
+            );
+        }
+    }
+}
+
+fn scratch(name: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("kotoba-cli-{}-{}", std::process::id(), name));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+#[test]
+fn permissions_are_asked_for_and_enforced() {
+    let d = scratch("perm");
+    std::fs::create_dir_all(d.join("data")).unwrap();
+    std::fs::write(d.join("data/a.txt"), "secret-free text").unwrap();
+    std::fs::write(d.join("outside.txt"), "do not read").unwrap();
+    std::fs::write(
+        d.join("ok.ktb"),
+        "needs files.read \"./data\"\nprint(read_text(\"data/a.txt\"))\n",
+    )
+    .unwrap();
+    std::fs::write(
+        d.join("escape.ktb"),
+        "needs files.read \"./data\"\nprint(read_text(\"data/../outside.txt\"))\n",
+    )
+    .unwrap();
+    std::fs::write(
+        d.join("undeclared.ktb"),
+        "print(read_text(\"outside.txt\"))\n",
+    )
+    .unwrap();
+
+    // Not interactive and no --allow: refuse, run nothing.
+    let out = run_in(&d, &["ok.ktb"], None);
+    assert_eq!(out.status.code(), Some(3));
+    assert!(text(&out.stdout).is_empty());
+    assert!(text(&out.stderr).contains("--allow"));
+
+    let out = run_in(&d, &["--allow", "ok.ktb"], None);
+    assert!(out.status.success());
+    assert_eq!(text(&out.stdout), "secret-free text\n");
+
+    // `..` cannot leave the declared folder.
+    let out = run_in(&d, &["--allow", "escape.ktb"], None);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(
+        text(&out.stderr).contains("outside the folders"),
+        "{}",
+        text(&out.stderr)
+    );
+    assert!(!text(&out.stdout).contains("do not read"));
+
+    // Using a file function without declaring it is caught before running.
+    let out = run_in(&d, &["--allow", "undeclared.ktb"], None);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(
+        text(&out.stderr).contains("needs files.read"),
+        "{}",
+        text(&out.stderr)
+    );
+}
+
+#[test]
+fn eval_exit_codes_and_usage() {
+    let d = examples_dir();
+    let out = run_in(&d, &["eval", "1500 W * 3 h -> kWh"], None);
+    assert_eq!(text(&out.stdout), "4.5 kWh\n");
+    let out = run_in(&d, &["eval", "0.1 + 0.2 == 0.3"], None);
+    assert_eq!(text(&out.stdout), "true\n");
+    let out = run_in(&d, &["eval", "exit(4)"], None);
+    assert_eq!(out.status.code(), Some(4));
+    let out = run_in(&d, &["no-such-command"], None);
+    assert_eq!(out.status.code(), Some(2));
+    let out = run_in(&d, &["--version"], None);
+    assert!(text(&out.stdout).starts_with("kotoba "));
+}
+
+#[test]
+fn help_explains_functions_in_the_asking_language() {
+    let d = examples_dir();
+    let out = run_in(&d, &["help", "表示"], None);
+    assert_eq!(out.status.code(), Some(0));
+    let t = text(&out.stdout);
+    assert!(t.contains("値を空白で区切って表示し"), "{}", t);
+    assert!(t.contains("例: 表示(\"total:\", 3 kg)"), "{}", t);
+    let out = run_in(&d, &["help", "read_csv"], None);
+    let t = text(&out.stdout);
+    assert!(t.contains("needs a `needs files.read` line"), "{}", t);
+    let out = run_in(&d, &["help", "もし"], None);
+    assert!(text(&out.stdout).contains("if (English)"));
+    let out = run_in(&d, &["help", "sortd"], None);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(text(&out.stderr).contains("did you mean sort?"));
+}
+
+#[test]
+fn messages_follow_the_program_language() {
+    let d = scratch("lang");
+    std::fs::write(d.join("ja.ktb"), "合計 = 0\n表示(合軽)\n").unwrap();
+    let out = run_in(&d, &["ja.ktb"], None);
+    let err = text(&out.stderr);
+    assert!(
+        err.contains("「合軽」という名前はどこにも定義されていません"),
+        "{}",
+        err
+    );
+    assert!(err.contains("もしかして: 合計"), "{}", err);
+
+    std::fs::write(d.join("en.ktb"), "total = 0\nprint(totl)\n").unwrap();
+    let out = run_in(&d, &["en.ktb"], None);
+    let err = text(&out.stderr);
+    assert!(err.contains("'totl' is never defined"), "{}", err);
+    assert!(err.contains("did you mean 'total'?"), "{}", err);
+
+    // Each of the seven languages: a program that prints in it gets
+    // messages in it, and --lang chooses it for any program.
+    let undefined = [
+        (
+            "ja",
+            "表示",
+            "「totl」という名前はどこにも定義されていません",
+        ),
+        ("en", "print", "'totl' is never defined"),
+        ("zh", "打印", "没有任何地方定义了“totl”"),
+        (
+            "ko",
+            "출력",
+            "'totl' 이름은 어디에도 정의되어 있지 않습니다",
+        ),
+        ("es", "imprimir", "«totl» no está definido en ninguna parte"),
+        ("fr", "afficher", "« totl » n'est défini nulle part"),
+        ("pt", "mostrar", "“totl” não está definido em lugar nenhum"),
+    ];
+    for (lang, print, message) in undefined {
+        let file = format!("print_{}.ktb", lang);
+        std::fs::write(d.join(&file), format!("{}(totl)\n", print)).unwrap();
+        let err = text(&run_in(&d, &[&file], None).stderr);
+        assert!(err.contains(message), "{}: {}", file, err);
+        let err = text(&run_in(&d, &["--lang", lang, "en.ktb"], None).stderr);
+        assert!(err.contains(message), "--lang {}: {}", lang, err);
+    }
+
+    // A mistake in a program's first words: the `# lang:` line decides.
+    std::fs::write(d.join("amp.ktb"), "# lang: es\nx = 3 & 4\n").unwrap();
+    let err = text(&run_in(&d, &["amp.ktb"], None).stderr);
+    assert!(err.contains("carácter inesperado «&»"), "{}", err);
+}
+
+/// Hints show code the way the program writes it, even when messages are
+/// in another language.
+#[test]
+fn hints_spell_code_like_the_program() {
+    let d = scratch("spell");
+    std::fs::write(d.join("ja.ktb"), "定数 税率 = 10%\n税率 = 8%\n").unwrap();
+    let err = text(&run_in(&d, &["ja.ktb"], None).stderr);
+    assert!(
+        err.contains("「税率」は定数なので変更できません"),
+        "{}",
+        err
+    );
+    assert!(err.contains("変数 税率 = …"), "{}", err);
+    let err = text(&run_in(&d, &["--lang", "en", "ja.ktb"], None).stderr);
+    assert!(err.contains("declare it with 変数 税率 = …"), "{}", err);
+
+    std::fs::write(d.join("en.ktb"), "let rate = 10%\nrate = 8%\n").unwrap();
+    let err = text(&run_in(&d, &["en.ktb"], None).stderr);
+    assert!(err.contains("declare it with var rate = …"), "{}", err);
+
+    std::fs::write(d.join("mod.ktb"), "表示(7 % 3)\n").unwrap();
+    let err = text(&run_in(&d, &["mod.ktb"], None).stderr);
+    assert!(err.contains("7 余り 3"), "{}", err);
+
+    // The date and time come with keys in the program's language.
+    std::fs::write(d.join("now.ktb"), "表示(キー一覧(現在時刻())[1])\n").unwrap();
+    assert_eq!(text(&run_in(&d, &["now.ktb"], None).stdout), "年\n");
+    std::fs::write(d.join("now_en.ktb"), "print(keys(now())[1])\n").unwrap();
+    assert_eq!(text(&run_in(&d, &["now_en.ktb"], None).stdout), "year\n");
+}
+
+#[test]
+fn failing_tests_show_both_sides() {
+    let d = scratch("tests");
+    std::fs::write(
+        d.join("t.ktb"),
+        "fn add(a, b) { a + b }\ntest \"adds\" {\n  expect add(2, 2) == 5\n}\n",
+    )
+    .unwrap();
+    let out = run_in(&d, &["test", "t.ktb"], None);
+    assert_eq!(out.status.code(), Some(1));
+    let s = text(&out.stdout);
+    assert!(s.contains("✗ adds"), "{}", s);
+    assert!(s.contains("left:  4"), "{}", s);
+    assert!(s.contains("right: 5"), "{}", s);
+}
+
+#[test]
+fn explain_reports_permissions_and_effects() {
+    let out = run_in(
+        &examples_dir(),
+        &["--lang", "en", "explain", "budget.ktb"],
+        None,
+    );
+    let s = text(&out.stdout);
+    assert!(s.contains("read files: ./data"), "{}", s);
+    assert!(s.contains("network: never"), "{}", s);
+    let out = run_in(
+        &examples_dir(),
+        &["--lang", "en", "explain", "electricity.ktb"],
+        None,
+    );
+    let s = text(&out.stdout);
+    assert!(s.contains("月額(機器) — pure"), "{}", s);
+}
+
+/// Files saved by Excel or downloaded from a bank are read as they are.
+#[test]
+fn files_in_other_encodings_are_read() {
+    let d = scratch("encodings");
+    std::fs::create_dir_all(d.join("data")).unwrap();
+    // 日付,摘要,金額 / 12/01,ｺﾝﾋﾞﾆ,"1,280" / 12/03,電気代,8820 in Shift_JIS.
+    std::fs::write(
+        d.join("data/bank.csv"),
+        b"\x93\xfa\x95\x74,\x93\x45\x97\x76,\x8b\xe0\x8a\x7a\r\n12/01,\xba\xdd\xcb\xde\xc6,\"1,280\"\r\n12/03,\x93\x64\x8b\x43\x91\xe3,8820\r\n",
+    )
+    .unwrap();
+    // UTF-8 with a byte order mark, as Notepad and Excel can save it.
+    std::fs::write(d.join("data/memo.txt"), "\u{feff}牛乳を買う").unwrap();
+    std::fs::write(
+        d.join("bank.ktb"),
+        "必要 ファイル.読む \"./data\"\n明細 = CSV読込(\"./data/bank.csv\")\n表示(明細[1].摘要, 合計(明細, 行 => 行.金額))\n表示(ファイル読込(\"./data/memo.txt\") == \"牛乳を買う\")\n",
+    )
+    .unwrap();
+    let out = run_in(&d, &["--allow", "bank.ktb"], None);
+    assert_eq!(
+        text(&out.stdout),
+        "ｺﾝﾋﾞﾆ 10100\ntrue\n",
+        "{}",
+        text(&out.stderr)
+    );
+    // A program saved in Shift_JIS runs too.
+    std::fs::write(
+        d.join("hello.ktb"),
+        b"\x95\x5c\x8e\xa6(\"\x82\xb1\x82\xf1\x82\xc9\x82\xbf\x82\xcd\")\n",
+    )
+    .unwrap();
+    let out = run_in(&d, &["hello.ktb"], None);
+    assert_eq!(text(&out.stdout), "こんにちは\n", "{}", text(&out.stderr));
+}
