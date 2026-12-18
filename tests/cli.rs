@@ -551,3 +551,50 @@ fn fix_asks_the_ai_and_checks_its_answer() {
         "ys = [1\nprint(ys)\n"
     );
 }
+
+#[test]
+fn output_into_a_closed_pipe_stops_quietly() {
+    // `kotoba forever.ktb | head -1`: once the reader has gone, a program
+    // that prints in a loop must stop, without an internal error.
+    use std::io::Read;
+    use std::time::{Duration, Instant};
+    let d = scratch("pipe");
+    std::fs::write(
+        d.join("forever.ktb"),
+        "n = 0\nwhile true {\n  n = n + 1\n  print(n)\n}\n",
+    )
+    .unwrap();
+    let mut child = kotoba()
+        .current_dir(&d)
+        .arg("forever.ktb")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("kotoba runs");
+    let mut out = child.stdout.take().unwrap();
+    let mut first = [0u8; 2];
+    out.read_exact(&mut first).unwrap();
+    assert_eq!(&first, b"1\n");
+    drop(out);
+    let start = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if start.elapsed() > Duration::from_secs(60) {
+            let _ = child.kill();
+            panic!("kotoba kept running after the reader of its output had gone");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let mut err = String::new();
+    child
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_string(&mut err)
+        .unwrap();
+    assert_eq!(err, "");
+    assert!(status.success(), "{status}");
+}

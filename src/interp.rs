@@ -253,12 +253,7 @@ impl Interp {
 
     pub fn write_out(&mut self, text: &str) {
         match &self.out {
-            Out::Stdout => {
-                use std::io::Write;
-                let stdout = std::io::stdout();
-                let mut lock = stdout.lock();
-                let _ = lock.write_all(text.as_bytes());
-            }
+            Out::Stdout => crate::host::write_stdout(text),
             Out::Capture(buf) => buf.borrow_mut().push_str(text),
             Out::Silent => {}
         }
@@ -568,8 +563,9 @@ impl Interp {
     }
 
     /// Does `v` fit the pattern `p`? A range holds the values between its
-    /// ends, a class its objects, a function says yes or no itself, and
-    /// anything else must be equal.
+    /// ends (an open end, `..<15 °C`, holds all on that side), a class its
+    /// objects, a function says yes or no itself, and anything else must
+    /// be equal.
     fn pattern_fits(&mut self, v: &Value, p: &Expr, env: &Env) -> R<bool> {
         if let ExprKind::Range(lo, hi, inclusive) = &p.kind {
             let lo = self.eval(lo, env)?;
@@ -579,12 +575,18 @@ impl Interp {
                 (Value::Qty(x, _), Value::Num(_)) => Value::Num(x.clone()),
                 _ => v.clone(),
             };
-            let above = ops::order(&side(&lo), &lo).map(|o| o != Ordering::Less);
-            let below = ops::order(&side(&hi), &hi).map(|o| match o {
-                Ordering::Less => true,
-                Ordering::Equal => *inclusive,
-                Ordering::Greater => false,
-            });
+            let above = match lo {
+                Value::Nil => Ok(true),
+                _ => ops::order(&side(&lo), &lo).map(|o| o != Ordering::Less),
+            };
+            let below = match hi {
+                Value::Nil => Ok(true),
+                _ => ops::order(&side(&hi), &hi).map(|o| match o {
+                    Ordering::Less => true,
+                    Ordering::Equal => *inclusive,
+                    Ordering::Greater => false,
+                }),
+            };
             return Ok(matches!((above, below), (Ok(true), Ok(true))));
         }
         let pv = self.eval(p, env)?;

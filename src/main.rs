@@ -1,5 +1,24 @@
 //! The `kotoba` command.
 
+// `print!` and `println!` here, and in the modules below, go through
+// `host::write_stdout`, so that `kotoba … | head` stops quietly when
+// `head` has read enough, instead of failing with an internal error.
+macro_rules! print {
+    ($($arg:tt)*) => {
+        kotoba::host::write_stdout(&format!($($arg)*))
+    };
+}
+macro_rules! println {
+    () => {
+        kotoba::host::write_stdout("\n")
+    };
+    ($($arg:tt)*) => {{
+        let mut line = format!($($arg)*);
+        line.push('\n');
+        kotoba::host::write_stdout(&line)
+    }};
+}
+
 mod repl;
 
 use kotoba::ast::{Program, StmtKind};

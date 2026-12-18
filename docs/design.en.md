@@ -14,7 +14,7 @@ Programmers are welcome too. Where their habits differ from what everyone else e
 
 In September 2026, AI agents opened more than 40% of the pull requests on GitHub ([Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/)). Writing code is no longer the slow part. Reading it, checking it and deciding whether to run it is. So Kotoba puts these first:
 
-- **A small language.** Few concepts: numbers with units, text, lists, maps, functions, conditions, loops, errors and tests. No classes, no threads, no macros.
+- **A small language.** Few concepts at its heart: numbers with units, text, lists, maps, functions, conditions, loops, errors and tests. Classes are there for keeping values together, but nothing needs them. No threads, no macros.
 - **Effects declared at the top.** A program says which folders it reads and writes. It cannot do anything else (see [Safe to run](#safe-to-run)).
 - **An explanation before running.** `kotoba explain` lists the permissions a program asks for, what it does with files and the screen, the units it uses and its tests.
 - **Mistakes found without running.** `kotoba check` finds undefined names, misspellings, missing permissions and similar mistakes before anything happens.
@@ -99,7 +99,7 @@ Every error names its kind, shows the line with the exact place marked, says wha
 
 - A language for operating systems, games or heavy numerical work. Rust, C++ and Python with NumPy do that well.
 - A language for servers or web scraping. It has no network access.
-- A language with many ways to say one thing. New features have to be explainable to someone who has never programmed.
+- A language that makes you learn many ways to say one thing. Everyday words are understood, but each has one usual way to write it, which `kotoba fix --standard` gives. New features have to be explainable to someone who has never programmed.
 
 ## What could come next
 

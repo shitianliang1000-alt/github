@@ -33,8 +33,8 @@ pub struct Parser<'a> {
     /// Inside the body of a class method (where `self` may be used).
     method_depth: usize,
     /// Reading the patterns of a `match`, where `x =>` starts a result,
-    /// not a function.
-    no_lambda: bool,
+    /// not a function, and a range may leave an end open (`..<15 °C`).
+    in_pattern: bool,
     /// The names the program defines, as far as its words show
     /// (`scan_names`): to take apart words written without spaces.
     own: Rc<HashSet<String>>,
@@ -243,7 +243,7 @@ impl<'a> Parser<'a> {
             loop_depth: 0,
             block_depth: 0,
             method_depth: 0,
-            no_lambda: false,
+            in_pattern: false,
             own: Rc::new(HashSet::new()),
         }
     }
@@ -357,11 +357,16 @@ impl<'a> Parser<'a> {
                 else_span = Some(arm_start);
                 Vec::new()
             } else {
-                let saved = self.no_lambda;
-                self.no_lambda = true;
+                let saved = self.in_pattern;
+                self.in_pattern = true;
                 let mut ps = Vec::new();
                 let r = loop {
-                    match self.expr() {
+                    let p = if matches!(self.peek(), Tok::DotDot | Tok::DotDotLt) {
+                        self.open_range()
+                    } else {
+                        self.expr()
+                    };
+                    match p {
                         Ok(p) => ps.push(p),
                         Err(e) => break Err(e),
                     }
@@ -370,7 +375,7 @@ impl<'a> Parser<'a> {
                     }
                     self.skip_newlines();
                 };
-                self.no_lambda = saved;
+                self.in_pattern = saved;
                 r?;
                 ps
             };
@@ -384,12 +389,12 @@ impl<'a> Parser<'a> {
             let body = if self.at(&Tok::LBrace) && !self.looks_like_map() {
                 self.block()?
             } else {
-                let e = self.expr()?;
-                let span = e.span;
-                vec![Stmt {
-                    kind: StmtKind::Expr(e),
-                    span,
-                }]
+                // One statement: a value (`=> "休み"`), or something to do
+                // (`=> 「休み」を返す`, `=> return "weekend"`, `=> 表示(x)`).
+                self.block_depth += 1;
+                let s = self.statement();
+                self.block_depth -= 1;
+                vec![s?]
             };
             arms.push(MatchArm {
                 patterns,
@@ -1625,11 +1630,38 @@ impl<'a> Parser<'a> {
             Tok::DotDotLt => false,
             _ => return Ok(left),
         };
-        self.advance();
-        let right = self.add_expr()?;
+        let op = self.advance().span;
+        // `25 °C.. =>`: in a pattern, a range may have no upper end.
+        let right = if self.in_pattern && matches!(self.peek(), Tok::FatArrow | Tok::Comma) {
+            Expr {
+                kind: ExprKind::Nil,
+                span: op,
+            }
+        } else {
+            self.add_expr()?
+        };
         let span = left.span.to(right.span);
         Ok(Expr {
             kind: ExprKind::Range(Box::new(left), Box::new(right), inclusive),
+            span,
+        })
+    }
+
+    /// `..<15 °C`, `..100`: in a pattern, a range with no lower end.
+    fn open_range(&mut self) -> KResult<Expr> {
+        let op = self.advance();
+        let inclusive = matches!(op.tok, Tok::DotDot);
+        let right = self.add_expr()?;
+        let span = op.span.to(right.span);
+        Ok(Expr {
+            kind: ExprKind::Range(
+                Box::new(Expr {
+                    kind: ExprKind::Nil,
+                    span: op.span,
+                }),
+                Box::new(right),
+                inclusive,
+            ),
             span,
         })
     }
@@ -1918,7 +1950,7 @@ impl<'a> Parser<'a> {
             }
             Tok::Ident(name) => {
                 self.advance();
-                if self.at(&Tok::FatArrow) && !self.no_lambda {
+                if self.at(&Tok::FatArrow) && !self.in_pattern {
                     return self.lambda(start, vec![Rc::from(name.as_str())], vec![None]);
                 }
                 if name.contains('の') && !self.is_name(&name) {
@@ -1976,7 +2008,7 @@ impl<'a> Parser<'a> {
                 self.match_rest(start)
             }
             Tok::LParen => {
-                if !self.no_lambda && self.looks_like_lambda_params() {
+                if !self.in_pattern && self.looks_like_lambda_params() {
                     let (params, defaults) = self.params()?;
                     return self.lambda(start, params, defaults);
                 }
@@ -2160,7 +2192,7 @@ impl<'a> Parser<'a> {
     fn unit_follows(&self) -> bool {
         match self.peek() {
             // In the patterns of a `match`, `10℃ =>` ends with a unit.
-            Tok::Ident(_) if self.no_lambda && matches!(self.peek_at(1), Tok::FatArrow) => true,
+            Tok::Ident(_) if self.in_pattern && matches!(self.peek_at(1), Tok::FatArrow) => true,
             // 5 と 表示する, 3 に: particles, not units
             Tok::Ident(w)
                 if natural::particle(w).is_some() || natural::HELPERS.contains(&w.as_str()) =>

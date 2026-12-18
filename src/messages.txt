@@ -2793,7 +2793,7 @@ es: correctas: {}, fallidas: {}
 fr: réussis : {}, échoués : {}
 pt: aprovados: {}, reprovados: {}
 
-# ── Classes, and arguments given by name ─────────────────────────
+# ── Classes, and arguments given by name ────────────────────────
 
 en: a class name
 ja: クラスの名前
@@ -2955,7 +2955,7 @@ es: pásalos en orden, sin nombres
 fr: passez-les dans l'ordre, sans noms
 pt: passe-os em ordem, sem nomes
 
-# ── match, and functions for angles ──
+# ── match, and functions for angles ─────────────────────────────
 
 en: the {} case must come last
 ja: 「{}」の場合は最後に書きます
@@ -2989,6 +2989,8 @@ es: ángulo
 fr: angle
 pt: ângulo
 
+# ── Everyday wording (parser.rs, natural.rs) ────────────────────
+
 en: a particle (を, に, と, 을/를 …) or the end of the line
 ja: 助詞（を・に・と など）か行の終わり
 zh: 助词（を、に、と、을/를 等）或行尾
@@ -3020,6 +3022,8 @@ ko: 조사가 두 개 연달아 있습니다
 es: hay dos partículas seguidas
 fr: deux particules se suivent
 pt: há duas partículas seguidas
+
+# ── kotoba fix (fix.rs, main.rs) ────────────────────────────────
 
 en: fix needs a file
 ja: fix には直すファイルを指定します
@@ -3148,3 +3152,13 @@ ko: AI의 답에 아직 문제가 있어 사용하지 않았습니다:
 es: la respuesta de la IA todavía tiene problemas, así que no se usó:
 fr: la réponse de l'IA a encore des problèmes ; elle n'a pas été utilisée :
 pt: a resposta da IA ainda tem problemas, por isso não foi usada:
+
+# ── Writing the output (host.rs) ────────────────────────────────
+
+en: could not write the output: {}
+ja: 出力を書き込めませんでした: {}
+zh: 无法写入输出：{}
+ko: 출력을 쓸 수 없습니다: {}
+es: no se pudo escribir la salida: {}
+fr: impossible d'écrire la sortie : {}
+pt: não foi possível escrever a saída: {}

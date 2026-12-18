@@ -11,15 +11,16 @@ This guide explains how to write Kotoba, step by step from the start. Every code
 5. [Lists and maps](#lists-and-maps)
 6. [Conditions and loops](#conditions-and-loops)
 7. [Functions](#functions)
-8. [Errors](#errors)
-9. [Tests](#tests)
-10. [Files and permissions](#files-and-permissions)
-11. [Importing other files](#importing-other-files)
-12. [Translating a program](#translating-a-program)
-13. [Writing in everyday words](#writing-in-everyday-words)
-14. [Checking before you run](#checking-before-you-run)
-15. [Messages in your language](#messages-in-your-language)
-16. [If you know other programming languages](#if-you-know-other-programming-languages)
+8. [Classes](#classes)
+9. [Errors](#errors)
+10. [Tests](#tests)
+11. [Files and permissions](#files-and-permissions)
+12. [Importing other files](#importing-other-files)
+13. [Translating a program](#translating-a-program)
+14. [Writing in everyday words](#writing-in-everyday-words)
+15. [Checking before you run](#checking-before-you-run)
+16. [Messages in your language](#messages-in-your-language)
+17. [If you know other programming languages](#if-you-know-other-programming-languages)
 
 The examples here are in English. Every keyword and built-in function also has a name in Japanese, Chinese, Korean, Spanish, French and Portuguese, and `kotoba translate` turns a program from one language into another.
 
@@ -180,6 +181,26 @@ print(format(1234567))
 The second number of `round` is the number of decimal places; a negative one rounds to tens, hundreds and so on. A number exactly halfway is rounded away from zero. In Kotoba `2.675` really is 2.675, so it rounds to `2.68` (languages that use binary floating point often give `2.67`).
 
 When speed matters more than exactness, such as a calculation repeated millions of times, `approx(x)` switches to ordinary floating point numbers, which are faster but have small errors.
+
+### More mathematics
+
+```kotoba
+print(sin(30°), cos(60°), tan(45°))
+print(gcd(12, 18), lcm(4, 6), factorial(10))
+print(log(1024, 2))
+print(hex(255), bin(10), 0b1010 + 0o17)
+print(union([1, 2], [2, 3]), intersection([1, 2], [2, 3]))
+```
+
+```text
+0.5 0.5 1
+6 12 3628800
+10
+0xff 0b1010 25
+[1, 2, 3] [2]
+```
+
+Angles are written with `°`, and the trigonometric functions are exact for angles such as 30° and 45°. Numbers starting with `0b`, `0o` and `0x` are binary, octal and hexadecimal. There are also square roots, bitwise operations, set operations and more: every function is in [Functions and keywords](reference.md).
 
 ## Units
 
@@ -521,6 +542,40 @@ too young to vote
 
 A condition must be true or false. `if 3 { … }` is an error, which tells you to write a comparison instead.
 
+### match
+
+`match value { … }` picks the first case that fits the value. Write each case on its own line, as `pattern => what to do`.
+
+```kotoba
+fn clothes(temperature) {
+    match temperature {
+        ..<15 °C => "a coat"
+        15 °C..<25 °C => "a jacket"
+        else => "a T-shirt"
+    }
+}
+print(clothes(10 °C), clothes(20 °C), clothes(30 °C))
+
+day = "Sun"
+match day {
+    "Sat", "Sun" => print("day off")
+    else => print("work day")
+}
+```
+
+```text
+a coat a jacket a T-shirt
+day off
+```
+
+- Patterns separated by `,` fit when any of them does.
+- `15 °C..<25 °C` holds from 15 °C up to, but not including, 25 °C; `1..5` holds 1 to 5. Either end may be left out: `..<15 °C` (below 15 °C), `25 °C..` (25 °C and up).
+- The name of a function that answers true or false fits when it answers true. The name of a class fits its objects (see [Classes](#classes)).
+- `else` fits when nothing else does, and comes last.
+- After `=>` comes a value or something to do, such as `print(…)` or `return "day off"`. Put several lines in `{ … }`.
+
+`match` is also a value: at the end of a function, it gives back the value of the case it picked (as in `clothes` above).
+
 ### while
 
 `while condition { … }` repeats while the condition is true.
@@ -628,7 +683,92 @@ print(map([1, 2, 3], double))
 [2, 4, 6]
 ```
 
+Inputs can have a value to use when they are left out, written `name = value`. A call can give an input by its name, as `name: value`; inputs given by name can come in any order.
+
+```kotoba
+fn greet(name, greeting = "Hello") {
+    print("{greeting}, {name}")
+}
+greet("Ann")
+greet("Bob", greeting: "Good morning")
+greet(greeting: "Good evening", name: "Cy")
+```
+
+```text
+Hello, Ann
+Good morning, Bob
+Good evening, Cy
+```
+
 A function can be defined after the place where it is used.
+
+## Classes
+
+`class Name { … }` puts some values together with the functions that work on them. The names written in a class (its fields) are the values its objects hold; `=` gives a field a value to use when it is left out. Inside the functions of a class (its methods), `self` is the object.
+
+```kotoba file=account.ktb
+class Account {
+    owner
+    balance = $0
+
+    fn deposit(amount) {
+        self.balance += amount
+    }
+
+    fn withdraw(amount) {
+        if amount > self.balance { error("not enough money") }
+        self.balance -= amount
+    }
+}
+
+ann = Account("Ann")
+ann.deposit($100)
+ann.withdraw($30)
+print(ann.balance)
+print(ann)
+print(Account(owner: "Bob", balance: $50))
+```
+
+```text
+$70
+Account(owner: "Ann", balance: $70)
+Account(owner: "Bob", balance: $50)
+```
+
+- Calling a class like a function makes an object. Give the fields in the order they are written, or by name as `name: value`.
+- Two objects are `==` when all their fields are equal. `type(ann)` is the name of its class, `"Account"`.
+- A method called `init` runs when an object has just been made.
+- A method called `str` gives the text shown when the object is printed.
+
+With a class in `( )`, as in `class Savings(Account) { … }`, a class takes on the fields and methods of that class.
+
+```kotoba
+class Account {
+    owner
+    balance = $0
+}
+
+class Savings(Account) {
+    rate = 1%
+
+    fn interest() {
+        self.balance * self.rate
+    }
+
+    fn str() {
+        "{self.owner}'s savings ({self.balance})"
+    }
+}
+
+bob = Savings("Bob", $500)
+print(bob)
+print(bob.interest())
+```
+
+```text
+Bob's savings ($500)
+$5
+```
 
 ## Errors
 
@@ -651,6 +791,25 @@ print("the program goes on")
 ```text
 failed: cannot divide by 0
 the program goes on
+```
+
+A `finally { … }` part runs last, whether or not there was an error: use it to tidy up. The `catch` part may be left out; the error then carries on after `finally` has run.
+
+```kotoba
+try {
+    print("calculating")
+    error("it did not work")
+} catch e {
+    print("failed:", e)
+} finally {
+    print("tidied up")
+}
+```
+
+```text
+calculating
+failed: it did not work
+tidied up
 ```
 
 An error outside `try` stops the program and shows where it happened and why.
@@ -1025,4 +1184,5 @@ Kotoba differs from many languages in a few ways. Where these are easy to trip o
 - **Conditions are true or false.** `if 0 { … }` and `if name { … }` are errors, and both sides of `and` and `or` must be true or false.
 - **`{` in text starts an expression.** Write a `{` itself as `\{` or `{{`.
 - **Numbers can have units.** Adding a number with a unit to a plain number, as in `3 m + 20`, is an error.
+- **Fields are written in the class.** Inside a method, always write `self.balance`, not a bare `balance`. Objects are made without `new`, and `==` compares what two objects hold, not whether they are the same object.
 - **A program cannot touch everything.** Programs that use files or environment variables declare it at the top, and there is no network access.

@@ -201,10 +201,10 @@ The playground in [web/](web/README.md) runs Kotoba in the browser, compiled to 
 
 ## Learn more
 
-- [Guide](docs/guide.en.md): numbers, units, text, lists, conditions, loops, functions, errors, tests, files and permissions, translation
+- [Guide](docs/guide.en.md): numbers, units, text, lists, conditions and `match`, loops, functions, classes, errors, tests, files and permissions, translation, everyday words, `kotoba fix`
 - [Functions and keywords](docs/reference.md): their names in seven languages, with tested examples
 - [Design](docs/design.en.md): why the language is the way it is
-- [examples/](examples): electricity bill, splitting a bill, household budget, recipe, travel budget, and a first program in each of the seven languages
+- [examples/](examples): electricity bill, splitting a bill, household budget, recipe, travel budget, a lending library (classes), everyday Japanese wording, and a first program in each of the seven languages
 
 Every code example on this page is run by the tests (`cargo test`), which check that it prints exactly what is shown.
 
