@@ -14,7 +14,7 @@ Programmers are welcome too. Where their habits differ from what everyone else e
 
 In September 2026, AI agents opened more than 40% of the pull requests on GitHub ([Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/)). Writing code is no longer the slow part. Reading it, checking it and deciding whether to run it is. So Kotoba puts these first:
 
-- **A small language.** Few concepts: numbers with units, text, lists, maps, functions, conditions, loops, errors and tests. No classes, no threads, no macros.
+- **A small language.** Few concepts at its heart: numbers with units, text, lists, maps, functions, conditions, loops, errors and tests. Classes are there for keeping values together, but nothing needs them. No threads, no macros.
 - **Effects declared at the top.** A program says which folders it reads and writes. It cannot do anything else (see [Safe to run](#safe-to-run)).
 - **An explanation before running.** `kotoba explain` lists the permissions a program asks for, what it does with files and the screen, the units it uses and its tests.
 - **Mistakes found without running.** `kotoba check` finds undefined names, misspellings, missing permissions and similar mistakes before anything happens.
@@ -29,8 +29,9 @@ Keywords and built-in functions have names in seven languages: English, Japanese
 - `kotoba translate` translates keywords and built-in names only. Names and text written by people stay as they are, so a translated program does exactly the same thing. The tests run every example of the reference in all seven languages.
 - Error messages come in all seven languages. A program gets messages in the language its words are in, so a program written in Spanish gets Spanish messages. When its words do not decide, its `# lang:` line or the system's language does, and `--lang` or `KOTOBA_LANG` chooses outright. Hints spell keywords the way the program does.
 - The messages are in one plain text file, `src/messages.txt`, so that anyone who knows a language can improve its messages without reading the code. The tests check that every message is in every language.
+- Besides the set names, everyday words work: `show` means `print`, and the Japanese sentence `「こんにちは」を表示する` means `表示(「こんにちは」)`. One table (`src/natural.rs`) says what each word means; nothing is guessed. The program's own names always come first, and a word is read as an everyday word only when it means nothing else.
 
-**Why not just write programs in plain sentences and let an AI interpret them?** Because a program must mean exactly one thing every time it runs. Kotoba keeps a precise grammar. Only the words change from language to language.
+**Why not just write programs in plain sentences and let an AI interpret them?** Because a program must mean exactly one thing every time it runs. Kotoba keeps a precise grammar. Only the words change from language to language, and everyday words are read by the table above. An AI comes in only when you ask `kotoba fix --ai` to mend mistakes: Kotoba checks its answer, shows it as a diff, and saves it only with `--write`. An AI never decides what a program means when it runs.
 
 ## Exact numbers
 
@@ -98,7 +99,7 @@ Every error names its kind, shows the line with the exact place marked, says wha
 
 - A language for operating systems, games or heavy numerical work. Rust, C++ and Python with NumPy do that well.
 - A language for servers or web scraping. It has no network access.
-- A language with many ways to say one thing. New features have to be explainable to someone who has never programmed.
+- A language that makes you learn many ways to say one thing. Everyday words are understood, but each has one usual way to write it, which `kotoba fix --standard` gives. New features have to be explainable to someone who has never programmed.
 
 ## What could come next
 

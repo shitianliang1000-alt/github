@@ -1,5 +1,24 @@
 //! The `kotoba` command.
 
+// `print!` and `println!` here, and in the modules below, go through
+// `host::write_stdout`, so that `kotoba … | head` stops quietly when
+// `head` has read enough, instead of failing with an internal error.
+macro_rules! print {
+    ($($arg:tt)*) => {
+        kotoba::host::write_stdout(&format!($($arg)*))
+    };
+}
+macro_rules! println {
+    () => {
+        kotoba::host::write_stdout("\n")
+    };
+    ($($arg:tt)*) => {{
+        let mut line = format!($($arg)*);
+        line.push('\n');
+        kotoba::host::write_stdout(&line)
+    }};
+}
+
 mod repl;
 
 use kotoba::ast::{Program, StmtKind};
@@ -36,6 +55,12 @@ pub struct Opts {
     pub allow: bool,
     pub to: Option<String>,
     pub output: Option<String>,
+    /// `fix`: save the mended program.
+    pub write: bool,
+    /// `fix`: also write natural wording the usual way.
+    pub standard: bool,
+    /// `fix`: ask the AI named by KOTOBA_AI to mend what is left.
+    pub ai: bool,
 }
 
 fn main() {
@@ -163,10 +188,16 @@ fn parse_args(args: Vec<String>) -> Result<(Opts, Vec<String>), String> {
                 })
             }
             "--no-color" => diag::set_color(false),
+            "--write" | "-w" => o.write = true,
+            "--standard" => o.standard = true,
+            "--ai" => o.ai = true,
             "--help" | "-h" => pos.insert(0, "help".to_string()),
             "--version" | "-V" => pos.insert(0, "version".to_string()),
             "-e" => pos.push("eval".to_string()),
             "--" => pos.extend(it.by_ref()),
+            // After the program's file, other words belong to the program:
+            // `kotoba run sum.ktb --verbose` gives it "--verbose".
+            _ if program_named(&pos) => pos.push(a),
             f if f.starts_with('-') && f.len() > 1 && f.parse::<f64>().is_err() => {
                 return Err(t!("unknown option: {}", f));
             }
@@ -174,6 +205,15 @@ fn parse_args(args: Vec<String>) -> Result<(Opts, Vec<String>), String> {
         }
     }
     Ok((o, pos))
+}
+
+/// Has the command line named a program to run yet?
+fn program_named(pos: &[String]) -> bool {
+    match pos.first().map(|s| s.as_str()) {
+        Some("run" | "実行") => pos.len() >= 2,
+        Some(f) => f.ends_with(".ktb"),
+        None => false,
+    }
 }
 
 fn real_main() -> i32 {
@@ -202,7 +242,7 @@ fn real_main() -> i32 {
                 if io::stdin().read_to_string(&mut src).is_err() {
                     return EXIT_ERROR;
                 }
-                run_source("<stdin>", src, None, &opts)
+                run_source("<stdin>", src, None, &opts, &[])
             }
         }
         Some("help" | "ヘルプ") => match rest.first() {
@@ -217,7 +257,7 @@ fn real_main() -> i32 {
             0
         }
         Some("run" | "実行") => match rest.first() {
-            Some(f) => run_file(f, &opts),
+            Some(f) => run_file(f, &opts, &rest[1..]),
             None => usage(&t!("run needs a file to run")),
         },
         Some("test" | "テスト") => test_cmd(rest, &opts),
@@ -229,6 +269,10 @@ fn real_main() -> i32 {
         Some("translate" | "翻訳") => match rest.first() {
             Some(f) => translate_cmd(f, &opts),
             None => usage(&t!("translate needs a file")),
+        },
+        Some("fix" | "直す" | "修正") => match rest.first() {
+            Some(f) => fix_cmd(f, &opts),
+            None => usage(&t!("fix needs a file")),
         },
         Some("eval" | "計算") => {
             if rest.is_empty() {
@@ -243,9 +287,10 @@ fn real_main() -> i32 {
                     lang: opts.lang,
                     ..Opts::default()
                 },
+                &[],
             )
         }
-        Some(f) if Path::new(f).is_file() || f.ends_with(".ktb") => run_file(f, &opts),
+        Some(f) if Path::new(f).is_file() || f.ends_with(".ktb") => run_file(f, &opts, rest),
         Some(other) => usage(&t!("unknown command '{}'", other)),
     }
 }
@@ -313,6 +358,10 @@ fn print_help() {
   kotoba translate ファイル.ktb --to en
                                  キーワードと関数名を別の言語に書き換える
                                  （ja en zh ko es fr pt）
+  kotoba fix ファイル.ktb         間違いを直した版を見せる（名前の書き間違い・
+                                 権限の宣言漏れなど）。--write で保存、
+                                 --standard で自然な書き方をいつもの書き方に、
+                                 --ai で残りを AI に直させる（KOTOBA_AI）
   kotoba eval "1500 W * 3 h -> kWh"
                                  式をその場で計算
 
@@ -321,7 +370,10 @@ fn print_help() {
                    （既定: KOTOBA_LANG、プログラムの言語、LANG の順）
   --allow, -y      プログラムが宣言した権限（needs）を確認なしで許可
   --to 言語        translate の翻訳先
-  -o ファイル      translate の出力先
+  -o ファイル      translate・fix の出力先
+  --write, -w      fix: 直した版でファイルを上書き
+  --standard       fix: 自然な書き方（〜を表示する など）をいつもの書き方に
+  --ai             fix: 残った問題を AI に直させる（環境変数 KOTOBA_AI のコマンドを使う）
   --no-color       色を付けない
 
 終了コード: 0 成功 / 1 エラー・テスト失敗 / 2 使い方の誤り / 3 権限が許可されなかった
@@ -341,6 +393,11 @@ Usage:
   kotoba translate file.ktb --to ja
                                  rewrite keywords and built-in names in another
                                  language (ja en zh ko es fr pt)
+  kotoba fix file.ktb            show the program with its mistakes mended
+                                 (misspelled names, missing permissions, …);
+                                 --write saves it, --standard writes natural
+                                 wording the usual way, --ai asks an AI to mend
+                                 the rest (KOTOBA_AI)
   kotoba eval "1500 W * 3 h -> kWh"
                                  evaluate an expression
 
@@ -349,7 +406,10 @@ Options:
                    KOTOBA_LANG, then the program's language, then LANG)
   --allow, -y      grant the permissions a program declares (needs) without asking
   --to LANG        target language for translate
-  -o FILE          output file for translate
+  -o FILE          output file for translate and fix
+  --write, -w      fix: save the mended program over the file
+  --standard       fix: write natural wording (show x, 「…」を表示する) the usual way
+  --ai             fix: ask an AI to mend what is left (the command in KOTOBA_AI)
   --no-color       plain output
 
 Exit codes: 0 ok / 1 error or failed test / 2 bad usage / 3 permission refused
@@ -492,16 +552,16 @@ fn precheck(l: &Loaded) -> Result<Vec<Need>, i32> {
     Ok(caps::collect_needs(&l.prog).unwrap_or_default())
 }
 
-fn run_file(path: &str, opts: &Opts) -> i32 {
+fn run_file(path: &str, opts: &Opts, args: &[String]) -> i32 {
     let src = match read_file(path) {
         Ok(s) => s,
         Err(c) => return c,
     };
-    run_source(path, src, Some(folder_of(path)), opts)
+    run_source(path, src, Some(folder_of(path)), opts, args)
 }
 
 /// Run a whole program. `dir` is the folder imports are relative to.
-fn run_source(name: &str, src: String, dir: Option<PathBuf>, opts: &Opts) -> i32 {
+fn run_source(name: &str, src: String, dir: Option<PathBuf>, opts: &Opts, args: &[String]) -> i32 {
     let is_eval = name == "<eval>";
     let can_ask = name != "<stdin>";
     let l = match load(name, src, dir.unwrap_or_else(cwd), opts) {
@@ -520,6 +580,7 @@ fn run_source(name: &str, src: String, dir: Option<PathBuf>, opts: &Opts) -> i32
         Caps::grant(&needs, &base).for_lang(check::main_language(&l.src).unwrap_or("en")),
         l.dir.clone(),
     );
+    it.args = args.to_vec();
     match it.run_program(&l.prog) {
         Ok(v) => {
             if is_eval && !matches!(v, Value::Nil) {
@@ -764,6 +825,208 @@ fn explain_cmd(path: &str, opts: &Opts) -> i32 {
         explain::report(&l.prog, &l.src, file, &Place::File { path, base: &base })
     );
     0
+}
+
+/// `kotoba fix`: mend what Kotoba knows how to mend, optionally write
+/// natural wording the usual way and ask an AI for the rest, then show
+/// the difference. The file changes only with `--write` (or `-o`).
+fn fix_cmd(path: &str, opts: &Opts) -> i32 {
+    let src = match read_file(path) {
+        Ok(s) => s,
+        Err(c) => return c,
+    };
+    diag::set_lang(lang_for_source(opts, &src));
+    let (mut text, changes) = kotoba::fix::mend(path, &src);
+    for c in &changes {
+        let line = if c.before.is_empty() {
+            t!("line {}: added '{}'", c.line, c.after)
+        } else {
+            t!("line {}: '{}' → '{}'", c.line, c.before, c.after)
+        };
+        eprintln!("  {}", line);
+    }
+    // Natural wording, written the usual way.
+    let file = diag::add_source(path, &text);
+    let standard = translate::standardize(&text, file).ok().map(|t| t.text);
+    let natural = standard.as_ref().is_some_and(|s| *s != text);
+    if opts.standard && natural {
+        if let Some(s) = standard {
+            text = s;
+            eprintln!("  {}", t!("wrote natural wording the usual way"));
+        }
+    }
+    let mut checked = kotoba::fix::check_text(path, &text);
+    if !checked.ok() && opts.ai {
+        match std::env::var("KOTOBA_AI") {
+            Ok(command) if !command.trim().is_empty() => {
+                if let Some(mended) = ask_ai(&command, &text, &checked) {
+                    text = mended;
+                    checked = kotoba::fix::check_text(path, &text);
+                }
+            }
+            _ => {
+                eprintln!("kotoba: {}", t!("KOTOBA_AI is not set"));
+                eprintln!(
+                    "{}",
+                    t!("set it to a command that reads a question and prints the answer, e.g. KOTOBA_AI=\"claude -p\" or a local model")
+                );
+            }
+        }
+    }
+    let diff = kotoba::fix::unified_diff(path, &src, &text, 2);
+    if diff.is_empty() {
+        if checked.ok() {
+            println!("{}", paint_ok(&t!("✓ nothing to fix")));
+            if natural && !opts.standard {
+                eprintln!(
+                    "{}",
+                    t!(
+                        "natural wording in this program runs as it is; to write it the usual way: kotoba fix {} --standard",
+                        path
+                    )
+                );
+            }
+            return 0;
+        }
+    } else {
+        print!("{}", paint_diff(&diff));
+        let more = kotoba::fix::new_permissions(&src, &text);
+        if !more.is_empty() {
+            eprintln!(
+                "{}",
+                paint_bad(&t!(
+                    "careful: the new version asks for more permissions: {}",
+                    more.join(", ")
+                ))
+            );
+        }
+    }
+    for e in &checked.errors {
+        eprint!("{}", diag::render(e));
+    }
+    if !checked.ok() && !opts.ai {
+        eprintln!(
+            "{}",
+            t!("an AI can try to mend the rest: kotoba fix {} --ai", path)
+        );
+    }
+    if !diff.is_empty() {
+        let target = opts
+            .output
+            .clone()
+            .or_else(|| opts.write.then(|| path.to_string()));
+        match target {
+            Some(out) => {
+                if let Err(e) = std::fs::write(&out, &text) {
+                    eprintln!("kotoba: {}", t!("cannot write '{}': {}", out, e));
+                    return EXIT_ERROR;
+                }
+                eprintln!("{}", paint_ok(&t!("✓ saved {}", out)));
+            }
+            None => eprintln!("{}", t!("to save the changes: kotoba fix {} --write", path)),
+        }
+    }
+    if checked.ok() {
+        0
+    } else {
+        EXIT_ERROR
+    }
+}
+
+/// Colour a unified diff: lines that go in red, lines that come in green.
+fn paint_diff(diff: &str) -> String {
+    if !color_on() {
+        return diff.to_string();
+    }
+    diff.lines()
+        .map(|l| {
+            if l.starts_with("+++") || l.starts_with("---") {
+                format!("\x1b[1m{}\x1b[0m\n", l)
+            } else if l.starts_with('+') {
+                format!("{}\n", paint_ok(l))
+            } else if l.starts_with('-') {
+                format!("{}\n", paint_bad(l))
+            } else if l.starts_with("@@") {
+                format!("\x1b[36m{}\x1b[0m\n", l)
+            } else {
+                format!("{}\n", l)
+            }
+        })
+        .collect()
+}
+
+/// Ask the AI in KOTOBA_AI to mend a program, twice at most: a second time
+/// with the problems its first answer still had. Only an answer Kotoba
+/// itself finds no problem in is taken.
+fn ask_ai(command: &str, src: &str, checked: &kotoba::fix::Checked) -> Option<String> {
+    let mut code = src.to_string();
+    let mut problems = kotoba::fix::problems_for_ai(&checked.errors);
+    for round in 0..2 {
+        eprintln!("{}", t!("asking the AI ({})…", command));
+        let reply = match run_ai(command, &kotoba::fix::ai_prompt(&code, &problems)) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("kotoba: {}", t!("the AI could not be run: {}", e));
+                return None;
+            }
+        };
+        let answer = kotoba::fix::code_from_reply(&reply);
+        let c = kotoba::fix::check_text("<AI>", &answer);
+        if c.ok() {
+            eprintln!(
+                "  {}",
+                t!("the AI mended the program (Kotoba checked its answer)")
+            );
+            return Some(answer);
+        }
+        if round == 1 {
+            eprintln!(
+                "{}",
+                t!("the AI's answer still has problems, so it was not used:")
+            );
+            for e in &c.errors {
+                eprint!("{}", diag::render(e));
+            }
+            return None;
+        }
+        code = answer;
+        problems = kotoba::fix::problems_for_ai(&c.errors);
+    }
+    None
+}
+
+/// Run the command in KOTOBA_AI with a question on its input; its output
+/// is the answer.
+fn run_ai(command: &str, prompt: &str) -> Result<String, String> {
+    use std::process::{Command, Stdio};
+    let mut cmd = if cfg!(windows) {
+        let mut c = Command::new("cmd");
+        c.args(["/C", command]);
+        c
+    } else {
+        let mut c = Command::new("sh");
+        c.args(["-c", command]);
+        c
+    };
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    let mut stdin = child.stdin.take().ok_or_else(|| "stdin".to_string())?;
+    let question = prompt.to_string();
+    // Write from another thread, so a command that answers while still
+    // reading cannot leave both sides waiting.
+    let writer = std::thread::spawn(move || {
+        let _ = stdin.write_all(question.as_bytes());
+    });
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    let _ = writer.join();
+    if !out.status.success() {
+        return Err(out.status.to_string());
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).to_string())
 }
 
 fn translate_cmd(path: &str, opts: &Opts) -> i32 {

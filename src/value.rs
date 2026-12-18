@@ -1,6 +1,6 @@
 //! Runtime values.
 
-use crate::ast::FnDef;
+use crate::ast::{ClassDef, FieldDef, FnDef};
 use crate::num::Num;
 use crate::units::{self, Unit};
 use std::cell::RefCell;
@@ -32,6 +32,84 @@ pub fn new_env(parent: Option<Env>) -> Env {
 pub struct Closure {
     pub def: Rc<FnDef>,
     pub env: Env,
+}
+
+/// A class, made when its definition runs.
+pub struct ClassVal {
+    pub def: Rc<ClassDef>,
+    pub parent: Option<Rc<ClassVal>>,
+    /// Every field, the parent's first, with the scope its default value
+    /// is worked out in.
+    pub fields: Vec<(FieldDef, Env)>,
+    /// Every method, the parent's first; a method of the same name
+    /// replaces the parent's.
+    pub methods: Vec<Rc<Closure>>,
+}
+
+impl ClassVal {
+    pub fn name(&self) -> &Rc<str> {
+        &self.def.name
+    }
+
+    pub fn field_index(&self, name: &str) -> Option<usize> {
+        self.fields.iter().position(|(f, _)| &*f.name == name)
+    }
+
+    pub fn method(&self, name: &str) -> Option<Rc<Closure>> {
+        self.methods
+            .iter()
+            .find(|m| m.def.name.as_deref() == Some(name))
+            .cloned()
+    }
+
+    /// Is this class `other`, or made from it?
+    pub fn is_a(self: &Rc<ClassVal>, other: &Rc<ClassVal>) -> bool {
+        let mut cur = Some(self.clone());
+        while let Some(c) = cur {
+            if Rc::ptr_eq(&c, other) {
+                return true;
+            }
+            cur = c.parent.clone();
+        }
+        false
+    }
+
+    /// How to make one: `Account(owner, balance = 0円)`.
+    pub fn signature(&self) -> String {
+        let fields: Vec<String> = self
+            .fields
+            .iter()
+            .map(|(f, _)| match &f.default {
+                Some(d) => match crate::diag::snippet(d.span) {
+                    Some(text) => format!("{} = {}", f.name, text),
+                    None => format!("{} = …", f.name),
+                },
+                None => f.name.to_string(),
+            })
+            .collect();
+        format!("{}({})", self.def.name, fields.join(", "))
+    }
+
+    /// Names of the fields and methods, for suggestions.
+    pub fn member_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .fields
+            .iter()
+            .map(|(f, _)| f.name.to_string())
+            .collect();
+        for m in &self.methods {
+            if let Some(n) = &m.def.name {
+                names.push(n.to_string());
+            }
+        }
+        names
+    }
+}
+
+/// An object: the values of its class's fields, in the same order.
+pub struct ObjData {
+    pub class: Rc<ClassVal>,
+    pub values: Vec<Value>,
 }
 
 /// An insertion-ordered string-keyed map.
@@ -107,6 +185,8 @@ pub enum Value {
     Range(i64, i64),
     Func(Rc<Closure>),
     Builtin(&'static str),
+    Class(Rc<ClassVal>),
+    Object(Rc<RefCell<ObjData>>),
 }
 
 impl Value {
@@ -154,6 +234,8 @@ impl Value {
             Value::List(_) | Value::Range(..) => t!("list"),
             Value::Map(_) => t!("map"),
             Value::Func(_) | Value::Builtin(_) => t!("function"),
+            Value::Class(_) => crate::keywords::kw(crate::keywords::Kw::Class).to_string(),
+            Value::Object(o) => o.borrow().class.name().to_string(),
         }
     }
 
@@ -169,6 +251,8 @@ impl Value {
             Value::List(_) | Value::Range(..) => "list",
             Value::Map(_) => "map",
             Value::Func(_) | Value::Builtin(_) => "function",
+            Value::Class(_) => "class",
+            Value::Object(_) => "object",
         }
     }
 
@@ -217,6 +301,22 @@ impl Value {
                 None => format!("<{}>", t!("fn")),
             },
             Value::Builtin(n) => format!("<{} {}>", t!("builtin"), n),
+            Value::Class(c) => format!(
+                "<{} {}>",
+                crate::keywords::kw(crate::keywords::Kw::Class),
+                c.name()
+            ),
+            Value::Object(o) => {
+                let o = o.borrow();
+                let items: Vec<String> = o
+                    .class
+                    .fields
+                    .iter()
+                    .zip(o.values.iter())
+                    .map(|((f, _), v)| format!("{}: {}", f.name, v.repr_depth(depth + 1)))
+                    .collect();
+                format!("{}({})", o.class.name(), items.join(", "))
+            }
         }
     }
 
@@ -236,7 +336,7 @@ impl Value {
     }
 
     pub fn is_callable(&self) -> bool {
-        matches!(self, Value::Func(_) | Value::Builtin(_))
+        matches!(self, Value::Func(_) | Value::Builtin(_) | Value::Class(_))
     }
 }
 
@@ -304,6 +404,18 @@ pub fn equal(a: &Value, b: &Value) -> bool {
         }
         (Value::Func(x), Value::Func(y)) => Rc::ptr_eq(x, y),
         (Value::Builtin(x), Value::Builtin(y)) => x == y,
+        (Value::Class(x), Value::Class(y)) => Rc::ptr_eq(x, y),
+        (Value::Object(x), Value::Object(y)) => {
+            if Rc::ptr_eq(x, y) {
+                return true;
+            }
+            let (x, y) = (x.borrow(), y.borrow());
+            Rc::ptr_eq(&x.class, &y.class)
+                && x.values
+                    .iter()
+                    .zip(y.values.iter())
+                    .all(|(p, q)| equal(p, q))
+        }
         _ => false,
     }
 }

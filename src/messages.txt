@@ -2792,3 +2792,373 @@ ko: 결과: 성공 {}개, 실패 {}개
 es: correctas: {}, fallidas: {}
 fr: réussis : {}, échoués : {}
 pt: aprovados: {}, reprovados: {}
+
+# ── Classes, and arguments given by name ────────────────────────
+
+en: a class name
+ja: クラスの名前
+zh: 类名
+ko: 클래스 이름
+es: el nombre de una clase
+fr: un nom de classe
+pt: o nome de uma classe
+
+en: a method name
+ja: メソッドの名前
+zh: 方法名
+ko: 메서드 이름
+es: el nombre de un método
+fr: un nom de méthode
+pt: o nome de um método
+
+en: a field name, or a method
+ja: 項目の名前かメソッド
+zh: 字段名或方法
+ko: 필드 이름이나 메서드
+es: el nombre de un campo, o un método
+fr: un nom de champ, ou une méthode
+pt: o nome de um campo, ou um método
+
+en: {} definitions must be at the top level
+ja: {} の定義はファイルの一番外側に書きます
+zh: {} 定义必须写在文件的最外层
+ko: {} 정의는 파일의 가장 바깥에 씁니다
+es: las definiciones de {} deben estar en el nivel superior del archivo
+fr: les définitions de {} doivent être au niveau principal du fichier
+pt: as definições de {} devem ficar no nível principal do arquivo
+
+en: the parent class goes in ( ) and the fields inside {{ }}: {} {} {{ x, y }}
+ja: ( ) には親クラスを、{{ }} の中には項目を書きます: {} {} {{ x, y }}
+zh: ( ) 里写父类，{{ }} 里写字段：{} {} {{ x, y }}
+ko: ( ) 안에는 부모 클래스를, {{ }} 안에는 필드를 씁니다: {} {} {{ x, y }}
+es: la clase padre va entre ( ) y los campos dentro de {{ }}: {} {} {{ x, y }}
+fr: la classe parente se met entre ( ) et les champs dans {{ }} : {} {} {{ x, y }}
+pt: a classe pai vai entre ( ) e os campos dentro de {{ }}: {} {} {{ x, y }}
+
+en: put each field and method on its own line
+ja: 項目とメソッドは 1 行に 1 つずつ書きます
+zh: 每个字段和方法各写一行
+ko: 필드와 메서드는 한 줄에 하나씩 씁니다
+es: pon cada campo y cada método en su propia línea
+fr: mettez chaque champ et chaque méthode sur sa propre ligne
+pt: coloque cada campo e cada método em uma linha própria
+
+en: '{}' is already defined in this class
+ja: 「{}」はこのクラスにもうあります
+zh: “{}”在这个类中已经定义过了
+ko: '{}' 이름은 이 클래스에 이미 있습니다
+es: «{}» ya está definido en esta clase
+fr: « {} » est déjà défini dans cette classe
+pt: “{}” já está definido nesta classe
+
+en: '{}' can only be used inside a method of a class
+ja: 「{}」はクラスのメソッドの中でだけ使えます
+zh: “{}”只能在类的方法中使用
+ko: '{}' 키워드는 클래스의 메서드 안에서만 쓸 수 있습니다
+es: «{}» solo se puede usar dentro de un método de una clase
+fr: « {} » ne peut être utilisé que dans une méthode d'une classe
+pt: “{}” só pode ser usado dentro de um método de uma classe
+
+en: the parent of a class must be a class ({} is a {})
+ja: 親クラスにはクラスを書きます（{} は{}です）
+zh: 父类必须是类（{} 是{}）
+ko: 부모 클래스에는 클래스를 써야 합니다 ({} 값의 종류: {})
+es: la clase padre debe ser una clase ({} es de tipo {})
+fr: la classe parente doit être une classe ({} est de type {})
+pt: a classe pai deve ser uma classe ({} é do tipo {})
+
+en: {}.{} is a method: call it on an object of the class {}
+ja: {}.{} はメソッドです。{} のオブジェクトに対して呼び出します
+zh: {}.{} 是方法，要在 {} 类的对象上调用
+ko: {}.{} 메서드는 {} 클래스의 객체에서 호출합니다
+es: {}.{} es un método: llámalo sobre un objeto de la clase {}
+fr: {}.{} est une méthode : appelez-la sur un objet de la classe {}
+pt: {}.{} é um método: chame-o em um objeto da classe {}
+
+en: {} has no field named '{}'
+ja: {} には「{}」という項目はありません
+zh: {} 没有名为“{}”的字段
+ko: {} 클래스에는 이름이 '{}'인 필드가 없습니다
+es: {} no tiene ningún campo llamado «{}»
+fr: {} n'a pas de champ nommé « {} »
+pt: {} não tem campo chamado “{}”
+
+en: {} has no field or method named '{}'
+ja: {} には「{}」という項目もメソッドもありません
+zh: {} 没有名为“{}”的字段或方法
+ko: {} 클래스에는 이름이 '{}'인 필드나 메서드가 없습니다
+es: {} no tiene ningún campo ni método llamado «{}»
+fr: {} n'a ni champ ni méthode nommé « {} »
+pt: {} não tem campo nem método chamado “{}”
+
+en: to use the field of the object, write {}.{}
+ja: オブジェクトの項目を使うときは {}.{} と書きます
+zh: 要使用对象的字段，请写 {}.{}
+ko: 객체의 필드를 쓰려면 {}.{}처럼 씁니다
+es: para usar el campo del objeto, escribe {}.{}
+fr: pour utiliser le champ de l'objet, écrivez {}.{}
+pt: para usar o campo do objeto, escreva {}.{}
+
+en: parameters with a default value must come after the others
+ja: 既定値のある引数は、ほかの引数のあとに書きます
+zh: 有默认值的参数必须写在其他参数之后
+ko: 기본값이 있는 매개변수는 다른 매개변수 뒤에 씁니다
+es: los parámetros con valor por defecto deben ir después de los demás
+fr: les paramètres avec une valeur par défaut doivent venir après les autres
+pt: os parâmetros com valor padrão devem vir depois dos outros
+
+en: arguments given by name (name: value) must come last
+ja: 名前付きの引数（名前: 値）は最後に書きます
+zh: 按名称传递的参数（名称: 值）必须写在最后
+ko: 이름을 붙인 인수(이름: 값)는 마지막에 씁니다
+es: los argumentos con nombre (nombre: valor) deben ir al final
+fr: les arguments nommés (nom: valeur) doivent venir en dernier
+pt: os argumentos com nome (nome: valor) devem vir por último
+
+en: '{}' is given twice
+ja: 「{}」が 2 回渡されています
+zh: “{}”被传了两次
+ko: '{}' 값이 두 번 주어졌습니다
+es: «{}» se da dos veces
+fr: « {} » est donné deux fois
+pt: “{}” foi passado duas vezes
+
+en: {} has no parameter named '{}'
+ja: {} には「{}」という引数はありません
+zh: {} 没有名为“{}”的参数
+ko: {} 함수에는 이름이 '{}'인 매개변수가 없습니다
+es: {} no tiene ningún parámetro llamado «{}»
+fr: {} n'a pas de paramètre nommé « {} »
+pt: {} não tem parâmetro chamado “{}”
+
+en: {} needs a value for '{}'
+ja: {} には「{}」の値が必要です
+zh: {} 需要“{}”的值
+ko: {} 호출에는 '{}' 값이 필요합니다
+es: {} necesita un valor para «{}»
+fr: {} a besoin d'une valeur pour « {} »
+pt: {} precisa de um valor para “{}”
+
+en: {} does not take arguments by name ({}: …)
+ja: {} には名前付きの引数（{}: …）を渡せません
+zh: {} 不接受按名称传递的参数（{}: …）
+ko: {} 함수에는 이름을 붙인 인수({}: …)를 줄 수 없습니다
+es: {} no acepta argumentos con nombre ({}: …)
+fr: {} n'accepte pas d'arguments nommés ({}: …)
+pt: {} não aceita argumentos com nome ({}: …)
+
+en: give them in order, without names
+ja: 名前を付けずに、順番どおりに渡します
+zh: 请不写名称，按顺序传递
+ko: 이름 없이 순서대로 줍니다
+es: pásalos en orden, sin nombres
+fr: passez-les dans l'ordre, sans noms
+pt: passe-os em ordem, sem nomes
+
+# ── match, and functions for angles ─────────────────────────────
+
+en: the {} case must come last
+ja: 「{}」の場合は最後に書きます
+zh: “{}”分支必须放在最后
+ko: '{}' 경우는 맨 마지막에 와야 합니다
+es: el caso «{}» debe ir al final
+fr: le cas « {} » doit venir en dernier
+pt: o caso “{}” deve vir por último
+
+en: write each case as: pattern => result
+ja: 場合はそれぞれ「パターン => 結果」の形で書きます
+zh: 每个分支写成：模式 => 结果
+ko: 각 경우는 '패턴 => 결과' 형태로 씁니다
+es: escribe cada caso así: patrón => resultado
+fr: écrivez chaque cas ainsi : motif => résultat
+pt: escreva cada caso assim: padrão => resultado
+
+en: an angle or a number
+ja: 角度か数
+zh: 角度或数字
+ko: 각도나 숫자
+es: un ángulo o un número
+fr: un angle ou un nombre
+pt: um ângulo ou um número
+
+en: angle
+ja: 角度
+zh: 角度
+ko: 각도
+es: ángulo
+fr: angle
+pt: ângulo
+
+# ── Everyday wording (parser.rs, natural.rs) ────────────────────
+
+en: a particle (を, に, と, 을/를 …) or the end of the line
+ja: 助詞（を・に・と など）か行の終わり
+zh: 助词（を、に、と、을/를 等）或行尾
+ko: 조사(을/를, 에, 와/과 등)나 줄의 끝
+es: una partícula (を, に, と, 을/를…) o el final de la línea
+fr: une particule (を, に, と, 을/를…) ou la fin de la ligne
+pt: uma partícula (を, に, と, 을/를…) ou o fim da linha
+
+en: the function to call is missing at the end
+ja: 最後に呼び出す関数が書かれていません
+zh: 末尾缺少要调用的函数
+ko: 끝에 호출할 함수가 없습니다
+es: falta al final la función a la que llamar
+fr: il manque à la fin la fonction à appeler
+pt: falta no fim a função a chamar
+
+en: a particle (を, に, と, 을/를 …) is missing before this
+ja: この前に助詞（を・に・と など）が必要です
+zh: 这之前缺少助词（を、に、と、을/를 等）
+ko: 이 앞에 조사(을/를, 에, 와/과 등)가 필요합니다
+es: falta una partícula (を, に, と, 을/를…) antes de esto
+fr: il manque une particule (を, に, と, 을/를…) avant ceci
+pt: falta uma partícula (を, に, と, 을/를…) antes disto
+
+en: two particles in a row
+ja: 助詞が二つ続いています
+zh: 连续出现了两个助词
+ko: 조사가 두 개 연달아 있습니다
+es: hay dos partículas seguidas
+fr: deux particules se suivent
+pt: há duas partículas seguidas
+
+# ── kotoba fix (fix.rs, main.rs) ────────────────────────────────
+
+en: fix needs a file
+ja: fix には直すファイルを指定します
+zh: fix 需要指定一个文件
+ko: fix 명령에는 고칠 파일을 지정합니다
+es: fix necesita un archivo
+fr: fix a besoin d'un fichier
+pt: fix precisa de um arquivo
+
+en: line {}: added '{}'
+ja: {} 行目: 「{}」を追加
+zh: 第 {} 行：添加了“{}”
+ko: {}번째 줄: '{}' 추가
+es: línea {}: se añadió «{}»
+fr: ligne {} : ajout de « {} »
+pt: linha {}: adicionado “{}”
+
+en: line {}: '{}' → '{}'
+ja: {} 行目: 「{}」→「{}」
+zh: 第 {} 行：“{}” → “{}”
+ko: {}번째 줄: '{}' → '{}'
+es: línea {}: «{}» → «{}»
+fr: ligne {} : « {} » → « {} »
+pt: linha {}: “{}” → “{}”
+
+en: wrote natural wording the usual way
+ja: 自然な書き方をいつもの書き方にしました
+zh: 已把自然写法改成常规写法
+ko: 자연스러운 표현을 일반적인 형태로 바꿨습니다
+es: se reescribió la forma natural de la manera habitual
+fr: la formulation naturelle a été réécrite de la manière habituelle
+pt: a forma natural foi reescrita do jeito habitual
+
+en: KOTOBA_AI is not set
+ja: KOTOBA_AI が設定されていません
+zh: 没有设置 KOTOBA_AI
+ko: KOTOBA_AI가 설정되어 있지 않습니다
+es: KOTOBA_AI no está definida
+fr: KOTOBA_AI n'est pas définie
+pt: KOTOBA_AI não está definida
+
+en: set it to a command that reads a question and prints the answer, e.g. KOTOBA_AI="claude -p" or a local model
+ja: 質問を読んで答えを出力するコマンドを設定してください（例: KOTOBA_AI="claude -p"、または手元で動くモデル）
+zh: 请把它设为一个读入问题并输出答案的命令，例如 KOTOBA_AI="claude -p" 或本地模型
+ko: 질문을 읽고 답을 출력하는 명령으로 설정하십시오. 예: KOTOBA_AI="claude -p" 또는 로컬 모델
+es: ponle un comando que lea una pregunta e imprima la respuesta, p. ej. KOTOBA_AI="claude -p" o un modelo local
+fr: donnez-lui une commande qui lit une question et affiche la réponse, par ex. KOTOBA_AI="claude -p" ou un modèle local
+pt: defina-a como um comando que lê uma pergunta e imprime a resposta, por ex. KOTOBA_AI="claude -p" ou um modelo local
+
+en: ✓ nothing to fix
+ja: ✓ 直すところはありません
+zh: ✓ 没有需要修改的地方
+ko: ✓ 고칠 곳이 없습니다
+es: ✓ no hay nada que corregir
+fr: ✓ rien à corriger
+pt: ✓ nada para corrigir
+
+en: natural wording in this program runs as it is; to write it the usual way: kotoba fix {} --standard
+ja: このプログラムの自然な書き方はそのまま動きます。いつもの書き方にするには: kotoba fix {} --standard
+zh: 这个程序里的自然写法可以直接运行；要改成常规写法：kotoba fix {} --standard
+ko: 이 프로그램의 자연스러운 표현은 그대로 실행됩니다. 일반적인 형태로 바꾸려면: kotoba fix {} --standard
+es: la forma natural de este programa funciona tal cual; para escribirla de la manera habitual: kotoba fix {} --standard
+fr: la formulation naturelle de ce programme fonctionne telle quelle ; pour l'écrire de la manière habituelle : kotoba fix {} --standard
+pt: a forma natural deste programa funciona como está; para escrevê-la do jeito habitual: kotoba fix {} --standard
+
+en: careful: the new version asks for more permissions: {}
+ja: 注意: 新しい版は元より多くの権限を求めています: {}
+zh: 注意：新版本要求了更多权限：{}
+ko: 주의: 새 버전이 더 많은 권한을 요구합니다: {}
+es: cuidado: la nueva versión pide más permisos: {}
+fr: attention : la nouvelle version demande plus de permissions : {}
+pt: cuidado: a nova versão pede mais permissões: {}
+
+en: an AI can try to mend the rest: kotoba fix {} --ai
+ja: 残りは AI に直させることもできます: kotoba fix {} --ai
+zh: 剩下的问题可以让 AI 试着修改：kotoba fix {} --ai
+ko: 나머지는 AI가 고치게 할 수 있습니다: kotoba fix {} --ai
+es: una IA puede intentar corregir el resto: kotoba fix {} --ai
+fr: une IA peut essayer de corriger le reste : kotoba fix {} --ai
+pt: uma IA pode tentar corrigir o resto: kotoba fix {} --ai
+
+en: ✓ saved {}
+ja: ✓ {} に保存しました
+zh: ✓ 已保存到 {}
+ko: ✓ {}에 저장했습니다
+es: ✓ guardado en {}
+fr: ✓ enregistré dans {}
+pt: ✓ salvo em {}
+
+en: to save the changes: kotoba fix {} --write
+ja: 変更を保存するには: kotoba fix {} --write
+zh: 要保存修改：kotoba fix {} --write
+ko: 변경 내용을 저장하려면: kotoba fix {} --write
+es: para guardar los cambios: kotoba fix {} --write
+fr: pour enregistrer les modifications : kotoba fix {} --write
+pt: para salvar as alterações: kotoba fix {} --write
+
+en: asking the AI ({})…
+ja: AI に聞いています（{}）…
+zh: 正在询问 AI（{}）…
+ko: AI에게 묻는 중입니다({})…
+es: preguntando a la IA ({})…
+fr: question posée à l'IA ({})…
+pt: perguntando à IA ({})…
+
+en: the AI could not be run: {}
+ja: AI を実行できませんでした: {}
+zh: 无法运行 AI：{}
+ko: AI를 실행할 수 없습니다: {}
+es: no se pudo ejecutar la IA: {}
+fr: impossible d'exécuter l'IA : {}
+pt: não foi possível executar a IA: {}
+
+en: the AI mended the program (Kotoba checked its answer)
+ja: AI がプログラムを直しました（答えは Kotoba が確かめました）
+zh: AI 修改了程序（Kotoba 已检查它的答案）
+ko: AI가 프로그램을 고쳤습니다(답은 Kotoba가 확인했습니다)
+es: la IA corrigió el programa (Kotoba comprobó su respuesta)
+fr: l'IA a corrigé le programme (Kotoba a vérifié sa réponse)
+pt: a IA corrigiu o programa (o Kotoba verificou a resposta)
+
+en: the AI's answer still has problems, so it was not used:
+ja: AI の答えにはまだ問題があるため、使いませんでした:
+zh: AI 的答案仍有问题，因此没有采用：
+ko: AI의 답에 아직 문제가 있어 사용하지 않았습니다:
+es: la respuesta de la IA todavía tiene problemas, así que no se usó:
+fr: la réponse de l'IA a encore des problèmes ; elle n'a pas été utilisée :
+pt: a resposta da IA ainda tem problemas, por isso não foi usada:
+
+# ── Writing the output (host.rs) ────────────────────────────────
+
+en: could not write the output: {}
+ja: 出力を書き込めませんでした: {}
+zh: 无法写入输出：{}
+ko: 출력을 쓸 수 없습니다: {}
+es: no se pudo escribir la salida: {}
+fr: impossible d'écrire la sortie : {}
+pt: não foi possível escrever a saída: {}

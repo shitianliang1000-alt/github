@@ -11,6 +11,7 @@ use crate::diag::{self, ErrorKind, KError, Lang, Span};
 use crate::interp::{all_builtin_names, builtin_canonical, is_constant_name};
 use crate::keywords;
 use crate::lexer::Tok;
+use crate::natural::{self, Reading, Target};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 #[derive(Clone, Copy)]
@@ -37,6 +38,7 @@ fn walk_stmt<'a>(s: &'a Stmt, skip: bool, f: &mut dyn FnMut(Node<'a>)) {
         }
         StmtKind::Expr(e) | StmtKind::Expect(e) | StmtKind::Throw(e) => walk_expr(e, f),
         StmtKind::Fn(def) => {
+            walk_defaults(def, f);
             if !skip {
                 walk(&def.body, skip, f);
             }
@@ -68,12 +70,41 @@ fn walk_stmt<'a>(s: &'a Stmt, skip: bool, f: &mut dyn FnMut(Node<'a>)) {
             walk(body, skip, f);
         }
         StmtKind::Test { body, .. } | StmtKind::Block(body) => walk(body, skip, f),
-        StmtKind::Try { body, handler, .. } => {
+        StmtKind::Try {
+            body,
+            handler,
+            finally,
+            ..
+        } => {
             walk(body, skip, f);
-            walk(handler, skip, f);
+            for b in [handler, finally].into_iter().flatten() {
+                walk(b, skip, f);
+            }
+        }
+        StmtKind::Class(def) => {
+            if let Some(p) = &def.parent {
+                walk_expr(p, f);
+            }
+            for field in &def.fields {
+                if let Some(d) = &field.default {
+                    walk_expr(d, f);
+                }
+            }
+            for m in &def.methods {
+                walk_defaults(m, f);
+                if !skip {
+                    walk(&m.body, skip, f);
+                }
+            }
         }
         StmtKind::Break | StmtKind::Continue | StmtKind::Needs { .. } | StmtKind::Import { .. } => {
         }
+    }
+}
+
+fn walk_defaults<'a>(def: &'a FnDef, f: &mut dyn FnMut(Node<'a>)) {
+    for d in def.defaults.iter().flatten() {
+        walk_expr(d, f);
     }
 }
 
@@ -114,12 +145,24 @@ fn walk_expr<'a>(e: &'a Expr, f: &mut dyn FnMut(Node<'a>)) {
             walk_expr(obj, f);
             args.iter().for_each(|x| walk_expr(x, f));
         }
-        ExprKind::Lambda(def) => walk(&def.body, false, f),
+        ExprKind::Lambda(def) => {
+            walk_defaults(def, f);
+            walk(&def.body, false, f)
+        }
+        ExprKind::Named(_, x) => walk_expr(x, f),
+        ExprKind::Match(subject, arms) => {
+            walk_expr(subject, f);
+            for arm in arms {
+                arm.patterns.iter().for_each(|p| walk_expr(p, f));
+                walk(&arm.body, false, f);
+            }
+        }
         ExprKind::Num(_)
         | ExprKind::Qty(..)
         | ExprKind::Str(_)
         | ExprKind::Bool(_)
         | ExprKind::Nil
+        | ExprKind::SelfRef
         | ExprKind::Ident(_) => {}
     }
 }
@@ -169,6 +212,12 @@ pub fn defined_names(stmts: &[Stmt]) -> HashSet<String> {
             StmtKind::Import { path, alias } => {
                 names.insert(import_name(path, alias));
             }
+            StmtKind::Class(def) => {
+                names.insert(def.name.to_string());
+                for m in &def.methods {
+                    names.extend(m.params.iter().map(|p| p.to_string()));
+                }
+            }
             _ => {}
         },
         Node::Expr(e) => {
@@ -180,6 +229,30 @@ pub fn defined_names(stmts: &[Stmt]) -> HashSet<String> {
     names
 }
 
+/// Is this method name one the language gives a meaning to (`str`, `init`)?
+pub fn is_special_method(name: &str) -> bool {
+    keywords::is_init_name(name) || builtin_canonical(name) == Some("str")
+}
+
+/// The fields and methods of every class (reached with a dot: `a.owner`),
+/// except the special methods.
+pub fn member_names(stmts: &[Stmt]) -> HashSet<String> {
+    let mut names = HashSet::new();
+    for s in stmts {
+        if let StmtKind::Class(def) = &s.kind {
+            names.extend(def.fields.iter().map(|f| f.name.to_string()));
+            for m in &def.methods {
+                if let Some(n) = &m.name {
+                    if !is_special_method(n) {
+                        names.insert(n.to_string());
+                    }
+                }
+            }
+        }
+    }
+    names
+}
+
 /// The canonical builtin a name refers to, unless the program redefines it.
 fn builtin_use(name: &str, defined: &HashSet<String>) -> Option<&'static str> {
     if defined.contains(name) {
@@ -188,20 +261,90 @@ fn builtin_use(name: &str, defined: &HashSet<String>) -> Option<&'static str> {
     builtin_canonical(name)
 }
 
+/// How a word used as a function is read when it is not a name: another
+/// word for a built-in (`show`, `見せる`), or a verb with an ending
+/// (`表示して`, `挨拶する` for the program's own `挨拶`).
+pub fn callee_reading(name: &str, defined: &HashSet<String>) -> Option<Reading> {
+    if defined.contains(name) || builtin_canonical(name).is_some() || is_constant_name(name) {
+        return None;
+    }
+    natural::resolve(name, &|n| defined.contains(n))
+}
+
+/// The built-in a function name stands for, read as `callee_reading` does.
+fn callee_builtin(name: &str, defined: &HashSet<String>) -> Option<&'static str> {
+    builtin_use(name, defined).or_else(|| match callee_reading(name, defined)?.target {
+        Target::Builtin(c) => Some(c),
+        Target::Own(_) => None,
+    })
+}
+
+/// The spans of the names that are called (`f` in `f(x)`), as (start, end).
+fn callee_spans(stmts: &[Stmt]) -> HashSet<(u32, u32)> {
+    let mut spans = HashSet::new();
+    walk(stmts, false, &mut |n| {
+        if let Node::Expr(e) = n {
+            if let ExprKind::Call(callee, _) = &e.kind {
+                if let ExprKind::Ident(_) = &callee.kind {
+                    spans.insert((callee.span.start, callee.span.end));
+                }
+            }
+        }
+    });
+    spans
+}
+
 pub struct Report {
     pub errors: Vec<KError>,
     pub warnings: Vec<KError>,
+    /// Changes that would mend some of the errors, for `kotoba fix`.
+    pub fixes: Vec<Fix>,
+}
+
+/// A change that mends a problem: the text in `span` becomes `text` (a
+/// span that covers nothing is an insertion).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fix {
+    pub span: Span,
+    pub text: String,
+}
+
+/// Where a `needs` line goes: after a first line that starts the file
+/// (`#!…`) or picks its language (`# lang: …`).
+fn needs_insert_at(src: &str) -> usize {
+    let mut at = 0;
+    for line in src.split_inclusive('\n') {
+        let t = line.trim();
+        if t.starts_with("#!") || keywords::pragma_langs(t).is_some() {
+            at += line.len();
+        } else {
+            break;
+        }
+    }
+    at
 }
 
 /// Check a program. `extra` are names known from earlier input (REPL).
 pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
-    let program_lang = diag::source(prog.file)
-        .and_then(|(_, text)| main_language(&text))
-        .unwrap_or("en");
+    let mut fixes = Vec::new();
+    let source = diag::source(prog.file).map(|(_, text)| text);
+    let program_lang = source.as_deref().and_then(main_language).unwrap_or("en");
+    let needs_at = source.as_deref().map(needs_insert_at).unwrap_or(0);
+    // The fix found for each misspelled name, for its other places.
+    let mut name_fixes: HashMap<String, Option<String>> = HashMap::new();
     let mut defined = defined_names(&prog.stmts);
     defined.extend(extra.iter().cloned());
+    // Fields of a class, to point out `balance` written for `self.balance`.
+    let mut fields: HashSet<String> = HashSet::new();
+    for s in &prog.stmts {
+        if let StmtKind::Class(def) = &s.kind {
+            fields.extend(def.fields.iter().map(|f| f.name.to_string()));
+        }
+    }
+    // A method `obj.save()` is the class's own, not the built-in `save`.
+    let members = member_names(&prog.stmts);
 
     let needs = match collect_needs(prog) {
         Ok(n) => n,
@@ -253,7 +396,7 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         let ExprKind::Str(path) = &first.kind else {
             return;
         };
-        let Some(c) = builtin_use(name, &defined) else {
+        let Some(c) = callee_builtin(name, &defined) else {
             return;
         };
         if let Some(cap) = builtin_cap(c) {
@@ -269,18 +412,36 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         }
     });
 
+    let callees = callee_spans(&prog.stmts);
     walk(&prog.stmts, false, &mut |n| {
         let (name, span, is_call_name) = match n {
             Node::Expr(e) => match &e.kind {
                 ExprKind::Ident(name) => (name.clone(), e.span, false),
                 ExprKind::Method(_, name, _) | ExprKind::Field(_, name) => {
+                    if members.contains(&**name) {
+                        return;
+                    }
                     (name.clone(), e.span, true)
                 }
                 _ => return,
             },
             _ => return,
         };
-        if let Some(c) = builtin_use(&name, &defined) {
+        // A called word that is not a name may be one in other words.
+        let called = is_call_name || callees.contains(&(span.start, span.end));
+        let reading = if called {
+            callee_reading(&name, &defined)
+        } else {
+            None
+        };
+        let builtin = builtin_use(&name, &defined).or(match &reading {
+            Some(Reading {
+                target: Target::Builtin(c),
+                ..
+            }) => Some(*c),
+            _ => None,
+        });
+        if let Some(c) = builtin {
             if let Some(cap) = builtin_cap(c) {
                 used_caps.insert(cap);
                 if !declared.contains(&cap) && reported.insert(format!("cap:{}", cap.canonical())) {
@@ -293,6 +454,10 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                             folders.get(&cap).map(String::as_str).unwrap_or("./data")
                         ),
                     };
+                    fixes.push(Fix {
+                        span: Span::new(prog.file, needs_at, needs_at),
+                        text: format!("{}\n", example),
+                    });
                     errors.push(
                         KError::new(
                             ErrorKind::Capability,
@@ -309,10 +474,17 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             }
             return;
         }
-        if is_call_name || defined.contains(&*name) || is_constant_name(&name) {
+        if is_call_name || reading.is_some() || defined.contains(&*name) || is_constant_name(&name)
+        {
             return;
         }
         if !reported.insert(format!("name:{}", name)) {
+            if let Some(Some(text)) = name_fixes.get(&*name) {
+                fixes.push(Fix {
+                    span,
+                    text: text.clone(),
+                });
+            }
             return;
         }
         let candidates = defined
@@ -326,7 +498,30 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         );
         let suggestion = diag::suggest(&name, candidates);
         let own_name = suggestion.as_ref().is_some_and(|s| defined.contains(s));
-        if crate::units::is_known(&name) {
+        let mut fix = None;
+        // もしx: a keyword run together with a name.
+        let split = keywords::all_spellings()
+            .into_iter()
+            .filter(|k| {
+                !k.is_ascii()
+                    && k.chars().count() >= 2
+                    && name.len() > k.len()
+                    && name.starts_with(*k)
+            })
+            .max_by_key(|k| k.len())
+            .map(|k| (k, &name[k.len()..]));
+        let split_known = split.is_some_and(|(_, rest)| {
+            defined.contains(rest)
+                || builtin_canonical(rest).is_some()
+                || rest.parse::<f64>().is_ok()
+        });
+        if fields.contains(&*name) {
+            e = e.hint(t!(
+                "to use the field of the object, write {}.{}",
+                keywords::kw(keywords::Kw::SelfRef),
+                name
+            ));
+        } else if crate::units::is_known(&name) {
             e = e.hint(t!(
                 "to use it as a unit, write it right after a number (e.g. 5 {0}, €1.65/{0})",
                 name
@@ -337,24 +532,31 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                 m,
                 name
             ));
-        } else if let Some(s) = suggestion {
-            e = e.hint(t!("did you mean '{}'?", s));
-        } else if let Some(kw) = keywords::all_spellings()
-            .into_iter()
-            .filter(|k| {
-                !k.is_ascii()
-                    && k.chars().count() >= 2
-                    && name.len() > k.len()
-                    && name.starts_with(*k)
-            })
-            .max_by_key(|k| k.len())
-        {
+        } else if let (Some((kw, rest)), true) = (split, split_known) {
             e = e.hint(t!(
                 "maybe a space is missing between '{}' and '{}'",
                 kw,
-                &name[kw.len()..]
+                rest
             ));
+            fix = Some(format!("{} {}", kw, rest));
+        } else if let Some(s) = suggestion {
+            e = e.hint(t!("did you mean '{}'?", s));
+            fix = Some(s);
+        } else if let Some((kw, rest)) = split {
+            e = e.hint(t!(
+                "maybe a space is missing between '{}' and '{}'",
+                kw,
+                rest
+            ));
+            fix = Some(format!("{} {}", kw, rest));
         }
+        if let Some(text) = &fix {
+            fixes.push(Fix {
+                span,
+                text: text.clone(),
+            });
+        }
+        name_fixes.insert(name.to_string(), fix);
         errors.push(e);
     });
 
@@ -370,7 +572,11 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             ));
         }
     }
-    Report { errors, warnings }
+    Report {
+        errors,
+        warnings,
+        fixes,
+    }
 }
 
 // ---------- effects (for `explain`) ----------
@@ -498,6 +704,15 @@ fn direct(
                 d.calls.insert(name.to_string());
             } else if let Some(c) = builtin_use(name, defined) {
                 d.effects.add_builtin(c);
+            } else if let Some(r) = callee_reading(name, defined) {
+                // 表示して, 挨拶する: other words for a function.
+                match r.target {
+                    Target::Builtin(c) => d.effects.add_builtin(c),
+                    Target::Own(n) if fn_names.contains(&n) => {
+                        d.calls.insert(n);
+                    }
+                    Target::Own(_) => {}
+                }
             }
         }
     });
@@ -531,18 +746,34 @@ fn locals(def: &FnDef) -> HashSet<String> {
 
 pub fn analyze(prog: &Program) -> Analysis {
     let defined = defined_names(&prog.stmts);
-    let mut fns: Vec<std::rc::Rc<FnDef>> = Vec::new();
+    // (shown name, name it is called by, definition)
+    let mut fns: Vec<(String, String, std::rc::Rc<FnDef>)> = Vec::new();
     walk(&prog.stmts, false, &mut |n| {
         if let Node::Stmt(s) = n {
-            if let StmtKind::Fn(def) = &s.kind {
-                fns.push(def.clone());
+            match &s.kind {
+                StmtKind::Fn(def) => {
+                    if let Some(name) = &def.name {
+                        fns.push((name.to_string(), name.to_string(), def.clone()));
+                    }
+                }
+                StmtKind::Class(c) => {
+                    for m in &c.methods {
+                        if let Some(name) = &m.name {
+                            // Making an object runs its init method.
+                            let called = if keywords::is_init_name(name) {
+                                c.name.to_string()
+                            } else {
+                                name.to_string()
+                            };
+                            fns.push((format!("{}.{}", c.name, name), called, m.clone()));
+                        }
+                    }
+                }
+                _ => {}
             }
         }
     });
-    let fn_names: HashSet<String> = fns
-        .iter()
-        .filter_map(|f| f.name.as_ref().map(|n| n.to_string()))
-        .collect();
+    let fn_names: HashSet<String> = fns.iter().map(|f| f.1.clone()).collect();
 
     // Top-level variable names (candidates for "changes an outer variable").
     let mut globals: HashSet<String> = HashSet::new();
@@ -561,11 +792,8 @@ pub fn analyze(prog: &Program) -> Analysis {
     }
 
     let mut infos: Vec<(FnInfo, BTreeSet<String>)> = Vec::new();
-    for def in &fns {
-        let name = match &def.name {
-            Some(n) => n.to_string(),
-            None => continue,
-        };
+    for (name, _, def) in &fns {
+        let name = name.clone();
         let d = direct(&def.body, false, &defined, &fn_names);
         let local = locals(def);
         let mut outer = BTreeSet::new();
@@ -591,19 +819,22 @@ pub fn analyze(prog: &Program) -> Analysis {
             d.calls,
         ));
     }
-    // Propagate effects along calls until nothing changes.
-    let index: HashMap<String, usize> = infos
-        .iter()
-        .enumerate()
-        .map(|(i, (f, _))| (f.name.clone(), i))
-        .collect();
+    // Propagate effects along calls until nothing changes. A method name
+    // stands for every method of that name (which one runs depends on
+    // the object).
+    let mut index: HashMap<String, Vec<usize>> = HashMap::new();
+    for (i, f) in fns.iter().enumerate() {
+        index.entry(f.1.clone()).or_default().push(i);
+    }
     loop {
         let mut changed = false;
         for i in 0..infos.len() {
             let callees: Vec<usize> = infos[i]
                 .1
                 .iter()
-                .filter_map(|c| index.get(c).copied())
+                .filter_map(|c| index.get(c))
+                .flatten()
+                .copied()
                 .collect();
             for j in callees {
                 let e = infos[j].0.effects.clone();
@@ -617,7 +848,7 @@ pub fn analyze(prog: &Program) -> Analysis {
     let top_direct = direct(&prog.stmts, true, &defined, &fn_names);
     let mut top = top_direct.effects;
     for c in &top_direct.calls {
-        if let Some(&j) = index.get(c) {
+        for &j in index.get(c).into_iter().flatten() {
             let e = infos[j].0.effects.clone();
             top.merge(&e);
         }

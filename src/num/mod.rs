@@ -67,6 +67,12 @@ impl Num {
         {
             return Num::parse_radix(bin, 2);
         }
+        if let Some(oct) = clean
+            .strip_prefix("0o")
+            .or_else(|| clean.strip_prefix("0O"))
+        {
+            return Num::parse_radix(oct, 8);
+        }
         Ratio::parse_decimal(&clean).map(Num::E)
     }
 

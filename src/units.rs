@@ -64,6 +64,7 @@ impl Dim {
             (&[("I", 1)], || t!("data size")),
             (&[("Θ", 1)], || t!("temperature")),
             (&[("A", 1)], || t!("electric current")),
+            (&[("∠", 1)], || t!("angle")),
             (&[("L", 2)], || t!("area")),
             (&[("L", 3)], || t!("volume")),
             (&[("L", 1), ("T", -1)], || t!("speed")),
@@ -1081,6 +1082,11 @@ fn build_table() -> HashMap<String, Entry> {
         dec("459.67"),
         t,
     );
+
+    // Angles, in degrees. (Radians are not a unit here: one radian is
+    // 180/π degrees, which no fraction can hold exactly. `radians(30°)`
+    // gives the plain number instead.)
+    b.unit(&["°", "deg"], &Dim::base("∠"), Ratio::one(), Kind::Normal);
 
     // Percent
     b.unit(

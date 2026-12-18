@@ -467,6 +467,24 @@
     "fr": "Budget à partir d'un CSV (lit des fichiers)",
     "pt": "Orçamento a partir de um CSV (lê arquivos)"
   },
+  "ex.natural": {
+    "en": "Natural wording (「…」を表示する)",
+    "ja": "自然な書き方（「…」を表示する）",
+    "zh": "自然写法（「…」を表示する）",
+    "ko": "자연스러운 표현 (「…」を表示する)",
+    "es": "Forma natural (「…」を表示する)",
+    "fr": "Formulation naturelle (「…」を表示する)",
+    "pt": "Forma natural (「…」を表示する)"
+  },
+  "ex.library": {
+    "en": "Lending library (class, match)",
+    "ja": "図書館の貸し出し（クラス・場合分け）",
+    "zh": "图书馆借书（类、匹配）",
+    "ko": "도서관 대출 (클래스, 분기)",
+    "es": "Préstamos de una biblioteca (clase, según)",
+    "fr": "Prêts d'une bibliothèque (classe, selon)",
+    "pt": "Empréstimos de uma biblioteca (classe, escolha)"
+  },
   "lang.en": {
     "en": "English",
     "ja": "英語",
