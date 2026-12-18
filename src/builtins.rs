@@ -4,7 +4,7 @@
 use crate::diag::{ErrorKind, KError, Span};
 use crate::interp::{norm_index, At, Ctrl, Interp, R};
 use crate::messages::singular;
-use crate::num::{Num, Ratio};
+use crate::num::{Int, Num, NumError, Ratio};
 use crate::ops;
 use crate::units::{self, Resolved, Unit};
 use crate::value::*;
@@ -264,6 +264,57 @@ impl Interp {
         }
     }
 
+    /// A whole number of any size: `gcd`, `factorial`, `hex` …
+    fn arg_whole(&self, name: &str, args: &[Value], i: usize) -> Result<Int, KError> {
+        match &args[i] {
+            Value::Num(x) if x.is_integer() => match x.exact().to_ratio() {
+                Some(r) => Ok(r.numer().clone()),
+                None => Err(self.wrong(name, i, &t!("a whole number"), &args[i])),
+            },
+            other => Err(self.wrong(name, i, &t!("a whole number"), other)),
+        }
+    }
+
+    /// An angle in degrees: `30°`, `0.5 turn`… or a plain number of degrees.
+    fn degrees_of(&self, name: &str, args: &[Value]) -> Result<Num, KError> {
+        match &args[0] {
+            Value::Num(x) => Ok(x.clone()),
+            Value::Qty(x, u) => units::convert(x, u, &units::unit_named("°"))
+                .ok_or_else(|| self.wrong(name, 0, &t!("an angle or a number"), &args[0])),
+            other => Err(self.wrong(name, 0, &t!("an angle or a number"), other)),
+        }
+    }
+
+    /// `sin`, `cos`, `tan` of an angle (`30°`) or of a plain number of
+    /// radians. Angles whose answer is a simple fraction give it exactly:
+    /// sin(30°) is 1/2, so `sin(30°) == 0.5` is true.
+    fn trig(&self, name: &str, args: &[Value]) -> Result<Num, KError> {
+        let rad = match &args[0] {
+            Value::Num(x) => x.to_f64(),
+            Value::Qty(..) => {
+                let d = self.degrees_of(name, args)?;
+                if let Some(r) = d.to_ratio().filter(|r| d.is_exact() && r.is_integer()) {
+                    if let Some(k) = r.numer().to_i64() {
+                        if let Some(v) = exact_trig(name, k.rem_euclid(360))? {
+                            return Ok(v);
+                        }
+                    }
+                }
+                d.to_f64().to_radians()
+            }
+            other => return Err(self.wrong(name, 0, &t!("an angle or a number"), other)),
+        };
+        let r = match name {
+            "sin" => rad.sin(),
+            "cos" => rad.cos(),
+            _ => rad.tan(),
+        };
+        if !r.is_finite() {
+            return Err(ops::num_err(NumError::Domain));
+        }
+        Ok(Num::A(r))
+    }
+
     fn arg_list(&self, name: &str, args: &[Value], i: usize) -> Result<Vec<Value>, KError> {
         match &args[i] {
             Value::List(l) => Ok(l.borrow().clone()),
@@ -499,7 +550,10 @@ impl Interp {
         match name {
             // ----- input / output -----
             "print" => {
-                let line: Vec<String> = a.iter().map(|v| v.display()).collect();
+                let mut line: Vec<String> = Vec::with_capacity(a.len());
+                for v in a {
+                    line.push(self.show(v, span)?);
+                }
                 let mut s = line.join(" ");
                 s.push('\n');
                 self.write_out(&s);
@@ -576,11 +630,14 @@ impl Interp {
             }
             "type" => {
                 arity!(1, 1);
-                Ok(Value::str(a[0].type_id()))
+                match &a[0] {
+                    Value::Object(o) => Ok(Value::Str(o.borrow().class.name().clone())),
+                    other => Ok(Value::str(other.type_id())),
+                }
             }
             "str" => {
                 arity!(1, 1);
-                Ok(Value::str(&a[0].display()))
+                Ok(Value::str(&self.show(&a[0], span)?))
             }
             "num" => {
                 arity!(1, 1);
@@ -663,6 +720,151 @@ impl Interp {
                     }
                     other => Err(self.wrong(n, 0, &t!("a number"), other).into()),
                 }
+            }
+            "sin" | "cos" | "tan" => {
+                arity!(1, 1);
+                Ok(Value::Num(self.trig(n, a)?))
+            }
+            "asin" | "acos" | "atan" => {
+                arity!(1, 1);
+                let x = self.arg_num(n, a, 0)?.to_f64();
+                if name != "atan" && !(-1.0..=1.0).contains(&x) {
+                    return Err(ops::num_err(NumError::Domain).into());
+                }
+                Ok(Value::Num(Num::A(match name {
+                    "asin" => x.asin(),
+                    "acos" => x.acos(),
+                    _ => x.atan(),
+                })))
+            }
+            "atan2" => {
+                arity!(2, 2);
+                let y = self.arg_num(n, a, 0)?.to_f64();
+                let x = self.arg_num(n, a, 1)?.to_f64();
+                Ok(Value::Num(Num::A(y.atan2(x))))
+            }
+            "degrees" => {
+                arity!(1, 1);
+                let deg = units::unit_named("°");
+                match &a[0] {
+                    Value::Num(x) => Ok(Value::qty(Num::A(x.to_f64().to_degrees()), deg)),
+                    Value::Qty(x, u) => match units::convert(x, u, &deg) {
+                        Some(d) => Ok(Value::qty(d, deg)),
+                        None => Err(self.wrong(n, 0, &t!("an angle or a number"), &a[0]).into()),
+                    },
+                    other => Err(self.wrong(n, 0, &t!("an angle or a number"), other).into()),
+                }
+            }
+            "radians" => {
+                arity!(1, 1);
+                let d = self.degrees_of(n, a)?;
+                Ok(Value::Num(Num::A(d.to_f64().to_radians())))
+            }
+            "log" => {
+                arity!(1, 2);
+                let x = self.arg_num(n, a, 0)?;
+                let base = if a.len() == 2 {
+                    Some(self.arg_num(n, a, 1)?)
+                } else {
+                    None
+                };
+                Ok(Value::Num(log(&x, base.as_ref()).map_err(ops::num_err)?))
+            }
+            "exp" => {
+                arity!(1, 1);
+                let x = self.arg_num(n, a, 0)?;
+                if x.is_zero() {
+                    return Ok(Value::Num(Num::one()));
+                }
+                let r = x.to_f64().exp();
+                if !r.is_finite() {
+                    return Err(ops::num_err(NumError::TooLarge).into());
+                }
+                Ok(Value::Num(Num::A(r)))
+            }
+            "gcd" | "lcm" => {
+                arity!(1, usize::MAX);
+                let mut acc = self.arg_whole(n, a, 0)?.abs();
+                for i in 1..a.len() {
+                    let b = self.arg_whole(n, a, i)?.abs();
+                    acc = if name == "gcd" {
+                        acc.gcd(&b)
+                    } else if acc.is_zero() || b.is_zero() {
+                        Int::zero()
+                    } else {
+                        acc.div_exact(&acc.gcd(&b)).mul(&b)
+                    };
+                }
+                Ok(Value::Num(Num::E(Ratio::from_int(acc))))
+            }
+            "factorial" => {
+                arity!(1, 1);
+                let k = self.arg_int(n, a, 0)?;
+                if k < 0 {
+                    return Err(ops::num_err(NumError::Domain).into());
+                }
+                if k > 10_000 {
+                    return Err(ops::num_err(NumError::TooLarge).into());
+                }
+                let mut acc = Int::one();
+                for i in 2..=k {
+                    acc = acc.mul(&Int::from_i128(i as i128));
+                }
+                Ok(Value::Num(Num::E(Ratio::from_int(acc))))
+            }
+            "hex" | "bin" | "oct" => {
+                arity!(1, 1);
+                let v = self.arg_whole(n, a, 0)?;
+                let (radix, prefix) = match name {
+                    "hex" => (16, "0x"),
+                    "oct" => (8, "0o"),
+                    _ => (2, "0b"),
+                };
+                let mut digits = Vec::new();
+                let mut m = v.magnitude();
+                while !m.is_zero() {
+                    let (q, r) = m.divrem_small(radix);
+                    digits.push(std::char::from_digit(r, radix).unwrap_or('0'));
+                    m = q;
+                }
+                if digits.is_empty() {
+                    digits.push('0');
+                }
+                let sign = if v.is_negative() { "-" } else { "" };
+                let body: String = digits.iter().rev().collect();
+                Ok(Value::str(&format!("{}{}{}", sign, prefix, body)))
+            }
+            "bit_and" | "bit_or" | "bit_xor" => {
+                arity!(2, 2);
+                let x = self.arg_int(n, a, 0)?;
+                let y = self.arg_int(n, a, 1)?;
+                Ok(Value::int(match name {
+                    "bit_and" => x & y,
+                    "bit_or" => x | y,
+                    _ => x ^ y,
+                }))
+            }
+            "bit_not" => {
+                arity!(1, 1);
+                Ok(Value::int(!self.arg_int(n, a, 0)?))
+            }
+            "shift_left" | "shift_right" => {
+                arity!(2, 2);
+                let x = self.arg_whole(n, a, 0)?;
+                let k = self.arg_int(n, a, 1)?;
+                if k < 0 {
+                    return Err(self.wrong(n, 1, &t!("a whole number"), &a[1]).into());
+                }
+                if k > 100_000 {
+                    return Err(ops::num_err(NumError::TooLarge).into());
+                }
+                let p = Int::from_i128(2).pow(k as u32);
+                let r = if name == "shift_left" {
+                    x.mul(&p)
+                } else {
+                    x.divmod_floor(&p).0
+                };
+                Ok(Value::Num(Num::E(Ratio::from_int(r))))
             }
             "approx" | "exact" => {
                 arity!(1, 1);
@@ -1022,6 +1224,37 @@ impl Interp {
                     }
                 }
             }
+            "union" | "intersection" | "difference" => {
+                arity!(2, 2);
+                let xs = self.arg_list(n, a, 0)?;
+                let ys = self.arg_list(n, a, 1)?;
+                let mut out: Vec<Value> = Vec::new();
+                let has = |list: &[Value], v: &Value| list.iter().any(|x| equal(x, v));
+                for x in &xs {
+                    let keep = match name {
+                        "union" => true,
+                        "intersection" => has(&ys, x),
+                        _ => !has(&ys, x),
+                    };
+                    if keep && !has(&out, x) {
+                        out.push(x.clone());
+                    }
+                }
+                if name == "union" {
+                    for y in &ys {
+                        if !has(&out, y) {
+                            out.push(y.clone());
+                        }
+                    }
+                }
+                Ok(Value::list(out))
+            }
+            "args" => {
+                arity!(0, 0);
+                Ok(Value::list(
+                    self.args.iter().map(|x| Value::str(x)).collect(),
+                ))
+            }
             "unique" => {
                 arity!(1, 1);
                 let items = self.items(n, a, 0)?;
@@ -1165,13 +1398,11 @@ impl Interp {
                 } else {
                     String::new()
                 };
-                Ok(Value::str(
-                    &items
-                        .iter()
-                        .map(|v| v.display())
-                        .collect::<Vec<_>>()
-                        .join(&sep),
-                ))
+                let mut parts = Vec::with_capacity(items.len());
+                for v in &items {
+                    parts.push(self.show(v, span)?);
+                }
+                Ok(Value::str(&parts.join(&sep)))
             }
             "replace" => {
                 arity!(3, 3);
@@ -1394,6 +1625,80 @@ impl Interp {
             .into()),
         }
     }
+}
+
+/// sin, cos and tan of a whole number of degrees (0–359) when the answer is
+/// 0, ±1/2 or ±1; `None` when it is not a fraction.
+fn exact_trig(name: &str, k: i64) -> Result<Option<Num>, KError> {
+    let v = match name {
+        "sin" => match k {
+            0 | 180 => Some((0, 1)),
+            30 | 150 => Some((1, 2)),
+            90 => Some((1, 1)),
+            210 | 330 => Some((-1, 2)),
+            270 => Some((-1, 1)),
+            _ => None,
+        },
+        "cos" => match k {
+            0 => Some((1, 1)),
+            60 | 300 => Some((1, 2)),
+            90 | 270 => Some((0, 1)),
+            120 | 240 => Some((-1, 2)),
+            180 => Some((-1, 1)),
+            _ => None,
+        },
+        _ => match k {
+            0 | 180 => Some((0, 1)),
+            45 | 225 => Some((1, 1)),
+            135 | 315 => Some((-1, 1)),
+            90 | 270 => return Err(ops::num_err(NumError::Domain)),
+            _ => None,
+        },
+    };
+    Ok(v.map(|(n, d)| Num::ratio(n, d)))
+}
+
+/// The logarithm of `x` (natural, or to `base`). Exact when `x` is a whole
+/// power of a whole `base`: log(8, 2) is 3.
+fn log(x: &Num, base: Option<&Num>) -> Result<Num, NumError> {
+    if x.is_zero() || x.is_negative() {
+        return Err(NumError::Domain);
+    }
+    if let Some(b) = base {
+        if b.is_zero() || b.is_negative() || b.num_eq(&Num::one()) {
+            return Err(NumError::Domain);
+        }
+        if x.is_exact() && b.is_exact() && b.is_integer() {
+            if let (Some(xr), Some(br)) = (x.to_ratio(), b.to_ratio()) {
+                // x = b^k or 1/b^k for a whole k.
+                let (target, sign) = if xr.is_integer() {
+                    (xr.clone(), 1)
+                } else {
+                    match xr.recip() {
+                        Some(r) if r.is_integer() => (r, -1),
+                        _ => (Ratio::zero(), 0),
+                    }
+                };
+                if sign != 0 {
+                    let mut p = Ratio::one();
+                    let mut k = 0i64;
+                    while p.cmp(&target) == std::cmp::Ordering::Less && k < 100_000 {
+                        p = p.mul(&br);
+                        k += 1;
+                    }
+                    if p.cmp(&target) == std::cmp::Ordering::Equal {
+                        return Ok(Num::int(sign * k));
+                    }
+                }
+            }
+        }
+        let r = x.to_f64().ln() / b.to_f64().ln();
+        return Ok(Num::A(r));
+    }
+    if x.num_eq(&Num::one()) {
+        return Ok(Num::zero());
+    }
+    Ok(Num::A(x.to_f64().ln()))
 }
 
 #[cfg(test)]

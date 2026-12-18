@@ -46,6 +46,10 @@ English keywords and function names work in every program. Japanese, Chinese and
 | `as` | `として` | `作为` / `作為` | `별칭` | `como` | `comme` | `como` |
 | `to` | `換算` | `换算` / `換算` | `변환` | — | `vers` | — |
 | `mod` | `余り` | `取余` | `나머지` | — | — | — |
+| `class` | `クラス` | `类` / `類` | `클래스` | `clase` | `classe` | `classe` |
+| `self` / `this` | `自分` | `自己` | `자신` | `este` | `ceci` | `este` |
+| `match` | `場合分け` | `匹配` | `분기` | `según` / `segun` | `selon` | `escolha` |
+| `finally` | `最後に` | `最终` / `最終` | `마지막으로` | `finalmente` | `finalement` | `finalmente` |
 
 日本語は語順に合わせて書けます: `もし 点 >= 60 なら { … }`、`x * 2 を 返す`、`3回 繰り返す { … }`、`それぞれ x を xs から { … }`。`なら` と `を` は省いてもかまいません。while にあたる単語はなく、条件の後ろに `の間` を付けて `点 < 100 の間 { … }` と書きます。1文字の言葉（スペイン語の y・o、ポルトガル語の e）は変数名とぶつかりやすいのでキーワードにしていません。代わりに `and`・`or` を使います。
 
@@ -67,6 +71,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `input(prompt?)` | キーボードから1行読みます（入力が終わっていれば nil） | reads one line from the keyboard (nil when the input has ended) | `name = input("Name? ")` |  |
 | `exit(code?)` | プログラムを終えます（終了コードは省略すると 0） | stops the program (exit code 0 unless given) | `exit(1)` |  |
 | `sleep(time)` | 指定した時間だけ待ちます（単位のない数は秒） | waits for a while (a plain number means seconds) | `sleep(500 ms)` |  |
+| `args()` | コマンドラインでファイル名のあとに書いた言葉（kotoba run 合計.ktb 3 4 なら ["3", "4"]） | the words written after the file name on the command line (kotoba run sum.ktb 3 4 gives ["3", "4"]) | `args()` |  |
 | `error(value)` | エラーを起こします。try … catch で受け取れます | raises an error, which try … catch can handle | `error("the file is empty")` |  |
 
 ### 種類と変換 / Kinds and conversion
@@ -91,6 +96,29 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `floor(x, digits?)` | 切り捨てます（digits を負にすると十の位・百の位で） | rounds down (negative digits round to tens, hundreds, …) | `floor(1234円, -2)` | `1200円` |
 | `ceil(x, digits?)` | 切り上げます | rounds up | `ceil(7 / 2)` | `4` |
 | `sqrt(x)` | 平方根（m² なら m になります） | the square root (m² gives m) | `sqrt(16 m^2)` | `4 m` |
+| `sin(x)` | サイン。x は角度（30°）か、ラジアンの数 | the sine of an angle (30°) or of a number of radians | `sin(30°)` | `0.5` |
+| `cos(x)` | コサイン | the cosine | `cos(60°)` | `0.5` |
+| `tan(x)` | タンジェント | the tangent | `tan(45°)` | `1` |
+| `asin(x)` | アークサイン（答えはラジアン。degrees で角度にできます） | the arcsine, in radians (degrees turns it into an angle) | `degrees(asin(0.5))` | `30°` |
+| `acos(x)` | アークコサイン（ラジアン） | the arccosine, in radians | `degrees(acos(0))` | `90°` |
+| `atan(x)` | アークタンジェント（ラジアン） | the arctangent, in radians | `degrees(atan(1))` | `45°` |
+| `atan2(y, x)` | 点 (x, y) の向き（ラジアン） | the direction of the point (x, y), in radians | `degrees(atan2(1, -1))` | `135°` |
+| `degrees(x)` | ラジアンの数を角度（°）にします | turns a number of radians into an angle (°) | `degrees(pi)` | `180°` |
+| `radians(angle)` | 角度をラジアンの数にします（単位のない数は度とみなします） | turns an angle into a number of radians (a plain number counts as degrees) | `radians(180°)` | `3.14159265359` |
+| `log(x, base?)` | 対数（base を省くと自然対数）。x が base のちょうど何乗かなら正確に | the logarithm (natural unless base is given); exact when x is a whole power of base | `log(1024, 2)` | `10` |
+| `exp(x)` | e の x 乗 | e to the power x | `exp(1)` | `2.71828182846` |
+| `gcd(a, b, …)` | 最大公約数 | the greatest common divisor | `gcd(12, 18)` | `6` |
+| `lcm(a, b, …)` | 最小公倍数 | the least common multiple | `lcm(4, 6)` | `12` |
+| `factorial(n)` | 階乗（n × (n−1) × … × 1。大きくても正確です） | n × (n−1) × … × 1, exactly, however large | `factorial(20)` | `2432902008176640000` |
+| `hex(n)` | 16 進数で書いた文字列 | the number written in hexadecimal, as text | `hex(255)` | `"0xff"` |
+| `bin(n)` | 2 進数で書いた文字列 | the number written in binary, as text | `bin(10)` | `"0b1010"` |
+| `oct(n)` | 8 進数で書いた文字列 | the number written in octal, as text | `oct(8)` | `"0o10"` |
+| `bit_and(a, b)` | ビットごとの AND | bitwise AND | `bit_and(0b1100, 0b1010)` | `8` |
+| `bit_or(a, b)` | ビットごとの OR | bitwise OR | `bit_or(0b1100, 0b1010)` | `14` |
+| `bit_xor(a, b)` | ビットごとの XOR | bitwise XOR (exclusive or) | `bit_xor(0b1100, 0b1010)` | `6` |
+| `bit_not(a)` | すべてのビットを反転します（-a - 1 になります） | flips every bit (gives -a - 1) | `bit_not(5)` | `-6` |
+| `shift_left(a, n)` | 左に n ビットずらします（a × 2ⁿ） | shifts left by n bits (a × 2ⁿ) | `shift_left(1, 10)` | `1024` |
+| `shift_right(a, n)` | 右に n ビットずらします（2ⁿ で割って切り捨て） | shifts right by n bits (divides by 2ⁿ, rounding down) | `shift_right(1024, 3)` | `128` |
 | `format(x, digits?)` | 3桁ごとに区切った文字列にします（digits は小数点以下の桁数） | text with thousands separators (digits: places after the point) | `format(1234567.891, 2)` | `"1,234,567.89"` |
 | `random()` | 0 以上 1 未満の乱数 | a random number from 0 up to (not including) 1 | `random()` |  |
 | `random_int(a, b)` | a 以上 b 以下の整数の乱数 | a random whole number from a to b | `random_int(1, 6)` |  |
@@ -123,6 +151,9 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `contains(x, value)` | 含んでいるか（リスト・文字列・辞書のキー） | whether x contains value (lists, text, map keys) | `contains("Kotoba", "tob")` | `true` |
 | `index_of(x, value)` | 何番目にあるか（1 から数えます。なければ nil） | the position of value, counting from 1 (nil if absent) | `index_of(["a", "b", "c"], "b")` | `2` |
 | `unique(list)` | 重複を取り除きます（順番はそのまま） | drops repeated items, keeping the order | `unique([1, 2, 2, 3, 1])` | `[1, 2, 3]` |
+| `union(a, b)` | どちらかにある要素（重複なし、順番はそのまま） | the items in either list (no repeats, order kept) | `union([1, 2], [2, 3])` | `[1, 2, 3]` |
+| `intersection(a, b)` | 両方にある要素 | the items that are in both lists | `intersection([1, 2, 3], [2, 3, 4])` | `[2, 3]` |
+| `difference(a, b)` | a にあって b にない要素 | the items of a that are not in b | `difference([1, 2, 3], [2])` | `[1, 3]` |
 | `zip(a, b, …)` | 同じ位置の要素を組にします | pairs up the items at the same position | `zip([1, 2], ["a", "b"])` | `[[1, "a"], [2, "b"]]` |
 | `range(n) / range(a, b, step?)` | 1〜n、または a〜b の数（両端を含みます） | the numbers 1 to n, or a to b (both ends included) | `range(0, 1, 0.25)` | `[0, 0.25, 0.5, 0.75, 1]` |
 
@@ -186,6 +217,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `input` | `入力` | `输入` | `입력` | `leer` | `lire` | `ler` |
 | `exit` | `終了` | `退出` | `종료` | `salir` | `quitter` | `sair` |
 | `sleep` | `待つ` | `等待` | `기다리기` | `esperar` | `attendre` | `aguardar` |
+| `args` | `コマンド引数` | `命令行参数` | `명령인수` | `argumentos` | `arguments` | `argumentos` |
 | `error` | `エラー` | `错误` | `오류` | — | `erreur` | `erro` |
 | `len` | `長さ` | `长度` | `길이` | `longitud` | `longueur` | `tamanho` |
 | `type` | `型` | `类型` | `타입` | `tipo` | — | — |
@@ -200,6 +232,29 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `floor` | `切り捨て` | `向下取整` | `내림` | `piso` | `plancher` | `piso` |
 | `ceil` | `切り上げ` | `向上取整` | `올림` | `techo` | `plafond` | `teto` |
 | `sqrt` | `平方根` | `平方根` | `제곱근` | `raiz` | `racine` | `raiz` |
+| `sin` | — | — | — | `sen` | — | `sen` |
+| `cos` | — | — | — | — | — | — |
+| `tan` | — | — | — | — | — | — |
+| `asin` | — | — | — | — | — | — |
+| `acos` | — | — | — | — | — | — |
+| `atan` | — | — | — | — | — | — |
+| `atan2` | — | — | — | — | — | — |
+| `degrees` | `角度` | `角度` | `각도` | `grados` | `degrés` | `graus` |
+| `radians` | `ラジアン` | `弧度` | `라디안` | `radianes` | — | `radianos` |
+| `log` | `対数` | `对数` | `로그` | — | — | — |
+| `exp` | — | — | — | — | — | — |
+| `gcd` | `最大公約数` | `最大公约数` | `최대공약수` | `mcd` | `pgcd` | `mdc` |
+| `lcm` | `最小公倍数` | `最小公倍数` | `최소공배수` | `mcm` | `ppcm` | `mmc` |
+| `factorial` | `階乗` | `阶乘` | `계승` | — | `factorielle` | `fatorial` |
+| `hex` | — | — | — | — | — | — |
+| `bin` | — | — | — | — | — | — |
+| `oct` | — | — | — | — | — | — |
+| `bit_and` | — | — | — | — | — | — |
+| `bit_or` | — | — | — | — | — | — |
+| `bit_xor` | — | — | — | — | — | — |
+| `bit_not` | — | — | — | — | — | — |
+| `shift_left` | — | — | — | — | — | — |
+| `shift_right` | — | — | — | — | — | — |
 | `format` | `書式` | `格式化` | `서식` | `formato` | `formater` | `formatar` |
 | `random` | `乱数` | `随机` | `난수` | `aleatorio` | `aléatoire` | `aleatório` |
 | `random_int` | `整数乱数` | `随机整数` | `정수난수` | `entero_aleatorio` | `entier_aléatoire` | `inteiro_aleatório` |
@@ -227,6 +282,9 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `contains` | `含む` | `包含` | `포함` | `contiene` | `contient` | `contém` |
 | `index_of` | `位置` | `位置` | `위치` | `posición` | `position` | `posição` |
 | `unique` | `重複なし` | `去重` | `중복제거` | `únicos` | `uniques` | `únicos` |
+| `union` | `和集合` | `并集` | `합집합` | `unión` | — | `união` |
+| `intersection` | `共通部分` | `交集` | `교집합` | `intersección` | — | `interseção` |
+| `difference` | `差集合` | `差集` | `차집합` | `diferencia` | `différence` | `diferença` |
 | `zip` | `組にする` | `配对` | `짝짓기` | `emparejar` | `apparier` | `emparelhar` |
 | `range` | `範囲` | `范围` | `범위` | `rango` | `intervalle` | `intervalo` |
 | `keys` | `キー一覧` | `键` | `키목록` | `claves` | `clés` | `chaves` |

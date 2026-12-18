@@ -341,6 +341,7 @@ impl<'a> Lexer<'a> {
             if let Some(p) = self.peek_at(1) {
                 let radix = match p {
                     'x' | 'X' => 16,
+                    'o' | 'O' => 8,
                     'b' | 'B' => 2,
                     _ => 0,
                 };

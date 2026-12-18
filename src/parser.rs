@@ -28,6 +28,11 @@ pub struct Parser<'a> {
     fn_depth: usize,
     loop_depth: usize,
     block_depth: usize,
+    /// Inside the body of a class method (where `self` may be used).
+    method_depth: usize,
+    /// Reading the patterns of a `match`, where `x =>` starts a result,
+    /// not a function.
+    no_lambda: bool,
 }
 
 /// Parse a whole source file.
@@ -64,6 +69,8 @@ impl<'a> Parser<'a> {
             fn_depth: 0,
             loop_depth: 0,
             block_depth: 0,
+            method_depth: 0,
+            no_lambda: false,
         }
     }
 
@@ -128,6 +135,104 @@ impl<'a> Parser<'a> {
         while self.at(&Tok::Newline) {
             self.advance();
         }
+    }
+
+    /// Is the next token, after any line breaks, this keyword?
+    fn next_is_kw(&self, k: Kw) -> bool {
+        let mut i = 0;
+        while matches!(self.peek_at(i), Tok::Newline) {
+            i += 1;
+        }
+        matches!(self.peek_at(i), Tok::Kw(x) if *x == k)
+    }
+
+    /// After `match`: `x { 1, 2 => a \n 3..9 => { … } \n else => b }`.
+    fn match_rest(&mut self, start: Span) -> KResult<Expr> {
+        let subject = self.expr()?;
+        self.skip_newlines();
+        if !self.at(&Tok::LBrace) {
+            return Err(self.unexpected("{"));
+        }
+        let open = self.advance().span;
+        let mut arms: Vec<MatchArm> = Vec::new();
+        let mut else_span: Option<Span> = None;
+        loop {
+            while self.at(&Tok::Newline) || self.at(&Tok::Comma) {
+                self.advance();
+            }
+            if self.at(&Tok::RBrace) {
+                break;
+            }
+            if self.at(&Tok::Eof) {
+                return Err(syntax(open, t!("this {{ is never closed"))
+                    .hint(t!("add a }} to end the block")));
+            }
+            let arm_start = self.span();
+            if let Some(sp) = else_span {
+                return Err(syntax(
+                    sp,
+                    t!("the {} case must come last", keywords::kw(Kw::Else)),
+                ));
+            }
+            let is_wild = matches!(self.peek(), Tok::Ident(n) if n == "_")
+                && matches!(self.peek_at(1), Tok::FatArrow);
+            let patterns = if self.eat_kw(Kw::Else).is_some() || is_wild {
+                if is_wild {
+                    self.advance();
+                }
+                else_span = Some(arm_start);
+                Vec::new()
+            } else {
+                let saved = self.no_lambda;
+                self.no_lambda = true;
+                let mut ps = Vec::new();
+                let r = loop {
+                    match self.expr() {
+                        Ok(p) => ps.push(p),
+                        Err(e) => break Err(e),
+                    }
+                    if !self.eat(&Tok::Comma) {
+                        break Ok(());
+                    }
+                    self.skip_newlines();
+                };
+                self.no_lambda = saved;
+                r?;
+                ps
+            };
+            if !self.at(&Tok::FatArrow) {
+                return Err(self
+                    .unexpected("=>")
+                    .hint(t!("write each case as: pattern => result")));
+            }
+            self.advance();
+            self.skip_newlines();
+            let body = if self.at(&Tok::LBrace) && !self.looks_like_map() {
+                self.block()?
+            } else {
+                let e = self.expr()?;
+                let span = e.span;
+                vec![Stmt {
+                    kind: StmtKind::Expr(e),
+                    span,
+                }]
+            };
+            arms.push(MatchArm {
+                patterns,
+                body,
+                span: arm_start.to(self.prev_span()),
+            });
+            if !matches!(self.peek(), Tok::Newline | Tok::Comma | Tok::RBrace) {
+                return Err(self
+                    .unexpected(&t!("end of line"))
+                    .hint(t!("write each case as: pattern => result")));
+            }
+        }
+        self.advance();
+        Ok(Expr {
+            kind: ExprKind::Match(Box::new(subject), arms),
+            span: start.to(self.prev_span()),
+        })
     }
 
     fn unexpected(&self, expected: &str) -> KError {
@@ -280,11 +385,12 @@ impl<'a> Parser<'a> {
             Tok::Kw(Kw::Fn) if matches!(self.peek_at(1), Tok::Ident(_)) => {
                 self.advance();
                 let (name, _) = self.ident(|| t!("a function name"))?;
-                let params = self.params()?;
+                let (params, defaults) = self.params()?;
                 let body = self.fn_body()?;
                 StmtKind::Fn(Rc::new(FnDef {
                     name: Some(name),
                     params,
+                    defaults,
                     body,
                     span: start.to(self.prev_span()),
                 }))
@@ -450,18 +556,38 @@ impl<'a> Parser<'a> {
                 self.advance();
                 let body = self.block()?;
                 self.skip_newlines();
-                if self.eat_kw(Kw::Catch).is_none() {
-                    return Err(self.unexpected(keywords::kw(Kw::Catch)));
-                }
-                let var = match self.peek().clone() {
-                    Tok::Ident(s) => {
-                        self.advance();
-                        Some(Rc::from(s.as_str()))
-                    }
-                    _ => None,
+                let (var, handler) = if self.eat_kw(Kw::Catch).is_some() {
+                    let var = match self.peek().clone() {
+                        Tok::Ident(s) => {
+                            self.advance();
+                            Some(Rc::from(s.as_str()))
+                        }
+                        _ => None,
+                    };
+                    (var, Some(self.block()?))
+                } else if self.at_kw(Kw::Finally) {
+                    (None, None)
+                } else {
+                    return Err(self.unexpected(&format!(
+                        "{} / {}",
+                        keywords::kw(Kw::Catch),
+                        keywords::kw(Kw::Finally)
+                    )));
                 };
-                let handler = self.block()?;
-                StmtKind::Try { body, var, handler }
+                // `finally` may follow on the next line.
+                let finally = if handler.is_none() || self.next_is_kw(Kw::Finally) {
+                    self.skip_newlines();
+                    self.eat_kw(Kw::Finally);
+                    Some(self.block()?)
+                } else {
+                    None
+                };
+                StmtKind::Try {
+                    body,
+                    var,
+                    handler,
+                    finally,
+                }
             }
             Tok::Kw(Kw::Throw) => {
                 self.advance();
@@ -483,6 +609,7 @@ impl<'a> Parser<'a> {
                 };
                 StmtKind::Import { path, alias }
             }
+            Tok::Kw(Kw::Class) => self.class_def(start)?,
             Tok::LBrace if !self.looks_like_map() => StmtKind::Block(self.block()?),
             _ => return self.expr_statement(start),
         };
@@ -663,21 +790,150 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn params(&mut self) -> KResult<Vec<Rc<str>>> {
+    /// `(a, b, c = 1)`: the names, and the default value of each (if any).
+    fn params(&mut self) -> KResult<(Vec<Rc<str>>, Vec<Option<Expr>>)> {
         self.expect(Tok::LParen, "(")?;
         let mut params = Vec::new();
+        let mut defaults: Vec<Option<Expr>> = Vec::new();
+        self.skip_newlines();
         while !self.at(&Tok::RParen) {
             let (p, sp) = self.ident(|| t!("a parameter name"))?;
             if params.contains(&p) {
                 return Err(syntax(sp, t!("duplicate parameter {}", p)));
             }
+            let default = if self.eat(&Tok::Assign) {
+                Some(self.expr()?)
+            } else {
+                if defaults.iter().any(|d| d.is_some()) {
+                    return Err(syntax(
+                        sp,
+                        t!("parameters with a default value must come after the others"),
+                    ));
+                }
+                None
+            };
             params.push(p);
+            defaults.push(default);
+            self.skip_newlines();
             if !self.eat(&Tok::Comma) {
                 break;
             }
+            self.skip_newlines();
         }
         self.expect(Tok::RParen, ")")?;
-        Ok(params)
+        Ok((params, defaults))
+    }
+
+    /// `class Name(Parent) { fields and methods }`
+    fn class_def(&mut self, start: Span) -> KResult<StmtKind> {
+        self.advance();
+        if self.fn_depth > 0 || self.block_depth > 0 {
+            return Err(syntax(
+                start,
+                t!(
+                    "{} definitions must be at the top level",
+                    keywords::kw(Kw::Class)
+                ),
+            ));
+        }
+        let (name, _) = self.ident(|| t!("a class name"))?;
+        let parent = if self.eat(&Tok::LParen) {
+            self.skip_newlines();
+            let p = self.expr()?;
+            self.skip_newlines();
+            if !self.at(&Tok::RParen) {
+                return Err(self.unexpected(")").hint(t!(
+                    "the parent class goes in ( ) and the fields inside {{ }}: {} {} {{ x, y }}",
+                    keywords::kw(Kw::Class),
+                    name
+                )));
+            }
+            self.advance();
+            Some(p)
+        } else {
+            None
+        };
+        let open = self.span();
+        if !self.at(&Tok::LBrace) {
+            return Err(self.unexpected("{"));
+        }
+        self.advance();
+        let mut fields: Vec<FieldDef> = Vec::new();
+        let mut methods: Vec<Rc<FnDef>> = Vec::new();
+        let mut names: Vec<Rc<str>> = Vec::new();
+        let check = |names: &mut Vec<Rc<str>>, n: &Rc<str>, sp: Span| {
+            if names.contains(n) {
+                return Err(syntax(sp, t!("'{}' is already defined in this class", n)));
+            }
+            names.push(n.clone());
+            Ok(())
+        };
+        self.skip_newlines();
+        while !self.at(&Tok::RBrace) {
+            if self.at(&Tok::Eof) {
+                return Err(syntax(open, t!("this {{ is never closed"))
+                    .hint(t!("add a }} to end the block")));
+            }
+            let mstart = self.span();
+            if self.eat_kw(Kw::Fn).is_some() {
+                let (mname, msp) = self.ident(|| t!("a method name"))?;
+                check(&mut names, &mname, msp)?;
+                let (params, defaults) = self.params()?;
+                self.method_depth += 1;
+                let body = self.fn_body();
+                self.method_depth -= 1;
+                methods.push(Rc::new(FnDef {
+                    name: Some(mname),
+                    params,
+                    defaults,
+                    body: body?,
+                    span: mstart.to(self.prev_span()),
+                }));
+            } else {
+                loop {
+                    let fstart = self.span();
+                    let constant = self.eat_kw(Kw::Let).is_some();
+                    if !constant {
+                        self.eat_kw(Kw::Var);
+                    }
+                    let (fname, fsp) = self.ident(|| t!("a field name, or a method"))?;
+                    check(&mut names, &fname, fsp)?;
+                    let default = if self.eat(&Tok::Assign) {
+                        self.skip_newlines();
+                        Some(self.expr()?)
+                    } else {
+                        None
+                    };
+                    fields.push(FieldDef {
+                        name: fname,
+                        default,
+                        constant,
+                        span: fstart.to(self.prev_span()),
+                    });
+                    if !self.eat(&Tok::Comma) {
+                        break;
+                    }
+                    self.skip_newlines();
+                }
+            }
+            match self.peek() {
+                Tok::Newline => self.skip_newlines(),
+                Tok::RBrace => {}
+                _ => {
+                    return Err(self
+                        .unexpected(&t!("end of line"))
+                        .hint(t!("put each field and method on its own line")))
+                }
+            }
+        }
+        self.advance();
+        Ok(StmtKind::Class(Rc::new(ClassDef {
+            name,
+            parent,
+            fields,
+            methods,
+            span: start.to(self.prev_span()),
+        })))
     }
 
     fn fn_body(&mut self) -> KResult<Vec<Stmt>> {
@@ -1002,9 +1258,37 @@ impl<'a> Parser<'a> {
 
     fn args(&mut self, close: Tok) -> KResult<Vec<Expr>> {
         let mut args = Vec::new();
+        let mut named: Vec<Rc<str>> = Vec::new();
         self.skip_newlines();
         while !self.at(&close) {
-            args.push(self.expr()?);
+            // `name: value` passes an argument by its name (calls only).
+            if close == Tok::RParen
+                && matches!(self.peek(), Tok::Ident(_))
+                && matches!(self.peek_at(1), Tok::Colon)
+            {
+                let start = self.span();
+                let (name, sp) = self.ident(|| t!("a name"))?;
+                self.advance();
+                self.skip_newlines();
+                let value = self.expr()?;
+                if named.contains(&name) {
+                    return Err(syntax(sp, t!("'{}' is given twice", name)));
+                }
+                named.push(name.clone());
+                args.push(Expr {
+                    kind: ExprKind::Named(name, Box::new(value)),
+                    span: start.to(self.prev_span()),
+                });
+            } else {
+                let e = self.expr()?;
+                if !named.is_empty() {
+                    return Err(syntax(
+                        e.span,
+                        t!("arguments given by name (name: value) must come last"),
+                    ));
+                }
+                args.push(e);
+            }
             self.skip_newlines();
             if !self.eat(&Tok::Comma) {
                 break;
@@ -1037,13 +1321,19 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn lambda(&mut self, start: Span, params: Vec<Rc<str>>) -> KResult<Expr> {
+    fn lambda(
+        &mut self,
+        start: Span,
+        params: Vec<Rc<str>>,
+        defaults: Vec<Option<Expr>>,
+    ) -> KResult<Expr> {
         let body = self.fn_body()?;
         let span = start.to(self.prev_span());
         Ok(Expr {
             kind: ExprKind::Lambda(Rc::new(FnDef {
                 name: None,
                 params,
+                defaults,
                 body,
                 span,
             })),
@@ -1068,8 +1358,8 @@ impl<'a> Parser<'a> {
             }
             Tok::Ident(name) => {
                 self.advance();
-                if self.at(&Tok::FatArrow) {
-                    return self.lambda(start, vec![Rc::from(name.as_str())]);
+                if self.at(&Tok::FatArrow) && !self.no_lambda {
+                    return self.lambda(start, vec![Rc::from(name.as_str())], vec![None]);
                 }
                 Ok(Expr {
                     kind: ExprKind::Ident(Rc::from(name.as_str())),
@@ -1099,13 +1389,31 @@ impl<'a> Parser<'a> {
             }
             Tok::Kw(Kw::Fn) => {
                 self.advance();
-                let params = self.params()?;
-                self.lambda(start, params)
+                let (params, defaults) = self.params()?;
+                self.lambda(start, params, defaults)
+            }
+            Tok::Kw(Kw::SelfRef) => {
+                self.advance();
+                if self.method_depth == 0 {
+                    let word = self.source_text(start).unwrap_or_default();
+                    return Err(syntax(
+                        start,
+                        t!("'{}' can only be used inside a method of a class", word),
+                    ));
+                }
+                Ok(Expr {
+                    kind: ExprKind::SelfRef,
+                    span: start,
+                })
+            }
+            Tok::Kw(Kw::Match) => {
+                self.advance();
+                self.match_rest(start)
             }
             Tok::LParen => {
-                if self.looks_like_lambda_params() {
-                    let params = self.params()?;
-                    return self.lambda(start, params);
+                if !self.no_lambda && self.looks_like_lambda_params() {
+                    let (params, defaults) = self.params()?;
+                    return self.lambda(start, params, defaults);
                 }
                 self.advance();
                 self.skip_newlines();
@@ -1185,6 +1493,8 @@ impl<'a> Parser<'a> {
                     let quoted = code.trim_start().starts_with(['"', '\'', '「', '『']);
                     let toks = lex(&code, self.file, off, self.kw)?;
                     let mut sub = Parser::new(toks, self.file, self.kw);
+                    sub.fn_depth = self.fn_depth;
+                    sub.method_depth = self.method_depth;
                     sub.skip_newlines();
                     let e = match sub.expr() {
                         Ok(e) => e,
@@ -1280,6 +1590,8 @@ impl<'a> Parser<'a> {
     /// Is the next token a unit name that belongs to the number just read?
     fn unit_follows(&self) -> bool {
         match self.peek() {
+            // In the patterns of a `match`, `10℃ =>` ends with a unit.
+            Tok::Ident(_) if self.no_lambda && matches!(self.peek_at(1), Tok::FatArrow) => true,
             Tok::Ident(_) => !matches!(
                 self.peek_at(1),
                 Tok::LParen

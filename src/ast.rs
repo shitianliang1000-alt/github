@@ -45,6 +45,21 @@ pub enum ExprKind {
     /// `a.f(x)` — a map's function field, or `f(a, x)`.
     Method(Box<Expr>, Rc<str>, Vec<Expr>),
     Lambda(Rc<FnDef>),
+    /// `name: value` among the arguments of a call: `Account(owner: "Ana")`.
+    Named(Rc<str>, Box<Expr>),
+    /// `self` inside a method: the object the method was called on.
+    SelfRef,
+    /// `match x { 1, 2 => "small", 3..9 => "medium", else => "large" }`
+    Match(Box<Expr>, Vec<MatchArm>),
+}
+
+/// One arm of a `match`: the patterns before `=>` (none for `else`), and
+/// what runs when one of them fits.
+#[derive(Debug, Clone)]
+pub struct MatchArm {
+    pub patterns: Vec<Expr>,
+    pub body: Vec<Stmt>,
+    pub span: Span,
 }
 
 #[derive(Debug, Clone)]
@@ -92,7 +107,50 @@ impl CmpOp {
 pub struct FnDef {
     pub name: Option<Rc<str>>,
     pub params: Vec<Rc<str>>,
+    /// The default value of each parameter (`fn f(a, b = 2)`): `None` for
+    /// a parameter that must be given. Same length as `params`.
+    pub defaults: Vec<Option<Expr>>,
     pub body: Vec<Stmt>,
+    pub span: Span,
+}
+
+impl FnDef {
+    /// `name(a, b = 2)`, the way the definition reads.
+    pub fn signature(&self, name: &str) -> String {
+        let params: Vec<String> = self
+            .params
+            .iter()
+            .zip(&self.defaults)
+            .map(|(p, d)| match d {
+                Some(d) => match crate::diag::snippet(d.span) {
+                    Some(text) => format!("{} = {}", p, text),
+                    None => p.to_string(),
+                },
+                None => p.to_string(),
+            })
+            .collect();
+        format!("{}({})", name, params.join(", "))
+    }
+}
+
+/// One field of a class: `owner`, `balance = 0円`, or `let id` (fixed once made).
+#[derive(Debug, Clone)]
+pub struct FieldDef {
+    pub name: Rc<str>,
+    pub default: Option<Expr>,
+    /// Declared with `let`: it cannot be changed after the object is made.
+    pub constant: bool,
+    pub span: Span,
+}
+
+/// `class Name(Parent) { fields and methods }`.
+#[derive(Debug)]
+pub struct ClassDef {
+    pub name: Rc<str>,
+    /// The class this one builds on, as written (`Account`, `tools.Account`).
+    pub parent: Option<Expr>,
+    pub fields: Vec<FieldDef>,
+    pub methods: Vec<Rc<FnDef>>,
     pub span: Span,
 }
 
@@ -151,10 +209,13 @@ pub enum StmtKind {
         cap: Rc<str>,
         arg: Option<Rc<str>>,
     },
+    /// `try { } catch e { } finally { }`: `catch` may be left out when
+    /// `finally` is there.
     Try {
         body: Vec<Stmt>,
         var: Option<Rc<str>>,
-        handler: Vec<Stmt>,
+        handler: Option<Vec<Stmt>>,
+        finally: Option<Vec<Stmt>>,
     },
     Throw(Expr),
     Import {
@@ -162,6 +223,7 @@ pub enum StmtKind {
         alias: Option<Rc<str>>,
     },
     Block(Vec<Stmt>),
+    Class(Rc<ClassDef>),
 }
 
 /// Information the translator needs to re-order Japanese-style

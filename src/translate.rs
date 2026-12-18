@@ -15,7 +15,7 @@
 
 use crate::ast::ExprKind;
 use crate::caps::{cap_kind, cap_name};
-use crate::check::{defined_names, walk, Node};
+use crate::check::{defined_names, member_names, walk, Node};
 use crate::diag::KResult;
 use crate::keywords::{
     self, builtin_canonical, builtin_in, lookup, spelling, words, KeywordSet, Kw,
@@ -59,6 +59,8 @@ struct Tr<'a> {
     kw: KeywordSet,
     to: &'static str,
     defined: HashSet<String>,
+    /// Fields and methods of the program's classes.
+    members: HashSet<String>,
     renames: HashMap<String, String>,
     map_keys: HashSet<String>,
     overrides: HashMap<u32, Kw>,
@@ -346,6 +348,13 @@ impl<'a> Tr<'a> {
         let next = seq.get(i + 1).map(|t| &t.tok);
         let call = matches!(next, Some(Tok::LParen));
         if prev_dot {
+            if self.members.contains(name) {
+                if let Some(r) = self.renames.get(name) {
+                    let r = r.clone();
+                    self.set(s, e, &r);
+                }
+                return;
+            }
             if call && !self.defined.contains(name) {
                 if let Some(c) = builtin_canonical(name) {
                     let new = builtin_in(c, self.to);
@@ -366,7 +375,15 @@ impl<'a> Tr<'a> {
             return;
         }
         if matches!(next, Some(Tok::Colon)) {
-            return; // a key in a map literal: { name: … }
+            // A key in a map literal ({ name: … }) stays; an argument given
+            // by name (f(name: …)) follows its parameter or field.
+            if in_parens(seq, i) {
+                if let Some(r) = self.renames.get(name) {
+                    let r = r.clone();
+                    self.set(s, e, &r);
+                }
+            }
+            return;
         }
         if self.defined.contains(name) {
             if let Some(r) = self.renames.get(name) {
@@ -382,6 +399,11 @@ impl<'a> Tr<'a> {
             }
         } else if PI.contains(&name) {
             let new = PI[lang_index(self.to)];
+            if new != name {
+                self.set(s, e, new);
+            }
+        } else if keywords::is_init_name(name) {
+            let new = keywords::INIT_NAMES[lang_index(self.to)];
             if new != name {
                 self.set(s, e, new);
             }
@@ -409,6 +431,21 @@ impl<'a> Tr<'a> {
     }
 }
 
+/// Is token `i` directly inside `( … )` (rather than `{ … }` or `[ … ]`)?
+fn in_parens(seq: &[Token], i: usize) -> bool {
+    let mut depth = 0i32;
+    for t in seq[..i].iter().rev() {
+        match t.tok {
+            Tok::RParen | Tok::RBrace | Tok::RBracket => depth += 1,
+            Tok::LParen | Tok::LBrace | Tok::LBracket if depth > 0 => depth -= 1,
+            Tok::LParen => return true,
+            Tok::LBrace | Tok::LBracket => return false,
+            _ => {}
+        }
+    }
+    false
+}
+
 /// Translate a program into `to` (one of `keywords::LANGS`).
 pub fn translate(src: &str, file: u32, to: &'static str) -> KResult<Translation> {
     let prog = parse_program(src, file)?;
@@ -417,7 +454,9 @@ pub fn translate(src: &str, file: u32, to: &'static str) -> KResult<Translation>
     let mut all = Vec::new();
     runs(file, &kw, toks, &mut all)?;
 
-    let defined = defined_names(&prog.stmts);
+    let members = member_names(&prog.stmts);
+    let mut defined = defined_names(&prog.stmts);
+    defined.extend(members.iter().cloned());
     let mut map_keys = HashSet::new();
     walk(&prog.stmts, false, &mut |n| {
         if let Node::Expr(e) = n {
@@ -435,6 +474,7 @@ pub fn translate(src: &str, file: u32, to: &'static str) -> KResult<Translation>
         kw,
         to,
         defined,
+        members,
         renames: HashMap::new(),
         map_keys,
         overrides: prog.info.kw_override.iter().copied().collect(),

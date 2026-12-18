@@ -167,6 +167,9 @@ fn parse_args(args: Vec<String>) -> Result<(Opts, Vec<String>), String> {
             "--version" | "-V" => pos.insert(0, "version".to_string()),
             "-e" => pos.push("eval".to_string()),
             "--" => pos.extend(it.by_ref()),
+            // After the program's file, other words belong to the program:
+            // `kotoba run sum.ktb --verbose` gives it "--verbose".
+            _ if program_named(&pos) => pos.push(a),
             f if f.starts_with('-') && f.len() > 1 && f.parse::<f64>().is_err() => {
                 return Err(t!("unknown option: {}", f));
             }
@@ -174,6 +177,15 @@ fn parse_args(args: Vec<String>) -> Result<(Opts, Vec<String>), String> {
         }
     }
     Ok((o, pos))
+}
+
+/// Has the command line named a program to run yet?
+fn program_named(pos: &[String]) -> bool {
+    match pos.first().map(|s| s.as_str()) {
+        Some("run" | "実行") => pos.len() >= 2,
+        Some(f) => f.ends_with(".ktb"),
+        None => false,
+    }
 }
 
 fn real_main() -> i32 {
@@ -202,7 +214,7 @@ fn real_main() -> i32 {
                 if io::stdin().read_to_string(&mut src).is_err() {
                     return EXIT_ERROR;
                 }
-                run_source("<stdin>", src, None, &opts)
+                run_source("<stdin>", src, None, &opts, &[])
             }
         }
         Some("help" | "ヘルプ") => match rest.first() {
@@ -217,7 +229,7 @@ fn real_main() -> i32 {
             0
         }
         Some("run" | "実行") => match rest.first() {
-            Some(f) => run_file(f, &opts),
+            Some(f) => run_file(f, &opts, &rest[1..]),
             None => usage(&t!("run needs a file to run")),
         },
         Some("test" | "テスト") => test_cmd(rest, &opts),
@@ -243,9 +255,10 @@ fn real_main() -> i32 {
                     lang: opts.lang,
                     ..Opts::default()
                 },
+                &[],
             )
         }
-        Some(f) if Path::new(f).is_file() || f.ends_with(".ktb") => run_file(f, &opts),
+        Some(f) if Path::new(f).is_file() || f.ends_with(".ktb") => run_file(f, &opts, rest),
         Some(other) => usage(&t!("unknown command '{}'", other)),
     }
 }
@@ -492,16 +505,16 @@ fn precheck(l: &Loaded) -> Result<Vec<Need>, i32> {
     Ok(caps::collect_needs(&l.prog).unwrap_or_default())
 }
 
-fn run_file(path: &str, opts: &Opts) -> i32 {
+fn run_file(path: &str, opts: &Opts, args: &[String]) -> i32 {
     let src = match read_file(path) {
         Ok(s) => s,
         Err(c) => return c,
     };
-    run_source(path, src, Some(folder_of(path)), opts)
+    run_source(path, src, Some(folder_of(path)), opts, args)
 }
 
 /// Run a whole program. `dir` is the folder imports are relative to.
-fn run_source(name: &str, src: String, dir: Option<PathBuf>, opts: &Opts) -> i32 {
+fn run_source(name: &str, src: String, dir: Option<PathBuf>, opts: &Opts, args: &[String]) -> i32 {
     let is_eval = name == "<eval>";
     let can_ask = name != "<stdin>";
     let l = match load(name, src, dir.unwrap_or_else(cwd), opts) {
@@ -520,6 +533,7 @@ fn run_source(name: &str, src: String, dir: Option<PathBuf>, opts: &Opts) -> i32
         Caps::grant(&needs, &base).for_lang(check::main_language(&l.src).unwrap_or("en")),
         l.dir.clone(),
     );
+    it.args = args.to_vec();
     match it.run_program(&l.prog) {
         Ok(v) => {
             if is_eval && !matches!(v, Value::Nil) {

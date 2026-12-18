@@ -44,6 +44,14 @@ pub enum Kw {
     As,
     To,
     Mod,
+    /// `class Account { … }`
+    Class,
+    /// `self` in a method: the object it was called on.
+    SelfRef,
+    /// `match x { 1 => …, else => … }`
+    Match,
+    /// `try { } catch e { } finally { }`
+    Finally,
 }
 
 /// Every keyword, in a sensible order for tables.
@@ -79,6 +87,10 @@ pub const ALL_KWS: &[Kw] = &[
     Kw::As,
     Kw::To,
     Kw::Mod,
+    Kw::Class,
+    Kw::SelfRef,
+    Kw::Match,
+    Kw::Finally,
 ];
 
 impl Kw {
@@ -88,6 +100,22 @@ impl Kw {
 }
 
 pub const LANGS: &[&str] = &["en", "ja", "zh", "ko", "es", "fr", "pt"];
+
+/// The method that runs when an object has just been made, in each
+/// language (same order as `LANGS`).
+pub const INIT_NAMES: [&str; 7] = [
+    "init",
+    "初期化",
+    "初始化",
+    "초기화",
+    "iniciar",
+    "initialiser",
+    "inicializar",
+];
+
+pub fn is_init_name(name: &str) -> bool {
+    INIT_NAMES.contains(&name)
+}
 
 pub fn lang_name(code: &str) -> &'static str {
     match code {
@@ -134,6 +162,10 @@ const EN: Table = &[
     (Kw::As, &["as"]),
     (Kw::To, &["to"]),
     (Kw::Mod, &["mod"]),
+    (Kw::Class, &["class"]),
+    (Kw::SelfRef, &["self", "this"]),
+    (Kw::Match, &["match"]),
+    (Kw::Finally, &["finally"]),
 ];
 
 const JA: Table = &[
@@ -167,6 +199,10 @@ const JA: Table = &[
     (Kw::As, &["として"]),
     (Kw::To, &["換算"]),
     (Kw::Mod, &["余り"]),
+    (Kw::Class, &["クラス"]),
+    (Kw::SelfRef, &["自分"]),
+    (Kw::Match, &["場合分け"]),
+    (Kw::Finally, &["最後に"]),
 ];
 
 const ZH: Table = &[
@@ -199,6 +235,10 @@ const ZH: Table = &[
     (Kw::As, &["作为", "作為"]),
     (Kw::To, &["换算", "換算"]),
     (Kw::Mod, &["取余"]),
+    (Kw::Class, &["类", "類"]),
+    (Kw::SelfRef, &["自己"]),
+    (Kw::Match, &["匹配"]),
+    (Kw::Finally, &["最终", "最終"]),
 ];
 
 const KO: Table = &[
@@ -231,6 +271,10 @@ const KO: Table = &[
     (Kw::As, &["별칭"]),
     (Kw::To, &["변환"]),
     (Kw::Mod, &["나머지"]),
+    (Kw::Class, &["클래스"]),
+    (Kw::SelfRef, &["자신"]),
+    (Kw::Match, &["분기"]),
+    (Kw::Finally, &["마지막으로"]),
 ];
 
 const ES: Table = &[
@@ -259,6 +303,10 @@ const ES: Table = &[
     (Kw::Throw, &["lanzar"]),
     (Kw::Import, &["importar"]),
     (Kw::As, &["como"]),
+    (Kw::Class, &["clase"]),
+    (Kw::SelfRef, &["este"]),
+    (Kw::Match, &["según", "segun"]),
+    (Kw::Finally, &["finalmente"]),
 ];
 
 const FR: Table = &[
@@ -290,6 +338,10 @@ const FR: Table = &[
     (Kw::Import, &["importer"]),
     (Kw::As, &["comme"]),
     (Kw::To, &["vers"]),
+    (Kw::Class, &["classe"]),
+    (Kw::SelfRef, &["ceci"]),
+    (Kw::Match, &["selon"]),
+    (Kw::Finally, &["finalement"]),
 ];
 
 const PT: Table = &[
@@ -319,6 +371,10 @@ const PT: Table = &[
     (Kw::Throw, &["lançar", "lancar"]),
     (Kw::Import, &["importar"]),
     (Kw::As, &["como"]),
+    (Kw::Class, &["classe"]),
+    (Kw::SelfRef, &["este"]),
+    (Kw::Match, &["escolha"]),
+    (Kw::Finally, &["finalmente"]),
 ];
 
 fn table(lang: &str) -> Table {
@@ -1037,6 +1093,91 @@ pub const BUILTIN_NAMES: &[[&str; 7]] = &[
     ],
     ["split_lines", "行分割", "分行", "줄나누기", "", "", ""],
     ["error", "エラー", "错误", "오류", "", "erreur", "erro"],
+    ["sin", "", "", "", "sen", "", "sen"],
+    ["cos", "", "", "", "", "", ""],
+    ["tan", "", "", "", "", "", ""],
+    ["asin", "", "", "", "", "", ""],
+    ["acos", "", "", "", "", "", ""],
+    ["atan", "", "", "", "", "", ""],
+    ["atan2", "", "", "", "", "", ""],
+    [
+        "degrees", "角度", "角度", "각도", "grados", "degrés", "graus",
+    ],
+    [
+        "radians",
+        "ラジアン",
+        "弧度",
+        "라디안",
+        "radianes",
+        "",
+        "radianos",
+    ],
+    ["log", "対数", "对数", "로그", "", "", ""],
+    ["exp", "", "", "", "", "", ""],
+    [
+        "gcd",
+        "最大公約数",
+        "最大公约数",
+        "최대공약수",
+        "mcd",
+        "pgcd",
+        "mdc",
+    ],
+    [
+        "lcm",
+        "最小公倍数",
+        "最小公倍数",
+        "최소공배수",
+        "mcm",
+        "ppcm",
+        "mmc",
+    ],
+    [
+        "factorial",
+        "階乗",
+        "阶乘",
+        "계승",
+        "",
+        "factorielle",
+        "fatorial",
+    ],
+    ["hex", "", "", "", "", "", ""],
+    ["bin", "", "", "", "", "", ""],
+    ["oct", "", "", "", "", "", ""],
+    ["bit_and", "", "", "", "", "", ""],
+    ["bit_or", "", "", "", "", "", ""],
+    ["bit_xor", "", "", "", "", "", ""],
+    ["bit_not", "", "", "", "", "", ""],
+    ["shift_left", "", "", "", "", "", ""],
+    ["shift_right", "", "", "", "", "", ""],
+    ["union", "和集合", "并集", "합집합", "unión", "", "união"],
+    [
+        "intersection",
+        "共通部分",
+        "交集",
+        "교집합",
+        "intersección",
+        "",
+        "interseção",
+    ],
+    [
+        "difference",
+        "差集合",
+        "差集",
+        "차집합",
+        "diferencia",
+        "différence",
+        "diferença",
+    ],
+    [
+        "args",
+        "コマンド引数",
+        "命令行参数",
+        "명령인수",
+        "argumentos",
+        "arguments",
+        "argumentos",
+    ],
 ];
 
 /// Canonical builtin name for a canonical name or any translation.

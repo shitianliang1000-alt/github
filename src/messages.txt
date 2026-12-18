@@ -2792,3 +2792,199 @@ ko: 결과: 성공 {}개, 실패 {}개
 es: correctas: {}, fallidas: {}
 fr: réussis : {}, échoués : {}
 pt: aprovados: {}, reprovados: {}
+
+# ── Classes, and arguments given by name ─────────────────────────
+
+en: a class name
+ja: クラスの名前
+zh: 类名
+ko: 클래스 이름
+es: el nombre de una clase
+fr: un nom de classe
+pt: o nome de uma classe
+
+en: a method name
+ja: メソッドの名前
+zh: 方法名
+ko: 메서드 이름
+es: el nombre de un método
+fr: un nom de méthode
+pt: o nome de um método
+
+en: a field name, or a method
+ja: 項目の名前かメソッド
+zh: 字段名或方法
+ko: 필드 이름이나 메서드
+es: el nombre de un campo, o un método
+fr: un nom de champ, ou une méthode
+pt: o nome de um campo, ou um método
+
+en: {} definitions must be at the top level
+ja: {} の定義はファイルの一番外側に書きます
+zh: {} 定义必须写在文件的最外层
+ko: {} 정의는 파일의 가장 바깥에 씁니다
+es: las definiciones de {} deben estar en el nivel superior del archivo
+fr: les définitions de {} doivent être au niveau principal du fichier
+pt: as definições de {} devem ficar no nível principal do arquivo
+
+en: the parent class goes in ( ) and the fields inside {{ }}: {} {} {{ x, y }}
+ja: ( ) には親クラスを、{{ }} の中には項目を書きます: {} {} {{ x, y }}
+zh: ( ) 里写父类，{{ }} 里写字段：{} {} {{ x, y }}
+ko: ( ) 안에는 부모 클래스를, {{ }} 안에는 필드를 씁니다: {} {} {{ x, y }}
+es: la clase padre va entre ( ) y los campos dentro de {{ }}: {} {} {{ x, y }}
+fr: la classe parente se met entre ( ) et les champs dans {{ }} : {} {} {{ x, y }}
+pt: a classe pai vai entre ( ) e os campos dentro de {{ }}: {} {} {{ x, y }}
+
+en: put each field and method on its own line
+ja: 項目とメソッドは 1 行に 1 つずつ書きます
+zh: 每个字段和方法各写一行
+ko: 필드와 메서드는 한 줄에 하나씩 씁니다
+es: pon cada campo y cada método en su propia línea
+fr: mettez chaque champ et chaque méthode sur sa propre ligne
+pt: coloque cada campo e cada método em uma linha própria
+
+en: '{}' is already defined in this class
+ja: 「{}」はこのクラスにもうあります
+zh: “{}”在这个类中已经定义过了
+ko: '{}' 이름은 이 클래스에 이미 있습니다
+es: «{}» ya está definido en esta clase
+fr: « {} » est déjà défini dans cette classe
+pt: “{}” já está definido nesta classe
+
+en: '{}' can only be used inside a method of a class
+ja: 「{}」はクラスのメソッドの中でだけ使えます
+zh: “{}”只能在类的方法中使用
+ko: '{}' 키워드는 클래스의 메서드 안에서만 쓸 수 있습니다
+es: «{}» solo se puede usar dentro de un método de una clase
+fr: « {} » ne peut être utilisé que dans une méthode d'une classe
+pt: “{}” só pode ser usado dentro de um método de uma classe
+
+en: the parent of a class must be a class ({} is a {})
+ja: 親クラスにはクラスを書きます（{} は{}です）
+zh: 父类必须是类（{} 是{}）
+ko: 부모 클래스에는 클래스를 써야 합니다 ({} 값의 종류: {})
+es: la clase padre debe ser una clase ({} es de tipo {})
+fr: la classe parente doit être une classe ({} est de type {})
+pt: a classe pai deve ser uma classe ({} é do tipo {})
+
+en: {}.{} is a method: call it on an object of the class {}
+ja: {}.{} はメソッドです。{} のオブジェクトに対して呼び出します
+zh: {}.{} 是方法，要在 {} 类的对象上调用
+ko: {}.{} 메서드는 {} 클래스의 객체에서 호출합니다
+es: {}.{} es un método: llámalo sobre un objeto de la clase {}
+fr: {}.{} est une méthode : appelez-la sur un objet de la classe {}
+pt: {}.{} é um método: chame-o em um objeto da classe {}
+
+en: {} has no field named '{}'
+ja: {} には「{}」という項目はありません
+zh: {} 没有名为“{}”的字段
+ko: {} 클래스에는 이름이 '{}'인 필드가 없습니다
+es: {} no tiene ningún campo llamado «{}»
+fr: {} n'a pas de champ nommé « {} »
+pt: {} não tem campo chamado “{}”
+
+en: {} has no field or method named '{}'
+ja: {} には「{}」という項目もメソッドもありません
+zh: {} 没有名为“{}”的字段或方法
+ko: {} 클래스에는 이름이 '{}'인 필드나 메서드가 없습니다
+es: {} no tiene ningún campo ni método llamado «{}»
+fr: {} n'a ni champ ni méthode nommé « {} »
+pt: {} não tem campo nem método chamado “{}”
+
+en: to use the field of the object, write {}.{}
+ja: オブジェクトの項目を使うときは {}.{} と書きます
+zh: 要使用对象的字段，请写 {}.{}
+ko: 객체의 필드를 쓰려면 {}.{}처럼 씁니다
+es: para usar el campo del objeto, escribe {}.{}
+fr: pour utiliser le champ de l'objet, écrivez {}.{}
+pt: para usar o campo do objeto, escreva {}.{}
+
+en: parameters with a default value must come after the others
+ja: 既定値のある引数は、ほかの引数のあとに書きます
+zh: 有默认值的参数必须写在其他参数之后
+ko: 기본값이 있는 매개변수는 다른 매개변수 뒤에 씁니다
+es: los parámetros con valor por defecto deben ir después de los demás
+fr: les paramètres avec une valeur par défaut doivent venir après les autres
+pt: os parâmetros com valor padrão devem vir depois dos outros
+
+en: arguments given by name (name: value) must come last
+ja: 名前付きの引数（名前: 値）は最後に書きます
+zh: 按名称传递的参数（名称: 值）必须写在最后
+ko: 이름을 붙인 인수(이름: 값)는 마지막에 씁니다
+es: los argumentos con nombre (nombre: valor) deben ir al final
+fr: les arguments nommés (nom: valeur) doivent venir en dernier
+pt: os argumentos com nome (nome: valor) devem vir por último
+
+en: '{}' is given twice
+ja: 「{}」が 2 回渡されています
+zh: “{}”被传了两次
+ko: '{}' 값이 두 번 주어졌습니다
+es: «{}» se da dos veces
+fr: « {} » est donné deux fois
+pt: “{}” foi passado duas vezes
+
+en: {} has no parameter named '{}'
+ja: {} には「{}」という引数はありません
+zh: {} 没有名为“{}”的参数
+ko: {} 함수에는 이름이 '{}'인 매개변수가 없습니다
+es: {} no tiene ningún parámetro llamado «{}»
+fr: {} n'a pas de paramètre nommé « {} »
+pt: {} não tem parâmetro chamado “{}”
+
+en: {} needs a value for '{}'
+ja: {} には「{}」の値が必要です
+zh: {} 需要“{}”的值
+ko: {} 호출에는 '{}' 값이 필요합니다
+es: {} necesita un valor para «{}»
+fr: {} a besoin d'une valeur pour « {} »
+pt: {} precisa de um valor para “{}”
+
+en: {} does not take arguments by name ({}: …)
+ja: {} には名前付きの引数（{}: …）を渡せません
+zh: {} 不接受按名称传递的参数（{}: …）
+ko: {} 함수에는 이름을 붙인 인수({}: …)를 줄 수 없습니다
+es: {} no acepta argumentos con nombre ({}: …)
+fr: {} n'accepte pas d'arguments nommés ({}: …)
+pt: {} não aceita argumentos com nome ({}: …)
+
+en: give them in order, without names
+ja: 名前を付けずに、順番どおりに渡します
+zh: 请不写名称，按顺序传递
+ko: 이름 없이 순서대로 줍니다
+es: pásalos en orden, sin nombres
+fr: passez-les dans l'ordre, sans noms
+pt: passe-os em ordem, sem nomes
+
+# ── match, and functions for angles ──
+
+en: the {} case must come last
+ja: 「{}」の場合は最後に書きます
+zh: “{}”分支必须放在最后
+ko: '{}' 경우는 맨 마지막에 와야 합니다
+es: el caso «{}» debe ir al final
+fr: le cas « {} » doit venir en dernier
+pt: o caso “{}” deve vir por último
+
+en: write each case as: pattern => result
+ja: 場合はそれぞれ「パターン => 結果」の形で書きます
+zh: 每个分支写成：模式 => 结果
+ko: 각 경우는 '패턴 => 결과' 형태로 씁니다
+es: escribe cada caso así: patrón => resultado
+fr: écrivez chaque cas ainsi : motif => résultat
+pt: escreva cada caso assim: padrão => resultado
+
+en: an angle or a number
+ja: 角度か数
+zh: 角度或数字
+ko: 각도나 숫자
+es: un ángulo o un número
+fr: un angle ou un nombre
+pt: um ângulo ou um número
+
+en: angle
+ja: 角度
+zh: 角度
+ko: 각도
+es: ángulo
+fr: angle
+pt: ângulo

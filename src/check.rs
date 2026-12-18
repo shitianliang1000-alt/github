@@ -37,6 +37,7 @@ fn walk_stmt<'a>(s: &'a Stmt, skip: bool, f: &mut dyn FnMut(Node<'a>)) {
         }
         StmtKind::Expr(e) | StmtKind::Expect(e) | StmtKind::Throw(e) => walk_expr(e, f),
         StmtKind::Fn(def) => {
+            walk_defaults(def, f);
             if !skip {
                 walk(&def.body, skip, f);
             }
@@ -68,12 +69,41 @@ fn walk_stmt<'a>(s: &'a Stmt, skip: bool, f: &mut dyn FnMut(Node<'a>)) {
             walk(body, skip, f);
         }
         StmtKind::Test { body, .. } | StmtKind::Block(body) => walk(body, skip, f),
-        StmtKind::Try { body, handler, .. } => {
+        StmtKind::Try {
+            body,
+            handler,
+            finally,
+            ..
+        } => {
             walk(body, skip, f);
-            walk(handler, skip, f);
+            for b in [handler, finally].into_iter().flatten() {
+                walk(b, skip, f);
+            }
+        }
+        StmtKind::Class(def) => {
+            if let Some(p) = &def.parent {
+                walk_expr(p, f);
+            }
+            for field in &def.fields {
+                if let Some(d) = &field.default {
+                    walk_expr(d, f);
+                }
+            }
+            for m in &def.methods {
+                walk_defaults(m, f);
+                if !skip {
+                    walk(&m.body, skip, f);
+                }
+            }
         }
         StmtKind::Break | StmtKind::Continue | StmtKind::Needs { .. } | StmtKind::Import { .. } => {
         }
+    }
+}
+
+fn walk_defaults<'a>(def: &'a FnDef, f: &mut dyn FnMut(Node<'a>)) {
+    for d in def.defaults.iter().flatten() {
+        walk_expr(d, f);
     }
 }
 
@@ -114,12 +144,24 @@ fn walk_expr<'a>(e: &'a Expr, f: &mut dyn FnMut(Node<'a>)) {
             walk_expr(obj, f);
             args.iter().for_each(|x| walk_expr(x, f));
         }
-        ExprKind::Lambda(def) => walk(&def.body, false, f),
+        ExprKind::Lambda(def) => {
+            walk_defaults(def, f);
+            walk(&def.body, false, f)
+        }
+        ExprKind::Named(_, x) => walk_expr(x, f),
+        ExprKind::Match(subject, arms) => {
+            walk_expr(subject, f);
+            for arm in arms {
+                arm.patterns.iter().for_each(|p| walk_expr(p, f));
+                walk(&arm.body, false, f);
+            }
+        }
         ExprKind::Num(_)
         | ExprKind::Qty(..)
         | ExprKind::Str(_)
         | ExprKind::Bool(_)
         | ExprKind::Nil
+        | ExprKind::SelfRef
         | ExprKind::Ident(_) => {}
     }
 }
@@ -169,6 +211,12 @@ pub fn defined_names(stmts: &[Stmt]) -> HashSet<String> {
             StmtKind::Import { path, alias } => {
                 names.insert(import_name(path, alias));
             }
+            StmtKind::Class(def) => {
+                names.insert(def.name.to_string());
+                for m in &def.methods {
+                    names.extend(m.params.iter().map(|p| p.to_string()));
+                }
+            }
             _ => {}
         },
         Node::Expr(e) => {
@@ -177,6 +225,30 @@ pub fn defined_names(stmts: &[Stmt]) -> HashSet<String> {
             }
         }
     });
+    names
+}
+
+/// Is this method name one the language gives a meaning to (`str`, `init`)?
+pub fn is_special_method(name: &str) -> bool {
+    keywords::is_init_name(name) || builtin_canonical(name) == Some("str")
+}
+
+/// The fields and methods of every class (reached with a dot: `a.owner`),
+/// except the special methods.
+pub fn member_names(stmts: &[Stmt]) -> HashSet<String> {
+    let mut names = HashSet::new();
+    for s in stmts {
+        if let StmtKind::Class(def) = &s.kind {
+            names.extend(def.fields.iter().map(|f| f.name.to_string()));
+            for m in &def.methods {
+                if let Some(n) = &m.name {
+                    if !is_special_method(n) {
+                        names.insert(n.to_string());
+                    }
+                }
+            }
+        }
+    }
     names
 }
 
@@ -202,6 +274,15 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         .unwrap_or("en");
     let mut defined = defined_names(&prog.stmts);
     defined.extend(extra.iter().cloned());
+    // Fields of a class, to point out `balance` written for `self.balance`.
+    let mut fields: HashSet<String> = HashSet::new();
+    for s in &prog.stmts {
+        if let StmtKind::Class(def) = &s.kind {
+            fields.extend(def.fields.iter().map(|f| f.name.to_string()));
+        }
+    }
+    // A method `obj.save()` is the class's own, not the built-in `save`.
+    let members = member_names(&prog.stmts);
 
     let needs = match collect_needs(prog) {
         Ok(n) => n,
@@ -274,6 +355,9 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             Node::Expr(e) => match &e.kind {
                 ExprKind::Ident(name) => (name.clone(), e.span, false),
                 ExprKind::Method(_, name, _) | ExprKind::Field(_, name) => {
+                    if members.contains(&**name) {
+                        return;
+                    }
                     (name.clone(), e.span, true)
                 }
                 _ => return,
@@ -326,7 +410,13 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         );
         let suggestion = diag::suggest(&name, candidates);
         let own_name = suggestion.as_ref().is_some_and(|s| defined.contains(s));
-        if crate::units::is_known(&name) {
+        if fields.contains(&*name) {
+            e = e.hint(t!(
+                "to use the field of the object, write {}.{}",
+                keywords::kw(keywords::Kw::SelfRef),
+                name
+            ));
+        } else if crate::units::is_known(&name) {
             e = e.hint(t!(
                 "to use it as a unit, write it right after a number (e.g. 5 {0}, €1.65/{0})",
                 name
@@ -531,18 +621,34 @@ fn locals(def: &FnDef) -> HashSet<String> {
 
 pub fn analyze(prog: &Program) -> Analysis {
     let defined = defined_names(&prog.stmts);
-    let mut fns: Vec<std::rc::Rc<FnDef>> = Vec::new();
+    // (shown name, name it is called by, definition)
+    let mut fns: Vec<(String, String, std::rc::Rc<FnDef>)> = Vec::new();
     walk(&prog.stmts, false, &mut |n| {
         if let Node::Stmt(s) = n {
-            if let StmtKind::Fn(def) = &s.kind {
-                fns.push(def.clone());
+            match &s.kind {
+                StmtKind::Fn(def) => {
+                    if let Some(name) = &def.name {
+                        fns.push((name.to_string(), name.to_string(), def.clone()));
+                    }
+                }
+                StmtKind::Class(c) => {
+                    for m in &c.methods {
+                        if let Some(name) = &m.name {
+                            // Making an object runs its init method.
+                            let called = if keywords::is_init_name(name) {
+                                c.name.to_string()
+                            } else {
+                                name.to_string()
+                            };
+                            fns.push((format!("{}.{}", c.name, name), called, m.clone()));
+                        }
+                    }
+                }
+                _ => {}
             }
         }
     });
-    let fn_names: HashSet<String> = fns
-        .iter()
-        .filter_map(|f| f.name.as_ref().map(|n| n.to_string()))
-        .collect();
+    let fn_names: HashSet<String> = fns.iter().map(|f| f.1.clone()).collect();
 
     // Top-level variable names (candidates for "changes an outer variable").
     let mut globals: HashSet<String> = HashSet::new();
@@ -561,11 +667,8 @@ pub fn analyze(prog: &Program) -> Analysis {
     }
 
     let mut infos: Vec<(FnInfo, BTreeSet<String>)> = Vec::new();
-    for def in &fns {
-        let name = match &def.name {
-            Some(n) => n.to_string(),
-            None => continue,
-        };
+    for (name, _, def) in &fns {
+        let name = name.clone();
         let d = direct(&def.body, false, &defined, &fn_names);
         let local = locals(def);
         let mut outer = BTreeSet::new();
@@ -591,19 +694,22 @@ pub fn analyze(prog: &Program) -> Analysis {
             d.calls,
         ));
     }
-    // Propagate effects along calls until nothing changes.
-    let index: HashMap<String, usize> = infos
-        .iter()
-        .enumerate()
-        .map(|(i, (f, _))| (f.name.clone(), i))
-        .collect();
+    // Propagate effects along calls until nothing changes. A method name
+    // stands for every method of that name (which one runs depends on
+    // the object).
+    let mut index: HashMap<String, Vec<usize>> = HashMap::new();
+    for (i, f) in fns.iter().enumerate() {
+        index.entry(f.1.clone()).or_default().push(i);
+    }
     loop {
         let mut changed = false;
         for i in 0..infos.len() {
             let callees: Vec<usize> = infos[i]
                 .1
                 .iter()
-                .filter_map(|c| index.get(c).copied())
+                .filter_map(|c| index.get(c))
+                .flatten()
+                .copied()
                 .collect();
             for j in callees {
                 let e = infos[j].0.effects.clone();
@@ -617,7 +723,7 @@ pub fn analyze(prog: &Program) -> Analysis {
     let top_direct = direct(&prog.stmts, true, &defined, &fn_names);
     let mut top = top_direct.effects;
     for c in &top_direct.calls {
-        if let Some(&j) = index.get(c) {
+        for &j in index.get(c).into_iter().flatten() {
             let e = infos[j].0.effects.clone();
             top.merge(&e);
         }

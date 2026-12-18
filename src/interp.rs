@@ -14,6 +14,7 @@ use crate::ops;
 use crate::parser::parse_program;
 use crate::value::*;
 use std::cell::RefCell;
+use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -25,6 +26,9 @@ pub enum Ctrl {
     Throw(Value, Span),
     /// `exit(code)`
     Exit(i32),
+    /// `return`, `break` or `continue` inside a `match` that gives a value:
+    /// it travels up to the statement the `match` is part of.
+    Flow(Flow),
 }
 
 impl From<KError> for Ctrl {
@@ -34,6 +38,9 @@ impl From<KError> for Ctrl {
 }
 
 pub type R<T> = Result<T, Ctrl>;
+
+/// Arguments given by name (`name: value`), with where each was written.
+pub type Named = Vec<(Rc<str>, Value, Span)>;
 
 pub enum Flow {
     Next,
@@ -97,6 +104,9 @@ pub struct Interp {
     /// Lines that `input` reads instead of the keyboard, or `None` to read
     /// the keyboard. A web page fills them from a box on the page.
     pub given_input: Option<std::collections::VecDeque<String>>,
+    /// What was written after the program's name on the command line
+    /// (`kotoba run sum.ktb 3 4`): `args()` gives it to the program.
+    pub args: Vec<String>,
     pub(crate) rng: u64,
     loading: Vec<PathBuf>,
     modules: HashMap<PathBuf, Value>,
@@ -130,7 +140,7 @@ pub fn all_builtin_names() -> Vec<&'static str> {
 
 fn constant(name: &str) -> Option<Value> {
     match name {
-        "pi" | "π" | "円周率" | "圆周率" | "원주율" => {
+        "pi" | "PI" | "π" | "円周率" | "圆周率" | "원주율" => {
             Some(Value::Num(Num::A(std::f64::consts::PI)))
         }
         _ => None,
@@ -203,6 +213,14 @@ pub fn ctrl_to_error(c: Ctrl) -> Result<KError, i32> {
             Ok(KError::new(ErrorKind::Thrown, Some(span), m))
         }
         Ctrl::Exit(code) => Err(code),
+        Ctrl::Flow(_) => Ok(KError::new(
+            ErrorKind::Syntax,
+            None,
+            t!(
+                "{} can only be used inside a function",
+                keywords::kw(Kw::Return)
+            ),
+        )),
     }
 }
 
@@ -220,6 +238,7 @@ impl Interp {
             max_depth: MAX_DEPTH,
             step_budget: None,
             given_input: None,
+            args: Vec::new(),
             rng: seed(),
             loading: Vec::new(),
             modules: HashMap::new(),
@@ -302,10 +321,60 @@ impl Interp {
 
     fn hoist(&mut self, stmts: &[Stmt], env: &Env) {
         for s in stmts {
-            if let StmtKind::Fn(def) = &s.kind {
-                self.define_fn(def, env);
+            match &s.kind {
+                StmtKind::Fn(def) => self.define_fn(def, env),
+                // A class whose parent is already known is ready before the
+                // program starts, like a function; the others are made when
+                // their definition runs.
+                StmtKind::Class(def) => {
+                    let parent = match def.parent.as_ref().map(|p| &p.kind) {
+                        None => Some(None),
+                        Some(ExprKind::Ident(n)) => match lookup_env(env, n) {
+                            Some(Value::Class(c)) => Some(Some(c)),
+                            _ => None,
+                        },
+                        Some(_) => None,
+                    };
+                    if let Some(parent) = parent {
+                        if let Ok(c) = make_class(def, env, parent) {
+                            set_local(env, &def.name, c);
+                        }
+                    }
+                }
+                _ => {}
             }
         }
+    }
+
+    /// Run a class definition (unless it was made in advance).
+    fn exec_class(&mut self, def: &Rc<ClassDef>, env: &Env) -> R<()> {
+        let existing = env.borrow().vars.get(&def.name).map(|b| b.value.clone());
+        if let Some(Value::Class(c)) = existing {
+            if Rc::ptr_eq(&c.def, def) {
+                return Ok(());
+            }
+        }
+        let parent = match &def.parent {
+            None => None,
+            Some(p) => match self.eval(p, env)? {
+                Value::Class(c) => Some(c),
+                other => {
+                    return Err(KError::new(
+                        ErrorKind::Type,
+                        Some(p.span),
+                        t!(
+                            "the parent of a class must be a class ({} is a {})",
+                            diag::snippet(p.span).unwrap_or_default(),
+                            other.type_name()
+                        ),
+                    )
+                    .into())
+                }
+            },
+        };
+        let c = make_class(def, env, parent).at(def.span)?;
+        set_local(env, &def.name, c);
+        Ok(())
     }
 
     fn define_fn(&mut self, def: &Rc<FnDef>, env: &Env) {
@@ -374,25 +443,7 @@ impl Interp {
                 let mut s = cur.borrow_mut();
                 if let Some(b) = s.vars.get_mut(name) {
                     if b.constant {
-                        // Programs in the message language declare constants
-                        // with that language's word for "constant" (定数,
-                        // constante …): no need to repeat it.
-                        let word = keywords::kw(Kw::Let);
-                        let lang = diag::lang();
-                        let message = if lang != diag::Lang::En
-                            && keywords::spellings(Kw::Let, lang.code()).contains(&word)
-                        {
-                            t!("'{}' is a constant and cannot be changed", name)
-                        } else {
-                            t!("'{}' is a constant ({}) and cannot be changed", name, word)
-                        };
-                        return Err(KError::new(ErrorKind::Name, Some(span), message)
-                            .hint(t!(
-                                "declare it with {} {} = … to allow changes",
-                                keywords::kw(Kw::Var),
-                                name
-                            ))
-                            .into());
+                        return Err(constant_error(name, span).into());
                     }
                     b.value = value;
                     return Ok(());
@@ -459,7 +510,11 @@ impl Interp {
 
     fn exec_tail(&mut self, s: &Stmt, env: &Env) -> R<Value> {
         match &s.kind {
-            StmtKind::Expr(e) => self.eval(e, env),
+            StmtKind::Expr(e) => match self.eval(e, env) {
+                Err(Ctrl::Flow(Flow::Return(v))) => Ok(v),
+                Err(Ctrl::Flow(_)) => Ok(Value::Nil),
+                other => other,
+            },
             StmtKind::If { cond, then, els } => {
                 if self.cond(cond, env)? {
                     self.exec_body(then, env)
@@ -477,12 +532,99 @@ impl Interp {
         }
     }
 
+    /// The value of a `match`: the result of the first case that fits,
+    /// or nothing when none does.
+    fn eval_match(&mut self, subject: &Expr, arms: &[MatchArm], env: &Env) -> R<Value> {
+        let v = self.eval(subject, env)?;
+        for arm in arms {
+            let mut fits = arm.patterns.is_empty();
+            for p in &arm.patterns {
+                if self.pattern_fits(&v, p, env)? {
+                    fits = true;
+                    break;
+                }
+            }
+            if fits {
+                return self.exec_arm(&arm.body, env);
+            }
+        }
+        Ok(Value::Nil)
+    }
+
+    /// Does `v` fit the pattern `p`? A range holds the values between its
+    /// ends, a class its objects, a function says yes or no itself, and
+    /// anything else must be equal.
+    fn pattern_fits(&mut self, v: &Value, p: &Expr, env: &Env) -> R<bool> {
+        if let ExprKind::Range(lo, hi, inclusive) = &p.kind {
+            let lo = self.eval(lo, env)?;
+            let hi = self.eval(hi, env)?;
+            // `80点` fits `60..100`: a plain end compares the number only.
+            let side = |end: &Value| match (v, end) {
+                (Value::Qty(x, _), Value::Num(_)) => Value::Num(x.clone()),
+                _ => v.clone(),
+            };
+            let above = ops::order(&side(&lo), &lo).map(|o| o != Ordering::Less);
+            let below = ops::order(&side(&hi), &hi).map(|o| match o {
+                Ordering::Less => true,
+                Ordering::Equal => *inclusive,
+                Ordering::Greater => false,
+            });
+            return Ok(matches!((above, below), (Ok(true), Ok(true))));
+        }
+        let pv = self.eval(p, env)?;
+        match &pv {
+            Value::Class(c) => Ok(matches!(v, Value::Object(o) if o.borrow().class.is_a(c))),
+            Value::Func(_) | Value::Builtin(_) => {
+                let r = self.call_value(&pv, vec![v.clone()], p.span)?;
+                ops::truthy(&r).at(p.span)
+            }
+            _ => Ok(equal(v, &pv)),
+        }
+    }
+
+    /// Run the body of a `match` case: its last expression is its value.
+    /// `return`, `break` and `continue` travel up as `Ctrl::Flow`.
+    fn exec_arm(&mut self, body: &[Stmt], env: &Env) -> R<Value> {
+        self.tick(body)?;
+        let n = body.len();
+        for (i, s) in body.iter().enumerate() {
+            if i + 1 == n {
+                match &s.kind {
+                    StmtKind::Expr(e) => return self.eval(e, env),
+                    StmtKind::If { cond, then, els } => {
+                        return if self.cond(cond, env)? {
+                            self.exec_arm(then, env)
+                        } else if let Some(els) = els {
+                            self.exec_arm(els, env)
+                        } else {
+                            Ok(Value::Nil)
+                        };
+                    }
+                    StmtKind::Block(b) => return self.exec_arm(b, env),
+                    _ => {}
+                }
+            }
+            match self.exec(s, env)? {
+                Flow::Next => {}
+                f => return Err(Ctrl::Flow(f)),
+            }
+        }
+        Ok(Value::Nil)
+    }
+
     fn cond(&mut self, e: &Expr, env: &Env) -> R<bool> {
         let v = self.eval(e, env)?;
         ops::truthy(&v).at(e.span)
     }
 
     pub fn exec(&mut self, s: &Stmt, env: &Env) -> R<Flow> {
+        match self.exec_stmt(s, env) {
+            Err(Ctrl::Flow(f)) => Ok(f),
+            other => other,
+        }
+    }
+
+    fn exec_stmt(&mut self, s: &Stmt, env: &Env) -> R<Flow> {
         match &s.kind {
             StmtKind::Expr(e) => {
                 self.eval(e, env)?;
@@ -590,17 +732,34 @@ impl Interp {
             }
             StmtKind::Expect(e) => self.expect(e, env, s.span)?,
             StmtKind::Needs { .. } => {}
-            StmtKind::Try { body, var, handler } => {
-                let caught = match self.exec_block(body, env) {
-                    Ok(f) => return Ok(f),
-                    Err(Ctrl::Exit(c)) => return Err(Ctrl::Exit(c)),
-                    Err(Ctrl::Throw(v, _)) => v,
-                    Err(Ctrl::Err(e)) => Value::str(e.message()),
-                };
-                if let Some(name) = var {
-                    set_local(env, name, caught);
+            StmtKind::Try {
+                body,
+                var,
+                handler,
+                finally,
+            } => {
+                let mut result = self.exec_block(body, env);
+                if let Some(handler) = handler {
+                    let caught = match &result {
+                        Err(Ctrl::Throw(v, _)) => Some(v.clone()),
+                        Err(Ctrl::Err(e)) => Some(Value::str(e.message())),
+                        _ => None,
+                    };
+                    if let Some(v) = caught {
+                        if let Some(name) = var {
+                            set_local(env, name, v);
+                        }
+                        result = self.exec_block(handler, env);
+                    }
                 }
-                return self.exec_block(handler, env);
+                if let Some(finally) = finally {
+                    // What `finally` does wins over what happened before it.
+                    match self.exec_block(finally, env)? {
+                        Flow::Next => {}
+                        f => return Ok(f),
+                    }
+                }
+                return result;
             }
             StmtKind::Throw(e) => {
                 let v = self.eval(e, env)?;
@@ -621,6 +780,7 @@ impl Interp {
                 set_local(env, &name, module);
             }
             StmtKind::Block(b) => return self.exec_block(b, env),
+            StmtKind::Class(def) => self.exec_class(def, env)?,
         }
         Ok(Flow::Next)
     }
@@ -794,6 +954,26 @@ impl Interp {
                         m.borrow_mut().set(name.clone(), v);
                         Ok(())
                     }
+                    Value::Object(o) => {
+                        let slot = {
+                            let o = o.borrow();
+                            o.class
+                                .field_index(name)
+                                .map(|i| (i, o.values[i].clone(), o.class.fields[i].0.constant))
+                        };
+                        match slot {
+                            None => Err(no_field(&o.borrow().class, name).at(target.span).into()),
+                            Some((_, _, true)) => Err(constant_error(name, target.span).into()),
+                            Some((i, cur, false)) => {
+                                let v = match op {
+                                    Some(op) => ops::binary(op, &cur, &v).at(span)?,
+                                    None => v,
+                                };
+                                o.borrow_mut().values[i] = v;
+                                Ok(())
+                            }
+                        }
+                    }
                     other => Err(KError::new(
                         ErrorKind::Type,
                         Some(target.span),
@@ -929,7 +1109,10 @@ impl Interp {
                 for p in parts {
                     match p {
                         Part::Lit(l) => s.push_str(l),
-                        Part::Expr(x) => s.push_str(&self.eval(x, env)?.display()),
+                        Part::Expr(x) => {
+                            let v = self.eval(x, env)?;
+                            s.push_str(&self.show(&v, x.span)?)
+                        }
                     }
                 }
                 Ok(Value::Str(Rc::from(s)))
@@ -1032,8 +1215,8 @@ impl Interp {
                     },
                     _ => self.eval(callee, env)?,
                 };
-                let argv = self.eval_args(args, env)?;
-                self.call_value(&f, argv, e.span)
+                let (argv, named) = self.eval_call_args(args, env)?;
+                self.call_full(&f, argv, named, e.span)
             }
             ExprKind::Index(obj, idx) => {
                 let c = self.eval(obj, env)?;
@@ -1042,15 +1225,38 @@ impl Interp {
             }
             ExprKind::Field(obj, name) => {
                 let recv = self.eval(obj, env)?;
-                if let Value::Map(m) = &recv {
-                    if let Some(v) = m.borrow().get(name) {
-                        return Ok(v.clone());
+                match &recv {
+                    Value::Map(m) => {
+                        if let Some(v) = m.borrow().get(name) {
+                            return Ok(v.clone());
+                        }
                     }
+                    Value::Object(o) => {
+                        let (field, method) = {
+                            let o = o.borrow();
+                            let field = o.class.field_index(name).map(|i| o.values[i].clone());
+                            (field, o.class.method(name))
+                        };
+                        if let Some(v) = field {
+                            return Ok(v);
+                        }
+                        if let Some(m) = method {
+                            return self.call_method(
+                                &m,
+                                recv.clone(),
+                                Vec::new(),
+                                Vec::new(),
+                                e.span,
+                            );
+                        }
+                    }
+                    _ => {}
                 }
                 match self.lookup(name, env) {
                     Some(f) if f.is_callable() => self.call_value(&f, vec![recv], e.span),
                     _ => Err(match &recv {
                         Value::Map(m) => missing_key(&m.borrow(), name).at(e.span),
+                        Value::Object(o) => no_member(&o.borrow().class, name).at(e.span),
                         other => KError::new(
                             ErrorKind::Name,
                             Some(e.span),
@@ -1066,44 +1272,152 @@ impl Interp {
             }
             ExprKind::Method(obj, name, args) => {
                 let recv = self.eval(obj, env)?;
-                if let Value::Map(m) = &recv {
-                    let f = m.borrow().get(name).cloned();
-                    if let Some(f) = f {
-                        let argv = self.eval_args(args, env)?;
-                        return self.call_value(&f, argv, e.span);
+                match &recv {
+                    Value::Map(m) => {
+                        let f = m.borrow().get(name).cloned();
+                        if let Some(f) = f {
+                            let (argv, named) = self.eval_call_args(args, env)?;
+                            return self.call_full(&f, argv, named, e.span);
+                        }
                     }
+                    Value::Object(o) => {
+                        let (method, field) = {
+                            let o = o.borrow();
+                            let field = o.class.field_index(name).map(|i| o.values[i].clone());
+                            (o.class.method(name), field)
+                        };
+                        if let Some(m) = method {
+                            let (argv, named) = self.eval_call_args(args, env)?;
+                            return self.call_method(&m, recv.clone(), argv, named, e.span);
+                        }
+                        if let Some(f) = field {
+                            let (argv, named) = self.eval_call_args(args, env)?;
+                            return self.call_full(&f, argv, named, e.span);
+                        }
+                    }
+                    // `Parent.method(self, …)`: the parent's version of a method.
+                    Value::Class(c) => {
+                        if let Some(m) = c.method(name) {
+                            let (mut argv, named) = self.eval_call_args(args, env)?;
+                            let ok = matches!(argv.first(),
+                                Some(Value::Object(o)) if o.borrow().class.is_a(c));
+                            if !ok {
+                                return Err(KError::new(
+                                    ErrorKind::Type,
+                                    Some(e.span),
+                                    t!(
+                                        "{}.{} is a method: call it on an object of the class {}",
+                                        c.name(),
+                                        name,
+                                        c.name()
+                                    ),
+                                )
+                                .into());
+                            }
+                            let this = argv.remove(0);
+                            return self.call_method(&m, this, argv, named, e.span);
+                        }
+                    }
+                    _ => {}
                 }
                 match self.lookup(name, env) {
                     Some(f) if f.is_callable() => {
-                        let mut argv = Vec::with_capacity(args.len() + 1);
+                        let (rest, named) = self.eval_call_args(args, env)?;
+                        let mut argv = Vec::with_capacity(rest.len() + 1);
                         argv.push(recv);
-                        argv.extend(self.eval_args(args, env)?);
-                        self.call_value(&f, argv, e.span)
+                        argv.extend(rest);
+                        self.call_full(&f, argv, named, e.span)
                     }
-                    _ => Err(self.undefined(name, env, e.span, true).into()),
+                    _ => Err(match &recv {
+                        Value::Object(o) => no_member(&o.borrow().class, name).at(e.span),
+                        _ => self.undefined(name, env, e.span, true),
+                    }
+                    .into()),
                 }
             }
             ExprKind::Lambda(def) => Ok(Value::Func(Rc::new(Closure {
                 def: def.clone(),
                 env: env.clone(),
             }))),
+            ExprKind::Match(subject, arms) => self.eval_match(subject, arms, env),
+            ExprKind::SelfRef => lookup_env(env, "self").ok_or_else(|| {
+                KError::new(
+                    ErrorKind::Name,
+                    Some(e.span),
+                    t!(
+                        "'{}' can only be used inside a method of a class",
+                        keywords::kw(Kw::SelfRef)
+                    ),
+                )
+                .into()
+            }),
+            ExprKind::Named(_, x) => self.eval(x, env),
         }
     }
 
-    fn eval_args(&mut self, args: &[Expr], env: &Env) -> R<Vec<Value>> {
-        let mut v = Vec::with_capacity(args.len());
+    /// Evaluate the arguments of a call: those given in order, and those
+    /// given by name.
+    fn eval_call_args(&mut self, args: &[Expr], env: &Env) -> R<(Vec<Value>, Named)> {
+        let mut pos = Vec::with_capacity(args.len());
+        let mut named = Vec::new();
         for a in args {
-            v.push(self.eval(a, env)?);
+            match &a.kind {
+                ExprKind::Named(n, x) => {
+                    let v = self.eval(x, env)?;
+                    named.push((n.clone(), v, a.span));
+                }
+                _ => pos.push(self.eval(a, env)?),
+            }
         }
-        Ok(v)
+        Ok((pos, named))
+    }
+
+    /// How `print`, `str` and `"{…}"` show a value: an object whose class
+    /// has a `str` method is shown the way that method says.
+    pub fn show(&mut self, v: &Value, span: Span) -> R<String> {
+        if let Value::Object(o) = v {
+            let m = o
+                .borrow()
+                .class
+                .methods
+                .iter()
+                .find(|m| m.def.name.as_deref().and_then(builtin_canonical) == Some("str"))
+                .cloned();
+            if let Some(m) = m {
+                let r = self.call_method(&m, v.clone(), Vec::new(), Vec::new(), span)?;
+                return Ok(r.display());
+            }
+        }
+        Ok(v.display())
     }
 
     // ---------- calls ----------
 
     pub fn call_value(&mut self, f: &Value, args: Vec<Value>, span: Span) -> R<Value> {
+        self.call_full(f, args, Vec::new(), span)
+    }
+
+    /// Call anything that can be called, with arguments in order and by name.
+    pub fn call_full(&mut self, f: &Value, args: Vec<Value>, named: Named, span: Span) -> R<Value> {
         match f {
-            Value::Func(c) => self.call_closure(c, args, span),
-            Value::Builtin(name) => self.call_builtin(name, args, span),
+            Value::Func(c) => self.call_closure_full(c, args, named, None, span),
+            Value::Builtin(name) => {
+                if let Some((n, _, sp)) = named.first() {
+                    return Err(KError::new(
+                        ErrorKind::Type,
+                        Some(*sp),
+                        t!(
+                            "{} does not take arguments by name ({}: …)",
+                            self.bname(name),
+                            n
+                        ),
+                    )
+                    .hint(t!("give them in order, without names"))
+                    .into());
+                }
+                self.call_builtin(name, args, span)
+            }
+            Value::Class(c) => self.construct(c, args, named, span),
             other => Err(KError::new(
                 ErrorKind::Type,
                 Some(span),
@@ -1136,26 +1450,100 @@ impl Interp {
         }
     }
 
-    pub fn call_closure(&mut self, c: &Rc<Closure>, args: Vec<Value>, span: Span) -> R<Value> {
-        let def = &c.def;
-        let fname = match def.name.as_deref() {
-            Some(n) => n.to_string(),
-            None => t!("anonymous function"),
-        };
-        if args.len() != def.params.len() {
-            let sig = format!("{}({})", fname, def.params.join(", "));
-            let (want, given) = (def.params.len(), args.len());
-            return Err(KError::new(
-                ErrorKind::Type,
-                Some(span),
-                if crate::messages::singular(want) {
-                    t!("{} takes {} argument ({} given)", sig, want, given)
-                } else {
-                    t!("{} takes {} arguments ({} given)", sig, want, given)
+    /// Make an object: `Account("Hanako")`, `Account(owner: "Hanako")`.
+    fn construct(
+        &mut self,
+        c: &Rc<ClassVal>,
+        args: Vec<Value>,
+        named: Named,
+        span: Span,
+    ) -> R<Value> {
+        let names: Vec<Rc<str>> = c.fields.iter().map(|(f, _)| f.name.clone()).collect();
+        let defaults: Vec<bool> = c.fields.iter().map(|(f, _)| f.default.is_some()).collect();
+        let slots = bind_args(
+            &names,
+            &defaults,
+            &|| c.signature(),
+            &|n| no_field(c, n),
+            args,
+            named,
+            span,
+        )?;
+        let mut values = Vec::with_capacity(slots.len());
+        for (i, slot) in slots.into_iter().enumerate() {
+            values.push(match slot {
+                Some(v) => v,
+                None => match &c.fields[i].0.default {
+                    Some(d) => {
+                        let env = c.fields[i].1.clone();
+                        self.eval(d, &env)?
+                    }
+                    None => Value::Nil,
                 },
-            )
-            .into());
+            });
         }
+        let obj = Value::Object(Rc::new(RefCell::new(ObjData {
+            class: c.clone(),
+            values,
+        })));
+        let init = c
+            .methods
+            .iter()
+            .find(|m| m.def.name.as_deref().is_some_and(keywords::is_init_name))
+            .cloned();
+        if let Some(init) = init {
+            self.call_method(&init, obj.clone(), Vec::new(), Vec::new(), span)?;
+        }
+        Ok(obj)
+    }
+
+    /// Call a method of `this`.
+    pub fn call_method(
+        &mut self,
+        m: &Rc<Closure>,
+        this: Value,
+        args: Vec<Value>,
+        named: Named,
+        span: Span,
+    ) -> R<Value> {
+        self.call_closure_full(m, args, named, Some(this), span)
+    }
+
+    pub fn call_closure(&mut self, c: &Rc<Closure>, args: Vec<Value>, span: Span) -> R<Value> {
+        self.call_closure_full(c, args, Vec::new(), None, span)
+    }
+
+    fn call_closure_full(
+        &mut self,
+        c: &Rc<Closure>,
+        args: Vec<Value>,
+        named: Named,
+        this: Option<Value>,
+        span: Span,
+    ) -> R<Value> {
+        let def = &c.def;
+        let fname = match (def.name.as_deref(), &this) {
+            (Some(n), Some(Value::Object(o))) => format!("{}.{}", o.borrow().class.name(), n),
+            (Some(n), _) => n.to_string(),
+            (None, _) => t!("anonymous function"),
+        };
+        let defaults: Vec<bool> = def.defaults.iter().map(|d| d.is_some()).collect();
+        let sig = || def.signature(&fname);
+        let slots = bind_args(
+            &def.params,
+            &defaults,
+            &sig,
+            &|n| {
+                KError::new(
+                    ErrorKind::Name,
+                    None,
+                    t!("{} has no parameter named '{}'", sig(), n),
+                )
+            },
+            args,
+            named,
+            span,
+        )?;
         if self.depth >= self.max_depth {
             return Err(KError::new(
                 ErrorKind::Limit,
@@ -1171,17 +1559,32 @@ impl Interp {
             .into());
         }
         let local = new_env(Some(c.env.clone()));
-        {
-            let mut s = local.borrow_mut();
-            for (p, a) in def.params.iter().zip(args) {
-                s.vars.insert(
-                    p.clone(),
-                    Binding {
-                        value: a,
-                        constant: false,
-                    },
-                );
-            }
+        if let Some(this) = this {
+            local.borrow_mut().vars.insert(
+                Rc::from("self"),
+                Binding {
+                    value: this,
+                    constant: true,
+                },
+            );
+        }
+        for (i, slot) in slots.into_iter().enumerate() {
+            // A default value is worked out at each call, after the
+            // parameters before it: `fn f(a, b = a * 2)`.
+            let value = match slot {
+                Some(v) => v,
+                None => match &def.defaults[i] {
+                    Some(d) => self.eval(d, &local)?,
+                    None => Value::Nil,
+                },
+            };
+            local.borrow_mut().vars.insert(
+                def.params[i].clone(),
+                Binding {
+                    value,
+                    constant: false,
+                },
+            );
         }
         self.hoist(&def.body, &local);
         self.depth += 1;
@@ -1212,6 +1615,176 @@ fn keyword_prefix(name: &str) -> Option<(&'static str, String)> {
         }
     }
     best.map(|kw| (kw, name[kw.len()..].to_string()))
+}
+
+/// Match the arguments of a call to the names it takes: `Some` for each
+/// one given, `None` for one left to its default value.
+fn bind_args(
+    names: &[Rc<str>],
+    defaults: &[bool],
+    sig: &dyn Fn() -> String,
+    unknown: &dyn Fn(&str) -> KError,
+    args: Vec<Value>,
+    named: Named,
+    span: Span,
+) -> R<Vec<Option<Value>>> {
+    let n = names.len();
+    let min = defaults.iter().filter(|d| !**d).count();
+    let count_error = |given: usize| -> Ctrl {
+        let sig = sig();
+        let message = if min == n {
+            if crate::messages::singular(n) {
+                t!("{} takes {} argument ({} given)", sig, n, given)
+            } else {
+                t!("{} takes {} arguments ({} given)", sig, n, given)
+            }
+        } else {
+            t!("{} takes {} to {} arguments ({} given)", sig, min, n, given)
+        };
+        KError::new(ErrorKind::Type, Some(span), message).into()
+    };
+    if args.len() > n {
+        return Err(count_error(args.len()));
+    }
+    let given = args.len() + named.len();
+    let in_order = named.is_empty();
+    let mut slots: Vec<Option<Value>> = args.into_iter().map(Some).collect();
+    slots.resize(n, None);
+    for (name, v, sp) in named {
+        match names.iter().position(|p| *p == name) {
+            Some(i) if slots[i].is_some() => {
+                return Err(
+                    KError::new(ErrorKind::Type, Some(sp), t!("'{}' is given twice", name)).into(),
+                )
+            }
+            Some(i) => slots[i] = Some(v),
+            None => {
+                let mut e = unknown(&name).at(sp);
+                if let Some(s) = diag::suggest(&name, names.iter().map(|s| &**s)) {
+                    e = e.hint(t!("did you mean '{}'?", s));
+                }
+                return Err(e.into());
+            }
+        }
+    }
+    for i in 0..n {
+        if slots[i].is_none() && !defaults[i] {
+            // Arguments given in order, to a function whose defaults come
+            // last: say how many it takes.
+            if in_order && defaults[..min].iter().all(|d| !*d) {
+                return Err(count_error(given));
+            }
+            return Err(KError::new(
+                ErrorKind::Type,
+                Some(span),
+                t!("{} needs a value for '{}'", sig(), names[i]),
+            )
+            .into());
+        }
+    }
+    Ok(slots)
+}
+
+/// Make a class from its definition and its parent (if any).
+fn make_class(
+    def: &Rc<ClassDef>,
+    env: &Env,
+    parent: Option<Rc<ClassVal>>,
+) -> Result<Value, KError> {
+    let mut fields: Vec<(FieldDef, Env)> = parent
+        .as_ref()
+        .map(|p| p.fields.clone())
+        .unwrap_or_default();
+    let mut methods: Vec<Rc<Closure>> = parent
+        .as_ref()
+        .map(|p| p.methods.clone())
+        .unwrap_or_default();
+    let twice = |name: &str, span: Span| {
+        KError::new(
+            ErrorKind::Name,
+            Some(span),
+            t!("'{}' is already defined in this class", name),
+        )
+    };
+    for f in &def.fields {
+        if methods
+            .iter()
+            .any(|m| m.def.name.as_deref() == Some(&*f.name))
+        {
+            return Err(twice(&f.name, f.span));
+        }
+        // A field the parent has too gets the child's default value.
+        match fields.iter().position(|(g, _)| g.name == f.name) {
+            Some(i) => fields[i] = (f.clone(), env.clone()),
+            None => fields.push((f.clone(), env.clone())),
+        }
+    }
+    for m in &def.methods {
+        let name = m.name.as_deref().unwrap_or_default();
+        if fields.iter().any(|(g, _)| &*g.name == name) {
+            return Err(twice(name, m.span));
+        }
+        let c = Rc::new(Closure {
+            def: m.clone(),
+            env: env.clone(),
+        });
+        match methods.iter().position(|x| x.def.name == m.name) {
+            Some(i) => methods[i] = c,
+            None => methods.push(c),
+        }
+    }
+    Ok(Value::Class(Rc::new(ClassVal {
+        def: def.clone(),
+        parent,
+        fields,
+        methods,
+    })))
+}
+
+/// `'x' is a constant (let) and cannot be changed`.
+fn constant_error(name: &str, span: Span) -> KError {
+    // Programs in the message language declare constants with that
+    // language's word for "constant" (定数, constante …): no need to
+    // repeat it.
+    let word = keywords::kw(Kw::Let);
+    let lang = diag::lang();
+    let message =
+        if lang != diag::Lang::En && keywords::spellings(Kw::Let, lang.code()).contains(&word) {
+            t!("'{}' is a constant and cannot be changed", name)
+        } else {
+            t!("'{}' is a constant ({}) and cannot be changed", name, word)
+        };
+    KError::new(ErrorKind::Name, Some(span), message).hint(t!(
+        "declare it with {} {} = … to allow changes",
+        keywords::kw(Kw::Var),
+        name
+    ))
+}
+
+fn no_field(c: &ClassVal, name: &str) -> KError {
+    let e = KError::new(
+        ErrorKind::Name,
+        None,
+        t!("{} has no field named '{}'", c.name(), name),
+    );
+    let fields: Vec<&str> = c.fields.iter().map(|(f, _)| &*f.name).collect();
+    match diag::suggest(name, fields.iter().copied()) {
+        Some(s) => e.hint(t!("did you mean '{}'?", s)),
+        None => e,
+    }
+}
+
+fn no_member(c: &ClassVal, name: &str) -> KError {
+    let e = KError::new(
+        ErrorKind::Name,
+        None,
+        t!("{} has no field or method named '{}'", c.name(), name),
+    );
+    let names = c.member_names();
+    match diag::suggest(name, names.iter().map(|s| s.as_str())) {
+        Some(s) => e.hint(t!("did you mean '{}'?", s)),
+        None => e,
+    }
 }
 
 fn missing_key(m: &MapData, key: &str) -> KError {

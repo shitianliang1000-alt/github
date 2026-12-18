@@ -302,7 +302,18 @@ fn write(v: &Value, indent: Option<usize>, level: usize, out: &mut String) -> Re
             nl(out, level);
             out.push('}');
         }
-        Value::Func(_) | Value::Builtin(_) => {
+        Value::Object(o) => {
+            let m = {
+                let o = o.borrow();
+                let mut m = MapData::new();
+                for ((f, _), x) in o.class.fields.iter().zip(o.values.iter()) {
+                    m.set(f.name.clone(), x.clone());
+                }
+                m
+            };
+            write(&Value::map(m), indent, level, out)?;
+        }
+        Value::Func(_) | Value::Builtin(_) | Value::Class(_) => {
             return Err(KError::new(
                 ErrorKind::Type,
                 None,
