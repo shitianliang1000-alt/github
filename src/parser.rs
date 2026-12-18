@@ -15,8 +15,10 @@ use crate::ast::*;
 use crate::diag::{ErrorKind, KError, KResult, Span};
 use crate::keywords::{self, KeywordSet, Kw};
 use crate::lexer::{lex, StrPiece, Tok, Token};
+use crate::natural::{self, Piece, Role};
 use crate::num::{Num, Ratio};
 use crate::units::{self, Kind, Resolved, Unit, UnitDef};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 pub struct Parser<'a> {
@@ -33,6 +35,9 @@ pub struct Parser<'a> {
     /// Reading the patterns of a `match`, where `x =>` starts a result,
     /// not a function.
     no_lambda: bool,
+    /// The names the program defines, as far as its words show
+    /// (`scan_names`): to take apart words written without spaces.
+    own: Rc<HashSet<String>>,
 }
 
 /// Parse a whole source file.
@@ -43,7 +48,10 @@ pub fn parse_program(src: &str, file: u32) -> KResult<Program> {
     }
     let kw = KeywordSet::for_source(src);
     let toks = lex(src, file, 0, &kw)?;
+    let own = Rc::new(scan_names(&toks));
+    let toks = split_wo(toks, &own, &kw);
     let mut p = Parser::new(toks, file, &kw);
+    p.own = own;
     let stmts = p.program()?;
     Ok(Program {
         stmts,
@@ -54,8 +62,173 @@ pub fn parse_program(src: &str, file: u32) -> KResult<Program> {
     })
 }
 
+/// The particle を never belongs to a word the program does not define:
+/// `合計を返す` and `「こんにちは」を表示する` read as `合計 を 返す` and
+/// `… を 表示する`.
+pub fn split_wo(toks: Vec<Token>, own: &HashSet<String>, kw: &KeywordSet) -> Vec<Token> {
+    if !kw.langs.contains(&"ja") {
+        return toks;
+    }
+    let mut out = Vec::with_capacity(toks.len());
+    for t in toks {
+        let Tok::Ident(w) = &t.tok else {
+            out.push(t);
+            continue;
+        };
+        if w == "を" || !w.contains('を') || own.contains(w) {
+            out.push(t);
+            continue;
+        }
+        // Where each letter starts in the source: a full-width letter
+        // takes more bytes there than in the word.
+        let (start, end) = (t.span.start as usize, t.span.end as usize);
+        let offs: Vec<usize> = match crate::diag::source(t.span.file) {
+            Some((_, text)) => match text.get(start..end) {
+                Some(raw) if raw.chars().count() == w.chars().count() => {
+                    raw.char_indices().map(|(i, _)| start + i).collect()
+                }
+                _ => w.char_indices().map(|(i, _)| start + i).collect(),
+            },
+            None => w.char_indices().map(|(i, _)| start + i).collect(),
+        };
+        let at = |k: usize| offs.get(k).copied().unwrap_or(end);
+        let mut spaced = t.spaced;
+        let mut piece = String::new();
+        let mut piece_start = 0;
+        let mut push = |tok: Tok, a: usize, b: usize, out: &mut Vec<Token>| {
+            out.push(Token {
+                tok,
+                span: Span::new(t.span.file, a, b),
+                spaced,
+            });
+            spaced = false;
+        };
+        let word = |s: String| match kw.get(&s) {
+            Some(k) => Tok::Kw(k),
+            None => Tok::Ident(s),
+        };
+        for (k, ch) in w.chars().enumerate() {
+            if ch == 'を' {
+                if !piece.is_empty() {
+                    push(
+                        word(std::mem::take(&mut piece)),
+                        at(piece_start),
+                        at(k),
+                        &mut out,
+                    );
+                }
+                push(Tok::Kw(Kw::Wo), at(k), at(k + 1), &mut out);
+                piece_start = k + 1;
+            } else {
+                piece.push(ch);
+            }
+        }
+        if !piece.is_empty() {
+            push(word(piece), at(piece_start), end, &mut out);
+        }
+    }
+    out
+}
+
 fn syntax(span: Span, message: String) -> KError {
     KError::new(ErrorKind::Syntax, Some(span), message)
+}
+
+/// The names a program defines, read from its words: what is assigned
+/// (`x = …`), declared (`定数 x`, `関数 f`, `クラス C`), looped over,
+/// caught, imported as, the parameters of functions, the fields of classes
+/// and the keys of maps. Enough to take apart words written without
+/// spaces, like `リストに5` (`リスト`, `に`, `5`).
+pub fn scan_names(toks: &[Token]) -> HashSet<String> {
+    let mut names = HashSet::new();
+    let ident = |i: usize| match toks.get(i).map(|t| &t.tok) {
+        Some(Tok::Ident(n)) => Some(n.clone()),
+        _ => None,
+    };
+    let tok = |i: usize| toks.get(i).map(|t| &t.tok);
+    let mut class_depth: Vec<usize> = Vec::new();
+    let mut depth = 0usize;
+    for (i, t) in toks.iter().enumerate() {
+        match &t.tok {
+            Tok::Ident(n) => {
+                let next = tok(i + 1);
+                if matches!(next, Some(Tok::Assign | Tok::Colon | Tok::FatArrow)) {
+                    names.insert(n.clone());
+                }
+                // Fields: クラス 口座 { 持ち主, 残高 = 0 }
+                if class_depth.last() == Some(&depth)
+                    && matches!(
+                        i.checked_sub(1).and_then(tok),
+                        Some(Tok::LBrace | Tok::Newline | Tok::Comma | Tok::Kw(Kw::Let | Kw::Var))
+                    )
+                {
+                    names.insert(n.clone());
+                }
+            }
+            Tok::Kw(Kw::Let | Kw::Var | Kw::Fn | Kw::For | Kw::Catch | Kw::As) => {
+                if let Some(n) = ident(i + 1) {
+                    names.insert(n);
+                }
+                if matches!(t.tok, Tok::Kw(Kw::For)) && tok(i + 2) == Some(&Tok::Comma) {
+                    if let Some(n) = ident(i + 3) {
+                        names.insert(n);
+                    }
+                }
+            }
+            Tok::Kw(Kw::Class) => {
+                if let Some(n) = ident(i + 1) {
+                    names.insert(n);
+                }
+                class_depth.push(depth + 1);
+            }
+            Tok::LParen => {
+                // Parameters: 関数 f(a, b) and (a, b) => …
+                let fn_params = i >= 1
+                    && (matches!(tok(i - 1), Some(Tok::Kw(Kw::Fn)))
+                        || (i >= 2
+                            && matches!(tok(i - 1), Some(Tok::Ident(_)))
+                            && matches!(tok(i - 2), Some(Tok::Kw(Kw::Fn)))));
+                let mut j = i + 1;
+                let mut level = 0usize;
+                let mut inside = Vec::new();
+                while let Some(t) = tok(j) {
+                    match t {
+                        Tok::LParen | Tok::LBracket | Tok::LBrace => level += 1,
+                        Tok::RParen if level == 0 => break,
+                        Tok::RParen | Tok::RBracket | Tok::RBrace => {
+                            level = level.saturating_sub(1)
+                        }
+                        Tok::Ident(n)
+                            if level == 0
+                                && matches!(tok(j - 1), Some(Tok::LParen | Tok::Comma)) =>
+                        {
+                            inside.push(n.clone())
+                        }
+                        _ => {}
+                    }
+                    j += 1;
+                }
+                if fn_params || tok(j + 1) == Some(&Tok::FatArrow) {
+                    names.extend(inside);
+                }
+            }
+            Tok::LBrace => depth += 1,
+            Tok::RBrace => {
+                if class_depth.last() == Some(&depth) {
+                    class_depth.pop();
+                }
+                depth = depth.saturating_sub(1);
+            }
+            _ => {}
+        }
+    }
+    names
+}
+
+/// A part of a sentence-style call, as it is read.
+enum SentenceItem {
+    Arg(Expr),
+    Particle(Role),
 }
 
 impl<'a> Parser<'a> {
@@ -71,6 +244,7 @@ impl<'a> Parser<'a> {
             block_depth: 0,
             method_depth: 0,
             no_lambda: false,
+            own: Rc::new(HashSet::new()),
         }
     }
 
@@ -376,6 +550,7 @@ impl<'a> Parser<'a> {
                 }
                 self.skip_newlines();
                 let value = self.expr()?;
+                let value = self.sentence_or(value)?;
                 StmtKind::Let {
                     name,
                     value,
@@ -717,6 +892,7 @@ impl<'a> Parser<'a> {
             self.advance();
             self.skip_newlines();
             let value = self.expr()?;
+            let value = self.sentence_or(value)?;
             return Ok(Stmt {
                 kind: StmtKind::Assign {
                     target: e,
@@ -765,6 +941,23 @@ impl<'a> Parser<'a> {
                     body,
                 }
             }
+            Tok::Kw(Kw::Wo) if matches!(self.peek_at(1), Tok::Kw(Kw::Throw)) => {
+                // 「エラー」を 投げる
+                let remove = vec![self.advance().span, self.advance().span];
+                self.info.postfix.push(Postfix {
+                    kw: Kw::Throw,
+                    insert_at: estart,
+                    remove,
+                });
+                StmtKind::Throw(e)
+            }
+            Tok::Kw(Kw::Wo) if !matches!(self.peek_at(1), Tok::Kw(Kw::Return)) => {
+                StmtKind::Expr(self.sentence(e)?)
+            }
+            _ if self.sentence_follows(&e) => StmtKind::Expr(self.sentence(e)?),
+            _ if matches!(e.kind, ExprKind::Ident(_)) && self.command_arg_follows() => {
+                StmtKind::Expr(self.command(e)?)
+            }
             Tok::Kw(Kw::Wo) | Tok::Kw(Kw::Return) => {
                 let mut remove = Vec::new();
                 if let Some(w) = self.eat_kw(Kw::Wo) {
@@ -788,6 +981,353 @@ impl<'a> Parser<'a> {
             kind,
             span: start.to(self.prev_span()),
         })
+    }
+
+    // ---------- natural wording (see natural.rs) ----------
+
+    /// Does the program define this name, as far as its words show?
+    fn is_own(&self, name: &str) -> bool {
+        self.own.contains(name)
+    }
+
+    /// Is this word a name already: the program's, a built-in or a constant?
+    fn is_name(&self, word: &str) -> bool {
+        self.is_own(word)
+            || keywords::builtin_canonical(word).is_some()
+            || crate::interp::is_constant_name(word)
+    }
+
+    /// Could this word name a function: a name, or another word or verb
+    /// form of one (見せる, 表示する)?
+    fn is_callable_word(&self, word: &str) -> bool {
+        let own = |n: &str| self.own.contains(n);
+        self.is_name(word) || natural::resolve(word, &own).is_some()
+    }
+
+    /// The part of a token from byte `a` to byte `b` of its word. The word
+    /// may be shorter than its source text (full-width letters), so count
+    /// letters, not bytes.
+    fn sub_span(&self, span: Span, word: &str, a: usize, b: usize) -> Span {
+        let Some(src) = self.source_text(span) else {
+            return Span::new(span.file, span.start as usize + a, span.start as usize + b);
+        };
+        let offs: Vec<usize> = src
+            .char_indices()
+            .map(|(i, _)| i)
+            .chain(std::iter::once(src.len()))
+            .collect();
+        let at = |byte: usize| {
+            let k = word[..byte].chars().count();
+            span.start as usize + offs.get(k).copied().unwrap_or(src.len())
+        };
+        Span::new(span.file, at(a), at(b))
+    }
+
+    /// After `k` tokens: helper words (する, 하세요), then the end of the
+    /// statement?
+    fn ends_after(&self, mut k: usize) -> bool {
+        while let Tok::Ident(w) = self.peek_at(k) {
+            if !natural::HELPERS.contains(&w.as_str()) {
+                break;
+            }
+            k += 1;
+        }
+        matches!(self.peek_at(k), Tok::Newline | Tok::Eof | Tok::RBrace)
+    }
+
+    /// The particle `k` tokens ahead: its role, and the verb written right
+    /// after it (`と表示する` → と and 表示する), if any.
+    fn particle_at(&self, k: usize) -> Option<(Role, Option<String>)> {
+        let t = self.token_at(k);
+        match &t.tok {
+            Tok::Kw(Kw::Wo) => Some((Role::Object, None)),
+            // から, 에서
+            Tok::Kw(Kw::In) => natural::particle(&self.source_text(t.span)?).map(|r| (r, None)),
+            Tok::Ident(w) => {
+                if let Some(r) = natural::particle(w) {
+                    return Some((r, None));
+                }
+                if self.is_name(w) || units::is_known(w) {
+                    return None;
+                }
+                let (_, role, rest) = natural::leading_particle(w)?;
+                if self.is_callable_word(rest) && self.ends_after(k + 1) {
+                    Some((role, Some(rest.to_string())))
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
+    /// Is the token `k` ahead the verb that ends a sentence?
+    fn verb_at(&self, k: usize) -> bool {
+        match self.peek_at(k) {
+            Tok::Ident(w) => natural::particle(w).is_none() && self.ends_after(k + 1),
+            _ => false,
+        }
+    }
+
+    /// Take apart a word that is not a name but runs names, numbers and
+    /// particles together (`リストに5`, `변수를`): its parts go to `items`.
+    /// Anything else goes there whole.
+    fn push_glued(&self, e: Expr, items: &mut Vec<SentenceItem>) {
+        if let ExprKind::Ident(word) = &e.kind {
+            if !self.is_name(word) && !units::is_known(word) {
+                let own = |n: &str| self.own.contains(n);
+                if let Some(pieces) = natural::split_glued(word, &own) {
+                    for (a, b, piece) in pieces {
+                        let span = self.sub_span(e.span, word, a, b);
+                        let text = &word[a..b];
+                        items.push(match piece {
+                            Piece::Name => SentenceItem::Arg(Expr {
+                                kind: ExprKind::Ident(Rc::from(text)),
+                                span,
+                            }),
+                            Piece::Number => SentenceItem::Arg(Expr {
+                                kind: ExprKind::Num(
+                                    Num::parse_literal(text).unwrap_or_else(Num::zero),
+                                ),
+                                span,
+                            }),
+                            Piece::Particle(r) => SentenceItem::Particle(r),
+                        });
+                    }
+                    return;
+                }
+            }
+        }
+        items.push(SentenceItem::Arg(e));
+    }
+
+    /// Does a sentence start after `e`: a particle next (`x を …`), or a
+    /// word like `リストに` that ends with one?
+    fn sentence_follows(&self, e: &Expr) -> bool {
+        // x を 返す, 「エラー」を 投げる: return and throw, not a call.
+        if matches!(self.peek(), Tok::Kw(Kw::Wo))
+            && matches!(self.peek_at(1), Tok::Kw(Kw::Return | Kw::Throw))
+        {
+            return false;
+        }
+        if self.particle_at(0).is_some() {
+            return true;
+        }
+        if matches!(self.peek(), Tok::Newline | Tok::Eof | Tok::RBrace) {
+            return false;
+        }
+        let mut items = Vec::new();
+        self.push_glued(e.clone(), &mut items);
+        items.len() > 1 && matches!(items.last(), Some(SentenceItem::Particle(_)))
+    }
+
+    /// `e`, or the sentence it starts: `「こんにちは」を表示する`,
+    /// `リスト に 5 を 追加する`, `"안녕"을 출력하세요`.
+    fn sentence_or(&mut self, e: Expr) -> KResult<Expr> {
+        if self.sentence_follows(&e) {
+            self.sentence(e)
+        } else {
+            Ok(e)
+        }
+    }
+
+    /// Read a sentence-style call whose first thing, `first`, is read.
+    fn sentence(&mut self, first: Expr) -> KResult<Expr> {
+        let start = first.span;
+        let mut items: Vec<SentenceItem> = Vec::new();
+        self.push_glued(first, &mut items);
+        let (verb, verb_span) = loop {
+            if !matches!(items.last(), Some(SentenceItem::Particle(_))) {
+                match self.particle_at(0) {
+                    Some((role, None)) => {
+                        self.advance();
+                        items.push(SentenceItem::Particle(role));
+                    }
+                    Some((role, Some(rest))) => {
+                        let t = self.advance();
+                        let Tok::Ident(w) = &t.tok else {
+                            unreachable!()
+                        };
+                        let cut = w.len() - rest.len();
+                        items.push(SentenceItem::Particle(role));
+                        break (rest, self.sub_span(t.span, w, cut, w.len()));
+                    }
+                    None => {
+                        return Err(self.unexpected(&t!(
+                            "a particle (を, に, と, 을/를 …) or the end of the line"
+                        )))
+                    }
+                }
+            }
+            if self.verb_at(0) {
+                let t = self.advance();
+                let Tok::Ident(w) = t.tok else { unreachable!() };
+                break (w, t.span);
+            }
+            if matches!(self.peek(), Tok::Newline | Tok::Eof | Tok::RBrace) {
+                let last = self.prev_span();
+                let (lang, particle) = match crate::diag::code_lang() {
+                    "ko" => ("ko", "를"),
+                    _ => ("ja", "を"),
+                };
+                let example = format!("x {} {}", particle, keywords::builtin_in("print", lang));
+                return Err(
+                    syntax(last, t!("the function to call is missing at the end"))
+                        .hint(t!("for example: {}", example)),
+                );
+            }
+            let e = self.expr()?;
+            self.push_glued(e, &mut items);
+        };
+        let mut end = verb_span;
+        while let Tok::Ident(w) = self.peek() {
+            if !natural::HELPERS.contains(&w.as_str()) {
+                break;
+            }
+            end = self.advance().span;
+        }
+        // Arguments and their particles: thing particle thing particle … verb.
+        let mut args: Vec<Expr> = Vec::new();
+        let mut roles: Vec<Role> = Vec::new();
+        let mut want_arg = true;
+        for item in items {
+            match (item, want_arg) {
+                (SentenceItem::Arg(e), true) => {
+                    args.push(e);
+                    want_arg = false;
+                }
+                (SentenceItem::Particle(r), false) => {
+                    roles.push(r);
+                    want_arg = true;
+                }
+                (SentenceItem::Arg(e), false) => {
+                    return Err(syntax(
+                        e.span,
+                        t!("a particle (を, に, と, 을/를 …) is missing before this"),
+                    ))
+                }
+                (SentenceItem::Particle(_), true) => {
+                    return Err(syntax(start, t!("two particles in a row")))
+                }
+            }
+        }
+        // Built-ins whose arguments have roles take them in their own order:
+        // 5 を リスト に 追加する → push(リスト, 5).
+        let own = |n: &str| self.own.contains(n);
+        let canonical = if self.is_own(&verb) {
+            None
+        } else {
+            keywords::builtin_canonical(&verb).or_else(|| match natural::resolve(&verb, &own) {
+                Some(natural::Reading {
+                    target: natural::Target::Builtin(c),
+                    ..
+                }) => Some(c),
+                _ => None,
+            })
+        };
+        if let Some(order) = canonical.and_then(|c| natural::arrange(c, &roles)) {
+            let mut taken: Vec<Option<Expr>> = args.into_iter().map(Some).collect();
+            args = order.iter().map(|&i| taken[i].take().unwrap()).collect();
+        }
+        self.info.sentences.push(Sentence {
+            start: start.start as usize,
+            end: end.end as usize,
+            verb: verb_span,
+            args: args.iter().map(|a| a.span).collect(),
+        });
+        let span = start.to(end);
+        Ok(Expr {
+            kind: ExprKind::Call(
+                Box::new(Expr {
+                    kind: ExprKind::Ident(Rc::from(verb.as_str())),
+                    span: verb_span,
+                }),
+                args,
+            ),
+            span,
+        })
+    }
+
+    /// Can the next token start the argument of a call written without
+    /// parentheses (`print "hi"`, `表示 x`)?
+    fn command_arg_follows(&self) -> bool {
+        match self.peek() {
+            Tok::Str(_) | Tok::Num(_) | Tok::CurNum(..) | Tok::LBracket => true,
+            Tok::Kw(Kw::True | Kw::False | Kw::Nil | Kw::SelfRef | Kw::Not) => true,
+            Tok::Ident(w) => {
+                natural::particle(w).is_none()
+                    && !natural::HELPERS.contains(&w.as_str())
+                    && self.particle_at(0).is_none()
+            }
+            _ => false,
+        }
+    }
+
+    /// `print "hi", x`: a call written without parentheses, as in many
+    /// languages (Ruby, Perl, the shell). `callee` is read.
+    fn command(&mut self, callee: Expr) -> KResult<Expr> {
+        let first = self.span();
+        let mut args = Vec::new();
+        loop {
+            if matches!(self.peek(), Tok::Ident(_)) && matches!(self.peek_at(1), Tok::Colon) {
+                let start = self.span();
+                let (name, _) = self.ident(|| t!("a name"))?;
+                self.advance();
+                let value = self.expr()?;
+                args.push(Expr {
+                    kind: ExprKind::Named(name, Box::new(value)),
+                    span: start.to(self.prev_span()),
+                });
+            } else {
+                args.push(self.expr()?);
+            }
+            if !self.eat(&Tok::Comma) {
+                break;
+            }
+            self.skip_newlines();
+        }
+        let last = self.prev_span();
+        self.info.commands.push((
+            callee.span.end as usize,
+            first.start as usize,
+            last.end as usize,
+        ));
+        let span = callee.span.to(last);
+        Ok(Expr {
+            kind: ExprKind::Call(Box::new(callee), args),
+            span,
+        })
+    }
+
+    /// `人の名前`, `リストの長さ`: a word that is not a name but joins one
+    /// of the program's names to a field or a function with の. It reads
+    /// as `人.名前`, `リスト.長さ`.
+    fn possessive(&mut self, word: &str, span: Span) -> Option<Expr> {
+        let own = |n: &str| self.own.contains(n);
+        let member = |n: &str| natural::is_member_word(n, &own);
+        let cuts = natural::split_no(word, &own, &member)?;
+        let first = cuts[0];
+        let mut e = Expr {
+            kind: ExprKind::Ident(Rc::from(&word[..first])),
+            span: self.sub_span(span, word, 0, first),
+        };
+        let no = "の".len();
+        for (k, &cut) in cuts.iter().enumerate() {
+            let end = cuts.get(k + 1).copied().unwrap_or(word.len());
+            let name = &word[cut + no..end];
+            let whole = self.sub_span(span, word, 0, end);
+            self.info.possessives.push(Possessive {
+                start: whole.start as usize,
+                end: whole.end as usize,
+                left: e.span,
+                member: self.sub_span(span, word, cut + no, end),
+            });
+            e = Expr {
+                kind: ExprKind::Field(Box::new(e), Rc::from(name)),
+                span: whole,
+            };
+        }
+        Some(e)
     }
 
     /// `(a, b, c = 1)`: the names, and the default value of each (if any).
@@ -1220,6 +1760,26 @@ impl<'a> Parser<'a> {
                         };
                     }
                 }
+                // 人 の 名前, リスト の 長さ: the same as 人.名前, リスト.長さ
+                Tok::Ident(w)
+                    if w == "の"
+                        && matches!(self.peek_at(1), Tok::Ident(_))
+                        && !matches!(self.peek_at(2), Tok::LParen) =>
+                {
+                    self.advance();
+                    let (name, member) = self.ident(|| t!("a name"))?;
+                    let span = e.span.to(self.prev_span());
+                    self.info.possessives.push(Possessive {
+                        start: span.start as usize,
+                        end: span.end as usize,
+                        left: e.span,
+                        member,
+                    });
+                    e = Expr {
+                        kind: ExprKind::Field(Box::new(e), name),
+                        span,
+                    };
+                }
                 Tok::Percent => {
                     let pct = self.advance();
                     // `7 % 3` (remainder in other languages) would silently mean 7% then 3.
@@ -1361,6 +1921,11 @@ impl<'a> Parser<'a> {
                 if self.at(&Tok::FatArrow) && !self.no_lambda {
                     return self.lambda(start, vec![Rc::from(name.as_str())], vec![None]);
                 }
+                if name.contains('の') && !self.is_name(&name) {
+                    if let Some(e) = self.possessive(&name, start) {
+                        return Ok(e);
+                    }
+                }
                 Ok(Expr {
                     kind: ExprKind::Ident(Rc::from(name.as_str())),
                     span: start,
@@ -1491,8 +2056,9 @@ impl<'a> Parser<'a> {
                     // when the code starts with a quote and is not a real
                     // expression, the { was most likely meant literally.
                     let quoted = code.trim_start().starts_with(['"', '\'', '「', '『']);
-                    let toks = lex(&code, self.file, off, self.kw)?;
+                    let toks = split_wo(lex(&code, self.file, off, self.kw)?, &self.own, self.kw);
                     let mut sub = Parser::new(toks, self.file, self.kw);
+                    sub.own = self.own.clone();
                     sub.fn_depth = self.fn_depth;
                     sub.method_depth = self.method_depth;
                     sub.skip_newlines();
@@ -1516,6 +2082,9 @@ impl<'a> Parser<'a> {
                     self.info.kw_override.extend(sub.info.kw_override);
                     self.info.bodies.extend(sub.info.bodies);
                     self.info.returns.extend(sub.info.returns);
+                    self.info.sentences.extend(sub.info.sentences);
+                    self.info.commands.extend(sub.info.commands);
+                    self.info.possessives.extend(sub.info.possessives);
                     parts.push(Part::Expr(e));
                 }
             }
@@ -1592,6 +2161,13 @@ impl<'a> Parser<'a> {
         match self.peek() {
             // In the patterns of a `match`, `10℃ =>` ends with a unit.
             Tok::Ident(_) if self.no_lambda && matches!(self.peek_at(1), Tok::FatArrow) => true,
+            // 5 と 表示する, 3 に: particles, not units
+            Tok::Ident(w)
+                if natural::particle(w).is_some() || natural::HELPERS.contains(&w.as_str()) =>
+            {
+                false
+            }
+            Tok::Ident(w) if !units::is_known(w) && self.particle_at(0).is_some() => false,
             Tok::Ident(_) => !matches!(
                 self.peek_at(1),
                 Tok::LParen

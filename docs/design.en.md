@@ -29,8 +29,9 @@ Keywords and built-in functions have names in seven languages: English, Japanese
 - `kotoba translate` translates keywords and built-in names only. Names and text written by people stay as they are, so a translated program does exactly the same thing. The tests run every example of the reference in all seven languages.
 - Error messages come in all seven languages. A program gets messages in the language its words are in, so a program written in Spanish gets Spanish messages. When its words do not decide, its `# lang:` line or the system's language does, and `--lang` or `KOTOBA_LANG` chooses outright. Hints spell keywords the way the program does.
 - The messages are in one plain text file, `src/messages.txt`, so that anyone who knows a language can improve its messages without reading the code. The tests check that every message is in every language.
+- Besides the set names, everyday words work: `show` means `print`, and the Japanese sentence `「こんにちは」を表示する` means `表示(「こんにちは」)`. One table (`src/natural.rs`) says what each word means; nothing is guessed. The program's own names always come first, and a word is read as an everyday word only when it means nothing else.
 
-**Why not just write programs in plain sentences and let an AI interpret them?** Because a program must mean exactly one thing every time it runs. Kotoba keeps a precise grammar. Only the words change from language to language.
+**Why not just write programs in plain sentences and let an AI interpret them?** Because a program must mean exactly one thing every time it runs. Kotoba keeps a precise grammar. Only the words change from language to language, and everyday words are read by the table above. An AI comes in only when you ask `kotoba fix --ai` to mend mistakes: Kotoba checks its answer, shows it as a diff, and saves it only with `--write`. An AI never decides what a program means when it runs.
 
 ## Exact numbers
 

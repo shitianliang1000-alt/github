@@ -250,6 +250,39 @@ pub struct SourceInfo {
     pub returns: Vec<(u32, usize)>,
     /// Unit names used in literals and conversions.
     pub units: Vec<String>,
+    /// Sentence-style calls: `「こんにちは」を表示する`, `リスト に 5 を 追加する`.
+    pub sentences: Vec<Sentence>,
+    /// Calls written without parentheses (`print "hi"`): the end of the
+    /// function's name, and the start and end of the arguments.
+    pub commands: Vec<(usize, usize, usize)>,
+    /// `人の名前`, `リスト の 長さ`: a thing and one of its fields or a
+    /// function of it, joined with の.
+    pub possessives: Vec<Possessive>,
+}
+
+/// `人の名前`, `リスト の 長さ`: the same as `人.名前`, `リスト.長さ`.
+#[derive(Debug, Clone)]
+pub struct Possessive {
+    /// From the thing to the end of the member.
+    pub start: usize,
+    pub end: usize,
+    /// The thing (`人`, or `人の名前` in `人の名前の長さ`).
+    pub left: Span,
+    /// The field or function (`名前`, `長さ`).
+    pub member: Span,
+}
+
+/// A call written as a sentence: the things first, marked by particles,
+/// and the function last.
+#[derive(Debug, Clone)]
+pub struct Sentence {
+    /// From the first thing to the end of the verb and its helper words.
+    pub start: usize,
+    pub end: usize,
+    /// The verb as written (`表示する`).
+    pub verb: Span,
+    /// The arguments, in the order the function takes them.
+    pub args: Vec<Span>,
 }
 
 #[derive(Debug, Clone)]

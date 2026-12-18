@@ -22,7 +22,7 @@ cost per month: $64.26
 
 Kotoba is a new programming language made for **everyone**, not only for programmers.
 
-- **Write in your own language.** Kotoba speaks English, 日本語, 中文, 한국어, Español, Français and Português. `kotoba translate` turns a program into any of the others, and error messages come in all seven.
+- **Write in your own language.** Kotoba speaks English, 日本語, 中文, 한국어, Español, Français and Português. `kotoba translate` turns a program into any of the others, and error messages come in all seven. Everyday words work too: `show "hello"` is `print("hello")`.
 - **Exact numbers.** `0.1 + 0.2` is `0.3`. Money adds up to the cent.
 - **Real units.** Watts times hours is energy; kilometres over hours is speed. Adding `5 km + 3 kg` is an error, not a number.
 - **Safe to run.** A program declares at the top which files it reads or writes, and it can do nothing else. `kotoba explain` tells you what a program does before you run it. There is no network access at all.
@@ -188,6 +188,7 @@ starts the interactive mode: try one line at a time, and read about any function
 | `kotoba test` | run the `test` blocks (every file in the folder) |
 | `kotoba check file.ktb` | find mistakes without running (undefined names, missing permissions, …) |
 | `kotoba explain file.ktb` | explain what a program does (permissions, effects, units, tests) |
+| `kotoba fix file.ktb` | mend mistakes (misspelled names, missing permissions, …; `--ai` asks an AI too) |
 | `kotoba translate file.ktb --to ja` | translate to ja, en, zh, ko, es, fr or pt |
 | `kotoba eval "1500 W * 3 h -> kWh"` | calculate right away |
 | `kotoba help sort` | read about a function or keyword |

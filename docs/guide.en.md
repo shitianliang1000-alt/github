@@ -16,9 +16,10 @@ This guide explains how to write Kotoba, step by step from the start. Every code
 10. [Files and permissions](#files-and-permissions)
 11. [Importing other files](#importing-other-files)
 12. [Translating a program](#translating-a-program)
-13. [Checking before you run](#checking-before-you-run)
-14. [Messages in your language](#messages-in-your-language)
-15. [If you know other programming languages](#if-you-know-other-programming-languages)
+13. [Writing in everyday words](#writing-in-everyday-words)
+14. [Checking before you run](#checking-before-you-run)
+15. [Messages in your language](#messages-in-your-language)
+16. [If you know other programming languages](#if-you-know-other-programming-languages)
 
 The examples here are in English. Every keyword and built-in function also has a name in Japanese, Chinese, Korean, Spanish, French and Portuguese, and `kotoba translate` turns a program from one language into another.
 
@@ -875,6 +876,54 @@ The languages are Japanese (`ja`), English (`en`), Chinese (`zh`), Korean (`ko`)
 
 One program may mix languages: `print` and `表示` are the same function. `kotoba help print` explains a function and gives its name in all seven languages.
 
+## Writing in everyday words
+
+The usual way to call a function is `print(…)`, but you can also write closer to the way you would say it.
+
+```kotoba file=natural.ktb
+show "hello"
+fruit = ["apple"]
+fruit.append("orange")
+say size(fruit)
+display fruit
+```
+
+```text
+hello
+2
+["apple", "orange"]
+```
+
+- **Other words.** `show`, `display`, `say` and `echo` all mean `print`; `size` and `length` mean `len`; `append` and `add` mean `push`. `kotoba help print` lists the words that work.
+- **No parentheses.** At the start of a line, `show "hello"` is `show("hello")`, and `print "a", "b"` is `print("a", "b")`.
+- **Your own functions** work the same way: with a function `greet`, you can write `greet "Ann"`.
+
+Your own names always come first: if you write a function called `show`, that is the one called.
+
+Japanese and Korean programs can call a function in a sentence, with the function last and particles saying what each value is for: `「こんにちは」を表示する` (show "hello"), `果物に「みかん」を追加する` (add "orange" to fruit) and `"안녕"을 출력하세요` all work. The [Japanese guide](guide.ja.md#自然な書き方) has more.
+
+`kotoba fix --standard` shows the program written the usual way, and with `--write` it rewrites the file that way:
+
+```text
+$ kotoba fix natural.ktb --standard
+  wrote natural wording the usual way
+--- natural.ktb
++++ natural.ktb
+@@ -1,5 +1,5 @@
+-show "hello"
++print("hello")
+ fruit = ["apple"]
+-fruit.append("orange")
+-say size(fruit)
+-display fruit
++fruit.push("orange")
++print(len(fruit))
++print(fruit)
+to save the changes: kotoba fix natural.ktb --write
+```
+
+`kotoba translate` turns everyday words into the usual way of the other language, too.
+
 ## Checking before you run
 
 `kotoba check` looks for mistakes without running the program: misspelled names, missing permissions and more.
@@ -897,6 +946,30 @@ error[name]: 'totl' is never defined
   = hint: did you mean 'total'?
 1 error, no warnings
 ```
+
+`kotoba fix` mends what it can: misspelled names, missing permissions, and a missing space after a keyword. It shows each change and rewrites the file only with `--write`; `-o other.ktb` saves the result to another file instead.
+
+```text
+$ kotoba fix oops.ktb
+  line 5: 'totl' → 'total'
+--- oops.ktb
++++ oops.ktb
+@@ -3,3 +3,3 @@
+     total += x
+ }
+-print(totl)
++print(total)
+to save the changes: kotoba fix oops.ktb --write
+```
+
+With `--ai`, an AI tries to mend the mistakes that are left. You choose the AI with the environment variable `KOTOBA_AI`: any command that reads a question and prints an answer will do, such as `claude -p` or a model that runs on your own computer.
+
+```text
+$ export KOTOBA_AI="claude -p"
+$ kotoba fix oops.ktb --ai
+```
+
+Kotoba does not take the AI's word for it. It checks the answer and throws it away if mistakes remain, and it tells you if the answer asks for more permissions than the program did. The program is handed to the `KOTOBA_AI` command, so for a program that should stay private, use a model that runs on your own computer. In Windows PowerShell, write `$env:KOTOBA_AI = "claude -p"`. Kotoba never uses an AI unless you pass `--ai`.
 
 `kotoba explain` says what a program does: the permissions it asks for, what it does with files and the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you.
 

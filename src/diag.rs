@@ -89,6 +89,11 @@ pub fn set_color(on: bool) {
     COLOR.with(|c| c.set(on));
 }
 
+/// Are messages painted in colour?
+pub fn color() -> bool {
+    COLOR.with(|c| c.get())
+}
+
 fn paint(code: &str, s: &str) -> String {
     if COLOR.with(|c| c.get()) {
         format!("\x1b[{}m{}\x1b[0m", code, s)

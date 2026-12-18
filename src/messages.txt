@@ -2988,3 +2988,163 @@ ko: 각도
 es: ángulo
 fr: angle
 pt: ângulo
+
+en: a particle (を, に, と, 을/를 …) or the end of the line
+ja: 助詞（を・に・と など）か行の終わり
+zh: 助词（を、に、と、을/를 等）或行尾
+ko: 조사(을/를, 에, 와/과 등)나 줄의 끝
+es: una partícula (を, に, と, 을/를…) o el final de la línea
+fr: une particule (を, に, と, 을/를…) ou la fin de la ligne
+pt: uma partícula (を, に, と, 을/를…) ou o fim da linha
+
+en: the function to call is missing at the end
+ja: 最後に呼び出す関数が書かれていません
+zh: 末尾缺少要调用的函数
+ko: 끝에 호출할 함수가 없습니다
+es: falta al final la función a la que llamar
+fr: il manque à la fin la fonction à appeler
+pt: falta no fim a função a chamar
+
+en: a particle (を, に, と, 을/를 …) is missing before this
+ja: この前に助詞（を・に・と など）が必要です
+zh: 这之前缺少助词（を、に、と、을/를 等）
+ko: 이 앞에 조사(을/를, 에, 와/과 등)가 필요합니다
+es: falta una partícula (を, に, と, 을/를…) antes de esto
+fr: il manque une particule (を, に, と, 을/를…) avant ceci
+pt: falta uma partícula (を, に, と, 을/를…) antes disto
+
+en: two particles in a row
+ja: 助詞が二つ続いています
+zh: 连续出现了两个助词
+ko: 조사가 두 개 연달아 있습니다
+es: hay dos partículas seguidas
+fr: deux particules se suivent
+pt: há duas partículas seguidas
+
+en: fix needs a file
+ja: fix には直すファイルを指定します
+zh: fix 需要指定一个文件
+ko: fix 명령에는 고칠 파일을 지정합니다
+es: fix necesita un archivo
+fr: fix a besoin d'un fichier
+pt: fix precisa de um arquivo
+
+en: line {}: added '{}'
+ja: {} 行目: 「{}」を追加
+zh: 第 {} 行：添加了“{}”
+ko: {}번째 줄: '{}' 추가
+es: línea {}: se añadió «{}»
+fr: ligne {} : ajout de « {} »
+pt: linha {}: adicionado “{}”
+
+en: line {}: '{}' → '{}'
+ja: {} 行目: 「{}」→「{}」
+zh: 第 {} 行：“{}” → “{}”
+ko: {}번째 줄: '{}' → '{}'
+es: línea {}: «{}» → «{}»
+fr: ligne {} : « {} » → « {} »
+pt: linha {}: “{}” → “{}”
+
+en: wrote natural wording the usual way
+ja: 自然な書き方をいつもの書き方にしました
+zh: 已把自然写法改成常规写法
+ko: 자연스러운 표현을 일반적인 형태로 바꿨습니다
+es: se reescribió la forma natural de la manera habitual
+fr: la formulation naturelle a été réécrite de la manière habituelle
+pt: a forma natural foi reescrita do jeito habitual
+
+en: KOTOBA_AI is not set
+ja: KOTOBA_AI が設定されていません
+zh: 没有设置 KOTOBA_AI
+ko: KOTOBA_AI가 설정되어 있지 않습니다
+es: KOTOBA_AI no está definida
+fr: KOTOBA_AI n'est pas définie
+pt: KOTOBA_AI não está definida
+
+en: set it to a command that reads a question and prints the answer, e.g. KOTOBA_AI="claude -p" or a local model
+ja: 質問を読んで答えを出力するコマンドを設定してください（例: KOTOBA_AI="claude -p"、または手元で動くモデル）
+zh: 请把它设为一个读入问题并输出答案的命令，例如 KOTOBA_AI="claude -p" 或本地模型
+ko: 질문을 읽고 답을 출력하는 명령으로 설정하십시오. 예: KOTOBA_AI="claude -p" 또는 로컬 모델
+es: ponle un comando que lea una pregunta e imprima la respuesta, p. ej. KOTOBA_AI="claude -p" o un modelo local
+fr: donnez-lui une commande qui lit une question et affiche la réponse, par ex. KOTOBA_AI="claude -p" ou un modèle local
+pt: defina-a como um comando que lê uma pergunta e imprime a resposta, por ex. KOTOBA_AI="claude -p" ou um modelo local
+
+en: ✓ nothing to fix
+ja: ✓ 直すところはありません
+zh: ✓ 没有需要修改的地方
+ko: ✓ 고칠 곳이 없습니다
+es: ✓ no hay nada que corregir
+fr: ✓ rien à corriger
+pt: ✓ nada para corrigir
+
+en: natural wording in this program runs as it is; to write it the usual way: kotoba fix {} --standard
+ja: このプログラムの自然な書き方はそのまま動きます。いつもの書き方にするには: kotoba fix {} --standard
+zh: 这个程序里的自然写法可以直接运行；要改成常规写法：kotoba fix {} --standard
+ko: 이 프로그램의 자연스러운 표현은 그대로 실행됩니다. 일반적인 형태로 바꾸려면: kotoba fix {} --standard
+es: la forma natural de este programa funciona tal cual; para escribirla de la manera habitual: kotoba fix {} --standard
+fr: la formulation naturelle de ce programme fonctionne telle quelle ; pour l'écrire de la manière habituelle : kotoba fix {} --standard
+pt: a forma natural deste programa funciona como está; para escrevê-la do jeito habitual: kotoba fix {} --standard
+
+en: careful: the new version asks for more permissions: {}
+ja: 注意: 新しい版は元より多くの権限を求めています: {}
+zh: 注意：新版本要求了更多权限：{}
+ko: 주의: 새 버전이 더 많은 권한을 요구합니다: {}
+es: cuidado: la nueva versión pide más permisos: {}
+fr: attention : la nouvelle version demande plus de permissions : {}
+pt: cuidado: a nova versão pede mais permissões: {}
+
+en: an AI can try to mend the rest: kotoba fix {} --ai
+ja: 残りは AI に直させることもできます: kotoba fix {} --ai
+zh: 剩下的问题可以让 AI 试着修改：kotoba fix {} --ai
+ko: 나머지는 AI가 고치게 할 수 있습니다: kotoba fix {} --ai
+es: una IA puede intentar corregir el resto: kotoba fix {} --ai
+fr: une IA peut essayer de corriger le reste : kotoba fix {} --ai
+pt: uma IA pode tentar corrigir o resto: kotoba fix {} --ai
+
+en: ✓ saved {}
+ja: ✓ {} に保存しました
+zh: ✓ 已保存到 {}
+ko: ✓ {}에 저장했습니다
+es: ✓ guardado en {}
+fr: ✓ enregistré dans {}
+pt: ✓ salvo em {}
+
+en: to save the changes: kotoba fix {} --write
+ja: 変更を保存するには: kotoba fix {} --write
+zh: 要保存修改：kotoba fix {} --write
+ko: 변경 내용을 저장하려면: kotoba fix {} --write
+es: para guardar los cambios: kotoba fix {} --write
+fr: pour enregistrer les modifications : kotoba fix {} --write
+pt: para salvar as alterações: kotoba fix {} --write
+
+en: asking the AI ({})…
+ja: AI に聞いています（{}）…
+zh: 正在询问 AI（{}）…
+ko: AI에게 묻는 중입니다({})…
+es: preguntando a la IA ({})…
+fr: question posée à l'IA ({})…
+pt: perguntando à IA ({})…
+
+en: the AI could not be run: {}
+ja: AI を実行できませんでした: {}
+zh: 无法运行 AI：{}
+ko: AI를 실행할 수 없습니다: {}
+es: no se pudo ejecutar la IA: {}
+fr: impossible d'exécuter l'IA : {}
+pt: não foi possível executar a IA: {}
+
+en: the AI mended the program (Kotoba checked its answer)
+ja: AI がプログラムを直しました（答えは Kotoba が確かめました）
+zh: AI 修改了程序（Kotoba 已检查它的答案）
+ko: AI가 프로그램을 고쳤습니다(답은 Kotoba가 확인했습니다)
+es: la IA corrigió el programa (Kotoba comprobó su respuesta)
+fr: l'IA a corrigé le programme (Kotoba a vérifié sa réponse)
+pt: a IA corrigiu o programa (o Kotoba verificou a resposta)
+
+en: the AI's answer still has problems, so it was not used:
+ja: AI の答えにはまだ問題があるため、使いませんでした:
+zh: AI 的答案仍有问题，因此没有采用：
+ko: AI의 답에 아직 문제가 있어 사용하지 않았습니다:
+es: la respuesta de la IA todavía tiene problemas, así que no se usó:
+fr: la réponse de l'IA a encore des problèmes ; elle n'a pas été utilisée :
+pt: a resposta da IA ainda tem problemas, por isso não foi usada:

@@ -11,6 +11,7 @@ use crate::diag::{self, ErrorKind, KError, Lang, Span};
 use crate::interp::{all_builtin_names, builtin_canonical, is_constant_name};
 use crate::keywords;
 use crate::lexer::Tok;
+use crate::natural::{self, Reading, Target};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 #[derive(Clone, Copy)]
@@ -260,18 +261,79 @@ fn builtin_use(name: &str, defined: &HashSet<String>) -> Option<&'static str> {
     builtin_canonical(name)
 }
 
+/// How a word used as a function is read when it is not a name: another
+/// word for a built-in (`show`, `見せる`), or a verb with an ending
+/// (`表示して`, `挨拶する` for the program's own `挨拶`).
+pub fn callee_reading(name: &str, defined: &HashSet<String>) -> Option<Reading> {
+    if defined.contains(name) || builtin_canonical(name).is_some() || is_constant_name(name) {
+        return None;
+    }
+    natural::resolve(name, &|n| defined.contains(n))
+}
+
+/// The built-in a function name stands for, read as `callee_reading` does.
+fn callee_builtin(name: &str, defined: &HashSet<String>) -> Option<&'static str> {
+    builtin_use(name, defined).or_else(|| match callee_reading(name, defined)?.target {
+        Target::Builtin(c) => Some(c),
+        Target::Own(_) => None,
+    })
+}
+
+/// The spans of the names that are called (`f` in `f(x)`), as (start, end).
+fn callee_spans(stmts: &[Stmt]) -> HashSet<(u32, u32)> {
+    let mut spans = HashSet::new();
+    walk(stmts, false, &mut |n| {
+        if let Node::Expr(e) = n {
+            if let ExprKind::Call(callee, _) = &e.kind {
+                if let ExprKind::Ident(_) = &callee.kind {
+                    spans.insert((callee.span.start, callee.span.end));
+                }
+            }
+        }
+    });
+    spans
+}
+
 pub struct Report {
     pub errors: Vec<KError>,
     pub warnings: Vec<KError>,
+    /// Changes that would mend some of the errors, for `kotoba fix`.
+    pub fixes: Vec<Fix>,
+}
+
+/// A change that mends a problem: the text in `span` becomes `text` (a
+/// span that covers nothing is an insertion).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fix {
+    pub span: Span,
+    pub text: String,
+}
+
+/// Where a `needs` line goes: after a first line that starts the file
+/// (`#!…`) or picks its language (`# lang: …`).
+fn needs_insert_at(src: &str) -> usize {
+    let mut at = 0;
+    for line in src.split_inclusive('\n') {
+        let t = line.trim();
+        if t.starts_with("#!") || keywords::pragma_langs(t).is_some() {
+            at += line.len();
+        } else {
+            break;
+        }
+    }
+    at
 }
 
 /// Check a program. `extra` are names known from earlier input (REPL).
 pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
-    let program_lang = diag::source(prog.file)
-        .and_then(|(_, text)| main_language(&text))
-        .unwrap_or("en");
+    let mut fixes = Vec::new();
+    let source = diag::source(prog.file).map(|(_, text)| text);
+    let program_lang = source.as_deref().and_then(main_language).unwrap_or("en");
+    let needs_at = source.as_deref().map(needs_insert_at).unwrap_or(0);
+    // The fix found for each misspelled name, for its other places.
+    let mut name_fixes: HashMap<String, Option<String>> = HashMap::new();
     let mut defined = defined_names(&prog.stmts);
     defined.extend(extra.iter().cloned());
     // Fields of a class, to point out `balance` written for `self.balance`.
@@ -334,7 +396,7 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         let ExprKind::Str(path) = &first.kind else {
             return;
         };
-        let Some(c) = builtin_use(name, &defined) else {
+        let Some(c) = callee_builtin(name, &defined) else {
             return;
         };
         if let Some(cap) = builtin_cap(c) {
@@ -350,6 +412,7 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         }
     });
 
+    let callees = callee_spans(&prog.stmts);
     walk(&prog.stmts, false, &mut |n| {
         let (name, span, is_call_name) = match n {
             Node::Expr(e) => match &e.kind {
@@ -364,7 +427,21 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             },
             _ => return,
         };
-        if let Some(c) = builtin_use(&name, &defined) {
+        // A called word that is not a name may be one in other words.
+        let called = is_call_name || callees.contains(&(span.start, span.end));
+        let reading = if called {
+            callee_reading(&name, &defined)
+        } else {
+            None
+        };
+        let builtin = builtin_use(&name, &defined).or(match &reading {
+            Some(Reading {
+                target: Target::Builtin(c),
+                ..
+            }) => Some(*c),
+            _ => None,
+        });
+        if let Some(c) = builtin {
             if let Some(cap) = builtin_cap(c) {
                 used_caps.insert(cap);
                 if !declared.contains(&cap) && reported.insert(format!("cap:{}", cap.canonical())) {
@@ -377,6 +454,10 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                             folders.get(&cap).map(String::as_str).unwrap_or("./data")
                         ),
                     };
+                    fixes.push(Fix {
+                        span: Span::new(prog.file, needs_at, needs_at),
+                        text: format!("{}\n", example),
+                    });
                     errors.push(
                         KError::new(
                             ErrorKind::Capability,
@@ -393,10 +474,17 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             }
             return;
         }
-        if is_call_name || defined.contains(&*name) || is_constant_name(&name) {
+        if is_call_name || reading.is_some() || defined.contains(&*name) || is_constant_name(&name)
+        {
             return;
         }
         if !reported.insert(format!("name:{}", name)) {
+            if let Some(Some(text)) = name_fixes.get(&*name) {
+                fixes.push(Fix {
+                    span,
+                    text: text.clone(),
+                });
+            }
             return;
         }
         let candidates = defined
@@ -410,6 +498,23 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         );
         let suggestion = diag::suggest(&name, candidates);
         let own_name = suggestion.as_ref().is_some_and(|s| defined.contains(s));
+        let mut fix = None;
+        // もしx: a keyword run together with a name.
+        let split = keywords::all_spellings()
+            .into_iter()
+            .filter(|k| {
+                !k.is_ascii()
+                    && k.chars().count() >= 2
+                    && name.len() > k.len()
+                    && name.starts_with(*k)
+            })
+            .max_by_key(|k| k.len())
+            .map(|k| (k, &name[k.len()..]));
+        let split_known = split.is_some_and(|(_, rest)| {
+            defined.contains(rest)
+                || builtin_canonical(rest).is_some()
+                || rest.parse::<f64>().is_ok()
+        });
         if fields.contains(&*name) {
             e = e.hint(t!(
                 "to use the field of the object, write {}.{}",
@@ -427,24 +532,31 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                 m,
                 name
             ));
-        } else if let Some(s) = suggestion {
-            e = e.hint(t!("did you mean '{}'?", s));
-        } else if let Some(kw) = keywords::all_spellings()
-            .into_iter()
-            .filter(|k| {
-                !k.is_ascii()
-                    && k.chars().count() >= 2
-                    && name.len() > k.len()
-                    && name.starts_with(*k)
-            })
-            .max_by_key(|k| k.len())
-        {
+        } else if let (Some((kw, rest)), true) = (split, split_known) {
             e = e.hint(t!(
                 "maybe a space is missing between '{}' and '{}'",
                 kw,
-                &name[kw.len()..]
+                rest
             ));
+            fix = Some(format!("{} {}", kw, rest));
+        } else if let Some(s) = suggestion {
+            e = e.hint(t!("did you mean '{}'?", s));
+            fix = Some(s);
+        } else if let Some((kw, rest)) = split {
+            e = e.hint(t!(
+                "maybe a space is missing between '{}' and '{}'",
+                kw,
+                rest
+            ));
+            fix = Some(format!("{} {}", kw, rest));
         }
+        if let Some(text) = &fix {
+            fixes.push(Fix {
+                span,
+                text: text.clone(),
+            });
+        }
+        name_fixes.insert(name.to_string(), fix);
         errors.push(e);
     });
 
@@ -460,7 +572,11 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             ));
         }
     }
-    Report { errors, warnings }
+    Report {
+        errors,
+        warnings,
+        fixes,
+    }
 }
 
 // ---------- effects (for `explain`) ----------
@@ -588,6 +704,15 @@ fn direct(
                 d.calls.insert(name.to_string());
             } else if let Some(c) = builtin_use(name, defined) {
                 d.effects.add_builtin(c);
+            } else if let Some(r) = callee_reading(name, defined) {
+                // 表示して, 挨拶する: other words for a function.
+                match r.target {
+                    Target::Builtin(c) => d.effects.add_builtin(c),
+                    Target::Own(n) if fn_names.contains(&n) => {
+                        d.calls.insert(n);
+                    }
+                    Target::Own(_) => {}
+                }
             }
         }
     });

@@ -377,3 +377,177 @@ fn files_in_other_encodings_are_read() {
     let out = run_in(&d, &["hello.ktb"], None);
     assert_eq!(text(&out.stdout), "こんにちは\n", "{}", text(&out.stderr));
 }
+
+/// Other words for a function, calls without parentheses and sentences
+/// with particles all run, and `check` finds nothing wrong with them.
+#[test]
+fn natural_wording_runs() {
+    let d = scratch("natural");
+    let cases: [(&str, &str, &str); 3] = [
+        (
+            "en.ktb",
+            "xs = [3, 1, 2]\nshow(xs)\ndisplay \"hello\"\nxs.append(4)\nsay(xs.length)\necho(sum(xs))\nfn greet(name) {\n  print(\"hi {name}\")\n}\ngreet \"Ann\"\n",
+            "[3, 1, 2]\nhello\n4\n10\nhi Ann\n",
+        ),
+        (
+            "ko.ktb",
+            "점수 = [3, 1, 2]\n\"안녕\"을 출력하세요\n점수에 4를 추가하기\n점수를 보여주세요\n",
+            "안녕\n[3, 1, 2, 4]\n",
+        ),
+        (
+            "ja.ktb",
+            "リスト = [1]\n5 を リスト に 追加\nリストを表示\n「止まれ」を投げる\n",
+            "[1, 5]\n",
+        ),
+    ];
+    for (name, src, want) in cases {
+        std::fs::write(d.join(name), src).unwrap();
+        let out = run_in(&d, &[name], None);
+        assert_eq!(text(&out.stdout), want, "{}: {}", name, text(&out.stderr));
+        let check = run_in(&d, &["check", name], None);
+        assert!(check.status.success(), "{}: {}", name, text(&check.stderr));
+    }
+    // The last one ends with a throw.
+    let out = run_in(&d, &["ja.ktb"], None);
+    assert!(
+        text(&out.stderr).contains("止まれ"),
+        "{}",
+        text(&out.stderr)
+    );
+}
+
+#[test]
+fn fix_mends_names_and_permissions() {
+    let d = scratch("fix");
+    std::fs::create_dir_all(d.join("notes")).unwrap();
+    std::fs::write(d.join("notes/a.txt"), "hello").unwrap();
+    let src = "total = 3\nprnt(totl)\ntext = read_text(\"./notes/a.txt\")\nprint(text)\n";
+    std::fs::write(d.join("a.ktb"), src).unwrap();
+    // Shown, not saved.
+    let out = run_in(&d, &["fix", "a.ktb"], None);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let diff = text(&out.stdout);
+    assert!(diff.contains("-prnt(totl)\n+print(total)\n"), "{}", diff);
+    assert!(diff.contains("+needs files.read \"./notes\"\n"), "{}", diff);
+    assert!(
+        text(&out.stderr).contains("files.read \"./notes\""),
+        "{}",
+        text(&out.stderr)
+    );
+    assert_eq!(std::fs::read_to_string(d.join("a.ktb")).unwrap(), src);
+    // Saved with --write; then it runs and there is nothing left to fix.
+    let out = run_in(&d, &["fix", "a.ktb", "--write"], None);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let out = run_in(&d, &["--allow", "a.ktb"], None);
+    assert_eq!(text(&out.stdout), "3\nhello\n", "{}", text(&out.stderr));
+    let out = run_in(&d, &["fix", "a.ktb"], None);
+    assert_eq!(text(&out.stdout), "✓ nothing to fix\n");
+}
+
+#[test]
+fn fix_writes_natural_wording_the_usual_way() {
+    let d = scratch("fix-standard");
+    std::fs::write(
+        d.join("a.ktb"),
+        "リスト = [1]\n「こんにちは」を表示する\nリストに5を追加する\nリストの長さを見せて\nshow \"hi\"\n",
+    )
+    .unwrap();
+    let out = run_in(&d, &["fix", "a.ktb"], None);
+    assert!(text(&out.stdout).contains("✓"), "{}", text(&out.stdout));
+    let out = run_in(&d, &["fix", "a.ktb", "--standard", "-o", "b.ktb"], None);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert_eq!(
+        std::fs::read_to_string(d.join("b.ktb")).unwrap(),
+        "リスト = [1]\n表示(「こんにちは」)\n追加(リスト, 5)\n表示(リスト.長さ)\n表示(\"hi\")\n"
+    );
+    let a = run_in(&d, &["a.ktb"], None);
+    let b = run_in(&d, &["b.ktb"], None);
+    assert_eq!(text(&a.stdout), "こんにちは\n2\nhi\n");
+    assert_eq!(text(&a.stdout), text(&b.stdout));
+
+    // 行の長さ is the row's own 長さ when it has one (a column of a table),
+    // and stays so when written the usual way or in another language.
+    std::fs::write(
+        d.join("c.ktb"),
+        "行 = {}\n行[\"長さ\"] = 3\n行の長さを表示\n果物 = [\"りんご\"]\n果物の長さを表示\n",
+    )
+    .unwrap();
+    let out = run_in(&d, &["fix", "c.ktb", "--standard", "-o", "c2.ktb"], None);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let out = run_in(
+        &d,
+        &["translate", "c.ktb", "--to", "en", "-o", "c3.ktb"],
+        None,
+    );
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for f in ["c.ktb", "c2.ktb", "c3.ktb"] {
+        let out = run_in(&d, &[f], None);
+        assert_eq!(text(&out.stdout), "3\n1\n", "{}", f);
+    }
+}
+
+/// `--ai` runs the command in KOTOBA_AI with a question on its input, and
+/// takes its answer only once Kotoba finds no problem in it. Here the "AI"
+/// is a Kotoba program that prints a fixed answer.
+#[test]
+fn fix_asks_the_ai_and_checks_its_answer() {
+    let d = scratch("fix-ai");
+    std::fs::write(d.join("a.ktb"), "xs = [1, 2, 3\nprint(xs)\n").unwrap();
+    let answer = |name: &str, lines: &[&str]| {
+        let mut prog = String::from("print(\"Here it is:\")\nprint(\"```\")\n");
+        for l in lines {
+            prog.push_str(&format!("print({:?})\n", l));
+        }
+        prog.push_str("print(\"```\")\n");
+        std::fs::write(d.join(name), prog).unwrap();
+        format!(
+            "{} {}",
+            env!("CARGO_BIN_EXE_kotoba"),
+            d.join(name).display()
+        )
+    };
+    let good = answer("good.ktb", &["xs = [1, 2, 3]", "print(xs)"]);
+    let bad = answer("bad.ktb", &["xs = [1, 2, 3", "print(xs)"]);
+
+    // Without KOTOBA_AI, it says how to set one.
+    let out = run_in(&d, &["fix", "a.ktb", "--ai"], None);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(
+        text(&out.stderr).contains("KOTOBA_AI"),
+        "{}",
+        text(&out.stderr)
+    );
+
+    let mut c = kotoba();
+    let out = c
+        .current_dir(&d)
+        .args(["fix", "a.ktb", "--ai", "--write"])
+        .env("KOTOBA_AI", &good)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(
+        text(&out.stdout).contains("+xs = [1, 2, 3]\n"),
+        "{}",
+        text(&out.stdout)
+    );
+    assert_eq!(
+        std::fs::read_to_string(d.join("a.ktb")).unwrap(),
+        "xs = [1, 2, 3]\nprint(xs)\n"
+    );
+
+    // An answer that still has problems is not used.
+    std::fs::write(d.join("b.ktb"), "ys = [1\nprint(ys)\n").unwrap();
+    let mut c = kotoba();
+    let out = c
+        .current_dir(&d)
+        .args(["fix", "b.ktb", "--ai", "--write"])
+        .env("KOTOBA_AI", &bad)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "{}", text(&out.stderr));
+    assert_eq!(
+        std::fs::read_to_string(d.join("b.ktb")).unwrap(),
+        "ys = [1\nprint(ys)\n"
+    );
+}

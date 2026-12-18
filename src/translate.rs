@@ -12,8 +12,13 @@
 //! repeat 3 { … }           ⇄  3回 繰り返す { … }
 //! for x in xs { … }        ⇄  それぞれ x を xs から { … }
 //! ```
+//!
+//! Natural wording is written the usual way in the target language:
+//! `「こんにちは」を表示する` becomes `print(「こんにちは」)`, and
+//! `show(x)` becomes `表示(x)`. `standardize` does the same within one
+//! language, for `kotoba fix --standard`.
 
-use crate::ast::ExprKind;
+use crate::ast::{ExprKind, Possessive, Sentence};
 use crate::caps::{cap_kind, cap_name};
 use crate::check::{defined_names, member_names, walk, Node};
 use crate::diag::KResult;
@@ -21,8 +26,9 @@ use crate::keywords::{
     self, builtin_canonical, builtin_in, lookup, spelling, words, KeywordSet, Kw,
 };
 use crate::lexer::{lex, StrPiece, Tok, Token};
+use crate::natural::{self, Target};
 use crate::num::Ratio;
-use crate::parser::parse_program;
+use crate::parser::{parse_program, scan_names, split_wo};
 use crate::units::{resolve, Resolved};
 use std::collections::{HashMap, HashSet};
 
@@ -68,6 +74,8 @@ struct Tr<'a> {
     returns: HashMap<u32, usize>,
     /// Tokens (by start offset) already handled or never to be touched.
     skip: HashSet<u32>,
+    /// Names called without parentheses (`print "hi"`), by start offset.
+    commands: HashSet<u32>,
     edits: Vec<Edit>,
 }
 
@@ -81,20 +89,26 @@ fn is_counter(name: &str) -> bool {
 
 /// Split the program into token runs: the main text and the code inside
 /// every `{…}` of every string.
-fn runs(file: u32, kw: &KeywordSet, toks: Vec<Token>, out: &mut Vec<Vec<Token>>) -> KResult<()> {
+fn runs(
+    file: u32,
+    kw: &KeywordSet,
+    own: &HashSet<String>,
+    toks: Vec<Token>,
+    out: &mut Vec<Vec<Token>>,
+) -> KResult<()> {
     let mut inner = Vec::new();
     for t in &toks {
         if let Tok::Str(pieces) = &t.tok {
             for p in pieces {
                 if let StrPiece::Code(code, off) = p {
-                    inner.push(lex(code, file, *off, kw)?);
+                    inner.push(split_wo(lex(code, file, *off, kw)?, own, kw));
                 }
             }
         }
     }
     out.push(toks);
     for t in inner {
-        runs(file, kw, t, out)?;
+        runs(file, kw, own, t, out)?;
     }
     Ok(())
 }
@@ -356,10 +370,9 @@ impl<'a> Tr<'a> {
                 return;
             }
             if call && !self.defined.contains(name) {
-                if let Some(c) = builtin_canonical(name) {
-                    let new = builtin_in(c, self.to);
+                if let Some(new) = self.function_name(name) {
                     if new != name {
-                        self.set(s, e, new);
+                        self.set(s, e, &new);
                     }
                 }
             } else if !self.map_keys.contains(name) {
@@ -397,6 +410,13 @@ impl<'a> Tr<'a> {
             if new != name {
                 self.set(s, e, new);
             }
+        } else if call || self.commands.contains(&t.span.start) {
+            // show(x), 表示して(x): written the usual way.
+            if let Some(new) = self.function_name(name) {
+                if new != name {
+                    self.set(s, e, &new);
+                }
+            }
         } else if PI.contains(&name) {
             let new = PI[lang_index(self.to)];
             if new != name {
@@ -408,6 +428,111 @@ impl<'a> Tr<'a> {
                 self.set(s, e, new);
             }
         }
+    }
+
+    /// How a function's name is written in the target language: a
+    /// built-in in its name there, other words and verb forms of a
+    /// function (`show`, `表示して`, `挨拶する`) as the usual name.
+    fn function_name(&self, word: &str) -> Option<String> {
+        if self.defined.contains(word) {
+            return Some(
+                self.renames
+                    .get(word)
+                    .cloned()
+                    .unwrap_or_else(|| word.to_string()),
+            );
+        }
+        if let Some(c) = builtin_canonical(word) {
+            return Some(builtin_in(c, self.to).to_string());
+        }
+        let reading = natural::resolve(word, &|n| self.defined.contains(n))?;
+        Some(match reading.target {
+            Target::Builtin(c) => builtin_in(c, self.to).to_string(),
+            Target::Own(n) => self.renames.get(&n).cloned().unwrap_or(n),
+        })
+    }
+
+    /// The language a sentence's particles are in: Korean or Japanese.
+    fn sentence_lang(&self, st: &Sentence) -> &'static str {
+        let mut pos = st.start;
+        let mut args: Vec<_> = st.args.iter().collect();
+        args.sort_by_key(|a| a.start);
+        let mut frame = String::new();
+        for a in args {
+            if (a.start as usize) > pos {
+                frame.push_str(self.src.get(pos..a.start as usize).unwrap_or(""));
+            }
+            pos = pos.max(a.end as usize);
+        }
+        frame.push_str(self.src.get(pos..st.end).unwrap_or(""));
+        if frame
+            .chars()
+            .any(|c| ('\u{AC00}'..='\u{D7AF}').contains(&c))
+        {
+            "ko"
+        } else {
+            "ja"
+        }
+    }
+
+    /// The text from `start` to `end` with the edits made inside it.
+    fn edited(&self, start: usize, end: usize) -> String {
+        let mut inside: Vec<&Edit> = self
+            .edits
+            .iter()
+            .filter(|e| e.start >= start && e.end <= end && !(e.start == e.end && e.start == end))
+            .collect();
+        inside.sort_by_key(|e| (e.start, e.end));
+        let mut out = String::new();
+        let mut pos = start;
+        for e in inside {
+            if e.start < pos {
+                continue;
+            }
+            out.push_str(&self.src[pos..e.start]);
+            out.push_str(&e.text);
+            pos = e.end;
+        }
+        out.push_str(&self.src[pos..end]);
+        out
+    }
+
+    /// Write a sentence the usual way: `5 を リスト に 追加する` →
+    /// `push(リスト, 5)`.
+    fn rewrite_sentence(&mut self, st: &Sentence) {
+        let verb = &self.src[st.verb.start as usize..st.verb.end as usize];
+        let name = self.function_name(verb).unwrap_or_else(|| verb.to_string());
+        let args: Vec<String> = st
+            .args
+            .iter()
+            .map(|a| self.edited(a.start as usize, a.end as usize))
+            .collect();
+        let text = format!("{}({})", name, args.join(", "));
+        self.edits
+            .retain(|e| !(e.start >= st.start && e.end <= st.end && e.start != e.end));
+        self.edits
+            .retain(|e| !(e.start == e.end && e.start > st.start && e.start < st.end));
+        self.set(st.start, st.end, &text);
+    }
+
+    /// Write `人の名前` as `人.名前` and `リストの長さ` as `リスト.長さ`,
+    /// as the parser reads them. A map's own key comes first there (a row
+    /// of a table may have a column 長さ), so the function is not named
+    /// outright: `長さ(リスト)` could mean something else.
+    fn rewrite_possessive(&mut self, p: &Possessive) {
+        let member = &self.src[p.member.start as usize..p.member.end as usize];
+        let left = self.edited(p.left.start as usize, p.left.end as usize);
+        let name = self
+            .renames
+            .get(member)
+            .map(String::as_str)
+            .unwrap_or(member);
+        let text = format!("{}.{}", left, name);
+        self.edits
+            .retain(|e| !(e.start >= p.start && e.end <= p.end && e.start != e.end));
+        self.edits
+            .retain(|e| !(e.start == e.end && e.start > p.start && e.start < p.end));
+        self.set(p.start, p.end, &text);
     }
 
     /// The builtin names the program uses, as they will be written in the target language.
@@ -448,11 +573,35 @@ fn in_parens(seq: &[Token], i: usize) -> bool {
 
 /// Translate a program into `to` (one of `keywords::LANGS`).
 pub fn translate(src: &str, file: u32, to: &'static str) -> KResult<Translation> {
+    rewrite(src, file, to, false)
+}
+
+/// The same program in its own language, written the usual way:
+/// sentences as calls (`「やあ」を表示する` → `表示(「やあ」)`), calls
+/// with parentheses (`print "hi"` → `print("hi")`) and every function by
+/// its usual name (`見せる` → `表示`, `show` → `print`).
+pub fn standardize(src: &str, file: u32) -> KResult<Translation> {
+    // A program of only natural words (表示する, 見せて) has no keyword
+    // or built-in name to tell its language: its letters do.
+    let to = crate::check::main_language(src)
+        .filter(|l| *l != "en")
+        .or_else(|| {
+            keywords::detect_langs(src)
+                .into_iter()
+                .find(|l| matches!(*l, "ja" | "ko"))
+        })
+        .unwrap_or("en");
+    rewrite(src, file, to, true)
+}
+
+fn rewrite(src: &str, file: u32, to: &'static str, standard: bool) -> KResult<Translation> {
     let prog = parse_program(src, file)?;
     let kw = KeywordSet::for_source(src);
     let toks = lex(src, file, 0, &kw)?;
+    let own = scan_names(&toks);
+    let toks = split_wo(toks, &own, &kw);
     let mut all = Vec::new();
-    runs(file, &kw, toks, &mut all)?;
+    runs(file, &kw, &own, toks, &mut all)?;
 
     let members = member_names(&prog.stmts);
     let mut defined = defined_names(&prog.stmts);
@@ -481,9 +630,45 @@ pub fn translate(src: &str, file: u32, to: &'static str) -> KResult<Translation>
         bodies: prog.info.bodies.iter().copied().collect(),
         returns: prog.info.returns.iter().copied().collect(),
         skip: HashSet::new(),
+        commands: HashSet::new(),
         edits: Vec::new(),
     };
     let _ = (tr.file, &tr.kw);
+
+    // Names called without parentheses, by where they start.
+    let command_ends: HashSet<usize> = prog.info.commands.iter().map(|c| c.0).collect();
+    for seq in &all {
+        for t in seq {
+            if command_ends.contains(&(t.span.end as usize)) && matches!(t.tok, Tok::Ident(_)) {
+                tr.commands.insert(t.span.start);
+            }
+        }
+    }
+    // Sentences to write as calls: all of them when standardizing, else
+    // those whose language is not the target's. Their particles, verbs
+    // and helper words are left to `rewrite_sentence`.
+    let sentences: Vec<Sentence> = prog
+        .info
+        .sentences
+        .iter()
+        .filter(|st| standard || tr.sentence_lang(st) != to)
+        .cloned()
+        .collect();
+    for st in &sentences {
+        for seq in &all {
+            for t in seq {
+                let (a, b) = (t.span.start as usize, t.span.end as usize);
+                let inside = a >= st.start && b <= st.end;
+                let in_arg = st
+                    .args
+                    .iter()
+                    .any(|x| a >= x.start as usize && b <= x.end as usize);
+                if inside && !in_arg {
+                    tr.skip.insert(t.span.start);
+                }
+            }
+        }
+    }
 
     // Your names that would turn into keywords (or hide a built-in)
     // in the target language get a trailing "_".
@@ -518,6 +703,38 @@ pub fn translate(src: &str, file: u32, to: &'static str) -> KResult<Translation>
     }
     for seq in &all {
         tr.process(seq);
+    }
+    // Inner parts first, so an outer one takes their new text. の is
+    // Japanese: it stays when translating into Japanese.
+    enum Part<'p> {
+        Sentence(&'p Sentence),
+        Possessive(&'p Possessive),
+    }
+    let mut parts: Vec<(usize, Part)> = sentences
+        .iter()
+        .map(|st| (st.end - st.start, Part::Sentence(st)))
+        .collect();
+    if standard || to != "ja" {
+        parts.extend(
+            prog.info
+                .possessives
+                .iter()
+                .map(|p| (p.end - p.start, Part::Possessive(p))),
+        );
+    }
+    parts.sort_by_key(|(len, _)| *len);
+    for (_, part) in &parts {
+        match part {
+            Part::Sentence(st) => tr.rewrite_sentence(st),
+            Part::Possessive(p) => tr.rewrite_possessive(p),
+        }
+    }
+    if standard {
+        // print "hi" → print("hi")
+        for &(callee_end, args_start, args_end) in &prog.info.commands {
+            tr.set(callee_end, args_start, "(");
+            tr.insert(args_end, ")");
+        }
     }
 
     // Apply the edits (stable: insertions at the same place keep their order).

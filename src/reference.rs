@@ -205,7 +205,13 @@ pub fn entries() -> impl Iterator<Item = &'static Entry> {
 
 /// The entry for a built-in function, by its name in any language.
 pub fn find(name: &str) -> Option<&'static Entry> {
-    let canonical = keywords::builtin_canonical(name)?;
+    let canonical = keywords::builtin_canonical(name).or_else(|| {
+        // Another word for a function, or a verb form of one: 見せる, show.
+        match crate::natural::resolve(name, &|_| false)?.target {
+            crate::natural::Target::Builtin(c) => Some(c),
+            crate::natural::Target::Own(_) => None,
+        }
+    })?;
     entries().find(|e| e.name == canonical)
 }
 
@@ -279,6 +285,18 @@ pub fn describe(e: &Entry, ja: bool) -> String {
         if ja { "名前:" } else { "names:" },
         names.join(", ")
     ));
+    let other = crate::natural::synonyms_of(e.name);
+    if !other.is_empty() {
+        s.push_str(&format!(
+            "  {} {}\n",
+            if ja {
+                "ほかの言い方:"
+            } else {
+                "other words:"
+            },
+            other.join(", ")
+        ));
+    }
     s
 }
 
@@ -320,6 +338,7 @@ pub fn markdown() -> String {
     line("- [キーワード / Keywords](#キーワード--keywords)");
     line("- [組み込み関数 / Built-in functions](#組み込み関数--built-in-functions)");
     line("- [各言語での関数名 / Function names in each language](#各言語での関数名--function-names-in-each-language)");
+    line("- [ほかの言い方 / Other words](#ほかの言い方--other-words)");
     line("");
     line("## キーワード / Keywords");
     line("");
@@ -406,6 +425,22 @@ pub fn markdown() -> String {
     }
     line("");
     line("— の欄は英語の名前を使います。/ Where a cell shows —, use the English name.");
+    line("");
+    line("## ほかの言い方 / Other words");
+    line("");
+    line("関数を呼ぶときは、上の名前のほかに次の言い方も使えます（自分で同じ名前を定義していなければ）。動詞の形（`表示する`、`表示して`、`見せて`、`출력하세요`、`imprime`）も、`「こんにちは」を表示する` のような助詞を使った文も読めます。いつもの書き方に直した版は `kotoba fix ファイル --standard` で見られます。");
+    line("");
+    line("When calling a function, these words work too (unless the program defines the same name). Verb forms (`表示する`, `表示して`, `출력하세요`, `imprime`) and sentences with particles (`「こんにちは」を表示する`) are read as well. `kotoba fix FILE --standard` shows the program written the usual way.");
+    line("");
+    line("| 関数 / Function | ほかの言い方 / Other words |");
+    line("|---|---|");
+    for e in entries() {
+        let other = crate::natural::synonyms_of(e.name);
+        if !other.is_empty() {
+            let words: Vec<String> = other.iter().map(|w| code(w)).collect();
+            line(&format!("| {} | {} |", code(e.name), words.join(", ")));
+        }
+    }
     out
 }
 
@@ -436,6 +471,10 @@ mod tests {
         assert_eq!(find("打印").map(|e| e.name), Some("print"));
         assert_eq!(find("imprimir").map(|e| e.name), Some("print"));
         assert!(find("no_such_function").is_none());
+        assert_eq!(find("見せる").map(|e| e.name), Some("print"));
+        assert_eq!(find("show").map(|e| e.name), Some("print"));
+        assert_eq!(find("表示して").map(|e| e.name), Some("print"));
+        assert!(describe(find("print").unwrap(), false).contains("other words: show"));
         assert!(describe(find("read_csv").unwrap(), true).contains("必要 ファイル.読む"));
         assert!(describe(find("read_csv").unwrap(), false).contains("needs files.read"));
     }

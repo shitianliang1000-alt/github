@@ -113,19 +113,28 @@ fn fences(markdown: &str) -> Vec<Fence> {
     out
 }
 
+/// Runs kotoba and gives its exit code and everything it printed. Its
+/// output and its messages go to one file, so they come in the order a
+/// terminal shows them.
 fn kotoba_in(dir: &std::path::Path, args: &[&str]) -> (i32, String) {
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_kotoba"))
+    static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let log = std::env::temp_dir().join(format!("kotoba-doc-out-{}-{}", std::process::id(), n));
+    let file = std::fs::File::create(&log).unwrap();
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_kotoba"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")
         .env("LANG", "C")
         .env_remove("KOTOBA_LANG")
         .stdin(std::process::Stdio::null())
-        .output()
+        .stdout(file.try_clone().unwrap())
+        .stderr(file)
+        .status()
         .unwrap();
-    let mut text = String::from_utf8_lossy(&out.stdout).to_string();
-    text.push_str(&String::from_utf8_lossy(&out.stderr));
-    (out.status.code().unwrap_or(-1), text)
+    let text = String::from_utf8_lossy(&std::fs::read(&log).unwrap()).to_string();
+    let _ = std::fs::remove_file(&log);
+    (status.code().unwrap_or(-1), text)
 }
 
 /// Shows the scratch folder as /home/you/project, as the docs do.

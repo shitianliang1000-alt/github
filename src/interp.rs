@@ -9,6 +9,7 @@ use crate::ast::*;
 use crate::caps::{CapKind, Caps};
 use crate::diag::{self, ErrorKind, KError, Span};
 use crate::keywords::{self, Kw};
+use crate::natural;
 use crate::num::Num;
 use crate::ops;
 use crate::parser::parse_program;
@@ -397,6 +398,21 @@ impl Interp {
             return Some(Value::Builtin(c));
         }
         constant(name)
+    }
+
+    /// Look up a name used as a function. A word that is not a name may
+    /// still be one in other words or with a verb ending: `show` and
+    /// `見せる` are `print`, `表示して` is `表示`, `挨拶する` is the
+    /// program's own `挨拶`.
+    pub fn lookup_fn(&self, name: &str, env: &Env) -> Option<Value> {
+        if let Some(v) = self.lookup(name, env) {
+            return Some(v);
+        }
+        let reading = natural::resolve(name, &|n| lookup_env(env, n).is_some())?;
+        match reading.target {
+            natural::Target::Builtin(c) => Some(Value::Builtin(c)),
+            natural::Target::Own(n) => lookup_env(env, &n),
+        }
     }
 
     fn visible_names(&self, env: &Env) -> Vec<String> {
@@ -1209,7 +1225,7 @@ impl Interp {
             }
             ExprKind::Call(callee, args) => {
                 let f = match &callee.kind {
-                    ExprKind::Ident(name) => match self.lookup(name, env) {
+                    ExprKind::Ident(name) => match self.lookup_fn(name, env) {
                         Some(f) => f,
                         None => return Err(self.undefined(name, env, callee.span, true).into()),
                     },
@@ -1252,7 +1268,7 @@ impl Interp {
                     }
                     _ => {}
                 }
-                match self.lookup(name, env) {
+                match self.lookup_fn(name, env) {
                     Some(f) if f.is_callable() => self.call_value(&f, vec![recv], e.span),
                     _ => Err(match &recv {
                         Value::Map(m) => missing_key(&m.borrow(), name).at(e.span),
@@ -1320,7 +1336,7 @@ impl Interp {
                     }
                     _ => {}
                 }
-                match self.lookup(name, env) {
+                match self.lookup_fn(name, env) {
                     Some(f) if f.is_callable() => {
                         let (rest, named) = self.eval_call_args(args, env)?;
                         let mut argv = Vec::with_capacity(rest.len() + 1);

@@ -10,6 +10,7 @@ English keywords and function names work in every program. Japanese, Chinese and
 - [キーワード / Keywords](#キーワード--keywords)
 - [組み込み関数 / Built-in functions](#組み込み関数--built-in-functions)
 - [各言語での関数名 / Function names in each language](#各言語での関数名--function-names-in-each-language)
+- [ほかの言い方 / Other words](#ほかの言い方--other-words)
 
 ## キーワード / Keywords
 
@@ -316,3 +317,40 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `env` | `環境変数` | `环境变量` | `환경변수` | — | — | — |
 
 — の欄は英語の名前を使います。/ Where a cell shows —, use the English name.
+
+## ほかの言い方 / Other words
+
+関数を呼ぶときは、上の名前のほかに次の言い方も使えます（自分で同じ名前を定義していなければ）。動詞の形（`表示する`、`表示して`、`見せて`、`출력하세요`、`imprime`）も、`「こんにちは」を表示する` のような助詞を使った文も読めます。いつもの書き方に直した版は `kotoba fix ファイル --standard` で見られます。
+
+When calling a function, these words work too (unless the program defines the same name). Verb forms (`表示する`, `表示して`, `출력하세요`, `imprime`) and sentences with particles (`「こんにちは」を表示する`) are read as well. `kotoba fix FILE --standard` shows the program written the usual way.
+
+| 関数 / Function | ほかの言い方 / Other words |
+|---|---|
+| `print` | `show`, `display`, `say`, `echo`, `puts`, `println`, `output`, `writeln`, `write_line`, `見せる`, `出力`, `書き出す`, `プリント`, `言う`, `显示`, `顯示`, `输出`, `輸出`, `展示`, `보여주기`, `보이기`, `표시`, `인쇄`, `말하기`, `muestra`, `muestre`, `enseñar`, `escribir`, `montrer`, `imprimer`, `écrire`, `ecrire`, `exibir`, `exiba`, `escrever` |
+| `input` | `ask`, `prompt`, `read_line`, `readline`, `gets`, `聞く`, `尋ねる`, `受け取る`, `询问`, `詢問`, `读入`, `讀入`, `묻기`, `질문`, `입력받기`, `preguntar`, `pedir`, `demander`, `perguntar` |
+| `exit` | `quit` |
+| `sleep` | `wait`, `pause`, `待機` |
+| `len` | `length`, `size`, `strlen`, `個数`, `要素数`, `文字数`, `大きさ`, `サイズ`, `長度`, `大小`, `个数`, `個數`, `크기`, `개수`, `tamaño`, `largo`, `taille`, `comprimento` |
+| `type` | `typeof`, `type_of` |
+| `str` | `string`, `to_string`, `toString` |
+| `num` | `number`, `to_number`, `parse_number` |
+| `round` | `丸める` |
+| `random` | `rand`, `ランダム`, `랜덤` |
+| `push` | `append`, `add`, `push_back`, `加える`, `付け加える`, `付け足す`, `加入`, `附加`, `넣기`, `붙이기`, `añadir`, `anadir`, `rajouter`, `acrescentar`, `anexar` |
+| `remove` | `delete`, `erase`, `消す`, `取り除く`, `除く`, `移除`, `去掉`, `刪除`, `제거`, `지우기`, `quitar`, `borrar`, `enlever`, `effacer`, `excluir`, `apagar` |
+| `sort` | `並び替え`, `並べる`, `ソート`, `整列`, `排列`, `ordonner`, `classer`, `classificar` |
+| `reverse` | `reversed` |
+| `sum` | `total`, `総和`, `総計`, `总和`, `總和`, `合计`, `총합`, `sumar`, `additionner`, `somar` |
+| `avg` | `average`, `mean`, `平均値`, `평균값`, `media` |
+| `min` | `最小値`, `최솟값` |
+| `max` | `最大値`, `최댓값` |
+| `contains` | `includes` |
+| `index_of` | `index`, `indexOf` |
+| `upper` | `uppercase`, `upcase`, `to_upper`, `toUpperCase` |
+| `lower` | `lowercase`, `downcase`, `to_lower`, `toLowerCase` |
+| `trim` | `strip` |
+| `starts_with` | `startswith`, `startsWith` |
+| `ends_with` | `endswith`, `endsWith` |
+| `read_text` | `read_file`, `readFile`, `読む` |
+| `write_text` | `write_file`, `writeFile`, `書き込む` |
+| `append_text` | `追記` |
