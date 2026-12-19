@@ -92,6 +92,7 @@ Every error names its kind, shows the line with the exact place marked, says wha
 ## How it is built
 
 - **Rust with no dependencies at all.** There is nothing to audit beyond this repository, it builds wherever Rust builds, and it is a single program that starts instantly. Big integers, fractions, CSV, JSON, dates and time zones are implemented here (`src/num`, `src/csv.rs`, `src/json.rs`, `src/time.rs`).
+- **No Rust needed to use it.** Each release builds kotoba for Linux (x64 and ARM64, statically linked with musl), macOS (Apple silicon and Intel) and Windows (x64 and ARM64, one .exe with its C runtime inside). `install.sh` and `install.ps1` download the one for your computer and check it against its SHA-256 checksum before putting it in place. Kotoba is not rewritten in assembly because assembly is a separate program for every pair of CPU and operating system, and big parts such as exact numbers and the seven languages would have to be written and tested again for each pair. From one Rust source, the compiler makes fast machine code for all of them.
 - **A tree-walking interpreter.** It is simple, and it keeps the source position of everything, which makes precise error messages easy. It is fast enough for everyday programs. A faster engine can come later without changing the language.
 - **Documents that cannot go stale.** `cargo test` runs every example in the READMEs, the guides and the function reference, and checks that each prints exactly what is shown.
 
