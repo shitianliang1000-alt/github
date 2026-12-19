@@ -90,6 +90,7 @@ h2{margin:0 0 6px;font-size:20px;line-height:1.25}
 .cmd{display:flex;gap:8px;align-items:stretch}
 .cmd pre{flex:1;margin:0;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
 .cmd .act{min-height:auto;font-size:14px}
+.inst .os{margin:12px 0 6px;font-size:14px;font-weight:700;color:var(--muted)}
 a{color:var(--link)}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 </style>
@@ -183,8 +184,13 @@ print("こんにちは")</code></pre>
   <div class="wrap">
     <div>
       <h2 data-t="i1">自分のパソコンで使う</h2>
-      <p data-t="i1p">Rust を入れてから、次のコマンドで kotoba が使えるようになります。ファイルの読み書きもできます。</p>
-      <div class="cmd"><pre><code id="cmd">cargo install --git https://github.com/shitianliang1000-alt/github kotoba</code></pre><button id="copy" class="act" type="button" data-t="copy">コピー</button></div>
+      <p data-t="i1p">Rust も Visual Studio も要りません。ターミナルに 1 行貼り付けるだけで kotoba が使えるようになり、ファイルの読み書きもできます。</p>
+      <div id="oses">
+        <div id="unix"><p class="os" data-t="os.unix">macOS・Linux</p>
+          <div class="cmd"><pre><code>curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh</code></pre><button class="act copy" type="button" data-t="copy">コピー</button></div></div>
+        <div id="win"><p class="os" data-t="os.win">Windows（PowerShell）</p>
+          <div class="cmd"><pre><code>irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex</code></pre><button class="act copy" type="button" data-t="copy">コピー</button></div></div>
+      </div>
     </div>
     <div>
       <h2 data-t="i2">もっと知る</h2>
@@ -513,15 +519,20 @@ $("use").addEventListener("click", () => {
   save();
   act("run");
 });
-$("copy").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText($("cmd").textContent);
-    $("copy").textContent = t("copied");
-    setTimeout(() => { $("copy").textContent = t("copy"); }, 1500);
-  } catch {
-    getSelection().selectAllChildren($("cmd"));
-  }
-});
+for (const b of document.querySelectorAll(".copy")) {
+  const code = b.parentNode.querySelector("code");
+  b.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      b.textContent = t("copied");
+      setTimeout(() => { b.textContent = t("copy"); }, 1500);
+    } catch {
+      getSelection().selectAllChildren(code);
+    }
+  });
+}
+// The visitor's own kind of computer first.
+if (/^win/i.test(navigator.userAgentData?.platform || navigator.platform || "")) $("oses").prepend($("win"));
 $("ui").addEventListener("change", () => {
   // An example nobody has changed follows the page into the new language.
   const pristine = src.value === examples[firstExample(ui)]?.src;

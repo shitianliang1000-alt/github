@@ -342,13 +342,31 @@
     "pt": "Use no seu computador"
   },
   "i1p": {
-    "en": "With Rust installed, this command installs kotoba. On your computer, programs can read and write files too.",
-    "ja": "Rust を入れてから、次のコマンドで kotoba が使えるようになります。ファイルの読み書きもできます。",
-    "zh": "装好 Rust 后，用下面的命令安装 kotoba。在自己的电脑上，程序还能读写文件。",
-    "ko": "Rust를 설치한 뒤 아래 명령으로 kotoba를 설치합니다. 내 컴퓨터에서는 프로그램이 파일을 읽고 쓸 수도 있습니다.",
-    "es": "Con Rust instalado, este comando instala kotoba. En tu equipo, los programas también pueden leer y escribir archivos.",
-    "fr": "Une fois Rust installé, cette commande installe kotoba. Sur votre ordinateur, les programmes peuvent aussi lire et écrire des fichiers.",
-    "pt": "Com o Rust instalado, este comando instala o kotoba. No seu computador, os programas também podem ler e gravar arquivos."
+    "en": "You need neither Rust nor Visual Studio: paste one line into a terminal, and kotoba is ready. On your computer, programs can read and write files too.",
+    "ja": "Rust も Visual Studio も要りません。ターミナルに 1 行貼り付けるだけで kotoba が使えるようになり、ファイルの読み書きもできます。",
+    "zh": "不需要 Rust，也不需要 Visual Studio：在终端里粘贴一行命令，就能使用 kotoba。在自己的电脑上，程序还能读写文件。",
+    "ko": "Rust도 Visual Studio도 필요 없습니다. 터미널에 한 줄을 붙여 넣으면 kotoba를 쓸 수 있고, 내 컴퓨터에서는 프로그램이 파일을 읽고 쓸 수도 있습니다.",
+    "es": "No necesitas Rust ni Visual Studio: pega una línea en una terminal y kotoba queda listo. En tu equipo, los programas también pueden leer y escribir archivos.",
+    "fr": "Ni Rust ni Visual Studio ne sont nécessaires : collez une ligne dans un terminal, et kotoba est prêt. Sur votre ordinateur, les programmes peuvent aussi lire et écrire des fichiers.",
+    "pt": "Você não precisa de Rust nem de Visual Studio: cole uma linha em um terminal e o kotoba fica pronto. No seu computador, os programas também podem ler e gravar arquivos."
+  },
+  "os.unix": {
+    "en": "macOS, Linux",
+    "ja": "macOS・Linux",
+    "zh": "macOS、Linux",
+    "ko": "macOS, Linux",
+    "es": "macOS, Linux",
+    "fr": "macOS, Linux",
+    "pt": "macOS, Linux"
+  },
+  "os.win": {
+    "en": "Windows (PowerShell)",
+    "ja": "Windows（PowerShell）",
+    "zh": "Windows（PowerShell）",
+    "ko": "Windows(PowerShell)",
+    "es": "Windows (PowerShell)",
+    "fr": "Windows (PowerShell)",
+    "pt": "Windows (PowerShell)"
   },
   "i2": {
     "en": "Learn more",
