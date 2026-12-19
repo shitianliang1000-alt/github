@@ -168,7 +168,23 @@ Even when an AI wrote the program, `kotoba explain` shows which files it touches
 
 ## Getting started
 
-Install [Rust](https://www.rust-lang.org/tools/install) (1.74 or later), then:
+You need neither Rust nor Visual Studio: paste one line into a terminal.
+
+macOS and Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex
+```
+
+This downloads the ready-made kotoba for your computer from the latest GitHub release, checks it against its SHA-256 checksum, puts it in `~/.kotoba/bin` (on Windows, `%LOCALAPPDATA%\kotoba\bin`) and adds that folder to PATH. It works on Linux and Windows (x64 and ARM64) and on macOS (Apple silicon and Intel), and speaks the language of your computer. [install.sh](install.sh) and [install.ps1](install.ps1) are short enough to read before you run them; their first lines also say how to remove Kotoba.
+
+With Rust (1.74 or later) you can build it from source instead:
 
 ```bash
 cargo install --git https://github.com/shitianliang1000-alt/github kotoba

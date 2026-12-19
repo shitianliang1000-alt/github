@@ -168,13 +168,29 @@ AI に書いてもらったプログラムでも、`kotoba explain` を読めば
 
 ## はじめかた
 
-[Rust](https://www.rust-lang.org/ja/tools/install)（1.74 以降）を入れてから:
+Rust も Visual Studio も要りません。ターミナルに 1 行貼り付けるだけで入ります。
+
+macOS・Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh
+```
+
+Windows（PowerShell）:
+
+```powershell
+irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex
+```
+
+このコンピューター用にできあがっている kotoba を GitHub のリリースからダウンロードし、SHA-256 のチェックサムで確かめてから `~/.kotoba/bin`（Windows では `%LOCALAPPDATA%\kotoba\bin`）に置いて、PATH に加えます。Linux と Windows は x64 と ARM64、macOS は Apple シリコンと Intel のどちらでも使えます。メッセージはコンピューターの言語で出ます。[install.sh](install.sh) と [install.ps1](install.ps1) は短いので、実行する前に中身を読めます。消し方も先頭に書いてあります。
+
+Rust（1.74 以降）があれば、ソースから入れることもできます:
 
 ```bash
 cargo install --git https://github.com/shitianliang1000-alt/github kotoba
 ```
 
-ソースから作るときは `cargo build --release` で `target/release/kotoba` ができます。
+クローンしたフォルダでは `cargo build --release` で `target/release/kotoba` ができます。
 
 ```bash
 kotoba
