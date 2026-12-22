@@ -1,0 +1,142 @@
+{
+  "name": "lang",
+  "displayName": "Lang",
+  "description": "%description%",
+  "version": "0.1.0",
+  "publisher": "shitianliang1000-alt",
+  "license": "MIT OR Apache-2.0",
+  "homepage": "https://github.com/shitianliang1000-alt/github",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shitianliang1000-alt/github",
+    "directory": "editors/vscode"
+  },
+  "bugs": "https://github.com/shitianliang1000-alt/github/issues",
+  "engines": { "vscode": "^1.82.0" },
+  "categories": ["Programming Languages", "Linters", "Education"],
+  "keywords": [
+    "lang", "日本語", "japanese", "multilingual", "beginner", "education", "units", "日本語プログラミング",
+    "中文编程", "한국어"
+  ],
+  "icon": "icon.png",
+  "galleryBanner": { "color": "#1b3b8a", "theme": "dark" },
+  "main": "./extension.js",
+  "browser": "./extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "virtualWorkspaces": true,
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "%trust%",
+      "restrictedConfigurations": ["lang.path"]
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "lang",
+        "aliases": ["Lang", "lang"],
+        "extensions": [".lang"],
+        "firstLine": "^#!.*\\blang\\b",
+        "configuration": "./language-configuration.json",
+        "icon": { "light": "./file.svg", "dark": "./file.svg" }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "lang",
+        "scopeName": "source.lang",
+        "path": "./syntaxes/lang.tmLanguage.json",
+        "embeddedLanguages": { "meta.embedded.line.lang": "lang" }
+      },
+      {
+        "scopeName": "markdown.lang.codeblock",
+        "path": "./syntaxes/markdown.json",
+        "injectTo": ["text.html.markdown"],
+        "embeddedLanguages": { "meta.embedded.block.lang": "lang" }
+      }
+    ],
+    "semanticTokenTypes": [
+      { "id": "unit", "superType": "keyword", "description": "km, 円" },
+      { "id": "constant", "superType": "variable", "description": "true, pi" },
+      { "id": "particle", "superType": "keyword", "description": "を, 를" },
+      { "id": "wrong", "description": "a character that Lang does not read" }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "lang",
+        "scopes": {
+          "function": ["entity.name.function.lang"],
+          "function.defaultLibrary": ["support.function.builtin.lang"],
+          "class": ["entity.name.type.class.lang"],
+          "namespace": ["entity.name.namespace.lang"],
+          "unit": ["keyword.other.unit.lang"],
+          "constant": ["constant.language.lang"],
+          "particle": ["keyword.control.lang"],
+          "wrong": ["invalid.illegal.lang"]
+        }
+      }
+    ],
+    "configurationDefaults": {
+      "[lang]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.semanticHighlighting.enabled": true,
+        "editor.wordBasedSuggestions": "off",
+        "editor.unicodeHighlight.allowedLocales": {
+          "_os": true, "_vscode": true, "ja": true, "zh-hans": true, "zh-hant": true, "ko": true,
+          "es": true, "fr": true, "pt-BR": true
+        }
+      }
+    },
+    "configuration": {
+      "title": "Lang",
+      "properties": {
+        "lang.language": {
+          "type": "string",
+          "enum": ["auto", "en", "ja", "zh", "ko", "es", "fr", "pt"],
+          "enumDescriptions": [
+            "%setting.auto%", "English", "日本語", "中文", "한국어", "Español", "Français", "Português"
+          ],
+          "default": "auto",
+          "description": "%setting.language%"
+        },
+        "lang.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "%setting.path%"
+        }
+      }
+    },
+    "commands": [
+      { "command": "lang.run", "title": "%run%", "category": "Lang", "icon": "$(play)" },
+      { "command": "lang.test", "title": "%test%", "category": "Lang", "icon": "$(beaker)" },
+      { "command": "lang.explain", "title": "%explain%", "category": "Lang", "icon": "$(info)" },
+      { "command": "lang.translate", "title": "%translate%", "category": "Lang", "icon": "$(globe)" },
+      { "command": "lang.fixAll", "title": "%fixAll%", "category": "Lang", "icon": "$(wand)" },
+      { "command": "lang.newFile", "title": "%newFile%", "category": "Lang" }
+    ],
+    "keybindings": [
+      { "command": "lang.run", "key": "F5", "when": "editorLangId == lang && !inDebugMode" },
+      { "command": "lang.run", "key": "ctrl+F5", "when": "editorLangId == lang && !inDebugMode" }
+    ],
+    "menus": {
+      "editor/title/run": [
+        { "command": "lang.run", "when": "resourceLangId == lang", "group": "1_run@1" },
+        { "command": "lang.test", "when": "resourceLangId == lang", "group": "1_run@2" },
+        { "command": "lang.explain", "when": "resourceLangId == lang", "group": "2_more@1" },
+        { "command": "lang.translate", "when": "resourceLangId == lang", "group": "2_more@2" },
+        { "command": "lang.fixAll", "when": "resourceLangId == lang", "group": "2_more@3" }
+      ],
+      "file/newFile": [{ "command": "lang.newFile", "group": "file" }],
+      "commandPalette": [
+        { "command": "lang.run", "when": "editorLangId == lang" },
+        { "command": "lang.test", "when": "editorLangId == lang" },
+        { "command": "lang.explain", "when": "editorLangId == lang" },
+        { "command": "lang.translate", "when": "editorLangId == lang" },
+        { "command": "lang.fixAll", "when": "editorLangId == lang" }
+      ]
+    }
+  }
+}

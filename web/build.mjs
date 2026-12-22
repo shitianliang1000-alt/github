@@ -7,14 +7,10 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildModule } from "./module.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-execFileSync("cargo", ["build", "--release", "--target", "wasm32-unknown-unknown"], { cwd: here, stdio: "inherit" });
-// Cargo says where it built the module (CARGO_TARGET_DIR may move it).
-const meta = JSON.parse(
-  execFileSync("cargo", ["metadata", "--format-version", "1", "--no-deps"], { cwd: here, encoding: "utf8" }),
-);
-const wasmPath = join(meta.target_directory, "wasm32-unknown-unknown/release/lang_web.wasm");
+const wasmPath = buildModule();
 if (process.argv.includes("--check")) {
   execFileSync(process.execPath, [join(here, "test.mjs"), wasmPath], { stdio: "inherit" });
 }

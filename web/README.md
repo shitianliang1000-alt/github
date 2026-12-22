@@ -60,4 +60,4 @@ This writes `web/dist/index.html`: one self-contained file of about 1 MB that wo
 - `engine.js` — loads the module and passes text in and out.
 - `page.html` — the page. The engine runs in a Web Worker, so a long program never freezes the page.
 - `text.json` — the page's own words, each in all seven languages. To change a word, change it here.
-- `build.mjs`, `test.mjs` — build the page; test the module in Node.
+- `build.mjs`, `module.mjs`, `test.mjs` — build the page; build the module, which the [VS Code extension](../editors/vscode) uses too; test it in Node.

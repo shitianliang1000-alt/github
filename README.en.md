@@ -250,6 +250,14 @@ Exit codes: 0 success, 1 an error or a failing test, 2 wrong usage, 3 permission
 
 The playground in [web/](web/README.md) runs Lang in the browser, compiled to WebAssembly. Pick an example and press Run, Test, Explain or Translate; programs are sent nowhere. The page speaks all seven languages too: it opens in the visitor's own, with an example written in it. `node web/build.mjs` builds it as one HTML file you can pass around.
 
+### Write it in VS Code
+
+The [extension for VS Code](editors/vscode/README.md#english) suggests the words you can write, shows how to mend a mistake where it is made, and runs a program when you press ▷, even without the `lang` command. Download `lang.vsix` from the releases and choose it under "…" → "Install from VSIX…" in the Extensions view, or install it with this line.
+
+```bash
+code --install-extension lang.vsix
+```
+
 ## Learn more
 
 - [Guide](docs/guide.en.md): numbers, units, text, lists, conditions and `match`, loops, functions, classes, errors, tests, files and permissions, translation, everyday words, `lang fix`

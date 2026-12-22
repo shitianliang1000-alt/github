@@ -7,14 +7,15 @@
 // page: the language of messages, 0 to 6 for en ja zh ko es fr pt (the
 // order of Lang::ALL in src/diag.rs). It resolves to
 // { ok, text, notes }, plus crashed: true if the module itself failed.
-export async function langEngine(bytes) {
+// The clock and the dice of programs can be others than those of JavaScript.
+export async function langEngine(bytes, { now = Date.now, random = Math.random } = {}) {
   const enc = new TextEncoder();
   const dec = new TextDecoder();
   const imports = {
     lang: {
-      now_ms: () => Date.now(),
+      now_ms: () => now(),
       utc_offset_minutes: (ms) => -new Date(ms).getTimezoneOffset(),
-      random: () => Math.random(),
+      random: () => random(),
     },
   };
   const module = await WebAssembly.compile(bytes);

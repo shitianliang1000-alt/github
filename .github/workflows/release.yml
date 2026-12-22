@@ -1,9 +1,9 @@
 name: Release
 
 # Builds lang for every computer that install.sh and install.ps1 know, and
-# installs those builds with them, the way the README says. On a tag such
-# as v0.1.0 it then publishes the builds as a GitHub release, which is where
-# the installers download them from.
+# installs those builds with them, the way the README says. It also builds
+# the VS Code extension. On a tag such as v0.1.0 it then publishes all of
+# this as a GitHub release, which is where the installers download lang from.
 
 on:
   push:
@@ -90,6 +90,39 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: lang-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  extension:
+    name: Build the VS Code extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+      - name: Build the compiler that is written in Lang
+        run: sh bootstrap/build.sh build
+      - name: Build, test and pack the extension
+        run: |
+          mkdir -p dist
+          node editors/vscode/build.mjs
+          node editors/vscode/test.mjs
+          cd editors/vscode/dist
+          npx --yes @vscode/vsce@4.1.1 package --no-dependencies -o "$GITHUB_WORKSPACE/dist/lang.vsix"
+          cd "$GITHUB_WORKSPACE/dist"
+          sha256sum lang.vsix >lang.vsix.sha256
+          cat lang.vsix.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lang-vscode
           path: dist/
           if-no-files-found: error
 
@@ -191,7 +224,7 @@ jobs:
   publish:
     name: Publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, install]
+    needs: [build, extension, install]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -228,5 +261,9 @@ jobs:
               irm https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install.ps1 | iex
 
           The installers download the file below that is made for your computer, and check it against its SHA-256 checksum.
+
+          VS Code: 下の lang.vsix をダウンロードして入れます。 Download lang.vsix below and install it:
+
+              code --install-extension lang.vsix
           EOF
           gh release create "$GITHUB_REF_NAME" dist/* --title "Lang $GITHUB_REF_NAME" --notes-file notes.md --verify-tag

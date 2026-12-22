@@ -99,6 +99,8 @@ build/lang hello.lang hello
 | `host/lang.mjs` | モジュールが外から必要とするもの（Node.js とブラウザで共通） |
 | `host/run.mjs` | Node.js でモジュールを動かす |
 | `bench/` | 速さを測るために、Lang・Python・NumPy で書いたプログラム |
+| [`language/`](../language) | 7つの言葉で書かれたプログラムを読んで、エディタに答える：色分け、まちがい、候補、説明 |
+| [`editors/vscode/`](../editors/vscode) | その答えを VS Code に渡す拡張機能 |
 
 `prelude.lang` と `matrices.lang` のほかのランタイムのファイルは、`# raw` で始まります。raw モードでは、
 どの値もただの 64 ビットの数で、`+ - * / mod` と比較は機械の命令そのもの、`load` と `store` でメモリを

@@ -104,6 +104,8 @@ others.
 | `host/lang.mjs` | what a module needs from outside, for Node.js and browsers alike |
 | `host/run.mjs` | runs a module with Node.js |
 | `bench/` | programs written in Lang, in Python and with NumPy, to measure the speed |
+| [`language/`](../language) | reads programs in all seven languages and answers editors: colors, mistakes, suggestions, help |
+| [`editors/vscode/`](../editors/vscode) | the VS Code extension, which hands those answers to VS Code |
 
 The files of the runtime start with `# raw`, but for `prelude.lang` and
 `matrices.lang`. In raw mode every value is a plain 64-bit number,
