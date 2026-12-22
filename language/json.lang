@@ -30,3 +30,8 @@ fn hex_digits(n) {
 fn listed(values) {
   return "[" + join(values, ",") + "]"
 }
+
+# {"a":1} of a map whose values are JSON already.
+fn object(fields) {
+  return "\{" + join(map(keys(fields), k => "\"" + k + "\":" + str(fields[k])), ",") + "\}"
+}

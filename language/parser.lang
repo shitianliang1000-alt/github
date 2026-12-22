@@ -1,0 +1,1695 @@
+# The parser: the tokens of a program as a tree, in any of its languages.
+#
+# Every node is a map with its kind in `k` and its place in `start` and
+# `end`: how many characters are before it, and before what follows it.
+#
+# Statements: let fn return if while repeat for break continue test expect
+#   needs try throw import class block assign expr
+# Expressions: num text interp bool nil self name list map neg not and or bin
+#   cmp range convert percent call index field method lambda named match
+#
+# Besides statements that start with their keyword (if cond { … }), those in
+# the order of Japanese are read:
+#
+#   点数 >= 80 なら { … }              if
+#   残り > 0 の間 { … }                while
+#   3回 繰り返す { … }                 repeat
+#   それぞれ 品 を 買い物 から { … }   for … in
+#   合計 を 返す                       return
+#
+# and so are sentences, which name things first and say at the end what to do
+# with them: 「こんにちは」を表示する.
+#
+# Only the first mistake counts. The parser notes it and goes to the end of
+# the program, where everything stops by itself; what it was reading is then
+# no tree to use.
+
+import "languages"
+import "lexer"
+import "messages"
+import "names"
+import "natural"
+import "units"
+
+# A larger power of a unit is a mistake.
+let LARGEST_POWER = 2147483647
+# A number has at most about this many digits.
+let MOST_DIGITS = 20000
+let ASSIGNS = ["=", "+=", "-=", "*=", "/="]
+let COMPARES = ["==", "!=", "<", "<=", ">", ">="]
+# $2.5 million: words after an amount of money.
+let MONEY_WORDS = ["hundred", "thousand", "million", "billion", "trillion"]
+
+# The tree of a program: {tree, mistake}, where `mistake` is nil or
+# {message, hint, start, end}. `toks` are its tokens (see lexer.lang), all of
+# them.
+fn parse(src, toks, keywords) {
+  own = names.defined_in(toks)
+  p = reader(src, split_objects(toks, own, keywords), keywords, own)
+  tree = program(p)
+  return {tree: tree, mistake: p.mistake}
+}
+
+# What the parser knows as it reads. `i` is the token it is at; `own` has the
+# names the program defines, as far as its words show, to take apart words
+# written without spaces. `functions`, `methods`, `loops` and `blocks` count
+# those it is inside. In the patterns of a match, x => starts a result, not a
+# function, and a range may leave an end open: ..<15 °C.
+fn reader(src, toks, keywords, own) {
+  return {
+    src: src, toks: toks, i: 1, last: len(toks.kinds), keywords: keywords,
+    own: own, functions: 0, methods: 0, loops: 0, blocks: 0,
+    patterns: false, mistake: nil
+  }
+}
+
+# The particle を never belongs to a word that the program does not define:
+# 合計を返す reads as 合計 を 返す.
+fn split_objects(toks, own, keywords) {
+  if not ("ja" in keywords.languages) {
+    return toks
+  }
+  out = lexer.new_tokens()
+  for i, k in toks.kinds {
+    v = toks.vals[i]
+    start = toks.starts[i]
+    spaced = toks.spaced[i]
+    if k != "name" or not contains(v, "を") or has(own, v) {
+      lexer.add(out, k, v, start, toks.ends[i], spaced)
+    } else {
+      for n, piece in split(v, "を") {
+        if n > 1 {
+          lexer.add(out, "kw", "を", start, start + 1, spaced)
+          start += 1
+          spaced = false
+        }
+        if piece != "" {
+          end = start + len(piece)
+          keyword = get(keywords.words, piece)
+          if keyword == nil {
+            lexer.add(out, "name", piece, start, end, spaced)
+          } else {
+            lexer.add(out, "kw", keyword, start, end, spaced)
+          }
+          start = end
+          spaced = false
+        }
+      }
+    }
+  }
+  return out
+}
+
+# ---------------------------------------------------------------- the tokens
+
+fn kind(p) {
+  return p.toks.kinds[p.i]
+}
+
+fn val(p) {
+  return p.toks.vals[p.i]
+}
+
+fn kind_at(p, k) {
+  return p.toks.kinds[min(p.i + k, p.last)]
+}
+
+fn val_at(p, k) {
+  return p.toks.vals[min(p.i + k, p.last)]
+}
+
+fn is_at(p, sign) {
+  return kind(p) == "op" and val(p) == sign
+}
+
+fn sign_at(p, k, sign) {
+  return kind_at(p, k) == "op" and val_at(p, k) == sign
+}
+
+fn is_kw(p, keyword) {
+  return kind(p) == "kw" and val(p) == keyword
+}
+
+fn kw_at(p, k, keyword) {
+  return kind_at(p, k) == "kw" and val_at(p, k) == keyword
+}
+
+fn advance(p) {
+  if p.i < p.last {
+    p.i += 1
+  }
+}
+
+# Goes past a sign, or past a keyword, if it is there.
+fn eat(p, sign) {
+  if is_at(p, sign) {
+    advance(p)
+    return true
+  }
+  return false
+}
+
+fn eat_kw(p, keyword) {
+  if is_kw(p, keyword) {
+    advance(p)
+    return true
+  }
+  return false
+}
+
+fn skip_lines(p) {
+  while kind(p) == "nl" {
+    advance(p)
+  }
+}
+
+# Whether nothing more is in the statement.
+fn is_end(k, v) {
+  return k == "nl" or k == "eof" or (k == "op" and v == "\}")
+}
+
+fn at_end(p) {
+  return is_end(kind(p), val(p))
+}
+
+fn start_here(p) {
+  return p.toks.starts[p.i]
+}
+
+# The token before the one the parser is at.
+fn before(p) {
+  return max(p.i - 1, 1)
+}
+
+fn written(p, start, end) {
+  return p.src[start + 1..end]
+}
+
+fn token_text(p, i) {
+  return written(p, p.toks.starts[i], p.toks.ends[i])
+}
+
+fn node(k, start) {
+  return {k: k, start: start, end: start}
+}
+
+# The node ends where the token before ends.
+fn finish(p, e) {
+  e.end = p.toks.ends[before(p)]
+  return e
+}
+
+fn name_node(name, start, end) {
+  return {k: "name", name: name, start: start, end: end}
+}
+
+# --------------------------------------------------------------- mistakes
+
+fn wrong(p, start, end, message, hint = nil) {
+  if p.mistake == nil {
+    p.mistake = {message: message, hint: hint, start: start, end: end}
+    p.i = p.last
+  }
+}
+
+# The same at a token.
+fn wrong_at(p, i, message, hint = nil) {
+  wrong(p, p.toks.starts[i], p.toks.ends[i], message, hint)
+}
+
+fn unexpected(p, wanted, hint = nil) {
+  if kind(p) == "eof" {
+    message = messages.say("unexpected end of program (expected \{\})", [wanted])
+  } else if kind(p) == "nl" {
+    message = messages.say("unexpected end of line (expected \{\})", [wanted])
+  } else {
+    message = messages.say("unexpected '\{\}' (expected \{\})", [token_text(p, p.i), wanted])
+  }
+  wrong_at(p, p.i, message, hint)
+}
+
+fn never_closed(p, open) {
+  wrong_at(p, open, messages.say("this \{\{ is never closed"),
+    messages.say("add a \}\} to end the block"))
+}
+
+fn expect_sign(p, sign) {
+  if not eat(p, sign) {
+    unexpected(p, sign)
+  }
+}
+
+# The name the parser is at. `wanted` says in English what it is for.
+fn name_here(p, wanted) {
+  if kind(p) == "name" {
+    name = val(p)
+    advance(p)
+    return name
+  }
+  if kind(p) == "kw" {
+    wrong_at(p, p.i,
+      messages.say("'\{\}' is a keyword and cannot be used as a name", [token_text(p, p.i)]),
+      messages.say("choose a different name"))
+  } else {
+    unexpected(p, messages.say(wanted))
+  }
+  return ""
+}
+
+# The text the parser is at, without the code in it.
+fn text_here(p, wanted) {
+  if kind(p) != "text" {
+    unexpected(p, messages.say(wanted))
+    return ""
+  }
+  text = plain(val(p))
+  advance(p)
+  return text
+}
+
+fn plain(parts) {
+  return join(map(filter(parts, part => part[1] == "lit"), part => part[2]))
+}
+
+# ------------------------------------------------------------- statements
+
+fn program(p) {
+  tree = []
+  skip_lines(p)
+  while kind(p) != "eof" {
+    push(tree, statement(p))
+    end_statement(p)
+    skip_lines(p)
+  }
+  return tree
+}
+
+fn end_statement(p) {
+  if kind(p) == "nl" {
+    advance(p)
+  } else if not at_end(p) {
+    k = kind(p)
+    last = p.toks.kinds[before(p)]
+    if is_at(p, "%") {
+      wrong_at(p, p.i, messages.say("% means percent here"), messages.say(
+        "for the remainder of a division write 10 \{\} 3", [languages.spelled("mod")]
+      ))
+    } else if k == "name" and last == "num" and not p.toks.spaced[p.i] {
+      start = p.toks.starts[before(p)]
+      end = p.toks.ends[p.i]
+      wrong(p, start, end,
+        messages.say("'\{\}' cannot be a name", [written(p, start, end)]),
+        messages.say("names cannot start with a digit (e.g. day1, first_day)"))
+    } else if k in ["text", "num", "name"] and last == "name" {
+      unexpected(p, messages.say("end of line"), messages.say(
+        "to call a function, use parentheses: \{\}(…)", [token_text(p, before(p))]
+      ))
+    } else {
+      unexpected(p, messages.say("end of line"))
+    }
+  }
+}
+
+# { … }: a list of statements.
+fn block(p) {
+  open = p.i
+  body = []
+  if not eat(p, "\{") {
+    unexpected(p, "\{")
+    return body
+  }
+  p.blocks += 1
+  skip_lines(p)
+  while not is_at(p, "\}") {
+    if kind(p) == "eof" {
+      never_closed(p, open)
+      return body
+    }
+    push(body, statement(p))
+    end_statement(p)
+    skip_lines(p)
+  }
+  advance(p)
+  p.blocks -= 1
+  return body
+}
+
+fn loop_block(p) {
+  p.loops += 1
+  body = block(p)
+  p.loops -= 1
+  return body
+}
+
+fn statement(p) {
+  first = p.i
+  s = nil
+  if kind(p) == "kw" {
+    s = keyword_statement(p, val(p))
+  } else if is_at(p, "\{") and not map_ahead(p) {
+    s = node("block", start_here(p))
+    s.body = block(p)
+  }
+  if s == nil {
+    s = expression_statement(p)
+  }
+  s.start = p.toks.starts[first]
+  return finish(p, s)
+}
+
+# A statement that starts with its keyword; nil if this keyword starts none.
+fn keyword_statement(p, keyword) {
+  first = p.i
+  if keyword == "fn" and kind_at(p, 1) != "name" {
+    return nil
+  }
+  s = node(keyword, start_here(p))
+  if keyword == "let" or keyword == "var" {
+    advance(p)
+    s.k = "let"
+    s.constant = keyword == "let"
+    s.name = name_here(p, "a name")
+    if not eat(p, "=") {
+      unexpected(p, "=", messages.say("for example: \{\} = 10", [s.name]))
+    }
+    skip_lines(p)
+    s.value = sentence_or(p, expression(p))
+  } else if keyword == "fn" {
+    advance(p)
+    s.name = name_here(p, "a function name")
+    parameters(p, s)
+    s.body = function_body(p)
+  } else if keyword == "return" {
+    advance(p)
+    check_in_function(p, first)
+    s.value = nil
+    if not at_end(p) {
+      s.value = expression(p)
+    }
+  } else if keyword == "if" {
+    advance(p)
+    if_rest(p, s)
+  } else if keyword == "while" {
+    advance(p)
+    s.cond = expression(p)
+    eat_kw(p, "の間")
+    s.body = loop_block(p)
+  } else if keyword == "repeat" {
+    advance(p)
+    s.count = nil
+    if not is_at(p, "\{") {
+      s.count = expression(p)
+      if eat_kw(p, "の間") {
+        s.k = "while"
+        s.cond = s.count
+      }
+    }
+    s.body = loop_block(p)
+  } else if keyword == "for" {
+    advance(p)
+    for_rest(p, s)
+  } else if keyword == "break" or keyword == "continue" {
+    advance(p)
+    if p.loops == 0 {
+      wrong_at(p, first, messages.say("\{\} / \{\} can only be used inside a loop",
+        [languages.spelled("break"), languages.spelled("continue")]))
+    }
+  } else if keyword == "test" {
+    advance(p)
+    check_at_top(p, first, "\{\} blocks must be at the top level")
+    s.name = text_here(p, "a test name (string)")
+    s.body = block(p)
+  } else if keyword == "expect" or keyword == "throw" {
+    advance(p)
+    s.e = expression(p)
+  } else if keyword == "needs" {
+    advance(p)
+    check_at_top(p, first, "\{\} must be written at the top level of the file")
+    s.permission = name_here(p, "a permission (e.g. files.read)")
+    while eat(p, ".") {
+      s.permission = s.permission + "." + name_here(p, "a permission name")
+    }
+    s.folder = nil
+    if kind(p) == "text" {
+      s.folder = text_here(p, "")
+    }
+  } else if keyword == "try" {
+    advance(p)
+    try_rest(p, s)
+  } else if keyword == "import" {
+    advance(p)
+    s.path = text_here(p, "a file name (string)")
+    s.alias = nil
+    if eat_kw(p, "as") {
+      s.alias = name_here(p, "a name")
+    }
+  } else if keyword == "class" {
+    advance(p)
+    check_at_top(p, first, "\{\} definitions must be at the top level")
+    class_rest(p, s)
+  } else {
+    return nil
+  }
+  return s
+}
+
+fn check_in_function(p, first) {
+  if p.functions == 0 {
+    wrong_at(p, first, messages.say("\{\} can only be used inside a function",
+      [languages.spelled("return")]))
+  }
+}
+
+fn check_at_top(p, first, message) {
+  if p.functions > 0 or p.blocks > 0 {
+    wrong_at(p, first, messages.say(message, [languages.spelled(p.toks.vals[first])]))
+  }
+}
+
+# After if: the condition, the block and what follows.
+fn if_rest(p, s) {
+  s.cond = expression(p)
+  eat_kw(p, "then")
+  s.then = block(p)
+  s.els = else_part(p)
+}
+
+# The statements after else, which may start the next line; nil without it.
+fn else_part(p) {
+  back = p.i
+  skip_lines(p)
+  if not eat_kw(p, "else") {
+    p.i = back
+    return nil
+  }
+  s = node("if", start_here(p))
+  if eat_kw(p, "if") {
+    if_rest(p, s)
+    return [finish(p, s)]
+  }
+  if is_at(p, "\{") {
+    return block(p)
+  }
+  # でなければ 点数 >= 60 なら { … }
+  s.cond = expression(p)
+  if not eat_kw(p, "then") {
+    unexpected(p, messages.say("\{\{ or \{\}", [languages.spelled("then")]))
+  }
+  s.then = block(p)
+  s.els = else_part(p)
+  return [finish(p, s)]
+}
+
+fn for_rest(p, s) {
+  s.a = name_here(p, "a loop variable")
+  s.b = nil
+  if eat(p, ",") {
+    s.b = name_here(p, "a second loop variable")
+  }
+  eat_kw(p, "を")
+  if eat_kw(p, "in") {
+    s.iter = expression(p)
+  } else {
+    # それぞれ x を リスト から { … }
+    s.iter = expression(p)
+    if not eat_kw(p, "in") {
+      unexpected(p, languages.spelled("in"), messages.say("for example: \{\}",
+        [languages.for_example(messages.say("items"))]))
+    }
+  }
+  s.body = loop_block(p)
+}
+
+fn try_rest(p, s) {
+  s.body = block(p)
+  s.name = nil
+  s.handler = nil
+  s.finally = nil
+  skip_lines(p)
+  if eat_kw(p, "catch") {
+    if kind(p) == "name" {
+      s.name = name_here(p, "")
+    }
+    s.handler = block(p)
+    # `finally` may be on the next line.
+    back = p.i
+    skip_lines(p)
+    if not is_kw(p, "finally") {
+      p.i = back
+      return nil
+    }
+  } else if not is_kw(p, "finally") {
+    unexpected(p, languages.spelled("catch") + " / " + languages.spelled("finally"))
+  }
+  eat_kw(p, "finally")
+  s.finally = block(p)
+}
+
+# class Name(Parent) { fields and methods }
+fn class_rest(p, s) {
+  s.name = name_here(p, "a class name")
+  s.parent = nil
+  s.fields = []
+  s.methods = []
+  if eat(p, "(") {
+    skip_lines(p)
+    s.parent = expression(p)
+    skip_lines(p)
+    if not eat(p, ")") {
+      unexpected(p, ")", messages.say("the parent class goes in ( ) and the fields inside " +
+        "\{\{ \}\}: \{\} \{\} \{\{ x, y \}\}", [languages.spelled("class"), s.name]))
+    }
+  }
+  open = p.i
+  if not eat(p, "\{") {
+    unexpected(p, "\{")
+  }
+  taken = {}
+  skip_lines(p)
+  while not is_at(p, "\}") {
+    if kind(p) == "eof" {
+      never_closed(p, open)
+      return nil
+    }
+    if is_kw(p, "fn") {
+      push(s.methods, class_method(p, taken))
+    } else {
+      push(s.fields, class_field(p, taken))
+      while eat(p, ",") {
+        skip_lines(p)
+        push(s.fields, class_field(p, taken))
+      }
+    }
+    if kind(p) == "nl" {
+      skip_lines(p)
+    } else if not is_at(p, "\}") {
+      unexpected(p, messages.say("end of line"),
+        messages.say("put each field and method on its own line"))
+    }
+  }
+  advance(p)
+}
+
+fn class_method(p, taken) {
+  m = node("fn", start_here(p))
+  advance(p)
+  m.name = member_name(p, taken, "a method name")
+  parameters(p, m)
+  p.methods += 1
+  m.body = function_body(p)
+  p.methods -= 1
+  return finish(p, m)
+}
+
+fn class_field(p, taken) {
+  f = node("let", start_here(p))
+  f.constant = eat_kw(p, "let")
+  if not f.constant {
+    eat_kw(p, "var")
+  }
+  f.name = member_name(p, taken, "a field name, or a method")
+  f.value = nil
+  if eat(p, "=") {
+    skip_lines(p)
+    f.value = expression(p)
+  }
+  return finish(p, f)
+}
+
+fn member_name(p, taken, wanted) {
+  at = p.i
+  name = name_here(p, wanted)
+  if has(taken, name) {
+    wrong_at(p, at, messages.say("'\{\}' is already defined in this class", [name]))
+  }
+  taken[name] = true
+  return name
+}
+
+# (a, b, c = 1): the parameters of the function f. `defaults` has nil for
+# those that must be given.
+fn parameters(p, f) {
+  f.params = []
+  f.defaults = []
+  expect_sign(p, "(")
+  skip_lines(p)
+  while not is_at(p, ")") {
+    at = p.i
+    name = name_here(p, "a parameter name")
+    if name in f.params {
+      wrong_at(p, at, messages.say("duplicate parameter \{\}", [name]))
+    }
+    default = nil
+    if eat(p, "=") {
+      default = expression(p)
+    } else if any(f.defaults, d => d != nil) {
+      wrong_at(p, at,
+        messages.say("parameters with a default value must come after the others"))
+    }
+    push(f.params, name)
+    push(f.defaults, default)
+    skip_lines(p)
+    if not eat(p, ",") {
+      break
+    }
+    skip_lines(p)
+  }
+  expect_sign(p, ")")
+}
+
+# After the parameters: { … }, or => and one value. The loops around it are
+# not those of its break and continue.
+fn function_body(p) {
+  loops = p.loops
+  blocks = p.blocks
+  p.functions += 1
+  p.loops = 0
+  if eat(p, "=>") {
+    skip_lines(p)
+    if is_at(p, "\{") and not map_ahead(p) {
+      body = block(p)
+    } else {
+      e = expression(p)
+      body = [{k: "expr", e: e, start: e.start, end: e.end}]
+    }
+  } else {
+    body = block(p)
+  }
+  p.functions -= 1
+  p.loops = loops
+  p.blocks = blocks
+  return body
+}
+
+# At {: whether it starts a map ({ or { and key:), not a block.
+fn map_ahead(p) {
+  k = 1
+  while kind_at(p, k) == "nl" {
+    k += 1
+  }
+  if sign_at(p, k, "\}") {
+    return true
+  }
+  return kind_at(p, k) in ["name", "text", "num", "kw"] and sign_at(p, k + 1, ":")
+}
+
+# A statement that starts with a value: an assignment, a call, or one in the
+# order of Japanese. Its caller gives it its place.
+fn expression_statement(p) {
+  first = p.i
+  e = expression(p)
+  if kind(p) == "op" and val(p) in ASSIGNS {
+    if not (e.k in ["name", "index", "field"]) {
+      wrong(p, e.start, e.end, messages.say("cannot assign to this"), messages.say(
+        "the left side must be a name, an element (xs[1]) or a field (person.name); " +
+        "to compare use =="
+      ))
+    }
+    s = node("assign", e.start)
+    s.target = e
+    s.op = nil
+    if not is_at(p, "=") and kind(p) == "op" {
+      s.op = val(p)[1]
+    }
+    advance(p)
+    skip_lines(p)
+    s.value = sentence_or(p, expression(p))
+    return s
+  }
+  if eat_kw(p, "then") {
+    s = node("if", e.start)
+    s.cond = e
+    s.then = block(p)
+    s.els = else_part(p)
+    return s
+  }
+  if eat_kw(p, "の間") {
+    eat_kw(p, "repeat")
+    s = node("while", e.start)
+    s.cond = e
+    s.body = loop_block(p)
+    return s
+  }
+  if eat_kw(p, "repeat") {
+    s = node("repeat", e.start)
+    s.count = e
+    s.body = loop_block(p)
+    return s
+  }
+  if is_kw(p, "を") and kw_at(p, 1, "throw") {
+    # 「エラー」を 投げる
+    advance(p)
+    advance(p)
+    s = node("throw", e.start)
+    s.e = e
+    return s
+  }
+  s = node("expr", e.start)
+  s.e = e
+  if is_kw(p, "を") and not kw_at(p, 1, "return") {
+    s.e = sentence(p, e)
+  } else if sentence_follows(p, e) {
+    s.e = sentence(p, e)
+  } else if e.k == "name" and value_follows(p) {
+    s.e = command(p, e)
+  } else if is_kw(p, "を") or is_kw(p, "return") {
+    # 合計 を 返す
+    eat_kw(p, "を")
+    if not eat_kw(p, "return") {
+      unexpected(p, languages.spelled("return"))
+    }
+    check_in_function(p, first)
+    s.k = "return"
+    s.value = e
+  }
+  return s
+}
+
+# --------------------------------------------- natural wording (natural.lang)
+
+# Whether a word is a name already: the program's, that of a function or a
+# constant.
+fn is_name(p, word) {
+  return has(p.own, word) or languages.canonical(word) != nil or languages.is_constant(word)
+}
+
+# Whether a word could name a function: a name, or another word or a form of
+# a verb for one (見せる, 表示する).
+fn is_callable(p, word) {
+  return is_name(p, word) or natural.resolve(word, p.own) != nil
+}
+
+# Whether the statement ends k tokens on, but for words that only make it
+# polite.
+fn ends_after(p, k) {
+  while kind_at(p, k) == "name" and natural.is_helper(val_at(p, k)) {
+    k += 1
+  }
+  return is_end(kind_at(p, k), val_at(p, k))
+}
+
+# The particle at the parser: nil, or {role, verb}, where `verb` is the one
+# written right after it (と表示する is と and 表示する), or nil.
+fn particle_here(p) {
+  if kind(p) == "kw" {
+    word = val(p)
+    if word == "in" {
+      # から, 에서
+      word = token_text(p, p.i)
+    }
+    if natural.is_particle(word) {
+      return {role: natural.PARTICLES[word], verb: nil}
+    }
+  } else if kind(p) == "name" {
+    word = val(p)
+    if natural.is_particle(word) {
+      return {role: natural.PARTICLES[word], verb: nil}
+    }
+    if is_name(p, word) or units.is_known(word) {
+      return nil
+    }
+    particle = natural.leading_particle(word)
+    if particle != nil {
+      rest = word[len(particle) + 1..len(word)]
+      if is_callable(p, rest) and ends_after(p, 1) {
+        return {role: natural.PARTICLES[particle], verb: rest}
+      }
+    }
+  }
+  return nil
+}
+
+# Takes apart a word that is no name but runs names, numbers and particles
+# together (リストに5, 변수를). The parts go to `items`, as {value} and
+# {role}; anything else goes there whole.
+fn take_apart(p, e, items) {
+  if e.k == "name" and not is_name(p, e.name) and not units.is_known(e.name) {
+    pieces = natural.split_glued(e.name, p.own)
+    if pieces != nil {
+      for piece in pieces {
+        text = e.name[piece.start + 1..piece.end]
+        start = e.start + piece.start
+        end = e.start + piece.end
+        if piece.kind == "particle" {
+          push(items, {role: natural.PARTICLES[text]})
+        } else if piece.kind == "number" {
+          push(items, {value: number_node(text, start, end)})
+        } else {
+          push(items, {value: name_node(text, start, end)})
+        }
+      }
+      return nil
+    }
+  }
+  push(items, {value: e})
+}
+
+# Whether e starts a sentence: a particle is next (x を …), or it is a word
+# that ends with one (リストに).
+fn sentence_follows(p, e) {
+  # x を 返す and 「エラー」を 投げる are no calls.
+  if is_kw(p, "を") and (kw_at(p, 1, "return") or kw_at(p, 1, "throw")) {
+    return false
+  }
+  if particle_here(p) != nil {
+    return true
+  }
+  if at_end(p) {
+    return false
+  }
+  items = []
+  take_apart(p, e, items)
+  return len(items) > 1 and has(items[-1], "role")
+}
+
+fn sentence_or(p, e) {
+  if sentence_follows(p, e) {
+    return sentence(p, e)
+  }
+  return e
+}
+
+# A call written as a sentence, whose first thing is `first`: リスト に 5 を
+# 追加する, "안녕"을 출력하세요.
+fn sentence(p, first) {
+  items = []
+  take_apart(p, first, items)
+  verb = nil
+  while verb == nil {
+    if not has(items[-1], "role") {
+      particle = particle_here(p)
+      if particle == nil {
+        unexpected(p,
+          messages.say("a particle (を, に, と, 을/를 …) or the end of the line"))
+        return first
+      }
+      push(items, {role: particle.role})
+      if particle.verb != nil {
+        end = p.toks.ends[p.i]
+        verb = name_node(particle.verb, end - len(particle.verb), end)
+      }
+      advance(p)
+    }
+    if verb == nil {
+      if kind(p) == "name" and not natural.is_particle(val(p)) and ends_after(p, 1) {
+        verb = name_node(val(p), start_here(p), p.toks.ends[p.i])
+        advance(p)
+      } else if at_end(p) {
+        wrong_at(p, before(p), messages.say("the function to call is missing at the end"),
+          messages.say("for example: \{\}", [sentence_example()]))
+        return first
+      } else {
+        take_apart(p, expression(p), items)
+      }
+    }
+  }
+  while kind(p) == "name" and natural.is_helper(val(p)) {
+    advance(p)
+  }
+  return call_of(p, first, items, verb)
+}
+
+fn sentence_example() {
+  if languages.NOW.writer == "ko" {
+    return "x 를 " + languages.name_in("print", "ko")
+  }
+  return "x を " + languages.name_in("print", "ja")
+}
+
+# The call that a sentence stands for: things and particles take turns in
+# `items`.
+fn call_of(p, first, items, verb) {
+  args = []
+  roles = []
+  want_value = true
+  for item in items {
+    if has(item, "role") == want_value {
+      if want_value {
+        wrong(p, first.start, first.end, messages.say("two particles in a row"))
+      } else {
+        wrong(p, item.value.start, item.value.end,
+          messages.say("a particle (を, に, と, 을/를 …) is missing before this"))
+      }
+      return first
+    }
+    if want_value {
+      push(args, item.value)
+    } else {
+      push(roles, item.role)
+    }
+    want_value = not want_value
+  }
+  # Some functions have an order of their own for the things their particles
+  # mark: 5 を リスト に 追加する is push(リスト, 5).
+  if not has(p.own, verb.name) {
+    known = languages.canonical(verb.name)
+    if known == nil {
+      reading = natural.resolve(verb.name, p.own)
+      if reading != nil and not reading.own {
+        known = reading.name
+      }
+    }
+    order = nil
+    if known != nil {
+      order = natural.arrange(known, roles)
+    }
+    if order != nil {
+      args = map(order, i => args[i])
+    }
+  }
+  e = {k: "call", f: verb, args: args, start: first.start, end: 0}
+  return finish(p, e)
+}
+
+# Whether the next token can start the argument of a call that is written
+# without parentheses: print "hi", 表示 x.
+fn value_follows(p) {
+  k = kind(p)
+  if k in ["text", "num", "money"] {
+    return true
+  }
+  if k == "kw" {
+    return val(p) in ["true", "false", "nil", "self", "not"]
+  }
+  if k == "name" {
+    return not natural.is_helper(val(p)) and particle_here(p) == nil
+  }
+  return is_at(p, "[")
+}
+
+fn command(p, f) {
+  e = {k: "call", f: f, args: [], start: f.start, end: f.end}
+  while true {
+    if kind(p) == "name" and sign_at(p, 1, ":") {
+      push(e.args, named_value(p, false))
+    } else {
+      push(e.args, expression(p))
+    }
+    if not eat(p, ",") {
+      return finish(p, e)
+    }
+    skip_lines(p)
+  }
+}
+
+# name: value, among the arguments of a call. Inside parentheses the value
+# may be on the next line.
+fn named_value(p, inside) {
+  e = node("named", start_here(p))
+  e.name = name_here(p, "a name")
+  advance(p)
+  if inside {
+    skip_lines(p)
+  }
+  e.a = expression(p)
+  return finish(p, e)
+}
+
+# 人の名前, リストの長さ: one of the program's names and a field or a function
+# of it, joined with の. They read as 人.名前 and リスト.長さ. nil when the word
+# is not one.
+fn possessive(p, word, start) {
+  cuts = natural.split_no(word, p.own)
+  if cuts == nil {
+    return nil
+  }
+  e = name_node(word[1..cuts[1]], start, start + cuts[1])
+  for i, cut in cuts {
+    end = len(word)
+    if i < len(cuts) {
+      end = cuts[i + 1]
+    }
+    e = {k: "field", a: e, name: word[cut + 2..end], start: start, end: start + end}
+  }
+  return e
+}
+
+# ------------------------------------------------------------ expressions
+
+# a, with the operator op and b after it.
+fn joined(k, op, a, b) {
+  return {k: k, op: op, a: a, b: b, start: a.start, end: b.end}
+}
+
+fn expression(p) {
+  left = and_expression(p)
+  while is_kw(p, "or") or is_at(p, "||") {
+    advance(p)
+    skip_lines(p)
+    left = joined("or", nil, left, and_expression(p))
+  }
+  return left
+}
+
+fn and_expression(p) {
+  left = not_expression(p)
+  while is_kw(p, "and") or is_at(p, "&&") {
+    advance(p)
+    skip_lines(p)
+    left = joined("and", nil, left, not_expression(p))
+  }
+  return left
+}
+
+fn not_expression(p) {
+  if is_kw(p, "not") or is_at(p, "!") {
+    e = node("not", start_here(p))
+    advance(p)
+    e.a = not_expression(p)
+    e.end = e.a.end
+    return e
+  }
+  return comparison(p)
+}
+
+fn compares(p) {
+  if kind(p) == "op" {
+    return val(p) in COMPARES
+  }
+  # から only ends the head of a loop: それぞれ x を xs から { … }
+  return is_kw(p, "in") and languages.keyword_in(token_text(p, p.i), "ja") != "in"
+}
+
+# a < b, and a < b < c.
+fn comparison(p) {
+  first = conversion(p)
+  if not compares(p) {
+    return first
+  }
+  e = {k: "cmp", items: [first], ops: [], start: first.start, end: first.end}
+  while compares(p) {
+    push(e.ops, val(p))
+    advance(p)
+    skip_lines(p)
+    push(e.items, conversion(p))
+  }
+  e.end = e.items[-1].end
+  return e
+}
+
+fn conversion(p) {
+  e = range_expression(p)
+  while is_at(p, "->") or is_kw(p, "to") {
+    advance(p)
+    e = {k: "convert", a: e, unit: unit_target(p), start: e.start, end: 0}
+    finish(p, e)
+  }
+  return e
+}
+
+fn range_expression(p) {
+  left = addition(p)
+  if not (is_at(p, "..") or is_at(p, "..<")) {
+    return left
+  }
+  return range_from(p, left)
+}
+
+# After the first end of a range, or without it: ..<15 °C.
+fn range_from(p, left) {
+  op = val(p)
+  open = {k: "nil", start: start_here(p), end: p.toks.ends[p.i]}
+  advance(p)
+  if left == nil {
+    return joined("range", op, open, addition(p))
+  }
+  if p.patterns and (is_at(p, "=>") or is_at(p, ",")) {
+    # 25 °C.. =>
+    return joined("range", op, left, open)
+  }
+  return joined("range", op, left, addition(p))
+}
+
+fn addition(p) {
+  left = multiplication(p)
+  while is_at(p, "+") or is_at(p, "-") {
+    op = val(p)
+    advance(p)
+    skip_lines(p)
+    left = joined("bin", op, left, multiplication(p))
+  }
+  return left
+}
+
+fn multiplication(p) {
+  left = signed(p)
+  while is_at(p, "*") or is_at(p, "/") or is_kw(p, "mod") {
+    op = val(p)
+    advance(p)
+    skip_lines(p)
+    left = joined("bin", op, left, signed(p))
+  }
+  return left
+}
+
+fn signed(p) {
+  if is_at(p, "-") {
+    e = node("neg", start_here(p))
+    advance(p)
+    e.a = signed(p)
+    e.end = e.a.end
+    return e
+  }
+  if eat(p, "+") {
+    return signed(p)
+  }
+  base = with_parts(p)
+  if eat(p, "^") {
+    return joined("bin", "^", base, signed(p))
+  }
+  return base
+}
+
+# A value and what is taken of it: f(x), xs[1], a.b, 人 の 名前, 10%.
+fn with_parts(p) {
+  e = value_here(p)
+  while true {
+    c = {k: "", start: e.start, end: 0}
+    if eat(p, "(") {
+      c.k = "call"
+      c.f = e
+      c.args = values_until(p, ")")
+    } else if eat(p, "[") {
+      c.k = "index"
+      c.a = e
+      c.b = expression(p)
+      expect_sign(p, "]")
+    } else if eat(p, ".") {
+      c.k = "field"
+      c.a = e
+      c.name = field_name(p)
+      if eat(p, "(") {
+        c.k = "method"
+        c.args = values_until(p, ")")
+      }
+    } else if kind(p) == "name" and val(p) == "の" and kind_at(p, 1) == "name" and
+        not sign_at(p, 2, "(") {
+      # 人 の 名前, リスト の 長さ: the same as 人.名前, リスト.長さ
+      advance(p)
+      c.k = "field"
+      c.a = e
+      c.name = name_here(p, "a name")
+    } else if eat(p, "%") {
+      # In other languages 7 % 3 is a remainder: it must not become 7%.
+      if p.toks.spaced[p.i] and (kind(p) == "num" or kind(p) == "name" or is_at(p, "(")) {
+        wrong_at(p, before(p), messages.say("% means percent here"), messages.say(
+          "for the remainder of a division write 7 \{\} 3 (which is 1)",
+          [languages.spelled("mod")]
+        ))
+      }
+      c.k = "percent"
+      c.a = e
+    } else {
+      # A chain of calls may go on on the next line: xs\n  .map(f)
+      k = 0
+      while kind_at(p, k) == "nl" {
+        k += 1
+      }
+      if k == 0 or not sign_at(p, k, ".") {
+        return e
+      }
+      skip_lines(p)
+      c = nil
+    }
+    if c != nil {
+      e = finish(p, c)
+    }
+  }
+}
+
+fn field_name(p) {
+  if kind(p) == "kw" {
+    name = token_text(p, p.i)
+    advance(p)
+    return name
+  }
+  if kind(p) == "name" {
+    return name_here(p, "a name")
+  }
+  unexpected(p, messages.say("a name"))
+  return ""
+}
+
+# The values up to a closing sign. Those of a call may have names: f(1, b: 2).
+fn values_until(p, close) {
+  values = []
+  taken = []
+  skip_lines(p)
+  while not is_at(p, close) {
+    if close == ")" and kind(p) == "name" and sign_at(p, 1, ":") {
+      at = p.i
+      e = named_value(p, true)
+      if e.name in taken {
+        wrong_at(p, at, messages.say("'\{\}' is given twice", [e.name]))
+      }
+      push(taken, e.name)
+    } else {
+      e = expression(p)
+      if len(taken) > 0 {
+        wrong(p, e.start, e.end,
+          messages.say("arguments given by name (name: value) must come last"))
+      }
+    }
+    push(values, e)
+    skip_lines(p)
+    if not eat(p, ",") {
+      break
+    }
+    skip_lines(p)
+  }
+  skip_lines(p)
+  expect_sign(p, close)
+  return values
+}
+
+# At (: whether => follows the ) that closes it.
+fn lambda_ahead(p) {
+  depth = 0
+  k = 0
+  while kind_at(p, k) != "eof" {
+    if kind_at(p, k) == "op" {
+      if val_at(p, k) == "(" {
+        depth += 1
+      } else if val_at(p, k) == ")" {
+        depth -= 1
+        if depth == 0 {
+          return sign_at(p, k + 1, "=>")
+        }
+      }
+    }
+    k += 1
+  }
+  return false
+}
+
+fn value_here(p) {
+  k = kind(p)
+  v = val(p)
+  start = start_here(p)
+  end = p.toks.ends[p.i]
+  if k == "num" {
+    advance(p)
+    return number_here(p, v, nil, start, end)
+  }
+  if k == "money" {
+    advance(p)
+    return number_here(p, v[2], v[1], start, end)
+  }
+  if k == "text" {
+    advance(p)
+    return text_node(p, v, start, end)
+  }
+  if k == "name" {
+    advance(p)
+    if is_at(p, "=>") and not p.patterns {
+      e = node("lambda", start)
+      e.params = [v]
+      e.defaults = [nil]
+      e.body = function_body(p)
+      return finish(p, e)
+    }
+    if contains(v, "の") and not is_name(p, v) {
+      e = possessive(p, v, start)
+      if e != nil {
+        return e
+      }
+    }
+    return name_node(v, start, end)
+  }
+  if k == "kw" {
+    e = {k: v, start: start, end: end}
+    if v == "true" or v == "false" {
+      advance(p)
+      e.k = "bool"
+      e.v = v == "true"
+      return e
+    }
+    if v == "nil" {
+      advance(p)
+      return e
+    }
+    if v == "self" {
+      if p.methods == 0 {
+        wrong_at(p, p.i, messages.say("'\{\}' can only be used inside a method of a class",
+          [token_text(p, p.i)]))
+      }
+      advance(p)
+      return e
+    }
+    if v == "fn" {
+      advance(p)
+      e.k = "lambda"
+      parameters(p, e)
+      e.body = function_body(p)
+      return finish(p, e)
+    }
+    if v == "match" {
+      advance(p)
+      match_rest(p, e)
+      return finish(p, e)
+    }
+  }
+  if is_at(p, "(") {
+    if not p.patterns and lambda_ahead(p) {
+      e = node("lambda", start)
+      parameters(p, e)
+      e.body = function_body(p)
+      return finish(p, e)
+    }
+    advance(p)
+    skip_lines(p)
+    e = expression(p)
+    skip_lines(p)
+    expect_sign(p, ")")
+    e.start = start
+    return finish(p, e)
+  }
+  if eat(p, "[") {
+    e = node("list", start)
+    e.items = values_until(p, "]")
+    return finish(p, e)
+  }
+  if eat(p, "\{") {
+    e = node("map", start)
+    map_rest(p, e)
+    return finish(p, e)
+  }
+  unexpected(p, messages.say("a value (number, string, name, …)"))
+  return node("nil", start)
+}
+
+fn map_rest(p, e) {
+  e.keys = []
+  e.values = []
+  skip_lines(p)
+  while not is_at(p, "\}") {
+    if kind(p) == "name" or kind(p) == "num" {
+      push(e.keys, val(p))
+    } else if kind(p) == "text" {
+      push(e.keys, plain(val(p)))
+    } else if kind(p) == "kw" {
+      push(e.keys, token_text(p, p.i))
+    } else {
+      unexpected(p, messages.say("a key"))
+    }
+    advance(p)
+    expect_sign(p, ":")
+    skip_lines(p)
+    push(e.values, expression(p))
+    skip_lines(p)
+    if not eat(p, ",") {
+      break
+    }
+    skip_lines(p)
+  }
+  skip_lines(p)
+  expect_sign(p, "\}")
+}
+
+# After match: x { 1, 2 => a, 3..9 => { … }, else => b }
+fn match_rest(p, e) {
+  e.a = expression(p)
+  e.arms = []
+  skip_lines(p)
+  open = p.i
+  if not eat(p, "\{") {
+    unexpected(p, "\{")
+  }
+  # Where else is among the tokens.
+  last = nil
+  while true {
+    while kind(p) == "nl" or is_at(p, ",") {
+      advance(p)
+    }
+    if eat(p, "\}") {
+      return nil
+    }
+    if kind(p) == "eof" {
+      never_closed(p, open)
+      return nil
+    }
+    if last != nil {
+      wrong_at(p, last, messages.say("the \{\} case must come last",
+        [languages.spelled("else")]))
+    }
+    arm = {patterns: [], body: []}
+    if is_kw(p, "else") or (kind(p) == "name" and val(p) == "_" and sign_at(p, 1, "=>")) {
+      last = p.i
+      advance(p)
+    } else {
+      arm.patterns = patterns_here(p)
+    }
+    hint = messages.say("write each case as: pattern => result")
+    if not eat(p, "=>") {
+      unexpected(p, "=>", hint)
+    }
+    skip_lines(p)
+    if is_at(p, "\{") and not map_ahead(p) {
+      arm.body = block(p)
+    } else {
+      # A value, or one thing to do: => 「休み」を返す
+      p.blocks += 1
+      arm.body = [statement(p)]
+      p.blocks -= 1
+    }
+    push(e.arms, arm)
+    if not (kind(p) == "nl" or is_at(p, ",") or is_at(p, "\}")) {
+      unexpected(p, messages.say("end of line"), hint)
+    }
+  }
+}
+
+fn patterns_here(p) {
+  around = p.patterns
+  p.patterns = true
+  found = []
+  while true {
+    if is_at(p, "..") or is_at(p, "..<") {
+      push(found, range_from(p, nil))
+    } else {
+      push(found, expression(p))
+    }
+    if not eat(p, ",") {
+      break
+    }
+    skip_lines(p)
+  }
+  p.patterns = around
+  return found
+}
+
+# --------------------------------------------------------------- texts
+
+fn text_node(p, parts, start, end) {
+  if all(parts, part => part[1] == "lit") {
+    return {k: "text", v: plain(parts), start: start, end: end}
+  }
+  e = {k: "interp", parts: [], start: start, end: end}
+  for part in parts {
+    if part[1] == "lit" {
+      push(e.parts, {lit: part[2]})
+    } else if p.mistake == nil {
+      push(e.parts, {code: code_in_text(p, part[2], part[3])})
+    }
+  }
+  return e
+}
+
+# The code in the { } of a text, at src[start + 1..end].
+fn code_in_text(p, start, end) {
+  code = trim(written(p, start, end))
+  if code == "" {
+    wrong(p, start - 1, start + 1, messages.say("empty \{\{ \}\} in a string"),
+      messages.say("to write a literal \{\{, use \\\{\{"))
+    return node("nil", start)
+  }
+  found = lexer.tokenize(p.src, start, end, p.keywords)
+  if found.mistake != nil {
+    m = found.mistake
+    wrong(p, m.start, m.end, m.message, m.hint)
+    return node("nil", start)
+  }
+  sub = reader(p.src, split_objects(found.toks, p.own, p.keywords), p.keywords, p.own)
+  sub.functions = p.functions
+  sub.methods = p.methods
+  skip_lines(sub)
+  e = expression(sub)
+  skip_lines(sub)
+  if kind(sub) != "eof" {
+    unexpected(sub, "\}")
+  }
+  m = sub.mistake
+  if code[1] in "\"'「『" and (m != nil or e.k == "text") {
+    # "{" + "}" reads as one text with " + " in its { }. When what is there
+    # starts with a quote and is no real expression, the { was surely meant
+    # as a character.
+    wrong(p, start - 1, start, messages.say("a \{\{ inside a string starts an expression"),
+      messages.say("to write a literal \{\{, use \\\{\{ or \{\{\{\{"))
+  } else if m != nil {
+    wrong(p, m.start, m.end, m.message, m.hint)
+  }
+  return e
+}
+
+# ------------------------------------------------------ numbers and units
+
+# A number is {text, number, unit}: its value is that of the text, times
+# `number`, which stands for number words and units that became others, in the
+# unit (see units.lang; nil without one).
+fn number_node(text, start, end) {
+  return {k: "num", text: text, number: 1, unit: nil, start: start, end: end}
+}
+
+# After a number: the units that belong to it. `sign` is that of the money
+# before it, or nil.
+fn number_here(p, text, sign, start, end) {
+  e = number_node(text, start, end)
+  if not is_readable(text) {
+    wrong(p, start, end, messages.say("'\{\}' is not a valid number", [text]))
+    return e
+  }
+  total = {number: 1, terms: []}
+  if sign != nil {
+    total.terms = [[units.resolve(sign).unit, 1]]
+    while kind(p) == "name" and val(p) in MONEY_WORDS {
+      total.number = total.number * units.resolve(val(p)).number
+      advance(p)
+    }
+  } else if unit_follows(p) {
+    add_unit(total, unit_here(p), 1)
+  } else {
+    return e
+  }
+  # km/h: / and * between units have no spaces around them.
+  while (is_at(p, "/") or is_at(p, "*")) and kind_at(p, 1) == "name" and
+      not p.toks.spaced[p.i] and not p.toks.spaced[p.i + 1] {
+    power = 1
+    if is_at(p, "/") {
+      power = -1
+    }
+    advance(p)
+    add_unit(total, unit_here(p), power)
+  }
+  e.number = total.number
+  if len(total.terms) > 0 {
+    e.unit = total.terms
+  }
+  return finish(p, e)
+}
+
+# Whether a number that is written with an e is one Lang can hold.
+fn is_readable(text) {
+  small = lower(text)
+  at = index_of(small, "e")
+  if at == nil or starts_with(small, "0x") {
+    return true
+  }
+  digits = small[1..at - 1]
+  power = small[at + 1..len(small)]
+  size = num(join(filter(chars(power), c => c >= "0" and c <= "9")))
+  if starts_with(power, "-") {
+    size = -size
+  }
+  point = index_of(digits, ".")
+  if point != nil {
+    size -= len(join(split(digits[point + 1..len(digits)], "_")))
+  }
+  return abs(size) <= MOST_DIGITS
+}
+
+# Whether the next word is the unit of the number before it.
+fn unit_follows(p) {
+  if kind(p) != "name" {
+    return false
+  }
+  if p.patterns and sign_at(p, 1, "=>") {
+    return true
+  }
+  word = val(p)
+  # 5 と 表示する, 3 に: these are particles, not units.
+  if natural.is_particle(word) or natural.is_helper(word) {
+    return false
+  }
+  if not units.is_known(word) and particle_here(p) != nil {
+    return false
+  }
+  return not (kind_at(p, 1) == "op" and val_at(p, 1) in units.NOT_BEFORE)
+}
+
+# One unit and maybe ^n: {number, unit, power}, where `unit` is nil for a
+# number word.
+fn unit_here(p) {
+  one = {number: 1, unit: nil, power: 1}
+  if kind(p) != "name" {
+    unexpected(p, messages.say("a unit"))
+    return one
+  }
+  name = val(p)
+  advance(p)
+  power = 1
+  if is_at(p, "^") and not p.toks.spaced[p.i] {
+    advance(p)
+    if eat(p, "-") {
+      power = -1
+    }
+    if kind(p) != "num" {
+      unexpected(p, messages.say("an exponent"))
+      return one
+    }
+    text = val(p)
+    advance(p)
+    if not all(chars(text), c => c >= "0" and c <= "9") or num(text) > LARGEST_POWER {
+      wrong_at(p, before(p), messages.say("unit powers must be integers"))
+      return one
+    }
+    power = power * num(text)
+  }
+  found = units.resolve(name)
+  if found.unit == nil {
+    return {number: units.to_power(found.number, power), unit: nil, power: 1}
+  }
+  if found.number != 1 and found.power * power == 1 and found.unit.kind != "temperature" {
+    # 万円 stays a unit of its own.
+    return {number: 1, unit: units.scaled(name, found.number, found.unit), power: 1}
+  }
+  return {
+    number: units.to_power(found.number, power), unit: found.unit,
+    power: found.power * power
+  }
+}
+
+fn add_unit(total, found, power) {
+  if power > 0 {
+    total.number = total.number * found.number
+  } else {
+    total.number = total.number / found.number
+  }
+  if found.unit != nil {
+    all = units.combine(total.terms, found.unit, found.power * power)
+    total.number = total.number * all.number
+    total.terms = all.terms
+  }
+}
+
+# After ->: the unit to convert to.
+fn unit_target(p) {
+  if eat(p, "%") {
+    return [[units.resolve("%").unit, 1]]
+  }
+  first = p.i
+  total = {number: 1, terms: []}
+  add_unit(total, unit_here(p), 1)
+  while is_at(p, "/") or is_at(p, "*") {
+    power = 1
+    if is_at(p, "/") {
+      power = -1
+    }
+    advance(p)
+    add_unit(total, unit_here(p), power)
+  }
+  if total.number != 1 {
+    wrong(p, p.toks.starts[first], p.toks.ends[before(p)],
+      messages.say("convert to a unit (a number word alone is not a unit)"))
+  }
+  return total.terms
+}

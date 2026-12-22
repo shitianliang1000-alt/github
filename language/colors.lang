@@ -15,11 +15,6 @@ import "names"
 import "natural"
 import "units"
 
-# The constants of Lang.
-let CONSTANTS = ["pi", "PI", "π", "円周率", "圆周率", "원주율"]
-# A word after a number is not its unit when one of these comes next.
-let NOT_AFTER_UNIT = ["(", "=", "=>", ":", "+=", "-="]
-
 # The colors of a program in order: [start, end, color].
 fn paint(d) {
   # The colors of each word, relative to its start, are found once.
@@ -93,7 +88,7 @@ fn is_unit_after(word, next) {
       return false
     }
   }
-  return not (next in NOT_AFTER_UNIT)
+  return not (next in units.NOT_BEFORE)
 }
 
 fn paint_tokens(p, toks) {
@@ -255,7 +250,7 @@ fn color_of(d, word, called) {
   if languages.canonical(word) != nil {
     return "b"
   }
-  if word in CONSTANTS {
+  if languages.is_constant(word) {
     return "l"
   }
   if natural.is_particle(word) or natural.is_helper(word) {

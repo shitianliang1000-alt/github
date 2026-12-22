@@ -3,10 +3,17 @@
 # characters of a string.
 #
 #   colors    [[from, to, color], …], in order (see colors.lang)
+#   problems  [{from, to, line, col, level, kind, message, hint, fixes: [{from,
+#             to, text}, …]}, …], with level "error" or "warning", hint null
+#             when there is none, and line and col counted from 1
+#   mend      {text, changes}: the program with everything mended that Lang
+#             knows how to mend, and how many changes that took
 
+import "check"
 import "colors"
 import "draft"
 import "json"
+import "mend"
 
 # How many characters JavaScript counts before each place of a text; nil
 # when that is the place itself.
@@ -40,4 +47,38 @@ fn color_list(src) {
   return json.listed(map(colors.paint(draft.new_draft(src)), c =>
     "[" + place(places, c[1]) + "," + place(places, c[2]) + ",\"" + c[3] + "\"]"
   ))
+}
+
+fn problem_list(src, language) {
+  places = places_of(src)
+  return json.listed(map(check.problems_of(src, language), p =>
+    problem_json(src, places, p)
+  ))
+}
+
+fn problem_json(src, places, p) {
+  start = p.start
+  end = p.end
+  if start == end {
+    # Show at least one character: the next one, or the last of the line.
+    if end < len(src) and src[end + 1] != "\n" {
+      end += 1
+    } else if start > 0 {
+      start -= 1
+    }
+  }
+  lines = split(src[1..start], "\n")
+  fixes = map(sorted(p.fixes, f => f.start), f => json.object({
+    from: place(places, f.start), "to": place(places, f.end), text: json.quoted(f.text)
+  }))
+  return json.object({
+    from: place(places, start), "to": place(places, end), line: len(lines),
+    col: len(lines[-1]) + 1, level: json.quoted(p.level), kind: json.quoted(p.kind),
+    message: json.quoted(p.message), hint: json.quoted(p.hint), fixes: json.listed(fixes)
+  })
+}
+
+fn mended(src, language) {
+  made = mend.mend(src, language)
+  return json.object({text: json.quoted(made.text), changes: made.changes})
 }

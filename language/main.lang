@@ -1,6 +1,6 @@
 # Answers one question an editor has about a program (see editor.lang):
 #
-#   main.lang colors "" 0 PROGRAM
+#   main.lang colors en 0 PROGRAM
 #
 # The arguments are the question, the language of the person reading, the
 # place of the cursor and the text of the program.
@@ -8,9 +8,14 @@
 import "editor"
 
 question = args()[1]
+language = args()[2]
 src = args()[4]
 if question == "colors" {
   print(editor.color_list(src))
+} else if question == "problems" {
+  print(editor.problem_list(src, language))
+} else if question == "mend" {
+  print(editor.mended(src, language))
 } else {
   error("nobody knows the question " + question)
 }

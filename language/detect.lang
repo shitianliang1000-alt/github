@@ -1,0 +1,113 @@
+# Which language a program is written in, judged by the keywords and the names
+# of functions it uses: messages show code the way the program would write it,
+# and speak the language of the person who wrote it.
+
+import "languages"
+import "names"
+import "words"
+
+# The languages in which each name is that of a function.
+let NAMED = {}
+
+for about in words.FUNCTIONS {
+  for k, name in about.names {
+    language = words.LANGUAGES[k]
+    if name != "" {
+      if not has(NAMED, name) {
+        NAMED[name] = []
+      }
+      if not (language in NAMED[name]) {
+        push(NAMED[name], language)
+      }
+    }
+  }
+}
+
+# The language that most of a program's words are in; nil when it uses none
+# and does not name one. `toks` are its tokens, up to the first mistake: the
+# message about the mistake is then in the program's language too.
+fn main_language(src, toks, keywords) {
+  counts = {}
+  # Names that several languages use (ordenar is Spanish and Portuguese) wait
+  # until the other words have been counted.
+  shared = []
+  asked = languages.asked_for(src)
+  for i, kind in toks.kinds {
+    if kind == "kw" {
+      language = language_of(src[toks.starts[i] + 1..toks.ends[i]], keywords)
+      if language != nil {
+        add(counts, language)
+      }
+    } else if kind == "name" and has(NAMED, toks.vals[i]) {
+      # A function's name counts wherever it is when the program has keywords
+      # of that language. Otherwise it has to be called, and the program must
+      # not name its languages: a variable called texto makes no program
+      # Spanish.
+      called = names.sign_at(toks, i + 1) == "("
+      if called or not is_unit_place(toks, i) {
+        found = filter(NAMED[toks.vals[i]],
+          l => l in keywords.languages or (called and asked == nil))
+        if len(found) == 1 {
+          add(counts, found[1])
+        } else if len(found) > 1 {
+          push(shared, found)
+        }
+      }
+    }
+  }
+  for found in shared {
+    add(counts, sorted(found, l => -get(counts, l, 0))[1])
+  }
+  best = nil
+  for language, count in counts {
+    if best == nil or count > counts[best] {
+      best = language
+    }
+  }
+  if best == nil and asked != nil {
+    return asked[1]
+  }
+  return best
+}
+
+fn add(counts, language) {
+  counts[language] = get(counts, language, 0) + 1
+}
+
+# The language of a keyword as it is written. One that is English too (test in
+# French) counts for the program's own language. nil when it is written in
+# full-width letters, which says nothing.
+fn language_of(word, keywords) {
+  for language in keywords.languages {
+    if language != "en" and languages.keyword_in(word, language) != nil {
+      return language
+    }
+  }
+  if languages.keyword_in(word, "en") != nil {
+    return "en"
+  }
+  return nil
+}
+
+# After a number or a conversion (35 min, -> min/km) a word is a unit.
+fn is_unit_place(toks, i) {
+  if i == 1 {
+    return false
+  }
+  kind = toks.kinds[i - 1]
+  val = toks.vals[i - 1]
+  return kind == "num" or (kind == "op" and val == "->") or (kind == "kw" and val == "to")
+}
+
+# The language for messages about a program, when it decides: its own, or
+# Japanese or Korean when its texts are in them. nil when it does not.
+fn message_language(src, own) {
+  if own != nil and own != "en" {
+    return own
+  }
+  used = languages.languages_of(src)
+  if len(used) > 0 and used[1] in ["ja", "ko"] {
+    return used[1]
+  }
+  return nil
+}

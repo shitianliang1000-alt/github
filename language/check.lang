@@ -1,0 +1,351 @@
+# What is wrong with a program before it runs: names that it never defines,
+# and functions that need a permission it does not ask for. Most problems come
+# with the change that mends them.
+#
+# A problem is {level, kind, message, hint, start, end, fixes}, where `level`
+# is "error" or "warning" and each fix {start, end, text}: the text to write
+# in place of what is there. All fixes of a problem go together.
+
+import "detect"
+import "languages"
+import "lexer"
+import "messages"
+import "natural"
+import "parser"
+import "permissions"
+import "spelling"
+import "tree"
+import "units"
+import "words"
+
+# The problems of a program, for a reader of `language` when the program
+# itself does not tell which language its reader knows.
+fn problems_of(src, language) {
+  c = new_check(src, language)
+  if c.mistake == nil {
+    found = parser.parse(src, c.toks, c.keywords)
+    c.mistake = found.mistake
+    c.tree = found.tree
+  }
+  if c.mistake != nil {
+    m = c.mistake
+    add_problem(c, "error", "syntax", m.message, m.hint, m.start, m.end)
+  } else {
+    check_tree(c)
+  }
+  return c.problems + c.warnings
+}
+
+# Reads the tokens of a program, and sets the languages of messages.
+fn new_check(src, language) {
+  keywords = languages.keywords_of(src)
+  found = lexer.tokenize(src, 0, len(src), keywords)
+  own = detect.main_language(src, found.toks, keywords)
+  reader = detect.message_language(src, own)
+  if reader == nil {
+    reader = language
+  }
+  languages.read_in(reader)
+  if own != nil {
+    languages.written_in(own)
+  } else {
+    languages.written_in("en")
+  }
+  if found.mistake != nil {
+    # Again, to say what is wrong in the right language.
+    found = lexer.tokenize(src, 0, len(src), keywords)
+  }
+  return {
+    src: src, keywords: keywords, toks: found.toks, mistake: found.mistake,
+    own: own, problems: [], warnings: [], tree: []
+  }
+}
+
+fn add_problem(c, level, kind, message, hint, start, end) {
+  problem = {
+    level: level, kind: messages.say(kind), message: message, hint: hint,
+    start: start, end: end, fixes: []
+  }
+  if level == "warning" {
+    push(c.warnings, problem)
+  } else {
+    push(c.problems, problem)
+  }
+  return problem
+}
+
+fn check_tree(c) {
+  c.names = tree.defined_in(c.tree)
+  c.fields = tree.members_of(c.tree, false)
+  # A method obj.save() is the class's own, not the function save.
+  c.members = tree.members_of(c.tree, true)
+  c.modules = map(filter(c.tree, node => node.k == "import"), tree.import_name)
+  c.known = known_functions(c)
+  c.asked = asked_permissions(c)
+  c.used = {}
+  c.folders = {}
+  # The problem each name is in, and what to write in its place.
+  c.reported = {}
+  tree.walk(c.tree, node => note_folder(c, node))
+  tree.walk(c.tree, node => check_node(c, node))
+  for need in c.asked {
+    if not has(c.used, need.permission) {
+      add_problem(c, "warning", "permission", messages.say(
+        "the declared permission '\{\}' is never used", [need.permission]
+      ), nil, need.start, need.end)
+    }
+  }
+}
+
+# The names of functions in the languages of the program: only those are
+# suggested for a name that is misspelled.
+fn known_functions(c) {
+  found = []
+  used = c.keywords.languages
+  if c.own != nil {
+    used = unique(used + [c.own])
+  }
+  for about in words.FUNCTIONS {
+    english = about.names[1]
+    for language in used {
+      name = languages.name_in(english, language)
+      if languages.canonical(name) == english {
+        push(found, name)
+      }
+    }
+  }
+  return found
+}
+
+# The needs lines: [{permission, start, end}, …]. After one that is wrong none
+# of them counts.
+fn asked_permissions(c) {
+  asked = []
+  for node in c.tree {
+    if node.k == "needs" {
+      permission = permissions.known(node.permission)
+      if permission == nil {
+        add_problem(c, "error", "permission",
+          messages.say("unknown permission '\{\}'", [node.permission]),
+          messages.say("available: files.read \"folder\", files.write \"folder\", env"),
+          node.start, node.end)
+        return []
+      }
+      if permission == "env" and node.folder != nil {
+        add_problem(c, "error", "permission", messages.say("\{\} does not take a folder",
+          [permissions.line_for(permission, languages.NOW.writer)]), nil, node.start, node.end)
+        return []
+      }
+      push(asked, {permission: permission, start: node.start, end: node.end})
+    }
+  }
+  return asked
+}
+
+# ------------------------------------------------------------- permissions
+
+# How a word used as a function is read when it is no name: another word for
+# a function (show, 見せる), or a form of a verb (表示して, or 挨拶する for the
+# program's own 挨拶). nil when it is a name or nothing Lang knows.
+fn reading_of(c, name) {
+  if has(c.names, name) or languages.canonical(name) != nil or languages.is_constant(name) {
+    return nil
+  }
+  return natural.resolve(name, c.names)
+}
+
+# The built-in function a name stands for, by its English name, unless the
+# program has a name like it.
+fn function_of(c, name, reading) {
+  if reading != nil and not reading.own {
+    return reading.name
+  }
+  if has(c.names, name) {
+    return nil
+  }
+  return languages.canonical(name)
+}
+
+# Remembers the folder that each permission is first used for, when the
+# program says it: read_text("./notes/a.txt") is for ./notes.
+fn note_folder(c, node) {
+  if node.k != "call" {
+    return nil
+  }
+  if node.f.k == "name" {
+    node.f.called = true
+    if len(node.args) > 0 and node.args[1].k == "text" {
+      english = function_of(c, node.f.name, reading_of(c, node.f.name))
+      if english != nil {
+        permission = permissions.needed_by(english)
+        if permission != "" and not has(c.folders, permission) {
+          folder = node.args[1].v
+          if english != "list_files" {
+            folder = folder_of(folder)
+          }
+          c.folders[permission] = folder
+        }
+      }
+    }
+  }
+}
+
+# The folder a file is in: "." for "a.txt".
+fn folder_of(path) {
+  i = len(path)
+  while i > 0 and path[i] == "/" {
+    i -= 1
+  }
+  while i > 0 and path[i] != "/" {
+    i -= 1
+  }
+  while i > 1 and path[i] == "/" {
+    i -= 1
+  }
+  if i == 0 {
+    return "."
+  }
+  return path[1..i]
+}
+
+fn use_permission(c, name, permission, node) {
+  c.used[permission] = true
+  if any(c.asked, need => need.permission == permission) or has(c.reported, permission) {
+    return nil
+  }
+  c.reported[permission] = true
+  language = c.own
+  if language == nil {
+    language = "en"
+  }
+  line = permissions.line_for(permission, language)
+  if permission != "env" {
+    line = line + " \"" + get(c.folders, permission, "./data") + "\""
+  }
+  problem = add_problem(c, "error", "permission", messages.say(
+    "using \{\} requires declaring a permission (\{\})",
+    [name, permissions.described(permission)]
+  ), messages.say("add at the top of the file: \{\}", [line]), node.start, node.end)
+  at = place_for_needs(c.src)
+  push(problem.fixes, {start: at, end: at, text: line + "\n"})
+}
+
+# After a first line that starts the file (#!…) or names its languages.
+fn place_for_needs(src) {
+  at = 0
+  for line in split(src, "\n") {
+    if not starts_with(trim(line), "#!") and languages.asked_for(line) == nil {
+      break
+    }
+    at = min(at + len(line) + 1, len(src))
+  }
+  return at
+}
+
+# ------------------------------------------------------------------- names
+
+fn check_node(c, node) {
+  k = node.k
+  if k != "name" and k != "method" and k != "field" {
+    return nil
+  }
+  name = node.name
+  of_something = k != "name"
+  if of_something and has(c.members, name) {
+    return nil
+  }
+  reading = nil
+  if of_something or has(node, "called") {
+    reading = reading_of(c, name)
+  }
+  english = function_of(c, name, reading)
+  if english != nil {
+    permission = permissions.needed_by(english)
+    if permission != "" {
+      use_permission(c, name, permission, node)
+    }
+    return nil
+  }
+  if of_something or reading != nil or has(c.names, name) or languages.is_constant(name) {
+    return nil
+  }
+  known = get(c.reported, "name:" + name)
+  if known == nil {
+    c.reported["name:" + name] = unknown_name(c, name, node)
+  } else if known.text != nil {
+    push(known.problem.fixes, {start: node.start, end: node.end, text: known.text})
+  }
+}
+
+# The problem with a name that is never defined, and what to write in its
+# place, if that is clear.
+fn unknown_name(c, name, node) {
+  meant = spelling.closest(name, keys(c.names) + c.known)
+  hint = nil
+  text = nil
+  # もしx: a keyword and a name that have run together.
+  keyword = keyword_before(name)
+  rest = nil
+  if keyword != nil {
+    rest = name[len(keyword) + 1..len(name)]
+  }
+  if has(c.fields, name) {
+    hint = messages.say("to use the field of the object, write \{\}.\{\}",
+      [languages.spelled("self"), name])
+  } else if units.is_known(name) {
+    hint = messages.say(
+      "to use it as a unit, write it right after a number (e.g. 5 \{0\}, €1.65/\{0\})", [name]
+    )
+  } else if len(c.modules) > 0 and (meant == nil or not has(c.names, meant)) {
+    hint = messages.say("if it comes from an imported file, write \{\}.\{\}",
+      [c.modules[1], name])
+  } else if keyword != nil and (meant == nil or is_known(c, rest)) {
+    hint = messages.say("maybe a space is missing between '\{\}' and '\{\}'",
+      [keyword, rest])
+    text = keyword + " " + rest
+  } else if meant != nil {
+    hint = messages.say("did you mean '\{\}'?", [meant])
+    text = meant
+  }
+  problem = add_problem(c, "error", "name", messages.say("'\{\}' is never defined", [name]),
+    hint, node.start, node.end)
+  if text != nil {
+    push(problem.fixes, {start: node.start, end: node.end, text: text})
+  }
+  return {problem: problem, text: text}
+}
+
+fn is_known(c, word) {
+  if has(c.names, word) or languages.canonical(word) != nil {
+    return true
+  }
+  # A number: 5, 1e5.
+  word = lower(word)
+  parts = split(word, "e")
+  return word in ["inf", "infinity", "nan"] or (len(parts) <= 2 and all(parts, is_digits))
+}
+
+fn is_digits(text) {
+  return text != "" and all(chars(text), c => c >= "0" and c <= "9")
+}
+
+# The longest keyword of any language that a word starts with; nil when there
+# is none. One that has only English letters, or a single one, is no sign that
+# a space is missing.
+fn keyword_before(word) {
+  found = nil
+  for row in words.KEYWORDS {
+    for spellings in row {
+      for keyword in spellings {
+        if len(keyword) >= 2 and len(keyword) < len(word) and starts_with(word, keyword) {
+          if found == nil or len(keyword) > len(found) {
+            if any(chars(keyword), ch => code_point(ch) > 127) {
+              found = keyword
+            }
+          }
+        }
+      }
+    }
+  }
+  return found
+}

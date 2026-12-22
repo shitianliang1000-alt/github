@@ -180,6 +180,8 @@ let NUMBERS = [
   [1000000000000, "兆 trillion"],
   [10000000000000000, "京"]
 ]
+# A word after a number is not its unit when one of these comes next.
+let NOT_BEFORE = ["(", "=", "=>", ":", "+=", "-="]
 # The number words that start others: 万円, 千万円, 만원.
 let STARTS = "十百千万萬億亿兆京백천만억"
 let POWERS = "¹²³⁴"
@@ -262,6 +264,15 @@ fn resolve(name) {
   return {number: 1, unit: unit_of(name, own), power: 1}
 }
 
+# A number to a whole power; 1 when that is too large to hold, which nobody
+# means.
+fn to_power(number, power) {
+  if number == 1 or abs(power) > 50000 {
+    return 1
+  }
+  return number ^ power
+}
+
 fn unit_of(name, meaning) {
   return {
     name: name, dimension: meaning.dimension, scale: meaning.scale,
@@ -292,7 +303,7 @@ fn dimension_of(terms) {
 fn scale_of(terms) {
   scale = 1
   for term in terms {
-    scale = scale * term[1].scale ^ term[2]
+    scale = scale * to_power(term[1].scale, term[2])
   }
   return scale
 }
@@ -335,7 +346,7 @@ fn combine(terms, unit, power) {
     for i, term in terms {
       other = term[1]
       if other.dimension == unit.dimension and other.kind != "temperature" {
-        number = (unit.scale / other.scale) ^ power
+        number = to_power(unit.scale / other.scale, power)
         at = i
         break
       }

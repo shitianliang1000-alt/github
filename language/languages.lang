@@ -9,17 +9,17 @@ import "words"
 
 let ENGLISH = "en"
 
-# The language messages are shown in, and the one the program at hand is
-# written in, so that messages show keywords the way the program does.
-var reader = ENGLISH
-var writer = ENGLISH
+# The language that messages are in, the `reader`'s, and the one the program
+# at hand is written in, the `writer`'s, so that messages show keywords the
+# way the program does. It is one map for all the files that use it.
+let NOW = {reader: ENGLISH, writer: ENGLISH}
 
 fn read_in(language) {
-  reader = language
+  NOW.reader = language
 }
 
 fn written_in(language) {
-  writer = language
+  NOW.writer = language
 }
 
 # The place of a language in the tables.
@@ -41,6 +41,9 @@ let ROWS = {}
 let CANONICAL = {}
 # What words.FUNCTIONS says about each function.
 let ABOUT = {}
+# The keyword of each spelling, for the languages that were asked about.
+let WRITTEN = {}
+let CONSTANTS = ["pi", "PI", "π", "円周率", "圆周率", "원주율"]
 
 for row in words.KEYWORDS {
   ROWS[id_of(row)] = row
@@ -64,7 +67,7 @@ fn spellings(keyword, language) {
 # A keyword the way the program at hand spells it, in English when its
 # language has no word for it.
 fn spelled(keyword) {
-  own = spellings(keyword, writer)
+  own = spellings(keyword, NOW.writer)
   if len(own) > 0 {
     return own[1]
   }
@@ -88,24 +91,34 @@ fn name_in(english, language) {
 
 # The same as the program at hand would write it.
 fn named(english) {
-  return name_in(english, writer)
+  return name_in(english, NOW.writer)
 }
 
-# Whether a language has a keyword that is written this way: the keyword, or
-# nil.
+# The keyword that a language writes this way; nil if it has none.
 fn keyword_in(word, language) {
-  k = place(language)
-  for row in words.KEYWORDS {
-    if word in row[k] {
-      return id_of(row)
+  if not has(WRITTEN, language) {
+    own = {}
+    k = place(language)
+    for row in words.KEYWORDS {
+      for spelling in row[k] {
+        if not has(own, spelling) {
+          own[spelling] = id_of(row)
+        }
+      }
     }
+    WRITTEN[language] = own
   }
-  return nil
+  return get(WRITTEN[language], word)
+}
+
+# Whether a word is a constant of Lang.
+fn is_constant(word) {
+  return word in CONSTANTS
 }
 
 # A loop over a list as the program at hand would write it.
 fn for_example(items) {
-  wo = spellings("を", writer)
+  wo = spellings("を", NOW.writer)
   if len(wo) > 0 {
     return join([spelled("for"), "x", wo[1], items, spelled("in"), "\{ … \}"], " ")
   }
@@ -114,8 +127,8 @@ fn for_example(items) {
 
 # A loop that runs while a condition holds.
 fn while_example(condition) {
-  during = spellings("の間", writer)
-  if len(during) > 0 and len(spellings("while", writer)) == 0 {
+  during = spellings("の間", NOW.writer)
+  if len(during) > 0 and len(spellings("while", NOW.writer)) == 0 {
     return join([condition, during[1], "\{ … \}"], " ")
   }
   return join([spelled("while"), condition, "\{ … \}"], " ")
