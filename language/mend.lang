@@ -3,7 +3,7 @@
 import "check"
 
 # One fix can show the next problem, but it has to end.
-let ROUNDS = 4
+let ROUNDS = 20
 
 # The program with everything mended that can be: {text, changes}, where
 # `changes` is how many changes it took.

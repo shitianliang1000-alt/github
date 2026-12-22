@@ -32,6 +32,7 @@ counts the characters of a string.
 | `signature` | how the function is called whose arguments are at the cursor |
 | `definition` | where the word at the cursor is defined |
 | `symbols` | what the program defines |
+| `needs` | what the program needs to run: input, permissions, other files, the compiler |
 
 [`editor.lang`](editor.lang) describes the answers in detail. Programs do not
 have to be finished or right for any of these.
@@ -41,13 +42,14 @@ have to be finished or right for any of these.
 | File | What it does |
 |---|---|
 | [`words.lang`](words.lang) | keywords, names of functions and messages in seven languages (written by [`make_words.lang`](make_words.lang)) |
+| [`matrices.lang`](matrices.lang) | the functions for matrices, which only compiled programs have |
 | [`languages.lang`](languages.lang) [`detect.lang`](detect.lang) | which languages a program is written in |
 | [`letters.lang`](letters.lang) [`lexer.lang`](lexer.lang) | from characters to words and signs |
 | [`natural.lang`](natural.lang) | other words for functions, endings of verbs, particles |
 | [`units.lang`](units.lang) | units and number words |
 | [`parser.lang`](parser.lang) [`tree.lang`](tree.lang) | from words to the tree of a program |
 | [`check.lang`](check.lang) [`permissions.lang`](permissions.lang) [`spelling.lang`](spelling.lang) [`mend.lang`](mend.lang) | problems, and mending them |
-| [`draft.lang`](draft.lang) [`colors.lang`](colors.lang) [`complete.lang`](complete.lang) [`outlines.lang`](outlines.lang) [`help.lang`](help.lang) [`signature.lang`](signature.lang) [`symbols.lang`](symbols.lang) | programs that are still being written |
+| [`draft.lang`](draft.lang) [`colors.lang`](colors.lang) [`complete.lang`](complete.lang) [`outlines.lang`](outlines.lang) [`help.lang`](help.lang) [`signature.lang`](signature.lang) [`symbols.lang`](symbols.lang) [`running.lang`](running.lang) | programs that are still being written |
 | [`editor.lang`](editor.lang) [`main.lang`](main.lang) | the questions of an editor |
 
 The compiler still has a reader of its own, for English keywords only. This

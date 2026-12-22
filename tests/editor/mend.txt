@@ -24,3 +24,20 @@ print("hello")
 ---
 0 changes
 print("hello")
+
+=== conditions with =
+? mend en
+a = 1
+if a = 1 and a === 1 {
+  print("one")
+} else if a =< 3 {
+  print("few")
+}
+---
+3 changes
+a = 1
+if a == 1 and a == 1 {
+  print("one")
+} else if a <= 3 {
+  print("few")
+}

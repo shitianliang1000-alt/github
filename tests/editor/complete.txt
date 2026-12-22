@@ -153,3 +153,42 @@ matr‸
 ---
 1:1-1:5
 builtin | matrix | matrix(«») | matrix(rows) | a matrix: a table of numbers, from a list of its rows
+
+=== a program that has just begun, in another language than the page
+? complete en
+も‸
+---
+1:1-1:2
+keyword | もし | もし«» | if
+outline | もし | もし «条件» なら {⏎  ⏎} | もし 条件 なら { … }
+outline | もし | もし «条件» なら {⏎  ⏎} でなければ {⏎  ⏎} | もし 条件 なら { … } でなければ { … }
+
+=== the same in Korean
+? complete ja
+만‸
+---
+1:1-1:2
+keyword | 만약 | 만약«» | if
+outline | 만약 | 만약 «조건» {⏎  ⏎} | 만약 조건 { … }
+outline | 만약 | 만약 «조건» {⏎  ⏎} 아니면 {⏎  ⏎} | 만약 조건 { … } 아니면 { … }
+
+=== only fields and functions after a point
+? complete en
+class Person {
+  name
+  age = 1
+  fn older() { self.age += 1 }
+}
+fn oldest(people) { people[1] }
+person = Person("Ada")
+town = {nearest: "Rome", 1: "Paris"}
+print(town.‸)
+---
+9:12-9:12
+name | age | age«»
+name | name | name«»
+function | older | older()«» | older()
+function | oldest | oldest(«») | oldest(people)
+name | nearest | nearest«»
+builtin | abs | abs(«») | abs(x) | the absolute value
+and 54 more

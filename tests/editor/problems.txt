@@ -116,3 +116,38 @@ print(vecter([1, 2]) @ zeros(2))
 1:7-1:13 error name: 'vecter' is never defined
   did you mean 'vector'?
   1:7-1:13 becomes "vector"
+
+=== = in a condition
+? problems en
+if total = 5 {
+  print("five")
+}
+---
+1:10-1:11 error syntax: unexpected '=' (expected {)
+  did you mean '=='?
+  1:10-1:11 becomes "=="
+
+=== the same in Japanese, with a full-width sign
+? problems ja
+もし 合計 ＝ 5 なら {
+  表示("五")
+}
+---
+1:7-1:8 error 書き方: ここに 「＝」 は書けません（{が必要です）
+  もしかして: ==
+  1:7-1:8 becomes "=="
+
+=== signs of other languages
+? problems en
+while (total !== 5) {
+}
+---
+1:16-1:17 error syntax: unexpected '=' (expected a value (number, string, name, …))
+  did you mean '!='?
+  1:14-1:17 becomes "!="
+
+=== = where no condition is
+? problems en
+x = y = 3
+---
+1:7-1:8 error syntax: unexpected '=' (expected end of line)

@@ -36,7 +36,12 @@ fn problems_of(src, page) {
   }
   if c.mistake != nil {
     m = c.mistake
-    add_problem(c, "error", "syntax", m.message, m.hint, m.start, m.end)
+    problem = add_problem(c, "error", "syntax", m.message, m.hint, m.start, m.end)
+    meant = comparison_meant(c.toks, m.start)
+    if meant != nil {
+      problem.hint = messages.say("did you mean '\{\}'?", [meant.text])
+      problem.fixes = [meant]
+    }
   } else {
     check_tree(c)
   }
@@ -54,6 +59,34 @@ fn add_problem(c, level, kind, message, hint, start, end) {
     push(c.problems, problem)
   }
   return problem
+}
+
+# In a condition, = asks whether two things are equal, which is written ==.
+# The change that a mistake at `start` needs then, or nil: it is about
+# something else.
+fn comparison_meant(toks, start) {
+  i = index_of(toks.starts, start)
+  if i == nil or toks.kinds[i] != "op" or toks.vals[i] != "=" {
+    return nil
+  }
+  k = i - 1
+  while k > 0 and not (toks.kinds[k] == "kw" and toks.vals[k] in ["if", "while"]) {
+    if toks.kinds[k] == "nl" or toks.vals[k] == "\{" {
+      return nil
+    }
+    k -= 1
+  }
+  if k == 0 {
+    return nil
+  }
+  # Some languages have === and =< too.
+  if toks.vals[i - 1] in ["==", "!="] and toks.ends[i - 1] == start {
+    return {start: toks.starts[i - 1], end: toks.ends[i], text: toks.vals[i - 1]}
+  }
+  if toks.vals[i + 1] == "<" and toks.starts[i + 1] == toks.ends[i] {
+    return {start: start, end: toks.ends[i + 1], text: "<="}
+  }
+  return {start: start, end: toks.ends[i], text: "=="}
 }
 
 fn check_tree(c) {
@@ -265,9 +298,9 @@ fn unknown_name(c, name, node) {
   meant = spelling.closest(name, keys(c.names) + c.known)
   # Functions that few programs use have to be closer.
   rare = spelling.closest(name, MATRIX_FUNCTIONS)
-  if rare != nil {
+  if rare != nil and rare[1] == name[1] {
     away = spelling.distance(name, rare)
-    if away <= 2 and (meant == nil or away < spelling.distance(name, meant)) {
+    if away * 3 <= len(name) and (meant == nil or away < spelling.distance(name, meant)) {
       meant = rare
     }
   }

@@ -16,8 +16,10 @@ import "draft"
 import "languages"
 import "lexer"
 import "matrices"
+import "names"
 import "natural"
 import "outlines"
+import "symbols"
 import "translate"
 import "units"
 import "words"
@@ -50,7 +52,12 @@ fn suggest(src, at, page) {
     parens: around.parens, language: program.own, head: "", found: []
   }
   if s.language == nil {
+    # A program that has just begun: the first letters can tell.
     s.language = page
+    used = languages.languages_of(src)
+    if len(used) > 0 and not (page in used) {
+      s.language = used[1]
+    }
   }
   if s.language in TO_BE_NAMED and not (s.language in program.keywords.languages) {
     s.head = "# lang: " + s.language + "\n"
@@ -249,9 +256,13 @@ fn offer_outlines(s) {
 
 fn offer_own_names(s, typed) {
   d = s.draft
+  after_point = d.own
+  if s.dot {
+    after_point = members_of(d)
+  }
   for name in sorted(keys(d.own)) {
     # Not the word being typed itself.
-    if name != typed or count(d.toks.vals, name) > 1 {
+    if has(after_point, name) and (name != typed or count(d.toks.vals, name) > 1) {
       kind = "name"
       more = {}
       if has(d.classes, name) {
@@ -269,6 +280,33 @@ fn offer_own_names(s, typed) {
       }
       offer(s, name, kind, [], false, 0, more)
     }
+  }
+}
+
+# The names that can follow a point: fields, functions, and what is used like
+# a field somewhere.
+fn members_of(d) {
+  found = {} + d.functions
+  toks = d.toks
+  for i, kind in toks.kinds {
+    if kind == "name" {
+      if names.sign_at(toks, i - 1) == "." or names.sign_at(toks, i + 1) == ":" {
+        found[toks.vals[i]] = true
+      }
+    }
+  }
+  if len(d.classes) > 0 {
+    note_fields(symbols.symbols_of(d), found)
+  }
+  return found
+}
+
+fn note_fields(all, found) {
+  for s in all {
+    if s.kind == "field" or s.kind == "method" {
+      found[s.name] = true
+    }
+    note_fields(s.inside, found)
   }
 }
 
