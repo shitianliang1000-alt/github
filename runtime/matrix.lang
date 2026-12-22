@@ -1148,6 +1148,11 @@ fn b_column(v, j) {
 
 var PRODUCT_ROOM = 0
 var PRODUCT_SIZE = 0
+# What the threads of a product need to know: see make_product.
+var WORK = 0
+# A thread more for every so many steps (n m p) of a product. The tests also
+# run with 1.
+let WORTH = 1000000
 
 # x @ y. `turned` has 1 for the transposed of x, and 2 for that of y.
 # A vector is a row on the left and a column on the right.
@@ -1218,14 +1223,94 @@ fn op_product(x, y, turned) {
       vectors.add_rows(out + HEADER + 8 * p * i, p, from + a_row * i, a_next, with, b_row, m)
     }
   } else {
-    size = vectors.space_for(n, m, p, a_next != 8)
-    if size > PRODUCT_SIZE {
-      PRODUCT_SIZE = 2 * size
-      PRODUCT_ROOM = bit_and(core.alloc(2 * size + 64) + 63, -64)
-    }
-    vectors.product(n, m, p, from, a_row, a_next, with, b_row, b_next, out + HEADER, 8 * p, PRODUCT_ROOM)
+    make_product(n, m, p, from, a_row, a_next, with, b_row, b_next, out + HEADER)
   }
   return out
+}
+
+# See vectors.product. Large ones are made by several threads: each makes
+# some columns of the result, or some rows if it has more of them.
+fn make_product(n, m, p, a, a_row, a_next, b, b_row, b_next, c) {
+  parts = 1
+  # How many rows or columns belong together, and how many such units there
+  # are.
+  unit = 8
+  units = shift_right(p + 7, 3)
+  if NATIVE == 1 {
+    if n > p {
+      unit = vectors.kernel_rows()
+      units = (n + unit - 1) / unit
+    }
+    parts = greatest(least(n * m * p / WORTH, units), 1)
+    if parts > 1 {
+      parts = linux.threads(parts)
+    }
+  }
+  size = bit_and(vectors.space_for(n, m, p, a_next != 8) + 63, -64)
+  if parts * size > PRODUCT_SIZE {
+    PRODUCT_SIZE = 2 * parts * size
+    PRODUCT_ROOM = bit_and(core.alloc(PRODUCT_SIZE + 64) + 63, -64)
+  }
+  if parts == 1 {
+    vectors.product(n, m, p, a, a_row, a_next, b, b_row, b_next, c, 8 * p, PRODUCT_ROOM)
+    return 0
+  }
+  if NATIVE == 1 {
+    if WORK == 0 {
+      WORK = core.alloc(8 * 14)
+    }
+    store(WORK, n)
+    store(WORK + 8, m)
+    store(WORK + 16, p)
+    store(WORK + 24, a)
+    store(WORK + 32, a_row)
+    store(WORK + 40, a_next)
+    store(WORK + 48, b)
+    store(WORK + 56, b_row)
+    store(WORK + 64, b_next)
+    store(WORK + 72, c)
+    store(WORK + 80, parts)
+    store(WORK + 88, size)
+    store(WORK + 96, unit)
+    store(WORK + 104, units)
+    linux.together(place_in_table(product_part), parts)
+  }
+  return 0
+}
+
+fn product_part(k) {
+  n = load(WORK)
+  p = load(WORK + 16)
+  a = load(WORK + 24)
+  a_row = load(WORK + 32)
+  b = load(WORK + 48)
+  b_next = load(WORK + 64)
+  c = load(WORK + 72)
+  c_row = 8 * p
+  parts = load(WORK + 80)
+  # From which column or row to which.
+  unit = load(WORK + 96)
+  units = load(WORK + 104)
+  start = units * k / parts * unit
+  stop = units * (k + 1) / parts * unit
+  if n > p {
+    n = least(stop, n) - start
+    a += a_row * start
+    c += c_row * start
+  } else {
+    p = least(stop, p) - start
+    b += b_next * start
+    c += 8 * start
+  }
+  room = PRODUCT_ROOM + load(WORK + 88) * k
+  vectors.product(n, load(WORK + 8), p, a, a_row, load(WORK + 40), b, load(WORK + 56), b_next, c, c_row, room)
+}
+
+fn least(x, y) {
+  if x < y {
+    return x
+  }
+  return y
 }
 
 fn fail_product(m, k) {

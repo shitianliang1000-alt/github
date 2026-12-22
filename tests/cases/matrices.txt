@@ -149,3 +149,26 @@ repeat 2000 {
 print(round(a, 3), round(b, 2))
 ---
 3 2
+=== larger products, and what comes after them
+let n = 45
+a = matrix(map(1..n, i => map(1..n, j => (i * j) mod 7)))
+b = transpose(a) @ a
+c = a @ a - a @ transpose(a)
+print(sum(b), sum(c), b[1][2], c[45][44], b == transpose(b))
+v = vector(1..n)
+print(sum(a @ v), sum(v @ a), v @ v)
+names = map(["b", "c"], x => "{x}: {upper(x)}")
+print(names, shape(b), join(names, " and "))
+rows = 200
+x = matrix(map(1..rows, i => map(1..150, j => (i + 2 * j) mod 5)))
+y = matrix(map(1..150, i => map(1..rows, j => (3 * i + j) mod 4)))
+z = x @ y
+w = y @ x
+print(shape(z), sum(z), z[7][9], x[7] @ column(y, 9), shape(w), sum(w), w[150][1], y[150] @ column(x, 1))
+print("done: {len(names)} names")
+---
+726271 0 490 0 true
+121212 121212 31395
+["b: B", "c: C"] [45, 45] b: B and c: C
+[200, 200] 18000000 452 452 [150, 150] 13500000 600 600
+done: 2 names

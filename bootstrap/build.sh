@@ -47,7 +47,8 @@ if [ "$(uname -s) $(uname -m)" = "Linux x86_64" ]; then
   echo "Matrices, as on processors that work on fewer numbers at once:"
   node tests/run.mjs --native "$out/lang" --width 0 matrices
   node tests/run.mjs --native "$out/lang" --width 1 matrices
-  # Taking back matrices at every chance.
+  echo "And taking back matrices at every chance, and always with several threads:"
   node tests/run.mjs --native "$out/lang" --collect matrices
+  LANG_THREADS=4 node tests/run.mjs --native "$out/lang" --threads matrices
 fi
 

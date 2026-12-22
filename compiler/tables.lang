@@ -238,7 +238,8 @@ let NATIVE = {
 # Raw mode only, and only there: instructions of native.lang.
 let NATIVE_OPS = {
   real: 245, on_fault: 246, move_bytes: 247, fill_bytes: 248,
-  ask_processor: 250, kept_registers: 251, save_registers: 239
+  ask_processor: 250, kept_registers: 251, save_registers: 239,
+  start_thread: 238
 }
 
 # The runtime functions for expressions that cannot fail: the program need

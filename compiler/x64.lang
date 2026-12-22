@@ -472,6 +472,24 @@ fn system_call(out) {
 }
 
 # Stops the program: this place is never reached.
+# For a thread that has just started: there RAX is 0, and the thread takes
+# two numbers from its stack, the second to RAX. It calls the function whose
+# address is at m with the first. All others go on after this.
+fn begin_thread(out, m) {
+  # test rax, rax; jnz over what follows
+  check(out, true, RAX, RAX)
+  push(out, 0x75)
+  push(out, 0)
+  at = len(out)
+  # pop r8; pop rax
+  push(out, 0x41)
+  push(out, 0x58)
+  push(out, 0x58)
+  call_at(out, m)
+  never(out)
+  out[at] = len(out) - at
+}
+
 fn never(out) {
   push(out, 0x0F)
   push(out, 0x0B)

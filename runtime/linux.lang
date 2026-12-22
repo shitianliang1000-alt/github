@@ -40,8 +40,11 @@ let ON_SIGNAL = 13
 let ACCESS = 21
 let ADVISE = 28
 let UNLINK = 87
+let YIELD = 24
 let SYSINFO = 99
 let SIGNAL_STACK = 131
+let FUTEX = 202
+let PROCESSORS_OF = 204
 let EXIT = 231
 # Errors: it was interrupted, or the other side is not ready.
 let INTERRUPTED = -4
@@ -262,6 +265,157 @@ fn fill(place, byte, n) {
     store8(place + i, byte)
     i += 1
   }
+}
+
+# ---------------------------------------------------------------- threads
+
+# Threads do parts of a piece of work at the same time: see `together`.
+# They start when there is such work for the first time, and then wait for
+# more until the program ends.
+#
+# BOARD has 64 bytes for each thread, a whole line of the processor's cache.
+# The program itself is number 0, and in its place is what there is to do:
+# the number of this piece of work, which has in its last 7 bits how many
+# threads do it, and the function for it. The places of the others have the
+# number of the last work that they have done.
+var BOARD = 0
+# How many threads there are, with the program itself, and how many there may
+# be (0: not yet known).
+var THREADS = 0
+var MOST_THREADS = 0
+let ROOM_FOR_THREADS = 64
+let THREAD_STACK = 262144
+# How often a thread looks for a change before it sleeps, and lets others
+# have the processor in between: some 0.1 ms.
+let LOOKS = 200
+let SLEEP = 128
+let WAKE = 129
+
+# Makes sure that n threads can work at the same time, or as many as this
+# program may have. Returns how many can.
+fn threads(n) {
+  if MOST_THREADS == 0 {
+    BOARD = bit_and(core.alloc(64 * ROOM_FOR_THREADS + 64) + 63, -64)
+    fill(BOARD, 0, 64 * ROOM_FOR_THREADS)
+    THREADS = 1
+    MOST_THREADS = least(count_processors(), ROOM_FOR_THREADS)
+  }
+  n = least(n, MOST_THREADS)
+  while THREADS < n {
+    place = BOARD + 64 * THREADS
+    store32(place, load32(BOARD))
+    region = system(MAP, 0, THREAD_STACK, 3, 16418, -1, 0)
+    if region < 0 {
+      MOST_THREADS = THREADS
+      return THREADS
+    }
+    top = region + THREAD_STACK - 64
+    store(top - real(0), place)
+    store(top - real(0) + 8, place_in_table(wait_for_work))
+    if start_thread(top) < 0 {
+      MOST_THREADS = THREADS
+      return THREADS
+    }
+    THREADS += 1
+  }
+  return n
+}
+
+# Runs a function for 0, 1, … n - 1 at the same time, and returns when all
+# are done. `f` is its number in the table, and n is what threads(n) said.
+# These functions must not take memory or write what others use.
+fn together(f, n) {
+  now = bit_and(bit_and(load32(BOARD), -128) + 128 + n, 4294967295)
+  store(BOARD + 8, f)
+  store32(BOARD, now)
+  system(FUTEX, real(BOARD), WAKE, 2147483647, 0)
+  call_table(f, 0)
+  for k in 1..<n {
+    place = BOARD + 64 * k
+    last = load32(place)
+    while last != now {
+      wait_for_change(place, last)
+      last = load32(place)
+    }
+  }
+}
+
+# What every other thread does. `place` is its own on the board.
+fn wait_for_work(place) {
+  k = shift_right(place - BOARD, 6)
+  last = load32(place)
+  while true {
+    wait_for_change(BOARD, last)
+    last = load32(BOARD)
+    if k < bit_and(last, 127) {
+      call_table(load(BOARD + 8), k)
+      store32(place, last)
+      system(FUTEX, real(place), WAKE, 1, 0)
+    }
+  }
+}
+
+fn wait_for_change(p, last) {
+  looks = 0
+  while load32(p) == last {
+    if looks < LOOKS {
+      system(YIELD)
+      looks += 1
+    } else {
+      # Until someone wakes it, if the number is still the same.
+      system(FUTEX, real(p), SLEEP, last, 0)
+    }
+  }
+}
+
+# How many threads can work at once: what the environment says, or as many
+# as the program may use processors.
+fn count_processors() {
+  p = environment("LANG_THREADS=")
+  if p != 0 {
+    n = 0
+    while load8(p) >= 48 and load8(p) <= 57 and n < 1000 {
+      n = 10 * n + load8(p) - 48
+      p += 1
+    }
+    if n > 0 {
+      return n
+    }
+  }
+  # The system says it with one bit for each processor.
+  n = 0
+  size = system(PROCESSORS_OF, 0, 1024, real(ROOM))
+  for i in 0..<size {
+    b = load8(ROOM + i)
+    while b != 0 {
+      b = bit_and(b, b - 1)
+      n += 1
+    }
+  }
+  if n == 0 {
+    return 1
+  }
+  return n
+}
+
+# Where the value of a variable of the environment is, or 0. `name` ends
+# with "=".
+fn environment(name) {
+  # They come after the program's arguments and a 0.
+  p = ARGUMENTS + 8 * load(ARGUMENTS) + 16
+  n = core.tlen(name)
+  while load(p) != 0 {
+    text = load(p) - real(0)
+    i = 0
+    while i < n and load8(text + i) == load32(name + 12 + 4 * i) {
+      i += 1
+    }
+    if i == n {
+      return text + n
+    }
+    p += 8
+  }
+  return 0
 }
 
 # ---------------------------------------------------------------- arguments and output
