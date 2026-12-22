@@ -40,6 +40,7 @@ let I32_CONST = 65
 let CONST = 66
 let I32_EQZ = 69
 let I32_AND = 113
+let CLZ = 121
 let EQZ = 80
 
 let EQ = 81
@@ -56,7 +57,9 @@ let ADD = 124
 let SUB = 125
 let MUL = 126
 let DIV = 127
+let DIV_U = 128
 let REM = 129
+
 let AND = 131
 let OR = 132
 let XOR = 133

@@ -1,0 +1,344 @@
+# raw
+# What a program for Linux on x86-64 needs from the system: memory and a
+# stack, its arguments, writing, and files. Only programs that are machine
+# code have this part (compiler/native.lang); a WebAssembly module gets the
+# same functions from its host.
+#
+# system(n, …) is the system's call number n. What it returns is below 0
+# when it fails: minus the number of the error. The system uses other
+# addresses than the program does: real(p) is the one of the program's
+# address p.
+
+import "core"
+
+let PAGE = 4096
+# Memory is counted in pages of 64 KB, as in WebAssembly.
+let BIG_PAGE = 65536
+# Room for calls inside calls, or as much of it as there is. Below it is a
+# place that nobody may use: that is how the program notices that the stack
+# is full. The stack for that moment is below that.
+let STACK = 268435456
+let GUARD = 1048576
+let SPARE = 65536
+# From so many new pages on, memory comes in pieces of 2 MB, which is faster.
+let MANY_PAGES = 64
+let HUGE = 2097152
+
+# The numbers of the system's calls.
+let READ = 0
+let WRITE = 1
+let OPEN = 2
+let CLOSE = 3
+let STAT = 4
+let POLL = 7
+let MAP = 9
+let PROTECT = 10
+let ON_SIGNAL = 13
+let ACCESS = 21
+let ADVISE = 28
+let UNLINK = 87
+let SYSINFO = 99
+let SIGNAL_STACK = 131
+let EXIT = 231
+# Errors: it was interrupted, or the other side is not ready.
+let INTERRUPTED = -4
+let NOT_READY = -11
+
+# Where the system put the program's arguments.
+var ARGUMENTS = 0
+# How many pages of memory the program has, and how many it can have.
+var PAGES = 0
+var MOST_PAGES = 0
+# Room for what the system tells, and the place that nobody may use.
+var ROOM = 0
+var GUARD_AT = 0
+
+# ---------------------------------------------------------------- the start
+
+# `sp` is the stack that the system made: how many arguments there are, and
+# then where each is. Returns the place for the program's own stack.
+fn start(sp) {
+  ARGUMENTS = sp - real(0)
+  size = SPARE + GUARD + STACK
+  # To read and write (3); for this program only, empty, and counted only
+  # when it is used (2 + 32 + 16384).
+  region = system(MAP, 0, size, 3, 16418, -1, 0)
+  while region < 0 {
+    size = shift_right(size, 1)
+    if size < 2 * GUARD {
+      no_memory()
+    }
+    region = system(MAP, 0, size, 3, 16418, -1, 0)
+  }
+  ROOM = region - real(0)
+  GUARD_AT = region + SPARE
+  system(PROTECT, GUARD_AT, GUARD, 0)
+  catch_faults(region)
+  get_memory()
+  return region + size
+}
+
+# When the program does something invalid, the system calls on_fault() with
+# the spare stack.
+fn catch_faults(stack) {
+  store(ROOM, stack)
+  store(ROOM + 8, 0)
+  store(ROOM + 16, SPARE)
+  system(SIGNAL_STACK, real(ROOM), 0)
+  store(ROOM, on_fault())
+  # Tell what happened, use the spare stack, and there is a place to return
+  # to (which nothing uses).
+  store(ROOM + 8, 201326596)
+  store(ROOM + 16, on_fault())
+  store(ROOM + 24, 0)
+  # An invalid instruction, a bus error, arithmetic, and invalid memory.
+  system(ON_SIGNAL, 4, real(ROOM), 0, 8)
+  system(ON_SIGNAL, 7, real(ROOM), 0, 8)
+  system(ON_SIGNAL, 8, real(ROOM), 0, 8)
+  system(ON_SIGNAL, 11, real(ROOM), 0, 8)
+}
+
+# Memory for the program, as much as the machine has, after what is in the
+# file. The system counts only what is used.
+fn get_memory() {
+  system(SYSINFO, real(ROOM))
+  size = bit_and(load(ROOM + 32) * load32(ROOM + 104), -BIG_PAGE)
+  first = bit_and(real(core.HEAP_START) + PAGE - 1, -PAGE)
+  # As above, and right at this address (1048576).
+  while system(MAP, first, size, 3, 1064994, -1, 0) != first {
+    size = bit_and(shift_right(size, 1), -BIG_PAGE)
+    if size < 16 * BIG_PAGE {
+      no_memory()
+    }
+  }
+  MOST_PAGES = shift_right(first - real(0) + size, 16)
+  PAGES = least(shift_right(core.HEAP_START, 16) + 17, MOST_PAGES)
+}
+
+fn finish() {
+  exit(0)
+}
+
+fn exit(code) {
+  system(EXIT, code)
+  unreachable()
+}
+
+# The program did something invalid: `address` is the memory that it wanted
+# to use.
+fn fault(address, signal) {
+  if address >= GUARD_AT and address < GUARD_AT + GUARD {
+    core.rt_too_deep()
+  }
+  core.out_flush()
+  complain("error[crash]: the program did something invalid\n")
+  exit(1)
+}
+
+fn no_memory() {
+  complain("error[memory]: the program ran out of memory\n")
+  exit(1)
+}
+
+# Writes a text with letters from A to Z only, as an error. Each letter has
+# 4 bytes, and the first one is all it needs.
+fn complain(t) {
+  for i in 0..<core.tlen(t) {
+    system(WRITE, 2, real(t + 12 + 4 * i), 1)
+  }
+}
+
+# ---------------------------------------------------------------- memory
+
+fn pages() {
+  return PAGES
+}
+
+# n more pages: returns how many there were, or -1.
+fn grow(n) {
+  if n > MOST_PAGES - PAGES {
+    return -1
+  }
+  old = PAGES
+  PAGES += n
+  if n >= MANY_PAGES {
+    from = bit_and(real(old * BIG_PAGE) + HUGE - 1, -HUGE)
+    system(ADVISE, from, bit_and(real(PAGES * BIG_PAGE), -HUGE) - from, 14)
+  }
+  return old
+}
+
+fn least(a, b) {
+  if a < b {
+    return a
+  }
+  return b
+}
+
+# Copies n bytes, also when the places overlap.
+fn copy(into, from, n) {
+  if below(into - from, n) {
+    # From the end, or it would read what it has written.
+    i = n
+    while i >= 8 {
+      i -= 8
+      store(into + i, load(from + i))
+    }
+    while i > 0 {
+      i -= 1
+      store8(into + i, load8(from + i))
+    }
+    return 0
+  }
+  if n >= 1024 {
+    move_bytes(real(into), real(from), n)
+    return 0
+  }
+  i = 0
+  while i + 8 <= n {
+    store(into + i, load(from + i))
+    i += 8
+  }
+  if i + 4 <= n {
+    store32(into + i, load32(from + i))
+    i += 4
+  }
+  while i < n {
+    store8(into + i, load8(from + i))
+    i += 1
+  }
+}
+
+fn fill(place, byte, n) {
+  if n >= 512 {
+    fill_bytes(real(place), byte, n)
+    return 0
+  }
+  all = byte * 72340172838076673
+  i = 0
+  while i + 8 <= n {
+    store(place + i, all)
+    i += 8
+  }
+  while i < n {
+    store8(place + i, byte)
+    i += 1
+  }
+}
+
+# ---------------------------------------------------------------- arguments and output
+
+# The arguments after the program's own name.
+fn arg_count() {
+  return load(ARGUMENTS) - 1
+}
+
+fn argument(i) {
+  return load(ARGUMENTS + 16 + 8 * i) - real(0)
+}
+
+fn arg_size(i) {
+  p = argument(i)
+  n = 0
+  while load8(p + n) != 0 {
+    n += 1
+  }
+  return n
+}
+
+fn arg_copy(i, place) {
+  copy(place, argument(i), arg_size(i))
+}
+
+fn write(fd, p, n) {
+  while n > 0 {
+    k = system(WRITE, fd, real(p), n)
+    if k == NOT_READY {
+      # Wait until it can take more (4).
+      store32(ROOM, fd)
+      store32(ROOM + 4, 4)
+      system(POLL, real(ROOM), 1, -1)
+    } else if k >= 0 {
+      p += k
+      n -= k
+    } else if k != INTERRUPTED {
+      if fd == 1 {
+        complain("error[file]: the output cannot be written\n")
+        exit(1)
+      }
+      return k
+    }
+  }
+  return 0
+}
+
+# ---------------------------------------------------------------- files
+
+# A file's name is n bytes at p, and there is room for one more: the system
+# wants a 0 after it.
+fn ended(p, n) {
+  store8(p + n, 0)
+  return real(p)
+}
+
+# The size of a file, or -1 if there is no such file.
+fn file_size(p, n) {
+  if system(STAT, ended(p, n), real(ROOM)) < 0 {
+    return -1
+  }
+  # Only for files, not for folders and so on.
+  if bit_and(load32(ROOM + 24), 61440) != 32768 {
+    return -1
+  }
+  return load(ROOM + 48)
+}
+
+fn file_exists(p, n) {
+  return system(ACCESS, ended(p, n), 0) == 0
+}
+
+fn file_read(p, n, place, size) {
+  # To read, and not for programs that this one starts (524288).
+  fd = system(OPEN, ended(p, n), 524288, 0)
+  if fd < 0 {
+    return -1
+  }
+  got = 0
+  k = 1
+  while got < size and k > 0 {
+    k = system(READ, fd, real(place + got), size - got)
+    if k > 0 {
+      got += k
+    } else if k == INTERRUPTED {
+      k = 1
+    }
+  }
+  system(CLOSE, fd)
+  if k < 0 {
+    return -1
+  }
+  return got
+}
+
+fn file_write(p, n, data, size) {
+  name = ended(p, n)
+  # Everyone may read and write it, unless the user says otherwise.
+  mode = 438
+  if size > 4 and load32(data) == 1179403647 {
+    # It is a program: it can be run. A program that is running cannot be
+    # written over, so this one gets a new file.
+    mode = 511
+    system(UNLINK, name)
+  }
+  # To write (1), made if there is none (64) and emptied if there is one
+  # (512).
+  fd = system(OPEN, name, 524865, mode)
+  if fd < 0 {
+    return -1
+  }
+  failed = write(fd, data, size)
+  if system(CLOSE, fd) < 0 or failed < 0 {
+    return -1
+  }
+  return 0
+}

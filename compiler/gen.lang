@@ -10,6 +10,7 @@
 # the machine's own, and a few more functions read and write memory.
 
 import "names"
+import "native"
 import "parser"
 import "tables"
 import "wasm"
@@ -45,8 +46,11 @@ fn fail(message, file, line) {
 
 # ---------------------------------------------------------------- the whole program
 
-fn compile(main_path, runtime_dir) {
+# The program as a list of bytes: a WebAssembly module, or with `as_native`
+# an executable file.
+fn compile(main_path, runtime_dir, as_native) {
   c = {
+    native: as_native,
     modules: {}, order: [], files: [], runtime: true, prelude: nil,
     vars: [], count: 0, lambdas: 0,
     # The functions that something uses, those of them that have no code
@@ -55,10 +59,17 @@ fn compile(main_path, runtime_dir) {
     globals: [], global_index: {}, types: {}, type_list: [],
     data: [], texts: {}, table: [], builtins: {}
   }
-  for h in tables.HOST {
-    type_of(c, "i", h[2])
+  if as_native {
+    c.n_imports = 0
+  } else {
+    for h in tables.HOST {
+      type_of(c, "i", h[2])
+    }
   }
   load(c, join_path(runtime_dir, "core.lang"), "core")
+  if as_native {
+    load(c, join_path(runtime_dir, "linux.lang"), "linux")
+  }
   c.prelude = load(c, join_path(runtime_dir, "prelude.lang"), "prelude")
   c.runtime = false
   for s in c.prelude.stmts {
@@ -79,9 +90,25 @@ fn compile(main_path, runtime_dir) {
   start = add_function(c, "(start)", 0, c.prelude, nil)
   place_of(c, start)
   place_of(c, runtime_function(c, "core.rt_too_deep"))
+  if as_native {
+    for name in ["linux.start", "linux.finish", "linux.fault"] {
+      place_of(c, runtime_function(c, name))
+    }
+  }
   compile_start(c, start, main)
   while len(c.waiting) > 0 {
     make_code(c, pop(c.waiting))
+  }
+  # Where the heap starts, and the names of the files for messages.
+  files = []
+  for path in c.files {
+    push(files, text_addr(c, path))
+  }
+  files_addr = static_list(c, files)
+  c.globals[global(c, "core.HEAP_START") + 1].init = DATA_BASE + len(c.data)
+  c.globals[global(c, "core.FILES") + 1].init = files_addr
+  if as_native {
+    return native.program(c, start, DATA_BASE)
   }
   return assemble(c, start)
 }
@@ -466,7 +493,7 @@ fn raw_keep(f, e) {
 
 fn add_function(c, name, nparams, m, def) {
   fr = {
-    name: name, nparams: nparams, module: m, def: def, index: nil,
+    name: name, nparams: nparams, module: m, def: def, index: nil, at: nil,
     made: false, before: [], code: [], nlocals: nparams, base: {}, info: nil,
     object: nil, calls: [], calls_values: false,
     # Raw mode: the expression to put where it is called (short_form).
@@ -784,8 +811,13 @@ fn new_local(f) {
   return i
 }
 
-# A place for a value until the end of the statement.
+# A place for a value until the end of the statement. In machine code each
+# value has a place of its own: native.lang looks where it can be, and that
+# is easier for values that are needed only for a short time.
 fn temp(f) {
+  if f.c.native {
+    return new_local(f)
+  }
   f.used += 1
   if f.used > len(f.temps) {
     push(f.temps, new_local(f))
@@ -795,7 +827,7 @@ fn temp(f) {
 
 # A place for a value for the next instruction or two.
 fn spare(f) {
-  if f.spare == nil {
+  if f.c.native or f.spare == nil {
     f.spare = new_local(f)
   }
   return f.spare
@@ -2353,6 +2385,9 @@ fn fast_end(f) {
 
 # A call of the runtime in a branch that seldom runs.
 fn rarely(f, name, items, line) {
+  if f.c.native {
+    op(f, native.RARE)
+  }
   now = f.now
   push_args(f, items)
   rt(f, name, line)
@@ -2429,11 +2464,35 @@ fn operation(f, operator, x, y, line) {
   f.used = used
 }
 
+# In machine code: arithmetic that leaves the usual case when the result
+# does not fit.
+fn or_slow(f, opcode) {
+  d = 0
+  i = len(f.frames)
+  while f.frames[i] != "slow" {
+    d += 1
+    i -= 1
+  }
+  op_u(f, opcode, d)
+}
+
+# The value on the stack plus a known number.
+fn add_known(f, n) {
+  i64c(f, n)
+  op(f, wasm.ADD)
+}
+
 fn plus(f, x, y) {
   if x.k == "int" {
     plus_known(f, y, x.v)
   } else if y.k == "int" {
     plus_known(f, x, y.v)
+  } else if f.c.native {
+    # 2a + 1 and 2b + 1: the result is 2(a + b) + 1.
+    expr(f, x)
+    add_known(f, -1)
+    expr(f, y)
+    or_slow(f, native.ADD_OR_LEAVE)
   } else {
     r = temp(f)
     expr(f, x)
@@ -2466,6 +2525,11 @@ fn plus_known(f, x, n) {
   if n == 0 {
     return nil
   }
+  if f.c.native {
+    i64c(f, 2 * n)
+    or_slow(f, native.ADD_OR_LEAVE)
+    return nil
+  }
   r = temp(f)
   i64c(f, 2 * n)
   op(f, wasm.ADD)
@@ -2483,6 +2547,13 @@ fn plus_known(f, x, n) {
 fn minus(f, x, y) {
   if y.k == "int" and y.v > MIN_SMALL {
     plus_known(f, x, -y.v)
+    return nil
+  }
+  if f.c.native {
+    expr(f, x)
+    expr(f, y)
+    or_slow(f, native.SUB_OR_LEAVE)
+    add_known(f, 1)
     return nil
   }
   r = temp(f)
@@ -2510,6 +2581,15 @@ fn times(f, x, y) {
   }
   if y.k == "int" {
     times_known(f, x, y.v)
+    return nil
+  }
+  if f.c.native {
+    # 2a * b + 1
+    expr(f, x)
+    add_known(f, -1)
+    plain_number(f, y)
+    or_slow(f, native.MUL_OR_LEAVE)
+    add_known(f, 1)
     return nil
   }
   # Two numbers of 32 bits: only -2^31 * -2^31 does not fit.
@@ -2553,6 +2633,19 @@ fn times_known(f, x, n) {
       int_const(f, 0)
     } else {
       expr(f, x)
+    }
+    return nil
+  }
+  if f.c.native {
+    expr(f, x)
+    add_known(f, -1)
+    if n == 2 {
+      expr(f, x)
+      or_slow(f, native.ADD_OR_LEAVE)
+    } else {
+      i64c(f, n)
+      or_slow(f, native.MUL_OR_LEAVE)
+      add_known(f, 1)
     }
     return nil
   }
@@ -3288,6 +3381,9 @@ fn raw_binary(f, operator, line) {
 # Raw mode: the machine's own operations, memory and the host.
 fn raw_call(f, name, items, line) {
   n = len(items)
+  if f.c.native and native_call(f, name, items) {
+    return nil
+  }
   if has(tables.RAW_OPS, name) {
     push_args(f, items)
     op(f, tables.RAW_OPS[name][1])
@@ -3391,6 +3487,30 @@ fn raw_call(f, name, items, line) {
   fail("there is no function named '" + name + "'", f.m.path, line)
 }
 
+# In machine code: calls of the system and what is different there. Returns
+# whether this is one.
+fn native_call(f, name, items) {
+  if starts_with(name, "host_") {
+    push_args(f, items)
+    call_rt(f, "linux." + name[6..len(name)])
+  } else if has(tables.NATIVE, name) {
+    push_args(f, items)
+    call_rt(f, tables.NATIVE[name])
+  } else if name == "system" {
+    push_args(f, items)
+    op_u(f, native.SYSTEM, len(items))
+  } else if has(tables.NATIVE_OPS, name) {
+    push_args(f, items)
+    op(f, tables.NATIVE_OPS[name])
+    if name != "real" and name != "on_fault" {
+      i64c(f, 0)
+    }
+  } else {
+    return false
+  }
+  return true
+}
+
 fn memory_op(f, opcode, align) {
   op(f, opcode)
   op(f, align)
@@ -3460,16 +3580,6 @@ fn may_nest(c) {
 
 fn assemble(c, start) {
   out = [0, 97, 115, 109, 1, 0, 0, 0]
-  # Where the heap starts, and the names of the files for messages.
-  files = []
-  for path in c.files {
-    push(files, text_addr(c, path))
-  }
-  files_addr = static_list(c, files)
-  heap = DATA_BASE + len(c.data)
-  c.globals[global(c, "core.HEAP_START") + 1].init = heap
-  c.globals[global(c, "core.FILES") + 1].init = files_addr
-
   sec = []
   wasm.u(sec, len(c.type_list))
   for t in c.type_list {
@@ -3512,7 +3622,8 @@ fn assemble(c, start) {
   wasm.u(sec, len(c.table))
   wasm.section(out, 4, sec)
 
-  pages = shift_right(heap, 16) + 17
+  pages = shift_right(DATA_BASE + len(c.data), 16) + 17
+
   sec = [1, 0]
   wasm.u(sec, pages)
   wasm.section(out, 5, sec)

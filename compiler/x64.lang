@@ -1,0 +1,467 @@
+# Instructions for x86-64 processors, as bytes.
+#
+# Every function here adds the bytes of one instruction to the end of a
+# list. A register is a number from 0 to 15. A place in memory is
+# {base, index, scale, disp}, the address base + index * 2^scale + disp;
+# base and index are registers, or -1 for none. `wide` is whether an
+# instruction works on 64 bits; if not, it works on 32 and sets the upper 32
+# of its result to 0.
+
+let RAX = 0
+let RCX = 1
+let RDX = 2
+let RBX = 3
+let RSP = 4
+let RBP = 5
+let RSI = 6
+let RDI = 7
+# A function gets its first argument in this register (native.lang).
+let ARG_1 = 8
+
+# Arithmetic with two operands.
+let ADD = 0
+let OR = 1
+let AND = 4
+let SUB = 5
+let XOR = 6
+let CMP = 7
+
+# Shifts, and what has one operand.
+let SHL = 4
+let SHR_U = 5
+let SHR = 7
+let NOT = 2
+let NEG = 3
+let DIV_U = 6
+let DIV = 7
+
+# Conditions. An odd one is the opposite of the one before it.
+let OVERFLOW = 0
+let BELOW = 2
+let NOT_BELOW = 3
+let EQUAL = 4
+let NOT_EQUAL = 5
+let NOT_ABOVE = 6
+let ABOVE = 7
+let NEGATIVE = 8
+let LESS = 12
+let NOT_LESS = 13
+let NOT_GREATER = 14
+let GREATER = 15
+
+fn opposite(condition) {
+  return bit_xor(condition, 1)
+}
+
+# The same condition for the operands the other way round.
+fn swapped(condition) {
+  if condition == BELOW {
+    return ABOVE
+  }
+  if condition == ABOVE {
+    return BELOW
+  }
+  if condition == NOT_BELOW {
+    return NOT_ABOVE
+  }
+  if condition == NOT_ABOVE {
+    return NOT_BELOW
+  }
+  if condition == LESS {
+    return GREATER
+  }
+  if condition == GREATER {
+    return LESS
+  }
+  if condition == NOT_LESS {
+    return NOT_GREATER
+  }
+  if condition == NOT_GREATER {
+    return NOT_LESS
+  }
+  return condition
+}
+
+fn place(base, index, scale, disp) {
+  return {base: base, index: index, scale: scale, disp: disp}
+}
+
+# Whether a number fits in 8 bits, or in 32, with its sign.
+fn fits8(n) {
+  return n >= -128 and n < 128
+}
+
+fn fits32(n) {
+  return n >= -2147483648 and n < 2147483648
+}
+
+# ---------------------------------------------------------------- the parts of an instruction
+
+fn le32(out, n) {
+  push(out, bit_and(n, 255))
+  push(out, bit_and(shift_right(n, 8), 255))
+  push(out, bit_and(shift_right(n, 16), 255))
+  push(out, bit_and(shift_right(n, 24), 255))
+}
+
+fn le64(out, n) {
+  repeat 8 {
+    push(out, bit_and(n, 255))
+    n = shift_right(n, 8)
+  }
+}
+
+# The byte before the instruction, for 64 bits and for the registers from 8.
+fn rex(out, wide, reg, index, base) {
+  b = 64
+  if wide {
+    b += 8
+  }
+  if reg > 7 {
+    b += 4
+  }
+  if index > 7 {
+    b += 2
+  }
+  if base > 7 {
+    b += 1
+  }
+  if b != 64 {
+    push(out, b)
+  }
+}
+
+# The number of the instruction: one byte, or 0x0F and another one.
+fn opcode(out, code) {
+  if code > 255 {
+    push(out, 0x0F)
+    code -= 0x0F00
+  }
+  push(out, code)
+}
+
+# The operands: a register (or a part of the instruction's number) and
+# another register,
+fn operands(out, reg, other) {
+  push(out, 0xC0 + bit_and(reg, 7) * 8 + bit_and(other, 7))
+}
+
+# or a place in memory.
+fn operands_at(out, reg, m) {
+  r = bit_and(reg, 7) * 8
+  if m.base < 0 {
+    # Only an index, or nothing at all.
+    push(out, r + 4)
+    if m.index < 0 {
+      push(out, 0x25)
+    } else {
+      push(out, m.scale * 64 + bit_and(m.index, 7) * 8 + 5)
+    }
+    le32(out, m.disp)
+    return nil
+  }
+  b = bit_and(m.base, 7)
+  if m.disp == 0 and b != 5 {
+    size = 0
+  } else if fits8(m.disp) {
+    size = 0x40
+  } else {
+    size = 0x80
+  }
+  if m.index >= 0 {
+    push(out, size + r + 4)
+    push(out, m.scale * 64 + bit_and(m.index, 7) * 8 + b)
+  } else if b == 4 {
+    push(out, size + r + 4)
+    push(out, 0x24)
+  } else {
+    push(out, size + r + b)
+  }
+  if size == 0x40 {
+    push(out, bit_and(m.disp, 255))
+  } else if size == 0x80 {
+    le32(out, m.disp)
+  }
+}
+
+fn with_reg(out, wide, code, reg, other) {
+  rex(out, wide, reg, -1, other)
+  opcode(out, code)
+  operands(out, reg, other)
+}
+
+fn with_place(out, wide, code, reg, m) {
+  rex(out, wide, reg, m.index, m.base)
+  opcode(out, code)
+  operands_at(out, reg, m)
+}
+
+# ---------------------------------------------------------------- moving numbers
+
+fn move(out, into, from) {
+  if into != from {
+    with_reg(out, true, 0x8B, into, from)
+  }
+}
+
+# The lower 32 bits; the upper ones become 0.
+fn move32(out, into, from) {
+  with_reg(out, false, 0x8B, into, from)
+}
+
+# A known number. This leaves the result of a comparison as it is.
+fn move_number(out, into, n) {
+  if n >= 0 and n < 4294967296 {
+    rex(out, false, 0, -1, into)
+    push(out, 0xB8 + bit_and(into, 7))
+    le32(out, n)
+  } else if fits32(n) {
+    rex(out, true, 0, -1, into)
+    push(out, 0xC7)
+    operands(out, 0, into)
+    le32(out, n)
+  } else {
+    rex(out, true, 0, -1, into)
+    push(out, 0xB8 + bit_and(into, 7))
+    le64(out, n)
+  }
+}
+
+fn load(out, into, m) {
+  with_place(out, true, 0x8B, into, m)
+}
+
+fn load32(out, into, m) {
+  with_place(out, false, 0x8B, into, m)
+}
+
+fn load16(out, into, m) {
+  with_place(out, false, 0x0FB7, into, m)
+}
+
+fn load8(out, into, m) {
+  with_place(out, false, 0x0FB6, into, m)
+}
+
+fn store(out, m, from) {
+  with_place(out, true, 0x89, from, m)
+}
+
+fn store32(out, m, from) {
+  with_place(out, false, 0x89, from, m)
+}
+
+fn store16(out, m, from) {
+  push(out, 0x66)
+  with_place(out, false, 0x89, from, m)
+}
+
+# The lower 8 bits of the registers from 4 to 7 need the byte before the
+# instruction, or other registers would be meant.
+fn store8(out, m, from) {
+  if from >= 4 and from < 8 and m.index < 8 and m.base < 8 {
+    push(out, 64)
+  }
+  with_place(out, false, 0x88, from, m)
+}
+
+fn store_number(out, m, n) {
+  with_place(out, true, 0xC7, 0, m)
+  le32(out, n)
+}
+
+fn store32_number(out, m, n) {
+  with_place(out, false, 0xC7, 0, m)
+  le32(out, n)
+}
+
+fn store16_number(out, m, n) {
+  push(out, 0x66)
+  with_place(out, false, 0xC7, 0, m)
+  push(out, bit_and(n, 255))
+  push(out, bit_and(shift_right(n, 8), 255))
+}
+
+fn store8_number(out, m, n) {
+  with_place(out, false, 0xC6, 0, m)
+  push(out, bit_and(n, 255))
+}
+
+# The address of a place. This leaves the result of a comparison as it is.
+fn address(out, into, m) {
+  with_place(out, true, 0x8D, into, m)
+}
+
+fn swap(out, a, b) {
+  with_reg(out, true, 0x87, a, b)
+}
+
+fn save(out, reg) {
+  rex(out, false, 0, -1, reg)
+  push(out, 0x50 + bit_and(reg, 7))
+}
+
+fn restore(out, reg) {
+  rex(out, false, 0, -1, reg)
+  push(out, 0x58 + bit_and(reg, 7))
+}
+
+# ---------------------------------------------------------------- arithmetic
+
+# into = into + from, and so on for the other operations.
+fn arith(out, wide, operation, into, from) {
+  with_reg(out, wide, operation * 8 + 3, into, from)
+}
+
+fn arith_at(out, wide, operation, into, m) {
+  with_place(out, wide, operation * 8 + 3, into, m)
+}
+
+fn arith_number(out, wide, operation, into, n) {
+  if fits8(n) {
+    with_reg(out, wide, 0x83, operation, into)
+    push(out, bit_and(n, 255))
+  } else {
+    if into == RAX {
+      rex(out, wide, 0, -1, 0)
+      push(out, operation * 8 + 5)
+    } else {
+      with_reg(out, wide, 0x81, operation, into)
+    }
+    le32(out, n)
+  }
+}
+
+# The same with a place in memory as the first operand.
+fn arith_to_place(out, wide, operation, m, from) {
+  with_place(out, wide, operation * 8 + 1, from, m)
+}
+
+fn arith_place_number(out, wide, operation, m, n) {
+  if fits8(n) {
+    with_place(out, wide, 0x83, operation, m)
+    push(out, bit_and(n, 255))
+  } else {
+    with_place(out, wide, 0x81, operation, m)
+    le32(out, n)
+  }
+}
+
+# Compares a and b with 0 after "and", and keeps neither.
+fn check(out, wide, a, b) {
+  with_reg(out, wide, 0x85, a, b)
+}
+
+# The same for the lowest 8 bits and a known number.
+fn check8(out, reg, n) {
+  if reg == RAX {
+    push(out, 0xA8)
+  } else {
+    if reg >= 4 and reg < 8 {
+      push(out, 64)
+    }
+    with_reg(out, false, 0xF6, 0, reg)
+  }
+  push(out, n)
+}
+
+fn check8_at(out, m, n) {
+  with_place(out, false, 0xF6, 0, m)
+  push(out, n)
+}
+
+fn multiply(out, into, from) {
+  with_reg(out, true, 0x0FAF, into, from)
+}
+
+fn multiply_at(out, into, m) {
+  with_place(out, true, 0x0FAF, into, m)
+}
+
+fn multiply_number(out, into, from, n) {
+  if fits8(n) {
+    with_reg(out, true, 0x6B, into, from)
+    push(out, bit_and(n, 255))
+  } else {
+    with_reg(out, true, 0x69, into, from)
+    le32(out, n)
+  }
+}
+
+# into = into * 2^n and so on: `direction` is SHL, SHR or SHR_U.
+fn shift(out, direction, into, n) {
+  if n == 1 {
+    with_reg(out, true, 0xD1, direction, into)
+  } else {
+    with_reg(out, true, 0xC1, direction, into)
+    push(out, n)
+  }
+}
+
+# The same by the number in rcx.
+fn shift_by_rcx(out, direction, into) {
+  with_reg(out, true, 0xD3, direction, into)
+}
+
+# NOT, NEG, DIV or DIV_U. The divisions divide rdx:rax by the operand; rax
+# gets the quotient and rdx the remainder.
+fn one(out, operation, reg) {
+  with_reg(out, true, 0xF7, operation, reg)
+}
+
+fn one_at(out, operation, m) {
+  with_place(out, true, 0xF7, operation, m)
+}
+
+# rdx = 0 or -1, for the sign of rax.
+fn sign_of_rax(out) {
+  push(out, 0x48)
+  push(out, 0x99)
+}
+
+# The number of the highest bit that is 1.
+fn highest_bit(out, into, from) {
+  with_reg(out, true, 0x0FBD, into, from)
+}
+
+# ---------------------------------------------------------------- conditions, jumps and calls
+
+# into = 1 if the condition holds, or 0.
+fn truth(out, condition, into) {
+  if into >= 4 and into < 8 {
+    push(out, 64)
+  }
+  with_reg(out, false, 0x0F90 + condition, 0, into)
+  if into >= 4 and into < 8 {
+    push(out, 64)
+  }
+  with_reg(out, false, 0x0FB6, into, into)
+}
+
+# into = from if the condition holds.
+fn move_if(out, condition, into, from) {
+  with_reg(out, true, 0x0F40 + condition, into, from)
+}
+
+fn move_if_at(out, condition, into, m) {
+  with_place(out, true, 0x0F40 + condition, into, m)
+}
+
+fn call_at(out, m) {
+  with_place(out, false, 0xFF, 2, m)
+}
+
+fn back(out) {
+  push(out, 0xC3)
+}
+
+fn system_call(out) {
+  push(out, 0x0F)
+  push(out, 0x05)
+}
+
+# Stops the program: this place is never reached.
+fn never(out) {
+  push(out, 0x0F)
+  push(out, 0x0B)
+}

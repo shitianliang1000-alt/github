@@ -3,9 +3,10 @@
 [日本語](README.ja.md)
 
 Lang is being rewritten in Lang. The compiler in [`compiler/`](../compiler)
-is a Lang program: it turns a Lang program into a WebAssembly module, and
-[`host/run.mjs`](../host/run.mjs) runs that module with Node.js. The
-compiler compiles itself, so no Rust is needed to build it.
+is a Lang program: it turns a Lang program into a WebAssembly module, which
+[`host/run.mjs`](../host/run.mjs) runs with Node.js, or into an executable
+file that Linux runs by itself. The compiler compiles itself, so no Rust is
+needed to build it.
 
 One question is left: how to run the compiler for the first time, before a
 WebAssembly copy of it exists. [`lang0.py`](lang0.py) answers it. It is a
@@ -29,6 +30,10 @@ it. The Rust version of Lang also runs the compiler to the same bytes, so
 three implementations agree on what every part of the compiler means. CI
 checks all of this on every change.
 
+On Linux with an x86-64 processor, the script then makes `build/lang`, the
+compiler as an executable file. It makes itself and `stage3.wasm` again,
+byte for byte, and the tests run a third time with the executables it makes.
+
 The script then runs the tests that say what Lang means, in
 [`tests/`](../tests), with the programs compiled by `stage3.wasm`:
 
@@ -43,6 +48,7 @@ with the Rust version, so a difference between the two shows up at once:
 
 ```sh
 node tests/run.mjs build/stage3.wasm
+node tests/run.mjs --native build/lang
 node tests/run.mjs --with "target/release/lang --allow"
 ```
 
@@ -53,11 +59,24 @@ node host/run.mjs build/stage3.wasm hello.lang hello.wasm
 node host/run.mjs hello.wasm
 ```
 
-`compiler/main.lang program.lang [program.wasm] [--runtime folder]`: the
-runtime folder is `runtime` unless you name another one. The module needs
-nothing but a host that gives it a few functions (writing, stopping, the
-arguments, reading and writing files). `host/run.mjs` is that host for
-Node.js; a browser page can be another one.
+The module needs nothing but a host that gives it a few functions (writing,
+stopping, the arguments, reading and writing files). `host/run.mjs` is that
+host for Node.js; a browser page can be another one.
+
+When the name of the output does not end in `.wasm`, the compiler makes an
+executable file for Linux on x86-64:
+
+```sh
+build/lang hello.lang hello
+./hello
+```
+
+It needs nothing else: no Node.js, no C library, no linker. The one for
+`print("Hello")` has 19 KB and starts in about a quarter of a millisecond.
+
+`compiler/main.lang program.lang [output] [--runtime folder]`: the output
+is `program.wasm` and the runtime folder is `runtime` unless you name
+others.
 
 ## The parts
 
@@ -69,18 +88,22 @@ Node.js; a browser page can be another one.
 | `compiler/tables.lang` | the built-in functions, the operators, and what a host gives a program |
 | `compiler/gen.lang` | the syntax tree into WebAssembly instructions, and the module around them |
 | `compiler/wasm.lang` | how numbers, names and sections are written in a WebAssembly file |
+| `compiler/native.lang` | the same instructions into the processor's own, and the executable file around them |
+| `compiler/x64.lang` | how the instructions of an x86-64 processor are written |
 | `compiler/main.lang` | the command line |
 | `runtime/core.lang` | memory, text, lists, maps, showing values, errors, files, the built-in functions |
 | `runtime/big.lang` | whole numbers of any size |
+| `runtime/linux.lang` | what an executable asks Linux for: memory, a stack, writing, files |
 | `runtime/prelude.lang` | the built-in functions written in ordinary Lang (`sort`, `map`, `num`, …) |
 | `host/lang.mjs` | what a module needs from outside, for Node.js and browsers alike |
 | `host/run.mjs` | runs a module with Node.js |
 | `bench/` | programs written twice, in Lang and in Python, to measure the speed |
 
-`core.lang` and `big.lang` start with `# raw`. In raw mode every value is a
-plain 64-bit number, `+ - * / mod` and the comparisons are the machine's
-own, and `load` and `store` read and write memory. That is how the runtime
-is written in Lang too, with no C, Rust or assembly underneath.
+`core.lang`, `big.lang` and `linux.lang` start with `# raw`. In raw mode
+every value is a plain 64-bit number, `+ - * / mod` and the comparisons are
+the machine's own, and `load` and `store` read and write memory. That is
+how the runtime is written in Lang too, with no C, Rust or assembly
+underneath.
 
 In a compiled program every value is one 64-bit number. A whole number `n`
 is `2n + 1`, so it is always odd; `nil`, `false` and `true` are 0, 2 and 4;
@@ -93,23 +116,26 @@ as they are in the rest of Lang.
 `bench/` holds small programs, each written twice in the same way, in Lang
 and in Python. `bench/run.mjs` times both and checks that they print the
 same. On a 2.1 GHz Xeon, with Node.js 22 and Python 3.13, a whole run from
-start to end takes:
+start to end takes this many milliseconds. The last column compares the
+executable with Python:
 
-| program | what it does | Lang | Python | |
-|---|---|---:|---:|---:|
-| `calls` | a function that calls itself about 11 million times | 107 ms | 387 ms | 3.6 × |
-| `loops` | a loop over whole numbers, about 36 million rounds | 291 ms | 2426 ms | 8.3 × |
-| `lists` | primes with a sieve of 5 million items, and tables | 310 ms | 885 ms | 2.9 × |
-| `records` | 2 million payments between maps | 131 ms | 1059 ms | 8.1 × |
-| `functions` | `map`, `filter` and `sorted` with a million numbers | 421 ms | 672 ms | 1.6 × |
-| `words` | counting 200,000 words | 126 ms | 138 ms | 1.1 × |
-| `digits` | numbers with thousands of digits | 69 ms | 33 ms | 0.5 × |
-| `start` | prints one word | 35 ms | 18 ms | 0.5 × |
+| program | what it does | executable | WebAssembly | Python | |
+|---|---|---:|---:|---:|---:|
+| `calls` | a function that calls itself about 11 million times | 18 | 117 | 461 | 25 × |
+| `loops` | a loop over whole numbers, about 36 million rounds | 121 | 329 | 2708 | 22 × |
+| `records` | 2 million payments between maps | 99 | 149 | 1644 | 17 × |
+| `lists` | primes with a sieve of 5 million items, and tables | 101 | 321 | 900 | 8.9 × |
+| `start` | prints one word | 2 | 39 | 14 | 6.9 × |
+| `digits` | numbers with thousands of digits | 8 | 48 | 36 | 4.5 × |
+| `functions` | `map`, `filter` and `sorted` with a million numbers | 207 | 448 | 622 | 3.0 × |
+| `words` | counting 200,000 words | 63 | 146 | 181 | 2.9 × |
 
-Compiling comes before that: about 0.15 s for each of these programs, and
-0.25 s for the compiler itself. Starting takes longer than Python because
-Node.js has to start, and very large numbers are slower than Python's, which
-are written in C.
+Compiling comes before that: about 0.05 s for each of these programs with
+the compiler as an executable (0.15 s with Node.js), and 0.25 s for the
+compiler itself. A WebAssembly module takes longer to start than Python,
+because Node.js has to start first; that is why `start` and `digits` are
+only faster as executables. Of the 2 ms of `start`, most is the time to
+start any program at all.
 
 ```sh
 node bench/run.mjs build/stage3.wasm
@@ -120,8 +146,9 @@ Where the speed comes from:
 - Small whole numbers are worked out in place with the machine's own
   instructions. A check of one bit and of the overflow comes first, and only
   numbers that do not fit go through the slower functions of the runtime.
-- A call whose function is known is a plain WebAssembly call, and a variable
-  that no other function uses is a WebAssembly local.
+- A call whose function is known is a plain call of WebAssembly or of the
+  processor, and a variable that no other function uses is a local one: in
+  an executable it is usually in a register.
 - Reading and changing the items of a list, and `for` loops over lists and
   ranges, are written out where they stand instead of calling the runtime.
   Short functions of the runtime are put where they are called.
@@ -129,18 +156,30 @@ Where the speed comes from:
   the other, and since a name in a program is one text wherever it is
   written, comparing two addresses is usually enough.
 - WebAssembly is turned into the processor's own instructions by the browser
-  or by Node.js.
+  or by Node.js. For an executable the compiler does that itself: it finds
+  out how long each value is needed, keeps the values that are used most in
+  registers, and puts the parts that seldom run (such as numbers that do
+  not fit) out of the way of the others.
 
-## Why WebAssembly, not assembly
+## Why WebAssembly first, and no assembly
 
-Assembly is written for one kind of processor. A compiler that emits it
-needs a separate back end for x86-64 and for ARM, and an assembler and a
-linker for each operating system. Those are the tools people would have to
-install, which is what Lang wants to spare them. WebAssembly is one format
-that runs the same way on Windows, macOS, Linux, phones and in every
-browser, it is checked before it runs (so a bug cannot reach outside its
-own memory), and the browsers and Node.js already contain a fast compiler
-from it to the machine's own code.
+Assembly is written for one kind of processor. Writing Lang in it would mean
+one program for x86-64 and another for ARM, and an assembler and a linker
+for each operating system. Those are the tools people would have to install,
+which is what Lang wants to spare them. WebAssembly is one format that runs
+the same way on Windows, macOS, Linux, phones and in every browser, it is
+checked before it runs (so a bug cannot reach outside its own memory), and
+the browsers and Node.js already contain a fast compiler from it to the
+machine's own code.
+
+What it cannot do is start without a browser or Node.js. So the compiler
+also turns the same WebAssembly instructions into an executable file, for
+Linux on x86-64 to begin with. That part is written in Lang as well: it
+writes the bytes of the processor's instructions and of the file, with no
+assembler and no linker. Every other part of the compiler and of the
+runtime is shared, and every test runs both ways, so the two cannot drift
+apart. Other processors and systems can follow in the same way; until then
+they run the WebAssembly module.
 
 ## What the compiler does not do yet
 
@@ -157,7 +196,6 @@ order:
 - some built-in functions: `input`, dates, random numbers, JSON, CSV, `sqrt`
   and the other functions that need fractions
 - `needs`: a compiled program does not yet check what it is allowed to do
-
 - giving memory back (there is no garbage collector yet; the compiler
-  compiling itself uses about 60 MB)
-
+  compiling itself uses 80 MB, and 140 MB for an executable)
+- executables for other systems than Linux on x86-64

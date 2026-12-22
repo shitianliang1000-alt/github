@@ -3,6 +3,8 @@
 //
 //   node tests/run.mjs build/stage3.wasm              programs compiled with
 //                                                     this compiler
+//   node tests/run.mjs --native build/lang            the same as executables
+//                                                     (Linux on x86-64)
 //   node tests/run.mjs --with "target/release/lang --allow"
 //                                                     any command that runs a
 //                                                     program
@@ -184,20 +186,30 @@ function compileAndRun(compilerFile, sources) {
   return shown(running.texts[1], running.texts[2], code);
 }
 
-function runCommand([command, ...args], { files }) {
+// Runs commands in a folder with the files of a test, one after the other,
+// up to the first that fails. The last one is the program; the compiler
+// before it prints nothing but messages.
+async function runCommands(commands, { files }) {
   const work = mkdtempSync(join(tmpdir(), "lang-test-"));
   for (const [name, text] of Object.entries(files)) {
     writeFileSync(join(work, name), text);
   }
   const env = { ...process.env, LANG: "C", LC_ALL: "C", NO_COLOR: "1" };
   delete env.LANG_MESSAGES;
-  return new Promise((done) => {
-    execFile(command, [...args, "main.lang"], { cwd: work, env }, (e, out, err) => {
-      rmSync(work, { recursive: true });
-      if (e && typeof e.code !== "number") throw e;
-      done(shown(out, err, e ? e.code : 0));
+  let text = "";
+  for (const [i, [command, ...args]] of commands.entries()) {
+    const { e, out, err } = await new Promise((done) => {
+      const program = command.startsWith("./") ? join(work, command) : command;
+      execFile(program, args, { cwd: work, env }, (e, out, err) => done({ e, out, err }));
     });
-  });
+    if (e && typeof e.code !== "number") throw e;
+    const last = i === commands.length - 1;
+    text += shown(last ? out : "", last ? err : out + err, e ? e.code : 0);
+    if (e) break;
+
+  }
+  rmSync(work, { recursive: true });
+  return text;
 }
 
 // Expressions that should not fail can run in one program, which is quicker.
@@ -222,15 +234,16 @@ function together(tests) {
 async function runAll(tests, options) {
   let next = 0;
   const many = Math.min(availableParallelism(), 8);
-  if (options.command) {
+  if (options.command || options.native) {
     // The command runs from another folder, so its files need full names.
-    const command = options.command.split(" ").map((part) => (
-      /[/\\]/.test(part) ? resolve(part) : part
-    ));
+    const full = (part) => (/[/\\]/.test(part) ? resolve(part) : part);
+    const commands = options.native
+      ? [[full(options.native), "main.lang", "main", "--runtime", join(root, "runtime")], ["./main"]]
+      : [[...options.command.split(" ").map(full), "main.lang"]];
     await Promise.all(Array.from({ length: many }, async () => {
       while (next < tests.length) {
         const test = tests[next++];
-        test.got = await runCommand(command, test);
+        test.got = await runCommands(commands, test);
       }
     }));
     return;
@@ -284,12 +297,15 @@ async function main() {
   while (args.length > 0) {
     const arg = args.shift();
     if (arg === "--with") options.command = args.shift();
+    else if (arg === "--native") options.native = args.shift();
     else if (arg === "--write") options.write = true;
     else if (arg.endsWith(".wasm")) options.compiler = arg;
     else only.push(arg);
   }
-  if (!options.command && !options.compiler) {
+  if (!options.command && !options.native && !options.compiler) {
     console.error('usage: node tests/run.mjs compiler.wasm [topic …]\n'
+      + '       node tests/run.mjs --native compiler [topic …]\n'
+
       + '       node tests/run.mjs --with "command" [topic …]');
     process.exit(2);
   }

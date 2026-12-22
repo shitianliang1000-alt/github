@@ -1,10 +1,13 @@
-# The Lang compiler: turns a program into a WebAssembly module.
+# The Lang compiler: turns a program into a WebAssembly module, or into a
+# program that Linux runs by itself.
 #
 #   lang compiler/main.lang program.lang [program.wasm] [--runtime folder]
+#   lang compiler/main.lang program.lang program [--runtime folder]
 #
-# The module needs a host to run it: host/run.mjs runs it with Node.js.
-# The runtime folder (runtime/ unless you say another) holds the parts of
-# Lang that every program needs.
+# A module needs a host to run it: host/run.mjs runs it with Node.js. When
+# the name of the output does not end in .wasm, it is an executable file for
+# Linux on x86-64, which needs nothing else. The runtime folder (runtime/
+# unless you say another) holds the parts of Lang that every program needs.
 
 needs files.read "/"
 needs files.write "/"
@@ -12,7 +15,7 @@ needs files.write "/"
 import "gen"
 
 fn usage() {
-  print("usage: compiler/main.lang program.lang [program.wasm] [--runtime folder]")
+  print("usage: compiler/main.lang program.lang [program.wasm or program] [--runtime folder]")
   exit(2)
 }
 
@@ -50,4 +53,5 @@ if output == nil {
   }
   output = output + ".wasm"
 }
-write_bytes(output, gen.compile(input, runtime))
+write_bytes(output, gen.compile(input, runtime, not ends_with(output, ".wasm")))
+

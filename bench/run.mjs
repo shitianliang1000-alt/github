@@ -5,8 +5,10 @@
 //   node bench/run.mjs build/stage3.wasm [names, for only those]
 //
 // The times are those of the whole program, from its start to its end: the
-// shortest of three runs. Compiling the Lang program is counted apart. Set
-// PYTHON to use another Python than python3.
+// shortest of a few runs. A Lang program is timed as an executable file, on
+// Linux with an x86-64 processor, and as a WebAssembly module that Node.js
+// runs. Compiling is counted apart. Set PYTHON to use another Python than
+// python3.
 
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
@@ -18,11 +20,13 @@ const RUNS = 3;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const host = join(here, "../host/run.mjs");
-const runtime = join(here, "../runtime");
+const compilerSource = join(here, "../compiler/main.lang");
+const runtime = ["--runtime", join(here, "../runtime")];
 const python = process.env.PYTHON ?? "python3";
+const native = process.platform === "linux" && process.arch === "x64";
 
-const [compiler, ...only] = process.argv.slice(2);
-if (!compiler) {
+const [compilerFile, ...only] = process.argv.slice(2);
+if (!compilerFile) {
   console.error("usage: node bench/run.mjs compiler.wasm [names]");
   process.exit(2);
 }
@@ -30,13 +34,14 @@ if (!compiler) {
 // Runs a command: how many milliseconds it took, and what it printed.
 function timed(command, args) {
   const start = performance.now();
-  const output = execFileSync(command, args, { encoding: "utf8" });
+  const output = execFileSync(command, args, { encoding: "utf8", maxBuffer: 2 ** 28 });
   return { ms: performance.now() - start, output };
 }
 
 const shortest = (runs) => Math.min(...runs.map((r) => r.ms));
 // In lists, Python shows a text with ' and Lang with ".
 const plain = (output) => output.replaceAll('"', "'");
+const ms = (time) => (time < 10 ? time.toFixed(1) : time.toFixed(0));
 
 const names = readdirSync(here)
   .filter((f) => f.endsWith(".lang"))
@@ -45,27 +50,46 @@ const names = readdirSync(here)
 
 const folder = mkdtempSync(join(tmpdir(), "lang-bench-"));
 try {
-  console.log("program     compiling      Lang    Python   Python / Lang");
+  // The ways to run a Lang program: what it is called, how to compile it,
+  // and how to run that.
+  const ways = [{
+    name: "WebAssembly",
+    compile: (source, name) => [
+      process.execPath, [host, compilerFile, source, `${name}.wasm`, ...runtime],
+    ],
+    run: (name) => [process.execPath, [host, `${name}.wasm`]],
+  }];
+  if (native) {
+    // The compiler is an executable then, too.
+    const lang = join(folder, "lang");
+    timed(process.execPath, [host, compilerFile, compilerSource, lang, ...runtime]);
+    ways.unshift({
+      name: "executable",
+      compile: (source, name) => [lang, [source, name, ...runtime]],
+      run: (name) => [name, []],
+    });
+  }
+
+  const row = (cells) => console.log(cells.map((c, i) => (i ? c.padStart(13) : c.padEnd(10))).join(""));
+  row(["ms", "compiling", ...ways.map((w) => w.name), "Python", "faster by"]);
   for (const name of names) {
-    const wasm = join(folder, `${name}.wasm`);
-    const compiling = timed(process.execPath, [
-      host, compiler, join(here, `${name}.lang`), wasm, "--runtime", runtime,
-    ]);
-    const lang = [];
+    const program = join(folder, name);
+    const compiling = ways.map((w) => timed(...w.compile(join(here, `${name}.lang`), program)));
+    const lang = ways.map(() => []);
     const other = [];
     for (let i = 0; i < RUNS; i++) {
-      lang.push(timed(process.execPath, [host, wasm]));
+      ways.forEach((w, k) => lang[k].push(timed(...w.run(program))));
       other.push(timed(python, [join(here, `${name}.py`)]));
     }
-    const column = (ms) => `${ms.toFixed(0)} ms`.padStart(10);
-    const times = (shortest(other) / shortest(lang)).toFixed(1);
-    console.log(
-      name.padEnd(11) + column(compiling.ms) + column(shortest(lang)) +
-        column(shortest(other)) + `${times} ×`.padStart(16),
-    );
-    if (plain(lang[0].output) !== plain(other[0].output)) {
-      console.log(`  They print different things:\n${lang[0].output}\n${other[0].output}`);
-      process.exitCode = 1;
+    row([
+      name, ms(compiling[0].ms), ...lang.map((runs) => ms(shortest(runs))), ms(shortest(other)),
+      `${(shortest(other) / shortest(lang[0])).toFixed(1)} ×`,
+    ]);
+    for (const [k, w] of ways.entries()) {
+      if (plain(lang[k][0].output) !== plain(other[0].output)) {
+        console.log(`  ${w.name} and Python print different things:\n${lang[k][0].output}\n${other[0].output}`);
+        process.exitCode = 1;
+      }
     }
   }
 } finally {

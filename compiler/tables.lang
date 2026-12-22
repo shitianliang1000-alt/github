@@ -126,7 +126,20 @@ let RAW_OPS = {
 # numbers as 0 or more.
 let RAW_TESTS = {below: 84}
 
+# In programs that are machine code (native.lang): the functions that take
+# the place of a host and of WebAssembly's instructions for memory. Those
+# with a name like host_write are linux.write and so on.
+let NATIVE = {
+  mem_copy: "linux.copy", mem_fill: "linux.fill",
+  memory_pages: "linux.pages", memory_grow: "linux.grow"
+}
+# Raw mode only, and only there: instructions of native.lang.
+let NATIVE_OPS = {
+  real: 245, on_fault: 246, move_bytes: 247, fill_bytes: 248
+}
+
 # The runtime functions for expressions that cannot fail: the program need
+
 # not note the line it is at before calling one of them.
 let SAFE = {
   "core.b_print": true, "core.b_str": true, "core.b_type": true,
