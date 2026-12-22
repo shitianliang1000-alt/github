@@ -24,6 +24,8 @@ let KEYWORDS = {
 let OPS3 = ["..<"]
 let OPS2 = ["..", "=>", "->", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "&&", "||"]
 let OPS1 = "+-*/^%=<>()[]\{\},.:;!@"
+# The letters after 0 for numbers in base 16, 8 and 2.
+let BASES = {x: 16, X: 16, o: 8, O: 8, b: 2, B: 2}
 # The largest number after the e of 1e9.
 let MOST_POWER = 20000
 
@@ -110,15 +112,13 @@ fn tokenize(src, file, line, col) {
       start = i
       value = 0
       base = 10
-      if c == "0" and i < n and (src[i + 1] == "x" or src[i + 1] == "X") {
-        base = 16
-        i += 2
-      } else if c == "0" and i < n and (src[i + 1] == "b" or src[i + 1] == "B") {
-        base = 2
-        i += 2
-      } else if c == "0" and i < n and (src[i + 1] == "o" or src[i + 1] == "O") {
-        base = 8
-        i += 2
+      if c == "0" and i + 1 < n {
+        # 0x only when such digits follow: 0x alone is 0 and a name.
+        other = get(BASES, src[i + 1], 0)
+        if digit_value(src[i + 2]) < other {
+          base = other
+          i += 2
+        }
       }
       while i <= n and (src[i] == "_" or digit_value(src[i]) < base) {
         if src[i] != "_" {
@@ -263,6 +263,22 @@ fn escape(e) {
   return nil
 }
 
+# The number of a character, from its digits in base 16; nil if there is no
+# such character.
+fn character(digits) {
+  value = 0
+  for d in digits {
+    if digit_value(d) > 15 or value > 1114111 {
+      return nil
+    }
+    value = value * 16 + digit_value(d)
+  }
+  if digits == "" or value > 1114111 or (value >= 55296 and value <= 57343) {
+    return nil
+  }
+  return value
+}
+
 # A string from src[i] (its opening quote) to its closing quote.
 # Returns {parts, i, line, col}, with i just after the closing quote.
 fn read_string(src, i, line, col, file) {
@@ -291,10 +307,13 @@ fn read_string(src, i, line, col, file) {
         col += 2
       } else if e == "u" and i + 2 <= n and src[i + 2] == "\{" {
         j = i + 3
-        value = 0
         while j <= n and src[j] != "\}" {
-          value = value * 16 + digit_value(src[j])
           j += 1
+        }
+        digits = src[i + 3..j - 1]
+        value = character(digits)
+        if value == nil {
+          fail(file, start_line, "\\u\{" + digits + "\} is not a valid character code")
         }
         push(buf, from_code_point(value))
         col += j + 1 - i

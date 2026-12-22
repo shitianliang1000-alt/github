@@ -2,8 +2,9 @@
 //! in small programs: what they print, how mistakes are explained, and
 //! that a program prints the same in every language it is translated to.
 
-use lang::diag::Lang;
+use lang::diag::{self, Lang};
 use lang::keywords::LANGS;
+use lang::parser::parse_program;
 use lang::playground;
 
 /// What a program prints, then its error if it stopped with one.
@@ -275,4 +276,45 @@ fn finally_always_runs() {
         "{}",
         out
     );
+}
+
+/// How the mistake in the program is shown, if the program has one.
+fn mistake(src: &str) -> Option<String> {
+    let file = diag::add_source("broken.lang", src);
+    parse_program(src, file).err().map(|e| diag::render(&e))
+}
+
+#[test]
+fn mistakes_can_be_shown_at_every_character() {
+    // Some of these characters take two, three or four bytes.
+    for src in [
+        "表示(「こんにちは)",
+        "“hello",
+        "x = 3 ㎡",
+        "7 ／／ 2",
+        "☃",
+        "a = 😀",
+        "「\\u{zz}」",
+        "é = '",
+    ] {
+        let shown = mistake(src).unwrap_or_else(|| panic!("no mistake in {src}"));
+        assert!(shown.contains("--> broken.lang:1:"), "{src}\n{shown}");
+        assert!(shown.contains(&format!("1 | {src}")), "{src}\n{shown}");
+    }
+    // The examples, cut off at many places, or with a character put there
+    // that does not belong.
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/examples");
+    let mut mistakes = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|e| e == "lang") {
+            let src = std::fs::read_to_string(path).unwrap();
+            for (i, _) in src.char_indices().step_by(7) {
+                let (start, rest) = src.split_at(i);
+                mistakes += usize::from(mistake(start).is_some());
+                mistakes += usize::from(mistake(&format!("{start}☃{rest}")).is_some());
+            }
+        }
+    }
+    assert!(mistakes > 1000, "only {mistakes} mistakes");
 }

@@ -175,3 +175,18 @@ print("a{}b")
 ---
 error[syntax]: empty { } in a string
   line 1
+=== \u without the number of a character
+print("\u{}")
+---
+error[syntax]: \u{} is not a valid character code
+  line 1
+=== \u with a number too large
+print("\u{110000}")
+---
+error[syntax]: \u{110000} is not a valid character code
+  line 1
+=== \u with half of a pair
+print("a\u{D800}")
+---
+error[syntax]: \u{D800} is not a valid character code
+  line 1

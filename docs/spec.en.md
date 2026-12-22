@@ -1,0 +1,773 @@
+# The Lang language
+
+[日本語](spec.ja.md) · [Guide](guide.en.md) · [Functions and keywords](reference.md) · [Compatibility](compatibility.en.md)
+
+This page says exactly what a Lang program means. To learn Lang, start with the [guide](guide.en.md), which goes step by step. This page is for looking up details, and for people who work on Lang itself: the new compiler, which is written in Lang, has to do what is described here.
+
+The examples are tests. For every change, each of them is run with the `lang` command and with the new compiler, and has to print what is shown below it. [What compiled programs cannot do yet](#what-compiled-programs-cannot-do-yet) is listed at the end; examples that use it are run with the `lang` command only.
+
+An **error** in this page stops the program with a message, unless the program [catches](#errors) it.
+
+- [The text of a program](#the-text-of-a-program)
+- [Grammar](#grammar)
+- [Values](#values)
+- [Names](#names)
+- [Expressions](#expressions)
+- [Units](#units)
+- [Statements](#statements)
+- [Functions](#functions)
+- [Classes](#classes)
+- [Errors](#errors)
+- [Everyday wording](#everyday-wording)
+- [Programs of several files](#programs-of-several-files)
+- [Permissions](#permissions)
+- [Tests](#tests)
+- [Limits](#limits)
+- [What compiled programs cannot do yet](#what-compiled-programs-cannot-do-yet)
+
+## The text of a program
+
+A program is a text file whose name ends in `.lang`. It is written in UTF-8; UTF-16 with a byte order mark and Shift_JIS are recognized too.
+
+### Lines and comments
+
+A statement ends at the end of its line. `;` and `。` end one too, so that one line can hold several. A statement goes on in the next line
+
+- inside `( )` and `[ ]`,
+- after a comma, `=` or `=>`,
+- after `+ - * / mod == != < <= > >= in and or`,
+- when the next line starts with `.`, `else`, `catch` or `finally`.
+
+`#` starts a comment, which ends with the line.
+
+```lang
+total = 1 +
+  2
+smallest = [3, 1, 2]
+  .sorted
+  .first     # the same as first(sorted([3, 1, 2]))
+print(total, smallest); print("done")
+```
+
+```text
+3 1
+done
+```
+
+### Signs
+
+The full-width characters of Japanese, Chinese and Korean keyboards mean the same as the usual ones, outside texts: `ｘ＝（１＋２）＊３` is `x=(1+2)*3`. These signs have more than one form:
+
+| usual | also |
+|---|---|
+| `,` | `、` |
+| `*` | `×` `・` `·` |
+| `/` | `÷` |
+| `-` | `−` |
+| `^` | `**` |
+| `!=` `<=` `>=` | `≠`, `≤` `≦`, `≥` `≧` |
+| `->` `=>` `..` | `→`, `⇒`, `〜` |
+| `and` `or` `not` | `&&` `\|\|` `!` |
+
+### Names and keywords
+
+A name starts with a letter of any script or with `_`, and goes on with letters, numbers and `_`. Large and small letters are different. A keyword cannot be a name, except after a `.` and as the key of a map.
+
+Keywords and built-in functions have a name in each of seven languages, listed in the [reference](reference.md). The English ones always work. Which others work depends on the program:
+
+- A line such as `# lang: es` or `# lang: fr, ja`, among the first 30, names the languages (`en` `ja` `zh` `ko` `es` `fr` `pt`).
+- Without one, the letters decide: hiragana or katakana switch on Japanese, hangul Korean, and Chinese characters alone Chinese and Japanese.
+
+The names of functions work in every program, whatever its language. This page uses the English words; everything it says is true for the others as well.
+
+### Numbers
+
+`42`, `1_000_000`, `0.5`, `1.5e9`, `2e-3`, and in base 16, 8 and 2 `0xff`, `0o17`, `0b101`. There is a digit on both sides of a point. Every number that is written in a program is exact.
+
+A [unit](#units) can follow a number, with or without a space, and the sign of a currency can stand before it: `5 km`, `300円`, `$2.50`.
+
+### Texts
+
+A text stands between `"…"`, `'…'`, `“…”`, `‘…’`, `「…」` or `『…』`, and can go over several lines. In every one of them:
+
+| written | stands for |
+|---|---|
+| `{expression}` | the value, as `print` shows it |
+| `{{` `}}`, or `\{` `\}` | `{` and `}` |
+| `\n` `\t` `\r` `\0` | a new line, a tab, a carriage return, the character 0 |
+| `\\` `\"` `\'` `\」` `\』` `\”` `\’` | that character |
+| `\u{3042}` | the character with this number in base 16 |
+
+A `\` before anything else is just a `\`. Where the two quotation marks differ, texts can hold pairs of them: `「「a」と「b」」`.
+
+```lang
+name = "Hana"
+print("{name} is {2 * 6} and has {["a cat", 1]}, in braces: {{ }}")
+print('\u{3042}\\n', "one\ntwo")
+```
+
+```text
+Hana is 12 and has ["a cat", 1], in braces: { }
+あ\n one
+two
+```
+
+## Grammar
+
+`"x"` is written as it is, `[ ]` may be left out, `{ }` can come any number of times, `|` means or. Where a statement may go on in the next line is described [above](#lines-and-comments).
+
+```text
+program     = { statement } .
+block       = "{" { statement } "}" .
+
+statement   = ( "let" | "var" ) NAME "=" expression
+            | expression ( "=" | "+=" | "-=" | "*=" | "/=" ) expression
+            | "fn" NAME parameters body
+            | "return" [ expression ]
+            | "if" expression [ "then" ] block { "else" "if" expression [ "then" ] block } [ "else" block ]
+            | "while" expression block
+            | "repeat" [ expression ] block
+            | "for" NAME [ "," NAME ] "in" expression block
+            | "break" | "continue"
+            | "try" block "catch" [ NAME ] block [ "finally" block ]
+            | "try" block "finally" block
+            | "throw" expression
+            | "class" NAME [ "(" expression ")" ] "{" { member } "}"
+            | "import" TEXT [ "as" NAME ]
+            | "needs" NAME { "." NAME } [ TEXT ]
+            | "test" TEXT block
+            | "expect" expression
+            | NAME argument { "," argument }
+            | block
+            | expression .
+member      = [ "let" | "var" ] NAME [ "=" expression ]
+            | "fn" NAME parameters body .
+
+parameters  = "(" [ parameter { "," parameter } ] ")" .
+parameter   = NAME [ "=" expression ] .
+body        = block | "=>" ( block | expression ) .
+
+expression  = conjunction { "or" conjunction } .
+conjunction = negation { "and" negation } .
+negation    = "not" negation | comparison .
+comparison  = conversion { ( "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" ) conversion } .
+conversion  = range { ( "->" | "to" ) unit } .
+range       = sum [ ( ".." | "..<" ) sum ] .
+sum         = product { ( "+" | "-" ) product } .
+product     = signed { ( "*" | "/" | "mod" ) signed } .
+signed      = ( "-" | "+" ) signed | postfix [ "^" signed ] .
+postfix     = value { "(" [ argument { "," argument } ] ")" | "[" expression "]" | "." NAME | "%" } .
+argument    = [ NAME ":" ] expression .
+value       = NUMBER [ unit ] | CURRENCY NUMBER | TEXT | "true" | "false" | "nil" | "self" | NAME
+            | "(" expression ")"
+            | "[" [ expression { "," expression } ] "]"
+            | "{" [ key ":" expression { "," key ":" expression } ] "}"
+            | NAME "=>" ( block | expression )
+            | [ "fn" ] parameters body
+            | "match" expression "{" { case } "}" .
+key         = NAME | NUMBER | TEXT .
+case        = ( pattern { "," pattern } | "else" | "_" ) "=>" ( block | statement ) .
+pattern     = expression | [ sum ] ( ".." | "..<" ) [ sum ] .
+unit        = UNITNAME [ "^" [ "-" ] NUMBER ] { ( "/" | "*" ) UNITNAME [ "^" [ "-" ] NUMBER ] } .
+```
+
+- A list of things separated by commas may end with one more comma.
+- At the start of a statement and after `=>`, `{` starts a map when `}` or a key with `:` follows, and a block otherwise.
+- Without `fn`, the body of a function that has no name follows `=>`.
+- `test`, `needs` and `class` stand at the top level of a file, `return` in a function, `break` and `continue` in a loop, `self` in a method.
+- After a number, `/` and `*` belong to its unit when no space is around them: `60 km/h` is a speed.
+
+## Values
+
+| kind | `type(x)` | examples |
+|---|---|---|
+| nothing | `"nil"` | `nil` |
+| truth | `"bool"` | `true`, `false` |
+| number | `"number"` | `42`, `1 / 3`, `sqrt(2)` |
+| quantity | `"quantity"` | `5 km`, `300円` |
+| percentage | `"percent"` | `10%` |
+| text | `"string"` | `"Hello"` |
+| list | `"list"` | `[1, "two"]`, `1..10` |
+| map | `"map"` | `{name: "Hana", age: 12}` |
+| function | `"function"` | `print`, `x => x + 1` |
+| class | `"class"` | a [class](#classes) |
+| object | the name of its class | what a class makes |
+
+A text is a row of Unicode characters, and its length and positions count those. A map keeps its keys in the order in which they were added. Its keys are texts; a number as a key stands for its text.
+
+Lists, maps and objects can change. Giving one to another name, or to a function, does not copy it: both then mean the same one. All other values never change.
+
+```lang
+xs = [1, 2]
+ys = xs
+push(ys, 3)
+print(xs)
+m = {b: 1, a: 2}
+m[1] = "one"
+print(m, m["1"])
+```
+
+```text
+[1, 2, 3]
+{b: 1, a: 2, "1": "one"} one
+```
+
+### Exact and approximate numbers
+
+A number is either exact, a whole number or a fraction of any size, or approximate: a floating-point number of 64 bits (IEEE 754).
+
+- `+ - * / mod` with exact numbers give exact results.
+- A result is approximate when a part of the calculation is, and when there is no exact one: roots that do not come out even, `sin`, `log`, `random`, and a power whose exponent is not whole.
+- `approx(x)` makes a number approximate. `exact(x)` gives the exact number with the shortest decimal that stands for the approximate one.
+
+```lang
+print(0.1 + 0.2 == 0.3, 1 / 3 * 3 == 1, 2 ^ 100)
+print(sqrt(16) / 3 * 3 == 4, sqrt(2) ^ 2 == 2)
+```
+
+```text
+true true 1267650600228229401496703205376
+true false
+```
+
+### How values are shown
+
+`print`, `str` and `{…}` in a text show values in the same way.
+
+- **An exact number**: all its digits if it ends after at most 30 decimal places. Otherwise 12 decimal places, or for small numbers 12 digits, and `…`. The places are cut off, not rounded.
+- **An approximate number**: rounded to 12 digits, without zeros at the end. From 10^15 on and below 10^-7 it has an exponent: `1.5e20`. The others are `∞`, `-∞` and `NaN`.
+- **A text**: as it is. Inside a list, map or object it has quotes, with `\"` `\\` `\n` `\t` `\{` `\}` for those characters.
+- **A list, a map, a range**: `[1, "a"]`, `{name: 1, "two words": 2}`, `1..3`. A key has quotes unless it could be a name.
+- **An object**: what its method `str` gives, if it has one. Without one, and inside a list, `Name(field: value, …)`.
+- **A function or a class**: its name between `<` and `>`. The words around the name depend on the language of the messages.
+
+```lang
+print(1 / 8, 2 / 3, 1 / 3000000, -7 / 3)
+print(sqrt(2), sqrt(2) * 10 ^ 15, approx(1 / 4))
+print(["a\nb", nil, 1..3, {x: 1, "x y": 2}])
+```
+
+```text
+0.125 0.666666666666… 0.000000333333333333… -2.333333333333…
+1.41421356237 1.41421356237e15 0.25
+["a\nb", nil, 1..3, {x: 1, "x y": 2}]
+```
+
+### Equal values
+
+`==` compares what values contain, and never fails. Values of different kinds are not equal, with these exceptions: a range is equal to the list of its numbers, a percentage to its number (`50% == 0.5`), and 0 to 0 of any unit.
+
+- Two exact numbers are compared exactly, all others as approximate numbers.
+- Quantities are equal when they are the same amount: `1 km == 1000 m`.
+- Maps are equal when they have the same keys with equal values, in any order.
+- Objects are equal when they are of the same class and their fields are equal.
+- A function or a class is equal only to itself.
+
+### Smaller and larger values
+
+`<`, `<=`, `>`, `>=`, `sort`, `min` and `max` compare numbers, quantities of the same kind, and percentages with numbers; anything with a unit can be compared with 0. Texts are compared character by character, by the numbers of the characters. `false` is smaller than `true`. Lists are compared item by item, and when one is the start of the other, the shorter one is smaller. Everything else is an error.
+
+```lang
+print({a: 1, b: 2} == {b: 2, a: 1}, 1..3 == [1, 2, 3], "1" == 1, nil == false)
+print("Z" < "a", [1, 2] < [1, 3], [1] < [1, 0], sorted(["b", "a", "C"]))
+print(1 < "2")
+```
+
+```text
+true true false false
+true true true ["C", "a", "b"]
+error[type]: cannot order a number and a string
+  --> example.lang:3
+```
+
+## Names
+
+A name gets a value by `=`, `let`, `var`, `for`, `fn`, `class`, `import`, `catch`, or as a parameter.
+
+- The file and every function have variables of their own. Blocks do not: what gets a value in an `if` or a loop is there after it too.
+- Inside a function, the variables around it can be read and changed. `x = 1` changes the nearest variable `x` that has a value: first one of the function, then of the functions around it, then of the file. If there is none, the function gets a new one.
+- `let` and `var` always make a variable of the function (or file) they are in. A variable made with `let` is constant: giving it another value is an error. What is in a list or map can still change. Another `let`, `var` or `for` with the same name makes it anew.
+- The names of built-in functions, and `pi`, are used when there is no variable of that name. So a program can use them for itself.
+- A name that gets no value anywhere in the file is an error before the program starts. Reading one that has no value yet is an error when it happens.
+
+```lang
+count = 0
+fn add(n) {
+  count += n
+  step = n
+}
+add(2)
+add(3)
+print(count)
+let limit = 10
+limit = 20
+```
+
+```text
+5
+error[name]: 'limit' is a constant (let) and cannot be changed
+  --> example.lang:10
+```
+
+```lang
+print("start")
+print(cuont)
+```
+
+```text
+error[name]: 'cuont' is never defined
+  --> example.lang:2
+```
+
+A function keeps the variables around it, not their values at that time:
+
+```lang
+fn counter() {
+  n = 0
+  () => { n += 1; n }
+}
+next = counter()
+next()
+print(next(), counter()())
+```
+
+```text
+2 1
+```
+
+## Expressions
+
+The parts of an expression are worked out from left to right, each once. These are the operators, from the one that binds most tightly:
+
+| operators | |
+|---|---|
+| `f(x)` `xs[1]` `a.b` `10%` | |
+| `^` | from the right: `2 ^ 3 ^ 2` is `2 ^ 9` |
+| `-x` | `-2 ^ 2` is `-4` |
+| `*` `/` `mod` | from the left |
+| `+` `-` | from the left |
+| `..` `..<` | |
+| `->` `to` | |
+| `==` `!=` `<` `<=` `>` `>=` `in` | can be chained |
+| `not` | |
+| `and` | |
+| `or` | |
+
+### Calculating
+
+| | |
+|---|---|
+| `a + b` | the sum of numbers. A text and any value: one text, in which the value is as `print` shows it. Two lists: a new list. Two maps: a new map, in which the values of `b` win |
+| `a - b` | the difference of numbers |
+| `a * b` | the product of numbers. A text and a whole number, or a list and then a whole number: repeated that many times |
+| `a / b` | the quotient, never cut to a whole number |
+| `a mod b` | `a - b * floor(a / b)`: the remainder, with the sign of `b` |
+| `a ^ b` | `a` to the power of `b`. Exact for a whole `b`, and for a fraction when the root comes out even |
+
+Anything else is an error: dividing by 0, a result that is not defined (`sqrt(-1)`), other kinds of values. For quantities and percentages see [Units](#units).
+
+```lang
+print(7 / 2, -7 mod 3, 7 mod -3, 2 ^ -1, 8 ^ (1 / 3), (-8) ^ (1 / 3))
+print("n = " + 5, "ab" * 2, [1] + [2, 3], [0] * 3, {a: 1, b: 1} + {b: 2})
+print(1 / 0)
+```
+
+```text
+3.5 2 -2 0.5 2 -2
+n = 5 abab [1, 2, 3] [0, 0, 0] {a: 1, b: 2}
+error[math]: division by zero
+  --> example.lang:3
+```
+
+### Conditions
+
+A condition is `true` or `false`; `nil` counts as `false`. Any other value is an error. `and` and `or` look at the right side only when the left one does not decide, and give `true` or `false`.
+
+`a < b < c` means `a < b and b < c`, with `b` worked out once. This goes for all comparisons.
+
+`x in xs` is true when a list has an item equal to `x`, a map has the key `x`, a text contains the text `x`, or `x` is a whole number of the range.
+
+```lang
+age = 15
+print(13 <= age < 20, age in 1..12, "ab" in "cabin", "a" in {a: nil})
+print(nil or age > 10, not nil)
+if age { print("?") }
+```
+
+```text
+true false true true
+true true
+error[type]: a condition must be true or false, but got 15 (number)
+  --> example.lang:4
+```
+
+### Ranges
+
+`a..b` holds the whole numbers from `a` to `b`, both included; `a..<b` leaves out `b`. It is empty when there are none. Both ends have to be whole numbers. A range behaves like the list of its numbers, but cannot be changed.
+
+### Positions
+
+Positions start at 1, and -1 is the last. `xs[a..b]` gives the part from `a` to `b` as a new list or text, as far as there is one. In a map, `m[key]` is the value of a key.
+
+A position that does not exist is an error, and so is a key that is not there; `get(m, key, default)` gives a default instead. Characters of a text can be read, not changed.
+
+```lang
+xs = [10, 20, 30, 40]
+print(xs[1], xs[-1], xs[2..3], xs[-2..-1], xs[3..9], xs[4..2])
+print("hello"[2..3], (5..9)[2])
+xs[2] = "new"
+print(xs)
+print(xs[0])
+```
+
+```text
+10 40 [20, 30] [30, 40] [30, 40] []
+el 6
+[10, "new", 30, 40]
+error[index]: positions start at 1 (there is no [0])
+  --> example.lang:6
+```
+
+### After a point
+
+`x.name` is the first of these that exists:
+
+1. the value of the key `name`, if `x` is a map, or the field or method `name`, if it is an object. A method is called without arguments.
+2. `name(x)`, for a function `name` of the program or a built-in one.
+
+In the same way `x.name(a, b)` calls what is in the map or object, or is `name(x, a, b)`.
+
+```lang
+p = {name: "Hana", greet: other => "Hi, {other}!"}
+print(p.name, p.greet("Ken"), p.len)
+print([3, 1, 2].sorted.map(x => x * 10))
+fn twice(x) => x * 2
+print(5.twice)
+```
+
+```text
+Hana Hi, Ken! 2
+[10, 20, 30]
+10
+```
+
+### `match`
+
+`match x { … }` gives the result of the first case that fits, or `nil` when none does. The result of a block is its last value. A pattern fits when
+
+- it is a range and `x` lies in it. An end can be left out, and the ends can be any values that can be compared, not only whole numbers. An end without a unit is compared with the number of `x` alone.
+- it is a class and `x` is an object of it or of one of its children.
+- it is a function and gives `true` for `x`. It has to have a name: `n => …` in a `match` is the pattern `n` and its result.
+- it is anything else and equal to `x`.
+
+`else` or `_` fits everything, and comes last.
+
+```lang not-compiled-yet
+fn even(n) => n mod 2 == 0
+fn kind(x) => match x {
+  0 => "nothing"
+  1, 2, 3 => "a few"
+  ..<0 => "below zero"
+  even => "even"
+  else => "odd"
+}
+print(kind(0), kind(2), kind(-1.5), kind(10), kind(11))
+```
+
+```text
+nothing a few below zero even odd
+```
+
+## Units
+
+A quantity is a number with a unit. The [reference](reference.md) and `lang help` say which functions work with them; the known units are those of length, area, volume, mass, time, speed, temperature, energy, power, force, pressure, frequency, electricity, angles, data and money, with their names in seven languages.
+
+- A word after a number that is no known unit is a unit of its own: `3 apples`. It goes only with itself.
+- Units can be combined with `/` and `*` and raised to a power: `60 km/h`, `9.8 m/s^2`, `5 m²`.
+- Number words are part of the number: `3万`, `2 dozen`, `5 million`, `3万円`. Words that only count, such as `3個` in Japanese, leave a plain number.
+- Each currency is a unit of its own kind. Lang knows no exchange rates.
+
+| | |
+|---|---|
+| `a + b`, `a - b`, `a mod b` | need units of the same kind. The result has the unit of `a` |
+| `a * b`, `a / b` | combine the units; when they cancel out, a plain number is left |
+| `a ^ n` | for a whole `n` |
+| `a -> unit` | the same amount in another unit of the same kind |
+| `x + 10%`, `x - 10%` | 10 percent more or less than `x`, but `10% + 5%` is `15%` |
+| `x * 10%`, `x / 10%` | with the number that the percentage stands for, 0.1. For a plain number or a percentage `x`, the product is shown as a percentage: `5 * 10%` is `50%` |
+| `10% / x` | for a plain number a percentage: `10% / 2` is `5%`. `10% / 5%` is `2` |
+
+0 can be added to any quantity. Other plain numbers cannot, and neither can quantities of another kind: that is an error. With temperatures, `a + b` takes `b` as a difference, and `->` minds the different zeros.
+
+Converting is exact. A quantity is shown with a space before a unit that starts with a Latin or Greek letter, and without one otherwise; a currency sign stands before the number. Amounts of money with one decimal place get a second one, except in yen and won: `$5.50`.
+
+```lang not-compiled-yet
+print(5 km + 300 m, 90 km / 2 h, 3 m * 4 m, 10 m / 2 m, 1.5 h -> min)
+print(1000円 + 10%, 1000円 * 10%, 25 °C -> °F, 3万円 + 5000円, $5 + $0.5)
+print(3 apples + 2 apples, 12 dozen, 0 + 300円)
+print(5 km + 1 kg)
+```
+
+```text
+5.3 km 45 km/h 12 m² 5 90 min
+1100円 100円 77°F 3.5万円 $5.50
+5 apples 144 300円
+error[unit]: units do not match: 5 km (length) and 1 kg (mass) cannot be added
+  --> example.lang:4
+```
+
+## Statements
+
+### Giving values
+
+`x = value` gives a value to a variable, `xs[i] = value` to a position or key, `x.name = value` to a key of a map or a field of an object. A key that is not there is added; a position has to exist.
+
+`x += value` means `x = x + value`, and `-=`, `*=`, `/=` in the same way. The right side is worked out first, then `x` is read. For `xs[i] += value`, `xs` and `i` are worked out once, before the right side.
+
+### Loops
+
+- `while condition { … }` looks at the condition before each round.
+- `repeat n { … }` runs `n` times, for a whole `n` from 0 on; `repeat { … }` runs until something ends it.
+- `for x in xs { … }` runs for every item of a list or range, every key of a map or every character of a text. `for i, x in xs` gives the position as well, and `for key, value in m` the key and the value. The loop goes through what was there when it began, even if the list changes.
+
+`break` ends the innermost loop, and `continue` goes on with its next round. The variables of a `for` are ordinary variables, and keep their last value.
+
+```lang
+for i, letter in "ab" { print(i, letter) }
+for name, price in {tea: 300, cake: 450} { print(name, price) }
+xs = [1, 2]
+for x in xs { push(xs, x * 10) }
+print(xs)
+n = 0
+repeat {
+  n += 1
+  if n mod 2 == 0 { continue }
+  if n > 5 { break }
+  print(n)
+}
+```
+
+```text
+1 a
+2 b
+tea 300
+cake 450
+[1, 2, 10, 20]
+1
+3
+5
+```
+
+## Functions
+
+`fn name(a, b = 1) { … }` makes a function. All functions of a file, or of a function's body, are there before its first line runs, so one can be called above the place where it is written. When a name is given to two functions, the last one counts at the start, and later the one whose line has run last.
+
+- The value of a call is that of `return`, or else the last value of the body. When the last statement is an `if` or a block, it is the last value in there. After any other statement it is `nil`.
+- Arguments are given in order, or by name after those: `f(1, b: 2)`. Each parameter needs exactly one value. A parameter with a default can be left out; the default is worked out at each call that needs it, and can use the parameters before it. Parameters with defaults come last.
+- Built-in functions take their arguments in order only.
+- `x => x + 1`, `(a, b) => a + b` and `fn(a, b) { … }` are functions without a name. Functions are values like any others.
+
+```lang
+fn price(amount, count = 1, off = amount * count >= 1000) {
+  total = amount * count
+  if off { total - 100 } else { total }
+}
+print(price(300), price(300, 4), price(300, off: true), price(count: 5, amount: 10))
+print(price(1, 2, 3, 4))
+```
+
+```text
+300 1100 200 50
+error[type]: price(amount, count = 1, off = amount * count >= 1000) takes 1 to 3 arguments (4 given)
+  --> example.lang:6
+```
+
+A function that is given to a built-in function gets only as many arguments as it takes. `map` and `filter` give the item and its position, or for a map the value and its key; `reduce` gives the result so far and the item; `sort`, `sorted`, `min`, `max`, `sum`, `avg`, `count`, `any` and `all` give the item. `sort` and `sorted` keep the order of items that are equal.
+
+```lang
+print(map(["a", "b"], (x, i) => "{i}{x}"), filter({a: 1, b: 2}, (v, k) => k == "b"))
+print(sorted(["pear", "fig", "kiwi"], len), max([3, -5], abs), reduce(1..5, (a, b) => a * b))
+```
+
+```text
+["1a", "2b"] {b: 2}
+["fig", "pear", "kiwi"] -5 120
+```
+
+What each built-in function does is in the [reference](reference.md).
+
+## Classes
+
+`class Name { … }` makes a class: a list of fields, and methods. Calling the class makes an object. Its arguments are the values of the fields, in order or by name; a field with a default can be left out. If there is a method `init`, it is then called without arguments. A field after `let` cannot be changed later.
+
+In a method, `self` is the object. The class `Child(Parent)` has the fields and methods of the parent first. What it defines again replaces the parent's: a field keeps its place and gets the new default. `Parent.method(self, …)` calls the parent's method.
+
+```lang not-compiled-yet
+class Account {
+  owner
+  balance = 0
+  fn deposit(amount) {
+    self.balance += amount
+    self
+  }
+}
+class Savings(Account) {
+  rate = 2
+  fn deposit(amount) { Account.deposit(self, amount + self.rate) }
+  fn str() => "{self.owner}: {self.balance}"
+}
+a = Account("Ann")
+a.deposit(50).deposit(5)
+b = Savings("Bob", rate: 10)
+b.deposit(100)
+print(a, b, type(b))
+```
+
+```text
+Account(owner: "Ann", balance: 55) Bob: 110 Savings
+```
+
+## Errors
+
+`throw value` stops what is going on; the value can be anything. `error(value)` does the same as a function. Mistakes that Lang finds while a program runs are thrown in the same way.
+
+`try { … } catch e { … }` runs the second block when the first one is stopped, with the value in `e`; for a mistake that Lang found, that is its message as a text. `finally { … }` runs in the end in any case. If it is left by `return`, `break`, `continue` or an error, that counts, and not what was before.
+
+`exit(code)` ends the program and cannot be caught, but `finally` blocks still run.
+
+```lang not-compiled-yet
+fn read(text) {
+  try {
+    return num(text)
+  } catch e {
+    print("not a number:", e)
+  } finally {
+    print("read", text)
+  }
+}
+print(read("5"), read("x"))
+throw {code: 7}
+```
+
+```text
+read 5
+not a number: 'x' is not a number
+read x
+5 nil
+error[thrown]: {code: 7}
+  --> example.lang:11
+```
+
+An error that nobody catches ends the program. It is shown with its kind, the place and, if there is one, a hint. The kinds are `syntax`, `name`, `type`, `unit`, `math`, `index`, `permission`, `file`, `test`, `thrown` and `limit`. Messages are in the language of the program or of its reader, and are not part of this specification.
+
+These are found before the program starts: anything that does not follow the grammar, names that never get a value, and functions that need a permission the program does not declare. Then nothing of it runs.
+
+The `lang` command ends with 0 when all went well, 1 after an error or a failed test, 2 when it was called in a wrong way, and 3 when a permission was not given. `exit(code)` chooses the number.
+
+## Everyday wording
+
+These forms are other ways to write what is described above. They mean exactly that, and `lang fix --standard` rewrites them.
+
+**A call without parentheses**, as a statement of its own: `print "total:", x`. The first value starts with a number, a text or a word: `print -5` is a subtraction, and `print [1]` looks for a position.
+
+**Other words for a function.** When a program calls a function that it does not define and that has none of the built-in names, Lang looks for it among the [other words](reference.md#ほかの言い方--other-words) (`show` for `print`), then among the forms of verbs (`表示する`, `출력하세요`, `imprime`, or `挨拶する` for a function `挨拶` of the program).
+
+**The order of Japanese.**
+
+| written | means |
+|---|---|
+| `条件 なら { … }` | `もし 条件 { … }` (if) |
+| `条件 の間 { … }` | while |
+| `3回 繰り返す { … }` | repeat |
+| `それぞれ x を xs から { … }` | for x in xs |
+| `値 を 返す`, `値 を 投げる` | return, throw |
+| `人 の 名前`, `人の名前` | `人.名前` |
+
+**Sentences** in Japanese and Korean name the values first, each with a particle, and the function last: `「こんにちは」を表示する`, `果物 に 「みかん」 を 追加する`, `"안녕"을 출력하세요`. The values are given in the order in which they stand. For the functions that put something into something, or take it out, the particles decide instead, so that `果物 に 「みかん」 を 追加する` and `「みかん」 を 果物 に 追加する` both mean `追加(果物, 「みかん」)`.
+
+A name that the program defines always comes first, before all of this.
+
+```lang not-compiled-yet
+fruit = ["apple"]
+add fruit, "orange"
+show "I have", fruit.length, "kinds of fruit"
+```
+
+```text
+I have 2 kinds of fruit
+```
+
+## Programs of several files
+
+`import "tools.lang"` runs another file and gives the name `tools` to a map with everything that has a value at its end: variables, functions, classes. `import "tools.lang" as t` chooses the name. The ending `.lang` can be left out. The file is looked for from the folder of the file that imports it.
+
+- A file runs once, when a program first comes to an `import` of it. Every `import` of it gives the same map.
+- The map holds the values that the names had at the end of the file. If a function of the file changes a variable later, the map does not follow.
+- Files that import each other in a circle are an error.
+- Only `.lang` files can be imported, and no permission is needed for them. An imported file has the permissions of the program that is run; its own `needs` lines do not count.
+
+## Permissions
+
+A program can calculate, print, read the keyboard, know the time and its arguments. Everything else has to be declared at the top level of the file that is run:
+
+| | allows |
+|---|---|
+| `needs files.read "folder"` | reading the files in this folder and the folders in it |
+| `needs files.write "folder"` | writing there. Folders are made when they are needed |
+| `needs env` | reading environment variables |
+
+Without a folder, the current one is meant. Folders and the names of files are looked for from the folder in which the `lang` command is called.
+
+- `lang` asks before it runs a program with such lines. `--allow` says yes to all of them. When it cannot ask, or the answer is no, the program does not run.
+- When a program opens a file, `..` and symbolic links are followed first. If the file is not in an allowed folder, that is an error of the kind `permission`, in whatever way the function was called.
+- There are no functions for the network, for starting other programs, or for reaching anything outside in another way.
+
+The playground gives no permissions at all.
+
+## Tests
+
+`test "name" { … }` runs only with `lang test`, after the rest of the file. It sees the variables of the file; its own do not leave it.
+
+`expect condition` is an error of the kind `test` when the condition is not true. For a comparison it shows both sides. It can stand anywhere in a program.
+
+```lang
+fn half(n) => n / 2
+test "halves" {
+  expect half(10) == 5
+}
+expect half(3) == 1
+```
+
+```text
+error[test]: expectation failed: half(3) == 1
+    left:  1.5
+    right: 1
+  --> example.lang:5
+```
+
+## Limits
+
+| | at most |
+|---|---|
+| calls inside each other | 10,000 (300 in the playground) |
+| a power with a whole exponent | about 8,000,000 bits |
+| the digits of a number written with an exponent | 20,000 |
+| a repeated text or list | 100,000,000 bytes or items |
+| `range(…)` with a step | 50,000,000 numbers |
+
+Beyond them, the error is of the kind `limit` or `math`. The playground also stops a program that takes very many steps. The limits are not part of [what stays the same](compatibility.en.md): another version can have others.
+
+## What compiled programs cannot do yet
+
+The [compiler that is written in Lang](../bootstrap/README.md) does everything on this page except for these. It stops with a message when a program uses them:
+
+- units and percentages,
+- classes, `match` and `try`,
+- keywords in other languages than English, the other forms of signs and quotation marks, and everyday wording,
+- the functions `input` `random` `random_int` `choice` `shuffle` `now` `today` `append_text` `read_csv` `write_csv` `list_files` `env` `unit` `value` `sleep` `json_parse` `json_text` `degrees`.
+
+It skips `test` blocks and `needs`: a compiled program can reach what its host lets it reach.
+
+It can also do something that the `lang` command cannot do yet: [matrices and vectors](matrices.en.md), with the operator `@`.
+
+Its messages are in English, and a few of them are worded differently. How deep calls can go depends on the computer.

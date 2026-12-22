@@ -262,6 +262,9 @@ code --install-extension lang.vsix
 
 - [ガイド](docs/guide.ja.md) — 数・単位・文字列・リスト・条件と場合分け・繰り返し・関数・クラス・エラー・テスト・ファイルと権限・翻訳・自然な書き方・`lang fix`
 - [関数とキーワードの一覧](docs/reference.md) — 7 つの言葉での名前と、動作を確かめた例
+- [新しいこと](docs/whatsnew.ja.md) — バージョンごとに、できるようになったこと
+- [仕様](docs/spec.ja.md) — プログラムの正確な意味
+- [互換性の方針](docs/compatibility.ja.md) — これからも変えないものと、変えるときの決まり
 - [設計の考え方](docs/design.ja.md) — なぜこのような言語にしたのか
 - [行列とベクトル](docs/matrices.ja.md) — 統計や AI の計算（いまはコンパイルしたプログラムだけ）
 - [JavaScript から使う](docs/javascript.ja.md) — ウェブページや Node.js のプログラムから Lang を動かす 2 つの方法
@@ -269,6 +272,10 @@ code --install-extension lang.vsix
 - [examples/](examples) — 電気代、割り勘、運賃と定期券、家計簿、レシピ、旅行の予算、図書館の貸し出し（クラス）、自然な書き方、7 つの言語それぞれで書いた入門
 
 このページのコード例はすべて、テスト（`cargo test`）で実際に動かして、書いてある結果になることを確かめています。
+
+## 参加する
+
+まちがいの報告、こうなったらいいという提案、おかしな言い回しの直し。どれも歓迎します。プログラムを書かない人にもできることがあります。[参加のしかた](.github/CONTRIBUTING.md)を見てください。安全にかかわるまちがいは、[この方法](.github/SECURITY.md)で知らせてください。
 
 ## ライセンス
 

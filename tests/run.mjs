@@ -24,8 +24,8 @@
 //   2
 //
 // What stands after --- is what the program prints. An error is written as
-// the first line of its message and the line of the program it is at. A
-// line "+++ name.lang" starts one more file, for the program to import.
+// its message, without hints, and the line of the program it is at. A line
+// "+++ name.lang" starts one more file, for the program to import.
 //
 // tests/calls has expressions and their results, one per line:
 //
@@ -37,8 +37,10 @@
 // A file that starts with "# compiled only" is about something that only
 // compiled programs have so far: --with leaves it out.
 //
-// The examples in docs/matrices.*.md are tests too: a program in a block
-// marked lang, and what it prints in the next block, marked text.
+// The examples in docs/spec.*.md and docs/matrices.*.md are tests too: a
+// program in a block marked lang, and what it prints in the next block, marked
+// text. "lang not-compiled-yet" marks one that only a version run with --with
+// can do so far. As soon as the compiler can, the test asks for the mark to go.
 //
 // With --write, results that are missing are filled in from this version of
 // Lang, to be read through before they are kept.
@@ -58,7 +60,7 @@ import { inMemory, run } from "../host/lang.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
-const ERROR = /^error(\[|:)/;
+const ERROR = /^(error|エラー)(\[|:)/;
 
 // ------------------------------------------------------------ the tests
 
@@ -113,12 +115,13 @@ function readCalls(file) {
 
 function readDocument(file) {
   const text = readFileSync(file, "utf8");
-  const examples = text.matchAll(/^```lang\n(.*?)^```\n\n```text\n(.*?)^```$/gms);
-  return [...examples].map(({ index, 1: program, 2: output }) => ({
+  const examples = text.matchAll(/^```lang(| not-compiled-yet)\n(.*?)^```\n\n```text\n(.*?)^```$/gms);
+  return [...examples].map(({ index, 1: mark, 2: program, 3: output }) => ({
     name: program.split("\n")[0],
     line: text.slice(0, index).split("\n").length,
     files: { "main.lang": program },
     want: output.replace(/^ {2}--> .*:(\d+)$/gm, "  line $1"),
+    notYet: mark !== "",
   }));
 }
 
@@ -142,9 +145,10 @@ function readAll(only) {
       topics.push({ topic: basename(f, ".txt"), folder, file, tests: read(file), compiledOnly });
     }
   }
-  for (const topic of ["matrices.en", "matrices.ja"]) {
+  for (const topic of ["spec.en", "spec.ja", "matrices.en", "matrices.ja"]) {
     const file = join(root, "docs", `${topic}.md`);
-    topics.push({ topic, folder: "docs", file, tests: readDocument(file), compiledOnly: true });
+    const compiledOnly = topic.startsWith("matrices");
+    topics.push({ topic, folder: "docs", file, tests: readDocument(file), compiledOnly });
   }
   if (only.length === 0) return topics;
   for (const name of only) {
@@ -167,13 +171,16 @@ function shown(out, err, code) {
     if (!ERROR.test(line)) return;
     // How deep calls may go depends on the machine.
     text += `${line.trim().replace(/ \(\d+ levels\)$/, "")}\n`;
-    for (const next of lines.slice(i + 1, i + 3)) {
-      const at = /^\s*--> (?:.*[/\\])?([^/\\]*?):(\d+)(?::\d+)?$/.exec(next);
-      if (at) {
-        const file = at[1] === "main.lang" ? "" : ` of ${at[1]}`;
-        text += `  line ${at[2]}${file}\n`;
-        break;
-      }
+    let next = i + 1;
+    // The two sides of an expect that failed belong to the message.
+    while (/^ {4}(left|right|左|右): /.test(lines[next])) {
+      text += `${lines[next]}\n`;
+      next += 1;
+    }
+    const at = /^\s*--> (?:.*[/\\])?([^/\\]*?):(\d+)(?::\d+)?$/.exec(lines[next]);
+    if (at) {
+      const file = at[1] === "main.lang" ? "" : ` of ${at[1]}`;
+      text += `  line ${at[2]}${file}\n`;
     }
   });
   if (code > 1) text += `stops with ${code}\n`;
@@ -411,9 +418,14 @@ async function main() {
       }
 
       if (test.want === null && options.write) continue;
-      if (test.got === test.want) continue;
+      const waits = test.notYet && !options.command;
+      if ((test.got === test.want) !== waits) continue;
       bad += 1;
       const at = topic.file ? `${topic.file.slice(root.length + 1)}:${test.line}` : `tests/core/${test.name}`;
+      if (waits) {
+        console.log(`FAIL  ${at}  works when compiled now: take "not-compiled-yet" away`);
+        continue;
+      }
       console.log(`FAIL  ${at}  ${test.name}`);
       console.log(`  should be: ${JSON.stringify(test.want)}`);
       console.log(`  but is:    ${JSON.stringify(test.got)}`);

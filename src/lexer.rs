@@ -220,11 +220,12 @@ impl<'a> Lexer<'a> {
     }
 
     fn off(&self) -> usize {
-        self.chars
-            .get(self.i)
-            .map(|x| x.0)
-            .unwrap_or(self.src.len())
-            + self.base
+        self.off_of(self.i)
+    }
+
+    /// Where the k-th character starts, counted in bytes.
+    fn off_of(&self, k: usize) -> usize {
+        self.chars.get(k).map_or(self.src.len(), |x| x.0) + self.base
     }
 
     fn bump(&mut self) {
@@ -245,10 +246,12 @@ impl<'a> Lexer<'a> {
         self.spaced = false;
     }
 
+    /// A mistake at the character that starts at `start`.
     fn err(&self, start: usize, message: String) -> KError {
+        let next = self.chars.partition_point(|x| x.0 + self.base <= start);
         KError::new(
             ErrorKind::Syntax,
-            Some(Span::new(self.file, start, start + 1)),
+            Some(Span::new(self.file, start, self.off_of(next))),
             message,
         )
     }
@@ -295,7 +298,7 @@ impl<'a> Lexer<'a> {
                     // Not a comment: `7 // 2` must not quietly become 7.
                     return Err(KError::new(
                         ErrorKind::Syntax,
-                        Some(Span::new(self.file, start, start + 2)),
+                        Some(Span::new(self.file, start, self.off_of(self.i + 2))),
                         t!("// is not used in Lang"),
                     )
                     .hint(t!(

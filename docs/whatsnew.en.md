@@ -1,0 +1,63 @@
+# What's new
+
+[日本語](whatsnew.ja.md)
+
+Every version of Lang gets a section here: what is new, which mistakes were mended, and [which meanings changed](compatibility.en.md#when-a-meaning-has-to-change), with what to write instead.
+
+## 0.1.0 (not released yet)
+
+This is the first version. Until it is released, this section can still change.
+
+### In short
+
+- A language for everyday calculations that anyone can read. Keywords, functions and messages come in seven languages.
+- Numbers are exact. Units and money are part of a number.
+- A program declares which files it touches, and can touch nothing else.
+- One `lang` command for Linux, macOS and Windows that needs nothing else, a playground in the browser, and an extension for VS Code.
+- For the curious: a new compiler that is written in Lang and compiles itself. It is not finished yet.
+
+### The language
+
+- **Exact numbers.** `0.1 + 0.2` is `0.3`, `1 / 3 * 3` is `1`, and `2 ^ 100` has all its digits. Only results that cannot be exact, such as `sqrt(2)`, are approximate ([more](spec.en.md#exact-and-approximate-numbers)).
+- **Units, money and percentages.** `1500 W * 3 h` is energy, `5 km + 1 kg` is an error, and `$50 + 10%` is `$55` ([more](spec.en.md#units)).
+- **Seven languages.** Write in English, Japanese, Chinese, Korean, Spanish, French or Portuguese. `lang translate` turns a program into any of the others.
+- **Everyday wording.** `show "hello"` works as well as `print("hello")`, and in Japanese and Korean so does the order of a normal sentence ([more](spec.en.md#everyday-wording)).
+- **What programs are made of.** Text with `{…}` inside, lists, maps, ranges, functions that are values, default and named arguments, classes, `match`, `try … catch … finally`, programs of several files, and more than 100 [functions](reference.md) for numbers, lists, text, dates, CSV and JSON.
+- **Permissions.** `needs file.read "./data"` at the top says what a program will touch. Lang asks you before it runs, and checks every file while it runs. Nothing can reach the network ([more](spec.en.md#permissions)).
+- **Tests.** `test "…" { expect … }` is part of the language ([more](spec.en.md#tests)).
+
+The [specification](spec.en.md) says exactly what a program means, and the page on [compatibility](compatibility.en.md) says what will stay that way.
+
+### The tools
+
+- **`lang`** runs and tests programs, finds mistakes without running them, explains what a program does, translates it, and mends it. Messages show the place and say what to write instead. Without a file it runs one line at a time.
+- **Installing** [takes one line](../README.en.md#getting-started). Neither Rust nor Visual Studio is needed.
+- **[The playground](../web/README.md)** is one HTML file that runs, tests, explains and translates programs in the browser. Nothing you write is sent anywhere.
+- **[The extension for VS Code](../editors/vscode/README.md)** colors programs, suggests words and says what they do, underlines mistakes and mends them, and runs, tests and translates programs. It works without the `lang` command, too.
+- **[From JavaScript](javascript.en.md)**, web pages and Node.js can run Lang in two ways.
+
+### The new compiler
+
+Today's `lang` command is written in Rust and runs a program line by line. The compiler that will replace it is written in Lang, and so is everything its programs need while they run ([how it works](../bootstrap/README.md)).
+
+- It turns a program into a WebAssembly module, or into an executable file for Linux on x86-64 that needs nothing else.
+- It compiles itself. The very first time, a small translator in Python runs it; after that, Python is no longer needed. Each generation comes out the same, byte for byte.
+- Its programs are fast. They took between 2.5 and 21 times less time than the same programs in Python ([the numbers](../README.en.md#speed)).
+- Only its programs have [matrices and vectors](matrices.en.md), for statistics and AI. The same page compares them with NumPy.
+
+It cannot do everything yet: units, classes, `match`, `try` and keywords other than English are [still missing](../bootstrap/README.md#what-the-compiler-does-not-do-yet), and it does not check permissions.
+
+### Good to know
+
+- Because the `lang` command runs line by line, programs with many loops take longer than in Python. They will become fast when the new compiler replaces it.
+- This is a version for trying things out. Before 1.0.0, a meaning can still change; this page will say so.
+
+### If you know Lang as Kotoba
+
+While it was being made, Lang was called Kotoba. Programs from that time still work.
+
+| then | now |
+|---|---|
+| `kotoba` | `lang` |
+| files ending in `.ktb` | `.lang` (the old ones still run) |
+| `KOTOBA_AI`, `KOTOBA_LANG` | `LANG_AI`, `LANG_MESSAGES` (the old names are still read) |

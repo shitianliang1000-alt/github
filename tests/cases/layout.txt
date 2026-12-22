@@ -81,3 +81,29 @@ print(x)
 print("# not a comment") # the rest of the line
 ---
 # not a comment
+=== then, before the { of an if
+if 1 > 2 then {
+  print("no")
+} else if 1 < 2 then { print("yes") }
+---
+yes
+=== a block by itself
+x = 1
+{
+  x = 2
+  y = 3
+}
+{ print(x, y) }
+fn f() {
+  print("in f")
+  { x + y }
+}
+print(f())
+---
+2 3
+in f
+5
+=== a number as a key stands for its text
+print({1.5: "a", 0x10: "b", 1e3: "c", 2.50: "d"})
+---
+{"1.5": "a", "16": "b", "1000": "c", "2.5": "d"}

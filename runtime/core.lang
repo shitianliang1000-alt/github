@@ -3281,6 +3281,26 @@ fn b_error(v) {
   fail("thrown", show(v))
 }
 
+# expect, when the condition is not true: its text in the program.
+fn rt_unexpected(source) {
+  m = sb_new()
+  sb_text(m, "expectation failed: ")
+  sb_text(m, source)
+  fail("test", sb_done(m))
+}
+
+# The same for a comparison, with both sides.
+fn rt_not_so(source, a, b) {
+  m = sb_new()
+  sb_text(m, "expectation failed: ")
+  sb_text(m, source)
+  sb_text(m, "\n    left:  ")
+  sb_repr(m, a, 0)
+  sb_text(m, "\n    right: ")
+  sb_repr(m, b, 0)
+  fail("test", sb_done(m))
+}
+
 # ---------------------------------------------------------------- files
 
 # The characters of n bytes of UTF-8 at p. A byte that is not part of

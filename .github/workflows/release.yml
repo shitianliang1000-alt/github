@@ -265,5 +265,9 @@ jobs:
           VS Code: 下の lang.vsix をダウンロードして入れます。 Download lang.vsix below and install it:
 
               code --install-extension lang.vsix
+
+          ## 新しいこと / What's new
+
+          [日本語](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/whatsnew.ja.md) · [English](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/whatsnew.en.md)
           EOF
           gh release create "$GITHUB_REF_NAME" dist/* --title "Lang $GITHUB_REF_NAME" --notes-file notes.md --verify-tag

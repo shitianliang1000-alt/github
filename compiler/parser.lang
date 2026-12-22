@@ -2,7 +2,7 @@
 #
 # Every node is a map with its kind in `k` and the line where it starts in
 # `line`.
-# Statements: let fn return if while repeat for break continue needs
+# Statements: let fn return if while repeat for break continue throw expect
 #   import assign expr pass
 # Expressions: int text interp bool nil name list map neg not and or bin
 #   cmp chain range call index field method lambda
@@ -175,13 +175,27 @@ fn loop_body(p) {
   return body
 }
 
-# The body of a function: break and continue in it are not for the loops
+# The body of a function: a block, or after => an expression, whose value the
+# function gives, or a block. break and continue in it are not for the loops
 # around it.
-fn fn_block(p) {
+fn fn_body(p) {
   loops = p.loops
   p.loops = 0
   p.fns += 1
-  body = block(p)
+  body = nil
+  if at_op(p, "=>") {
+    advance(p)
+    skip_nl(p)
+    if not at_op(p, "\{") or map_ahead(p) {
+      e = expr(p)
+      s = node("expr", e.line)
+      s.e = e
+      body = [s]
+    }
+  }
+  if body == nil {
+    body = block(p)
+  }
   p.fns -= 1
   p.loops = loops
   return body
@@ -206,7 +220,7 @@ fn statement(p) {
       s = node("fn", ln)
       s.name = name(p)
       params(p, s)
-      s.body = fn_block(p)
+      s.body = fn_body(p)
       return s
     }
     if w == "return" {
@@ -268,6 +282,20 @@ fn statement(p) {
       advance(p)
       return node(w, ln)
     }
+    if w == "throw" {
+      advance(p)
+      s = node("throw", ln)
+      s.value = expr(p)
+      return s
+    }
+    if w == "expect" {
+      advance(p)
+      s = node("expect", ln)
+      start = p.toks.starts[p.i]
+      s.e = expr(p)
+      s.shown = p.src[start..p.toks.ends[p.i - 1]]
+      return s
+    }
     if w == "needs" {
       while not (kind(p) == "nl" or kind(p) == "eof" or at_op(p, ";")) {
         advance(p)
@@ -296,6 +324,14 @@ fn statement(p) {
       return node("pass", ln)
     }
   }
+  if at_op(p, "\{") and not map_ahead(p) {
+    # A block by itself.
+    s = node("if", ln)
+    s.cond = {k: "bool", line: ln, v: true}
+    s.then = block(p)
+    s.els = nil
+    return s
+  }
   e = expr(p)
   if kind(p) == "op" and val(p) in ["=", "+=", "-=", "*=", "/="] {
     op = val(p)
@@ -322,6 +358,9 @@ fn if_statement(p) {
   s = node("if", line(p))
   advance(p)
   s.cond = expr(p)
+  if at_kw(p, "then") {
+    advance(p)
+  }
   s.then = block(p)
   s.els = nil
   # `else` may start the next line.
@@ -663,23 +702,6 @@ fn map_ahead(p) {
   return kind_at(p, k + 1) == "op" and val_at(p, k + 1) == ":"
 }
 
-# x => …: the function's body is one expression, whose value it returns,
-# or a block.
-fn lambda_body(p, f) {
-  advance(p)
-  skip_nl(p)
-  if at_op(p, "\{") and not map_ahead(p) {
-    f.body = fn_block(p)
-  } else {
-    p.fns += 1
-    e = expr(p)
-    p.fns -= 1
-    s = node("expr", e.line)
-    s.e = e
-    f.body = [s]
-  }
-  return f
-}
 
 # At "(": whether the matching ")" is followed by "=>".
 fn lambda_ahead(p) {
@@ -759,7 +781,8 @@ fn primary(p) {
       no_params(e)
       add_param(e, val(p), nil, val(p))
       advance(p)
-      return lambda_body(p, e)
+      e.body = fn_body(p)
+      return e
     }
     e = node("name", ln)
     e.name = val(p)
@@ -787,7 +810,7 @@ fn primary(p) {
       e = node("lambda", ln)
       advance(p)
       params(p, e)
-      e.body = fn_block(p)
+      e.body = fn_body(p)
       return e
     }
   }
@@ -799,7 +822,8 @@ fn primary(p) {
         if not at_op(p, "=>") {
           unexpected(p, "=>")
         }
-        return lambda_body(p, e)
+        e.body = fn_body(p)
+        return e
       }
       advance(p)
       skip_nl(p)
@@ -825,6 +849,8 @@ fn primary(p) {
           push(e.keys, val(p))
         } else if kind(p) == "int" {
           push(e.keys, str(val(p)))
+        } else if kind(p) == "num" {
+          push(e.keys, str(val(p)[1] / val(p)[2]))
         } else if kind(p) == "text" and
  len(val(p)) == 1 and val(p)[1][1] == "lit" {
           push(e.keys, val(p)[1][2])

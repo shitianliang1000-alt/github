@@ -262,6 +262,9 @@ code --install-extension lang.vsix
 
 - [Guide](docs/guide.en.md): numbers, units, text, lists, conditions and `match`, loops, functions, classes, errors, tests, files and permissions, translation, everyday words, `lang fix`
 - [Functions and keywords](docs/reference.md): their names in seven languages, with tested examples
+- [What's new](docs/whatsnew.en.md): what each version brings
+- [Specification](docs/spec.en.md): exactly what a program means
+- [Compatibility](docs/compatibility.en.md): what will stay the same, and how anything else may change
 - [Design](docs/design.en.md): why the language is the way it is
 - [Matrices and vectors](docs/matrices.en.md): statistics and AI calculations (only in compiled programs so far)
 - [From JavaScript](docs/javascript.en.md): two ways to run Lang from a web page or a Node.js program
@@ -269,6 +272,10 @@ code --install-extension lang.vsix
 - [examples/](examples): electricity bill, splitting a bill, train fares and season tickets, household budget, recipe, travel budget, a lending library (classes), everyday Japanese wording, and a first program in each of the seven languages
 
 Every code example on this page is run by the tests (`cargo test`), which check that it prints exactly what is shown.
+
+## Taking part
+
+Reports of mistakes, wishes and better wording are all welcome, and there is something to do for people who do not program. See [how to contribute](.github/CONTRIBUTING.md#english). For mistakes that touch safety, please use [this way](.github/SECURITY.md).
 
 ## License
 

@@ -253,3 +253,21 @@ fn down(n) {
 print(down(5000))
 ---
 done
+=== a function can be one expression
+fn twice(x) => x * 2
+fn pair(a, b = 1) => {a: a, b: b}
+fn nothing() => {}
+fn steps(x) => {
+  y = x + 1
+  y * 2
+}
+print(twice(4), pair(3), nothing(), steps(1))
+fn outer(x) {
+  fn inner(y) =>
+    x + y
+  inner(10)
+}
+print(outer(5), (fn(a) => a + 1)(1))
+---
+8 {a: 3, b: 1} {} 4
+15 2

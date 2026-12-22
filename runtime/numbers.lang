@@ -620,6 +620,9 @@ fn power(a, b) {
   if bit_and(x, ALL_BUT_SIGN) == 0 and as_float(y) < to_float(0) {
     core.fail("math", "division by zero")
   }
+  if y == bits(0.5) {
+    return checked(bits(square_root(as_float(x))))
+  }
   return checked(math.power(x, y))
 }
 

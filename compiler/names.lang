@@ -172,9 +172,9 @@ fn function_scope(c, parent, def) {
 fn uses(c, scope, stmts) {
   for s in stmts {
     k = s.k
-    if k == "expr" {
+    if k == "expr" or k == "expect" {
       uses_in(c, scope, s.e)
-    } else if k == "let" {
+    } else if k == "let" or k == "throw" {
       uses_in(c, scope, s.value)
     } else if k == "assign" {
       t = s.target

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全にかかわるまちがい / A security problem
+    url: https://github.com/shitianliang1000-alt/github/security/advisories/new
+    about: ほかの人に見えないように知らせます / Report it so that others cannot see it
+  - name: ガイド / Guide
+    url: https://github.com/shitianliang1000-alt/github/blob/main/docs/guide.ja.md
+    about: 書きかたを順に説明しています / How to write Lang, step by step (docs/guide.en.md in English)

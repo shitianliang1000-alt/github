@@ -207,9 +207,11 @@ These still need the Rust version of Lang. They will be added in about this
 order:
 
 - keywords in languages other than English (`lang translate file.lang --to en`
-  turns a program into English first)
+  turns them into English first), quotation marks other than `"` and `'`, and
+  full-width signs
+- calls without parentheses and other everyday wording
 - units and money
-- classes, `match` and `try … finally`
+- classes, `match` and `try`
 - messages in seven languages, with the line of the program under them
   (now they are in English, with the file and the line)
 - some built-in functions: `input`, dates, random numbers, JSON and CSV

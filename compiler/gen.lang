@@ -1811,6 +1811,12 @@ fn stmt(f, s) {
     import_stmt(f, s)
   } else if k == "fn" {
     fn_stmt(f, s)
+  } else if k == "throw" and not f.raw {
+    expr(f, s.value)
+    rt(f, "core.b_error", s.line)
+    op(f, wasm.DROP)
+  } else if k == "expect" and not f.raw {
+    expect_stmt(f, s)
   } else if k != "pass" {
     fail("the compiler cannot compile '" + k + "' yet", f.m.path, s.line)
   }
@@ -1824,6 +1830,28 @@ fn let_stmt(f, s) {
     expr(f, s.value)
     give(f, s.name, s.constant)
   }
+}
+
+# expect a == b: when it is not so, the message shows both sides.
+fn expect_stmt(f, s) {
+  shown = [{k: "text", line: s.line, v: s.shown}]
+  if s.e.k == "cmp" {
+    x = keep(f, s.e.a)
+    y = keep(f, s.e.b)
+    compare(f, s.e.op, x, y, s.e.line)
+    shown = shown + [x, y]
+  } else {
+    cond(f, s.e)
+  }
+  op(f, wasm.I32_EQZ)
+  open(f, "if", wasm.IF, wasm.NOTHING)
+  if len(shown) == 1 {
+    rarely(f, "core.rt_unexpected", shown, s.line)
+  } else {
+    rarely(f, "core.rt_not_so", shown, s.line)
+  }
+  op(f, wasm.DROP)
+  close(f)
 }
 
 # if and else; `tail` when it is the last statement of a function, whose

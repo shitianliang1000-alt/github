@@ -95,21 +95,22 @@ Every error names its kind, shows the line with the exact place marked, says wha
 - **Today's complete version is Rust with no dependencies at all.** There is nothing to audit beyond this repository, it builds wherever Rust builds, and it is a single program that starts instantly. Big integers, fractions, CSV, JSON, dates and time zones are implemented here (`src/num`, `src/csv.rs`, `src/json.rs`, `src/time.rs`).
 - **No Rust needed to use it.** Each release builds lang for Linux (x64 and ARM64, statically linked with musl), macOS (Apple silicon and Intel) and Windows (x64 and ARM64, one .exe with its C runtime inside). `install.sh` and `install.ps1` download the one for your computer and check it against its SHA-256 checksum before putting it in place. Lang is not rewritten in assembly because assembly is a separate program for every pair of CPU and operating system, and big parts such as exact numbers and the seven languages would have to be written and tested again for each pair. That is also why the compiler written in Lang emits WebAssembly first: one format runs the same way on every pair and in every browser, and the compiler inside browsers and Node.js turns it into machine code. For programs that should start at once and need nothing installed, it turns the same instructions into an executable file itself; only that last step is written for one kind of processor and system.
 
-- **A tree-walking interpreter.** It is simple, and it keeps the source position of everything, which makes precise error messages easy. It is fast enough for everyday programs. A faster engine can come later without changing the language.
-- **Documents that cannot go stale.** `cargo test` runs every example in the READMEs, the guides and the function reference, and checks that each prints exactly what is shown.
+- **A tree-walking interpreter.** The Rust version is simple, and it keeps the source position of everything, which makes precise error messages easy. It is fast enough for everyday programs. Speed is the task of the compiler, which [takes less time than Python](../bootstrap/README.md#how-fast-it-is).
+- **Meaning that is written down.** The [specification](spec.en.md) says what a program means, and the page on [compatibility](compatibility.en.md) says what will not change. The Rust version and the compiler run the same tests.
+- **Documents that cannot go stale.** Tests run every example in the READMEs, the guides, the specification and the function reference, and check that each prints exactly what is shown.
 
 ## What Lang does not try to be
 
-- A language for operating systems, games or heavy numerical work. Rust, C++ and Python with NumPy do that well.
+- A language for operating systems or games. Rust and C++ do that well. Compiled programs calculate with [matrices](matrices.en.md) quickly, but large models that need graphics processors are the work of others, such as PyTorch.
 - A language for servers or web scraping. It has no network access.
 - A language that makes you learn many ways to say one thing. Everyday words are understood, but each has one usual way to write it, which `lang fix --standard` gives. New features have to be explainable to someone who has never programmed.
 
 ## What could come next
 
-- Growing the compiler written in Lang until it does what the Rust version does: units, keywords and messages in seven languages, classes, checking `needs`, and giving back memory that is no longer used (a garbage collector). Then it replaces the Rust version.
-- Building screens (GUIs) by putting parts together, modules and namespaces, and a standard library.
-- The browser playground now exists, in [web/](../web/README.md) (WebAssembly), with its own text in all seven languages. Next, it could read files you pick in the page, only when you allow it, as the `lang` command does.
+- Growing the compiler written in Lang until it does what the Rust version does: units, keywords and messages in seven languages, classes, `match`, `try`, checking `needs`, and giving back memory that is no longer used (a garbage collector). Then it replaces the Rust version.
+- Building screens (GUIs) by putting parts together, namespaces, and a standard library.
+- Packages: using what other people wrote, with permissions of its own for each package.
+- A [playground](../web/README.md) that helps you write, with colors, suggestions and mended mistakes, as the [extension for VS Code](../editors/vscode/README.md) already does. It could also read files you pick in the page, only when you allow it, as the `lang` command does.
+- The same help in other editors, through the Language Server Protocol.
 - Network access as a permission limited to named hosts, such as `needs net "api.example.com"`.
 - Keywords, messages and the playground page in more languages.
-- Editor support: syntax highlighting, and the same checks and hints while typing.
-- A faster engine, such as a bytecode virtual machine.
