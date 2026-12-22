@@ -191,10 +191,12 @@ let RAW_OPS = {
   bit_and: [131, 2], bit_or: [132, 2], bit_xor: [133, 2],
   shift_left: [134, 2], shift_right: [135, 2], shift_right_u: [136, 2],
   rotate_left: [137, 2], rotate_right: [138, 2],
-  leading_zeros: [121, 1], divide_u: [128, 2]
+  leading_zeros: [121, 1], divide_u: [128, 2], remainder_u: [130, 2],
+  # The lowest 8, 16 or 32 bits as a number with a sign.
+  extend8: [194, 1], extend16: [195, 1], extend32: [196, 1]
 }
-# The same for tests, which are true or false. divide_u and below take the
-# numbers as 0 or more.
+# The same for tests, which are true or false. divide_u, remainder_u and
+# below take the numbers as 0 or more.
 let RAW_TESTS = {below: 84}
 
 # Raw mode also knows numbers with a point, of 64 bits ("f"), and a few of
@@ -227,6 +229,16 @@ let RAW_FLOAT = {"+": 160, "-": 161, "*": 162, "/": 163}
 let RAW_VECTOR = {"+": 496, "-": 497, "*": 498, "/": 499}
 let RAW_FLOAT_COMPARE = {
   "==": 97, "!=": 98, "<": 99, ">": 100, "<=": 101, ">=": 102
+}
+
+# Reading and writing memory: the instruction, and the number of bytes as a
+# power of 2. The names that end with _s are for numbers with a sign.
+let RAW_LOADS = {
+  load: [41, 3], load32: [53, 2], load16: [51, 1], load8: [49, 0],
+  load32_s: [52, 2], load16_s: [50, 1], load8_s: [48, 0]
+}
+let RAW_STORES = {
+  store: [55, 3], store32: [62, 2], store16: [61, 1], store8: [60, 0]
 }
 
 # In programs that are machine code (native.lang): the functions that take

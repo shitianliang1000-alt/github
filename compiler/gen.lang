@@ -56,11 +56,43 @@ fn fail(message, file, line) {
 # The program as a list of bytes: a WebAssembly module, or with `as_native`
 # an executable file.
 fn compile(main_path, runtime_dir, as_native) {
+  c = new_program(runtime_dir, as_native)
+  c.prelude = load(c, join_path(runtime_dir, "prelude.lang"), "prelude")
+  c.runtime = false
+  for s in c.prelude.stmts {
+    # No program runs the prelude's own statements.
+    if not (s.k in ["fn", "import"]) {
+      fail("the prelude has only functions", c.prelude.path, s.line)
+    }
+  }
+
+  main = load(c, main_path, nil)
+  if any(c.order, uses_matrices) {
+    load_matrices(c, runtime_dir)
+  }
+  tell_files(c)
+  names.settle(c)
+  for m in c.order {
+    m.init = add_function(c, m.id + ".(init)", 0, m, nil)
+    if not m.raw {
+      give_places(c, m)
+    }
+  }
+  start = add_function(c, "(start)", 0, c.prelude, nil)
+  place_of(c, start)
+  compile_start(c, start, main)
+  return finish(c, start)
+}
+
+# What the generator knows about a program, with the parts of the runtime
+# that every program needs. The compiler for each language starts with this,
+# adds the program's functions, and calls `finish`.
+fn new_program(runtime_dir, as_native) {
   c = {
     native: as_native,
     modules: {}, order: [], files: [], runtime: true, prelude: nil,
-    # Whether the program uses matrices.
-    matrices: false,
+    # Whether the program uses matrices, and whether it throws anything.
+    matrices: false, throws: false,
     vars: [], count: 0, lambdas: 0,
     # The functions that something uses, those of them that have no code
     # yet, and the runtime's functions by name.
@@ -82,45 +114,32 @@ fn compile(main_path, runtime_dir, as_native) {
   if as_native {
     load(c, join_path(runtime_dir, "linux.lang"), "linux")
   }
-  c.prelude = load(c, join_path(runtime_dir, "prelude.lang"), "prelude")
-  c.runtime = false
-  for s in c.prelude.stmts {
-    # No program runs the prelude's own statements.
-    if not (s.k in ["fn", "import"]) {
-      fail("the prelude has only functions", c.prelude.path, s.line)
-    }
-  }
+  return c
+}
 
-  main = load(c, main_path, nil)
-  if any(c.order, uses_matrices) {
-    load_matrices(c, runtime_dir)
-  }
+# What the files of the runtime ask about the program.
+fn tell_files(c) {
   for m in c.order {
     if m.raw {
       for copy in [m] + m.wider {
-        copy.consts.NATIVE = one_if(as_native)
+        copy.consts.NATIVE = one_if(c.native)
         copy.consts.MATRICES = one_if(c.matrices)
       }
     }
   }
-  names.settle(c)
-  for m in c.order {
-    m.init = add_function(c, m.id + ".(init)", 0, m, nil)
-    if not m.raw {
-      give_places(c, m)
-    }
-  }
-  start = add_function(c, "(start)", 0, c.prelude, nil)
-  place_of(c, start)
+}
+
+# Makes the code of everything that the function `start` needs, and returns
+# the program's bytes.
+fn finish(c, start) {
   place_of(c, runtime_function(c, "core.rt_too_deep"))
-  if as_native {
+  if c.native {
     for name in ["linux.start", "linux.finish", "linux.fault"] {
       place_of(c, runtime_function(c, name))
     }
   } else {
     place_of(c, runtime_function(c, "core.rt_by_line"))
   }
-  compile_start(c, start, main)
   while len(c.waiting) > 0 {
     make_code(c, pop(c.waiting))
   }
@@ -132,7 +151,7 @@ fn compile(main_path, runtime_dir, as_native) {
   files_addr = static_list(c, files)
   c.globals[global(c, "core.HEAP_START") + 1].init = DATA_BASE + len(c.data)
   c.globals[global(c, "core.FILES") + 1].init = files_addr
-  if as_native {
+  if c.native {
     return native.program(c, start, DATA_BASE)
   }
   return assemble(c, start)
@@ -144,7 +163,11 @@ fn make_code(c, fr) {
   if fr.made {
     return nil
   }
-  if fr.def == nil {
+  if m.maker != nil {
+    # A program in another language.
+    make = m.maker
+    make(c, fr)
+  } else if fr.def == nil {
     compile_file(c, m)
   } else if m.raw {
     compile_raw(c, fr)
@@ -242,7 +265,8 @@ fn load(c, path, id) {
   m = {
     path: path, id: id, file: len(c.files) - 1, stmts: nil, init: nil,
     raw: c.runtime and starts_with(src, "# raw"), state: nil, imports: [],
-    runtime: c.runtime,
+    # What makes the code of its functions, when that is not this file.
+    runtime: c.runtime, maker: nil,
     # What names.lang finds: the file's variables, the names it gives a value
     # to and those it uses, all names and operators in its expressions, the
     # names of the files it imports and where they are used, and whether it
@@ -319,7 +343,7 @@ fn load_wider(c, m) {
   for lanes in [4, 8] {
     w = {
       path: m.path, id: m.id + lanes, file: m.file, stmts: m.stmts, init: nil,
-      raw: true, state: nil, imports: [], runtime: true, scope: nil,
+      raw: true, state: nil, imports: [], runtime: true, maker: nil, scope: nil,
       as_map: false, as_value: nil, fns: {}, vars: {}, consts: {},
       # The files that it imports are the same ones.
       links: m.links, floats: {}, lanes: lanes, wider: []
@@ -453,6 +477,11 @@ fn assigned_names(stmts, names, declared) {
       }
     } else if k == "while" or k == "repeat" {
       assigned_names(s.body, names, declared)
+    } else if k == "try" {
+      names[s.name] = true
+      declared[s.name] = nil
+      assigned_names(s.body, names, declared)
+      assigned_names(s.handler, names, declared)
     }
   }
 }
@@ -1707,6 +1736,23 @@ fn br_to(f, kind, line) {
   fail("continue is only for loops", f.m.path, line)
 }
 
+# The value on the stack goes to the innermost block that catches.
+fn throw_it(f) {
+  f.c.throws = true
+  op(f, wasm.THROW)
+  op(f, 0)
+  f.dead = true
+}
+
+# From here on a block that catches has what it does then. What was thrown
+# is on the stack.
+fn start_catch(f) {
+  f.c.throws = true
+  op(f, wasm.CATCH)
+  op(f, 0)
+  f.dead = false
+}
+
 # Reading or writing memory at an address plus `offset`.
 fn memory_at(f, opcode, align, offset) {
   op(f, opcode)
@@ -1811,6 +1857,17 @@ fn stmt(f, s) {
     import_stmt(f, s)
   } else if k == "fn" {
     fn_stmt(f, s)
+  } else if k == "throw" and f.raw {
+    raw_as(f, s.value, "i")
+    throw_it(f)
+  } else if k == "try" and f.raw {
+    open(f, "try", wasm.TRY, wasm.NOTHING)
+    block(f, s.body)
+    start_catch(f)
+    set_raw(f, s.name, "i", s.line)
+    block(f, s.handler)
+    close(f)
+    f.dead = false
   } else if k == "throw" and not f.raw {
     expr(f, s.value)
     rt(f, "core.b_error", s.line)
@@ -4243,33 +4300,17 @@ fn raw_call(f, name, items, line) {
       }
     }
   }
-  if name == "load" or name == "load32" or name == "load16" or name == "load8" {
+  if has(tables.RAW_LOADS, name) {
     expr(f, items[1])
     op(f, wasm.WRAP)
-    if name == "load" {
-      memory_op(f, wasm.LOAD, 3)
-    } else if name == "load32" {
-      memory_op(f, wasm.LOAD32, 2)
-    } else if name == "load16" {
-      memory_op(f, wasm.LOAD16, 1)
-    } else {
-      memory_op(f, wasm.LOAD8, 0)
-    }
+    memory_op(f, tables.RAW_LOADS[name][1], tables.RAW_LOADS[name][2])
     return nil
   }
-  if name == "store" or name == "store32" or name == "store16" or name == "store8" {
+  if has(tables.RAW_STORES, name) {
     expr(f, items[1])
     op(f, wasm.WRAP)
     expr(f, items[2])
-    if name == "store" {
-      memory_op(f, wasm.STORE, 3)
-    } else if name == "store32" {
-      memory_op(f, wasm.STORE32, 2)
-    } else if name == "store16" {
-      memory_op(f, wasm.STORE16, 1)
-    } else {
-      memory_op(f, wasm.STORE8, 0)
-    }
+    memory_op(f, tables.RAW_STORES[name][1], tables.RAW_STORES[name][2])
     i64c(f, 0)
     return nil
   }
@@ -4441,6 +4482,9 @@ fn local_types(out, fr) {
 
 fn assemble(c, start) {
   out = [0, 97, 115, 109, 1, 0, 0, 0]
+  if c.throws {
+    type_of(c, "t", 1)
+  }
   sec = []
   wasm.u(sec, len(c.type_list))
   for t in c.type_list {
@@ -4452,6 +4496,11 @@ fn assemble(c, start) {
       } else {
         push(sec, wasm.I64)
       }
+    }
+    if t.kind == "t" {
+      # What can be thrown gives nothing.
+      push(sec, 0)
+      continue
     }
     push(sec, 1)
     if t.kind == "i" {
@@ -4488,6 +4537,12 @@ fn assemble(c, start) {
   sec = [1, 0]
   wasm.u(sec, pages)
   wasm.section(out, 5, sec)
+
+  if c.throws {
+    sec = [1, 0]
+    wasm.u(sec, type_of(c, "t", 1))
+    wasm.section(out, 13, sec)
+  }
 
   sec = []
   wasm.u(sec, len(c.globals))

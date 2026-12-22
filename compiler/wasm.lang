@@ -8,6 +8,11 @@ let BLOCK = 2
 let LOOP = 3
 let IF = 4
 let ELSE = 5
+# A value that is thrown goes to the innermost block around it that catches,
+# also from the functions that this one calls.
+let TRY = 6
+let CATCH = 7
+let THROW = 8
 let END = 11
 let BR = 12
 let BR_IF = 13
@@ -23,14 +28,20 @@ let LOCAL_TEE = 34
 let GLOBAL_GET = 35
 let GLOBAL_SET = 36
 # Memory.
+# _SINGLE is for numbers with a point of 32 bits, and _S keeps the sign.
 let I32_LOAD = 40
 let LOAD = 41
+let LOAD_SINGLE = 42
 let LOAD_FLOAT = 43
+let LOAD8_S = 48
 let LOAD8 = 49
+let LOAD16_S = 50
 let LOAD16 = 51
+let LOAD32_S = 52
 let LOAD32 = 53
 let I32_STORE = 54
 let STORE = 55
+let STORE_SINGLE = 56
 let STORE_FLOAT = 57
 let STORE8 = 60
 let STORE16 = 61
@@ -69,7 +80,7 @@ let MUL = 126
 let DIV = 127
 let DIV_U = 128
 let REM = 129
-
+let REM_U = 130
 let AND = 131
 let OR = 132
 let XOR = 133
@@ -82,6 +93,10 @@ let ROTR = 138
 let WRAP = 167
 let EXTEND = 172
 let EXTEND_U = 173
+# The lowest 8, 16 or 32 bits as a number with a sign.
+let EXTEND8 = 194
+let EXTEND16 = 195
+let EXTEND32 = 196
 # Numbers with a point: arithmetic, and from and to whole numbers.
 let F64_SQRT = 159
 let F64_ADD = 160
@@ -90,6 +105,9 @@ let F64_MUL = 162
 let F64_DIV = 163
 let TRUNCATE = 176
 let CONVERT = 185
+# Rounded to 32 bits, and back to 64.
+let SINGLE = 182
+let DOUBLE = 187
 let F64_BITS = 189
 let BITS_F64 = 191
 # The first byte of the instructions that have two, and their second bytes.

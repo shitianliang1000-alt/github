@@ -59,6 +59,9 @@ let FUSED = 249
 # What kind of processor this is, and which registers the system keeps.
 let PROCESSOR = 250
 let KEPT_REGISTERS = 251
+# Notes that the instructions after this one belong to a place in the
+# program's source: makes no code.
+let MARK = 236
 # The instructions after the byte wasm.VECTOR have these numbers: 256 is
 # added to their own.
 let LOAD_VECTOR = 256
@@ -168,7 +171,8 @@ fn effects(leaves) {
       takes = 2
     } else if (b == wasm.EQZ or b == wasm.I32_EQZ or b == wasm.CLZ or b == wasm.EXTEND_U
       or b == wasm.F64_SQRT or b == wasm.TRUNCATE or b == wasm.CONVERT or b == wasm.F64_BITS
-      or b == wasm.BITS_F64 or b == LOAD_VECTOR or b == SPREAD or b == VECTOR_ROOT) {
+      or b == wasm.BITS_F64 or b == LOAD_VECTOR or b == SPREAD or b == VECTOR_ROOT
+      or b == wasm.SINGLE or b == wasm.DOUBLE or b >= wasm.EXTEND8 and b <= wasm.EXTEND32) {
       takes = 1
       result = true
     } else if (b >= wasm.EQ and b <= wasm.GE_U or b >= wasm.ADD and b <= wasm.ROTR
@@ -231,6 +235,12 @@ fn translate(c, fr, layout) {
     # The most values in between, and the most arguments on the stack.
     deepest: 0, most_out: 0,
     slots: 0, saved: [], words: 0,
+    # Where the function catches what is thrown, and how many blocks that
+    # do are inside each other: each has a record on the stack, and
+    # `records` is where these start.
+    catches: [], most_tries: 0, records: 0,
+    # The places in the source, and where their code starts (MARK).
+    marks: [],
     # Whether it has numbers with a point, for processors with how many in a
     # register, and how many slots one of them needs. `lower` is where the
     # slots for those in between start.
@@ -255,7 +265,7 @@ fn translate(c, fr, layout) {
 }
 
 fn new_part(id) {
-  return {id: id, code: [], jumps: [], calls: [], start: 0, sums: []}
+  return {id: id, code: [], jumps: [], calls: [], marks: [], start: 0, sums: []}
 }
 
 # `kind` is ONE, ALL, or nil for a whole number.
@@ -268,6 +278,8 @@ fn new_var(n, top, is_param, kind) {
     # The last place that gives it a value.
     set_at: 0,
     param: is_param, zero: false, reg: nil, slot: nil, like: nil,
+    # Needed after something was caught: then no register has its value.
+    stays: false,
     entry: nil, only: nil
   }
   if is_param {
@@ -326,6 +338,7 @@ fn scan(s) {
   }]
   dead = false
   skipping = 0
+  tries = 0
   at = 1
   size = len(code)
   s.next = 0
@@ -345,7 +358,8 @@ fn scan(s) {
       s.floats = s.floats or b != wasm.WRAP and b != wasm.EXTEND and b != wasm.EXTEND_U
     }
     if (b >= wasm.LOCAL_GET and b <= wasm.GLOBAL_SET or b == wasm.CALL or b == wasm.BR
-      or b == wasm.BR_IF or b >= ADD_OR_LEAVE and b <= SYSTEM) {
+      or b == wasm.BR_IF or b >= ADD_OR_LEAVE and b <= SYSTEM or b == MARK
+      or b == wasm.CATCH or b == wasm.THROW) {
       a = code[at]
       at += 1
       if a > 127 {
@@ -362,14 +376,15 @@ fn scan(s) {
         a -= 128
       }
     } else if b >= wasm.I32_LOAD and b <= wasm.STORE32 or b == LOAD_VECTOR or b == STORE_VECTOR {
-      s.floats = s.floats or b == wasm.LOAD_FLOAT or b == wasm.STORE_FLOAT
+      s.floats = (s.floats or b == wasm.LOAD_FLOAT or b == wasm.STORE_FLOAT
+        or b == wasm.LOAD_SINGLE or b == wasm.STORE_SINGLE)
       a = code[at + 1]
       at += 2
       if a > 127 {
         a = long_number(s, code, at - 1, false)
         at = s.next
       }
-    } else if b == wasm.BLOCK or b == wasm.LOOP or b == wasm.IF {
+    } else if b == wasm.BLOCK or b == wasm.LOOP or b == wasm.IF or b == wasm.TRY {
       a = code[at]
       at += 1
     } else if b == wasm.CALL_TABLE {
@@ -383,7 +398,7 @@ fn scan(s) {
     }
     # Leave out what comes after a jump, up to the end of the block.
     if dead {
-      if b == wasm.BLOCK or b == wasm.LOOP or b == wasm.IF {
+      if b == wasm.BLOCK or b == wasm.LOOP or b == wasm.IF or b == wasm.TRY {
         skipping += 1
         continue
       }
@@ -391,7 +406,7 @@ fn scan(s) {
         skipping -= 1
         continue
       }
-      if skipping > 0 or not (b == wasm.END or b == wasm.ELSE) {
+      if skipping > 0 or not (b == wasm.END or b == wasm.ELSE or b == wasm.CATCH) {
         continue
       }
     }
@@ -417,7 +432,7 @@ fn scan(s) {
       }
     } else if b == wasm.CONST or b == wasm.I32_CONST {
       push(stack, 0)
-    } else if b == wasm.WRAP or b == REAL {
+    } else if b == wasm.WRAP or b == REAL or b == MARK {
       # The value stays what it is.
       p = p
     } else if b == wasm.ADD or b == wasm.OR or b == wasm.SHL or b == wasm.MUL or b == wasm.SUB {
@@ -472,9 +487,18 @@ fn scan(s) {
         used(pop(stack), p)
       }
       calls = 1
-    } else if b == wasm.BLOCK or b == wasm.LOOP or b == wasm.IF {
+    } else if b == wasm.BLOCK or b == wasm.LOOP or b == wasm.IF or b == wasm.TRY {
       if b == wasm.IF {
         used(pop(stack), p)
+      }
+      if b == wasm.TRY {
+        tries += 1
+        if tries > s.most_tries {
+          s.most_tries = tries
+        }
+        if len(stack) > 0 or a != wasm.NOTHING {
+          fail(s, "values are in between where it catches something")
+        }
       }
       a = {type: a, end: 0, els: 0, after: false}
       push(frames, {
@@ -494,7 +518,7 @@ fn scan(s) {
       } else if b == wasm.IF {
         now.weight = shift_right(now.weight, 1)
       }
-    } else if b == wasm.ELSE {
+    } else if b == wasm.ELSE or b == wasm.CATCH {
       f = frames[len(frames)]
       f.info.els = p
       if not dead {
@@ -510,6 +534,13 @@ fn scan(s) {
       }
       parts += 1
       dead = false
+      if b == wasm.CATCH {
+        # What was thrown.
+        push(stack, nil)
+        push(s.catches, p)
+        now.weight = 1
+        calls = 1
+      }
     } else if b == wasm.END {
       f = pop(frames)
       f.info.end = p
@@ -521,6 +552,9 @@ fn scan(s) {
         leave_loop(loop, f.loop, p)
       } else if f.reached or (f.op == wasm.IF and f.info.els == 0) {
         dead = false
+      }
+      if f.op == wasm.TRY {
+        tries -= 1
       }
       loop = f.loop
       now = f.part
@@ -541,7 +575,7 @@ fn scan(s) {
         dead = true
         skipping = 0
       }
-    } else if b == wasm.RETURN {
+    } else if b == wasm.RETURN or b == wasm.THROW {
       used(pop(stack), p)
       dead = true
       skipping = 0
@@ -606,6 +640,14 @@ fn scan(s) {
         # There it is 0 before it gets a value.
         x.first = 0
         x.zero = true
+      }
+    }
+  }
+  # Who throws something does not leave the registers as they were.
+  for p in s.catches {
+    for x in s.vars {
+      if x.first != nil and x.first < p and x.last > p {
+        x.stays = true
       }
     }
   }
@@ -699,6 +741,9 @@ fn give_registers(s) {
     push(taken, false)
   }
   for x in sorted(live, x => x.first) {
+    if x.stays {
+      continue
+    }
     calls = s.cost[x.last] - s.cost[x.first + 1]
     like = nil
     if x.param and x.n < len(ARGS) {
@@ -769,7 +814,7 @@ fn give_registers(s) {
     }
   }
   for i, r in FOR_VARS {
-    if i > CHANGED and taken[r + 1] {
+    if i > CHANGED and (taken[r + 1] or len(s.catches) > 0) {
       push(s.saved, r)
     }
   }
@@ -779,6 +824,8 @@ fn give_registers(s) {
   if s.floats {
     s.words += s.wide * s.deepest
   }
+  s.records = s.words
+  s.words += RECORD * s.most_tries
 }
 
 # The same for numbers with a point. A variable that is needed after a call
@@ -804,7 +851,7 @@ fn give_float_registers(s, live) {
     push(s.float_busy, false)
   }
   for x in sorted(live, x => x.first) {
-    if s.calls[x.last] == s.calls[x.first + 1] {
+    if s.calls[x.last] == s.calls[x.first + 1] and not x.stays {
       best = nil
       for i, y in last {
         if y == nil or y.last <= x.first {
@@ -1198,9 +1245,16 @@ fn bind(s, label) {
 }
 
 # cc is the condition, or -1 for always. `met` is whether a label is right
-# after the jump, `size` how many bytes it has in the end.
+# after the jump, `size` how many bytes it has in the end. ADDRESS is no
+# jump: it puts the label's address into rax.
+let ADDRESS = -2
+
 fn add_jump(s, cc, label) {
-  push(s.out.jumps, {at: len(s.code), cc: cc, label: label, met: false, size: 2, start: 0})
+  size = 2
+  if cc == ADDRESS {
+    size = 7
+  }
+  push(s.out.jumps, {at: len(s.code), cc: cc, label: label, met: false, size: size, start: 0})
 }
 
 fn jump(s, label) {
@@ -1271,7 +1325,10 @@ fn ways_after(s, stop) {
     f = s.frames[len(s.frames) - s.args[p]]
     no = new_label(s)
     w = {yes: f.label, no: no, next: no, direct: true}
-    if f.op != wasm.LOOP and f.typed {
+    if left_try(s, len(s.frames) - s.args[p]) != nil {
+      w.yes = new_label(s)
+      w.direct = false
+    } else if f.op != wasm.LOOP and f.typed {
       # It takes a value with it.
       e = s.stack[len(s.stack)]
       if f.ways != nil and e.k == NUMBER {
@@ -1353,7 +1410,10 @@ fn new_frame(s, opcode, info) {
     # part where the code after the block goes on.
     back: nil,
     # For an if: what ways_of_if says.
-    choice: nil
+    choice: nil,
+    # For a block that catches: where its record is, where the program goes
+    # when it catches something, and whether this is before that.
+    record: nil, handler: nil, active: false
   }
 }
 
@@ -1554,7 +1614,7 @@ fn step(s, b, a) {
     y = pop(stack)
     x = pop(stack)
     push(stack, product(s, x, y))
-  } else if b >= wasm.DIV and b <= wasm.REM {
+  } else if b >= wasm.DIV and b <= wasm.REM_U {
     division(s, b)
   } else if b >= wasm.EQ and b <= wasm.GE_U {
     y = pop(stack)
@@ -1572,7 +1632,10 @@ fn step(s, b, a) {
       e = {k: REG, r: own_reg(s, e)}
     }
     push(stack, e)
+  } else if b >= wasm.EXTEND8 and b <= wasm.EXTEND32 {
+    with_sign(s, b)
   } else if (b > 255 or b == wasm.LOAD_FLOAT or b == wasm.STORE_FLOAT or b == FUSED
+    or b == wasm.LOAD_SINGLE or b == wasm.STORE_SINGLE
     or b >= wasm.F64_EQ and b <= wasm.F64_GE or b >= wasm.F64_SQRT and b <= wasm.BITS_F64
     and b != wasm.EXTEND) {
     float_step(s, b, a)
@@ -1609,12 +1672,21 @@ fn step(s, b, a) {
     }
   } else if b == wasm.IF {
     start_if(s, a)
+  } else if b == wasm.TRY {
+    start_try(s, a)
+  } else if b == wasm.CATCH {
+    start_catch(s)
+  } else if b == wasm.THROW {
+    throw_value(s)
+  } else if b == MARK {
+    push(s.out.marks, {at: len(s.code), after: len(s.out.jumps), n: a})
   } else if b == wasm.ELSE {
     start_else(s)
   } else if b == wasm.END {
     end_block(s)
   } else if b == wasm.BR {
     f = s.frames[len(s.frames) - a]
+    leave_try(s, left_try(s, len(s.frames) - a))
     if f.op == wasm.LOOP or not f.typed {
       jump(s, f.label)
     } else {
@@ -1635,6 +1707,7 @@ fn step(s, b, a) {
   } else if b == wasm.RETURN {
     e = pop(stack)
     put(s, e, x64.RAX)
+    leave_try(s, left_try(s, 1))
     go_back(s)
     s.dead = true
   } else if b == wasm.UNREACHABLE {
@@ -2067,12 +2140,38 @@ fn division(s, b) {
     release(s, q)
   }
   r = x64.RAX
-  if b == wasm.REM {
+  if b == wasm.REM or b == wasm.REM_U {
     r = x64.RDX
   }
   release(s, x64.RAX)
   release(s, x64.RDX)
   s.busy[r + 1] = true
+  push(s.stack, {k: REG, r: r})
+}
+
+# The lowest 8, 16 or 32 bits as a number with a sign.
+fn with_sign(s, b) {
+  e = pop(s.stack)
+  if e.k == NUMBER {
+    half = 128
+    if b == wasm.EXTEND16 {
+      half = 32768
+    } else if b == wasm.EXTEND32 {
+      half = 2147483648
+    }
+    push(s.stack, number((e.v + half) mod (2 * half) - half))
+    return nil
+  }
+  q = in_reg(s, e)
+  release(s, q)
+  r = result_reg(s)
+  if b == wasm.EXTEND32 {
+    x64.extend32(s.code, r, q)
+  } else if b == wasm.EXTEND16 {
+    x64.extend16(s.code, r, q)
+  } else {
+    x64.extend8(s.code, r, q)
+  }
   push(s.stack, {k: REG, r: r})
 }
 
@@ -2425,6 +2524,33 @@ fn float_step(s, b, a) {
       x64.float_load(out, s.lanes, b == LOAD_VECTOR, r, m)
       push_float(s, r, b == LOAD_VECTOR)
     }
+  } else if b == wasm.LOAD_SINGLE {
+    e = reachable(s, pop(stack))
+    m = place_at(s, e, a)
+    let_go(s, e)
+    r = float_result(s)
+    x64.float_load_single(out, r, m)
+    push_float(s, r, false)
+  } else if b == wasm.STORE_SINGLE {
+    y = pop(stack)
+    r = float_reg(s, y)
+    e = reachable(s, pop(stack))
+    x64.float_store_single(out, place_at(s, e, a), r)
+    let_go(s, e)
+    s.float_busy[r + 1] = false
+  } else if b == wasm.SINGLE or b == wasm.DOUBLE {
+    if s.lanes != 2 {
+      fail(s, "it uses numbers of 32 bits next to vectors")
+    }
+    q = float_reg(s, pop(stack))
+    s.float_busy[q + 1] = false
+    r = float_result(s)
+    if b == wasm.SINGLE {
+      x64.float_to_single(out, r, q)
+    } else {
+      x64.float_from_single(out, r, q)
+    }
+    push_float(s, r, false)
   } else if b == wasm.STORE_FLOAT or b == STORE_VECTOR {
     y = pop(stack)
     r = float_reg(s, y)
@@ -2754,6 +2880,12 @@ fn load(s, b, offset) {
     x64.load16(out, r, m)
   } else if b == wasm.LOAD8 {
     x64.load8(out, r, m)
+  } else if b == wasm.LOAD32_S {
+    x64.load32_s(out, r, m)
+  } else if b == wasm.LOAD16_S {
+    x64.load16_s(out, r, m)
+  } else if b == wasm.LOAD8_S {
+    x64.load8_s(out, r, m)
   } else {
     fail(s, "it uses the instruction " + b)
   }
@@ -3156,12 +3288,132 @@ fn seldom(s, label) {
   bind(s, label)
 }
 
+# ---------------------------------------------------------------- catching what is thrown
+
+# A block that catches has a record on the stack: +0 the record of the block
+# around it that does (also in the functions that called this one), +8 the
+# address of the code that gets what was thrown, and +16 the address of the
+# stack. core.HANDLER has the address of the innermost one.
+let RECORD = 3
+
+fn handler(s) {
+  return x64.place(-1, -1, 0, s.layout.globals + 8 * s.c.global_index["core.HANDLER"])
+}
+
+fn record_place(s, f, offset) {
+  return x64.place(x64.RSP, -1, 0, 8 * f.record + offset)
+}
+
+fn start_try(s, info) {
+  out = s.code
+  f = new_frame(s, wasm.TRY, info)
+  f.record = s.records
+  for g in s.frames {
+    if g.op == wasm.TRY {
+      f.record += RECORD
+    }
+  }
+  f.handler = new_label(s)
+  f.active = true
+  x64.load(out, x64.RAX, handler(s))
+  x64.store(out, record_place(s, f, 0), x64.RAX)
+  add_jump(s, ADDRESS, f.handler)
+  x64.store(out, record_place(s, f, 8), x64.RAX)
+  x64.store(out, record_place(s, f, 16), x64.RSP)
+  x64.address(out, x64.RAX, record_place(s, f, 0))
+  x64.store(out, handler(s), x64.RAX)
+  push(s.frames, f)
+}
+
+# The outermost block that catches of those from frame number n on, or nil:
+# the program leaves it when it goes there.
+fn left_try(s, n) {
+  for i in n..len(s.frames) {
+    if s.frames[i].active {
+      return s.frames[i]
+    }
+  }
+  return nil
+}
+
+fn leave_try(s, f) {
+  if f != nil {
+    x64.load(s.code, x64.RCX, record_place(s, f, 0))
+    x64.store(s.code, handler(s), x64.RCX)
+  }
+}
+
+# What was thrown is in rax. The record is not used any more.
+fn start_catch(s) {
+  f = s.frames[len(s.frames)]
+  if not s.dead {
+    leave_try(s, f)
+    jump(s, f.label)
+  }
+  if f.back != nil {
+    go_to(s, f.back)
+    f.back = nil
+  }
+  cut(s.stack, 0)
+  f.active = false
+  seldom(s, f.handler)
+  s.dead = false
+  push(s.stack, {k: REG, r: x64.RAX})
+  count_busy(s)
+}
+
+fn throw_value(s) {
+  out = s.code
+  put(s, pop(s.stack), x64.RAX)
+  if s.floats and s.lanes > 2 {
+    x64.float_leave(out)
+  }
+  x64.load(out, x64.RCX, handler(s))
+  x64.load(out, x64.RDX, x64.place(x64.RCX, -1, 0, 0))
+  x64.store(out, handler(s), x64.RDX)
+  x64.load(out, x64.RSP, x64.place(x64.RCX, -1, 0, 16))
+  x64.jump_at(out, x64.place(x64.RCX, -1, 0, 8))
+  s.dead = true
+}
+
+# ---------------------------------------------------------------- leaving a block
+
 # Goes to the end of a block, or the start of a loop, if a condition holds.
 fn leave_if(s, a) {
   c = pop(s.stack)
   f = s.frames[len(s.frames) - a]
   carries = f.typed and f.op != wasm.LOOP
   w = s.notes[s.p]
+  tried = left_try(s, len(s.frames) - a)
+  if tried != nil {
+    # On the way there is something to do.
+    if carries {
+      fail(s, "it leaves a block that catches something with a value")
+    }
+    if w == nil {
+      if c.k == NUMBER and c.v == 0 {
+        return nil
+      }
+      label = new_label(s)
+      cc = -1
+      if c.k != NUMBER {
+        cc = condition_of(s, c)
+      }
+      add_jump(s, cc, label)
+    } else {
+      label = w.yes
+    }
+    part = s.out
+    go_to(s, s.cold)
+    bind(s, label)
+    leave_try(s, tried)
+    add_jump(s, -1, f.label)
+    go_to(s, part)
+    if w != nil {
+      bind(s, w.no)
+    }
+    return nil
+  }
   if w != nil {
     # It went one of the two ways already.
     if not w.direct {
@@ -3262,6 +3514,9 @@ fn lay_out(s) {
   out = []
   calls = []
   for part in parts {
+    for k in part.marks {
+      push(s.marks, {at: part.start + k.at + part.sums[k.after + 1], n: k.n})
+    }
     code = part.code
     at = 1
     for j in part.jumps {
@@ -3279,7 +3534,7 @@ fn lay_out(s) {
       push(calls, {at: part.start + k.at + part.sums[k.after + 1], fr: k.fr})
     }
   }
-  return {code: out, calls: calls}
+  return {code: out, calls: calls, marks: s.marks}
 }
 
 # Where a label is in the end.
@@ -3298,7 +3553,11 @@ fn write_jump(out, j, place) {
     }
     push(out, bit_and(d, 255))
   } else if j.size > 2 {
-    if j.cc < 0 {
+    if j.cc == ADDRESS {
+      push(out, 0x48)
+      push(out, 0x8D)
+      push(out, 0x05)
+    } else if j.cc < 0 {
       push(out, 0xE9)
     } else {
       push(out, 0x0F)
@@ -3312,13 +3571,13 @@ fn write_jump(out, j, place) {
 # The jumps after this one are done already.
 fn straighten(parts, part, i) {
   j = part.jumps[i]
-  if comes_next(part, i, j.label) {
+  if j.cc != ADDRESS and comes_next(part, i, j.label) {
     j.size = 0
     return nil
   }
   if j.cc >= 0 and i < len(part.jumps) {
     k = part.jumps[i + 1]
-    if k.at == j.at and k.cc < 0 and k.size > 0 and not j.met and comes_next(part, i + 1, j.label) {
+    if k.at == j.at and k.cc == -1 and k.size > 0 and not j.met and comes_next(part, i + 1, j.label) {
       j.cc = x64.opposite(j.cc)
       j.label = k.label
       k.size = 0
@@ -3332,7 +3591,7 @@ fn straighten(parts, part, i) {
       return nil
     }
     k = there.jumps[n]
-    if k.at != j.label.at or k.cc >= 0 or k.size == 0 {
+    if k.at != j.label.at or k.cc != -1 or k.size == 0 {
       return nil
     }
     j.label = k.label

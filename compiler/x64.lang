@@ -261,6 +261,31 @@ fn load8(out, into, m) {
   with_place(out, false, 0x0FB6, into, m)
 }
 
+# The same with a sign: the upper bits become copies of the highest one.
+fn load32_s(out, into, m) {
+  with_place(out, true, 0x63, into, m)
+}
+
+fn load16_s(out, into, m) {
+  with_place(out, true, 0x0FBF, into, m)
+}
+
+fn load8_s(out, into, m) {
+  with_place(out, true, 0x0FBE, into, m)
+}
+
+fn extend32(out, into, from) {
+  with_reg(out, true, 0x63, into, from)
+}
+
+fn extend16(out, into, from) {
+  with_reg(out, true, 0x0FBF, into, from)
+}
+
+fn extend8(out, into, from) {
+  with_reg(out, true, 0x0FBE, into, from)
+}
+
 fn store(out, m, from) {
   with_place(out, true, 0x89, from, m)
 }
@@ -467,6 +492,11 @@ fn move_if_at(out, condition, into, m) {
 
 fn call_at(out, m) {
   with_place(out, false, 0xFF, 2, m)
+}
+
+# Goes to the address that is at m.
+fn jump_at(out, m) {
+  with_place(out, false, 0xFF, 4, m)
 }
 
 fn back(out) {
@@ -731,6 +761,24 @@ fn float_to_whole(out, lanes, reg, from) {
 
 fn float_to_whole_at(out, lanes, reg, m) {
   float_op_at(out, lanes, false, WIDE + 0x132C, reg, -1, m)
+}
+
+# A number of 64 bits rounded to one of 32, and the other way round. These
+# and the next two are only there for lanes = 2.
+fn float_to_single(out, into, from) {
+  float_op(out, 2, false, 0x135A, into, into, from)
+}
+
+fn float_from_single(out, into, from) {
+  float_op(out, 2, false, 0x125A, into, into, from)
+}
+
+fn float_load_single(out, into, m) {
+  float_op_at(out, 2, false, 0x1210, into, -1, m)
+}
+
+fn float_store_single(out, m, from) {
+  float_op_at(out, 2, false, 0x1211, from, -1, m)
 }
 
 # Compares two numbers: ABOVE if a is larger, NOT_BELOW if it is not

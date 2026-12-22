@@ -2,8 +2,8 @@
 #
 # Every node is a map with its kind in `k` and the line where it starts in
 # `line`.
-# Statements: let fn return if while repeat for break continue throw expect
-#   import assign expr pass
+# Statements: let fn return if while repeat for break continue throw try
+#   expect import assign expr pass
 # Expressions: int text interp bool nil name list map neg not and or bin
 #   cmp chain range call index field method lambda
 # A function (fn or lambda) has its `params`, their `defaults` (nil for one
@@ -286,6 +286,20 @@ fn statement(p) {
       advance(p)
       s = node("throw", ln)
       s.value = expr(p)
+      return s
+    }
+    if w == "try" {
+      # try { body } catch name { handler }
+      advance(p)
+      s = node("try", ln)
+      s.body = block(p)
+      skip_nl(p)
+      if not at_kw(p, "catch") {
+        unexpected(p, "catch")
+      }
+      advance(p)
+      s.name = name(p)
+      s.handler = block(p)
       return s
     }
     if w == "expect" {

@@ -88,6 +88,9 @@ var FILES = 0
 var LINE = 0
 # The function value being called: a function finds its cells through it.
 var SELF = 0
+# In executables, where the program goes when something is thrown (see
+# compiler/native.lang).
+var HANDLER = 0
 
 var HEAP = 0
 var HEAP_END = 0
