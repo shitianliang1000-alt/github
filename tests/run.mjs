@@ -25,6 +25,9 @@
 //
 //   len("abc") → 3
 //
+// Each is run twice, by itself and inside a function: the compiler makes
+// faster code for what may run many times.
+//
 // With --write, results that are missing are filled in from this version of
 // Lang, to be read through before they are kept.
 
@@ -89,6 +92,7 @@ function readCalls(file) {
       name: code,
       line: i + 1,
       files: { "main.lang": `print(${code})\n` },
+      inside: { files: { "main.lang": `print((fn() { return ${code} })())\n` } },
       want: at < 0 ? null : `${line.slice(at + 3)}\n`,
     });
   });
@@ -201,12 +205,13 @@ function runCommand([command, ...args], { files }) {
 function together(tests) {
   const good = tests.filter((t) => t.want !== null && !ERROR.test(t.want));
   if (good.length < 2) return [];
+  const all = good.flatMap((t) => [t, t.inside]);
   return [{
-    files: { "main.lang": good.map((t) => t.files["main.lang"]).join("") },
+    files: { "main.lang": all.map((t) => t.files["main.lang"]).join("") },
     set got(text) {
       const lines = text.split("\n");
-      if (lines.length !== good.length + 1) return;
-      good.forEach((t, i) => {
+      if (lines.length !== all.length + 1) return;
+      all.forEach((t, i) => {
         t.got = `${lines[i]}\n`;
       });
     },
@@ -290,15 +295,20 @@ async function main() {
   }
   const topics = readAll(only);
   await runAll(topics.flatMap((t) => (t.folder === "calls" ? together(t.tests) : [])), options);
-  await runAll(topics.flatMap((t) => t.tests.filter((test) => test.got === undefined)), options);
+  const all = topics.flatMap((t) => t.tests.flatMap((test) => (test.inside ? [test, test.inside] : [test])));
+  await runAll(all.filter((test) => test.got === undefined), options);
   let failed = 0;
   for (const topic of topics) {
     let bad = 0;
     for (const test of topic.tests) {
       if (topic.folder === "calls") {
         // An error takes one line here, and the line of the program is always 1.
-        test.got = `${test.got.trimEnd().replace(/\n {2}line 1$/, "").replaceAll("\n", " / ")}\n`;
+        const inLine = (got) => got.trimEnd().replace(/\n {2}line 1$/, "").replaceAll("\n", " / ");
+        const inside = inLine(test.inside.got);
+        test.got = `${inLine(test.got)}\n`;
+        if (test.got !== `${inside}\n`) test.got += `in a function: ${inside}\n`;
       }
+
       if (test.want === null && options.write) continue;
       if (test.got === test.want) continue;
       bad += 1;

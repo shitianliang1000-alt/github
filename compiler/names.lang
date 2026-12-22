@@ -34,6 +34,8 @@ fn new_scope(c, parent, m, file) {
 #   defs      the functions defined with this name; `imports`: the imports
 #   certain   the file always gives it a value before its end
 #   boxed     functions inside use it, so it lives in a box they share
+#   shared    a file's variable that its functions or other files use
+#   value     what it always is, when it is a constant written out: let N = 5
 #   fixed     always the same function, or always the same module
 #   flagged   it may be a constant (let) or not: that is noted as it runs
 #   dropped   never used, as the name always means a variable further out
@@ -46,8 +48,9 @@ fn own(c, scope, name) {
   v = {
     id: str(c.count), name: name, scope: scope.id, param: false, ready: false,
     declared: false, lets: false, others: false, changed: false, defs: [],
-    imports: [], certain: false, boxed: false, fixed: false, flagged: false,
-    dropped: false, checked: false, place: nil, flag: nil
+    imports: [], certain: false, boxed: false, shared: false, value: nil,
+    fixed: false, flagged: false, dropped: false, checked: false, place: nil,
+    flag: nil
   }
   scope.names[name] = v
   push(c.vars, v)
@@ -75,6 +78,10 @@ fn collect(c, scope, stmts, top) {
       v = own(c, scope, s.name)
       v.declared = true
       if s.constant {
+        v.value = nil
+        if not v.lets {
+          v.value = literal(s.value)
+        }
         v.lets = true
       } else {
         v.others = true
@@ -113,6 +120,18 @@ fn collect(c, scope, stmts, top) {
       v.certain = true
     }
   }
+}
+
+# The number, text, true, false or nil that an expression is, or nil when it
+# is anything else.
+fn literal(e) {
+  if e.k == "neg" and e.a.k == "int" {
+    return {k: "int", line: e.line, v: -e.a.v}
+  }
+  if e.k in ["int", "text", "bool", "nil"] {
+    return e
+  }
+  return nil
 }
 
 fn loop_name(c, scope, name) {
@@ -274,7 +293,9 @@ fn use(scope, name, change) {
             t.refs = true
           }
         }
-        if not s.file {
+        if s.file {
+          v.shared = true
+        } else {
           v.boxed = true
           for t in inside {
             t.captured[v.id] = v
@@ -298,6 +319,9 @@ fn settle(c) {
   for v in c.vars {
     n = len(v.defs)
     others = v.others or v.changed
+    if others or n > 0 or len(v.imports) > 0 {
+      v.value = nil
+    }
     if v.lets and (v.others or n > 0 or len(v.imports) > 0) {
       v.flagged = true
     } else if n == 1 and not v.lets and not others and len(v.imports) == 0 {
@@ -344,9 +368,14 @@ fn settle(c) {
       v = find(u.scope, u.name)
       if v != nil and v.fixed and len(v.imports) > 0 {
         target = c.modules[v.imports[1].module]
-        if not target.raw and (u.set or u.member == nil or not plain_member(target, u.member)) {
-          need_map(c, target)
+        if not target.raw {
+          if u.set or u.member == nil or not plain_member(target, u.member) {
+            need_map(c, target)
+          } else {
+            target.scope.names[u.member].shared = true
+          }
         }
+
       }
     }
   }

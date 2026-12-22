@@ -1,0 +1,237 @@
+# Operators, positions and fields, with values that suit them and values
+# that do not. (a, b) => … makes the compiler see variables, not constants.
+
+# Positions
+((c, i) => c[i])([1, 2, 3], 1) → 1
+((c, i) => c[i])([1, 2, 3], 3) → 3
+((c, i) => c[i])([1, 2, 3], -1) → 3
+((c, i) => c[i])([1, 2, 3], -3) → 1
+((c, i) => c[i])([1, 2, 3], 0) → error[index]: positions start at 1 (there is no [0])
+((c, i) => c[i])([1, 2, 3], 4) → error[index]: position 4 is out of range (there are 3 items)
+((c, i) => c[i])([1, 2, 3], -4) → error[index]: position -4 is out of range (there are 3 items)
+((c, i) => c[i])([1, 2, 3], nil) → error[type]: positions must be whole numbers (not nil)
+((c, i) => c[i])([1, 2, 3], "1") → error[type]: positions must be whole numbers (not "1")
+((c, i) => c[i])([1, 2, 3], 2 ^ 62) → error[index]: position 4611686018427387904 is out of range (there are 3 items)
+((c, i) => c[i])([1, 2, 3], 2..3) → [2, 3]
+((c, i) => c[i])([], 1) → error[index]: it is empty, so there is no position 1
+((c, i) => c[i])([], -1) → error[index]: it is empty, so there is no position -1
+((c, i) => c[i])("abc", 2) → b
+((c, i) => c[i])("abc", 4) → error[index]: position 4 is out of range (there are 3 items)
+((c, i) => c[i])("abc", 2..9) → bc
+((c, i) => c[i])({a: 1}, "a") → 1
+((c, i) => c[i])({a: 1}, "b") → error[name]: the map has no key 'b'
+((c, i) => c[i])({a: 1}, 1) → error[name]: the map has no key '1'
+((c, i) => c[i])({a: 1}, nil) → error[type]: map keys must be strings (not a nil)
+((c, i) => c[i])(5..9, 2) → 6
+((c, i) => c[i])(5..9, -1) → 9
+((c, i) => c[i])(5..9, 6) → error[index]: position 6 is out of range (there are 5 items)
+((c, i) => c[i])(nil, 1) → error[type]: cannot index a nil with [ ]
+((c, i) => c[i])(7, 1) → error[type]: cannot index a number with [ ]
+((c, i) => c[i])(true, 1) → error[type]: cannot index a bool with [ ]
+[1, 2, 3][2] → 2
+[1, 2, 3][0] → error[index]: positions start at 1 (there is no [0])
+[1, 2, 3][4] → error[index]: position 4 is out of range (there are 3 items)
+[][1] → error[index]: it is empty, so there is no position 1
+"abc"[1] → a
+{a: 1}["a"] → 1
+{a: 1}[1] → error[name]: the map has no key '1'
+(5..9)[5] → 9
+nil[1] → error[type]: cannot index a nil with [ ]
+
+# Fields
+(o => o.a)({a: 1}) → 1
+(o => o.a)({b: 1}) → error[name]: the map has no key 'a'
+(o => o.a)({}) → error[name]: the map has no key 'a'
+(o => o.a)([1]) → error[name]: a list has no field or function named 'a'
+(o => o.a)(nil) → error[name]: a nil has no field or function named 'a'
+(o => o.a)(5) → error[name]: a number has no field or function named 'a'
+(o => o.a)("a") → error[name]: a string has no field or function named 'a'
+(o => o.a)(1..2) → error[name]: a list has no field or function named 'a'
+(o => o.a)({b: 1, c: 2, d: 3, e: 4, f: 5, g: 6, h: 7, i: 8, a: 9}) → 9
+(o => o.a)({b: 1, c: 2, d: 3, e: 4, f: 5, g: 6, h: 7, i: 8, j: 9}) → error[name]: the map has no key 'a'
+
+# + - * / mod ^
+((a, b) => a + b)(1, 2) → 3
+((a, b) => a + b)(1, "a") → 1a
+((a, b) => a + b)("a", 1) → a1
+((a, b) => a + b)(1, nil) → error[type]: number and nil cannot be added
+((a, b) => a + b)(nil, 1) → error[type]: nil and number cannot be added
+((a, b) => a + b)(1, true) → error[type]: number and bool cannot be added
+((a, b) => a + b)("a", nil) → anil
+((a, b) => a + b)("a", "b") → ab
+((a, b) => a + b)([1], [2]) → [1, 2]
+((a, b) => a + b)([1], 2) → error[type]: list and number cannot be added
+((a, b) => a + b)(1, [2]) → error[type]: number and list cannot be added
+((a, b) => a + b)({a: 1}, {b: 2}) → {a: 1, b: 2}
+((a, b) => a + b)({a: 1}, {a: 2}) → {a: 2}
+((a, b) => a + b)({a: 1}, 1) → error[type]: map and number cannot be added
+((a, b) => a + b)(1..2, [3]) → [1, 2, 3]
+((a, b) => a + b)(2 ^ 70, 1) → 1180591620717411303425
+((a, b) => a + b)(-1, 2 ^ 70) → 1180591620717411303423
+((a, b) => a - b)(5, 7) → -2
+((a, b) => a - b)(5, "a") → error[type]: number and string cannot be subtracted
+((a, b) => a - b)(nil, 5) → error[type]: nil and number cannot be subtracted
+((a, b) => a - b)(2 ^ 70, 2 ^ 70) → 0
+((a, b) => a - b)([1], [1]) → error[type]: list and list cannot be subtracted
+((a, b) => a * b)(5, 7) → 35
+((a, b) => a * b)(3, "ab") → ababab
+((a, b) => a * b)("ab", 3) → ababab
+((a, b) => a * b)("ab", 0) → 
+((a, b) => a * b)("ab", -1) → error[type]: the repeat count must be a whole number ≥ 0 (not -1)
+((a, b) => a * b)([1, 2], 3) → [1, 2, 1, 2, 1, 2]
+((a, b) => a * b)(3, [1, 2]) → error[type]: number and list cannot be multiplied
+((a, b) => a * b)(nil, 3) → error[type]: nil and number cannot be multiplied
+((a, b) => a * b)(true, 3) → error[type]: bool and number cannot be multiplied
+((a, b) => a * b)(4294967296, 4294967296) → 18446744073709551616
+((a, b) => a * b)([1], [1]) → error[type]: list and list cannot be multiplied
+((a, b) => a * b)(1..2, 2) → [1, 2, 1, 2]
+((a, b) => a / b)(12, 4) → 3
+((a, b) => a / b)(12, -4) → -3
+((a, b) => a / b)(-12, 4) → -3
+((a, b) => a / b)(12, 0) → error[math]: division by zero
+((a, b) => a / b)(12, nil) → error[type]: number and nil cannot be divided
+((a, b) => a / b)("a", 2) → error[type]: string and number cannot be divided
+((a, b) => a / b)(0, 5) → 0
+((a, b) => a / b)(2 ^ 70, 2 ^ 69) → 2
+((a, b) => a mod b)(12, 5) → 2
+((a, b) => a mod b)(-12, 5) → 3
+((a, b) => a mod b)(12, -5) → -3
+((a, b) => a mod b)(-12, -5) → -2
+((a, b) => a mod b)(12, 0) → error[math]: division by zero
+((a, b) => a mod b)(12, "a") → error[type]: number and string cannot be used with mod
+((a, b) => a mod b)(nil, 2) → error[type]: nil and number cannot be used with mod
+((a, b) => a mod b)(2 ^ 70, 7) → 2
+((a, b) => a mod b)(7, 2 ^ 70) → 7
+((a, b) => a mod b)(-7, 2 ^ 70) → 1180591620717411303417
+((a, b) => a ^ b)(3, 4) → 81
+((a, b) => a ^ b)(-3, 3) → -27
+((a, b) => a ^ b)(0, 0) → 1
+((a, b) => a ^ b)("a", 2) → error[type]: string and number cannot be raised to a power
+((a, b) => a ^ b)(2, nil) → error[type]: number and nil cannot be raised to a power
+((a, b) => a ^ b)(2 ^ 40, 2) → 1208925819614629174706176
+(a => -a)(7) → -7
+(a => -a)(-7) → 7
+(a => -a)(2 ^ 62) → -4611686018427387904
+(a => -a)(-(2 ^ 62)) → 4611686018427387904
+(a => -a)("a") → error[type]: cannot negate a string
+(a => -a)(nil) → error[type]: cannot negate a nil
+(a => -a)([1]) → error[type]: cannot negate a list
+(a => a + 1)(nil) → error[type]: nil and number cannot be added
+(a => a + 1)("a") → a1
+(a => 1 + a)(nil) → error[type]: number and nil cannot be added
+(a => 1 + a)("a") → 1a
+(a => a - 1)(nil) → error[type]: nil and number cannot be subtracted
+(a => a - 1)("a") → error[type]: string and number cannot be subtracted
+(a => 1 - a)(nil) → error[type]: number and nil cannot be subtracted
+(a => 1 - a)("a") → error[type]: number and string cannot be subtracted
+(a => a * 2)(nil) → error[type]: nil and number cannot be multiplied
+(a => a * 2)("a") → aa
+(a => 2 * a)(nil) → error[type]: number and nil cannot be multiplied
+(a => 2 * a)("a") → aa
+(a => a / 1)(nil) → error[type]: nil and number cannot be divided
+(a => a / 1)("a") → error[type]: string and number cannot be divided
+(a => a mod 2)(nil) → error[type]: nil and number cannot be used with mod
+(a => a mod 2)("a") → error[type]: string and number cannot be used with mod
+(a => a ^ 2)(nil) → error[type]: nil and number cannot be raised to a power
+(a => a ^ 2)("a") → error[type]: string and number cannot be raised to a power
+
+# Comparisons
+((a, b) => a < b)(1, 2) → true
+((a, b) => a < b)(2, 1) → false
+((a, b) => a < b)(1, 1) → false
+((a, b) => a < b)("a", "b") → true
+((a, b) => a < b)("b", "ab") → false
+((a, b) => a < b)([1, 2], [1, 3]) → true
+((a, b) => a < b)([1], [1, 0]) → true
+((a, b) => a < b)(1, "a") → error[type]: cannot order a number and a string
+((a, b) => a < b)("a", 1) → error[type]: cannot order a string and a number
+((a, b) => a < b)(nil, 1) → error[type]: cannot order a nil and a number
+((a, b) => a < b)(nil, nil) → error[type]: cannot order a nil and a nil
+((a, b) => a < b)(true, false) → false
+((a, b) => a < b)(true, true) → false
+((a, b) => a < b)(true, 1) → error[type]: cannot order a bool and a number
+((a, b) => a < b)({a: 1}, {a: 1}) → error[type]: cannot order a map and a map
+((a, b) => a < b)(2 ^ 70, 1) → false
+((a, b) => a < b)(1, 2 ^ 70) → true
+((a, b) => a < b)(1..3, [1, 2, 4]) → true
+((a, b) => a >= b)(1, 2) → false
+((a, b) => a >= b)(2, 1) → true
+((a, b) => a >= b)(1, 1) → true
+((a, b) => a >= b)("a", "b") → false
+((a, b) => a >= b)("b", "ab") → true
+((a, b) => a >= b)([1, 2], [1, 3]) → false
+((a, b) => a >= b)([1], [1, 0]) → false
+((a, b) => a >= b)(1, "a") → error[type]: cannot order a number and a string
+((a, b) => a >= b)("a", 1) → error[type]: cannot order a string and a number
+((a, b) => a >= b)(nil, 1) → error[type]: cannot order a nil and a number
+((a, b) => a >= b)(nil, nil) → error[type]: cannot order a nil and a nil
+((a, b) => a >= b)(true, false) → true
+((a, b) => a >= b)(true, true) → true
+((a, b) => a >= b)(true, 1) → error[type]: cannot order a bool and a number
+((a, b) => a >= b)({a: 1}, {a: 1}) → error[type]: cannot order a map and a map
+((a, b) => a >= b)(2 ^ 70, 1) → true
+((a, b) => a >= b)(1, 2 ^ 70) → false
+((a, b) => a >= b)(1..3, [1, 2, 4]) → false
+((a, b) => [a == b, a != b])(1, 1) → [true, false]
+((a, b) => [a == b, a != b])(1, 2) → [false, true]
+((a, b) => [a == b, a != b])(1, "1") → [false, true]
+((a, b) => [a == b, a != b])("ab", "a" + "b") → [true, false]
+((a, b) => [a == b, a != b])([1, [2]], [1, [2]]) → [true, false]
+((a, b) => [a == b, a != b])([1], [1, 2]) → [false, true]
+((a, b) => [a == b, a != b])({a: 1, b: 2}, {b: 2, a: 1}) → [true, false]
+((a, b) => [a == b, a != b])({a: 1}, {a: 2}) → [false, true]
+((a, b) => [a == b, a != b])(nil, false) → [false, true]
+((a, b) => [a == b, a != b])(nil, nil) → [true, false]
+((a, b) => [a == b, a != b])(true, true) → [true, false]
+((a, b) => [a == b, a != b])(1..3, [1, 2, 3]) → [true, false]
+((a, b) => [a == b, a != b])(2 ^ 70, 2 ^ 70) → [true, false]
+((a, b) => [a == b, a != b])(2 ^ 70, 2 ^ 69) → [false, true]
+((a, b) => [a == b, a != b])(0, nil) → [false, true]
+((a, b) => [a == b, a != b])(1, true) → [false, true]
+((a, b) => [a == b, a != b])(print, print) → [true, false]
+((a, b) => [a == b, a != b])(print, len) → [false, true]
+(a => [a == 1, a == nil, a == true, a == "a", 2 != a])(1) → [true, false, false, false, true]
+(a => [a == 1, a == nil, a == true, a == "a", 2 != a])(nil) → [false, true, false, false, true]
+(a => [a == 1, a == nil, a == true, a == "a", 2 != a])(true) → [false, false, true, false, true]
+(a => [a == 1, a == nil, a == true, a == "a", 2 != a])("a") → [false, false, false, true, true]
+(a => [a == 1, a == nil, a == true, a == "a", 2 != a])(2 ^ 70) → [false, false, false, false, true]
+((a, b) => a in b)(1, [1, 2]) → true
+((a, b) => a in b)(3, [1, 2]) → false
+((a, b) => a in b)("b", "abc") → true
+((a, b) => a in b)("a", {a: 1}) → true
+((a, b) => a in b)(1, {a: 1}) → false
+((a, b) => a in b)(2, 1..3) → true
+((a, b) => a in b)("2", 1..3) → false
+((a, b) => a in b)(1, "1") → error[type]: can only look for a string inside a string (not a number)
+((a, b) => a in b)(1, 5) → error[type]: cannot look inside a number ('in' works with lists, maps and strings)
+((a, b) => a in b)(1, nil) → error[type]: cannot look inside a nil ('in' works with lists, maps and strings)
+
+# Conditions
+(a => a and true)(true) → true
+(a => false or a)(true) → true
+(a => not a)(true) → false
+(a => a and true)(false) → false
+(a => false or a)(false) → false
+(a => not a)(false) → true
+(a => a and true)(nil) → false
+(a => false or a)(nil) → false
+(a => not a)(nil) → true
+(a => a and true)(1) → error[type]: a condition must be true or false, but got 1 (number)
+(a => false or a)(1) → error[type]: a condition must be true or false, but got 1 (number)
+(a => not a)(1) → error[type]: a condition must be true or false, but got 1 (number)
+(a => a and true)(0) → error[type]: a condition must be true or false, but got 0 (number)
+(a => false or a)(0) → error[type]: a condition must be true or false, but got 0 (number)
+(a => not a)(0) → error[type]: a condition must be true or false, but got 0 (number)
+(a => a and true)("") → error[type]: a condition must be true or false, but got "" (string)
+(a => false or a)("") → error[type]: a condition must be true or false, but got "" (string)
+(a => not a)("") → error[type]: a condition must be true or false, but got "" (string)
+(a => a and true)([]) → error[type]: a condition must be true or false, but got [] (list)
+(a => false or a)([]) → error[type]: a condition must be true or false, but got [] (list)
+(a => not a)([]) → error[type]: a condition must be true or false, but got [] (list)
+(a => a and 1)(false) → false
+(a => a and 1)(true) → error[type]: a condition must be true or false, but got 1 (number)
+(a => a or 1)(true) → true
+(a => 1 < a < 3)(2) → true
+(a => 1 < a < 3)(3) → false
+(a => 1 < a < "x")(0) → false
+(a => 1 < a < "x")(2) → error[type]: cannot order a number and a string

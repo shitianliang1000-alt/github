@@ -29,7 +29,13 @@ let MIN_SMALL = -MAX_SMALL - 1
 # A function value gets its arguments one by one when it has up to
 # MOST_DIRECT parameters (core.call_list knows this too), or else as a list.
 let MOST_DIRECT = 8
+# Raw mode: a function that works out one expression of up to so many parts
+# is put where it is called.
+let MOST_SHORT = 14
 let AS_LIST = 255
+# Where a new list has its items, and a new map its entries (core.lang).
+let LIST_ITEMS = 24
+let MAP_ENTRIES = 40
 
 fn fail(message, file, line) {
   print("error: " + message)
@@ -321,14 +327,14 @@ fn assigned_names(stmts, names, declared) {
 fn compile_raw(c, fr) {
   f = new_fn(c, fr, nil)
   for i, p in fr.def.params {
-    f.locals[p] = i - 1
+    f.locals[p] = held(i - 1, 0)
   }
   assigned = {}
   declared = {}
   assigned_names(fr.def.body, assigned, declared)
   for n in keys(assigned) {
     if not has(f.locals, n) and (has(declared, n) or not has(fr.module.vars, n)) {
-      f.locals[n] = new_local(f)
+      f.locals[n] = held(new_local(f), 0)
     }
   }
   body_tail(f, fr.def.body)
@@ -338,7 +344,7 @@ fn compile_raw(c, fr) {
 fn get_raw(f, name, line) {
   m = f.m
   if has(f.locals, name) {
-    local_get(f, f.locals[name])
+    expr(f, f.locals[name])
   } else if has(m.vars, name) {
     global_get(f, global(f.c, m.vars[name]))
   } else if has(m.consts, name) {
@@ -350,7 +356,7 @@ fn get_raw(f, name, line) {
 
 fn set_raw(f, name, line) {
   if has(f.locals, name) {
-    local_set(f, f.locals[name])
+    local_set(f, f.locals[name].place)
   } else if has(f.m.vars, name) {
     global_set(f, global(f.c, f.m.vars[name]))
   } else {
@@ -358,13 +364,102 @@ fn set_raw(f, name, line) {
   }
 }
 
-# A call of a function of a raw file.
-fn call_raw(f, fr, items, line) {
+# A call of a function of a raw file. A function that only works out one
+# short expression is put right here, without a call: `as_cond` is whether a
+# condition is wanted (see raw_cond).
+fn call_raw(f, fr, items, line, as_cond) {
   if len(items) != fr.nparams {
     fail(fr.name + " takes " + fr.nparams + " arguments, but is given " + len(items), f.m.path, line)
   }
-  push_args(f, items)
-  call(f, fr)
+  short = nil
+  if f.raw and f.inside < 4 {
+    short = short_form(fr)
+  }
+  if short == nil {
+    push_args(f, items)
+    call(f, fr)
+    if as_cond {
+      nonzero(f)
+    }
+    return nil
+  }
+  locals = {}
+  for i, p in fr.def.params {
+    locals[p] = raw_keep(f, items[i])
+  }
+  outer = f.locals
+  m = f.m
+  f.locals = locals
+  f.m = fr.module
+  f.inside += 1
+  if as_cond {
+    raw_cond(f, short)
+  } else {
+    raw_expr(f, short)
+  }
+  f.inside -= 1
+  f.locals = outer
+  f.m = m
+}
+
+# The expression that a function works out, if that is all it does and it is
+# short; otherwise nil.
+fn short_form(fr) {
+  if not fr.looked_at {
+    fr.looked_at = true
+    body = fr.def.body
+    if len(body) == 1 {
+      s = body[1]
+      e = nil
+      if s.k == "return" {
+        e = s.value
+      } else if s.k == "expr" {
+        e = s.e
+      }
+      if e != nil and weight(e) <= MOST_SHORT {
+        fr.short = e
+      }
+    }
+  }
+  return fr.short
+}
+
+# How many parts an expression has.
+fn weight(e) {
+  if e.k in ["bin", "cmp", "and", "or"] {
+    return 1 + weight(e.a) + weight(e.b)
+  }
+  if e.k == "neg" or e.k == "not" {
+    return 1 + weight(e.a)
+  }
+  n = 1
+  if e.k == "call" or e.k == "method" {
+    for a in e.args {
+      n += weight(a)
+    }
+  }
+  return n
+}
+
+# An argument for a function that is put right here: a variable or a known
+# number stands for itself, anything else is worked out now.
+fn raw_keep(f, e) {
+  if e.k == "name" and has(f.locals, e.name) {
+    return f.locals[e.name]
+  }
+  if e.k == "text" {
+    return e
+  }
+  if not (e.k == "name" and has(f.m.vars, e.name)) {
+    value = constant(f.m, e)
+    if value != nil {
+      return {k: "int", v: value, line: e.line}
+    }
+  }
+  expr(f, e)
+  place = temp(f)
+  local_set(f, place)
+  return held(place, e.line)
 }
 
 # ---------------------------------------------------------------- functions and variables of the module
@@ -373,7 +468,9 @@ fn add_function(c, name, nparams, m, def) {
   fr = {
     name: name, nparams: nparams, module: m, def: def, index: nil,
     made: false, before: [], code: [], nlocals: nparams, base: {}, info: nil,
-    object: nil, calls: [], calls_values: false
+    object: nil, calls: [], calls_values: false,
+    # Raw mode: the expression to put where it is called (short_form).
+    looked_at: false, short: nil
   }
   if m.runtime {
     c.named[name] = fr
@@ -443,10 +540,10 @@ fn text_addr(c, text) {
     return c.texts[text]
   }
   n = len(text)
-  addr = data_alloc(c, 8 + 4 * n)
+  addr = data_alloc(c, 12 + 4 * n)
   data_put(c, addr, T_TEXT, 4)
   data_put(c, addr + 4, n, 4)
-  i = addr + 8
+  i = addr + 12
   for ch in text {
     data_put(c, i, code_point(ch), 4)
     i += 4
@@ -591,17 +688,17 @@ fn builtin_object(c, name) {
     if k != "any" {
       local_get(f, n)
       i64c(f, num(k))
-      op(f, 81)
-      op(f, 4)
-      op(f, 64)
+      op(f, wasm.EQ)
+      op(f, wasm.IF)
+      op(f, wasm.NOTHING)
       for j in 1..num(k) {
         local_get(f, 0)
         i64c(f, j - 1)
         call_rt(f, "core.list_get")
       }
       call_rt(f, ways[k])
-      op(f, 15)
-      op(f, 11)
+      op(f, wasm.RETURN)
+      op(f, wasm.END)
     }
   }
   if has(ways, "any") {
@@ -656,6 +753,8 @@ fn static_list(c, items) {
 # The state of the generator while it makes the code of one function.
 fn new_fn(c, fr, scope) {
   return {
+    # Whether this code may run many times: it is in a function or a loop.
+    often: fr.def != nil,
     c: c, fr: fr, m: fr.module, code: fr.code, frames: [], raw: fr.module.raw,
     # The prelude keeps the line of the code that called it, so that its
     # errors point there.
@@ -663,8 +762,10 @@ fn new_fn(c, fr, scope) {
     # Places for values in between: those in use, and one used only for a
     # moment.
     temps: [], used: 0, spare: nil,
-    # Raw mode: the places of the variables.
-    locals: {},
+    # Raw mode: what the variables stand for (a place, or in a function put
+    # where it is called, its arguments), and how deep in such functions
+    # this is.
+    locals: {}, inside: 0,
     # Otherwise: the scope (names.lang) and the places of its variables.
     scope: scope, places: {}, flags: {}, early: false,
     # The variables that surely have a value at this point of the code: `base`
@@ -700,15 +801,16 @@ fn spare(f) {
   return f.spare
 }
 
-# Where a file keeps its variables: each in a global, which starts as
-# MISSING, or as the function that has its name.
+# Where a file keeps the variables that its functions or other files use:
+# each in a global, which starts as MISSING, or as the function that has its
+# name. The others are local to the code of the file's own statements.
 fn give_places(c, m) {
   m.state = add_global(c, m.id + ".(state)", 0)
   if m.as_map {
     m.as_value = add_global(c, m.id + ".(value)", NIL)
   }
   for v in values(m.scope.names) {
-    if not names.always_function(v) {
+    if v.shared and not names.always_function(v) {
       v.place = add_global(c, m.id + "." + v.name, MISSING)
       if v.flagged {
         v.flag = add_global(c, m.id + ".(let " + v.name + ")", 0)
@@ -737,16 +839,27 @@ fn compile_file(c, m) {
   # It runs once, the first time the program imports the file.
   global_get(f, m.state)
   i64c(f, 0)
-  op(f, 82)
-  op(f, 4)
-  op(f, 64)
+  op(f, wasm.NE)
+  op(f, wasm.IF)
+  op(f, wasm.NOTHING)
   i64c(f, NIL)
-  op(f, 15)
-  op(f, 11)
+  op(f, wasm.RETURN)
+  op(f, wasm.END)
   i64c(f, 1)
   global_set(f, m.state)
   for v in values(m.scope.names) {
-    if hoisted(v) != nil {
+    if v.place == nil and not names.always_function(v) {
+      f.places[v.id] = new_local(f)
+      if v.flagged {
+        f.flags[v.id] = new_local(f)
+      }
+    }
+    d = hoisted(v)
+    if d != nil {
+      if has(f.places, v.id) {
+        function_value(f, d)
+        store_var(f, v)
+      }
       mark(f, v)
     }
   }
@@ -758,7 +871,21 @@ fn compile_file(c, m) {
   i64c(f, 2)
   global_set(f, m.state)
   i64c(f, NIL)
+  start_missing(f)
   give_bases(m.scope)
+}
+
+# The variables that the program looks at before they have a value start as
+# MISSING.
+fn start_missing(f) {
+  for v in values(f.scope.names) {
+    if v.checked and has(f.places, v.id) and not (v.boxed or v.param) {
+      push(f.fr.before, wasm.CONST)
+      wasm.s(f.fr.before, MISSING)
+      push(f.fr.before, wasm.LOCAL_SET)
+      wasm.u(f.fr.before, f.places[v.id])
+    }
+  }
 }
 
 # The function that a name has from the start, or nil: when there are more,
@@ -777,10 +904,15 @@ fn hoisted(v) {
 fn file_value(f, m) {
   call_rt(f, "core.map_new")
   for name in sorted(keys(m.scope.names)) {
+    v = m.scope.names[name]
+    if not is_sure(f, v) {
+      v.checked = true
+    }
     text_const(f, name)
-    load_var(f, m.scope.names[name])
+    load_var(f, v)
     call_rt(f, "core.map_add_known")
   }
+
   global_set(f, m.as_value)
 }
 
@@ -800,15 +932,7 @@ fn compile_function(c, fr) {
   begin(f, def)
   body_tail(f, def.body)
   i64c(f, NIL)
-  # The variables that the program looks at before they have a value.
-  for v in values(f.scope.names) {
-    if v.checked and has(f.places, v.id) and not (v.boxed or v.param) {
-      push(fr.before, 66)
-      wasm.s(fr.before, MISSING)
-      push(fr.before, 33)
-      wasm.u(fr.before, f.places[v.id])
-    }
-  }
+  start_missing(f)
   if f.scope.entry == nil {
     f.scope.entry = f.base
   }
@@ -826,8 +950,8 @@ fn begin(f, def) {
     p = new_local(f)
     f.places[v.id] = p
     global_get(f, global(c, "core.SELF"))
-    op(f, 167)
-    memory_at(f, 41, 3, 8 + 8 * i)
+    op(f, wasm.WRAP)
+    memory_at(f, wasm.LOAD, 3, 8 + 8 * i)
     local_set(f, p)
   }
   for v in vars {
@@ -869,8 +993,8 @@ fn begin(f, def) {
     if d != nil {
       load_var(f, v)
       i64c(f, MISSING)
-      op(f, 81)
-      open(f, "if", 4, 64)
+      op(f, wasm.EQ)
+      open(f, "if", wasm.IF, wasm.NOTHING)
       b = split_ways(f)
       expr(f, d)
       store_var(f, v)
@@ -903,9 +1027,9 @@ fn outer_is_sure(f, name) {
 fn compile_start(c, fr, main) {
   f = new_fn(c, fr, nil)
   call_rt(f, "core.rt_start")
-  op(f, 26)
+  op(f, wasm.DROP)
   call(f, main.init)
-  op(f, 26)
+  op(f, wasm.DROP)
   call_rt(f, "core.rt_finish")
   fr.made = true
 }
@@ -1007,33 +1131,40 @@ fn op_u(f, b, n) {
 }
 
 fn i64c(f, n) {
-  push(f.code, 66)
+  push(f.code, wasm.CONST)
   wasm.s(f.code, n)
 }
 
+# A 32-bit 0 or 1.
+fn i32c(f, n) {
+  push(f.code, wasm.I32_CONST)
+  push(f.code, n)
+}
+
+# The whole number n as a Lang value: 2n + 1.
 fn int_const(f, n) {
-  push(f.code, 66)
+  push(f.code, wasm.CONST)
   wasm.s_tagged(f.code, n)
 }
 
 fn local_get(f, i) {
-  op_u(f, 32, i)
+  op_u(f, wasm.LOCAL_GET, i)
 }
 
 fn local_set(f, i) {
-  op_u(f, 33, i)
+  op_u(f, wasm.LOCAL_SET, i)
 }
 
 fn local_tee(f, i) {
-  op_u(f, 34, i)
+  op_u(f, wasm.LOCAL_TEE, i)
 }
 
 fn global_get(f, i) {
-  op_u(f, 35, i)
+  op_u(f, wasm.GLOBAL_GET, i)
 }
 
 fn global_set(f, i) {
-  op_u(f, 36, i)
+  op_u(f, wasm.GLOBAL_SET, i)
 }
 
 fn global(c, name) {
@@ -1041,7 +1172,7 @@ fn global(c, name) {
 }
 
 fn call(f, fr) {
-  op_u(f, 16, place_of(f.c, fr))
+  op_u(f, wasm.CALL, place_of(f.c, fr))
   push(f.fr.calls, fr)
 }
 
@@ -1061,7 +1192,7 @@ fn open(f, kind, opcode, type) {
 
 fn close(f) {
   pop(f.frames)
-  op(f, 11)
+  op(f, wasm.END)
 }
 
 fn br_to(f, kind, line) {
@@ -1069,7 +1200,7 @@ fn br_to(f, kind, line) {
   i = len(f.frames)
   while i >= 1 {
     if f.frames[i] == kind {
-      op_u(f, 12, d)
+      op_u(f, wasm.BR, d)
       return nil
     }
     d += 1
@@ -1125,7 +1256,7 @@ fn body_tail(f, stmts) {
   s = stmts[n]
   if s.k == "expr" {
     expr(f, s.e)
-    op(f, 15)
+    op(f, wasm.RETURN)
     f.dead = true
   } else if s.k == "if" {
     if_stmt(f, s, true)
@@ -1139,7 +1270,7 @@ fn stmt(f, s) {
   k = s.k
   if k == "expr" {
     expr(f, s.e)
-    op(f, 26)
+    op(f, wasm.DROP)
   } else if k == "let" {
     let_stmt(f, s)
   } else if k == "assign" {
@@ -1148,12 +1279,12 @@ fn stmt(f, s) {
     if_stmt(f, s, false)
   } else if k == "while" {
     b = loop_start(f)
-    open(f, "break", 2, 64)
-    open(f, "loop", 3, 64)
+    open(f, "break", wasm.BLOCK, wasm.NOTHING)
+    open(f, "loop", wasm.LOOP, wasm.NOTHING)
     cond(f, s.cond)
-    op(f, 69)
+    op(f, wasm.I32_EQZ)
     br_if_to(f, "break")
-    open(f, "continue", 2, 64)
+    open(f, "continue", wasm.BLOCK, wasm.NOTHING)
     block(f, s.body)
     close(f)
     br_to(f, "loop", s.line)
@@ -1173,7 +1304,7 @@ fn stmt(f, s) {
     } else {
       expr(f, s.value)
     }
-    op(f, 15)
+    op(f, wasm.RETURN)
     f.dead = true
   } else if k == "import" {
     import_stmt(f, s)
@@ -1204,13 +1335,13 @@ fn if_stmt(f, s, tail) {
   start = len(f.trail)
   now = f.now
   dead = f.dead
-  open(f, "if", 4, 64)
+  open(f, "if", wasm.IF, wasm.NOTHING)
   part(f, s.then, tail)
   a = {dead: f.dead, now: f.now, ids: undo(f, start)}
   f.dead = dead
   f.now = now
   if s.els != nil {
-    op(f, 5)
+    op(f, wasm.ELSE)
     part(f, s.els, tail)
   }
   b = {dead: f.dead, now: f.now, ids: undo(f, start)}
@@ -1246,8 +1377,9 @@ fn part(f, stmts, tail) {
 
 # The body of a loop may run any number of times, or not at all.
 fn loop_start(f) {
-  b = {start: len(f.trail), dead: f.dead}
+  b = {start: len(f.trail), dead: f.dead, often: f.often}
   f.now = 0
+  f.often = true
   return b
 }
 
@@ -1255,6 +1387,7 @@ fn loop_end(f, b) {
   undo(f, b.start)
   f.now = 0
   f.dead = b.dead
+  f.often = b.often
 }
 
 fn br_if_to(f, kind) {
@@ -1264,32 +1397,32 @@ fn br_if_to(f, kind) {
     d += 1
     i -= 1
   }
-  op_u(f, 13, d)
+  op_u(f, wasm.BR_IF, d)
 }
 
 # The start of a loop that counts i up while i < n (or i <= n), both in
 # places of their own.
 fn count_start(f, i, n, inclusive) {
-  open(f, "break", 2, 64)
-  open(f, "loop", 3, 64)
+  open(f, "break", wasm.BLOCK, wasm.NOTHING)
+  open(f, "loop", wasm.LOOP, wasm.NOTHING)
   local_get(f, i)
   local_get(f, n)
   if inclusive {
-    op(f, 85)
+    op(f, wasm.GT)
   } else {
-    op(f, 89)
+    op(f, wasm.GE)
   }
   br_if_to(f, "break")
 }
 
 # Its body and its end: i goes up by `step`.
 fn count_end(f, i, step, s) {
-  open(f, "continue", 2, 64)
+  open(f, "continue", wasm.BLOCK, wasm.NOTHING)
   block(f, s.body)
   close(f)
   local_get(f, i)
   i64c(f, step)
-  op(f, 124)
+  op(f, wasm.ADD)
   local_set(f, i)
   br_to(f, "loop", s.line)
   close(f)
@@ -1343,37 +1476,37 @@ fn for_loop(f, s) {
   if f.raw {
     fail("raw mode has for loops over a..b only", f.m.path, s.line)
   }
+  # The items are a list that only this loop has. i is the address of the
+  # next item, and n that of the end. For two names, there are two items
+  # each time.
   items = temp(f)
   expr(f, it)
+  step = 8
   if s.b == nil {
     rt(f, "core.op_iter", it.line)
   } else {
     rt(f, "core.op_iter_pairs", it.line)
+    step = 16
   }
   local_tee(f, items)
-  call_rt(f, "core.list_len")
-  local_set(f, n)
-  i64c(f, 0)
+  call_rt(f, "core.list_start")
   local_set(f, i)
+  local_get(f, items)
+  call_rt(f, "core.list_end")
+  local_set(f, n)
   b = loop_start(f)
   count_start(f, i, n, false)
-  local_get(f, items)
   local_get(f, i)
-  call_rt(f, "core.list_get")
-  if s.b == nil {
-    loop_var(f, s.a, s.line)
-  } else {
-    pair = temp(f)
-    local_tee(f, pair)
-    i64c(f, 0)
-    call_rt(f, "core.list_get")
-    loop_var(f, s.a, s.line)
-    local_get(f, pair)
-    i64c(f, 1)
-    call_rt(f, "core.list_get")
+  op(f, wasm.WRAP)
+  memory_at(f, wasm.LOAD, 3, 0)
+  loop_var(f, s.a, s.line)
+  if s.b != nil {
+    local_get(f, i)
+    op(f, wasm.WRAP)
+    memory_at(f, wasm.LOAD, 3, 8)
     loop_var(f, s.b, s.line)
   }
-  count_end(f, i, 1, s)
+  count_end(f, i, step, s)
   loop_end(f, b)
 }
 
@@ -1400,12 +1533,12 @@ fn import_stmt(f, s) {
   # 1: it is running now, so it imports itself, through other files or not.
   global_get(f, target.state)
   i64c(f, 1)
-  op(f, 81)
-  open(f, "if", 4, 64)
+  op(f, wasm.EQ)
+  open(f, "if", wasm.IF, wasm.NOTHING)
   stop(f, "core.rt_circular", s.path, s.line)
   close(f)
   call(f, target.init)
-  op(f, 26)
+  op(f, wasm.DROP)
   # Its functions note their own lines.
   f.now = 0
   if target.as_map {
@@ -1450,49 +1583,49 @@ fn assign(f, s) {
       expr(f, s.value)
     } else {
       v = keep(f, s.value)
-      get_name(f, t.name, t.line, "value")
-      expr(f, v)
-      rt(f, tables.BINARY[s.op], s.line)
+      operation(f, s.op, keep(f, t), v, s.line)
     }
     assign_name(f, t.name, t.line)
   } else if t.k == "index" {
-    if s.op == nil {
-      expr(f, t.a)
-      expr(f, t.i)
-      expr(f, s.value)
-    } else {
-      a = keep(f, t.a)
-      i = keep(f, t.i)
-      v = keep(f, s.value)
-      expr(f, a)
-      expr(f, i)
-      expr(f, a)
-      expr(f, i)
-      rt(f, "core.op_index", t.line)
-      expr(f, v)
-      rt(f, tables.BINARY[s.op], s.line)
+    a = keep(f, t.a)
+    i = keep(f, t.i)
+    v = keep(f, s.value)
+    if s.op != nil {
+      read_item(f, a, i, t.line)
+      old = temp(f)
+      local_set(f, old)
+      operation(f, s.op, held(old, t.line), v, s.line)
+      v = held(temp(f), s.line)
+      local_set(f, v.place)
     }
-    rt(f, "core.op_set_index", t.line)
-    op(f, 26)
+    set_item(f, a, i, v, t.line)
   } else {
     # a.name = value
     if s.op == nil {
       expr(f, t.a)
       text_const(f, t.name)
       expr(f, s.value)
-    } else {
-      a = keep(f, t.a)
-      v = keep(f, s.value)
-      expr(f, a)
-      text_const(f, t.name)
-      expr(f, a)
-      text_const(f, t.name)
-      rt(f, "core.op_field_of_map", t.line)
-      expr(f, v)
-      rt(f, tables.BINARY[s.op], s.line)
+      rt(f, "core.op_set_field", t.line)
+      op(f, wasm.DROP)
+      return nil
     }
-    rt(f, "core.op_set_field", t.line)
-    op(f, 26)
+    # Where the field's value is, for reading it and for the new one.
+    a = keep(f, t.a)
+    v = keep(f, s.value)
+    expr(f, a)
+    text_const(f, t.name)
+    rt(f, "core.op_field_place", t.line)
+    place = temp(f)
+    local_set(f, place)
+    old = temp(f)
+    local_get(f, place)
+    op(f, wasm.WRAP)
+    memory_at(f, wasm.LOAD, 3, 0)
+    local_set(f, old)
+    local_get(f, place)
+    op(f, wasm.WRAP)
+    operation(f, s.op, held(old, t.line), v, s.line)
+    memory_at(f, wasm.STORE, 3, 0)
   }
 }
 
@@ -1507,8 +1640,8 @@ fn load_var(f, v) {
   } else {
     local_get(f, f.places[v.id])
     if v.boxed {
-      op(f, 167)
-      memory_at(f, 41, 3, 8)
+      op(f, wasm.WRAP)
+      memory_at(f, wasm.LOAD, 3, 8)
     }
   }
 }
@@ -1520,9 +1653,9 @@ fn store_var(f, v) {
     p = spare(f)
     local_set(f, p)
     local_get(f, f.places[v.id])
-    op(f, 167)
+    op(f, wasm.WRAP)
     local_get(f, p)
-    memory_at(f, 55, 3, 8)
+    memory_at(f, wasm.STORE, 3, 8)
   } else {
     local_set(f, f.places[v.id])
   }
@@ -1539,10 +1672,9 @@ fn set_flag(f, v, constant) {
     global_set(f, v.flag)
   } else if v.boxed {
     local_get(f, f.places[v.id])
-    op(f, 167)
-    op(f, 65)
-    op(f, n)
-    memory_at(f, 54, 2, 4)
+    op(f, wasm.WRAP)
+    i32c(f, n)
+    memory_at(f, wasm.I32_STORE, 2, 4)
   } else {
     i64c(f, n)
     local_set(f, f.flags[v.id])
@@ -1552,14 +1684,14 @@ fn set_flag(f, v, constant) {
 fn load_flag(f, v) {
   if v.flag != nil {
     global_get(f, v.flag)
-    op(f, 167)
+    op(f, wasm.WRAP)
   } else if v.boxed {
     local_get(f, f.places[v.id])
-    op(f, 167)
-    memory_at(f, 40, 2, 4)
+    op(f, wasm.WRAP)
+    memory_at(f, wasm.I32_LOAD, 2, 4)
   } else {
     local_get(f, f.flags[v.id])
-    op(f, 167)
+    op(f, wasm.WRAP)
   }
 }
 
@@ -1579,7 +1711,7 @@ fn give(f, name, constant) {
 fn change_var(f, v, line) {
   if v.flagged {
     load_flag(f, v)
-    open(f, "if", 4, 64)
+    open(f, "if", wasm.IF, wasm.NOTHING)
     stop(f, "core.rt_constant", v.name, line)
     close(f)
   } else if v.lets {
@@ -1594,7 +1726,7 @@ fn stop(f, name, about, line) {
   at(f, line)
   text_const(f, about)
   call_rt(f, name)
-  op(f, 26)
+  op(f, wasm.DROP)
   f.now = now
 }
 
@@ -1660,10 +1792,10 @@ fn read_name(f, name, ch, i, line, want) {
   p = spare(f)
   local_tee(f, p)
   i64c(f, MISSING)
-  op(f, 82)
-  open(f, "if", 4, 126)
+  op(f, wasm.NE)
+  open(f, "if", wasm.IF, wasm.I64)
   local_get(f, p)
-  op(f, 5)
+  op(f, wasm.ELSE)
   read_name(f, name, ch, i + 1, line, want)
   close(f)
   if len(ch.vars) == 1 and want != "any" and not has(tables.BUILTINS, name) {
@@ -1677,7 +1809,7 @@ fn assign_name(f, name, line) {
   ch = candidates(f, name)
   if len(ch.vars) == 0 {
     # It has no value here, so the program has already stopped.
-    op(f, 26)
+    op(f, wasm.DROP)
     return nil
   }
   v = ch.vars[1]
@@ -1719,11 +1851,11 @@ fn assign_to(f, name, ch, i, p, line) {
   v.checked = true
   load_var(f, v)
   i64c(f, MISSING)
-  op(f, 82)
-  open(f, "if", 4, 64)
+  op(f, wasm.NE)
+  open(f, "if", wasm.IF, wasm.NOTHING)
   local_get(f, p)
   change_var(f, v, line)
-  op(f, 5)
+  op(f, wasm.ELSE)
   assign_to(f, name, ch, i + 1, p, line)
   close(f)
 }
@@ -1743,9 +1875,9 @@ fn function_value(f, d) {
   local_set(f, p)
   for i, v in taken {
     local_get(f, p)
-    op(f, 167)
+    op(f, wasm.WRAP)
     local_get(f, f.places[v.id])
-    memory_at(f, 55, 3, 8 + 8 * i)
+    memory_at(f, wasm.STORE, 3, 8 + 8 * i)
   }
   local_get(f, p)
 }
@@ -1767,8 +1899,8 @@ fn file_here(f, e) {
     v.checked = true
     load_var(f, v)
     i64c(f, MISSING)
-    op(f, 81)
-    open(f, "if", 4, 64)
+    op(f, wasm.EQ)
+    open(f, "if", wasm.IF, wasm.NOTHING)
     stop(f, "core.rt_undefined", e.name, e.line)
     close(f)
     mark(f, v)
@@ -1782,40 +1914,65 @@ fn file_here(f, e) {
 fn cond(f, e) {
   if f.raw {
     raw_cond(f, e)
+    return nil
+  }
+  used = f.used
+  if e.k == "cmp" {
+    x = keep(f, e.a)
+    compare(f, e.op, x, keep(f, e.b), e.line)
+  } else if e.k == "chain" {
+    chain(f, e, 1, keep(f, e.items[1]))
   } else if e.k == "not" {
     cond(f, e.a)
-    op(f, 69)
+    op(f, wasm.I32_EQZ)
   } else if e.k == "and" {
     cond(f, e.a)
-    open(f, "if", 4, 127)
+    open(f, "if", wasm.IF, wasm.I32)
     b = split_ways(f)
     cond(f, e.b)
-    op(f, 5)
+    op(f, wasm.ELSE)
     next_way(f, b)
-    op(f, 65)
-    op(f, 0)
+    i32c(f, 0)
     close(f)
     join_ways(f, b)
   } else if e.k == "or" {
     cond(f, e.a)
-    open(f, "if", 4, 127)
+    open(f, "if", wasm.IF, wasm.I32)
     b = split_ways(f)
-    op(f, 65)
-    op(f, 1)
-    op(f, 5)
+    i32c(f, 1)
+    op(f, wasm.ELSE)
     next_way(f, b)
     cond(f, e.b)
     close(f)
     join_ways(f, b)
-  } else if gives_truth(e) {
-    expr(f, e)
-    i64c(f, TRUE)
-    op(f, 81)
+  } else if e.k == "bool" {
+    if e.v {
+      i32c(f, 1)
+    } else {
+      i32c(f, 0)
+    }
   } else {
-    expr(f, e)
-    rt(f, "core.op_truth", e.line)
-    op(f, 167)
+    # true is 1; false and nil are 0; anything else is an error.
+    x = keep(f, e)
+    open(f, "done", wasm.BLOCK, wasm.I32)
+    i32c(f, 1)
+    expr(f, x)
+    i64c(f, TRUE)
+    op(f, wasm.EQ)
+    br_if_to(f, "done")
+    op(f, wasm.DROP)
+    i32c(f, 0)
+    expr(f, x)
+    i64c(f, bit_not(FALSE))
+    op(f, wasm.AND)
+    op(f, wasm.EQZ)
+    br_if_to(f, "done")
+    op(f, wasm.DROP)
+    rarely(f, "core.op_truth", [x], e.line)
+    op(f, wasm.WRAP)
+    close(f)
   }
+  f.used = used
 }
 
 # Whether an expression can only be true or false.
@@ -1831,6 +1988,32 @@ fn truth(f, e) {
   }
 }
 
+# true or false as a value, from a condition.
+fn truth_of(f, e, if_true, if_false) {
+  i64c(f, if_true)
+  i64c(f, if_false)
+  cond(f, e)
+  op(f, wasm.SELECT)
+}
+
+# a < b < c: each part is worked out once, and only as far as needed. This
+# makes the comparison number i and those after it; `left` is its left side.
+fn chain(f, e, i, left) {
+  right = keep(f, e.items[i + 1])
+  compare(f, e.ops[i], left, right, e.line)
+  if i == len(e.ops) {
+    return nil
+  }
+  open(f, "if", wasm.IF, wasm.I32)
+  b = split_ways(f)
+  chain(f, e, i + 1, right)
+  op(f, wasm.ELSE)
+  next_way(f, b)
+  i32c(f, 0)
+  close(f)
+  join_ways(f, b)
+}
+
 fn raw_cond(f, e) {
   if e.k == "cmp" and has(tables.RAW_COMPARE, e.op) {
     expr(f, e.a)
@@ -1838,41 +2021,56 @@ fn raw_cond(f, e) {
     op(f, tables.RAW_COMPARE[e.op])
   } else if e.k == "not" {
     raw_cond(f, e.a)
-    op(f, 69)
+    op(f, wasm.I32_EQZ)
   } else if e.k == "and" {
     raw_cond(f, e.a)
-    open(f, "if", 4, 127)
+    open(f, "if", wasm.IF, wasm.I32)
     raw_cond(f, e.b)
-    op(f, 5)
-    op(f, 65)
-    op(f, 0)
+    op(f, wasm.ELSE)
+    i32c(f, 0)
     close(f)
   } else if e.k == "or" {
     raw_cond(f, e.a)
-    open(f, "if", 4, 127)
-    op(f, 65)
-    op(f, 1)
-    op(f, 5)
+    open(f, "if", wasm.IF, wasm.I32)
+    i32c(f, 1)
+    op(f, wasm.ELSE)
     raw_cond(f, e.b)
     close(f)
   } else if e.k == "bool" {
-    op(f, 65)
     if e.v {
-      op(f, 1)
+      i32c(f, 1)
     } else {
-      op(f, 0)
+      i32c(f, 0)
     }
   } else {
-    expr(f, e)
-    i64c(f, 0)
-    op(f, 82)
+    fr = raw_function(f, e)
+    if fr != nil {
+      used = f.used
+      call_raw(f, fr, e.args, e.line, true)
+      f.used = used
+    } else {
+      expr(f, e)
+      nonzero(f)
+    }
   }
+}
+
+fn nonzero(f) {
+  i64c(f, 0)
+  op(f, wasm.NE)
 }
 
 # ---------------------------------------------------------------- expressions
 
 # An expression: leaves its value (one 64-bit number).
 fn expr(f, e) {
+  used = f.used
+  expr_with(f, e)
+  # Once the value is there, the places used on the way are free.
+  f.used = used
+}
+
+fn expr_with(f, e) {
   k = e.k
   if k == "name" {
     if f.raw {
@@ -1905,62 +2103,53 @@ fn expr(f, e) {
   } else if k == "field" {
     field(f, e)
   } else if k == "index" {
-    expr(f, e.a)
-    expr(f, e.i)
-    rt(f, "core.op_index", e.line)
+    a = keep(f, e.a)
+    read_item(f, a, keep(f, e.i), e.line)
   } else if k == "bin" {
-    expr(f, e.a)
-    expr(f, e.b)
-    rt(f, tables.BINARY[e.op], e.line)
-  } else if k == "cmp" {
-    expr(f, e.a)
-    expr(f, e.b)
-    rt(f, tables.COMPARE[e.op], e.line)
-  } else if k == "chain" {
-    left = keep(f, e.items[1])
-    chain(f, e, 1, left)
+    known = simple(f, e)
+    if known.k == "int" {
+      expr(f, known)
+    } else {
+      x = keep(f, e.a)
+      operation(f, e.op, x, keep(f, e.b), e.line)
+    }
+  } else if k == "cmp" or k == "chain" {
+    truth_of(f, e, TRUE, FALSE)
   } else if k == "and" {
     cond(f, e.a)
-    open(f, "if", 4, 126)
+    open(f, "if", wasm.IF, wasm.I64)
     b = split_ways(f)
     truth(f, e.b)
-    op(f, 5)
+    op(f, wasm.ELSE)
     next_way(f, b)
     i64c(f, FALSE)
     close(f)
     join_ways(f, b)
   } else if k == "or" {
     cond(f, e.a)
-    open(f, "if", 4, 126)
+    open(f, "if", wasm.IF, wasm.I64)
     b = split_ways(f)
     i64c(f, TRUE)
-    op(f, 5)
+    op(f, wasm.ELSE)
     next_way(f, b)
     truth(f, e.b)
     close(f)
     join_ways(f, b)
   } else if k == "not" {
-    expr(f, e.a)
-    rt(f, "core.op_not", e.a.line)
+    truth_of(f, e.a, FALSE, TRUE)
   } else if k == "neg" {
-    expr(f, e.a)
-    rt(f, "core.op_neg", e.line)
+    known = simple(f, e)
+    if known.k == "int" {
+      expr(f, known)
+    } else {
+      negative(f, keep(f, e.a), e.line)
+    }
   } else if k == "interp" {
     interp(f, e)
   } else if k == "list" {
-    i64c(f, len(e.items))
-    call_rt(f, "core.list_new")
-    for item in e.items {
-      expr(f, item)
-      call_rt(f, "core.list_add")
-    }
+    list_of(f, e.items)
   } else if k == "map" {
-    call_rt(f, "core.map_new")
-    for i, key in e.keys {
-      text_const(f, key)
-      expr(f, e.values[i])
-      call_rt(f, "core.map_add")
-    }
+    map_of(f, e)
   } else if k == "range" {
     range(f, e)
   } else if k == "lambda" {
@@ -1985,15 +2174,93 @@ fn bool_const(f, v) {
 }
 
 # Works out an expression now and keeps its value until the end of the
-# statement: what this returns stands for the value.
+# expression or statement it is part of: what this returns stands for the
+# value.
 fn keep(f, e) {
+  e = simple(f, e)
   if e.k in ["held", "int", "text", "bool", "nil"] {
     return e
   }
-  place = temp(f)
-  expr(f, e)
-  local_set(f, place)
-  return {k: "held", line: e.line, place: place}
+  place = own_place(f, e)
+  if place == nil {
+    expr(f, e)
+    place = temp(f)
+    local_set(f, place)
+  }
+  return held(place, e.line)
+}
+
+fn held(place, line) {
+  return {k: "held", line: line, place: place}
+}
+
+# The place of a variable that only this function uses and that surely has a
+# value. Nothing can change it while an expression is worked out.
+fn own_place(f, e) {
+  if e.k != "name" {
+    return nil
+  }
+  v = names.find(f.scope, e.name)
+  if v == nil or v.scope != f.scope.id or v.boxed or len(v.defs) > 0 {
+    return nil
+  }
+  if f.early or v.dropped or not is_sure(f, v) {
+    return nil
+  }
+  return get(f.places, v.id)
+}
+
+# An expression whose value is known now, written as that value: a constant
+# (let N = 5), or arithmetic on known numbers. Others as they are.
+fn simple(f, e) {
+  k = e.k
+  value = nil
+  if k == "name" {
+    v = names.find(f.scope, e.name)
+    if v != nil and v.value != nil and not f.early and is_sure(f, v) {
+      value = v.value
+    }
+  } else if k == "field" {
+    if e.a.k == "name" {
+      v = names.find(f.scope, e.a.name)
+      if v != nil and v.fixed and len(v.imports) > 0 and is_sure(f, v) {
+        target = f.c.modules[v.imports[1].module]
+        if not target.as_map and not target.raw {
+          value = target.scope.names[e.name].value
+        }
+      }
+    }
+  } else if k == "neg" {
+    a = simple(f, e.a)
+    if a.k == "int" {
+      value = {k: "int", v: -a.v}
+    }
+  } else if k == "bin" {
+    a = simple(f, e.a)
+    if a.k == "int" {
+      b = simple(f, e.b)
+      if b.k == "int" {
+        value = worked_out(e.op, a.v, b.v)
+      }
+    }
+  }
+  if value == nil {
+    return e
+  }
+  return {k: value.k, line: e.line, v: get(value, "v")}
+}
+
+fn worked_out(operator, a, b) {
+  if operator == "+" {
+    return {k: "int", v: a + b}
+  }
+  if operator == "-" {
+    return {k: "int", v: a - b}
+  }
+  if operator == "*" {
+    return {k: "int", v: a * b}
+  }
+  return nil
 }
 
 fn keep_all(f, items) {
@@ -2002,30 +2269,6 @@ fn keep_all(f, items) {
     push(kept, keep(f, e))
   }
   return kept
-}
-
-# a < b < c: each part is worked out once, and only as far as needed. This
-# makes the comparison number i and those after it; `left` is its left side.
-fn chain(f, e, i, left) {
-  expr(f, left)
-  if i == len(e.ops) {
-    expr(f, e.items[i + 1])
-    rt(f, tables.COMPARE[e.ops[i]], e.line)
-    return nil
-  }
-  right = keep(f, e.items[i + 1])
-  expr(f, right)
-  rt(f, tables.COMPARE[e.ops[i]], e.line)
-  i64c(f, TRUE)
-  op(f, 81)
-  open(f, "if", 4, 126)
-  b = split_ways(f)
-  chain(f, e, i + 1, right)
-  op(f, 5)
-  next_way(f, b)
-  i64c(f, FALSE)
-  close(f)
-  join_ways(f, b)
 }
 
 # "…{x}…": each value is added to the text as soon as it is known.
@@ -2070,6 +2313,534 @@ fn lambda(f, e) {
     note_use(f)
   }
   function_value(f, e)
+}
+
+# ---------------------------------------------------------------- numbers, right here
+
+# Numbers that are kept as 2n + 1 are added, compared and so on by the
+# machine's own instructions, without a call. Everything else is left to the
+# runtime, whose functions take any values: large numbers, results that do
+# not fit, text, lists, and errors. x, y and so on are kept (see keep).
+#
+#   block done
+#     block slow
+#       (leave it if this is not the usual case) … the result, and leave done
+#     end
+#     (the runtime does it)
+#   end
+
+fn fast_start(f, type) {
+  open(f, "done", wasm.BLOCK, type)
+  open(f, "slow", wasm.BLOCK, wasm.NOTHING)
+}
+
+# Ends the usual case, whose result is ready, and starts the other one.
+fn fast_end(f) {
+  br_to(f, "done", 0)
+  close(f)
+}
+
+# A call of the runtime in a branch that seldom runs.
+fn rarely(f, name, items, line) {
+  now = f.now
+  push_args(f, items)
+  rt(f, name, line)
+  if f.now != now {
+    f.now = 0
+  }
+}
+
+# Whether a value may be a number, from the way it is written.
+fn maybe_number(e) {
+  return e.k in ["held", "int"]
+}
+
+fn is_int(e) {
+  return e.k == "int" and e.v >= MIN_SMALL and e.v <= MAX_SMALL
+}
+
+# Leaves the usual case unless x and y are both kept as 2n + 1.
+fn both_small(f, x, y) {
+  if x.k == "int" {
+    expr(f, y)
+  } else {
+    expr(f, x)
+    if y.k != "int" {
+      expr(f, y)
+      op(f, wasm.AND)
+    }
+  }
+  op(f, wasm.WRAP)
+  i32c(f, 1)
+  op(f, wasm.I32_AND)
+  op(f, wasm.I32_EQZ)
+  br_if_to(f, "slow")
+}
+
+# x + y, x - y and so on: leaves the result.
+fn operation(f, operator, x, y, line) {
+  name = tables.BINARY[operator]
+  usual = f.often and maybe_number(x) and maybe_number(y)
+  if x.k == "int" and not is_int(x) or y.k == "int" and not is_int(y) {
+    usual = false
+  }
+  if usual {
+    if operator == "^" {
+      usual = y.k == "int" and y.v == 2
+    } else if operator == "/" or operator == "mod" {
+      usual = not (y.k == "int" and y.v < 1)
+    }
+  }
+  if not usual {
+    push_args(f, [x, y])
+    rt(f, name, line)
+    return nil
+  }
+  used = f.used
+  fast_start(f, wasm.I64)
+  both_small(f, x, y)
+  if operator == "+" {
+    plus(f, x, y)
+  } else if operator == "-" {
+    minus(f, x, y)
+  } else if operator == "*" {
+    times(f, x, y)
+  } else if operator == "^" {
+    times(f, x, x)
+  } else if operator == "/" {
+    divided(f, x, y)
+  } else {
+    remainder(f, x, y)
+  }
+  fast_end(f)
+  rarely(f, name, [x, y], line)
+  close(f)
+  f.used = used
+}
+
+fn plus(f, x, y) {
+  if x.k == "int" {
+    plus_known(f, y, x.v)
+  } else if y.k == "int" {
+    plus_known(f, x, y.v)
+  } else {
+    r = temp(f)
+    expr(f, x)
+    expr(f, y)
+    op(f, wasm.ADD)
+    i64c(f, -1)
+    op(f, wasm.ADD)
+    local_tee(f, r)
+    # It did not fit when its sign is neither x's nor y's.
+    expr(f, x)
+    op(f, wasm.XOR)
+    local_get(f, r)
+    expr(f, y)
+    op(f, wasm.XOR)
+    op(f, wasm.AND)
+    leave_if_negative(f)
+    local_get(f, r)
+  }
+}
+
+fn leave_if_negative(f) {
+  i64c(f, 0)
+  op(f, wasm.LT)
+  br_if_to(f, "slow")
+}
+
+# x + n, for a known number n.
+fn plus_known(f, x, n) {
+  expr(f, x)
+  if n == 0 {
+    return nil
+  }
+  r = temp(f)
+  i64c(f, 2 * n)
+  op(f, wasm.ADD)
+  local_tee(f, r)
+  expr(f, x)
+  if n > 0 {
+    op(f, wasm.LT)
+  } else {
+    op(f, wasm.GT)
+  }
+  br_if_to(f, "slow")
+  local_get(f, r)
+}
+
+fn minus(f, x, y) {
+  if y.k == "int" and y.v > MIN_SMALL {
+    plus_known(f, x, -y.v)
+    return nil
+  }
+  r = temp(f)
+  expr(f, x)
+  expr(f, y)
+  op(f, wasm.SUB)
+  i64c(f, 1)
+  op(f, wasm.ADD)
+  local_tee(f, r)
+  # It did not fit when x and y have different signs, and it has y's.
+  expr(f, x)
+  op(f, wasm.XOR)
+  expr(f, x)
+  expr(f, y)
+  op(f, wasm.XOR)
+  op(f, wasm.AND)
+  leave_if_negative(f)
+  local_get(f, r)
+}
+
+fn times(f, x, y) {
+  if x.k == "int" {
+    times_known(f, y, x.v)
+    return nil
+  }
+  if y.k == "int" {
+    times_known(f, x, y.v)
+    return nil
+  }
+  # Two numbers of 32 bits: only -2^31 * -2^31 does not fit.
+  expr(f, x)
+  i64c(f, 4294967296)
+  op(f, wasm.ADD)
+  expr(f, y)
+  i64c(f, 4294967296)
+  op(f, wasm.ADD)
+  op(f, wasm.OR)
+  i64c(f, 8589934592)
+  op(f, wasm.GE_U)
+  br_if_to(f, "slow")
+  r = temp(f)
+  expr(f, x)
+  i64c(f, -1)
+  op(f, wasm.ADD)
+  expr(f, y)
+  i64c(f, 1)
+  op(f, wasm.SHR)
+  op(f, wasm.MUL)
+  i64c(f, 1)
+  op(f, wasm.ADD)
+  local_tee(f, r)
+  i64c(f, 2 * MIN_SMALL + 1)
+  op(f, wasm.EQ)
+  br_if_to(f, "slow")
+  local_get(f, r)
+}
+
+# x * n, for a known number n.
+fn times_known(f, x, n) {
+  size = n
+  if n < 0 {
+    size = -n
+  }
+  if size < 2 {
+    if n == -1 {
+      minus(f, {k: "int", line: x.line, v: 0}, x)
+    } else if n == 0 {
+      int_const(f, 0)
+    } else {
+      expr(f, x)
+    }
+    return nil
+  }
+  # x may be from -most to most.
+  most = (MAX_SMALL - MAX_SMALL mod size) / size
+  expr(f, x)
+  i64c(f, 2 * most - 1)
+  op(f, wasm.ADD)
+  i64c(f, 4 * most)
+  op(f, wasm.GT_U)
+  br_if_to(f, "slow")
+  expr(f, x)
+  i64c(f, -1)
+  op(f, wasm.ADD)
+  i64c(f, n)
+  op(f, wasm.MUL)
+  i64c(f, 1)
+  op(f, wasm.ADD)
+}
+
+# The k of 2^k, or nil when n is no power of 2.
+fn power_of_2(n) {
+  if bit_and(n, n - 1) != 0 {
+    return nil
+  }
+  k = 0
+  while n > 1 {
+    n = n / 2
+    k += 1
+  }
+  return k
+}
+
+# The number that a value stands for.
+fn plain_number(f, x) {
+  if x.k == "int" {
+    i64c(f, x.v)
+  } else {
+    expr(f, x)
+    i64c(f, 1)
+    op(f, wasm.SHR)
+  }
+}
+
+# The number on the stack as a value: 2n + 1.
+fn as_value(f) {
+  i64c(f, 1)
+  op(f, wasm.SHL)
+  i64c(f, 1)
+  op(f, wasm.OR)
+}
+
+# x / y when that is a whole number. A known y is 1 or more.
+fn divided(f, x, y) {
+  if y.k == "int" {
+    k = power_of_2(y.v)
+    if k == 0 {
+      expr(f, x)
+      return nil
+    }
+    if k != nil {
+      expr(f, x)
+      i64c(f, 2 * y.v - 1)
+      op(f, wasm.AND)
+      i64c(f, 1)
+      op(f, wasm.NE)
+      br_if_to(f, "slow")
+      expr(f, x)
+      i64c(f, k)
+      op(f, wasm.SHR)
+      i64c(f, 1)
+      op(f, wasm.OR)
+      return nil
+    }
+  } else {
+    # Not by 0; and by -1 the result may not fit.
+    expr(f, y)
+    i64c(f, 1)
+    op(f, wasm.ADD)
+    i64c(f, 2)
+    op(f, wasm.LE_U)
+    br_if_to(f, "slow")
+  }
+  q = temp(f)
+  plain_number(f, x)
+  plain_number(f, y)
+  op(f, wasm.DIV)
+  local_tee(f, q)
+  plain_number(f, y)
+  op(f, wasm.MUL)
+  plain_number(f, x)
+  op(f, wasm.NE)
+  br_if_to(f, "slow")
+  local_get(f, q)
+  as_value(f)
+}
+
+# x mod y, for y of 1 or more; it is never below 0.
+fn remainder(f, x, y) {
+  if y.k == "int" {
+    if power_of_2(y.v) != nil {
+      expr(f, x)
+      i64c(f, 2 * y.v - 1)
+      op(f, wasm.AND)
+      return nil
+    }
+  } else {
+    expr(f, y)
+    i64c(f, 3)
+    op(f, wasm.LT)
+    br_if_to(f, "slow")
+  }
+  r = temp(f)
+  plain_number(f, x)
+  plain_number(f, y)
+  op(f, wasm.REM)
+  local_tee(f, r)
+  local_get(f, r)
+  i64c(f, 63)
+  op(f, wasm.SHR)
+  plain_number(f, y)
+  op(f, wasm.AND)
+  op(f, wasm.ADD)
+  as_value(f)
+}
+
+fn negative(f, x, line) {
+  if not f.often or not maybe_number(x) {
+    expr(f, x)
+    rt(f, "core.op_neg", line)
+    return nil
+  }
+  zero = {k: "int", line: line, v: 0}
+  fast_start(f, wasm.I64)
+  both_small(f, zero, x)
+  minus(f, zero, x)
+  fast_end(f)
+  rarely(f, "core.op_neg", [x], line)
+  close(f)
+}
+
+# x < y and so on: leaves a 32-bit 1 (true) or 0 (false).
+fn compare(f, operator, x, y, line) {
+  if operator == "==" or operator == "!=" {
+    same(f, x, y)
+    if operator == "!=" {
+      op(f, wasm.I32_EQZ)
+    }
+    return nil
+  }
+  if operator == "in" or not (f.often and is_plain(x) and is_plain(y)) {
+    push_args(f, [x, y])
+    rt(f, tables.COMPARE[operator], line)
+    i64c(f, TRUE)
+    op(f, wasm.EQ)
+    return nil
+  }
+  fast_start(f, wasm.I32)
+  both_small(f, x, y)
+  expr(f, x)
+  expr(f, y)
+  op(f, tables.RAW_COMPARE[operator])
+  fast_end(f)
+  rarely(f, tables.COMPARE[operator], [x, y], line)
+  i64c(f, TRUE)
+  op(f, wasm.EQ)
+  close(f)
+}
+
+fn is_plain(e) {
+  return e.k == "held" or is_int(e)
+}
+
+# x == y. A small number, nil, true and false are only equal to themselves.
+fn same(f, x, y) {
+  if only_itself(x) or only_itself(y) {
+    expr(f, x)
+    expr(f, y)
+    op(f, wasm.EQ)
+    return nil
+  }
+  open(f, "done", wasm.BLOCK, wasm.I32)
+  i32c(f, 1)
+  expr(f, x)
+  expr(f, y)
+  op(f, wasm.EQ)
+  br_if_to(f, "done")
+  op(f, wasm.DROP)
+  if x.k == "held" and y.k == "held" {
+    i32c(f, 0)
+    expr(f, x)
+    expr(f, y)
+    op(f, wasm.OR)
+    op(f, wasm.WRAP)
+    i32c(f, 1)
+    op(f, wasm.I32_AND)
+    br_if_to(f, "done")
+    op(f, wasm.DROP)
+  }
+  expr(f, x)
+  expr(f, y)
+  call_rt(f, "core.equal")
+  op(f, wasm.WRAP)
+  close(f)
+}
+
+fn only_itself(e) {
+  return e.k in ["nil", "bool"] or is_int(e)
+}
+
+# ---------------------------------------------------------------- items, right here
+
+# x[i]: leaves the item.
+fn read_item(f, x, i, line) {
+  if not f.often or x.k != "held" or not may_be_place(i) {
+    push_args(f, [x, i])
+    rt(f, "core.op_index", line)
+    return nil
+  }
+  fast_start(f, wasm.I64)
+  item_address(f, x, i)
+  memory_at(f, wasm.LOAD, 3, 0)
+  fast_end(f)
+  rarely(f, "core.op_index", [x, i], line)
+  close(f)
+}
+
+# x[i] = v
+fn set_item(f, x, i, v, line) {
+  if not f.often or x.k != "held" or not may_be_place(i) {
+    push_args(f, [x, i, v])
+    rt(f, "core.op_set_index", line)
+    op(f, wasm.DROP)
+    return nil
+  }
+  fast_start(f, wasm.NOTHING)
+  item_address(f, x, i)
+  expr(f, v)
+  memory_at(f, wasm.STORE, 3, 0)
+  fast_end(f)
+  rarely(f, "core.op_set_index", [x, i, v], line)
+  op(f, wasm.DROP)
+  close(f)
+}
+
+# Whether a value may be a position counted from the start of a list.
+fn may_be_place(i) {
+  return i.k == "held" or (is_int(i) and i.v > 0)
+}
+
+# The address of x's item i, if x is a list that has one.
+fn item_address(f, x, i) {
+  # x is an address and i a small number.
+  expr(f, x)
+  if i.k != "int" {
+    i64c(f, 1)
+    op(f, wasm.XOR)
+    expr(f, i)
+    op(f, wasm.AND)
+  }
+  op(f, wasm.WRAP)
+  i32c(f, 1)
+  op(f, wasm.I32_AND)
+  if i.k != "int" {
+    op(f, wasm.I32_EQZ)
+  }
+  br_if_to(f, "slow")
+  # x is a list.
+  expr(f, x)
+  op(f, wasm.WRAP)
+  memory_at(f, wasm.LOAD32, 2, 0)
+  i64c(f, T_LIST)
+  op(f, wasm.NE)
+  br_if_to(f, "slow")
+  # It has more items than there are before this one.
+  k = temp(f)
+  if i.k == "int" {
+    i64c(f, i.v - 1)
+  } else {
+    expr(f, i)
+    i64c(f, -3)
+    op(f, wasm.ADD)
+    i64c(f, 1)
+    op(f, wasm.SHR)
+  }
+  local_tee(f, k)
+  expr(f, x)
+  op(f, wasm.WRAP)
+  memory_at(f, wasm.LOAD32, 2, 4)
+  op(f, wasm.GE_U)
+  br_if_to(f, "slow")
+  expr(f, x)
+  op(f, wasm.WRAP)
+  memory_at(f, wasm.LOAD, 3, 16)
+  local_get(f, k)
+  i64c(f, 3)
+  op(f, wasm.SHL)
+  op(f, wasm.ADD)
+  op(f, wasm.WRAP)
 }
 
 # ---------------------------------------------------------------- calls
@@ -2178,13 +2949,54 @@ fn call_known(f, found, items, given, line) {
   }
 }
 
+# [a, b, c]: a list with room for just these, which are then put in.
 fn list_of(f, items) {
   i64c(f, len(items))
-  call_rt(f, "core.list_new")
-  for a in items {
-    expr(f, a)
-    call_rt(f, "core.list_add")
+  call_rt(f, "core.list_of")
+  if len(items) == 0 {
+    return nil
   }
+  l = temp(f)
+  local_set(f, l)
+  for i, item in items {
+    local_get(f, l)
+    op(f, wasm.WRAP)
+    expr(f, item)
+    memory_at(f, wasm.STORE, 3, LIST_ITEMS + 8 * (i - 1))
+  }
+  local_get(f, l)
+}
+
+# {a: 1, b: 2}: a copy of a map with these keys, whose values are then put
+# in. A key written twice has the last of its values.
+fn map_of(f, e) {
+  places = {}
+  for key in e.keys {
+    if not has(places, key) {
+      places[key] = len(places)
+    }
+  }
+  n = len(places)
+  if n == 0 {
+    call_rt(f, "core.map_new")
+    return nil
+  }
+  addr = data_alloc(f.c, 16 * n)
+  for key, i in places {
+    data_put(f.c, addr + 16 * i, text_addr(f.c, key), 8)
+  }
+  i64c(f, addr)
+  i64c(f, n)
+  call_rt(f, "core.map_of")
+  m = temp(f)
+  local_set(f, m)
+  for i, value in e.values {
+    local_get(f, m)
+    op(f, wasm.WRAP)
+    expr(f, value)
+    memory_at(f, wasm.STORE, 3, MAP_ENTRIES + 16 * places[e.keys[i]] + 8)
+  }
+  local_get(f, m)
 }
 
 fn direct_call(f, def, items, given, line) {
@@ -2273,11 +3085,11 @@ fn method(f, e) {
     items = keep_all(f, e.args)
     local_get(f, fn_place)
     i64c(f, MISSING)
-    op(f, 81)
-    open(f, "if", 4, 126)
+    op(f, wasm.EQ)
+    open(f, "if", wasm.IF, wasm.I64)
     b = split_ways(f)
     call_known(f, found, [x] + items, e.names, e.line)
-    op(f, 5)
+    op(f, wasm.ELSE)
     next_way(f, b)
     local_get(f, fn_place)
     call_value(f, items, e.names, e.line)
@@ -2295,8 +3107,8 @@ fn method(f, e) {
   call_rt(f, "core.op_field_try")
   local_tee(f, fn_place)
   i64c(f, MISSING)
-  op(f, 81)
-  open(f, "if", 4, 64)
+  op(f, wasm.EQ)
+  open(f, "if", wasm.IF, wasm.NOTHING)
   b = split_ways(f)
   get_name(f, e.name, e.line, "any")
   text_const(f, e.name)
@@ -2337,7 +3149,7 @@ fn add_to(f, place, e) {
   local_get(f, place)
   expr(f, e)
   call_rt(f, "core.list_add")
-  op(f, 26)
+  op(f, wasm.DROP)
 }
 
 # Whether a value cannot have fields: it is written as text, a list…
@@ -2351,7 +3163,7 @@ fn call_member(f, target, e) {
     if not has(target.fns, e.name) {
       fail(target.id + " has no function " + e.name, f.m.path, e.line)
     }
-    call_raw(f, target.fns[e.name], e.args, e.line)
+    call_raw(f, target.fns[e.name], e.args, e.line, false)
     return nil
   }
   v = target.scope.names[e.name]
@@ -2393,11 +3205,11 @@ fn field(f, e) {
     place = temp(f)
     local_tee(f, place)
     i64c(f, MISSING)
-    op(f, 81)
-    open(f, "if", 4, 126)
+    op(f, wasm.EQ)
+    open(f, "if", wasm.IF, wasm.I64)
     b = split_ways(f)
     call_known(f, found, [x], [], e.line)
-    op(f, 5)
+    op(f, wasm.ELSE)
     next_way(f, b)
     local_get(f, place)
     close(f)
@@ -2421,22 +3233,18 @@ fn raw_expr(f, e) {
   } else if k == "neg" {
     i64c(f, 0)
     expr(f, e.a)
-    op(f, 125)
+    op(f, wasm.SUB)
   } else if k == "cmp" or k == "not" or k == "and" or k == "or" {
     raw_cond(f, e)
-    op(f, 173)
+    op(f, wasm.EXTEND_U)
+  } else if raw_function(f, e) != nil {
+    call_raw(f, raw_function(f, e), e.args, e.line, false)
   } else if k == "call" and e.f.k == "name" {
-    if has(f.m.fns, e.f.name) {
-      call_raw(f, f.m.fns[e.f.name], e.args, e.line)
-    } else {
-      raw_call(f, e.f.name, e.args, e.line)
-    }
+    raw_call(f, e.f.name, e.args, e.line)
   } else if (k == "method" or k == "field") and e.a.k == "name" and has(f.m.links, e.a.name) {
-    # The function or variable of another raw file.
+    # The variable of another raw file.
     target = f.c.modules[f.m.links[e.a.name]]
-    if k == "method" and has(target.fns, e.name) {
-      call_raw(f, target.fns[e.name], e.args, e.line)
-    } else if k == "field" and has(target.vars, e.name) {
+    if k == "field" and has(target.vars, e.name) {
       global_get(f, global(f.c, target.vars[e.name]))
     } else if k == "field" and has(target.consts, e.name) {
       i64c(f, target.consts[e.name])
@@ -2446,6 +3254,17 @@ fn raw_expr(f, e) {
   } else {
     fail("raw mode cannot compile '" + k + "'", f.m.path, e.line)
   }
+}
+
+# The function of a raw file, this one or another, that e calls, or nil.
+fn raw_function(f, e) {
+  if e.k == "call" and e.f.k == "name" {
+    return get(f.m.fns, e.f.name)
+  }
+  if e.k == "method" and e.a.k == "name" and has(f.m.links, e.a.name) {
+    return get(f.c.modules[f.m.links[e.a.name]].fns, e.name)
+  }
+  return nil
 }
 
 fn raw_binary(f, operator, line) {
@@ -2472,40 +3291,40 @@ fn raw_call(f, name, items, line) {
         }
         for a in items {
           expr(f, a)
-          op(f, 167)
+          op(f, wasm.WRAP)
         }
-        op_u(f, 16, i - 1)
-        op(f, 172)
+        op_u(f, wasm.CALL, i - 1)
+        op(f, wasm.EXTEND)
         return nil
       }
     }
   }
   if name == "load" or name == "load32" or name == "load16" or name == "load8" {
     expr(f, items[1])
-    op(f, 167)
+    op(f, wasm.WRAP)
     if name == "load" {
-      memory_op(f, 41, 3)
+      memory_op(f, wasm.LOAD, 3)
     } else if name == "load32" {
-      memory_op(f, 53, 2)
+      memory_op(f, wasm.LOAD32, 2)
     } else if name == "load16" {
-      memory_op(f, 51, 1)
+      memory_op(f, wasm.LOAD16, 1)
     } else {
-      memory_op(f, 49, 0)
+      memory_op(f, wasm.LOAD8, 0)
     }
     return nil
   }
   if name == "store" or name == "store32" or name == "store16" or name == "store8" {
     expr(f, items[1])
-    op(f, 167)
+    op(f, wasm.WRAP)
     expr(f, items[2])
     if name == "store" {
-      memory_op(f, 55, 3)
+      memory_op(f, wasm.STORE, 3)
     } else if name == "store32" {
-      memory_op(f, 62, 2)
+      memory_op(f, wasm.STORE32, 2)
     } else if name == "store16" {
-      memory_op(f, 61, 1)
+      memory_op(f, wasm.STORE16, 1)
     } else {
-      memory_op(f, 60, 0)
+      memory_op(f, wasm.STORE8, 0)
     }
     i64c(f, 0)
     return nil
@@ -2513,32 +3332,32 @@ fn raw_call(f, name, items, line) {
   if name == "mem_copy" or name == "mem_fill" {
     for a in items {
       expr(f, a)
-      op(f, 167)
+      op(f, wasm.WRAP)
     }
-    op(f, 252)
+    op(f, wasm.MORE)
     if name == "mem_copy" {
-      op(f, 10)
+      op(f, wasm.COPY)
       op(f, 0)
       op(f, 0)
     } else {
-      op(f, 11)
+      op(f, wasm.FILL)
       op(f, 0)
     }
     i64c(f, 0)
     return nil
   }
   if name == "memory_pages" {
-    op(f, 63)
+    op(f, wasm.MEMORY_SIZE)
     op(f, 0)
-    op(f, 173)
+    op(f, wasm.EXTEND_U)
     return nil
   }
   if name == "memory_grow" {
     expr(f, items[1])
-    op(f, 167)
-    op(f, 64)
+    op(f, wasm.WRAP)
+    op(f, wasm.MEMORY_GROW)
     op(f, 0)
-    op(f, 172)
+    op(f, wasm.EXTEND)
     return nil
   }
   if name == "unreachable" {
@@ -2552,8 +3371,8 @@ fn raw_call(f, name, items, line) {
       expr(f, items[i])
     }
     expr(f, items[1])
-    op(f, 167)
-    op_u(f, 17, type_of(f.c, "l", k))
+    op(f, wasm.WRAP)
+    op_u(f, wasm.CALL_TABLE, type_of(f.c, "l", k))
     op(f, 0)
     f.fr.calls_values = true
     return nil
@@ -2647,16 +3466,16 @@ fn assemble(c, start) {
     wasm.u(sec, t.n)
     repeat t.n {
       if t.kind == "i" {
-        push(sec, 127)
+        push(sec, wasm.I32)
       } else {
-        push(sec, 126)
+        push(sec, wasm.I64)
       }
     }
     push(sec, 1)
     if t.kind == "i" {
-      push(sec, 127)
+      push(sec, wasm.I32)
     } else {
-      push(sec, 126)
+      push(sec, wasm.I64)
     }
   }
   wasm.section(out, 1, sec)
@@ -2690,11 +3509,11 @@ fn assemble(c, start) {
   sec = []
   wasm.u(sec, len(c.globals))
   for g in c.globals {
-    push(sec, 126)
+    push(sec, wasm.I64)
     push(sec, 1)
-    push(sec, 66)
+    push(sec, wasm.CONST)
     wasm.s(sec, g.init)
-    push(sec, 11)
+    push(sec, wasm.END)
   }
   wasm.section(out, 6, sec)
 
@@ -2726,13 +3545,13 @@ fn assemble(c, start) {
     if extra > 0 {
       push(body, 1)
       wasm.u(body, extra)
-      push(body, 126)
+      push(body, wasm.I64)
     } else {
       push(body, 0)
     }
     wasm.append(body, fr.before)
     wasm.append(body, fr.code)
-    push(body, 11)
+    push(body, wasm.END)
     wasm.u(sec, len(body))
     wasm.append(sec, body)
   }
@@ -2740,7 +3559,7 @@ fn assemble(c, start) {
 
   sec = [1, 0, 65]
   wasm.s(sec, DATA_BASE)
-  push(sec, 11)
+  push(sec, wasm.END)
   wasm.u(sec, len(c.data))
   wasm.append(sec, c.data)
   wasm.section(out, 11, sec)

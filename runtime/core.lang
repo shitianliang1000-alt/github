@@ -16,13 +16,15 @@
 #
 # An object starts with its kind (4 bytes) and a count (4 bytes):
 #
-#   text      +4 how many characters, +8 the characters (4 bytes each)
+#   text      +4 how many characters, +8 its hash (0: not worked out yet),
+#             +12 the characters (4 bytes each)
 #   list      +4 how many items, +8 room for how many, +16 where the items
 #             are (8 bytes each)
 #   map       +4 how many keys, +8 room for how many, +16 where the entries
 #             are (a key and a value, 8 bytes each, in the order they were
 #             added), +24 the index (4 bytes a slot: an entry's number + 1,
-#             or 0), +32 how many slots (a power of 2)
+#             or 0), +32 how many slots (a power of 2). A map with few keys
+#             has no index: +32 is 0.
 #   function  +4 how many variables of the functions around it it has with
 #             it, +8 the address of what is known about it (below), +16 those
 #             variables (cells, 8 bytes each)
@@ -58,6 +60,8 @@ let T_CELL = 7
 let MAX_SMALL = 4611686018427387903
 let MIN_SMALL = -4611686018427387904
 let ALL_AS_LIST = 255
+# A map with up to so many keys has no index.
+let FEW_KEYS = 8
 # A function with more parameters than this gets a list (gen.lang knows too).
 let MOST_DIRECT = 8
 let OUT_SIZE = 65536
@@ -78,6 +82,7 @@ var OUT = 0
 var OUT_LEN = 0
 var OUT_FD = 1
 var CHARS = 0
+var IDLE = 0
 var BYTES = 0
 var SLICE_N = 0
 
@@ -112,6 +117,28 @@ fn grow() {
   HEAP_END = memory_pages() * 65536
 }
 
+# k copies of the size bytes at `from`, one after the other.
+fn mem_repeat(place, from, size, k) {
+  all = size * k
+  if all == 0 {
+    return 0
+  }
+  mem_copy(place, from, size)
+  done = size
+  while done < all {
+    more = least(done, all - done)
+    mem_copy(place + done, place, more)
+    done += more
+  }
+}
+
+fn least(a, b) {
+  if a < b {
+    return a
+  }
+  return b
+}
+
 fn rt_start() {
   HEAP = HEAP_START
   HEAP_END = memory_pages() * 65536
@@ -122,7 +149,8 @@ fn rt_start() {
     p = CHARS + 16 * c
     store32(p, T_TEXT)
     store32(p + 4, 1)
-    store32(p + 8, c)
+    store32(p + 8, 0)
+    store32(p + 12, c)
   }
   return NIL
 }
@@ -191,8 +219,10 @@ fn untag(v) {
   return shift_right(v, 1)
 }
 
+# Whether v is an object of the kind t. (nil, false, true and MISSING are
+# addresses where there is no kind.)
 fn is_obj(v, t) {
-  return bit_and(v, 7) == 0 and v >= 16 and load32(v) == t
+  return bit_and(v, 1) == 0 and load32(v) == t
 }
 
 fn is_text(v) {
@@ -219,11 +249,9 @@ fn number(n) {
   return big.from_i64(n)
 }
 
+# true or false, for a comparison's 1 or 0.
 fn truth(c) {
-  if c {
-    return TRUE
-  }
-  return FALSE
+  return FALSE + 2 * c
 }
 
 fn kind_name(v) {
@@ -255,9 +283,10 @@ fn kind_name(v) {
 # ---------------------------------------------------------------- text
 
 fn text_new(n) {
-  t = alloc(8 + 4 * n)
+  t = alloc(12 + 4 * n)
   store32(t, T_TEXT)
   store32(t + 4, n)
+  store32(t + 8, 0)
   return t
 }
 
@@ -265,8 +294,17 @@ fn tlen(t) {
   return load32(t + 4)
 }
 
+# Where the i-th character of a text is (counting from 0).
+fn chars_at(t, i) {
+  return t + 12 + 4 * i
+}
+
 fn tchar(t, i) {
-  return load32(t + 8 + 4 * i)
+  return load32(t + 12 + 4 * i)
+}
+
+fn tset(t, i, c) {
+  store32(t + 12 + 4 * i, c)
 }
 
 fn char_text(c) {
@@ -274,7 +312,7 @@ fn char_text(c) {
     return CHARS + 16 * c
   }
   t = text_new(1)
-  store32(t + 8, c)
+  tset(t, 0, c)
   return t
 }
 
@@ -290,7 +328,7 @@ fn text_part(t, i, n) {
     return t
   }
   r = text_new(n)
-  mem_copy(r + 8, t + 8 + 4 * i, 4 * n)
+  mem_copy(chars_at(r, 0), chars_at(t, i), 4 * n)
   return r
 }
 
@@ -347,8 +385,8 @@ fn text_join2(a, b) {
     return a
   }
   t = text_new(na + nb)
-  mem_copy(t + 8, a + 8, 4 * na)
-  mem_copy(t + 8 + 4 * na, b + 8, 4 * nb)
+  mem_copy(chars_at(t, 0), chars_at(a, 0), 4 * na)
+  mem_copy(chars_at(t, na), chars_at(b, 0), 4 * nb)
   return t
 }
 
@@ -358,9 +396,7 @@ fn text_repeat(t, k) {
     return ""
   }
   r = text_new(n * k)
-  for i in 0..<k {
-    mem_copy(r + 8 + 4 * n * i, t + 8, 4 * n)
-  }
+  mem_repeat(chars_at(r, 0), chars_at(t, 0), 4 * n, k)
   return r
 }
 
@@ -512,11 +548,19 @@ fn lower_of(c) {
 # ---------------------------------------------------------------- building text
 
 # A builder makes a text a piece at a time: +0 where its characters are,
-# +8 how many there are, +16 room for how many.
+# +8 how many there are, +16 room for how many. One that is done is used
+# again for the next text: IDLE is the last of these, and +8 of each is the
+# one before it.
 fn sb_new() {
-  b = alloc(24)
-  store(b, alloc(128))
-  store(b + 16, 32)
+  b = IDLE
+  if b == 0 {
+    b = alloc(24)
+    store(b, alloc(256))
+    store(b + 16, 64)
+  } else {
+    IDLE = load(b + 8)
+  }
+  store(b + 8, 0)
   return b
 }
 
@@ -545,14 +589,45 @@ fn sb_text(b, t) {
   k = tlen(t)
   sb_room(b, k)
   n = load(b + 8)
-  mem_copy(load(b) + 4 * n, t + 8, 4 * k)
+  mem_copy(load(b) + 4 * n, chars_at(t, 0), 4 * k)
   store(b + 8, n + k)
 }
 
 fn sb_done(b) {
   n = load(b + 8)
   t = text_new(n)
-  mem_copy(t + 8, load(b), 4 * n)
+  mem_copy(chars_at(t, 0), load(b), 4 * n)
+  store(b + 8, IDLE)
+  IDLE = b
+  return t
+}
+
+# A whole number as text.
+fn int_text(n) {
+  if n >= 0 and n < 10 {
+    return char_text(48 + n)
+  }
+  m = n
+  k = 0
+  if n < 0 {
+    m = 0 - n
+    k = 1
+  }
+  rest = m
+  while rest > 0 {
+    rest = rest / 10
+    k += 1
+  }
+  t = text_new(k)
+  while m > 0 {
+    k -= 1
+    rest = m / 10
+    tset(t, k, 48 + m - 10 * rest)
+    m = rest
+  }
+  if n < 0 {
+    tset(t, 0, 45)
+  }
   return t
 }
 
@@ -578,6 +653,9 @@ fn show(v) {
 }
 
 fn repr(v) {
+  if bit_and(v, 1) == 1 {
+    return int_text(untag(v))
+  }
   b = sb_new()
   sb_repr(b, v, 0)
   return sb_done(b)
@@ -873,13 +951,13 @@ fn want_bits(v, i, name) {
 
 # ---------------------------------------------------------------- lists
 
+# An empty list with room for cap items.
 fn list_new(cap) {
-  l = alloc(24)
+  l = alloc(24 + 8 * cap)
   store32(l, T_LIST)
+  store32(l + 4, 0)
   store32(l + 8, cap)
-  if cap > 0 {
-    store(l + 16, alloc(8 * cap))
-  }
+  store(l + 16, l + 24)
   return l
 }
 
@@ -913,19 +991,40 @@ fn lpush(l, v) {
   store32(l + 4, n + 1)
 }
 
-# For list literals: push, and leave the list.
+# [a, b, …]: a list with n items, nil for now, right after its first 24
+# bytes; the program puts the values there.
+fn list_of(n) {
+  l = alloc(24 + 8 * n)
+  store32(l, T_LIST)
+  store32(l + 4, n)
+  store32(l + 8, n)
+  store(l + 16, l + 24)
+  mem_fill(l + 24, 0, 8 * n)
+  return l
+}
+
+# Push, and leave the list.
 fn list_add(l, v) {
   lpush(l, v)
   return l
 }
 
-# For for loops: how many items, and the i-th (from 0), as plain numbers.
+# For the compiler: how many items, and the i-th (from 0).
 fn list_len(l) {
   return load32(l + 4)
 }
 
 fn list_get(l, i) {
   return load(load(l + 16) + 8 * i)
+}
+
+# For for loops: the address of the first item, and that of the end.
+fn list_start(l) {
+  return load(l + 16)
+}
+
+fn list_end(l) {
+  return load(l + 16) + 8 * load32(l + 4)
 }
 
 # Take out the i-th item (from 0).
@@ -970,16 +1069,29 @@ fn pair(a, b) {
 fn map_new() {
   m = alloc(40)
   store32(m, T_MAP)
+  store32(m + 4, 0)
+  store32(m + 8, 0)
+  store(m + 32, 0)
   return m
 }
 
-# For map literals: set, and leave the map.
-fn map_add(m, k, v) {
-  map_set(m, k, v)
+# \{a: …, b: …\}: a map with a copy of these n entries right after its first 40
+# bytes; the program puts the values there.
+fn map_of(entries, n) {
+  m = alloc(40 + 16 * n)
+  store32(m, T_MAP)
+  store32(m + 4, n)
+  store32(m + 8, n)
+  store(m + 16, m + 40)
+  store(m + 32, 0)
+  mem_copy(m + 40, entries, 16 * n)
+  if n > FEW_KEYS {
+    map_reindex(m)
+  }
   return m
 }
 
-# The same, unless v has no value.
+# Set, and leave the map, unless v has no value.
 fn map_add_known(m, k, v) {
   if v != MISSING {
     map_set(m, k, v)
@@ -1010,7 +1122,12 @@ fn map_key(k) {
   fail_value_kind("map keys must be strings (not a ", k, ")")
 }
 
+# A number from the characters of a text, never 0; the text keeps it.
 fn hash(t) {
+  h = load32(t + 8)
+  if h != 0 {
+    return h
+  }
   h = 2166136261
   n = tlen(t)
   i = 0
@@ -1018,29 +1135,73 @@ fn hash(t) {
     h = bit_and(bit_xor(h, tchar(t, i)) * 16777619, 4294967295)
     i += 1
   }
+  if h == 0 {
+    h = 1
+  }
+  store32(t + 8, h)
   return h
 }
 
 # The number of the entry with this key (from 0), or -1.
 fn map_find(m, key) {
+  entries = load(m + 16)
   size = load(m + 32)
   if size == 0 {
+    # Few keys: look at each. Most are the very text that is looked for.
+    n = mcount(m)
+    i = 0
+    while i < n {
+      if load(entries + 16 * i) == key {
+        return i
+      }
+      i += 1
+    }
+    h = hash(key)
+    i = 0
+    while i < n {
+      k = load(entries + 16 * i)
+      if hash(k) == h and text_eq(k, key) {
+        return i
+      }
+      i += 1
+    }
     return -1
   }
   mask = size - 1
   index = load(m + 24)
-  entries = load(m + 16)
-  i = bit_and(hash(key), mask)
+  h = hash(key)
+  i = bit_and(h, mask)
   while true {
     slot = load32(index + 4 * i)
     if slot == 0 {
       return -1
     }
-    if text_eq(load(entries + 16 * (slot - 1)), key) {
+    k = load(entries + 16 * (slot - 1))
+    if k == key or (load32(k + 8) == h and text_eq(k, key)) {
       return slot - 1
     }
     i = bit_and(i + 1, mask)
   }
+}
+
+# The address of the value of a key, or 0.
+fn value_place(m, key) {
+  p = load(m + 16)
+  if load(m + 32) == 0 {
+    # The names of fields are the same texts everywhere in a program.
+    stop = p + 16 * mcount(m)
+    while p < stop {
+      if load(p) == key {
+        return p + 8
+      }
+      p += 16
+    }
+  }
+  e = map_find(m, key)
+  if e < 0 {
+    return 0
+  }
+  return load(m + 16) + 16 * e + 8
 }
 
 fn map_get(m, key) {
@@ -1074,10 +1235,12 @@ fn map_set(m, key, v) {
   store(entries + 16 * n, key)
   store(entries + 16 * n + 8, v)
   store32(m + 4, n + 1)
-  if 2 * (n + 1) > load(m + 32) {
-    map_reindex(m)
-  } else {
-    map_slot(m, key, n)
+  if n >= FEW_KEYS {
+    if 2 * (n + 1) > load(m + 32) {
+      map_reindex(m)
+    } else {
+      map_slot(m, key, n)
+    }
   }
   return 0
 }
@@ -1094,6 +1257,10 @@ fn map_slot(m, key, e) {
 
 fn map_reindex(m) {
   n = load32(m + 4)
+  if n <= FEW_KEYS {
+    store(m + 32, 0)
+    return 0
+  }
   size = 8
   while size < 4 * n {
     size = size * 2
@@ -1118,6 +1285,155 @@ fn map_remove(m, key) {
   store32(m + 4, n - 1)
   map_reindex(m)
   return v
+}
+
+# ---------------------------------------------------------------- sorting
+
+# The items of a list in the order of their keys: `by` has the key of each,
+# or is the same list. The smallest is first, or with `down` the largest;
+# items with equal keys stay in the order they were in.
+#
+# The keys, each with its item after it if they are not the same, are put in
+# order in groups of 8, then these are merged two by two, from one place in
+# memory to another and back.
+fn rt_sorted(items, by, down) {
+  n = llen(items)
+  size = 8
+  if by != items {
+    size = 16
+  }
+  from = alloc(size * n)
+  if size == 8 {
+    mem_copy(from, load(items + 16), 8 * n)
+  } else {
+    keys = load(by + 16)
+    values = load(items + 16)
+    for i in 0..<n {
+      store(from + 16 * i, load(keys + 8 * i))
+      store(from + 16 * i + 8, load(values + 8 * i))
+    }
+  }
+  stop = from + size * n
+  start = from
+  while start < stop {
+    sort_group(start, least(start + 8 * size, stop), size, down == TRUE)
+    start += 8 * size
+  }
+  if n > 8 {
+    other = alloc(size * n)
+    width = 8 * size
+    while width < size * n {
+      start = 0
+      while start < size * n {
+        middle = least(start + width, size * n)
+        merge(from + start, from + middle, from + least(middle + width, size * n), other + start, size, down == TRUE)
+        start = middle + width
+      }
+      t = from
+      from = other
+      other = t
+      width = 2 * width
+    }
+  }
+  l = list_new(n)
+  store32(l + 4, n)
+  place = load(l + 16)
+  if size == 8 {
+    mem_copy(place, from, 8 * n)
+  } else {
+    for i in 0..<n {
+      store(place + 8 * i, load(from + 16 * i + 8))
+    }
+  }
+  return l
+}
+
+# Whether an item with the key x, which is after one with the key y, has to
+# be before it.
+fn goes_first(x, y, down) {
+  if bit_and(bit_and(x, y), 1) == 1 {
+    if down {
+      return x > y
+    }
+    return x < y
+  }
+  if down {
+    return order(x, y) > 0
+  }
+  return order(x, y) < 0
+}
+
+# Put a few keys, from start to stop, in order: each goes down to its place
+# among those before it.
+fn sort_group(start, stop, size, down) {
+  p = start + size
+  while p < stop {
+    x = load(p)
+    item = 0
+    if size == 16 {
+      item = load(p + 8)
+    }
+    q = p
+    while q > start and goes_first(x, load(q - size), down) {
+      store(q, load(q - size))
+      if size == 16 {
+        store(q + 8, load(q - 8))
+      }
+      q -= size
+    }
+    store(q, x)
+    if size == 16 {
+      store(q + 8, item)
+    }
+    p += size
+  }
+}
+
+# Merge the keys from a to b and those from b to stop, both in order, to d.
+fn merge(a, b, stop, d, size, down) {
+  middle = b
+  if b == stop or not goes_first(load(b), load(b - size), down) {
+    # They are in order already.
+    mem_copy(d, a, stop - a)
+    return 0
+  }
+  x = load(a)
+  y = load(b)
+  while true {
+    if goes_first(y, x, down) {
+      store(d, y)
+      if size == 16 {
+        store(d + 8, load(b + 8))
+      }
+      b += size
+      d += size
+      if b == stop {
+        mem_copy(d, a, middle - a)
+        return 0
+      }
+      y = load(b)
+    } else {
+      store(d, x)
+      if size == 16 {
+        store(d + 8, load(a + 8))
+      }
+      a += size
+      d += size
+      if a == middle {
+        mem_copy(d, b, stop - b)
+        return 0
+      }
+      x = load(a)
+    }
+  }
+}
+
+# Give a list the items of another.
+fn rt_take_items(l, others) {
+  store32(l + 4, load32(others + 4))
+  store32(l + 8, load32(others + 8))
+  store(l + 16, load(others + 16))
+  return NIL
 }
 
 # ---------------------------------------------------------------- ranges
@@ -1221,7 +1537,7 @@ fn op_add(a, b) {
     # Both; where they have the same key, b's value.
     r = map_new()
     for i in 0..<mcount(a) {
-      map_add(r, mkey(a, i), mvalue(a, i))
+      map_set(r, mkey(a, i), mvalue(a, i))
     }
     for i in 0..<mcount(b) {
       map_set(r, mkey(b, i), mvalue(b, i))
@@ -1245,8 +1561,8 @@ fn op_mul(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     x = untag(a)
     y = untag(b)
-    # Two numbers of 32 bits: the product fits.
-    if shift_right_u(bit_or(x + 2147483648, y + 2147483648), 32) == 0 {
+    # Two numbers with at most 61 bits together: the product fits.
+    if bits_of(x) + bits_of(y) < 62 {
       return small(x * y)
     }
     if x == 0 or y == 0 {
@@ -1270,16 +1586,18 @@ fn op_mul(a, b) {
   a = as_list(a)
   if is_list(a) and is_number(b) {
     k = want_times(b)
-
     n = llen(a)
     r = list_new(n * k)
-    for i in 0..<k {
-      mem_copy(load(r + 16) + 8 * n * i, load(a + 16), 8 * n)
-    }
+    mem_repeat(load(r + 16), load(a + 16), 8 * n, k)
     store32(r + 4, n * k)
     return r
   }
   fail_pair(a, b, " cannot be multiplied")
+}
+
+# How many bits a number has, without its sign.
+fn bits_of(x) {
+  return 64 - leading_zeros(bit_xor(x, shift_right(x, 63)))
 }
 
 # How many times to repeat a text or a list.
@@ -1472,6 +1790,10 @@ fn order(a, b) {
   if is_text(a) and is_text(b) {
     return text_cmp(a, b)
   }
+  if (a == TRUE or a == FALSE) and (b == TRUE or b == FALSE) {
+    # false is before true.
+    return shift_right(a - b, 1)
+  }
   a = as_list(a)
   b = as_list(b)
   if is_list(a) and is_list(b) {
@@ -1622,7 +1944,6 @@ fn op_count(v) {
   return untag(v)
 }
 
-
 fn op_int(v) {
   if bit_and(v, 1) == 1 {
     return v
@@ -1656,22 +1977,29 @@ fn op_iter(v) {
   fail("type", sb_done(m))
 }
 
-# for a, b in v: [key, value] for a map, [position, item] otherwise.
+# for a, b in v: a key and its value, again and again, for a map; a position
+# and its item otherwise.
 fn op_iter_pairs(v) {
   if is_map(v) {
     n = mcount(v)
-    l = list_new(n)
-    for i in 0..<n {
-      lpush(l, pair(mkey(v, i), mvalue(v, i)))
-    }
+    l = list_new(2 * n)
+    mem_copy(load(l + 16), load(v + 16), 16 * n)
+    store32(l + 4, 2 * n)
     return l
   }
-  items = op_iter(v)
-  n = llen(items)
-  l = list_new(n)
-  for i in 0..<n {
-    lpush(l, pair(small(i + 1), lget(items, i)))
+  items = v
+  if not is_list(v) {
+    items = op_iter(v)
   }
+  n = llen(items)
+  l = list_new(2 * n)
+  from = load(items + 16)
+  to_place = load(l + 16)
+  for i in 0..<n {
+    store(to_place + 16 * i, small(i + 1))
+    store(to_place + 16 * i + 8, load(from + 8 * i))
+  }
+  store32(l + 4, 2 * n)
   return l
 }
 
@@ -1703,8 +2031,9 @@ fn position(i, n) {
 
 fn fail_position(i, n) {
   m = sb_new()
-  if bit_and(i, 1) == 0 {
+  if not is_number(i) {
     sb_text(m, "positions must be whole numbers (not ")
+
     sb_repr(m, i, 0)
     sb_char(m, 41)
     fail("type", sb_done(m))
@@ -1717,7 +2046,6 @@ fn fail_position(i, n) {
     sb_repr(m, i, 0)
     fail("index", sb_done(m))
   }
-
 
   sb_text(m, "position ")
   sb_repr(m, i, 0)
@@ -1815,11 +2143,10 @@ fn op_set_index(c, i, v) {
 
 fn op_field(o, name) {
   if is_map(o) {
-    v = map_get(o, name)
-    if v == MISSING {
-      fail_key(name)
+    p = value_place(o, name)
+    if p != 0 {
+      return load(p)
     }
-    return v
   }
   rt_no_field(o, name)
 }
@@ -1827,7 +2154,10 @@ fn op_field(o, name) {
 # The field, or MISSING.
 fn op_field_try(o, name) {
   if is_map(o) {
-    return map_get(o, name)
+    p = value_place(o, name)
+    if p != 0 {
+      return load(p)
+    }
   }
   return MISSING
 }
@@ -1864,12 +2194,16 @@ fn op_field_or(o, name, f) {
   rt_no_field(o, name)
 }
 
-# For m.name += 1: only maps have such a field.
-fn op_field_of_map(o, name) {
+# For m.name += 1: the address of the field's value. Only maps have one.
+fn op_field_place(o, name) {
   if not is_map(o) {
     fail_set_field(o, name)
   }
-  return op_field(o, name)
+  p = value_place(o, name)
+  if p == 0 {
+    fail_key(name)
+  }
+  return p
 }
 
 # What x.name(…) calls when x has no such field: v, if it is a function.
@@ -1919,7 +2253,12 @@ fn rt_no_field(o, name) {
 
 fn op_set_field(o, name, v) {
   if is_map(o) {
-    map_set(o, name, v)
+    p = value_place(o, name)
+    if p != 0 {
+      store(p, v)
+    } else {
+      map_set(o, name, v)
+    }
     return NIL
   }
   fail_set_field(o, name)
@@ -1956,10 +2295,7 @@ fn closure_new(n, info) {
 
 # Whether f can be called with exactly these n arguments one by one.
 fn takes_directly(f, n) {
-  if is_obj(f, T_FUNC) {
-    return load32(load(f + 8)) == n
-  }
-  return false
+  return is_obj(f, T_FUNC) and load32(load(f + 8)) == n
 }
 
 fn table_place(f) {
@@ -2212,6 +2548,12 @@ fn fail_count(info, given) {
 # position, or its key), of which f gets as many as it takes. A built-in
 # function gets the item only.
 fn call_back(f, a, b) {
+  if takes_directly(f, 1) {
+    line = LINE
+    r = call_table(table_place(f), a)
+    LINE = line
+    return r
+  }
   info = info_of(f)
   if load32(info + 8) == 1 or load32(info + 16) == 1 {
     return call1(f, a)
@@ -2280,9 +2622,17 @@ fn b_type(v) {
 }
 
 fn b_push(l, v) {
+  if is_list(l) {
+    n = load32(l + 4)
+    if n < load32(l + 8) {
+      store(load(l + 16) + 8 * n, v)
+      store32(l + 4, n + 1)
+    } else {
+      lpush(l, v)
+    }
+    return NIL
+  }
   want_list(l, 1, "push")
-  lpush(l, v)
-  return NIL
 }
 
 # push(list, a, b, …)
@@ -2548,7 +2898,7 @@ fn b_lower(s) {
   n = tlen(s)
   t = text_new(n)
   for i in 0..<n {
-    store32(t + 8 + 4 * i, lower_of(tchar(s, i)))
+    tset(t, i, lower_of(tchar(s, i)))
   }
   return t
 }
@@ -2572,7 +2922,7 @@ fn b_reverse(v) {
     n = tlen(v)
     t = text_new(n)
     for i in 0..<n {
-      store32(t + 8 + 4 * i, tchar(v, n - 1 - i))
+      tset(t, i, tchar(v, n - 1 - i))
     }
     return t
   }
@@ -2757,7 +3107,7 @@ fn utf8_decode(p, n, skip_mark) {
         used = 1
       }
     }
-    store32(t + 8 + 4 * k, c)
+    tset(t, k, c)
     k += 1
     i += used
   }

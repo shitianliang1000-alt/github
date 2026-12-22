@@ -550,12 +550,7 @@ fn sort_by_two(xs, a, b) {
 
 fn sort_list(xs, options) {
   core.rt_want_list(xs, "sort")
-
-  i = 0
-  for x in in_order(xs, options, "sort") {
-    i += 1
-    xs[i] = x
-  }
+  core.rt_take_items(xs, in_order(xs, options, "sort"))
   return nil
 }
 
@@ -599,50 +594,13 @@ fn in_order(xs, options, name) {
     push(ys, x)
   }
   if by == nil {
-    return merge_sort(ys, nil, down)
+    return core.rt_sorted(ys, ys, down)
   }
   found = []
-  places = []
-  i = 0
   for y in ys {
-    i += 1
     push(found, core.call_back1(by, y))
-    push(places, i)
   }
-  sorted_items = []
-  for place in merge_sort(places, found, down) {
-    push(sorted_items, ys[place])
-  }
-  return sorted_items
-}
-
-# The items of xs in order. With `by`, xs has positions in it, and is put in
-# the order of what is there.
-fn merge_sort(xs, by, down) {
-  n = len(xs)
-  dst = []
-  for x in xs {
-    push(dst, x)
-  }
-  width = 1
-  while width < n {
-    lo = 1
-    while lo <= n {
-      mid = smaller(lo + width, n + 1)
-      hi = smaller(lo + 2 * width, n + 1)
-      if by == nil {
-        merge(xs, dst, lo, mid, hi, down)
-      } else {
-        merge_by(xs, by, dst, lo, mid, hi, down)
-      }
-      lo = hi
-    }
-    t = xs
-    xs = dst
-    dst = t
-    width = 2 * width
-  }
-  return xs
+  return core.rt_sorted(ys, found, down)
 }
 
 # Whether an order word means the largest first.
@@ -660,58 +618,6 @@ fn largest_first(word) {
     core.fail("type", "order must be \"asc\" or \"desc\" (not \"" + word + "\")")
   }
   return false
-}
-
-fn smaller(a, b) {
-  if a < b {
-    return a
-  }
-  return b
-}
-
-# Merge xs[lo..mid - 1] and xs[mid..hi - 1], both in order, into dst.
-fn merge(xs, dst, lo, mid, hi, down) {
-  i = lo
-  j = mid
-  for k in lo..hi - 1 {
-    second = i >= mid
-    if not second and j < hi {
-      if down {
-        second = xs[j] > xs[i]
-      } else {
-        second = xs[j] < xs[i]
-      }
-    }
-    if second {
-      dst[k] = xs[j]
-      j += 1
-    } else {
-      dst[k] = xs[i]
-      i += 1
-    }
-  }
-}
-
-fn merge_by(xs, by, dst, lo, mid, hi, down) {
-  i = lo
-  j = mid
-  for k in lo..hi - 1 {
-    second = i >= mid
-    if not second and j < hi {
-      if down {
-        second = by[xs[j]] > by[xs[i]]
-      } else {
-        second = by[xs[j]] < by[xs[i]]
-      }
-    }
-    if second {
-      dst[k] = xs[j]
-      j += 1
-    } else {
-      dst[k] = xs[i]
-      i += 1
-    }
-  }
 }
 
 # ---------------------------------------------------------------- numbers and text

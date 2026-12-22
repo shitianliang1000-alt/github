@@ -116,10 +116,11 @@ let COMPARE = {
 let RAW_BINARY = {"+": 124, "-": 125, "*": 126, "/": 127, mod: 129}
 let RAW_COMPARE = {"==": 81, "!=": 82, "<": 83, "<=": 87, ">": 85, ">=": 89}
 
-# Raw mode only: [instruction, number of arguments, whether it leaves a value].
+# Raw mode only: [instruction, number of arguments].
 let RAW_OPS = {
   bit_and: [131, 2], bit_or: [132, 2], bit_xor: [133, 2],
-  shift_left: [134, 2], shift_right: [135, 2], shift_right_u: [136, 2]
+  shift_left: [134, 2], shift_right: [135, 2], shift_right_u: [136, 2],
+  leading_zeros: [121, 1]
 }
 
 # The runtime functions for expressions that cannot fail: the program need

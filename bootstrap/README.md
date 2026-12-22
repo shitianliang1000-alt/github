@@ -35,8 +35,8 @@ The script then runs the tests that say what Lang means, in
 | folder | what it holds |
 |---|---|
 | `tests/core` | whole programs in Lang core, which lang0 runs too |
-| `tests/cases` | more than 230 small programs by topic: names, functions, arguments, loops, modules, error lines, … |
-| `tests/calls` | more than 360 expressions and what each one gives, or the error it stops with |
+| `tests/cases` | more than 250 small programs by topic: names, functions, arguments, loops, modules, error lines, … |
+| `tests/calls` | more than 580 expressions and what each one gives, or the error it stops with; each is run by itself and inside a function |
 
 `tests/run.mjs` runs them with any version of Lang. CI runs the same tests
 with the Rust version, so a difference between the two shows up at once:
@@ -75,6 +75,7 @@ Node.js; a browser page can be another one.
 | `runtime/prelude.lang` | the built-in functions written in ordinary Lang (`sort`, `map`, `num`, …) |
 | `host/lang.mjs` | what a module needs from outside, for Node.js and browsers alike |
 | `host/run.mjs` | runs a module with Node.js |
+| `bench/` | programs written twice, in Lang and in Python, to measure the speed |
 
 `core.lang` and `big.lang` start with `# raw`. In raw mode every value is a
 plain 64-bit number, `+ - * / mod` and the comparisons are the machine's
@@ -86,6 +87,49 @@ is `2n + 1`, so it is always odd; `nil`, `false` and `true` are 0, 2 and 4;
 anything else is the address of an object in memory. Numbers that do not
 fit become big numbers on their own, so `2 ^ 100` and `fact(25)` are exact,
 as they are in the rest of Lang.
+
+## How fast it is
+
+`bench/` holds small programs, each written twice in the same way, in Lang
+and in Python. `bench/run.mjs` times both and checks that they print the
+same. On a 2.1 GHz Xeon, with Node.js 22 and Python 3.13, a whole run from
+start to end takes:
+
+| program | what it does | Lang | Python | |
+|---|---|---:|---:|---:|
+| `calls` | a function that calls itself about 11 million times | 107 ms | 387 ms | 3.6 × |
+| `loops` | a loop over whole numbers, about 36 million rounds | 291 ms | 2426 ms | 8.3 × |
+| `lists` | primes with a sieve of 5 million items, and tables | 310 ms | 885 ms | 2.9 × |
+| `records` | 2 million payments between maps | 131 ms | 1059 ms | 8.1 × |
+| `functions` | `map`, `filter` and `sorted` with a million numbers | 421 ms | 672 ms | 1.6 × |
+| `words` | counting 200,000 words | 126 ms | 138 ms | 1.1 × |
+| `digits` | numbers with thousands of digits | 69 ms | 33 ms | 0.5 × |
+| `start` | prints one word | 35 ms | 18 ms | 0.5 × |
+
+Compiling comes before that: about 0.15 s for each of these programs, and
+0.25 s for the compiler itself. Starting takes longer than Python because
+Node.js has to start, and very large numbers are slower than Python's, which
+are written in C.
+
+```sh
+node bench/run.mjs build/stage3.wasm
+```
+
+Where the speed comes from:
+
+- Small whole numbers are worked out in place with the machine's own
+  instructions. A check of one bit and of the overflow comes first, and only
+  numbers that do not fit go through the slower functions of the runtime.
+- A call whose function is known is a plain WebAssembly call, and a variable
+  that no other function uses is a WebAssembly local.
+- Reading and changing the items of a list, and `for` loops over lists and
+  ranges, are written out where they stand instead of calling the runtime.
+  Short functions of the runtime are put where they are called.
+- A map with up to eight keys has no index. Its keys are compared one after
+  the other, and since a name in a program is one text wherever it is
+  written, comparing two addresses is usually enough.
+- WebAssembly is turned into the processor's own instructions by the browser
+  or by Node.js.
 
 ## Why WebAssembly, not assembly
 
@@ -112,8 +156,8 @@ order:
   (now they are in English, with the file and the line)
 - some built-in functions: `input`, dates, random numbers, JSON, CSV, `sqrt`
   and the other functions that need fractions
-
 - `needs`: a compiled program does not yet check what it is allowed to do
+
 - giving memory back (there is no garbage collector yet; the compiler
   compiling itself uses about 60 MB)
 

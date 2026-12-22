@@ -1,25 +1,81 @@
 # Writing WebAssembly: numbers in LEB128, names and sections.
 # Every function here adds bytes (numbers from 0 to 255) to the end of a list.
 
-# The instructions the code generator uses.
-let OP = {
-  unreachable: 0, block: 2, loop: 3, if: 4, else: 5, end: 11, br: 12,
-  br_if: 13, return: 15, call: 16, call_indirect: 17, drop: 26,
-  local_get: 32, local_set: 33, local_tee: 34, global_get: 35,
-  global_set: 36, i64_load: 41, i64_load8_u: 49, i64_load16_u: 51,
-  i64_load32_u: 53, i64_store: 55, i64_store8: 60, i64_store16: 61,
-  i64_store32: 62, memory_size: 63, memory_grow: 64, i32_const: 65,
-  i64_const: 66, i32_eqz: 69, i64_eqz: 80, i64_eq: 81, i64_ne: 82,
-  i64_lt_s: 83, i64_lt_u: 84, i64_gt_s: 85, i64_gt_u: 86, i64_le_s: 87,
-  i64_le_u: 88, i64_ge_s: 89, i64_ge_u: 90, i64_add: 124, i64_sub: 125,
-  i64_mul: 126, i64_div_s: 127, i64_rem_s: 129, i64_and: 131, i64_or: 132,
-  i64_xor: 133, i64_shl: 134, i64_shr_s: 135, i64_shr_u: 136,
-  i32_wrap_i64: 167, i64_extend_i32_s: 172, i64_extend_i32_u: 173
-}
+# Instructions. They work on 64-bit numbers unless the name says I32.
+# What the code does next.
+let UNREACHABLE = 0
+let BLOCK = 2
+let LOOP = 3
+let IF = 4
+let ELSE = 5
+let END = 11
+let BR = 12
+let BR_IF = 13
+let RETURN = 15
+let CALL = 16
+let CALL_TABLE = 17
+let DROP = 26
+let SELECT = 27
+# Variables.
+let LOCAL_GET = 32
+let LOCAL_SET = 33
+let LOCAL_TEE = 34
+let GLOBAL_GET = 35
+let GLOBAL_SET = 36
+# Memory.
+let I32_LOAD = 40
+let LOAD = 41
+let LOAD8 = 49
+let LOAD16 = 51
+let LOAD32 = 53
+let I32_STORE = 54
+let STORE = 55
+let STORE8 = 60
+let STORE16 = 61
+let STORE32 = 62
+let MEMORY_SIZE = 63
+let MEMORY_GROW = 64
+# Constants, comparisons and arithmetic; _U takes the numbers as 0 or more.
+let I32_CONST = 65
+let CONST = 66
+let I32_EQZ = 69
+let I32_AND = 113
+let EQZ = 80
 
-let VOID = 64
-let I32 = 127
+let EQ = 81
+let NE = 82
+let LT = 83
+let LT_U = 84
+let GT = 85
+let GT_U = 86
+let LE = 87
+let LE_U = 88
+let GE = 89
+let GE_U = 90
+let ADD = 124
+let SUB = 125
+let MUL = 126
+let DIV = 127
+let REM = 129
+let AND = 131
+let OR = 132
+let XOR = 133
+let SHL = 134
+let SHR = 135
+let SHR_U = 136
+# From 64 bits to 32 and back.
+let WRAP = 167
+let EXTEND = 172
+let EXTEND_U = 173
+# The first byte of the instructions that have two, and their second bytes.
+let MORE = 252
+let COPY = 10
+let FILL = 11
+
+# The types of values, and of blocks that leave no value.
 let I64 = 126
+let I32 = 127
+let NOTHING = 64
 
 fn append(out, xs) {
   for x in xs {

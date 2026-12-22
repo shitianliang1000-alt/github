@@ -1,0 +1,263 @@
+=== items and fields that change in a function
+fn go(xs, m, rows) {
+  xs[1] = 10
+  xs[-1] += 5
+  m["a"] = 1
+  m["a"] += 1
+  m.b = "x"
+  m.b += "y"
+  m.n -= 3
+  for i in 1..2 {
+    for j in 1..2 {
+      rows[i][j] += i * 10 + j
+    }
+  }
+  print(xs, m, rows)
+}
+go([1, 2, 3], {n: 1}, [[0, 0], [0, 0]])
+---
+[10, 2, 8] {n: -2, a: 2, b: "xy"} [[11, 12], [21, 22]]
+=== an item past the end cannot be set
+fn go(xs, i) {
+  xs[i] = 1
+}
+go([1, 2], 3)
+---
+error[index]: position 3 is out of range (there are 2 items)
+  line 2
+=== nothing is at position 0
+fn go(xs, i) {
+  xs[i] = 1
+}
+go([1, 2], 0)
+---
+error[index]: positions start at 1 (there is no [0])
+  line 2
+=== a position that is no number
+fn go(xs, i) {
+  xs[i] = 1
+}
+go([1, 2], "a")
+---
+error[type]: positions must be whole numbers (not "a")
+  line 2
+=== += on an item past the end
+fn go(xs, i) {
+  xs[i] += 1
+}
+go([1, 2], 3)
+---
+error[index]: position 3 is out of range (there are 2 items)
+  line 2
+=== += on a key that is not there
+fn go(m, k) {
+  m[k] += 1
+}
+go({a: 1}, "b")
+---
+error[name]: the map has no key 'b'
+  line 2
+=== += that cannot be done
+fn go(xs) {
+  xs[2] += 1
+}
+go([1, nil])
+---
+error[type]: nil and number cannot be added
+  line 2
+=== a text does not change
+fn go(t) {
+  t[1] = "x"
+}
+go("abc")
+---
+error[type]: strings cannot be changed in place
+  line 2
+=== nil has no items
+fn go(x) {
+  x[1] = 1
+}
+go(nil)
+---
+error[type]: cannot assign into a nil with [ ]
+  line 2
+=== += on a field that is not there
+fn go(m) {
+  m.b += 1
+}
+go({a: 1})
+---
+error[name]: the map has no key 'b'
+  line 2
+=== a field of a list
+fn go(xs) {
+  xs.a = 1
+}
+go([1])
+---
+error[type]: only maps have fields to set (.a on a list)
+  line 2
+=== += on a field of a number
+fn go(n) {
+  n.a += 1
+}
+go(5)
+---
+error[type]: only maps have fields to set (.a on a number)
+  line 2
+=== the map is found before the value is worked out
+fn go(m) {
+  m.a += f(m)
+  m["a"] += f(m)
+  return m
+}
+fn f(m) {
+  m.a = 100
+  return 1
+}
+print(go({a: 1}))
+---
+{a: 101}
+=== maps with many keys
+m = {}
+for i in 1..20 {
+  m["k" + i] = i * i
+}
+print(len(m), m.k1, m.k9, m["k20"], has(m, "k21"), get(m, "k21", "none"))
+for i in 1..20 {
+  if i mod 3 != 0 {
+    remove(m, "k" + i)
+  }
+}
+print(m, has(m, "k1"), has(m, "k18"))
+for i in 1..4 {
+  m["k" + i] = "new"
+}
+print(m)
+---
+20 1 81 400 false none
+{k3: 9, k6: 36, k9: 81, k12: 144, k15: 225, k18: 324} false true
+{k3: "new", k6: 36, k9: 81, k12: 144, k15: 225, k18: 324, k1: "new", k2: "new", k4: "new"}
+=== keys with the same text made in other ways
+m = {ab: 1, "a b": 2, c: 3, d: 4, e: 5, f: 6, g: 7, h: 8, i: 9, j: 10}
+key = "a"
+key += "b"
+print(m[key], m["a" + " " + "b"], has(m, upper("ab")), m[lower("J")])
+small = {ab: 1}
+print(small[key], has(small, "a"), {ab: 1} == small, {b: 1} == small)
+---
+1 2 false 10
+1 false true false
+=== a key written twice in a map
+fn f(x) {
+  print("f", x)
+  return x
+}
+print({a: f(1), b: f(2), a: f(3)})
+---
+f 1
+f 2
+f 3
+{a: 3, b: 2}
+=== lists and maps written in a loop are new each time
+rows = []
+for i in 1..3 {
+  row = [i, [], {n: i}]
+  push(row[2], i)
+  row[3].n += 1
+  push(rows, row)
+}
+print(rows)
+---
+[[1, [1], {n: 2}], [2, [2], {n: 3}], [3, [3], {n: 4}]]
+=== lists keep growing after they are written
+xs = [1, 2]
+ys = xs
+for i in 3..12 {
+  push(xs, i)
+}
+print(xs, ys == xs, len(ys))
+m = {a: 1}
+for c in "bcdefghijkl" {
+  m[c] = c
+}
+print(m)
+---
+[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] true 12
+{a: 1, b: "b", c: "c", d: "d", e: "e", f: "f", g: "g", h: "h", i: "i", j: "j", k: "k", l: "l"}
+=== changing a list while going through it
+xs = [1, 2, 3]
+for x in xs {
+  if x < 3 {
+    push(xs, x * 10)
+  }
+  xs[1] += 1
+}
+print(xs)
+for i, x in xs {
+  xs[i] = i * x
+  pop(xs)
+  if len(xs) < 3 {
+    break
+  }
+}
+print(xs)
+---
+[4, 2, 3, 10, 20]
+[4, 4]
+=== equal items stay in their order
+words = split("pear fig apple kiwi plum date lime grape melon peach mango lemon berry olive guava")
+print(sorted(words, w => len(w)))
+print(sorted(words, w => len(w), "desc"))
+print(sorted(words))
+print(sorted(map(1..20, n => n * 7 mod 11), "desc"))
+sort(words, w => w[-1])
+print(words)
+---
+["fig", "pear", "kiwi", "plum", "date", "lime", "apple", "grape", "melon", "peach", "mango", "lemon", "berry", "olive", "guava"]
+["apple", "grape", "melon", "peach", "mango", "lemon", "berry", "olive", "guava", "pear", "kiwi", "plum", "date", "lime", "fig"]
+["apple", "berry", "date", "fig", "grape", "guava", "kiwi", "lemon", "lime", "mango", "melon", "olive", "peach", "pear", "plum"]
+[10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0]
+["guava", "apple", "date", "lime", "grape", "olive", "fig", "peach", "kiwi", "plum", "melon", "lemon", "mango", "pear", "berry"]
+=== sorting texts and lists, many of them
+rows = []
+for i in 1..30 {
+  push(rows, [i * 17 mod 5, "r" + i * 13 mod 7, -i])
+}
+sort(rows)
+print(rows[1], rows[2], rows[15], rows[30])
+print(first(sorted(rows, r => r[2]), 3), first(sorted(rows, r => r[3]), 2))
+---
+[0, "r1", -20] [0, "r2", -5] [2, "r2", -26] [4, "r6", -22]
+[[1, "r0", -28], [2, "r0", -21], [3, "r0", -14]] [[0, "r5", -30], [3, "r6", -29]]
+=== a list that cannot be put in order
+xs = [3, 1, 2, 9, 8, 7, 6, 5, 4, nil, 1]
+print(sorted(xs))
+---
+error[type]: cannot order a nil and a number
+  line 2
+=== texts inside texts
+fn show(x) {
+  return "<{x}{"-" + "{x}{x}"}>"
+}
+for i in 1..3 {
+  print("{show(i)} {show("{show(i)}")} {[i, "{i}"]}")
+}
+---
+<1-11> <<1-11>-<1-11><1-11>> [1, "1"]
+<2-22> <<2-22>-<2-22><2-22>> [2, "2"]
+<3-33> <<3-33>-<3-33><3-33>> [3, "3"]
+=== numbers as text
+for n in [0, 7, -7, 10, -10, 123456789, -4611686018427387904, 4611686018427387903, 2 ^ 80] {
+  print("{n}", str(n), n + "", len(str(n)))
+}
+---
+0 0 0 1
+7 7 7 1
+-7 -7 -7 2
+10 10 10 2
+-10 -10 -10 3
+123456789 123456789 123456789 9
+-4611686018427387904 -4611686018427387904 -4611686018427387904 20
+4611686018427387903 4611686018427387903 4611686018427387903 19
+1208925819614629174706176 1208925819614629174706176 1208925819614629174706176 25
