@@ -1,0 +1,232 @@
+# compiled only
+# Matrices and vectors: numbers with a point, side by side in memory.
+
+matrix([[1, 2], [3, 4]]) → [[1, 2], [3, 4]]
+matrix([[1, 2, 3]]) → [[1, 2, 3]]
+matrix([1, 2, 3]) → [[1, 2, 3]]
+matrix(1..3) → [[1, 2, 3]]
+matrix([]) → [[]]
+matrix([[], []]) → [[], []]
+matrix([[0.1, 1 / 3], [2 ^ 70, -0.5]]) → [[0.1, 0.333333333333], [1.18059162072e21, -0.5]]
+matrix([1..3, [4, 5, 6], vector([7, 8, 9])]) → [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+matrix(vector([1, 2])) → [[1, 2]]
+vector([1, 2, 3]) → [1, 2, 3]
+vector(1..5) → [1, 2, 3, 4, 5]
+vector(5..1) → []
+vector([]) → []
+vector(matrix([[1, 2], [3, 4]])) → [1, 2, 3, 4]
+matrix([[1, 2], [3]]) → error[type]: all rows of a matrix must have the same length
+matrix([[1, 2], 3]) → error[type]: all rows of a matrix must have the same length
+matrix([1, "a"]) → error[type]: a matrix holds numbers (not a string)
+matrix([[1, nil]]) → error[type]: a matrix holds numbers (not a nil)
+vector([[1, 2]]) → [1, 2]
+vector(3) → error[type]: argument 1 of vector must be a list of numbers (got number)
+matrix("ab") → error[type]: argument 1 of matrix must be a list of rows (got string)
+matrix() → error[type]: matrix takes 1 argument (0 given)
+type(matrix([[1]])) → matrix
+type(vector([1])) → vector
+type(matrix([[1, 2]])[1]) → vector
+type(matrix([[1, 2]])[1][1]) → number
+zeros(3) → [0, 0, 0]
+zeros(2, 3) → [[0, 0, 0], [0, 0, 0]]
+zeros(0) → []
+ones(2) → [1, 1]
+ones(3, 1) → [[1], [1], [1]]
+zeros(-1) → error[type]: the size of a matrix must be a whole number ≥ 0 (not -1)
+zeros(1.5) → error[type]: the size of a matrix must be a whole number ≥ 0 (not 1.5)
+zeros(2, "a") → error[type]: the size of a matrix must be a whole number ≥ 0 (not "a")
+zeros(1000000, 1000000) → error[limit]: the matrix would be too large
+identity(3) → [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+identity(1) → [[1]]
+shape(zeros(2, 3)) → [2, 3]
+shape(zeros(4)) → [4]
+shape([[1, 2]]) → [1, 2]
+shape(3) → error[type]: argument 1 of shape must be a matrix or a vector (got number)
+len(zeros(2, 3)) → 2
+len(vector([4, 5, 6])) → 3
+str(vector([1, 2.5])) → [1, 2.5]
+"v: " + vector([1, 2]) → v: [1, 2]
+"{matrix([[1, 2], [3, 4]])}" → [[1, 2], [3, 4]]
+vector([1 / 3, 2 / 3, 1e20, 1e-9]) → [0.333333333333, 0.666666666667, 1e20, 1e-9]
+zeros(2000) → [0, 0, 0, …, 0, 0, 0]
+zeros(300, 4) → [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], …, [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+zeros(2, 1001) → [[0, 0, 0, …, 0, 0, 0], [0, 0, 0, …, 0, 0, 0]]
+
+# With one number, with a row, with a column, and with the same size.
+matrix([[1, 2], [3, 4]]) + 1 → [[2, 3], [4, 5]]
+1 + matrix([[1, 2], [3, 4]]) → [[2, 3], [4, 5]]
+matrix([[1, 2], [3, 4]]) - 1 → [[0, 1], [2, 3]]
+1 - matrix([[1, 2], [3, 4]]) → [[0, -1], [-2, -3]]
+matrix([[1, 2], [3, 4]]) * 2.5 → [[2.5, 5], [7.5, 10]]
+2 * vector([1, 2, 3]) → [2, 4, 6]
+vector([1, 2, 3]) / 2 → [0.5, 1, 1.5]
+6 / vector([1, 2, 3]) → [6, 3, 2]
+vector([1, 2]) + vector([3, 4]) → [4, 6]
+vector([1, 2]) + [3, 4] → [4, 6]
+[3, 4] - vector([1, 2]) → [2, 2]
+(1..2) * vector([5, 6]) → [5, 12]
+matrix([[1, 2], [3, 4]]) * matrix([[5, 6], [7, 8]]) → [[5, 12], [21, 32]]
+matrix([[1, 2], [3, 4]]) + vector([10, 20]) → [[11, 22], [13, 24]]
+vector([10, 20]) - matrix([[1, 2], [3, 4]]) → [[9, 18], [7, 16]]
+matrix([[1, 2], [3, 4]]) + matrix([[10], [20]]) → [[11, 12], [23, 24]]
+matrix([[1], [2], [3]]) * vector([1, 10]) → [[1, 10], [2, 20], [3, 30]]
+matrix([[1], [2]]) - matrix([[1], [2]]) → [[0], [0]]
+vector([1, 2, 3]) + vector([1, 2]) → error[type]: the sizes 3 and 2 do not fit together
+matrix([[1, 2], [3, 4]]) + vector([1, 2, 3]) → error[type]: the sizes 2 × 2 and 3 do not fit together
+zeros(2, 3) * zeros(3, 2) → error[type]: the sizes 2 × 3 and 3 × 2 do not fit together
+matrix([[1, 2]]) + nil → error[type]: matrix and nil cannot be added
+"ab" - vector([1]) → error[type]: string and vector cannot be subtracted
+vector([1]) * true → error[type]: vector and bool cannot be multiplied
+vector([1, 2]) / 0 → error[math]: division by zero
+1 / vector([1, 0, 3]) → error[math]: division by zero
+0 / vector([1, 0]) → error[math]: division by zero
+vector([1, 2]) / vector([3, 0]) → error[math]: division by zero
+vector([1e308]) * 10 → [∞]
+vector([1e308]) / 1e-10 → error[math]: the number became too large
+-vector([1, -2, 0.5]) → [-1, 2, -0.5]
+-matrix([[1, 2]]) → [[-1, -2]]
+vector([1, 2, 3]) ^ 2 → [1, 4, 9]
+vector([1, 2, 3]) ^ 3 → [1, 8, 27]
+vector([1, 2, 3]) ^ 4 → [1, 16, 81]
+vector([4, 9]) ^ 0.5 → [2, 3]
+vector([1, 2, 4]) ^ -1 → [1, 0.5, 0.25]
+2 ^ vector([1, 2, 3]) → [2, 4, 8]
+vector([-1, 4]) ^ 0.5 → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+vector([5, -5, 5.5]) mod 3 → [2, 1, 2.5]
+7 mod vector([2, 4]) → [1, 3]
+vector([1]) mod 0 → error[math]: division by zero
+
+# Products.
+matrix([[1, 2], [3, 4]]) @ matrix([[5, 6], [7, 8]]) → [[19, 22], [43, 50]]
+matrix([[1, 2, 3], [4, 5, 6]]) @ matrix([[1], [2], [3]]) → [[14], [32]]
+matrix([[1, 2, 3], [4, 5, 6]]) @ vector([1, 2, 3]) → [14, 32]
+vector([1, 2]) @ matrix([[1, 2, 3], [4, 5, 6]]) → [9, 12, 15]
+vector([1, 2, 3]) @ vector([4, 5, 6]) → 32
+vector([1, 2, 3]) @ [4, 5, 6] → 32
+[[1, 2], [3, 4]] @ [[0, 1], [1, 0]] → [[2, 1], [4, 3]]
+matrix([[1], [2]]) @ matrix([[3, 4]]) → [[3, 4], [6, 8]]
+identity(3) @ matrix([[1, 2], [3, 4], [5, 6]]) → [[1, 2], [3, 4], [5, 6]]
+transpose(matrix([[1, 2], [3, 4]])) @ matrix([[5, 6], [7, 8]]) → [[26, 30], [38, 44]]
+matrix([[1, 2], [3, 4]]) @ transpose(matrix([[5, 6], [7, 8]])) → [[17, 23], [39, 53]]
+transpose(matrix([[1, 2], [3, 4]])) @ transpose(matrix([[5, 6], [7, 8]])) → [[23, 31], [34, 46]]
+transpose(vector([1, 2])) @ matrix([[3, 4]]) → [[3, 4], [6, 8]]
+vector([1, 2]) @ transpose(vector([3, 4])) → [11]
+matrix([[1, 2], [3, 4]]) @ matrix([[1, 2, 3]]) → error[type]: for @ the left side must have as many columns as the right side has rows (2 and 1)
+matrix([[1, 2], [3, 4]]) @ vector([1, 2, 3]) → error[type]: for @ the left side must have as many columns as the right side has rows (2 and 3)
+matrix([[1, 2], [3, 4]]) @ 2 → error[type]: matrix and number cannot be multiplied with @
+2 @ 3 → error[type]: number and number cannot be multiplied with @
+"a" @ vector([1]) → error[type]: string and vector cannot be multiplied with @
+2 + vector([1, 2]) @ vector([3, 4]) * 10 → 112
+dot(vector([1, 2]), vector([3, 4])) → 11
+dot([1, 2], [3, 4]) → 11
+dot([1, 2], [3]) → error[type]: the sizes 2 and 1 do not fit together
+dot(1, 2) → error[type]: argument 1 of dot must be a matrix or a vector (got number)
+zeros(0, 3) @ zeros(3, 2) → []
+zeros(2, 0) @ zeros(0, 2) → [[0, 0], [0, 0]]
+
+# Every number by itself.
+exp(vector([0, 1, -1])) → [1, 2.71828182846, 0.367879441171]
+exp(vector([-1000, -745, -720, 700])) → [0, 4.94065645841e-324, 2.03223080242e-313, 1.01423205474e304]
+exp(vector([1, 710])) → error[math]: the number became too large
+log(vector([1, 2, 10])) → [0, 0.69314718056, 2.30258509299]
+log(vector([1e-320, 5e-324, 1])) → [-736.827240891, -744.440071921, 0]
+log(vector([1, 0])) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+log(vector([1, -1])) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+log(vector([8, 2]), 2) → [3, 1]
+log(vector([8, 2]), 1) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+sqrt(vector([4, 2, 0])) → [2, 1.41421356237, 0]
+sqrt(vector([4, -1])) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+abs(vector([-1.5, 2, -0.0])) → [1.5, 2, 0]
+sin(vector([0, 1])) → [0, 0.841470984808]
+cos(matrix([[0, 1]])) → [[1, 0.540302305868]]
+tanh(vector([0, 1, -1, 30, -30, 1e-9])) → [0, 0.761594155956, -0.761594155956, 1, -1, 1e-9]
+sigmoid(vector([0, 2, -2, 800, -800])) → [0.5, 0.880797077978, 0.119202922022, 1, 0]
+relu(vector([-1, 0, 2.5])) → [0, 0, 2.5]
+tanh(1) → 0.761594155956
+sigmoid(0) → 0.5
+relu(-3) → 0
+relu([-1, 2]) → [0, 2]
+tanh("a") → error[type]: argument 1 of tanh must be a number, a vector or a matrix (got string)
+softmax(vector([1, 2, 3])) → [0.0900305731704, 0.244728471055, 0.665240955775]
+softmax(matrix([[0, 0], [1000, 0]])) → [[0.5, 0.5], [1, 0]]
+exp(vector([1, 2]) - 1) → [1, 2.71828182846]
+sqrt(abs(-vector([1, 4]))) → [1, 2]
+
+# One number for many.
+sum(matrix([[1, 2], [3, 4]])) → 10
+sum(vector([0.1, 0.2, 0.3])) → 0.6
+sum(zeros(0)) → 0
+avg(matrix([[1, 2], [3, 4]])) → 2.5
+avg(vector([])) → error[math]: cannot average an empty list
+max(matrix([[1, 5], [3, 4]])) → 5
+min(vector([3, 1, 2])) → 1
+max(vector([])) → error[index]: cannot take the maximum of an empty list
+max(vector([1, 5]), 3) → [3, 5]
+min(vector([1, 5]), vector([4, 4])) → [1, 4]
+max(matrix([[1, 2]]), vector([1, 2, 3])) → error[type]: the sizes 1 × 2 and 3 do not fit together
+sum(matrix([[1, 2], [3, 4]]), r => r[1]) → 4
+max(matrix([[1, 9], [3, 4]]), r => r[1]) → [3, 4]
+row_sums(matrix([[1, 2], [3, 4]])) → [3, 7]
+column_sums(matrix([[1, 2], [3, 4]])) → [4, 6]
+index_of_max(vector([3, 9, 2])) → 2
+index_of_max(matrix([[3, 9, 2], [7, 1, 7]])) → [2, 1]
+index_of_max(vector([])) → error[index]: cannot take the maximum of an empty list
+
+# As a list: the rows of a matrix, or the numbers of a vector.
+matrix([[1, 2], [3, 4]])[2] → [3, 4]
+matrix([[1, 2], [3, 4]])[2][1] → 3
+matrix([[1, 2], [3, 4]])[-1][-1] → 4
+matrix([[1, 2], [3, 4], [5, 6]])[2..3] → [[3, 4], [5, 6]]
+matrix([[1, 2, 3], [4, 5, 6]])[2][2..3] → [5, 6]
+matrix([[1, 2], [3, 4], [5, 6]])[1..2][2] → [3, 4]
+vector([1, 2, 3])[2] → 2
+vector([1, 2, 3])[2..3] → [2, 3]
+vector([1, 2, 3])[4] → error[index]: position 4 is out of range (there are 3 items)
+vector([1, 2, 3])[0] → error[index]: positions start at 1 (there is no [0])
+matrix([[1, 2]])[2] → error[index]: position 2 is out of range (there is 1 item)
+matrix([[1, 2]])[1][3] → error[index]: position 3 is out of range (there are 2 items)
+matrix([[1, 2]])[1]["a"] → error[type]: positions must be whole numbers (not "a")
+vector([1, 2])[1][1] → error[type]: cannot index a number with [ ]
+map(matrix([[1, 2], [3, 4]]), r => sum(r)) → [3, 7]
+map(vector([1, 2]), x => x * 2) → [2, 4]
+filter(vector([1, 2, 3]), x => x > 1) → [2, 3]
+reduce(vector([1, 2, 3]), (a, b) => a + b) → 6
+first(matrix([[1, 2], [3, 4]])) → [1, 2]
+last(vector([1, 2])) → 2
+sorted(vector([3, 1, 2])) → [1, 2, 3]
+reverse(vector([1, 2, 3])) → [3, 2, 1]
+join(vector([1, 2]), "-") → 1-2
+zip(vector([1, 2]), ["a", "b"]) → [[1, "a"], [2, "b"]]
+2 in vector([1, 2]) → true
+3 in matrix([[1, 2]]) → false
+"a" in vector([1]) → false
+transpose(matrix([[1, 2, 3], [4, 5, 6]])) → [[1, 4], [2, 5], [3, 6]]
+transpose(vector([1, 2])) → [[1], [2]]
+transpose(3) → error[type]: argument 1 of transpose must be a matrix or a vector (got number)
+reshape(vector(1..6), 2, 3) → [[1, 2, 3], [4, 5, 6]]
+reshape(matrix([[1, 2], [3, 4]]), 1, 4) → [[1, 2, 3, 4]]
+reshape(vector([1, 2, 3]), 2, 2) → error[type]: a matrix with 3 numbers cannot become one of 2 × 2
+column(matrix([[1, 2], [3, 4]]), 2) → [2, 4]
+column(matrix([[1, 2], [3, 4]]), 3) → error[index]: position 3 is out of range (there are 2 items)
+
+# Comparing.
+matrix([[1, 2]]) == matrix([[1, 2]]) → true
+matrix([[1, 2]]) == [[1, 2]] → true
+[1, 2] == vector([1, 2]) → true
+1..2 == vector([1, 2]) → true
+vector([1, 2]) == matrix([[1, 2]]) → false
+vector([1, 2]) == vector([1, 3]) → false
+vector([1, 2]) != 1 → true
+vector([1, 2]) == [1, "2"] → false
+[vector([1]), 2] == [vector([1]), 2] → true
+vector([1]) < vector([2]) → error[type]: cannot order a vector and a vector
+vector([1]) < 2 → error[type]: cannot order a vector and a number
+unique([vector([1]), vector([1]), [1], vector([2])]) → [[1], [2]]
+
+# The same numbers in every run.
+random_matrix(1, 3, 1) → [[0.566561575172, 0.745781757263, 0.971002753587]]
+random_matrix(2, 2, 5) == random_matrix(2, 2, 5) → true
+shape(random_matrix(1, 2)) → [1, 2]
+shape(normal_matrix(3, 2)) → [3, 2]
+normal_matrix(1, 3, 1) → [[-0.0342673217919, -1.29260853324, -2.50006749337]]
+random_matrix(2, 2, "a") → error[type]: argument 3 of random_matrix must be a whole number (got string)

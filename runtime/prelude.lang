@@ -7,7 +7,7 @@ import "numbers"
 
 fn want_items(xs, name) {
   t = type(xs)
-  if t != "list" and t != "string" {
+  if t != "list" and t != "string" and not core.rt_is_matrix(xs) {
     core.rt_bad_arg(1, name, "a list", xs)
   }
 }
@@ -353,16 +353,14 @@ fn unique(xs) {
   seen = {}
   for x in xs {
     kind = type(x)
-    if kind == "list" or kind == "map" or kind == "function" {
-      if not (x in out) {
-        push(out, x)
-      }
-    } else {
+    if kind == "number" or kind == "string" or kind == "bool" or kind == "nil" {
       key = kind + ":" + str(x)
       if not has(seen, key) {
         seen[key] = true
         push(out, x)
       }
+    } else if not (x in out) {
+      push(out, x)
     }
   }
   return out
@@ -376,7 +374,7 @@ fn zip(lists) {
   shortest = nil
   for i, xs in lists {
     t = type(xs)
-    if t != "list" and t != "string" {
+    if t != "list" and t != "string" and not core.rt_is_matrix(xs) {
       core.rt_bad_arg(i, "zip", "a list", xs)
     }
     if shortest == nil or len(xs) < shortest {

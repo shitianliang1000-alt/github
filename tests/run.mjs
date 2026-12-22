@@ -10,6 +10,8 @@
 //                                                     program
 //
 // After that, names of tests to run only those: core, names, arguments …
+// With --native, "--width 0" or "--width 1" runs the programs as on a
+// processor that works on only 2 or 4 numbers at once.
 //
 // tests/core has whole programs, each with what it prints in a .out file.
 // tests/cases has many small programs in one file per topic:
@@ -30,12 +32,15 @@
 // Each is run twice, by itself and inside a function: the compiler makes
 // faster code for what may run many times.
 //
+// A file that starts with "# compiled only" is about something that only
+// compiled programs have so far: --with leaves it out.
+//
 // With --write, results that are missing are filled in from this version of
 // Lang, to be read through before they are kept.
 
 import { execFile } from "node:child_process";
 import {
-  mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
+  cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from "node:fs";
 
 import { availableParallelism, tmpdir } from "node:os";
@@ -117,7 +122,8 @@ function readAll(only) {
   for (const [folder, read] of [["cases", readCases], ["calls", readCalls]]) {
     for (const f of readdirSync(join(here, folder)).sort()) {
       const file = join(here, folder, f);
-      topics.push({ topic: basename(f, ".txt"), folder, file, tests: read(file) });
+      const compiledOnly = readFileSync(file, "utf8").startsWith("# compiled only");
+      topics.push({ topic: basename(f, ".txt"), folder, file, tests: read(file), compiledOnly });
     }
   }
   if (only.length === 0) return topics;
@@ -230,6 +236,18 @@ function together(tests) {
   }];
 }
 
+// A copy of the runtime for processors with shorter vectors.
+function runtimeFor(width) {
+  const copy = mkdtempSync(join(tmpdir(), "lang-runtime-"));
+  cpSync(join(root, "runtime"), copy, { recursive: true });
+  const file = join(copy, "linux.lang");
+  const text = readFileSync(file, "utf8");
+  const changed = text.replace("\nlet MOST_WIDTH = 2\n", `\nlet MOST_WIDTH = ${width}\n`);
+  if (changed === text) throw new Error("linux.lang has no MOST_WIDTH");
+  writeFileSync(file, changed);
+  return copy;
+}
+
 // Runs every test and puts what it printed in its got.
 async function runAll(tests, options) {
   let next = 0;
@@ -238,7 +256,7 @@ async function runAll(tests, options) {
     // The command runs from another folder, so its files need full names.
     const full = (part) => (/[/\\]/.test(part) ? resolve(part) : part);
     const commands = options.native
-      ? [[full(options.native), "main.lang", "main", "--runtime", join(root, "runtime")], ["./main"]]
+      ? [[full(options.native), "main.lang", "main", "--runtime", options.runtime], ["./main"]]
       : [[...options.command.split(" ").map(full), "main.lang"]];
     await Promise.all(Array.from({ length: many }, async () => {
       while (next < tests.length) {
@@ -298,6 +316,7 @@ async function main() {
     const arg = args.shift();
     if (arg === "--with") options.command = args.shift();
     else if (arg === "--native") options.native = args.shift();
+    else if (arg === "--width") options.width = args.shift();
     else if (arg === "--write") options.write = true;
     else if (arg.endsWith(".wasm")) options.compiler = arg;
     else only.push(arg);
@@ -309,7 +328,8 @@ async function main() {
       + '       node tests/run.mjs --with "command" [topic …]');
     process.exit(2);
   }
-  const topics = readAll(only);
+  options.runtime = options.width ? runtimeFor(options.width) : join(root, "runtime");
+  const topics = readAll(only).filter((t) => !(options.command && t.compiledOnly));
   await runAll(topics.flatMap((t) => (t.folder === "calls" ? together(t.tests) : [])), options);
   const all = topics.flatMap((t) => t.tests.flatMap((test) => (test.inside ? [test, test.inside] : [test])));
   await runAll(all.filter((test) => test.got === undefined), options);
@@ -337,6 +357,7 @@ async function main() {
     console.log(`${bad ? "FAIL" : "ok  "}  ${topic.topic}: ${topic.tests.length - bad} of ${topic.tests.length}`);
     failed += bad;
   }
+  if (options.width) rmSync(options.runtime, { recursive: true });
   process.exitCode = failed ? 1 : 0;
 }
 

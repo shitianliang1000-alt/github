@@ -501,7 +501,7 @@ fn add_expr(p) {
 
 fn mul_expr(p) {
   left = unary(p)
-  while at_op(p, "*") or at_op(p, "/") or at_kw(p, "mod") or at_op(p, "%") {
+  while at_op(p, "*") or at_op(p, "/") or at_op(p, "@") or at_kw(p, "mod") or at_op(p, "%") {
     if at_op(p, "%") {
       fail(p, "% means percent, which the compiler does not have yet; for the remainder write mod")
     }

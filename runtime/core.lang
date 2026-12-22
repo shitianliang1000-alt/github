@@ -35,6 +35,9 @@
 #   cell      a variable that several functions share: +4 whether it is a
 #             constant now, +8 its value. No program sees one.
 #   fraction, float  see numbers.lang
+#   matrix    see matrix.lang. Most programs have none: where this file asks
+#             for MATRICES == 1, the compiler leaves out what is only for
+#             programs with matrices.
 #
 # What is known about a function is made by the compiler: +0 how many
 # arguments it is given one by one (255: it gets them all as one list), +4
@@ -62,6 +65,7 @@ let T_BIG = 6
 let T_CELL = 7
 let T_FRACTION = 8
 let T_FLOAT = 9
+let T_MATRIX = 10
 
 let MAX_SMALL = 4611686018427387903
 let MIN_SMALL = -4611686018427387904
@@ -349,6 +353,11 @@ fn kind_name(v) {
   }
   if t == T_MAP {
     return "map"
+  }
+  if MATRICES == 1 {
+    if t == T_MATRIX {
+      return matrix.kind_name(v)
+    }
   }
   return "function"
 }
@@ -829,6 +838,10 @@ fn sb_repr(b, v, depth) {
       }
       sb_text(b, name)
       sb_char(b, 62)
+    }
+  } else if MATRICES == 1 {
+    if t == T_MATRIX {
+      matrix.sb_matrix(b, v)
     }
   }
   return 0
@@ -1563,6 +1576,11 @@ fn as_list(v) {
   if is_obj(v, T_RANGE) {
     return range_list(v)
   }
+  if MATRICES == 1 {
+    if matrix.is_matrix(v) {
+      return matrix.items(v)
+    }
+  }
   return v
 }
 
@@ -1594,6 +1612,11 @@ fn op_add(a, b) {
       return big.add(a, b)
     }
     return numbers.add(a, b)
+  }
+  if MATRICES == 1 {
+    if matrix.one_of(a, b) {
+      return matrix.add(a, b)
+    }
   }
   a = as_list(a)
   b = as_list(b)
@@ -1637,6 +1660,11 @@ fn op_sub(a, b) {
     }
     return numbers.sub(a, b)
   }
+  if MATRICES == 1 {
+    if matrix.one_of(a, b) {
+      return matrix.subtract(a, b)
+    }
+  }
   fail_pair(a, b, " cannot be subtracted")
 }
 
@@ -1665,6 +1693,11 @@ fn op_mul(a, b) {
       return big.mul(a, b)
     }
     return numbers.mul(a, b)
+  }
+  if MATRICES == 1 {
+    if matrix.one_of(a, b) {
+      return matrix.multiply(a, b)
+    }
   }
   if is_text(a) and is_number(b) {
     return text_repeat(a, want_times(b))
@@ -1720,6 +1753,11 @@ fn op_div(a, b) {
   if is_number(a) and is_number(b) {
     return numbers.div(a, b)
   }
+  if MATRICES == 1 {
+    if matrix.one_of(a, b) {
+      return matrix.divide(a, b)
+    }
+  }
   fail_pair(a, b, " cannot be divided")
 }
 
@@ -1751,6 +1789,11 @@ fn op_mod(a, b) {
     }
     return r
   }
+  if MATRICES == 1 {
+    if matrix.one_of(a, b) {
+      return matrix.one_by_one(0, a, b)
+    }
+  }
   fail_pair(a, b, " cannot be used with mod")
 }
 
@@ -1769,6 +1812,11 @@ fn sign_of(v) {
 
 fn op_pow(a, b) {
   if not (is_number(a) and is_number(b)) {
+    if MATRICES == 1 {
+      if matrix.one_of(a, b) {
+        return matrix.power(a, b, 0)
+      }
+    }
     fail_pair(a, b, " cannot be raised to a power")
   }
   return numbers.power(a, b)
@@ -1787,6 +1835,11 @@ fn op_neg(a) {
   }
   if is_number(a) {
     return numbers.negate(a)
+  }
+  if MATRICES == 1 {
+    if matrix.is_matrix(a) {
+      return matrix.negate(a, 0)
+    }
   }
   m = sb_new()
   sb_text(m, "cannot negate a ")
@@ -1808,6 +1861,11 @@ fn equal(a, b) {
     return is_number(a) and is_number(b) and numbers.compare(a, b) == 0
   }
   t = load32(a)
+  if MATRICES == 1 {
+    if matrix.one_of(a, b) {
+      return matrix.equal(a, b)
+    }
+  }
   if t != load32(b) {
     # A range is the same as the list of its numbers.
     if t == T_RANGE and is_list(b) {
@@ -1873,6 +1931,11 @@ fn order(a, b) {
     # false is before true.
     return shift_right(a - b, 1)
   }
+  if MATRICES == 1 {
+    if matrix.one_of(a, b) {
+      fail_order(a, b)
+    }
+  }
   a = as_list(a)
   b = as_list(b)
   if is_list(a) and is_list(b) {
@@ -1894,6 +1957,10 @@ fn order(a, b) {
     }
     return 1
   }
+  fail_order(a, b)
+}
+
+fn fail_order(a, b) {
   m = sb_new()
   sb_text(m, "cannot order a ")
   sb_text(m, kind_name(a))
@@ -1983,6 +2050,11 @@ fn op_in(x, c) {
     }
     return truth(x >= load(c + 8) and x <= load(c + 16))
   }
+  if MATRICES == 1 {
+    if matrix.is_matrix(c) {
+      return truth(matrix.contains(c, x))
+    }
+  }
   m = sb_new()
   sb_text(m, "cannot look inside a ")
   sb_text(m, kind_name(c))
@@ -2062,6 +2134,11 @@ fn op_iter(v) {
   }
   if is_obj(v, T_RANGE) {
     return range_list(v)
+  }
+  if MATRICES == 1 {
+    if matrix.is_matrix(v) {
+      return matrix.items(v)
+    }
   }
   m = sb_new()
   sb_text(m, "cannot loop over the ")
@@ -2215,6 +2292,11 @@ fn op_index(c, i) {
     }
     return range_at(c, position(i, range_len(c)))
   }
+  if MATRICES == 1 {
+    if matrix.is_matrix(c) {
+      return matrix.index(c, i)
+    }
+  }
   m = sb_new()
   sb_text(m, "cannot index a ")
 
@@ -2234,6 +2316,12 @@ fn op_set_index(c, i, v) {
   }
   if is_text(c) {
     fail("type", "strings cannot be changed in place")
+  }
+  if MATRICES == 1 {
+    if matrix.is_matrix(c) {
+      matrix.set_index(c, i, v)
+      return NIL
+    }
   }
   fail_value_kind("cannot assign into a ", c, " with [ ]")
 }
@@ -2708,7 +2796,20 @@ fn b_len(v) {
   if is_obj(v, T_RANGE) {
     return small(range_len(v))
   }
+  if MATRICES == 1 {
+    if matrix.is_matrix(v) {
+      return small(matrix.length(v))
+    }
+  }
   fail_arg(1, "len", "a string, list or map", v)
+}
+
+# Whether v is a matrix or a vector, for prelude.lang.
+fn rt_is_matrix(v) {
+  if MATRICES == 1 {
+    return truth(matrix.is_matrix(v))
+  }
+  return FALSE
 }
 
 fn b_str(v) {

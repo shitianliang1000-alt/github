@@ -107,8 +107,60 @@ let BUILTINS = {
   oct: {"1": "prelude.oct"},
   union: {"2": "prelude.union"},
   intersection: {"2": "prelude.intersection"},
-  difference: {"2": "prelude.difference"}
+  difference: {"2": "prelude.difference"},
+  # A program that uses one of these, or @, gets the part of the runtime for
+  # matrices.
+  matrix: {"1": "matrix.b_matrix"},
+  vector: {"1": "matrix.b_vector"},
+  zeros: {"1": "matrix.b_zeros", "2": "matrix.b_zeros_2"},
+  ones: {"1": "matrix.b_ones", "2": "matrix.b_ones_2"},
+  identity: {"1": "matrix.b_identity"},
+  random_matrix: {"2": "matrix.b_random_matrix", "3": "matrix.b_random_from"},
+  normal_matrix: {"2": "matrix.b_normal_matrix", "3": "matrix.b_normal_from"},
+  shape: {"1": "matrix.b_shape"},
+  reshape: {"3": "matrix.b_reshape"},
+  transpose: {"1": "matrix.b_transpose"},
+  column: {"2": "matrix.b_column"},
+  dot: {"2": "matrix.b_dot"},
+  tanh: {"1": "matrix.b_tanh"},
+  sigmoid: {"1": "matrix.b_sigmoid"},
+  relu: {"1": "matrix.b_relu"},
+  softmax: {"1": "matrix.b_softmax"},
+  row_sums: {"1": "matrix.b_row_sums"},
+  column_sums: {"1": "matrix.b_column_sums"},
+  index_of_max: {"1": "matrix.b_index_of_max"}
 }
+
+# In such a program these take matrices too.
+let WITH_MATRICES = {
+  exp: {"1": "matrix.b_exp"},
+  log: {"1": "matrix.b_log", "2": "matrix.b_log_base"},
+  sqrt: {"1": "matrix.b_sqrt"},
+  sin: {"1": "matrix.b_sin"},
+  cos: {"1": "matrix.b_cos"},
+  abs: {"1": "matrices.abs"},
+  sum: {any: "matrices.sum"},
+  avg: {any: "matrices.avg"},
+  min: {any: "matrices.min"},
+  max: {any: "matrices.max"}
+}
+
+# Built-in functions that always make a new matrix. Nothing else has it, so
+# what uses it next can put its own result in the same place.
+let MAKE_NEW = [
+  "matrix", "vector", "zeros", "ones", "identity", "random_matrix",
+  "normal_matrix", "reshape", "transpose", "column", "tanh", "sigmoid",
+  "relu", "softmax", "row_sums", "column_sums", "exp", "log", "sqrt", "abs",
+  "sin", "cos"
+]
+# The operators that can do that, and the functions, with their numbers in
+# vectors.lang.
+let AGAIN = {
+  "+": "matrix.add_again", "-": "matrix.subtract_again",
+  "*": "matrix.multiply_again", "/": "matrix.divide_again",
+  "^": "matrix.power_again"
+}
+let EACH_AGAIN = {sqrt: 11, exp: 13, log: 14, tanh: 15, sigmoid: 16, relu: 17}
 
 # The other built-in functions and constants of Lang, which compiled programs
 # do not have yet.
@@ -120,7 +172,8 @@ let LATER = split(
 # Operators and the runtime functions that do them.
 let BINARY = {
   "+": "core.op_add", "-": "core.op_sub", "*": "core.op_mul",
-  "/": "core.op_div", mod: "core.op_mod", "^": "core.op_pow"
+  "/": "core.op_div", mod: "core.op_mod", "^": "core.op_pow",
+  "@": "matrix.op_product"
 }
 let COMPARE = {
   "==": "core.op_eq", "!=": "core.op_ne", "<": "core.op_lt",
@@ -179,7 +232,8 @@ let RAW_FLOAT_COMPARE = {
 # with a name like host_write are linux.write and so on.
 let NATIVE = {
   mem_copy: "linux.copy", mem_fill: "linux.fill",
-  memory_pages: "linux.pages", memory_grow: "linux.grow"
+  memory_pages: "linux.pages", memory_grow: "linux.grow",
+  choose_width: "linux.choose_width"
 }
 # Raw mode only, and only there: instructions of native.lang.
 let NATIVE_OPS = {

@@ -52,6 +52,10 @@ var MOST_PAGES = 0
 # Room for what the system tells, and the place that nobody may use.
 var ROOM = 0
 var GUARD_AT = 0
+# How many numbers with a point the processor's registers have: 2 (0), 4 (1)
+# or 8 (2). See vectors.lang. The tests also run with a lower MOST_WIDTH.
+var WIDTH = 0
+let MOST_WIDTH = 2
 
 # ---------------------------------------------------------------- the start
 
@@ -145,6 +149,35 @@ fn no_memory() {
 fn complain(t) {
   for i in 0..<core.tlen(t) {
     system(WRITE, 2, real(t + 12 + 4 * i), 1)
+  }
+}
+
+# Finds out how long the vectors of this processor are.
+fn choose_width() {
+  # A number is the highest question that it knows. Its answers are four
+  # numbers with a bit for each thing it can do.
+  ask_processor(0, 0, ROOM)
+  if load32(ROOM) < 7 {
+    return 0
+  }
+  ask_processor(1, 0, ROOM)
+  # Multiplying and adding in one step (bit 12), longer registers (28), and
+  # a system that keeps them (27).
+  if bit_and(load32(ROOM + 8), 402657280) != 402657280 {
+    return 0
+  }
+  kept = kept_registers()
+  ask_processor(7, 0, ROOM)
+  has = load32(ROOM + 4)
+  if bit_and(kept, 6) == 6 and bit_and(has, 32) != 0 {
+    WIDTH = 1
+    # Registers for 8 numbers (bits 16 and 17), also of the system.
+    if bit_and(kept, 230) == 230 and bit_and(has, 196608) == 196608 {
+      WIDTH = 2
+    }
+    if WIDTH > MOST_WIDTH {
+      WIDTH = MOST_WIDTH
+    }
   }
 }
 

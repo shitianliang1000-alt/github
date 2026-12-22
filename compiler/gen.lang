@@ -28,6 +28,7 @@ let T_LIST = 2
 let T_FUNC = 4
 let T_BIG = 6
 let T_FRACTION = 8
+let T_MATRIX = 10
 # The whole numbers kept as 2n + 1; larger ones are big numbers in memory.
 let MAX_SMALL = 4611686018427387903
 let MIN_SMALL = -MAX_SMALL - 1
@@ -35,8 +36,10 @@ let MIN_SMALL = -MAX_SMALL - 1
 # MOST_DIRECT parameters (core.call_list knows this too), or else as a list.
 let MOST_DIRECT = 8
 # Raw mode: a function that works out one expression of up to so many parts
-# is put where it is called.
+# is put where it is called, and functions inside such functions up to so
+# many deep.
 let MOST_SHORT = 14
+let MOST_INSIDE = 6
 let AS_LIST = 255
 # Where a new list has its items, and a new map its entries (core.lang).
 let LIST_ITEMS = 24
@@ -56,6 +59,8 @@ fn compile(main_path, runtime_dir, as_native) {
   c = {
     native: as_native,
     modules: {}, order: [], files: [], runtime: true, prelude: nil,
+    # Whether the program uses matrices.
+    matrices: false,
     vars: [], count: 0, lambdas: 0,
     # The functions that something uses, those of them that have no code
     # yet, and the runtime's functions by name.
@@ -87,6 +92,17 @@ fn compile(main_path, runtime_dir, as_native) {
   }
 
   main = load(c, main_path, nil)
+  if any(c.order, uses_matrices) {
+    load_matrices(c, runtime_dir)
+  }
+  for m in c.order {
+    if m.raw {
+      for copy in [m] + m.wider {
+        copy.consts.NATIVE = one_if(as_native)
+        copy.consts.MATRICES = one_if(c.matrices)
+      }
+    }
+  }
   names.settle(c)
   for m in c.order {
     m.init = add_function(c, m.id + ".(init)", 0, m, nil)
@@ -139,6 +155,51 @@ fn make_code(c, fr) {
   fr.made = true
 }
 
+fn one_if(yes) {
+  if yes {
+    return 1
+  }
+  return 0
+}
+
+# Whether a file of the program has the name of a function for matrices, or
+# the operator @.
+fn uses_matrices(m) {
+  if m.runtime {
+    return false
+  }
+  for name in keys(m.words) {
+    ways = get(tables.BUILTINS, name)
+    if ways != nil and not has(ways, "value") and starts_with(values(ways)[1], "matrix.") {
+      if not has(m.bound, name) {
+        return true
+      }
+    }
+  }
+  return has(m.words, "@")
+}
+
+# The part of the runtime for matrices. The rest of it uses this part only
+# where it asks for MATRICES == 1.
+fn load_matrices(c, dir) {
+  c.matrices = true
+  c.runtime = true
+  for id in ["matrix", "vectors", "matrices"] {
+    load(c, join_path(dir, id + ".lang"), id)
+  }
+  c.runtime = false
+  c.modules[join_path(dir, "core.lang")].links.matrix = join_path(dir, "matrix.lang")
+}
+
+# The ways to call a built-in function: for each number of arguments, the
+# function of the runtime that does it.
+fn ways_of(c, name) {
+  if c.matrices and has(tables.WITH_MATRICES, name) {
+    return tables.WITH_MATRICES[name]
+  }
+  return tables.BUILTINS[name]
+}
+
 fn join_path(dir, file) {
   if dir == "" or dir == "." {
     return file
@@ -181,10 +242,11 @@ fn load(c, path, id) {
     raw: c.runtime and starts_with(src, "# raw"), state: nil, imports: [],
     runtime: c.runtime,
     # What names.lang finds: the file's variables, the names it gives a value
-    # to and those it uses, the names of the files it imports and where they
-    # are used, and whether it needs to be a value (a map).
-    scope: nil, bound: {}, mentions: [], aliases: {}, module_uses: [],
-    as_map: false, as_value: nil,
+    # to and those it uses, all names and operators in its expressions, the
+    # names of the files it imports and where they are used, and whether it
+    # needs to be a value (a map).
+    scope: nil, bound: {}, mentions: [], words: {}, aliases: {},
+    module_uses: [], as_map: false, as_value: nil,
     # The same for raw mode, and `floats` for constants with a point. `lanes`
     # is how many numbers a vector has. In an executable a file with vectors
     # is there three times, for processors with short and longer ones: `wider`
@@ -222,6 +284,9 @@ fn load(c, path, id) {
 }
 
 fn module_named(c, id) {
+  if not c.runtime and id in ["matrix", "vectors", "matrices"] {
+    return true
+  }
   for m in values(c.modules) {
     if m.id == id {
       return true
@@ -395,6 +460,13 @@ fn compile_raw(c, fr) {
   for i, p in fr.def.params {
     f.locals[p] = held(i - 1, 0)
   }
+  new_locals(f, fr)
+  body_tail(f, fr.def.body)
+  i64c(f, NIL)
+}
+
+# Places for the variables of a raw function.
+fn new_locals(f, fr) {
   assigned = {}
   declared = {}
   assigned_names(fr.def.body, assigned, declared)
@@ -405,8 +477,6 @@ fn compile_raw(c, fr) {
       f.locals[n].type = ""
     }
   }
-  body_tail(f, fr.def.body)
-  i64c(f, NIL)
 }
 
 # What an expression in raw mode leaves:
@@ -443,15 +513,20 @@ fn raw_type(f, e) {
   }
   fr = raw_function(f, e)
   if fr != nil {
-    if len(fr.module.wider) == 0 and f.inside < 4 and short_form(fr) != nil {
+    if goes_here(f, fr, e.args) {
       return type_there(f, fr, e.args)
     }
   } else if k == "call" and e.f.k == "name" {
     if has(tables.RAW_TYPED, e.f.name) {
-      return tables.RAW_TYPED[e.f.name][2]
+      type = tables.RAW_TYPED[e.f.name][2]
+      if type == "" {
+        # It only stores something. As a value it is 0.
+        return "i"
+      }
+      return type
     }
     if e.f.name == "multiply_add" {
-      return raw_type(f, e.args[3])
+      return type_of_sum(f, e.args)
     }
   }
   return "i"
@@ -470,25 +545,76 @@ fn common_type(f, x, y) {
   return "i"
 }
 
+# The same for a * b + c.
+fn type_of_sum(f, items) {
+  return common_type(f, {k: "bin", a: items[1], b: items[2]}, items[3])
+}
+
 # The same as raw_type for a call of a function that is put right there.
 fn type_there(f, fr, items) {
   locals = {}
+  key = ""
   for i, p in fr.def.params {
     if i <= len(items) {
       locals[p] = held(0, 0)
       locals[p].type = raw_type(f, items[i])
+      key += locals[p].type
     }
+  }
+  if has(fr.there, key) {
+    return fr.there[key]
   }
   outer = f.locals
   m = f.m
   f.locals = locals
   f.m = fr.module
   f.inside += 1
-  result = raw_type(f, short_form(fr))
+  if short_form(fr) != nil {
+    result = raw_type(f, short_form(fr))
+  } else {
+    result = type_after(f, fr.def.body)
+  }
   f.inside -= 1
   f.locals = outer
   f.m = m
+  fr.there[key] = result
   return result
+}
+
+# What kind of number these statements return, noting the kinds of the
+# variables that they give a value.
+fn type_after(f, stmts) {
+  result = "i"
+  for s in stmts {
+    if s.k == "let" {
+      note_first(f, s.name, s.value)
+    } else if s.k == "assign" and s.op == nil {
+      note_first(f, s.target.name, s.value)
+    } else if s.k == "if" {
+      known = known_cond(f, s.cond)
+      if known != false {
+        result = type_after(f, s.then)
+      }
+      if known != true and s.els != nil {
+        result = type_after(f, s.els)
+      }
+    } else if s.k == "while" or s.k == "repeat" or s.k == "for" {
+      type_after(f, s.body)
+    } else if s.k == "return" and s.value != nil {
+      result = raw_type(f, s.value)
+    } else if s.k == "expr" {
+      result = raw_type(f, s.e)
+    }
+  }
+  return result
+}
+
+fn note_first(f, name, e) {
+  if not has(f.locals, name) {
+    x = held(0, 0)
+    x.type = raw_type(f, e)
+    f.locals[name] = x
+  }
 }
 
 # Leaves the value of an expression as a number of this type. A known whole
@@ -535,9 +661,13 @@ fn raw_op(f, code) {
   }
 }
 
-# The number closest to n / d. In machine code it is in the program's data.
+# The number closest to n / d.
 fn float_const(f, n, d) {
-  b = floats.bits_of(n, d)
+  float_of(f, floats.bits_of(n, d))
+}
+
+# The number with these bits. In machine code it is in the program's data.
+fn float_of(f, b) {
   if f.c.native {
     key = "" + b
     if not has(f.c.floats, key) {
@@ -605,24 +735,35 @@ fn raw_value(f, name, e, line) {
   set_raw(f, name, type, line)
 }
 
-# A call of a function of a raw file. A function that only works out one
-# short expression is put right here, without a call: `as_cond` is whether a
-# condition is wanted (see raw_cond).
+# Whether a function of a raw file is put right where it is called, without
+# a call: one that only works out one short expression, and one that is
+# given numbers with a point or vectors, which a call cannot take.
+fn goes_here(f, fr, items) {
+  if not f.raw or f.inside >= MOST_INSIDE or is_wider(f, fr) {
+    return false
+  }
+  return short_form(fr) != nil or any(items, e => raw_type(f, e) != "i")
+}
+
+# Whether it works with vectors and this code is for another file, which
+# does not know how long they are.
+fn is_wider(f, fr) {
+  return len(fr.module.wider) > 0 and f.m.path != fr.module.path
+}
+
+# A call of a function of a raw file: `as_cond` is whether a condition is
+# wanted (see raw_cond).
 fn call_raw(f, fr, items, line, as_cond) {
   if len(items) != fr.nparams {
     fail(fr.name + " takes " + fr.nparams + " arguments, but is given " + len(items), f.m.path, line)
   }
-  short = nil
-  if f.raw and f.inside < 4 and len(fr.module.wider) == 0 {
-    short = short_form(fr)
-  }
-  if short == nil {
+  if not goes_here(f, fr, items) {
     if f.raw {
       raw_args(f, items)
     } else {
       push_args(f, items)
     }
-    if len(fr.module.wider) > 0 and f.m.path != fr.module.path {
+    if is_wider(f, fr) {
       call_widest(f, fr)
     } else {
       call(f, fr)
@@ -641,7 +782,13 @@ fn call_raw(f, fr, items, line, as_cond) {
   f.locals = locals
   f.m = fr.module
   f.inside += 1
-  if as_cond {
+  short = short_form(fr)
+  if short == nil {
+    body_here(f, fr)
+    if as_cond {
+      nonzero(f)
+    }
+  } else if as_cond {
     raw_cond(f, short)
   } else {
     raw_expr(f, short)
@@ -649,6 +796,29 @@ fn call_raw(f, fr, items, line, as_cond) {
   f.inside -= 1
   f.locals = outer
   f.m = m
+}
+
+# The statements of a function that is put where it is called: leaves what
+# it returns, or 0. Only its last statement may return.
+fn body_here(f, fr) {
+  body = fr.def.body
+  new_locals(f, fr)
+  n = len(body)
+  for i in 1..n - 1 {
+    stmt(f, body[i])
+  }
+  s = body[n]
+  if s.k == "return" and s.value != nil {
+    expr(f, s.value)
+  } else if s.k == "expr" {
+    expr(f, s.e)
+  } else {
+    stmt(f, s)
+    i64c(f, 0)
+  }
+  if f.dead {
+    fail(fr.name + " returns before its end, but is put where it is called", fr.module.path, fr.def.line)
+  }
 }
 
 # A call of a function that works with vectors, from another file. It is
@@ -751,10 +921,11 @@ fn add_function(c, name, nparams, m, def) {
     name: name, nparams: nparams, module: m, def: def, index: nil, at: nil,
     made: false, before: [], code: [], nlocals: nparams, base: {}, info: nil,
     object: nil, calls: [], calls_values: false,
-    # Raw mode: the expression to put where it is called (short_form), which
-    # variables are for numbers with a point ("f") or vectors ("v"), and
-    # where the table of functions has it (call_widest).
-    looked_at: false, short: nil, types: {}, first_place: nil
+    # Raw mode: the expression to put where it is called (short_form), what
+    # kind of number it returns there for each kind of arguments
+    # (type_there), which variables are for numbers with a point ("f") or
+    # vectors ("v"), and where the table of functions has it (call_widest).
+    looked_at: false, short: nil, there: {}, types: {}, first_place: nil
   }
   if m.runtime {
     c.named[name] = fr
@@ -985,7 +1156,7 @@ fn builtin_object(c, name) {
   if has(c.builtins, name) {
     return c.builtins[name]
   }
-  ways = tables.BUILTINS[name]
+  ways = ways_of(c, name)
   if has(ways, "value") {
     return ways.value
   }
@@ -1067,9 +1238,9 @@ fn new_fn(c, fr, scope) {
     # Whether this code may run many times: it is in a function or a loop.
     often: fr.def != nil,
     c: c, fr: fr, m: fr.module, code: fr.code, frames: [], raw: fr.module.raw,
-    # The prelude keeps the line of the code that called it, so that its
+    # The runtime keeps the line of the code that called it, so that its
     # errors point there.
-    quiet: fr.module.raw or fr.module.id == "prelude",
+    quiet: fr.module.runtime,
     # Places for values in between: those in use, and one used only for a
     # moment.
     temps: [], used: 0, spare: nil,
@@ -1915,22 +2086,22 @@ fn assign(f, s) {
       expr(f, s.value)
     } else {
       v = keep(f, s.value)
-      operation(f, s.op, keep(f, t), v, s.line)
+      operation(f, s.op, keep(f, t), v, reusable(f, nil, s.value), s.line)
     }
     assign_name(f, t.name, t.line)
   } else if t.k == "index" {
-    a = keep(f, t.a)
+    a = items_of(f, t.a)
     i = keep(f, t.i)
     v = keep(f, s.value)
     if s.op != nil {
-      read_item(f, a, i, t.line)
+      read_from(f, a, i, t.line)
       old = temp(f)
       local_set(f, old)
-      operation(f, s.op, held(old, t.line), v, s.line)
+      operation(f, s.op, held(old, t.line), v, reusable(f, nil, s.value), s.line)
       v = held(temp(f), s.line)
       local_set(f, v.place)
     }
-    set_item(f, a, i, v, t.line)
+    set_in(f, a, i, v, t.line)
   } else {
     # a.name = value
     if s.op == nil {
@@ -1956,7 +2127,7 @@ fn assign(f, s) {
     local_set(f, old)
     local_get(f, place)
     op(f, wasm.WRAP)
-    operation(f, s.op, held(old, t.line), v, s.line)
+    operation(f, s.op, held(old, t.line), v, reusable(f, nil, s.value), s.line)
     memory_at(f, wasm.STORE, 3, 0)
   }
 }
@@ -2483,15 +2654,17 @@ fn expr_with(f, e) {
   } else if k == "field" {
     field(f, e)
   } else if k == "index" {
-    a = keep(f, e.a)
-    read_item(f, a, keep(f, e.i), e.line)
+    a = items_of(f, e.a)
+    read_from(f, a, keep(f, e.i), e.line)
   } else if k == "bin" {
     known = simple(f, e)
     if known.k == "int" {
       expr(f, known)
+    } else if e.op == "@" {
+      product_of(f, e)
     } else {
       x = keep(f, e.a)
-      operation(f, e.op, x, keep(f, e.b), e.line)
+      operation(f, e.op, x, keep(f, e.b), reusable(f, e.a, e.b), e.line)
     }
   } else if k == "cmp" or k == "chain" {
     truth_of(f, e, TRUE, FALSE)
@@ -2522,7 +2695,7 @@ fn expr_with(f, e) {
     if known.k == "int" or known.k == "num" {
       expr(f, known)
     } else {
-      negative(f, keep(f, e.a), e.line)
+      negative(f, keep(f, e.a), reusable(f, e.a, nil), e.line)
     }
   } else if k == "interp" {
     interp(f, e)
@@ -2770,9 +2943,15 @@ fn small_bit(f, x, y) {
   op(f, wasm.I32_AND)
 }
 
-# x + y, x - y and so on: leaves the result.
-fn operation(f, operator, x, y, line) {
+# x + y, x - y and so on: leaves the result. If x or y is a matrix that
+# nothing else needs, `again` says so (see below).
+fn operation(f, operator, x, y, again, line) {
   name = tables.BINARY[operator]
+  items = [x, y]
+  if again > 0 and has(tables.AGAIN, operator) {
+    name = tables.AGAIN[operator]
+    push(items, {k: "int", v: again, line: line})
+  }
   usual = f.often and maybe_number(x) and maybe_number(y)
   if x.k == "int" and not is_int(x) or y.k == "int" and not is_int(y) {
     usual = false
@@ -2785,7 +2964,7 @@ fn operation(f, operator, x, y, line) {
     }
   }
   if not usual {
-    push_args(f, [x, y])
+    push_args(f, items)
     rt(f, name, line)
     return nil
   }
@@ -2806,9 +2985,59 @@ fn operation(f, operator, x, y, line) {
     remainder(f, x, y)
   }
   fast_end(f)
-  rarely(f, name, [x, y], line)
+  rarely(f, name, items, line)
   close(f)
   f.used = used
+}
+
+# In a program that uses matrices: 1 if the value of a is the result of an
+# operation, so that nothing else has it, 2 for b, 3 for both, and 0 for
+# none. If it is a matrix, the next result can take its place.
+fn reusable(f, a, b) {
+  found = 0
+  if f.c.matrices {
+    if is_new(f, a) {
+      found = 1
+    }
+    if is_new(f, b) {
+      found += 2
+    }
+  }
+  return found
+}
+
+fn is_new(f, e) {
+  if e == nil {
+    return false
+  }
+  if e.k == "call" and e.f.k == "name" and e.f.name in tables.MAKE_NEW {
+    return is_builtin(f, e.f.name)
+  }
+  return e.k == "bin" or e.k == "neg"
+}
+
+# Whether a name is that of the built-in function here.
+fn is_builtin(f, name) {
+  found = known_function(f, name)
+  return found != nil and found.def == nil
+}
+
+# a @ b. For transpose(a) and transpose(b) no matrix is made.
+fn product_of(f, e) {
+  turned = 0
+  items = []
+  for i, x in [e.a, e.b] {
+    if x.k == "call" and x.f.k == "name" and x.f.name == "transpose" {
+      if len(x.args) == 1 and len(x.names) == 0 and is_builtin(f, "transpose") {
+        turned += i
+        x = x.args[1]
+      }
+    }
+    push(items, keep(f, x))
+  }
+  push(items, {k: "int", v: turned, line: e.line})
+  push_args(f, items)
+  rt(f, "matrix.op_product", e.line)
 }
 
 # In machine code: arithmetic that leaves the usual case when the result
@@ -3119,10 +3348,16 @@ fn remainder(f, x, y) {
   as_value(f)
 }
 
-fn negative(f, x, line) {
+fn negative(f, x, again, line) {
+  name = "core.op_neg"
+  items = [x]
+  if again > 0 {
+    name = "matrix.negate_again"
+    push(items, {k: "int", v: again, line: line})
+  }
   if not f.often or not maybe_number(x) {
-    expr(f, x)
-    rt(f, "core.op_neg", line)
+    push_args(f, items)
+    rt(f, name, line)
     return nil
   }
   zero = {k: "int", line: line, v: 0}
@@ -3130,7 +3365,7 @@ fn negative(f, x, line) {
   both_small(f, zero, x)
   minus(f, zero, x)
   fast_end(f)
-  rarely(f, "core.op_neg", [x], line)
+  rarely(f, name, items, line)
   close(f)
 }
 
@@ -3239,6 +3474,90 @@ fn may_be_place(i) {
   return i.k == "held" or (is_int(i) and i.v > 0)
 }
 
+# In m[i][j] the row m[i] of a matrix needs not be made. So in a program with
+# matrices, this gives for e = m[i] {matrix, row, item}: the last is MISSING
+# if m is a matrix, and otherwise m[i]. For anything else it gives only the
+# value, as `item`.
+fn items_of(f, e) {
+  if not f.c.matrices or e.k != "index" {
+    return {matrix: nil, row: nil, item: keep(f, e)}
+  }
+  m = keep(f, e.a)
+  if m.k != "held" {
+    return {matrix: nil, row: nil, item: keep(f, e)}
+  }
+  i = keep(f, e.i)
+  item = temp(f)
+  now = f.now
+  fast_start(f, wasm.I64)
+  leave_unless(f, m, T_MATRIX)
+  push_args(f, [m, i])
+  rt(f, "matrix.look_at_row", e.line)
+  fast_end(f)
+  f.now = now
+  read_item(f, m, i, e.line)
+  close(f)
+  local_set(f, item)
+  f.now = 0
+  return {matrix: m, row: i, item: held(item, e.line)}
+}
+
+fn read_from(f, a, i, line) {
+  if a.row == nil {
+    read_item(f, a.item, i, line)
+    return nil
+  }
+  now = f.now
+  is_missing(f, a.item)
+  open(f, "if", wasm.IF, wasm.I64)
+  push_args(f, [a.matrix, a.row, i])
+  rt(f, "matrix.index_two", line)
+  op(f, wasm.ELSE)
+  f.now = now
+  read_item(f, a.item, i, line)
+  close(f)
+  f.now = 0
+}
+
+fn set_in(f, a, i, v, line) {
+  if a.row == nil {
+    set_item(f, a.item, i, v, line)
+    return nil
+  }
+  now = f.now
+  is_missing(f, a.item)
+  open(f, "if", wasm.IF, wasm.NOTHING)
+  push_args(f, [a.matrix, a.row, i, v])
+  rt(f, "matrix.set_index_two", line)
+  op(f, wasm.DROP)
+  op(f, wasm.ELSE)
+  f.now = now
+  set_item(f, a.item, i, v, line)
+  close(f)
+  f.now = 0
+}
+
+fn is_missing(f, x) {
+  expr(f, x)
+  i64c(f, MISSING)
+  op(f, wasm.EQ)
+}
+
+# Goes on after "slow" unless x is an object of this kind.
+fn leave_unless(f, x, kind) {
+  expr(f, x)
+  op(f, wasm.WRAP)
+  i32c(f, 3)
+  op(f, wasm.I32_AND)
+  br_if_to(f, "slow")
+  expr(f, x)
+  op(f, wasm.WRAP)
+  memory_at(f, wasm.LOAD32, 2, 0)
+  i64c(f, kind)
+  op(f, wasm.NE)
+  br_if_to(f, "slow")
+}
+
 # The address of x's item i, if x is a list that has one.
 fn item_address(f, x, i) {
   # x is an address and i a small number.
@@ -3304,7 +3623,7 @@ fn known_function(f, name) {
   ch = candidates(f, name)
   if len(ch.vars) == 0 {
     if has(tables.BUILTINS, name) and not has(tables.BUILTINS[name], "value") {
-      return {def: nil, ways: tables.BUILTINS[name]}
+      return {def: nil, ways: ways_of(f.c, name)}
     }
     return nil
   }
@@ -3386,6 +3705,17 @@ fn call_known(f, found, items, given, line) {
     return nil
   }
   n = len(items)
+  if n == 1 and f.c.matrices and reusable(f, items[1], nil) == 1 {
+    # A function that can put its result in the place of the matrix it gets.
+    for name in keys(tables.EACH_AGAIN) {
+      if found.ways == ways_of(f.c, name) {
+        expr(f, items[1])
+        int_const(f, tables.EACH_AGAIN[name])
+        rt(f, "matrix.each_again", line)
+        return nil
+      }
+    }
+  }
   if has(found.ways, str(n)) {
     push_args(f, items)
     rt(f, found.ways[str(n)], line)
@@ -3750,6 +4080,10 @@ fn raw_typed(f, name, items, line) {
   if len(items) != len(known[1]) {
     fail(name + " takes " + len(known[1]) + " arguments", f.m.path, line)
   }
+  if name == "as_float" and constant(f.m, items[1]) != nil {
+    float_of(f, constant(f.m, items[1]))
+    return nil
+  }
   in_memory = starts_with(name, "load_") or starts_with(name, "store_")
   for i, e in items {
     raw_as(f, e, known[1][i])
@@ -3784,7 +4118,7 @@ fn raw_call(f, name, items, line) {
   }
   if name == "multiply_add" {
     # a * b + c
-    type = raw_type(f, items[3])
+    type = type_of_sum(f, items)
     raw_as(f, items[1], type)
     raw_as(f, items[2], type)
     if f.c.native and f.m.lanes > 2 {
@@ -3795,6 +4129,11 @@ fn raw_call(f, name, items, line) {
       raw_as(f, items[3], type)
       raw_binary(f, "+", type, line)
     }
+    return nil
+  }
+  if name == "choose_width" {
+    # A WebAssembly module has one length of vectors.
+    i64c(f, 0)
     return nil
   }
   if name == "place_in_table" {

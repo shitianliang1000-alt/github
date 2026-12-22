@@ -240,6 +240,9 @@ fn uses_in(c, scope, e) {
   } else if k == "neg" or k == "not" {
     uses_in(c, scope, e.a)
   } else if k in ["and", "or", "bin", "cmp", "range"] {
+    if k == "bin" {
+      scope.m.words[e.op] = true
+    }
     uses_in(c, scope, e.a)
     uses_in(c, scope, e.b)
   } else if k == "call" {
@@ -256,6 +259,7 @@ fn uses_in(c, scope, e) {
     }
     # x.name is name(x) when x has no field called name.
     use(scope, e.name, false)
+    scope.m.words[e.name] = true
     if k == "method" {
       uses_in_all(c, scope, e.args)
     }
@@ -269,6 +273,7 @@ fn uses_in(c, scope, e) {
 fn mention(c, scope, e, member, set) {
   m = scope.m
   push(m.mentions, e)
+  m.words[e.name] = true
   if has(m.aliases, e.name) {
     push(m.module_uses, {scope: scope, name: e.name, member: member, set: set})
   }
