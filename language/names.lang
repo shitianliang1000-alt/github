@@ -58,7 +58,7 @@ fn defined_in(toks) {
 
 # The operator at a place among the tokens; nil if there is something else.
 fn sign_at(toks, i) {
-  if i <= len(toks.kinds) and toks.kinds[i] == "op" {
+  if i >= 1 and i <= len(toks.kinds) and toks.kinds[i] == "op" {
     return toks.vals[i]
   }
   return nil

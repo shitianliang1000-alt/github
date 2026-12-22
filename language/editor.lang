@@ -11,6 +11,13 @@
 #   complete  {from, to, items}: what can be written at the cursor in place of
 #             from..to, best first (see complete.lang)
 #   help      {from, to, text}: what the word at the cursor is, or null
+#   signature  {shapes: [{label, params: [[from, to], …]}, …], shape, active,
+#             doc}: the ways to call the function whose arguments are at the
+#             cursor, or null; `shape` and `active` say which way fits and
+#             which parameter is next, counted from 0
+#   definition  {from, to}: where the word at the cursor is defined, or null
+#   symbols   [{name, kind, from, to, name_from, name_to, inside: […]}, …]:
+#             what the program defines (see symbols.lang)
 
 import "check"
 import "colors"
@@ -19,6 +26,8 @@ import "draft"
 import "help"
 import "json"
 import "mend"
+import "signature"
+import "symbols"
 
 # How many characters JavaScript counts before each place of a text; nil
 # when that is the place itself.
@@ -131,4 +140,47 @@ fn help_at(src, language, at) {
     from: place(places, found.start), "to": place(places, found.end),
     text: json.quoted(found.text)
   })
+}
+
+fn signature_json(src, language, at) {
+  places = places_of(src)
+  found = signature.signature_at(src, character_at(places, at, len(src)), language)
+  if found == nil {
+    return "null"
+  }
+  return json.object({
+    shapes: json.listed(map(found.shapes, shape_json)), shape: found.shape - 1,
+    active: found.active - 1, doc: json.quoted(found.doc)
+  })
+}
+
+fn shape_json(shape) {
+  places = places_of(shape.label)
+  params = map(shape.params, p =>
+    "[" + place(places, p[1]) + "," + place(places, p[2]) + "]"
+  )
+  return json.object({label: json.quoted(shape.label), params: json.listed(params)})
+}
+
+fn definition_json(src, language, at) {
+  places = places_of(src)
+  found = help.definition(src, character_at(places, at, len(src)), language)
+  if found == nil {
+    return "null"
+  }
+  return json.object({from: place(places, found[1]), "to": place(places, found[2])})
+}
+
+fn symbol_list(src) {
+  places = places_of(src)
+  return symbols_json(places, symbols.symbols_of(draft.new_draft(src)))
+}
+
+fn symbols_json(places, found) {
+  return json.listed(map(found, s => json.object({
+    name: json.quoted(s.name), kind: json.quoted(s.kind),
+    from: place(places, s.start), "to": place(places, s.end),
+    name_from: place(places, s.name_start), name_to: place(places, s.name_end),
+    inside: symbols_json(places, s.inside)
+  })))
 }

@@ -22,6 +22,9 @@ node host/run.mjs build/language.wasm problems ja 0 '表じ("こんにちは")'
 | `mend` | それらをすべて直したプログラム |
 | `complete` | カーソルの位置に書ける言葉（よく合う順） |
 | `help` | カーソルの位置の言葉の説明 |
+| `signature` | カーソルの位置の引数を受け取る関数の呼び出し方 |
+| `definition` | カーソルの位置の言葉が定義されている場所 |
+| `symbols` | プログラムが定義しているもの |
 
 答えの細かい形は [`editor.lang`](editor.lang) に書いてあります。どの質問も、書きかけのプログラムや、まちがいのあるプログラムで使えます。
 
@@ -36,7 +39,7 @@ node host/run.mjs build/language.wasm problems ja 0 '表じ("こんにちは")'
 | [`units.lang`](units.lang) | 単位と「万」「億」などの数の言葉 |
 | [`parser.lang`](parser.lang) [`tree.lang`](tree.lang) | 単語からプログラムの木へ |
 | [`check.lang`](check.lang) [`permissions.lang`](permissions.lang) [`spelling.lang`](spelling.lang) [`mend.lang`](mend.lang) | まちがい探しと、その直し方 |
-| [`draft.lang`](draft.lang) [`colors.lang`](colors.lang) [`complete.lang`](complete.lang) [`outlines.lang`](outlines.lang) [`help.lang`](help.lang) | 書きかけのプログラムのための部分 |
+| [`draft.lang`](draft.lang) [`colors.lang`](colors.lang) [`complete.lang`](complete.lang) [`outlines.lang`](outlines.lang) [`help.lang`](help.lang) [`signature.lang`](signature.lang) [`symbols.lang`](symbols.lang) | 書きかけのプログラムのための部分 |
 | [`editor.lang`](editor.lang) [`main.lang`](main.lang) | エディタからの質問 |
 
 コンパイラには今のところ、英語のキーワードだけを読む別の部分があります。いずれこちらに置き換える予定です。

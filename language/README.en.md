@@ -29,6 +29,9 @@ counts the characters of a string.
 | `mend` | the program with all those changes made |
 | `complete` | the words that can be written at the cursor, best first |
 | `help` | what the word at the cursor is |
+| `signature` | how the function is called whose arguments are at the cursor |
+| `definition` | where the word at the cursor is defined |
+| `symbols` | what the program defines |
 
 [`editor.lang`](editor.lang) describes the answers in detail. Programs do not
 have to be finished or right for any of these.
@@ -44,7 +47,7 @@ have to be finished or right for any of these.
 | [`units.lang`](units.lang) | units and number words |
 | [`parser.lang`](parser.lang) [`tree.lang`](tree.lang) | from words to the tree of a program |
 | [`check.lang`](check.lang) [`permissions.lang`](permissions.lang) [`spelling.lang`](spelling.lang) [`mend.lang`](mend.lang) | problems, and mending them |
-| [`draft.lang`](draft.lang) [`colors.lang`](colors.lang) [`complete.lang`](complete.lang) [`outlines.lang`](outlines.lang) [`help.lang`](help.lang) | programs that are still being written |
+| [`draft.lang`](draft.lang) [`colors.lang`](colors.lang) [`complete.lang`](complete.lang) [`outlines.lang`](outlines.lang) [`help.lang`](help.lang) [`signature.lang`](signature.lang) [`symbols.lang`](symbols.lang) | programs that are still being written |
 | [`editor.lang`](editor.lang) [`main.lang`](main.lang) | the questions of an editor |
 
 The compiler still has a reader of its own, for English keywords only. This

@@ -67,15 +67,7 @@ fn code_around(toks, at) {
 # `doc` is the comment right above it. nil when it does not.
 fn definition_of(d, name) {
   toks = d.toks
-  at = nil
-  for i, kind in toks.kinds {
-    if kind == "name" and toks.vals[i] == name and i > 1 {
-      if toks.kinds[i - 1] == "kw" and toks.vals[i - 1] in ["fn", "class"] {
-        at = i
-        break
-      }
-    }
-  }
+  at = made_at(toks, name)
   if at == nil {
     return nil
   }
@@ -83,6 +75,59 @@ fn definition_of(d, name) {
   return {params: parameters_after(toks, at), doc: comment_above(lines), line: len(lines)}
 }
 
+# The token with the name of a function or a class where it is defined.
+fn made_at(toks, name) {
+  for i, kind in toks.kinds {
+    if kind == "name" and toks.vals[i] == name and i > 1 {
+      if toks.kinds[i - 1] == "kw" and toks.vals[i - 1] in ["fn", "class"] {
+        return i
+      }
+    }
+  }
+  return nil
+}
+
+# The token where a name of the program is first written; nil when it is only
+# in the code of texts.
+fn first_at(toks, name) {
+  for i, kind in toks.kinds {
+    if kind == "name" and toks.vals[i] == name {
+      return i
+    }
+  }
+  return nil
+}
+
+# The parameters after a function's name at token `at` as they are written:
+# "count = 2".
+fn pieces_after(d, at) {
+  toks = d.toks
+  pieces = []
+  if names.sign_at(toks, at + 1) != "(" {
+    return pieces
+  }
+  depth = 0
+  first = at + 2
+  for i in at + 2..len(toks.kinds) {
+    sign = names.sign_at(toks, i)
+    if depth == 0 and sign in [",", ")"] {
+      if i > first {
+        push(pieces, d.src[toks.starts[first] + 1..toks.ends[i - 1]])
+      }
+      first = i + 1
+      if sign == ")" {
+        break
+      }
+    } else if sign in ["(", "[", "\{"] {
+      depth += 1
+    } else if sign in [")", "]", "\}"] {
+      depth -= 1
+    }
+  }
+  return pieces
+}
+
+# Only the names of the parameters after a function's name at token `at`.
 fn parameters_after(toks, at) {
   params = []
   if names.sign_at(toks, at + 1) == "(" {

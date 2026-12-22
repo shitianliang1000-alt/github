@@ -125,6 +125,22 @@ const shown = {
     ...(answer.items.length > MOST ? [`and ${answer.items.length - MOST} more`] : []),
   ],
   help: (answer, program) => (answer === null ? [] : [range(program, answer), answer.text]),
+  signature: (answer) => (answer === null ? [] : [
+    ...answer.shapes.map(({ label, params }, i) => {
+      if (i !== answer.shape || answer.active >= params.length) return label;
+      const [from, to] = params[answer.active];
+      return `${label.slice(0, from)}«${label.slice(from, to)}»${label.slice(to)}`;
+    }),
+    ...(answer.doc === "" ? [] : [answer.doc]),
+  ]),
+  definition: (answer, program) =>
+    (answer === null ? [] : [`${range(program, answer)} ${program.slice(answer.from, answer.to)}`]),
+  symbols: function list(answer, program, indent = "") {
+    return answer.flatMap((s) => [
+      `${indent}${s.kind} ${s.name}, ${range(program, s)}`,
+      ...list(s.inside, program, indent + "  "),
+    ]);
+  },
 };
 
 for (const file of readdirSync(join(root, "tests/editor")).sort()) {
@@ -137,7 +153,8 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
     const program = body.replace(/\n$/, "");
     const place = Math.max(program.indexOf("‸"), 0);
     const answer = ask(question, language, place, program.replace("‸", ""));
-    const got = shown[question](answer, program.replace("‸", "")).map((l) => l + "\n").join("");
+    const got = shown[question](answer, program.replace("‸", ""))
+      .map((l) => l + "\n").join("");
     if (write && want.trim() === "") {
       return `${title}\n${first}\n${body}---\n${got}\n`;
     }

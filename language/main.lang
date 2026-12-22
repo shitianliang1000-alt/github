@@ -21,6 +21,12 @@ if question == "colors" {
   print(editor.completion(src, language, place))
 } else if question == "help" {
   print(editor.help_at(src, language, place))
+} else if question == "signature" {
+  print(editor.signature_json(src, language, place))
+} else if question == "definition" {
+  print(editor.definition_json(src, language, place))
+} else if question == "symbols" {
+  print(editor.symbol_list(src))
 } else {
   error("nobody knows the question " + question)
 }

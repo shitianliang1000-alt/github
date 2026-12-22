@@ -129,12 +129,40 @@ fn about_own(d, name) {
     return text + "\n" + defined_on(name, made.line)
   }
   # Where it first gets a value.
-  for i, kind in d.toks.kinds {
-    if kind == "name" and d.toks.vals[i] == name {
-      return defined_on(name, len(split(d.src[1..d.toks.starts[i]], "\n")))
-    }
+  i = draft.first_at(d.toks, name)
+  if i == nil {
+    return nil
   }
-  return nil
+  return defined_on(name, len(split(d.src[1..d.toks.starts[i]], "\n")))
+}
+
+# Where the program defines the word at a place: [start, end] of its name
+# there, or nil.
+fn definition(src, at, page) {
+  detect.begin(src, page)
+  d = draft.new_draft(src)
+  toks = draft.tokens_at(d, at)
+  i = word_at(toks, at)
+  if i == nil or toks.kinds[i] != "name" {
+    return nil
+  }
+  name = toks.vals[i]
+  if not has(d.own, name) {
+    # 挨拶する stands for the program's own 挨拶.
+    known = natural.resolve(name, d.own)
+    if known == nil or not known.own {
+      return nil
+    }
+    name = known.name
+  }
+  found = draft.made_at(d.toks, name)
+  if found == nil {
+    found = draft.first_at(d.toks, name)
+  }
+  if found == nil {
+    return nil
+  }
+  return [d.toks.starts[found], d.toks.ends[found]]
 }
 
 fn defined_on(name, line) {
