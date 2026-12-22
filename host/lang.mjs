@@ -45,9 +45,11 @@ export function inMemory(contents = {}) {
 // Runs a compiled module and returns the number it stops with.
 //   args   what the program gets from args()
 //   write  called with 1 (output) or 2 (errors) and the bytes to show
+//   byLine  whether to write every line at once, for somebody who is
+//          watching; it is faster to collect them
 //   files  {size, read, write, exists}, each given a file's name; read and
 //          write may fail with an exception
-export function run(module, { args = [], write, files = inMemory() }) {
+export function run(module, { args = [], write, byLine = false, files = inMemory() }) {
   const argBytes = args.map((a) => encoder.encode(a));
   let memory;
   const view = () => new Uint8Array(memory.buffer);
@@ -92,6 +94,7 @@ export function run(module, { args = [], write, files = inMemory() }) {
 
   const instance = new WebAssembly.Instance(module, { lang });
   memory = instance.exports.memory;
+  if (byLine) instance.exports.by_line();
   try {
     try {
       instance.exports._start();

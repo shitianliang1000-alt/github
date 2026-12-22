@@ -124,6 +124,7 @@ and write real files, [host/run.mjs](../host/run.mjs) runs it as it is
 | `args` | the list of texts that `args()` gives |
 | `write(fd, bytes)` | gets the output; `fd` is 1 for usual output and 2 for error messages, `bytes` is UTF-8 |
 | `files` | `{ size, read, write, exists }`, each given a file's name; `inMemory({name: contents})` makes files that are only in memory, and without it there are no files |
+| `byLine` | `true` calls `write` for every line at once, for somebody who is watching; otherwise it gets many lines together, which is faster |
 
 ### Limiting what a program can do
 
@@ -165,9 +166,10 @@ Its memory grows as it needs, up to WebAssembly's limit of 4 GB.
 
 A module can also run without `lang.mjs`, in any other place. It takes the
 functions below under the name `lang`, and gives `memory`, `_start`, which
-runs the program, and `too_deep`, to be called when the stack is full. All
-numbers have 32 bits; names and output are UTF-8 in the module's memory,
-given by place and length.
+runs the program, and `too_deep`, to be called when the stack is full. Call
+`by_line` before `_start` to get every line at once. All numbers have 32
+bits; names and output are UTF-8 in the module's memory, given by place and
+length.
 
 | function | what it does |
 |---|---|

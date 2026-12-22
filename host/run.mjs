@@ -6,6 +6,7 @@
 import {
   chmodSync, existsSync, readFileSync, rmSync, statSync, writeFileSync, writeSync,
 } from "node:fs";
+import { isatty } from "node:tty";
 import { isMainThread, Worker, workerData } from "node:worker_threads";
 import { notes, run } from "./lang.mjs";
 
@@ -47,6 +48,8 @@ const disk = {
   exists: (name) => existsSync(name),
 };
 
+const world = { args, write, byLine: isatty(1), files: disk };
+
 if (isMainThread) {
   const module = new WebAssembly.Module(readFileSync(file));
   if (notes(module).deep) {
@@ -60,8 +63,8 @@ if (isMainThread) {
       process.exitCode = code;
     });
   } else {
-    process.exitCode = run(module, { args, write, files: disk });
+    process.exitCode = run(module, world);
   }
 } else {
-  process.exitCode = run(workerData, { args, write, files: disk });
+  process.exitCode = run(workerData, world);
 }

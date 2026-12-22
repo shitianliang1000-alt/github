@@ -117,6 +117,8 @@ fn compile(main_path, runtime_dir, as_native) {
     for name in ["linux.start", "linux.finish", "linux.fault"] {
       place_of(c, runtime_function(c, name))
     }
+  } else {
+    place_of(c, runtime_function(c, "core.rt_by_line"))
   }
   compile_start(c, start, main)
   while len(c.waiting) > 0 {
@@ -4470,7 +4472,7 @@ fn assemble(c, start) {
   }
   wasm.section(out, 6, sec)
 
-  sec = [3]
+  sec = [4]
   wasm.name(sec, "memory")
   push(sec, 2)
   push(sec, 0)
@@ -4480,6 +4482,9 @@ fn assemble(c, start) {
   wasm.name(sec, "too_deep")
   push(sec, 0)
   wasm.u(sec, runtime_function(c, "core.rt_too_deep").index)
+  wasm.name(sec, "by_line")
+  push(sec, 0)
+  wasm.u(sec, runtime_function(c, "core.rt_by_line").index)
   wasm.section(out, 7, sec)
 
   sec = [1, 0, 65, 0, 11]

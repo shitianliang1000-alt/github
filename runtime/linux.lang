@@ -37,6 +37,7 @@ let POLL = 7
 let MAP = 9
 let PROTECT = 10
 let ON_SIGNAL = 13
+let CONTROL = 16
 let ACCESS = 21
 let ADVISE = 28
 let UNLINK = 87
@@ -87,6 +88,10 @@ fn start(sp) {
   system(PROTECT, GUARD_AT, GUARD, 0)
   catch_faults(region)
   get_memory()
+  # Only a terminal answers when it is asked for its settings.
+  if system(CONTROL, 1, 21505, real(ROOM)) == 0 {
+    core.rt_by_line()
+  }
   return region + size
 }
 

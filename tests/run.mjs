@@ -43,7 +43,7 @@
 // With --write, results that are missing are filled in from this version of
 // Lang, to be read through before they are kept.
 
-import { execFile } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import {
   cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from "node:fs";
@@ -182,16 +182,15 @@ function shown(out, err, code) {
 
 const decoder = new TextDecoder();
 const compilers = new Map();
-let runtimeFiles = null;
+const runtimeFiles = {};
+for (const f of readdirSync(join(root, "runtime"))) {
+  runtimeFiles[`runtime/${f}`] = readFileSync(join(root, "runtime", f));
+}
 
 // Compiles and runs a program, all in memory.
 function compileAndRun(compilerFile, sources) {
   if (!compilers.has(compilerFile)) {
     compilers.set(compilerFile, new WebAssembly.Module(readFileSync(compilerFile)));
-    runtimeFiles = {};
-    for (const f of readdirSync(join(root, "runtime"))) {
-      runtimeFiles[`runtime/${f}`] = readFileSync(join(root, "runtime", f));
-    }
   }
   const collect = () => {
     const texts = { 1: "", 2: "" };
@@ -311,6 +310,47 @@ async function runAll(tests, options) {
   })));
 }
 
+// ------------------------------------------------------------ line by line
+
+const LINES = "print(1)\nprint(2)\nn = 0\nwhile WATCHED { n += 1 }\n";
+
+// Somebody who is watching sees every line at once, also when the program
+// goes on for long after it. For others the lines are collected. Returns
+// what is wrong, or nothing.
+async function checkLines(options) {
+  if (options.compiler) {
+    const written = (byLine) => {
+      const files = inMemory({ ...runtimeFiles, "main.lang": LINES.replace("WATCHED", "false") });
+      const args = ["main.lang", "main.wasm"];
+      run(new WebAssembly.Module(readFileSync(options.compiler)), { args, write() {}, files });
+      const pieces = [];
+      const write = (_, data) => pieces.push(decoder.decode(data));
+      run(new WebAssembly.Module(files.contents["main.wasm"]), { byLine, write });
+      return JSON.stringify(pieces);
+    };
+    const got = `${written(true)} ${written(false)}`;
+    return got === '["1\\n","2\\n"] ["1\\n2\\n"]' ? "" : got;
+  }
+  // `script` gives the program a terminal.
+  const work = mkdtempSync(join(tmpdir(), "lang-test-"));
+  const program = join(work, "main");
+  writeFileSync(`${program}.lang`, LINES.replace("WATCHED", "true"));
+  execFileSync(resolve(options.native), [`${program}.lang`, program, "--runtime", options.runtime]);
+  const terminal = spawn("script", ["-qec", program, "/dev/null"], { stdio: ["ignore", "pipe", "ignore"] });
+  const got = await new Promise((done, fail) => {
+    let text = "";
+    terminal.on("error", fail);
+    terminal.stdout.on("data", (data) => {
+      text += data;
+      if (text.includes("2")) done(text);
+    });
+    setTimeout(() => done(text), 10000).unref();
+  });
+  terminal.kill();
+  rmSync(work, { recursive: true });
+  return got.replaceAll("\r", "") === "1\n2\n" ? "" : JSON.stringify(got);
+}
+
 // ------------------------------------------------------------ the results
 
 function fillIn({ folder, file, tests }) {
@@ -381,6 +421,11 @@ async function main() {
     if (options.write && topic.file && topic.folder !== "docs") fillIn(topic);
     console.log(`${bad ? "FAIL" : "ok  "}  ${topic.topic}: ${topic.tests.length - bad} of ${topic.tests.length}`);
     failed += bad;
+  }
+  if (only.length === 0 && !options.command) {
+    const wrong = await checkLines(options);
+    console.log(wrong ? `FAIL  line by line: ${wrong}` : "ok    line by line");
+    if (wrong) failed += 1;
   }
   if (changes.length > 0) rmSync(options.runtime, { recursive: true });
   process.exitCode = failed ? 1 : 0;

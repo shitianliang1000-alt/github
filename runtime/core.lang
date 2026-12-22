@@ -94,6 +94,9 @@ var HEAP_END = 0
 var OUT = 0
 var OUT_LEN = 0
 var OUT_FD = 1
+# Whether every line is shown at once, for somebody who is watching. It is
+# faster to collect them.
+var BY_LINE = 0
 var CHARS = 0
 var IDLE = 0
 var BYTES = 0
@@ -187,6 +190,12 @@ fn rt_start() {
 
 fn rt_finish() {
   out_flush()
+  return NIL
+}
+
+# The host calls this before the start if somebody is watching.
+fn rt_by_line() {
+  BY_LINE = 1
   return NIL
 }
 
@@ -2790,6 +2799,9 @@ fn b_print(items) {
     }
   }
   out_byte(10)
+  if BY_LINE == 1 {
+    out_flush()
+  }
   return NIL
 }
 
