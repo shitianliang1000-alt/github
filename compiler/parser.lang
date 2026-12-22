@@ -714,6 +714,13 @@ fn primary(p) {
     advance(p)
     return e
   }
+  if k == "num" {
+    e = node("num", ln)
+    e.n = val(p)[1]
+    e.d = val(p)[2]
+    advance(p)
+    return e
+  }
   if k == "text" {
     parts = val(p)
     advance(p)

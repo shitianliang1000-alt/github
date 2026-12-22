@@ -47,9 +47,9 @@ let BUILTINS = {
   min: {any: "prelude.min"},
   max: {any: "prelude.max"},
   abs: {"1": "prelude.abs"},
-  floor: {"1": "core.b_floor", "2": "prelude.floor_to"},
-  round: {"1": "prelude.round", "2": "prelude.round_to"},
-  ceil: {"1": "prelude.ceil", "2": "prelude.ceil_to"},
+  floor: {"1": "numbers.b_floor", "2": "numbers.b_floor_to"},
+  round: {"1": "numbers.b_round", "2": "numbers.b_round_to"},
+  ceil: {"1": "numbers.b_ceil", "2": "numbers.b_ceil_to"},
   gcd: {any: "prelude.gcd"},
   lcm: {any: "prelude.lcm"},
   factorial: {"1": "prelude.factorial"},
@@ -68,7 +68,23 @@ let BUILTINS = {
   read_bytes: {"1": "core.b_read_bytes"},
   write_bytes: {"2": "core.b_write_bytes"},
   file_exists: {"1": "core.b_file_exists"},
-  num: {"1": "core.b_num"},
+  num: {"1": "numbers.b_num"},
+  approx: {"1": "numbers.b_approx"},
+  exact: {"1": "numbers.b_exact"},
+  format: {"1": "numbers.b_format", "2": "numbers.b_format_to"},
+  sqrt: {"1": "numbers.b_sqrt"},
+  exp: {"1": "numbers.b_exp"},
+  log: {"1": "numbers.b_log", "2": "numbers.b_log_base"},
+  sin: {"1": "numbers.b_sin"},
+  cos: {"1": "numbers.b_cos"},
+  tan: {"1": "numbers.b_tan"},
+  asin: {"1": "numbers.b_asin"},
+  acos: {"1": "numbers.b_acos"},
+  atan: {"1": "numbers.b_atan"},
+  atan2: {"2": "numbers.b_atan2"},
+  radians: {"1": "numbers.b_radians"},
+  # The approximate number 3.141592653589793 (see core.pack).
+  pi: {value: -9202806931857512254},
   map: {"2": "prelude.map"},
   filter: {"2": "prelude.filter"},
   any: {"1": "prelude.any_true", "2": "prelude.any"},
@@ -97,9 +113,8 @@ let BUILTINS = {
 # The other built-in functions and constants of Lang, which compiled programs
 # do not have yet.
 let LATER = split(
-  "input sqrt approx exact random random_int choice shuffle now today format " +
-  "append_text read_csv write_csv list_files env unit value sleep json_parse " +
-  "json_text sin cos tan asin acos atan atan2 degrees radians log exp pi"
+  "input random random_int choice shuffle now today append_text read_csv " +
+  "write_csv list_files env unit value sleep json_parse json_text degrees"
 )
 
 # Operators and the runtime functions that do them.
@@ -120,11 +135,44 @@ let RAW_COMPARE = {"==": 81, "!=": 82, "<": 83, "<=": 87, ">": 85, ">=": 89}
 let RAW_OPS = {
   bit_and: [131, 2], bit_or: [132, 2], bit_xor: [133, 2],
   shift_left: [134, 2], shift_right: [135, 2], shift_right_u: [136, 2],
+  rotate_left: [137, 2], rotate_right: [138, 2],
   leading_zeros: [121, 1], divide_u: [128, 2]
 }
 # The same for tests, which are true or false. divide_u and below take the
 # numbers as 0 or more.
 let RAW_TESTS = {below: 84}
+
+# Raw mode also knows numbers with a point, of 64 bits ("f"), and a few of
+# them side by side ("v"); plain whole numbers are "i". For each function on
+# them: what it takes, what it gives, and the instruction. From 256 on
+# those are WebAssembly's instructions for several numbers at once, which
+# have a number of their own after the byte 0xFD.
+let RAW_TYPED = {
+  # The same 64 bits as a number of the other kind.
+  as_float: ["i", "f", 191], bits: ["f", "i", 189],
+  # The same number.
+  to_float: ["i", "f", 185], truncate: ["f", "i", 176],
+  square_root: ["f", "f", 159],
+  load_float: ["i", "f", 43], store_float: ["if", "", 57],
+  load_vector: ["i", "v", 256], store_vector: ["iv", "", 267],
+  # The same number at every place.
+  spread: ["f", "v", 276],
+  vector_root: ["v", "v", 495],
+  # The second one where it is not a number.
+  vector_min: ["vv", "v", 502], vector_max: ["vv", "v", 503],
+  # All bits 1 where it is true, or all 0.
+  vector_less: ["vv", "v", 329], vector_equal: ["vv", "v", 327],
+  vector_and: ["vv", "v", 334], vector_and_not: ["vv", "v", 335],
+  vector_or: ["vv", "v", 336], vector_xor: ["vv", "v", 337],
+  # The bits at every place as a whole number. How far they move is known.
+  add_whole: ["vv", "v", 462], subtract_whole: ["vv", "v", 465],
+  shift_left_whole: ["vi", "v", 459], shift_right_whole: ["vi", "v", 461]
+}
+let RAW_FLOAT = {"+": 160, "-": 161, "*": 162, "/": 163}
+let RAW_VECTOR = {"+": 496, "-": 497, "*": 498, "/": 499}
+let RAW_FLOAT_COMPARE = {
+  "==": 97, "!=": 98, "<": 99, ">": 100, "<=": 101, ">=": 102
+}
 
 # In programs that are machine code (native.lang): the functions that take
 # the place of a host and of WebAssembly's instructions for memory. Those
@@ -135,11 +183,11 @@ let NATIVE = {
 }
 # Raw mode only, and only there: instructions of native.lang.
 let NATIVE_OPS = {
-  real: 245, on_fault: 246, move_bytes: 247, fill_bytes: 248
+  real: 245, on_fault: 246, move_bytes: 247, fill_bytes: 248,
+  ask_processor: 250, kept_registers: 251
 }
 
 # The runtime functions for expressions that cannot fail: the program need
-
 # not note the line it is at before calling one of them.
 let SAFE = {
   "core.b_print": true, "core.b_str": true, "core.b_type": true,

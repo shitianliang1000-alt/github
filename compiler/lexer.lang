@@ -1,8 +1,10 @@
 # The lexer: turns the text of a program into tokens.
 #
 # The tokens are kept in lists side by side, one place per token:
-#   kinds  "int", "text", "name", "kw", "op", "nl" (end of a line) or "eof"
-#   vals   the number, the name or the operator; for "text", its parts:
+#   kinds  "int", "num", "text", "name", "kw", "op", "nl" (end of a line) or
+#          "eof"
+#   vals   the number, the name or the operator; for "num", a number that is
+#          not whole, [n, d] stands for n / d; for "text", its parts:
 #          ["lit", text] and ["code", source, line, col] for each {…}
 #   lines, cols  where the token starts
 #   starts, ends the places of its first and last characters in the text
@@ -21,7 +23,9 @@ let KEYWORDS = {
 # Longest first, so that "..<" wins over "..".
 let OPS3 = ["..<"]
 let OPS2 = ["..", "=>", "->", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "&&", "||"]
-let OPS1 = "+-*/^%=<>()[]\{\},.:;!"
+let OPS1 = "+-*/^%=<>()[]\{\},.:;!@"
+# The largest number after the e of 1e9.
+let MOST_POWER = 20000
 
 fn new_tokens(file) {
   return {kinds: [], vals: [], lines: [], cols: [], starts: [], ends: [], file: file}
@@ -112,6 +116,9 @@ fn tokenize(src, file, line, col) {
       } else if c == "0" and i < n and (src[i + 1] == "b" or src[i + 1] == "B") {
         base = 2
         i += 2
+      } else if c == "0" and i < n and (src[i + 1] == "o" or src[i + 1] == "O") {
+        base = 8
+        i += 2
       }
       while i <= n and (src[i] == "_" or digit_value(src[i]) < base) {
         if src[i] != "_" {
@@ -119,10 +126,51 @@ fn tokenize(src, file, line, col) {
         }
         i += 1
       }
-      if base == 10 and i < n and src[i] == "." and is_digit(src[i + 1]) {
-        fail(file, line, "the compiler reads whole numbers only for now")
+      # What the digits are divided by: 100 in 1.25.
+      below = 1
+      if base == 10 {
+        if i < n and src[i] == "." and is_digit(src[i + 1]) {
+          i += 1
+          while i <= n and (src[i] == "_" or is_digit(src[i])) {
+            if src[i] != "_" {
+              value = value * 10 + digit_value(src[i])
+              below = below * 10
+            }
+            i += 1
+          }
+        }
+        # 1.5e9: only when digits follow, so that 2e is 2 and a unit.
+        if i < n and (src[i] == "e" or src[i] == "E") {
+          j = i + 1
+          down = false
+          if j < n and (src[j] == "+" or src[j] == "-") {
+            down = src[j] == "-"
+            j += 1
+          }
+          if is_digit(src[j]) {
+            power = 0
+            while j <= n and is_digit(src[j]) {
+              power = power * 10 + digit_value(src[j])
+              if power > MOST_POWER {
+                fail(file, line, "the number is too large")
+              }
+              j += 1
+            }
+            if down {
+              below = below * ten_to(power)
+            } else {
+              value = value * ten_to(power)
+            }
+            i = j
+          }
+        }
       }
-      add(toks, "int", value, line, col, start, i - 1)
+      r = lowest(value, below)
+      if r[2] == 1 {
+        add(toks, "int", r[1], line, col, start, i - 1)
+      } else {
+        add(toks, "num", r, line, col, start, i - 1)
+      }
       col += i - start
     } else if is_name_start(c) {
       start = i
@@ -171,6 +219,29 @@ fn tokenize(src, file, line, col) {
   add(toks, "nl", nil, line, col, i, i)
   add(toks, "eof", nil, line, col, i, i)
   return toks
+}
+
+fn ten_to(power) {
+  n = 1
+  repeat power {
+    n = n * 10
+  }
+  return n
+}
+
+# n / d in lowest terms: [n, d].
+fn lowest(n, d) {
+  a = n
+  b = d
+  while b != 0 {
+    r = a mod b
+    a = b
+    b = r
+  }
+  if a == 1 or a == 0 {
+    return [n, d]
+  }
+  return [n / a, d / a]
 }
 
 fn escape(e) {

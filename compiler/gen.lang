@@ -7,8 +7,11 @@
 #
 # A file of the runtime whose first line is "# raw" is compiled in raw mode.
 # There every value is a plain 64-bit number, + - * / and the comparisons are
-# the machine's own, and a few more functions read and write memory.
+# the machine's own, and a few more functions read and write memory. A value
+# there can also be a number with a point, and with "# raw vectors" as the
+# first line a few of those side by side (see raw_type).
 
+import "floats"
 import "names"
 import "native"
 import "parser"
@@ -24,6 +27,7 @@ let T_TEXT = 1
 let T_LIST = 2
 let T_FUNC = 4
 let T_BIG = 6
+let T_FRACTION = 8
 # The whole numbers kept as 2n + 1; larger ones are big numbers in memory.
 let MAX_SMALL = 4611686018427387903
 let MIN_SMALL = -MAX_SMALL - 1
@@ -57,7 +61,10 @@ fn compile(main_path, runtime_dir, as_native) {
     # yet, and the runtime's functions by name.
     funcs: [], waiting: [], named: {}, n_imports: len(tables.HOST),
     globals: [], global_index: {}, types: {}, type_list: [],
-    data: [], texts: {}, table: [], builtins: {}
+    data: [], texts: {}, table: [], builtins: {},
+    # The numbers with a point in the data, exact ones for programs and
+    # those of raw mode.
+    fractions: {}, floats: {}
   }
   if as_native {
     c.n_imports = 0
@@ -178,13 +185,19 @@ fn load(c, path, id) {
     # are used, and whether it needs to be a value (a map).
     scope: nil, bound: {}, mentions: [], aliases: {}, module_uses: [],
     as_map: false, as_value: nil,
-    # The same for raw mode.
-    fns: {}, vars: {}, consts: {}, links: {}
+    # The same for raw mode, and `floats` for constants with a point. `lanes`
+    # is how many numbers a vector has. In an executable a file with vectors
+    # is there three times, for processors with short and longer ones: `wider`
+    # has the other two.
+    fns: {}, vars: {}, consts: {}, links: {}, floats: {}, lanes: 2, wider: []
   }
   c.modules[path] = m
   m.stmts = parser.parse(src, path)
   if m.raw {
     load_raw(c, m)
+    if c.native and starts_with(src, "# raw vectors") {
+      load_wider(c, m)
+    }
   } else {
     names.resolve(c, m)
     report_never_defined(m)
@@ -234,8 +247,24 @@ fn report_never_defined(m) {
 
 # ---------------------------------------------------------------- a file in raw mode
 
+# The same file again, with 4 and with 8 numbers in a vector.
+fn load_wider(c, m) {
+  for lanes in [4, 8] {
+    w = {
+      path: m.path, id: m.id + lanes, file: m.file, stmts: m.stmts, init: nil,
+      raw: true, state: nil, imports: [], runtime: true, scope: nil,
+      as_map: false, as_value: nil, fns: {}, vars: {}, consts: {},
+      # The files that it imports are the same ones.
+      links: m.links, floats: {}, lanes: lanes, wider: []
+    }
+    load_raw(c, w)
+    push(m.wider, w)
+  }
+}
+
 # The functions, variables and constants of a raw file.
 fn load_raw(c, m) {
+  m.consts.LANES = m.lanes
   for s in m.stmts {
     if s.k == "fn" {
       if has(m.fns, s.name) {
@@ -259,6 +288,10 @@ fn load_raw(c, m) {
         m.consts[n] = value
         continue
       }
+      if has_point(declared[n]) {
+        m.floats[n] = declared[n]
+        continue
+      }
     }
     m.vars[n] = m.id + "." + n
     add_global(c, m.vars[n], 0)
@@ -275,10 +308,16 @@ fn load_raw(c, m) {
     }
   }
   for s in m.stmts {
-    if not (s.k in ["fn", "import", "pass"] or (s.k == "let" and has(m.consts, s.name))) {
+    if not (s.k in ["fn", "import", "pass"]
+      or (s.k == "let" and (has(m.consts, s.name) or has(m.floats, s.name)))) {
       fail("a raw file has only functions, constants and variables that start with a number", m.path, s.line)
     }
   }
+}
+
+# Whether an expression is a number written with a point.
+fn has_point(e) {
+  return e.k == "num" or (e.k == "neg" and e.a.k == "num")
 }
 
 # A raw module's `let NAME = …` whose value is known before the program
@@ -361,11 +400,157 @@ fn compile_raw(c, fr) {
   assigned_names(fr.def.body, assigned, declared)
   for n in keys(assigned) {
     if not has(f.locals, n) and (has(declared, n) or not has(fr.module.vars, n)) {
+      # Its first value decides what kind of number it is for.
       f.locals[n] = held(new_local(f), 0)
+      f.locals[n].type = ""
     }
   }
   body_tail(f, fr.def.body)
   i64c(f, NIL)
+}
+
+# What an expression in raw mode leaves:
+#   "i"  a whole number of 64 bits
+#   "f"  a number with a point, of 64 bits
+#   "v"  LANES of those, side by side: a vector
+# A function takes and returns whole numbers; one that is put where it is
+# called (short_form) can have others.
+fn raw_type(f, e) {
+  k = e.k
+  if k == "num" {
+    return "f"
+  }
+  if k == "held" {
+    if e.type == "" {
+      return "i"
+    }
+    return e.type
+  }
+  if k == "name" {
+    if has(f.locals, e.name) {
+      return raw_type(f, f.locals[e.name])
+    }
+    if has(f.m.floats, e.name) {
+      return "f"
+    }
+    return "i"
+  }
+  if k == "neg" {
+    return raw_type(f, e.a)
+  }
+  if k == "bin" {
+    return common_type(f, e.a, e.b)
+  }
+  fr = raw_function(f, e)
+  if fr != nil {
+    if len(fr.module.wider) == 0 and f.inside < 4 and short_form(fr) != nil {
+      return type_there(f, fr, e.args)
+    }
+  } else if k == "call" and e.f.k == "name" {
+    if has(tables.RAW_TYPED, e.f.name) {
+      return tables.RAW_TYPED[e.f.name][2]
+    }
+    if e.f.name == "multiply_add" {
+      return raw_type(f, e.args[3])
+    }
+  }
+  return "i"
+}
+
+# The kind of number that both become before something is done with them.
+fn common_type(f, x, y) {
+  a = raw_type(f, x)
+  b = raw_type(f, y)
+  if a == "v" or b == "v" {
+    return "v"
+  }
+  if a == "f" or b == "f" {
+    return "f"
+  }
+  return "i"
+}
+
+# The same as raw_type for a call of a function that is put right there.
+fn type_there(f, fr, items) {
+  locals = {}
+  for i, p in fr.def.params {
+    if i <= len(items) {
+      locals[p] = held(0, 0)
+      locals[p].type = raw_type(f, items[i])
+    }
+  }
+  outer = f.locals
+  m = f.m
+  f.locals = locals
+  f.m = fr.module
+  f.inside += 1
+  result = raw_type(f, short_form(fr))
+  f.inside -= 1
+  f.locals = outer
+  f.m = m
+  return result
+}
+
+# Leaves the value of an expression as a number of this type. A known whole
+# number can be any.
+fn raw_as(f, e, type) {
+  found = raw_type(f, e)
+  if found == type {
+    expr(f, e)
+    return nil
+  }
+  if found == "i" {
+    known = e
+    if e.k == "name" and has(f.locals, e.name) {
+      known = f.locals[e.name]
+    }
+    value = constant(f.m, known)
+    if value != nil {
+      float_const(f, value, 1)
+      found = "f"
+    }
+  } else if found == "f" and type == "v" {
+    expr(f, e)
+  }
+  if found == "f" and type == "v" {
+    raw_op(f, tables.RAW_TYPED.spread[3])
+  } else if found != type or type == "i" {
+    fail("raw mode: another kind of number is needed here", f.m.path, e.line)
+  }
+}
+
+# Whole numbers, for something that takes nothing else.
+fn raw_args(f, items) {
+  for e in items {
+    raw_as(f, e, "i")
+  }
+}
+
+# One of the instructions of tables.RAW_TYPED and so on.
+fn raw_op(f, code) {
+  if code < 256 {
+    op(f, code)
+  } else {
+    op_u(f, wasm.VECTOR, code - 256)
+  }
+}
+
+# The number closest to n / d. In machine code it is in the program's data.
+fn float_const(f, n, d) {
+  b = floats.bits_of(n, d)
+  if f.c.native {
+    key = "" + b
+    if not has(f.c.floats, key) {
+      f.c.floats[key] = data_alloc(f.c, 8)
+      data_put(f.c, f.c.floats[key], b, 8)
+    }
+    i64c(f, f.c.floats[key])
+    op(f, wasm.WRAP)
+    memory_op(f, wasm.LOAD_FLOAT, 3)
+  } else {
+    op(f, wasm.F64_CONST)
+    wasm.le64(f.code, b)
+  }
 }
 
 fn get_raw(f, name, line) {
@@ -376,19 +561,48 @@ fn get_raw(f, name, line) {
     global_get(f, global(f.c, m.vars[name]))
   } else if has(m.consts, name) {
     i64c(f, m.consts[name])
+  } else if has(m.floats, name) {
+    expr(f, m.floats[name])
   } else {
     fail("'" + name + "' is not defined", m.path, line)
   }
 }
 
-fn set_raw(f, name, line) {
+# Gives a variable the value on the stack, a number of this type.
+fn set_raw(f, name, type, line) {
   if has(f.locals, name) {
-    local_set(f, f.locals[name].place)
-  } else if has(f.m.vars, name) {
+    x = f.locals[name]
+    if x.type == "" {
+      x.type = type
+      note_type(f, x.place, type)
+    }
+    if x.type != type {
+      fail("'" + name + "' is for another kind of number", f.m.path, line)
+    }
+    local_set(f, x.place)
+  } else if has(f.m.vars, name) and type == "i" {
     global_set(f, global(f.c, f.m.vars[name]))
   } else {
     fail("cannot give '" + name + "' a value here", f.m.path, line)
   }
+}
+
+# What kind of number the place of a variable is for.
+fn note_type(f, i, type) {
+  if type != "i" {
+    f.fr.types[str(i)] = type
+  }
+}
+
+# The value of a variable: a number of the kind that the variable is for, if
+# that is known.
+fn raw_value(f, name, e, line) {
+  type = raw_type(f, e)
+  if has(f.locals, name) and f.locals[name].type != "" {
+    type = f.locals[name].type
+  }
+  raw_as(f, e, type)
+  set_raw(f, name, type, line)
 }
 
 # A call of a function of a raw file. A function that only works out one
@@ -399,12 +613,20 @@ fn call_raw(f, fr, items, line, as_cond) {
     fail(fr.name + " takes " + fr.nparams + " arguments, but is given " + len(items), f.m.path, line)
   }
   short = nil
-  if f.raw and f.inside < 4 {
+  if f.raw and f.inside < 4 and len(fr.module.wider) == 0 {
     short = short_form(fr)
   }
   if short == nil {
-    push_args(f, items)
-    call(f, fr)
+    if f.raw {
+      raw_args(f, items)
+    } else {
+      push_args(f, items)
+    }
+    if len(fr.module.wider) > 0 and f.m.path != fr.module.path {
+      call_widest(f, fr)
+    } else {
+      call(f, fr)
+    }
     if as_cond {
       nonzero(f)
     }
@@ -427,6 +649,31 @@ fn call_raw(f, fr, items, line, as_cond) {
   f.inside -= 1
   f.locals = outer
   f.m = m
+}
+
+# A call of a function that works with vectors, from another file. It is
+# there for several lengths of them, one after the other in the table of
+# functions; linux.WIDTH says which one the processor has.
+fn call_widest(f, fr) {
+  c = f.c
+  if fr.first_place == nil {
+    fr.first_place = len(c.table)
+    copies = [fr]
+    for m in fr.module.wider {
+      push(copies, m.fns[short_name(fr.name)])
+    }
+    for copy in copies {
+      place_of(c, copy)
+      push(c.table, copy)
+    }
+  }
+  global_get(f, global(c, "linux.WIDTH"))
+  i64c(f, fr.first_place)
+  op(f, wasm.ADD)
+  op(f, wasm.WRAP)
+  op_u(f, wasm.CALL_TABLE, type_of(c, "l", fr.nparams))
+  op(f, 0)
+  f.fr.calls_values = true
 }
 
 # The expression that a function works out, if that is all it does and it is
@@ -483,10 +730,18 @@ fn raw_keep(f, e) {
       return {k: "int", v: value, line: e.line}
     }
   }
+  type = raw_type(f, e)
   expr(f, e)
-  place = temp(f)
+  if type == "i" {
+    place = temp(f)
+  } else {
+    place = new_local(f)
+    note_type(f, place, type)
+  }
   local_set(f, place)
-  return held(place, e.line)
+  x = held(place, e.line)
+  x.type = type
+  return x
 }
 
 # ---------------------------------------------------------------- functions and variables of the module
@@ -496,8 +751,10 @@ fn add_function(c, name, nparams, m, def) {
     name: name, nparams: nparams, module: m, def: def, index: nil, at: nil,
     made: false, before: [], code: [], nlocals: nparams, base: {}, info: nil,
     object: nil, calls: [], calls_values: false,
-    # Raw mode: the expression to put where it is called (short_form).
-    looked_at: false, short: nil
+    # Raw mode: the expression to put where it is called (short_form), which
+    # variables are for numbers with a point ("f") or vectors ("v"), and
+    # where the table of functions has it (call_widest).
+    looked_at: false, short: nil, types: {}, first_place: nil
   }
   if m.runtime {
     c.named[name] = fr
@@ -606,6 +863,29 @@ fn big_addr(c, n) {
   return addr
 }
 
+# n / d, which is not a whole number, in lowest terms.
+fn fraction_addr(c, n, d) {
+  key = n + "/" + d
+  if not has(c.fractions, key) {
+    top = whole_value(c, n)
+    below = whole_value(c, d)
+    addr = data_alloc(c, 24)
+    data_put(c, addr, T_FRACTION, 4)
+    data_put(c, addr + 8, top, 8)
+    data_put(c, addr + 16, below, 8)
+    c.fractions[key] = addr
+  }
+  return c.fractions[key]
+}
+
+# A whole number as a Lang value.
+fn whole_value(c, n) {
+  if n >= MIN_SMALL and n <= MAX_SMALL {
+    return 2 * n + 1
+  }
+  return big_addr(c, n)
+}
+
 # ---------------------------------------------------------------- function values
 
 # A function value: +4 how many boxes of variables it has with it, +8 the
@@ -699,12 +979,16 @@ fn list_entry(c, fr) {
 }
 
 # A built-in function as a value: a function that takes all its
-# arguments as one list and calls the runtime function for that many.
+# arguments as one list and calls the runtime function for that many. (pi is
+# no function, and has its value in the table.)
 fn builtin_object(c, name) {
   if has(c.builtins, name) {
     return c.builtins[name]
   }
   ways = tables.BUILTINS[name]
+  if has(ways, "value") {
+    return ways.value
+  }
   fr = add_function(c, "(builtin " + name + ")", 1, c.prelude, nil)
   f = new_fn(c, fr, nil)
   n = temp(f)
@@ -1287,7 +1571,11 @@ fn body_tail(f, stmts) {
   }
   s = stmts[n]
   if s.k == "expr" {
-    expr(f, s.e)
+    if f.raw {
+      raw_as(f, s.e, "i")
+    } else {
+      expr(f, s.e)
+    }
     op(f, wasm.RETURN)
     f.dead = true
   } else if s.k == "if" {
@@ -1333,6 +1621,8 @@ fn stmt(f, s) {
   } else if k == "return" {
     if s.value == nil {
       i64c(f, NIL)
+    } else if f.raw {
+      raw_as(f, s.value, "i")
     } else {
       expr(f, s.value)
     }
@@ -1350,10 +1640,7 @@ fn stmt(f, s) {
 
 fn let_stmt(f, s) {
   if f.raw {
-    if f.fr.def != nil or not has(f.m.consts, s.name) {
-      expr(f, s.value)
-      set_raw(f, s.name, s.line)
-    }
+    raw_value(f, s.name, s.value, s.line)
   } else {
     expr(f, s.value)
     give(f, s.name, s.constant)
@@ -1363,6 +1650,18 @@ fn let_stmt(f, s) {
 # if and else; `tail` when it is the last statement of a function, whose
 # value the function returns.
 fn if_stmt(f, s, tail) {
+  if f.raw {
+    known = known_cond(f, s.cond)
+    if known != nil {
+      # Like LANES == 8: only one part of it is there.
+      if known {
+        part(f, s.then, tail)
+      } else if s.els != nil {
+        part(f, s.els, tail)
+      }
+      return nil
+    }
+  }
   cond(f, s.cond)
   start = len(f.trail)
   now = f.now
@@ -1544,7 +1843,7 @@ fn for_loop(f, s) {
 
 fn loop_var(f, name, line) {
   if f.raw {
-    set_raw(f, name, line)
+    set_raw(f, name, "i", line)
   } else {
     give(f, name, false)
   }
@@ -1603,13 +1902,14 @@ fn assign(f, s) {
       fail("raw mode gives values to names only", f.m.path, s.line)
     }
     if s.op == nil {
-      expr(f, s.value)
+      raw_value(f, t.name, s.value, s.line)
     } else {
+      type = raw_type(f, t)
       get_raw(f, t.name, s.line)
-      expr(f, s.value)
-      raw_binary(f, s.op, s.line)
+      raw_as(f, s.value, type)
+      raw_binary(f, s.op, type, s.line)
+      set_raw(f, t.name, type, s.line)
     }
-    set_raw(f, t.name, s.line)
   } else if t.k == "name" {
     if s.op == nil {
       expr(f, s.value)
@@ -2048,9 +2348,17 @@ fn chain(f, e, i, left) {
 
 fn raw_cond(f, e) {
   if e.k == "cmp" and has(tables.RAW_COMPARE, e.op) {
-    expr(f, e.a)
-    expr(f, e.b)
-    op(f, tables.RAW_COMPARE[e.op])
+    type = common_type(f, e.a, e.b)
+    raw_as(f, e.a, type)
+    raw_as(f, e.b, type)
+    if type == "i" {
+      op(f, tables.RAW_COMPARE[e.op])
+
+    } else if type == "f" {
+      op(f, tables.RAW_FLOAT_COMPARE[e.op])
+    } else {
+      fail("raw mode: vectors cannot be compared like this", f.m.path, e.line)
+    }
   } else if e.k == "not" {
     raw_cond(f, e.a)
     op(f, wasm.I32_EQZ)
@@ -2075,7 +2383,7 @@ fn raw_cond(f, e) {
       i32c(f, 0)
     }
   } else if raw_test(f, e) != nil {
-    push_args(f, e.args)
+    raw_args(f, e.args)
     op(f, raw_test(f, e))
   } else {
     fr = raw_function(f, e)
@@ -2084,10 +2392,33 @@ fn raw_cond(f, e) {
       call_raw(f, fr, e.args, e.line, true)
       f.used = used
     } else {
-      expr(f, e)
+      raw_as(f, e, "i")
       nonzero(f)
     }
   }
+}
+
+# Whether a comparison of numbers that are known before the program runs
+# holds, or nil when it is anything else.
+fn known_cond(f, e) {
+  if e.k != "cmp" {
+    return nil
+  }
+  a = constant(f.m, e.a)
+  b = constant(f.m, e.b)
+  if a == nil or b == nil {
+    return nil
+  }
+  if e.op == "==" {
+    return a == b
+  }
+  if e.op == "<" {
+    return a < b
+  }
+  if e.op == ">" {
+    return a > b
+  }
+  return nil
 }
 
 # The instruction of a call like below(a, b), or nil for other expressions.
@@ -2137,6 +2468,12 @@ fn expr_with(f, e) {
     bool_const(f, e.v)
   } else if k == "nil" {
     i64c(f, NIL)
+  } else if k == "num" {
+    if f.raw {
+      float_const(f, e.n, e.d)
+    } else {
+      i64c(f, fraction_addr(f.c, e.n, e.d))
+    }
   } else if f.raw {
     raw_expr(f, e)
   } else if k == "call" {
@@ -2182,7 +2519,7 @@ fn expr_with(f, e) {
     truth_of(f, e.a, FALSE, TRUE)
   } else if k == "neg" {
     known = simple(f, e)
-    if known.k == "int" {
+    if known.k == "int" or known.k == "num" {
       expr(f, known)
     } else {
       negative(f, keep(f, e.a), e.line)
@@ -2221,7 +2558,7 @@ fn bool_const(f, v) {
 # value.
 fn keep(f, e) {
   e = simple(f, e)
-  if e.k in ["held", "int", "text", "bool", "nil"] {
+  if e.k in ["held", "int", "num", "text", "bool", "nil"] {
     return e
   }
   place = own_place(f, e)
@@ -2234,7 +2571,7 @@ fn keep(f, e) {
 }
 
 fn held(place, line) {
-  return {k: "held", line: line, place: place}
+  return {k: "held", line: line, place: place, type: "i"}
 }
 
 # The place of a variable that only this function uses and that surely has a
@@ -2277,6 +2614,8 @@ fn simple(f, e) {
     a = simple(f, e.a)
     if a.k == "int" {
       value = {k: "int", v: -a.v}
+    } else if a.k == "num" {
+      value = {k: "num", n: -a.n, d: a.d}
     }
   } else if k == "bin" {
     a = simple(f, e.a)
@@ -2289,6 +2628,9 @@ fn simple(f, e) {
   }
   if value == nil {
     return e
+  }
+  if value.k == "num" {
+    return {k: "num", line: e.line, n: value.n, d: value.d}
   }
   return {k: value.k, line: e.line, v: get(value, "v")}
 }
@@ -2407,6 +2749,13 @@ fn is_int(e) {
 
 # Leaves the usual case unless x and y are both kept as 2n + 1.
 fn both_small(f, x, y) {
+  small_bit(f, x, y)
+  op(f, wasm.I32_EQZ)
+  br_if_to(f, "slow")
+}
+
+# Leaves a 32-bit 1 if x and y are both kept as 2n + 1, or 0.
+fn small_bit(f, x, y) {
   if x.k == "int" {
     expr(f, y)
   } else {
@@ -2419,8 +2768,6 @@ fn both_small(f, x, y) {
   op(f, wasm.WRAP)
   i32c(f, 1)
   op(f, wasm.I32_AND)
-  op(f, wasm.I32_EQZ)
-  br_if_to(f, "slow")
 }
 
 # x + y, x - y and so on: leaves the result.
@@ -2819,7 +3166,8 @@ fn is_plain(e) {
   return e.k == "held" or is_int(e)
 }
 
-# x == y. A small number, nil, true and false are only equal to themselves.
+# x == y. nil, true and false are only equal to themselves, and a small
+# number is not equal to any other one.
 fn same(f, x, y) {
   if only_itself(x) or only_itself(y) {
     expr(f, x)
@@ -2834,14 +3182,9 @@ fn same(f, x, y) {
   op(f, wasm.EQ)
   br_if_to(f, "done")
   op(f, wasm.DROP)
-  if x.k == "held" and y.k == "held" {
+  if is_plain(x) and is_plain(y) {
     i32c(f, 0)
-    expr(f, x)
-    expr(f, y)
-    op(f, wasm.OR)
-    op(f, wasm.WRAP)
-    i32c(f, 1)
-    op(f, wasm.I32_AND)
+    small_bit(f, x, y)
     br_if_to(f, "done")
     op(f, wasm.DROP)
   }
@@ -2853,7 +3196,7 @@ fn same(f, x, y) {
 }
 
 fn only_itself(e) {
-  return e.k in ["nil", "bool"] or is_int(e)
+  return e.k == "nil" or e.k == "bool"
 }
 
 # ---------------------------------------------------------------- items, right here
@@ -2900,19 +3243,18 @@ fn may_be_place(i) {
 fn item_address(f, x, i) {
   # x is an address and i a small number.
   expr(f, x)
-  if i.k != "int" {
-    i64c(f, 1)
-    op(f, wasm.XOR)
-    expr(f, i)
-    op(f, wasm.AND)
-  }
   op(f, wasm.WRAP)
-  i32c(f, 1)
+  i32c(f, 3)
   op(f, wasm.I32_AND)
-  if i.k != "int" {
-    op(f, wasm.I32_EQZ)
-  }
   br_if_to(f, "slow")
+  if i.k != "int" {
+    expr(f, i)
+    op(f, wasm.WRAP)
+    i32c(f, 1)
+    op(f, wasm.I32_AND)
+    op(f, wasm.I32_EQZ)
+    br_if_to(f, "slow")
+  }
   # x is a list.
   expr(f, x)
   op(f, wasm.WRAP)
@@ -2961,7 +3303,7 @@ fn push_args(f, items) {
 fn known_function(f, name) {
   ch = candidates(f, name)
   if len(ch.vars) == 0 {
-    if has(tables.BUILTINS, name) {
+    if has(tables.BUILTINS, name) and not has(tables.BUILTINS[name], "value") {
       return {def: nil, ways: tables.BUILTINS[name]}
     }
     return nil
@@ -3258,7 +3600,7 @@ fn add_to(f, place, e) {
 
 # Whether a value cannot have fields: it is written as text, a list…
 fn has_no_fields(e) {
-  return e.k in ["int", "text", "interp", "bool", "nil", "list", "range", "cmp"]
+  return e.k in ["int", "num", "text", "interp", "bool", "nil", "list", "range", "cmp"]
 }
 
 # m.name(…), where m is always the same file.
@@ -3331,13 +3673,31 @@ fn field(f, e) {
 fn raw_expr(f, e) {
   k = e.k
   if k == "bin" {
-    expr(f, e.a)
-    expr(f, e.b)
-    raw_binary(f, e.op, e.line)
+    type = raw_type(f, e)
+    raw_as(f, e.a, type)
+    raw_as(f, e.b, type)
+    raw_binary(f, e.op, type, e.line)
   } else if k == "neg" {
-    i64c(f, 0)
+    if e.a.k == "num" {
+      float_const(f, -e.a.n, e.a.d)
+      return nil
+    }
+    type = raw_type(f, e)
+    if type == "i" {
+      i64c(f, 0)
+    } else {
+      # Not 0 - x: that is 0 and not -0 for 0.
+      float_const(f, -1, 1)
+      if type == "v" {
+        raw_op(f, tables.RAW_TYPED.spread[3])
+      }
+    }
     expr(f, e.a)
-    op(f, wasm.SUB)
+    if type == "i" {
+      op(f, wasm.SUB)
+    } else {
+      raw_binary(f, "*", type, e.line)
+    }
   } else if k == "cmp" or k == "not" or k == "and" or k == "or" or raw_test(f, e) != nil {
     raw_cond(f, e)
     op(f, wasm.EXTEND_U)
@@ -3371,11 +3731,40 @@ fn raw_function(f, e) {
   return nil
 }
 
-fn raw_binary(f, operator, line) {
-  if not has(tables.RAW_BINARY, operator) {
-    fail("raw mode has no " + operator, f.m.path, line)
+fn raw_binary(f, operator, type, line) {
+  codes = tables.RAW_BINARY
+  if type == "f" {
+    codes = tables.RAW_FLOAT
+  } else if type == "v" {
+    codes = tables.RAW_VECTOR
   }
-  op(f, tables.RAW_BINARY[operator])
+  if not has(codes, operator) {
+    fail("raw mode has no " + operator + " for this", f.m.path, line)
+  }
+  raw_op(f, codes[operator])
+}
+
+# The functions on numbers with a point and on vectors.
+fn raw_typed(f, name, items, line) {
+  known = tables.RAW_TYPED[name]
+  if len(items) != len(known[1]) {
+    fail(name + " takes " + len(known[1]) + " arguments", f.m.path, line)
+  }
+  in_memory = starts_with(name, "load_") or starts_with(name, "store_")
+  for i, e in items {
+    raw_as(f, e, known[1][i])
+    if (in_memory and i == 1) or known[1] == "vi" and i == 2 {
+      op(f, wasm.WRAP)
+    }
+  }
+  raw_op(f, known[3])
+  if in_memory {
+    op(f, 3)
+    op(f, 0)
+  }
+  if known[2] == "" {
+    i64c(f, 0)
+  }
 }
 
 # Raw mode: the machine's own operations, memory and the host.
@@ -3385,8 +3774,35 @@ fn raw_call(f, name, items, line) {
     return nil
   }
   if has(tables.RAW_OPS, name) {
-    push_args(f, items)
+    raw_args(f, items)
     op(f, tables.RAW_OPS[name][1])
+    return nil
+  }
+  if has(tables.RAW_TYPED, name) {
+    raw_typed(f, name, items, line)
+    return nil
+  }
+  if name == "multiply_add" {
+    # a * b + c
+    type = raw_type(f, items[3])
+    raw_as(f, items[1], type)
+    raw_as(f, items[2], type)
+    if f.c.native and f.m.lanes > 2 {
+      raw_as(f, items[3], type)
+      op(f, native.FUSED)
+    } else {
+      raw_binary(f, "*", type, line)
+      raw_as(f, items[3], type)
+      raw_binary(f, "+", type, line)
+    }
+    return nil
+  }
+  if name == "place_in_table" {
+    # The number of a function for call_table.
+    target = f.m.fns[items[1].name]
+    place_of(f.c, target)
+    i64c(f, len(f.c.table))
+    push(f.c.table, target)
     return nil
   }
   if starts_with(name, "host_") {
@@ -3502,7 +3918,7 @@ fn native_call(f, name, items) {
   } else if has(tables.NATIVE_OPS, name) {
     push_args(f, items)
     op(f, tables.NATIVE_OPS[name])
-    if name != "real" and name != "on_fault" {
+    if not native.LEAVES[tables.NATIVE_OPS[name] + 1] and name != "real" {
       i64c(f, 0)
     }
   } else {
@@ -3576,6 +3992,30 @@ fn may_nest(c) {
     }
   }
   return false
+}
+
+# The variables of a function after its parameters: how many of each type.
+fn local_types(out, fr) {
+  runs = []
+  for i in fr.nparams..fr.nlocals - 1 {
+    type = wasm.I64
+    kind = get(fr.types, str(i))
+    if kind == "f" {
+      type = wasm.F64
+    } else if kind == "v" {
+      type = wasm.V128
+    }
+    if len(runs) > 0 and runs[len(runs)].type == type {
+      runs[len(runs)].n += 1
+    } else {
+      push(runs, {type: type, n: 1})
+    }
+  }
+  wasm.u(out, len(runs))
+  for r in runs {
+    wasm.u(out, r.n)
+    push(out, r.type)
+  }
 }
 
 fn assemble(c, start) {
@@ -3663,14 +4103,7 @@ fn assemble(c, start) {
   wasm.u(sec, len(c.funcs))
   for fr in c.funcs {
     body = []
-    extra = fr.nlocals - fr.nparams
-    if extra > 0 {
-      push(body, 1)
-      wasm.u(body, extra)
-      push(body, wasm.I64)
-    } else {
-      push(body, 0)
-    }
+    local_types(body, fr)
     wasm.append(body, fr.before)
     wasm.append(body, fr.code)
     push(body, wasm.END)

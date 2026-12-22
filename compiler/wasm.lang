@@ -25,11 +25,13 @@ let GLOBAL_SET = 36
 # Memory.
 let I32_LOAD = 40
 let LOAD = 41
+let LOAD_FLOAT = 43
 let LOAD8 = 49
 let LOAD16 = 51
 let LOAD32 = 53
 let I32_STORE = 54
 let STORE = 55
+let STORE_FLOAT = 57
 let STORE8 = 60
 let STORE16 = 61
 let STORE32 = 62
@@ -38,6 +40,7 @@ let MEMORY_GROW = 64
 # Constants, comparisons and arithmetic; _U takes the numbers as 0 or more.
 let I32_CONST = 65
 let CONST = 66
+let F64_CONST = 68
 let I32_EQZ = 69
 let I32_AND = 113
 let CLZ = 121
@@ -53,6 +56,13 @@ let LE = 87
 let LE_U = 88
 let GE = 89
 let GE_U = 90
+# The same comparisons of numbers with a point.
+let F64_EQ = 97
+let F64_NE = 98
+let F64_LT = 99
+let F64_GT = 100
+let F64_LE = 101
+let F64_GE = 102
 let ADD = 124
 let SUB = 125
 let MUL = 126
@@ -66,18 +76,34 @@ let XOR = 133
 let SHL = 134
 let SHR = 135
 let SHR_U = 136
+let ROTL = 137
+let ROTR = 138
 # From 64 bits to 32 and back.
 let WRAP = 167
 let EXTEND = 172
 let EXTEND_U = 173
+# Numbers with a point: arithmetic, and from and to whole numbers.
+let F64_SQRT = 159
+let F64_ADD = 160
+let F64_SUB = 161
+let F64_MUL = 162
+let F64_DIV = 163
+let TRUNCATE = 176
+let CONVERT = 185
+let F64_BITS = 189
+let BITS_F64 = 191
 # The first byte of the instructions that have two, and their second bytes.
 let MORE = 252
 let COPY = 10
 let FILL = 11
+# The first byte of those for 128 bits (tables.RAW_TYPED).
+let VECTOR = 253
 
 # The types of values, and of blocks that leave no value.
 let I64 = 126
 let I32 = 127
+let F64 = 124
+let V128 = 123
 let NOTHING = 64
 
 fn append(out, xs) {

@@ -72,7 +72,7 @@ build/lang hello.lang hello
 ```
 
 It needs nothing else: no Node.js, no C library, no linker. The one for
-`print("Hello")` has 19 KB and starts in about a quarter of a millisecond.
+`print("Hello")` has 32 KB and starts in about a quarter of a millisecond.
 
 `compiler/main.lang program.lang [output] [--runtime folder]`: the output
 is `program.wasm` and the runtime folder is `runtime` unless you name
@@ -88,18 +88,21 @@ others.
 | `compiler/tables.lang` | the built-in functions, the operators, and what a host gives a program |
 | `compiler/gen.lang` | the syntax tree into WebAssembly instructions, and the module around them |
 | `compiler/wasm.lang` | how numbers, names and sections are written in a WebAssembly file |
+| `compiler/floats.lang` | the 64 bits closest to a number such as 0.1 |
 | `compiler/native.lang` | the same instructions into the processor's own, and the executable file around them |
 | `compiler/x64.lang` | how the instructions of an x86-64 processor are written |
 | `compiler/main.lang` | the command line |
 | `runtime/core.lang` | memory, text, lists, maps, showing values, errors, files, the built-in functions |
 | `runtime/big.lang` | whole numbers of any size |
+| `runtime/numbers.lang` | fractions and approximate numbers |
+| `runtime/math.lang` | powers, logarithms and angles |
 | `runtime/linux.lang` | what an executable asks Linux for: memory, a stack, writing, files |
 | `runtime/prelude.lang` | the built-in functions written in ordinary Lang (`sort`, `map`, `num`, …) |
 | `host/lang.mjs` | what a module needs from outside, for Node.js and browsers alike |
 | `host/run.mjs` | runs a module with Node.js |
 | `bench/` | programs written twice, in Lang and in Python, to measure the speed |
 
-`core.lang`, `big.lang` and `linux.lang` start with `# raw`. In raw mode
+All files of the runtime but `prelude.lang` start with `# raw`. In raw mode
 every value is a plain 64-bit number, `+ - * / mod` and the comparisons are
 the machine's own, and `load` and `store` read and write memory. That is
 how the runtime is written in Lang too, with no C, Rust or assembly
@@ -109,7 +112,9 @@ In a compiled program every value is one 64-bit number. A whole number `n`
 is `2n + 1`, so it is always odd; `nil`, `false` and `true` are 0, 2 and 4;
 anything else is the address of an object in memory. Numbers that do not
 fit become big numbers on their own, so `2 ^ 100` and `fact(25)` are exact,
-as they are in the rest of Lang.
+as they are in the rest of Lang. So are fractions: `0.1 + 0.2` is `0.3`, and
+`1 / 3 * 3` is `1`. An approximate number, such as `sqrt(2)`, is kept in the
+value itself, in the bits that no other kind of value uses.
 
 ## How fast it is
 
@@ -188,13 +193,11 @@ order:
 
 - keywords in languages other than English (`lang translate file.lang --to en`
   turns a program into English first)
-- fractions, decimals and units (`7 / 2` stops with an error instead of
-  giving 3.5)
+- units and money
 - classes, `match` and `try … finally`
 - messages in seven languages, with the line of the program under them
   (now they are in English, with the file and the line)
-- some built-in functions: `input`, dates, random numbers, JSON, CSV, `sqrt`
-  and the other functions that need fractions
+- some built-in functions: `input`, dates, random numbers, JSON and CSV
 - `needs`: a compiled program does not yet check what it is allowed to do
 - giving memory back (there is no garbage collector yet; the compiler
   compiling itself uses 80 MB, and 140 MB for an executable)

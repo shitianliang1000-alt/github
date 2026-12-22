@@ -27,6 +27,8 @@ let XOR = 6
 let CMP = 7
 
 # Shifts, and what has one operand.
+let ROL = 0
+let ROR = 1
 let SHL = 4
 let SHR_U = 5
 let SHR = 7
@@ -44,6 +46,9 @@ let NOT_EQUAL = 5
 let NOT_ABOVE = 6
 let ABOVE = 7
 let NEGATIVE = 8
+# Of numbers with a point: one of them is no number, or not.
+let NOT_COMPARED = 10
+let COMPARED = 11
 let LESS = 12
 let NOT_LESS = 13
 let NOT_GREATER = 14
@@ -148,6 +153,12 @@ fn operands(out, reg, other) {
 
 # or a place in memory.
 fn operands_at(out, reg, m) {
+  operands_near(out, reg, m, 1)
+}
+
+# The same for instructions that count a short distance in units of so many
+# bytes.
+fn operands_near(out, reg, m, unit) {
   r = bit_and(reg, 7) * 8
   if m.base < 0 {
     # Only an index, or nothing at all.
@@ -163,7 +174,7 @@ fn operands_at(out, reg, m) {
   b = bit_and(m.base, 7)
   if m.disp == 0 and b != 5 {
     size = 0
-  } else if fits8(m.disp) {
+  } else if m.disp mod unit == 0 and fits8(m.disp / unit) {
     size = 0x40
   } else {
     size = 0x80
@@ -178,7 +189,7 @@ fn operands_at(out, reg, m) {
     push(out, size + r + b)
   }
   if size == 0x40 {
-    push(out, bit_and(m.disp, 255))
+    push(out, bit_and(m.disp / unit, 255))
   } else if size == 0x80 {
     le32(out, m.disp)
   }
@@ -388,7 +399,7 @@ fn multiply_number(out, into, from, n) {
   }
 }
 
-# into = into * 2^n and so on: `direction` is SHL, SHR or SHR_U.
+# into = into * 2^n and so on: `direction` is SHL, SHR, SHR_U, ROL or ROR.
 fn shift(out, direction, into, n) {
   if n == 1 {
     with_reg(out, true, 0xD1, direction, into)
@@ -464,4 +475,281 @@ fn system_call(out) {
 fn never(out) {
   push(out, 0x0F)
   push(out, 0x0B)
+}
+
+# What kind of processor this is: rax and rcx say what to tell, and rax,
+# rbx, rcx and rdx get it.
+fn processor(out) {
+  push(out, 0x0F)
+  push(out, 0xA2)
+}
+
+# Which registers the system keeps for a program: rcx is 0, and the answer
+# is in rax (and rdx).
+fn kept_registers(out) {
+  push(out, 0x0F)
+  push(out, 0x01)
+  push(out, 0xD0)
+}
+
+# ---------------------------------------------------------------- numbers with a point
+
+# There are other registers for these numbers. Each has room for `lanes` of
+# them: 2 on every x86-64 processor, 4 on those with AVX2, and 8 on those
+# with AVX-512, which also have 32 registers of this kind and not 16. The
+# same instruction is written in a different way for each of the three. An
+# instruction works on one number, or on `all` that a register has.
+#
+# `code` is the number of an instruction: its last two digits are the byte
+# for it; the digit before them says which byte comes in front (1: 0x66, 2:
+# 0xF3, 3: 0xF2), and the one before that in which table it is (1: 0x0F, 2:
+# 0x0F 0x38). 0x10000 is added to those that need the bit for 64 bits.
+let WIDE = 0x10000
+
+# With one number (3) or with all of them (1), added to these.
+let F_SQRT = 0x1051
+let F_ADD = 0x1058
+let F_MUL = 0x1059
+let F_SUB = 0x105C
+let F_MIN = 0x105D
+let F_DIV = 0x105E
+let F_MAX = 0x105F
+let ONE = 0x300
+let ALL = 0x100
+# Bits, and whole numbers of 64 bits.
+let F_AND = 0x11DB
+let F_AND_NOT = 0x11DF
+let F_OR = 0x11EB
+let F_XOR = 0x11EF
+let F_ADD_WHOLE = 0x11D4
+let F_SUB_WHOLE = 0x11FB
+# a * b + c, for `all`; one more for one number. The number says which
+# operands are multiplied: 231 is for into = first * other + into, and 213
+# for into = first * into + other.
+let FUSED_231 = 0x121B8
+let FUSED_213 = 0x121A8
+# The first number of a register, or the one in memory, for all.
+let SPREAD = 0x2119
+
+# What comes before the operands. `first` is the operand that the result
+# does not replace, or -1; index and base are as in `rex`.
+fn float_start(out, lanes, all, code, reg, first, index, base) {
+  wide = code >= WIDE
+  if wide {
+    code -= WIDE
+  }
+  table = shift_right(code, 12)
+  front = bit_and(shift_right(code, 8), 3)
+  if lanes == 2 {
+    if front > 0 {
+      push(out, [0x66, 0xF3, 0xF2][front])
+    }
+    rex(out, wide, reg, index, base)
+    push(out, 0x0F)
+    if table == 2 {
+      push(out, 0x38)
+    }
+  } else if lanes == 4 {
+    if first < 0 {
+      first = 0
+    }
+    last = (15 - first) * 8 + front
+    if all {
+      last += 4
+    }
+    if table == 1 and not wide and index < 8 and base < 8 {
+      push(out, 0xC5)
+      if reg < 8 {
+        last += 128
+      }
+    } else {
+      push(out, 0xC4)
+      b = table
+      if reg < 8 {
+        b += 128
+      }
+      if index < 8 {
+        b += 64
+      }
+      if base < 8 {
+        b += 32
+      }
+      push(out, b)
+      if wide {
+        last += 128
+      }
+    }
+    push(out, last)
+  } else {
+    if first < 0 {
+      first = 0
+    }
+    push(out, 0x62)
+    b = table
+    if bit_and(reg, 8) == 0 {
+      b += 128
+    }
+    if bit_and(index, 8) == 0 or index < 0 {
+      b += 64
+    }
+    if bit_and(base, 8) == 0 or base < 0 {
+      b += 32
+    }
+    if reg < 16 {
+      b += 16
+    }
+    push(out, b)
+    push(out, 128 + (15 - bit_and(first, 15)) * 8 + 4 + front)
+    b = 0
+    if all {
+      b = 64
+    }
+    if first < 16 {
+      b += 8
+    }
+    push(out, b)
+  }
+  push(out, bit_and(code, 255))
+}
+
+# An instruction with three registers. For lanes = 2, `into` and `first` are
+# the same one. first = -1: it has only one operand.
+fn float_op(out, lanes, all, code, into, first, other) {
+  index = -1
+  if lanes == 8 and other > 15 {
+    # Another place for the highest bit of the register's number.
+    index = 8
+  }
+  float_start(out, lanes, all, code, into, first, index, bit_and(other, 15))
+  operands(out, into, other)
+}
+
+# The same with a place in memory; also to store a register, `into`.
+fn float_op_at(out, lanes, all, code, into, first, m) {
+  float_start(out, lanes, all, code, into, first, m.index, m.base)
+  unit = 1
+  if lanes == 8 {
+    unit = 8
+    if all and code != SPREAD {
+      unit = 64
+    }
+  }
+  operands_near(out, into, m, unit)
+}
+
+fn float_move(out, lanes, into, from) {
+  if into != from {
+    float_op(out, lanes, lanes > 2, 0x1128, into, -1, from)
+  }
+}
+
+fn float_load(out, lanes, all, into, m) {
+  if all {
+    float_op_at(out, lanes, true, 0x1110, into, -1, m)
+  } else {
+    float_op_at(out, lanes, false, 0x1310, into, -1, m)
+  }
+}
+
+fn float_store(out, lanes, all, m, from) {
+  if all {
+    float_op_at(out, lanes, true, 0x1111, from, -1, m)
+  } else {
+    float_op_at(out, lanes, false, 0x1311, from, -1, m)
+  }
+}
+
+# All numbers of `into` become 0.
+fn float_zero(out, lanes, into) {
+  float_op(out, lanes, false, F_XOR, into, into, into)
+}
+
+# All numbers of `into` become the first one of `from`, or the one in memory.
+fn float_spread(out, lanes, into, from) {
+  if lanes == 2 {
+    float_move(out, 2, into, from)
+    float_op(out, 2, true, 0x1114, into, into, into)
+  } else {
+    float_op(out, lanes, true, SPREAD, into, -1, from)
+  }
+}
+
+fn float_spread_at(out, lanes, into, m) {
+  if lanes == 2 {
+    float_load(out, 2, false, into, m)
+    float_op(out, 2, true, 0x1114, into, into, into)
+  } else {
+    float_op_at(out, lanes, true, SPREAD, into, -1, m)
+  }
+}
+
+# The 64 bits in a usual register, and the other way round.
+fn float_from_bits(out, lanes, into, reg) {
+  float_op(out, lanes, false, WIDE + 0x116E, into, -1, reg)
+}
+
+fn float_to_bits(out, lanes, reg, from) {
+  float_op(out, lanes, false, WIDE + 0x117E, from, -1, reg)
+}
+
+# A whole number as one with a point. The rest of `into` stays, so that the
+# processor would have to wait for it if it were not 0.
+fn float_from_whole(out, lanes, into, reg) {
+  float_zero(out, lanes, into)
+  float_op(out, lanes, false, WIDE + 0x132A, into, into, reg)
+}
+
+# The whole part of a number.
+fn float_to_whole(out, lanes, reg, from) {
+  float_op(out, lanes, false, WIDE + 0x132C, reg, -1, from)
+}
+
+fn float_to_whole_at(out, lanes, reg, m) {
+  float_op_at(out, lanes, false, WIDE + 0x132C, reg, -1, m)
+}
+
+# Compares two numbers: ABOVE if a is larger, NOT_BELOW if it is not
+# smaller, and neither if one is no number.
+fn float_compare(out, lanes, a, b) {
+  float_op(out, lanes, false, 0x112E, a, -1, b)
+}
+
+fn float_compare_at(out, lanes, a, m) {
+  float_op_at(out, lanes, false, 0x112E, a, -1, m)
+}
+
+# For each pair of numbers, only 1s where a == b (rule 0) or a < b (rule 1),
+# or only 0s.
+fn float_test(out, lanes, rule, into, a, b) {
+  if lanes == 8 {
+    # The outcome is a bit each, in a register k1; and then it is made
+    # wider.
+    float_op(out, 8, true, 0x11C2, 1, a, b)
+    push(out, rule)
+    float_op(out, 8, true, 0x2238, into, -1, 1)
+  } else {
+    float_op(out, lanes, true, 0x11C2, into, a, b)
+    push(out, rule)
+  }
+}
+
+# Moves the bits of each number n places up or down.
+fn float_shift(out, lanes, up, into, from, n) {
+  way = 2
+  if up {
+    way = 6
+  }
+  if lanes == 2 {
+    float_op(out, 2, true, 0x1173, way, -1, into)
+  } else {
+    float_op(out, lanes, true, 0x1173, way, into, from)
+  }
+  push(out, n)
+}
+
+# After instructions for lanes > 2: those for 2 would be slow otherwise.
+fn float_leave(out) {
+  push(out, 0xC5)
+  push(out, 0xF8)
+  push(out, 0x77)
 }

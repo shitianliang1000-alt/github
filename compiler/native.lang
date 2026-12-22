@@ -20,6 +20,10 @@
 # others for variables. A function gets its first eight arguments in ARGS and
 # the others on the stack, and returns its result in rax. It leaves rbx, rbp
 # and r12 to r15 as they were; who calls it saves the others.
+#
+# Numbers with a point, and vectors of them, have registers of their own.
+# Any function may change those. The variables of this kind get the lower
+# ones; values in between take the highest one that is free.
 
 import "tables"
 import "wasm"
@@ -41,6 +45,20 @@ let ON_FAULT = 246
 # Copies bytes, or sets them all to one number; for large amounts.
 let MOVE_BYTES = 247
 let FILL_BYTES = 248
+# a * b + c, rounded once; only in functions for processors that have it.
+let FUSED = 249
+# What kind of processor this is, and which registers the system keeps.
+let PROCESSOR = 250
+let KEPT_REGISTERS = 251
+# The instructions after the byte wasm.VECTOR have these numbers: 256 is
+# added to their own.
+let LOAD_VECTOR = 256
+let STORE_VECTOR = 267
+let SPREAD = 276
+let SHIFT_LEFT_WHOLE = 459
+let SHIFT_RIGHT_WHOLE = 461
+let VECTOR_ROOT = 495
+let LAST = 511
 
 # Where a value is (k).
 # Known: v
@@ -58,6 +76,15 @@ let FLAGS = 5
 let SLOT = 6
 # A condition: the program went to the label yes or no already
 let WAYS = 7
+# Numbers with a point: `all` is whether it is a vector.
+# In the register r of those for them
+let FLOAT = 8
+# In the variable x
+let FLOAT_VAR = 9
+# In the slot n of those for values in between of this kind
+let FLOAT_SLOT = 10
+# Known: it is at the place m in memory
+let FLOAT_AT = 11
 
 # Registers for values in between. The first three are also needed for
 # divisions, shifts and results.
@@ -71,6 +98,32 @@ let ARGS = [8, 9, 10, 11, 7, 6, 2, 1]
 let SYSTEM_ARGS = [0, 7, 6, 2, 10, 8, 9]
 # How often something in the outermost part of a function counts.
 let ONCE = 64
+# What native.lang and gen.lang call the kinds of variables that are not
+# whole numbers, for one number and for a vector.
+let ONE = "f"
+let ALL = "v"
+
+# Arithmetic with vectors: the instruction, whether its operands may change
+# places, and whether they have to.
+let FLOAT_OPS = {
+  "496": [x64.F_ADD + x64.ALL, true, false],
+  "497": [x64.F_SUB + x64.ALL, false, false],
+  "498": [x64.F_MUL + x64.ALL, true, false],
+  "499": [x64.F_DIV + x64.ALL, false, false],
+  # The processor returns its second operand if neither is smaller, and
+  # WebAssembly the first one.
+  "502": [x64.F_MIN + x64.ALL, false, true],
+  "503": [x64.F_MAX + x64.ALL, false, true],
+  "334": [x64.F_AND, true, false],
+  # x64.F_AND_NOT is "not a, and b"; WebAssembly's is "a, and not b".
+  "335": [x64.F_AND_NOT, false, true],
+  "336": [x64.F_OR, true, false],
+  "337": [x64.F_XOR, true, false],
+  "462": [x64.F_ADD_WHOLE, true, false],
+  "465": [x64.F_SUB_WHOLE, false, false]
+}
+let VECTOR_EQUAL = 327
+let VECTOR_LESS = 329
 
 # For each instruction, how many values it takes, and whether it leaves one.
 let TAKES = effects(false)
@@ -81,11 +134,11 @@ let USES_FLAGS = marks([
   wasm.END, wasm.ELSE
 ])
 let CONDITIONS = conditions()
-let SHIFTS = [x64.SHL, x64.SHR, x64.SHR_U]
+let SHIFTS = [x64.SHL, x64.SHR, x64.SHR_U, x64.ROL, x64.ROR]
 
 fn marks(items) {
   found = []
-  repeat 256 {
+  repeat LAST + 1 {
     push(found, false)
   }
   for b in items {
@@ -96,27 +149,32 @@ fn marks(items) {
 
 fn effects(leaves) {
   found = []
-  for b in 0..255 {
+  for b in 0..LAST {
     takes = 0
     result = false
     if b >= wasm.I32_LOAD and b < wasm.I32_STORE {
       takes = 1
       result = true
-    } else if b >= wasm.I32_STORE and b < wasm.MEMORY_SIZE {
+    } else if b >= wasm.I32_STORE and b < wasm.MEMORY_SIZE or b == STORE_VECTOR {
       takes = 2
-    } else if b == wasm.EQZ or b == wasm.I32_EQZ or b == wasm.CLZ or b == wasm.EXTEND_U {
+    } else if (b == wasm.EQZ or b == wasm.I32_EQZ or b == wasm.CLZ or b == wasm.EXTEND_U
+      or b == wasm.F64_SQRT or b == wasm.TRUNCATE or b == wasm.CONVERT or b == wasm.F64_BITS
+      or b == wasm.BITS_F64 or b == LOAD_VECTOR or b == SPREAD or b == VECTOR_ROOT) {
       takes = 1
       result = true
-    } else if (b >= wasm.EQ and b <= wasm.GE_U or b >= wasm.ADD and b <= wasm.SHR_U
-      or b == wasm.I32_AND) {
+    } else if (b >= wasm.EQ and b <= wasm.GE_U or b >= wasm.ADD and b <= wasm.ROTR
+      or b == wasm.I32_AND or b >= wasm.F64_EQ and b <= wasm.F64_GE
+      or b >= wasm.F64_ADD and b <= wasm.F64_DIV or has(FLOAT_OPS, str(b))
+      or b == VECTOR_EQUAL or b == VECTOR_LESS or b == SHIFT_LEFT_WHOLE
+      or b == SHIFT_RIGHT_WHOLE) {
       takes = 2
       result = true
-    } else if b == wasm.SELECT {
+    } else if b == wasm.SELECT or b == FUSED {
       takes = 3
       result = true
     } else if b == wasm.DROP or b == wasm.GLOBAL_SET {
       takes = 1
-    } else if b == wasm.GLOBAL_GET or b == ON_FAULT {
+    } else if b == wasm.GLOBAL_GET or b == ON_FAULT or b == KEPT_REGISTERS {
       result = true
     } else if b == ADD_OR_LEAVE or b == SUB_OR_LEAVE or b == MUL_OR_LEAVE {
       takes = 2
@@ -161,6 +219,13 @@ fn translate(c, fr, layout) {
     # The most values in between, and the most arguments on the stack.
     deepest: 0, most_out: 0,
     slots: 0, saved: [], words: 0,
+    # Whether it has numbers with a point, for processors with how many in a
+    # register, and how many slots one of them needs. `lower` is where the
+    # slots for those in between start.
+    floats: false, lanes: fr.module.lanes, wide: 1, lower: 0,
+    # Which of their registers are in use for values in between, and which
+    # variables have each one, in order.
+    float_busy: [], owners: [],
     # generate: the values, the blocks that this is in, which registers are
     # in use for values, the parts of the code, how many labels there are,
     # and whether this place is never reached.
@@ -181,9 +246,10 @@ fn new_part(id) {
   return {id: id, code: [], jumps: [], calls: [], start: 0, sums: []}
 }
 
-fn new_var(n, top, is_param) {
+# `kind` is ONE, ALL, or nil for a whole number.
+fn new_var(n, top, is_param, kind) {
   x = {
-    n: n, first: nil, last: 0, weight: 0,
+    n: n, kind: kind, first: nil, last: 0, weight: 0,
     # Where it first gets a value or is read, and the innermost part of the
     # function that has all its uses.
     place: top, meet: top, clean: true, seen: -1,
@@ -196,6 +262,9 @@ fn new_var(n, top, is_param) {
     x.first = 0
   }
   x.entry = {k: VAR, x: x}
+  if kind != nil {
+    x.entry = {k: FLOAT_VAR, x: x, all: kind == ALL}
+  }
   x.only = [x]
   return x
 }
@@ -231,7 +300,7 @@ fn scan(s) {
   parts = 1
   now = top
   for i in 1..fr.nlocals {
-    push(s.vars, new_var(i - 1, top, i <= fr.nparams))
+    push(s.vars, new_var(i - 1, top, i <= fr.nparams, get(fr.types, str(i - 1))))
   }
   ops = s.ops
   args = s.args
@@ -252,6 +321,17 @@ fn scan(s) {
     b = code[at]
     at += 1
     a = 0
+    if b == wasm.VECTOR {
+      b = 256 + long_number(s, code, at, false)
+      at = s.next
+      if b > LAST {
+        fail(s, "it uses the instruction " + b)
+      }
+      s.floats = true
+      s.wide = s.lanes
+    } else if b >= wasm.F64_EQ and b <= wasm.F64_GE or b >= wasm.F64_SQRT and b <= wasm.BITS_F64 {
+      s.floats = s.floats or b != wasm.WRAP and b != wasm.EXTEND and b != wasm.EXTEND_U
+    }
     if (b >= wasm.LOCAL_GET and b <= wasm.GLOBAL_SET or b == wasm.CALL or b == wasm.BR
       or b == wasm.BR_IF or b >= ADD_OR_LEAVE and b <= SYSTEM) {
       a = code[at]
@@ -269,7 +349,8 @@ fn scan(s) {
       } else if a > 63 {
         a -= 128
       }
-    } else if b >= wasm.I32_LOAD and b <= wasm.STORE32 {
+    } else if b >= wasm.I32_LOAD and b <= wasm.STORE32 or b == LOAD_VECTOR or b == STORE_VECTOR {
+      s.floats = s.floats or b == wasm.LOAD_FLOAT or b == wasm.STORE_FLOAT
       a = code[at + 1]
       at += 2
       if a > 127 {
@@ -365,7 +446,10 @@ fn scan(s) {
       }
       push(stack, nil)
       calls = 1
-    } else if b == MOVE_BYTES or b == FILL_BYTES {
+    } else if b == KEPT_REGISTERS {
+      push(stack, nil)
+      calls = 1
+    } else if b == MOVE_BYTES or b == FILL_BYTES or b == PROCESSOR {
       repeat 3 {
         used(pop(stack), p)
       }
@@ -579,9 +663,14 @@ fn leave_loop(loop, outer, p) {
 
 fn give_registers(s) {
   live = []
+  with_point = []
   for x in s.vars {
     if x.first != nil and x.last > 0 {
-      push(live, x)
+      if x.kind == nil {
+        push(live, x)
+      } else {
+        push(with_point, x)
+      }
     }
   }
   # The variable that has each register now, and the registers to save.
@@ -666,7 +755,81 @@ fn give_registers(s) {
       push(s.saved, r)
     }
   }
-  s.words = s.most_out + s.slots + s.deepest
+  give_float_registers(s, with_point)
+  s.lower = s.most_out + s.slots + s.deepest
+  s.words = s.lower
+  if s.floats {
+    s.words += s.wide * s.deepest
+  }
+}
+
+# The same for numbers with a point. A variable that is needed after a call
+# stays in its slot, because calls change all of these registers.
+fn give_float_registers(s, live) {
+  if not s.floats {
+    return nil
+  }
+  # Two are for values in between, or one where an instruction can put its
+  # result in a third register.
+  n = 14
+  if s.lanes == 4 {
+    n = 15
+  } else if s.lanes == 8 {
+    n = 30
+  }
+  last = []
+  repeat n {
+    push(last, nil)
+  }
+  repeat 32 {
+    push(s.owners, {vars: [], i: 1})
+    push(s.float_busy, false)
+  }
+  for x in sorted(live, x => x.first) {
+    if s.calls[x.last] == s.calls[x.first + 1] {
+      best = nil
+      for i, y in last {
+        if y == nil or y.last <= x.first {
+          best = i
+          break
+        }
+      }
+      if best == nil {
+        # The one that is used least goes to its slot.
+        least = x.weight
+        for i, y in last {
+          if y.weight < least {
+            least = y.weight
+            best = i
+          }
+        }
+        if best != nil {
+          give_slot(s, last[best])
+        }
+      }
+      if best != nil {
+        x.reg = best - 1
+        last[best] = x
+      }
+    }
+    if x.reg == nil {
+      give_slot(s, x)
+    }
+  }
+  for x in sorted(live, x => x.first) {
+    if x.reg != nil {
+      push(s.owners[x.reg + 1].vars, x)
+    }
+  }
+}
+
+fn give_slot(s, x) {
+  x.reg = nil
+  x.slot = s.slots
+  s.slots += 1
+  if x.kind == ALL {
+    s.slots += s.lanes - 1
+  }
 }
 
 # The slot of a variable, and slot n of those for values in between.
@@ -676,6 +839,11 @@ fn slot_of(s, x) {
 
 fn slot_at(s, n) {
   return x64.place(x64.RSP, -1, 0, 8 * (s.most_out + s.slots + n))
+}
+
+# The same for numbers with a point.
+fn float_slot(s, n) {
+  return x64.place(x64.RSP, -1, 0, 8 * (s.lower + s.wide * n))
 }
 
 # ---------------------------------------------------------------- where values are
@@ -757,6 +925,8 @@ fn let_go(s, e) {
     if e.index >= 0 {
       release(s, e.index)
     }
+  } else if e.k == FLOAT {
+    s.float_busy[e.r + 1] = false
   }
 }
 
@@ -765,9 +935,16 @@ fn count_busy(s) {
   for r in FOR_VALUES {
     s.busy[r + 1] = false
   }
+  if s.floats {
+    for i in 1..32 {
+      s.float_busy[i] = false
+    }
+  }
   for e in s.stack {
     if e.k == REG {
       s.busy[e.r + 1] = true
+    } else if e.k == FLOAT {
+      s.float_busy[e.r + 1] = true
     } else if e.k == SUM {
       if e.base >= 0 {
         s.busy[e.base + 1] = true
@@ -922,7 +1099,7 @@ fn waiting_for(s, x) {
 }
 
 fn reads(e, x) {
-  if e.k == VAR {
+  if e.k == VAR or e.k == FLOAT_VAR {
     return e.x.n == x.n
   }
   if e.k == SUM {
@@ -939,9 +1116,13 @@ fn reads(e, x) {
 fn read_now(s, x) {
   i = 1
   while i <= len(s.stack) {
-    if reads(s.stack[i], x) {
-      r = own_reg(s, s.stack[i])
-      s.stack[i] = {k: REG, r: r}
+    e = s.stack[i]
+    if reads(e, x) {
+      if e.k == FLOAT_VAR {
+        s.stack[i] = own_float(s, e)
+      } else {
+        s.stack[i] = {k: REG, r: own_reg(s, e)}
+      }
     }
     i += 1
   }
@@ -1218,6 +1399,11 @@ fn enter(s) {
     if x.zero and not x.param {
       if x.reg == nil {
         x64.store_number(out, slot_of(s, x), 0)
+        if x.kind == ALL {
+          fail(s, "it reads a vector that has no value yet")
+        }
+      } else if x.kind != nil {
+        x64.float_zero(out, s.lanes, x.reg)
       } else {
         x64.arith(out, false, x64.XOR, x.reg, x.reg)
       }
@@ -1228,6 +1414,9 @@ fn enter(s) {
 # The end: the result is in rax.
 fn go_back(s) {
   out = s.code
+  if s.floats and s.lanes > 2 {
+    x64.float_leave(out)
+  }
   if s.words > 0 {
     x64.arith_number(out, true, x64.ADD, x64.RSP, 8 * s.words)
   }
@@ -1335,7 +1524,7 @@ fn step(s, b, a) {
     y = pop(stack)
     x = pop(stack)
     push(stack, bits(s, b, x, y))
-  } else if b >= wasm.SHL and b <= wasm.SHR_U {
+  } else if b >= wasm.SHL and b <= wasm.ROTR {
     y = pop(stack)
     x = pop(stack)
     if y.k == NUMBER {
@@ -1358,13 +1547,17 @@ fn step(s, b, a) {
   } else if b == wasm.I32_EQZ {
     turn_round(s)
   } else if b == wasm.I32_AND {
-    lowest_bit(s)
+    lowest_bits(s)
   } else if b == wasm.EXTEND_U {
     e = pop(stack)
     if e.k == FLAGS {
       e = {k: REG, r: own_reg(s, e)}
     }
     push(stack, e)
+  } else if (b > 255 or b == wasm.LOAD_FLOAT or b == wasm.STORE_FLOAT or b == FUSED
+    or b >= wasm.F64_EQ and b <= wasm.F64_GE or b >= wasm.F64_SQRT and b <= wasm.BITS_F64
+    and b != wasm.EXTEND) {
+    float_step(s, b, a)
   } else if b >= wasm.I32_LOAD and b < wasm.I32_STORE {
     load(s, b, a)
   } else if b >= wasm.I32_STORE and b <= wasm.STORE32 {
@@ -1445,6 +1638,13 @@ fn step(s, b, a) {
     push(stack, number(s.layout.on_fault))
   } else if b == MOVE_BYTES or b == FILL_BYTES {
     many_bytes(s, b)
+  } else if b == PROCESSOR {
+    ask_processor(s)
+  } else if b == KEPT_REGISTERS {
+    back = before_call(s, 0)
+    x64.move_number(s.code, x64.RCX, 0)
+    x64.kept_registers(s.code)
+    after_call(s, 0, back, true)
   } else {
     fail(s, "it uses the instruction " + b)
   }
@@ -1492,6 +1692,8 @@ fn set_var(s, x, e, keep) {
   if x.last <= s.p {
     # Nothing reads it.
     let_go(s, e)
+  } else if x.kind != nil {
+    set_float(s, x, e)
   } else if x.reg != nil {
     put(s, e, x.reg)
     let_go(s, e)
@@ -1662,7 +1864,9 @@ fn shifted(s, b, x, n) {
     if b == wasm.SHR {
       return number(shift_right(x.v, n))
     }
-    return number(shift_right(x.v mod 18446744073709551616, n))
+    if b == wasm.SHR_U {
+      return number(shift_right(x.v mod 18446744073709551616, n))
+    }
   }
   if b == wasm.SHL and n <= 3 {
     x = as_sum(s, x)
@@ -1866,6 +2070,471 @@ fn leading_zeros(s) {
   push(s.stack, {k: REG, r: r})
 }
 
+# ---------------------------------------------------------------- numbers with a point
+
+# A register for one of them that is not a variable's now.
+fn take_float(s) {
+  r = 15
+  if s.lanes == 8 {
+    r = 31
+  }
+  while r >= 0 {
+    if not s.float_busy[r + 1] and not has_owner(s, r) {
+      s.float_busy[r + 1] = true
+      return r
+    }
+    r -= 1
+  }
+  for i, e in s.stack {
+    if e.k == FLOAT {
+      put_float_away(s, i)
+      return take_float(s)
+    }
+  }
+  fail(s, "it needs too many registers for numbers with a point")
+}
+
+# Whether the register r belongs to a variable now.
+fn has_owner(s, r) {
+  g = s.owners[r + 1]
+  while g.i <= len(g.vars) and g.vars[g.i].last < s.p {
+    g.i += 1
+  }
+  return g.i <= len(g.vars) and g.vars[g.i].first <= s.p
+}
+
+fn put_float_away(s, i) {
+  e = s.stack[i]
+  r = float_reg(s, e)
+  x64.float_store(s.code, s.lanes, e.all, float_slot(s, i - 1), r)
+  s.float_busy[r + 1] = false
+  s.stack[i] = {k: FLOAT_SLOT, n: i - 1, all: e.all}
+}
+
+# Where in memory a value is, or nil.
+fn float_place(s, e) {
+  if e.k == FLOAT_AT {
+    return e.m
+  }
+  if e.k == FLOAT_SLOT {
+    return float_slot(s, e.n)
+  }
+  if e.k == FLOAT_VAR and e.x.reg == nil {
+    return slot_of(s, e.x)
+  }
+  return nil
+}
+
+# Puts a value into the register r.
+fn put_float(s, e, r) {
+  if e.k == FLOAT {
+    x64.float_move(s.code, s.lanes, r, e.r)
+  } else if e.k == FLOAT_VAR and e.x.reg != nil {
+    x64.float_move(s.code, s.lanes, r, e.x.reg)
+  } else {
+    x64.float_load(s.code, s.lanes, e.all, r, float_place(s, e))
+  }
+}
+
+# A register that has the value. It may be a variable's: only to be read.
+fn float_reg(s, e) {
+  if e.k == FLOAT {
+    return e.r
+  }
+  if e.k == FLOAT_VAR and e.x.reg != nil {
+    return e.x.reg
+  }
+  return own_float(s, e).r
+}
+
+# The value in a register that nothing else needs.
+fn own_float(s, e) {
+  if e.k == FLOAT {
+    return e
+  }
+  r = take_float(s)
+  put_float(s, e, r)
+  return {k: FLOAT, r: r, all: e.all}
+}
+
+fn is_in_float(e, r) {
+  return e.k == FLOAT and e.r == r or e.k == FLOAT_VAR and e.x.reg == r
+}
+
+# The register of the variable that gets the next value, or -1 (see
+# wanted).
+fn wanted_float(s) {
+  b = s.ops[s.p + 1]
+  if b == wasm.LOCAL_SET or b == wasm.LOCAL_TEE {
+    x = s.vars[s.args[s.p + 1] + 1]
+    if x.reg != nil and x.last > s.p + 1 and not waiting_for(s, x) and not s.float_busy[x.reg + 1] {
+      return x.reg
+    }
+  }
+  return -1
+}
+
+# A register for a result. What the instruction reads is let go before.
+fn float_result(s) {
+  r = wanted_float(s)
+  if r < 0 {
+    return take_float(s)
+  }
+  s.float_busy[r + 1] = true
+  return r
+}
+
+fn push_float(s, r, all) {
+  push(s.stack, {k: FLOAT, r: r, all: all})
+}
+
+fn set_float(s, x, e) {
+  if x.reg == nil {
+    r = float_reg(s, e)
+    x64.float_store(s.code, s.lanes, x.kind == ALL, slot_of(s, x), r)
+    s.float_busy[r + 1] = false
+    return nil
+  }
+  if s.float_busy[x.reg + 1] and not is_in_float(e, x.reg) {
+    # A value in between has the register: it moves.
+    for i, o in s.stack {
+      if is_in_float(o, x.reg) {
+        r = take_float(s)
+        put_float(s, o, r)
+        s.stack[i] = {k: FLOAT, r: r, all: o.all}
+      }
+    }
+  }
+  put_float(s, e, x.reg)
+  let_go(s, e)
+  s.float_busy[x.reg + 1] = false
+}
+
+# x and y with an instruction like "add". `both`: x + y is y + x.
+fn float_arith(s, code, both, x, y) {
+  out = s.code
+  all = x.all
+  m = float_place(s, y)
+  if both and (m == nil and float_place(s, x) != nil or y.k == FLOAT and x.k != FLOAT) {
+    other = x
+    x = y
+    y = other
+    m = float_place(s, y)
+  }
+  if s.lanes == 2 {
+    # The result replaces x.
+    r = -1
+    if x.k != FLOAT {
+      r = wanted_float(s)
+      if r >= 0 and is_in_float(y, r) and not is_in_float(x, r) {
+        r = -1
+      }
+    }
+    if r >= 0 {
+      put_float(s, x, r)
+      s.float_busy[r + 1] = true
+    } else {
+      r = own_float(s, x).r
+    }
+    if m != nil and not all {
+      x64.float_op_at(out, 2, all, code, r, r, m)
+    } else {
+      q = float_reg(s, y)
+      x64.float_op(out, 2, all, code, r, r, q)
+      if q != r {
+        s.float_busy[q + 1] = false
+      }
+    }
+    push_float(s, r, all)
+    return nil
+  }
+  p = float_reg(s, x)
+  if m != nil {
+    s.float_busy[p + 1] = false
+    r = float_result(s)
+    x64.float_op_at(out, s.lanes, all, code, r, p, m)
+  } else {
+    q = float_reg(s, y)
+    s.float_busy[p + 1] = false
+    s.float_busy[q + 1] = false
+    r = float_result(s)
+    x64.float_op(out, s.lanes, all, code, r, p, q)
+  }
+  push_float(s, r, all)
+}
+
+# a * b + c, rounded once. The result replaces one of the three.
+fn fused(s) {
+  c = pop(s.stack)
+  b = pop(s.stack)
+  a = pop(s.stack)
+  all = c.all
+  more = 1
+  if all {
+    more = 0
+  }
+  if a.k == FLOAT_SLOT or a.k == FLOAT_AT {
+    other = a
+    a = b
+    b = other
+  }
+  w = wanted_float(s)
+  if c.k != FLOAT and not (w >= 0 and is_in_float(c, w)) {
+    if b.k == FLOAT or w >= 0 and is_in_float(b, w) {
+      other = a
+      a = b
+      b = other
+    }
+    if a.k == FLOAT or w >= 0 and is_in_float(a, w) {
+      # a = b * a + c
+      r = float_reg(s, a)
+      fused_with(s, x64.FUSED_213 + more, r, b, c)
+      return push_float(s, r, all)
+    }
+  }
+  if c.k == FLOAT or w >= 0 and is_in_float(c, w) {
+    r = float_reg(s, c)
+  } else if w >= 0 and not is_in_float(a, w) and not is_in_float(b, w) {
+    r = w
+    put_float(s, c, r)
+  } else {
+    r = own_float(s, c).r
+  }
+  # c = a * b + c
+  fused_with(s, x64.FUSED_231 + more, r, a, b)
+  push_float(s, r, all)
+}
+
+fn fused_with(s, code, r, x, y) {
+  p = float_reg(s, x)
+  m = float_place(s, y)
+  if m != nil {
+    x64.float_op_at(s.code, s.lanes, x.all, code, r, p, m)
+  } else {
+    q = float_reg(s, y)
+    x64.float_op(s.code, s.lanes, x.all, code, r, p, q)
+    s.float_busy[q + 1] = false
+  }
+  s.float_busy[p + 1] = false
+  s.float_busy[r + 1] = true
+}
+
+# The outcome of a comparison of two numbers with a point. Nothing holds if
+# one of them is no number.
+fn float_compare(s, b) {
+  y = pop(s.stack)
+  x = pop(s.stack)
+  if b == wasm.F64_LT or b == wasm.F64_LE {
+    other = x
+    x = y
+    y = other
+  }
+  p = float_reg(s, x)
+  m = float_place(s, y)
+  if m != nil {
+    x64.float_compare_at(s.code, s.lanes, p, m)
+  } else {
+    q = float_reg(s, y)
+    x64.float_compare(s.code, s.lanes, p, q)
+    s.float_busy[q + 1] = false
+  }
+  s.float_busy[p + 1] = false
+  if b == wasm.F64_LT or b == wasm.F64_GT {
+    push_flags(s, x64.ABOVE)
+  } else if b == wasm.F64_LE or b == wasm.F64_GE {
+    push_flags(s, x64.NOT_BELOW)
+  } else {
+    # "Equal" also holds when they cannot be compared: a second condition
+    # tells that.
+    r = take_reg(s)
+    q = take_reg(s)
+    if b == wasm.F64_EQ {
+      x64.truth(s.code, x64.COMPARED, r)
+      x64.move_number(s.code, q, 0)
+    } else {
+      x64.truth(s.code, x64.NOT_COMPARED, r)
+      x64.move_number(s.code, q, 1)
+    }
+    x64.move_if(s.code, x64.NOT_EQUAL, r, q)
+    release(s, q)
+    push(s.stack, {k: REG, r: r})
+  }
+}
+
+# All numbers of a vector are the same one.
+fn spread(s) {
+  e = pop(s.stack)
+  m = float_place(s, e)
+  if m != nil {
+    r = float_result(s)
+    x64.float_spread_at(s.code, s.lanes, r, m)
+  } else {
+    q = float_reg(s, e)
+    let_go(s, e)
+    r = float_result(s)
+    x64.float_spread(s.code, s.lanes, r, q)
+  }
+  push_float(s, r, true)
+}
+
+# An instruction for numbers with a point.
+fn float_step(s, b, a) {
+  out = s.code
+  stack = s.stack
+  if b == wasm.LOAD_FLOAT or b == LOAD_VECTOR {
+    e = pop(stack)
+    if e.k == NUMBER and b == wasm.LOAD_FLOAT {
+      # A constant of the program: it stays there.
+      push(stack, {k: FLOAT_AT, m: place_at(s, e, a), all: false})
+      return nil
+    }
+    e = reachable(s, e)
+    m = place_at(s, e, a)
+    let_go(s, e)
+    if b == wasm.LOAD_FLOAT and s.ops[s.p + 1] == SPREAD {
+      s.p += 1
+      r = float_result(s)
+      x64.float_spread_at(out, s.lanes, r, m)
+      push_float(s, r, true)
+    } else {
+      r = float_result(s)
+      x64.float_load(out, s.lanes, b == LOAD_VECTOR, r, m)
+      push_float(s, r, b == LOAD_VECTOR)
+    }
+  } else if b == wasm.STORE_FLOAT or b == STORE_VECTOR {
+    y = pop(stack)
+    r = float_reg(s, y)
+    e = reachable(s, pop(stack))
+    x64.float_store(out, s.lanes, b == STORE_VECTOR, place_at(s, e, a), r)
+    let_go(s, e)
+    s.float_busy[r + 1] = false
+  } else if b >= wasm.F64_ADD and b <= wasm.F64_DIV {
+    y = pop(stack)
+    x = pop(stack)
+    if b == wasm.F64_ADD {
+      float_arith(s, x64.F_ADD + x64.ONE, true, x, y)
+    } else if b == wasm.F64_SUB {
+      float_arith(s, x64.F_SUB + x64.ONE, false, x, y)
+    } else if b == wasm.F64_MUL {
+      float_arith(s, x64.F_MUL + x64.ONE, true, x, y)
+    } else {
+      float_arith(s, x64.F_DIV + x64.ONE, false, x, y)
+    }
+  } else if b == FUSED {
+    fused(s)
+  } else if b == SPREAD {
+    spread(s)
+  } else if has(FLOAT_OPS, str(b)) {
+    known = FLOAT_OPS[str(b)]
+    y = pop(stack)
+    x = pop(stack)
+    if known[3] {
+      float_arith(s, known[1], known[2], y, x)
+    } else {
+      float_arith(s, known[1], known[2], x, y)
+    }
+  } else if b == wasm.F64_SQRT or b == VECTOR_ROOT {
+    e = pop(stack)
+    q = float_reg(s, e)
+    let_go(s, {k: FLOAT, r: q})
+    r = float_result(s)
+    if b == VECTOR_ROOT {
+      x64.float_op(out, s.lanes, true, x64.F_SQRT + x64.ALL, r, -1, q)
+    } else {
+      x64.float_op(out, s.lanes, false, x64.F_SQRT + x64.ONE, r, q, q)
+    }
+    push_float(s, r, b == VECTOR_ROOT)
+  } else if b >= wasm.F64_EQ and b <= wasm.F64_GE {
+    float_compare(s, b)
+  } else if b == VECTOR_EQUAL or b == VECTOR_LESS {
+    y = pop(stack)
+    x = pop(stack)
+    rule = 0
+    if b == VECTOR_LESS {
+      rule = 1
+    }
+    if s.lanes == 2 {
+      p = own_float(s, x).r
+      r = p
+      q = float_reg(s, y)
+    } else {
+      p = float_reg(s, x)
+      q = float_reg(s, y)
+      s.float_busy[p + 1] = false
+      s.float_busy[q + 1] = false
+      r = float_result(s)
+    }
+    x64.float_test(out, s.lanes, rule, r, p, q)
+    s.float_busy[q + 1] = false
+    s.float_busy[r + 1] = true
+    push_float(s, r, true)
+  } else if b == SHIFT_LEFT_WHOLE or b == SHIFT_RIGHT_WHOLE {
+    n = pop(stack)
+    if n.k != NUMBER {
+      fail(s, "it moves the bits of a vector by a number that is not known")
+    }
+    e = pop(stack)
+    if s.lanes == 2 {
+      q = own_float(s, e).r
+      r = q
+    } else {
+      q = float_reg(s, e)
+      s.float_busy[q + 1] = false
+      r = float_result(s)
+    }
+    x64.float_shift(out, s.lanes, b == SHIFT_LEFT_WHOLE, r, q, n.v)
+    push_float(s, r, true)
+  } else if b == wasm.BITS_F64 {
+    e = pop(stack)
+    if in_memory(e) {
+      r = float_result(s)
+      x64.float_load(out, s.lanes, false, r, memory_of(s, e))
+    } else {
+      q = in_reg(s, e)
+      release(s, q)
+      r = float_result(s)
+      x64.float_from_bits(out, s.lanes, r, q)
+    }
+    push_float(s, r, false)
+  } else if b == wasm.F64_BITS {
+    e = pop(stack)
+    m = float_place(s, e)
+    r = result_reg(s)
+    if m != nil {
+      x64.load(out, r, m)
+    } else {
+      x64.float_to_bits(out, s.lanes, r, float_reg(s, e))
+      let_go(s, e)
+    }
+    push(stack, {k: REG, r: r})
+  } else if b == wasm.CONVERT {
+    e = pop(stack)
+    if e.k == NUMBER and e.v == 0 {
+      r = float_result(s)
+      x64.float_zero(out, s.lanes, r)
+    } else {
+      q = in_reg(s, e)
+      release(s, q)
+      r = float_result(s)
+      x64.float_from_whole(out, s.lanes, r, q)
+    }
+    push_float(s, r, false)
+  } else if b == wasm.TRUNCATE {
+    e = pop(stack)
+    m = float_place(s, e)
+    r = result_reg(s)
+    if m != nil {
+      x64.float_to_whole_at(out, s.lanes, r, m)
+    } else {
+      x64.float_to_whole(out, s.lanes, r, float_reg(s, e))
+      let_go(s, e)
+    }
+    push(stack, {k: REG, r: r})
+  } else {
+    fail(s, "it uses the instruction " + b)
+  }
+}
+
 # ---------------------------------------------------------------- comparisons
 
 # Compares x with y: leaves 1 if the condition cc holds, or 0.
@@ -1959,22 +2628,23 @@ fn turn_round(s) {
   }
 }
 
-# Whether the lowest bit is 1 (32-bit "and" is only used for this).
-fn lowest_bit(s) {
+# Whether one of a few of the lowest bits is 1 (32-bit "and" is only used
+# for this).
+fn lowest_bits(s) {
   y = pop(s.stack)
   x = pop(s.stack)
-  if y.k != NUMBER or y.v != 1 {
-    fail(s, "it uses more of a 32-bit number than its lowest bit")
+  if y.k != NUMBER or y.v < 1 or y.v > 127 {
+    fail(s, "it uses more of a 32-bit number than its lowest bits")
   }
   if x.k == NUMBER {
-    push(s.stack, number(bit_and(x.v, 1)))
+    push(s.stack, number(bit_and(x.v, y.v)))
     return nil
   }
   if in_memory(x) {
-    x64.check8_at(s.code, memory_of(s, x), 1)
+    x64.check8_at(s.code, memory_of(s, x), y.v)
   } else {
     r = in_reg(s, x)
-    x64.check8(s.code, r, 1)
+    x64.check8(s.code, r, y.v)
     release(s, r)
   }
   push_flags(s, x64.NOT_EQUAL)
@@ -2123,7 +2793,9 @@ fn before_call(s, n) {
   base = s.frames[len(s.frames)].base
   for i in 1..len(s.stack) - n {
     e = s.stack[i]
-    if own_of(e) >= 0 {
+    if e.k == FLOAT {
+      put_float_away(s, i)
+    } else if own_of(e) >= 0 {
       if i > base {
         put_away(s, i)
       } else {
@@ -2191,6 +2863,9 @@ fn call(s, a) {
   fr = s.c.funcs[a - s.c.n_imports + 1]
   n = fr.nparams
   back = before_call(s, n)
+  if s.floats and s.lanes > 2 and fr.module.lanes == 2 {
+    x64.float_leave(s.code)
+  }
   arrange(s, arguments(s, n, 0))
   push(s.code, 0xE8)
   push(s.out.calls, {at: len(s.code), after: len(s.out.jumps), fr: fr})
@@ -2201,6 +2876,9 @@ fn call(s, a) {
 # A call of the function with the number that is on top of the stack.
 fn call_value(s, n) {
   back = before_call(s, n + 1)
+  if s.floats and s.lanes > 2 {
+    x64.float_leave(s.code)
+  }
   moves = arguments(s, n, 1)
   push(moves, {into: x64.RAX, e: s.stack[len(s.stack)]})
   arrange(s, moves)
@@ -2217,6 +2895,26 @@ fn system_call(s, n) {
   arrange(s, moves)
   x64.system_call(s.code)
   after_call(s, n, back, true)
+}
+
+# What the processor says about itself, to three numbers: what to ask it
+# (two numbers), and where in memory to put the answer (four of 32 bits).
+fn ask_processor(s) {
+  back = before_call(s, 3)
+  moves = []
+  for i, r in [x64.RAX, x64.RCX, x64.RDI] {
+    push(moves, {into: r, e: s.stack[len(s.stack) - 3 + i]})
+  }
+  arrange(s, moves)
+  out = s.code
+  # The answer goes to rbx too, which may be a variable's.
+  x64.move(out, x64.RSI, x64.RBX)
+  x64.processor(out)
+  for i, r in [x64.RAX, x64.RBX, x64.RCX, x64.RDX] {
+    x64.store32(out, x64.place(x64.RDI, -1, 0, s.layout.memory + 4 * i - 4), r)
+  }
+  x64.move(out, x64.RBX, x64.RSI)
+  after_call(s, 3, back, false)
 }
 
 fn many_bytes(s, b) {
@@ -2258,6 +2956,8 @@ fn settle(s, stop) {
       if e.k == REG {
         kept += 1
       }
+    } else if e.k == FLOAT or e.k == FLOAT_VAR and changes(s, e) {
+      put_float_away(s, i)
     } else if changes(s, e) or own_of(e) >= 0 {
       if quiet and kept < 2 {
         s.stack[i] = elsewhere(s, e, i - 1)
@@ -2280,7 +2980,7 @@ fn settle(s, stop) {
 # Whether a variable that the value is worked out from gets another one
 # later.
 fn changes(s, e) {
-  if e.k == VAR {
+  if e.k == VAR or e.k == FLOAT_VAR {
     return e.x.set_at > s.p
   }
   if e.k == SUM {

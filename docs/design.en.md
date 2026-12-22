@@ -106,7 +106,7 @@ Every error names its kind, shows the line with the exact place marked, says wha
 
 ## What could come next
 
-- Growing the compiler written in Lang until it does what the Rust version does: fractions, decimals and units, keywords and messages in seven languages, classes, checking `needs`, and giving back memory that is no longer used (a garbage collector). Then it replaces the Rust version.
+- Growing the compiler written in Lang until it does what the Rust version does: units, keywords and messages in seven languages, classes, checking `needs`, and giving back memory that is no longer used (a garbage collector). Then it replaces the Rust version.
 - Building screens (GUIs) by putting parts together, modules and namespaces, and a standard library.
 - The browser playground now exists, in [web/](../web/README.md) (WebAssembly), with its own text in all seven languages. Next, it could read files you pick in the page, only when you allow it, as the `lang` command does.
 - Network access as a permission limited to named hosts, such as `needs net "api.example.com"`.

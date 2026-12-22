@@ -12,6 +12,8 @@
 #
 #   a whole number n     2n + 1 (always odd), for n from -2^62 to 2^62 - 1
 #   nil, false, true     0, 2 and 4
+#   most approximate     64 bits, the lowest two of them 1 and 0 (see pack)
+#   numbers
 #   anything else        the address of an object, a multiple of 8
 #
 # An object starts with its kind (4 bytes) and a count (4 bytes):
@@ -32,6 +34,7 @@
 #   big       a whole number too large for 2n + 1; see big.lang
 #   cell      a variable that several functions share: +4 whether it is a
 #             constant now, +8 its value. No program sees one.
+#   fraction, float  see numbers.lang
 #
 # What is known about a function is made by the compiler: +0 how many
 # arguments it is given one by one (255: it gets them all as one list), +4
@@ -43,6 +46,7 @@
 # Memory is taken in order and never given back yet.
 
 import "big"
+import "numbers"
 
 let NIL = 0
 let FALSE = 2
@@ -56,6 +60,8 @@ let T_FUNC = 4
 let T_RANGE = 5
 let T_BIG = 6
 let T_CELL = 7
+let T_FRACTION = 8
+let T_FLOAT = 9
 
 let MAX_SMALL = 4611686018427387903
 let MIN_SMALL = -4611686018427387904
@@ -66,6 +72,9 @@ let FEW_KEYS = 8
 let MOST_DIRECT = 8
 let OUT_SIZE = 65536
 let MAX_SHIFT = 100000
+# How long a text or a list may get by repeating one.
+let MAX_REPEAT = 100000000
+let TWO_60 = 1152921504606846976
 
 # The compiler sets these: where free memory starts, the names of the
 # program's files (a list), and the file and line running now
@@ -88,6 +97,7 @@ var SLICE_N = 0
 
 # ---------------------------------------------------------------- memory
 
+# Memory for something new. There may be anything in it.
 fn alloc(size) {
   p = HEAP
   HEAP = p + bit_and(size + 7, -8)
@@ -225,10 +235,10 @@ fn untag(v) {
   return shift_right(v, 1)
 }
 
-# Whether v is an object of the kind t. (nil, false, true and MISSING are
-# addresses where there is no kind.)
+# Whether v is an object of the kind t. (nil and true are addresses where
+# there is no kind.)
 fn is_obj(v, t) {
-  return bit_and(v, 1) == 0 and load32(v) == t
+  return bit_and(v, 3) == 0 and load32(v) == t
 }
 
 fn is_text(v) {
@@ -243,8 +253,52 @@ fn is_map(v) {
   return is_obj(v, T_MAP)
 }
 
-fn is_number(v) {
+# Whether v is a whole number.
+fn is_whole(v) {
   return bit_and(v, 1) == 1 or is_obj(v, T_BIG)
+}
+
+fn is_number(v) {
+  if bit_and(v, 1) == 1 or is_packed(v) {
+    return true
+  }
+  return bit_and(v, 3) == 0 and is_number_kind(load32(v))
+}
+
+fn is_number_kind(t) {
+  return t == T_BIG or t == T_FRACTION or t == T_FLOAT
+}
+
+# Approximate numbers (see numbers.lang) from about 2^-255 to 2^257 are kept
+# in the value itself. The bits after the sign say which power of 2 it is;
+# in all of these numbers, the first three of them are 011 or 100. With one
+# more they are 100 or 101. Turned by three places, the number has 1 and 0 as
+# its lowest bits, after its sign; false and MISSING have them too, but are
+# no such numbers.
+fn is_packed(v) {
+  return bit_and(v, 3) == 2 and below(MISSING, v)
+}
+
+# The approximate number in a value.
+fn unpacked(v) {
+  return as_float(rotate_right(v, 3) - TWO_60)
+}
+
+# The value for an approximate number of these 64 bits.
+fn pack(b) {
+  v = rotate_left(b + TWO_60, 3)
+  if is_packed(v) {
+    return v
+  }
+  p = alloc(16)
+  store32(p, T_FLOAT)
+  store32(p + 4, 0)
+  store(p + 8, b)
+  return p
+}
+
+fn is_float(v) {
+  return is_packed(v) or is_obj(v, T_FLOAT)
 }
 
 # Any 64-bit number as a Lang value.
@@ -255,13 +309,29 @@ fn number(n) {
   return big.from_i64(n)
 }
 
+# A whole number that fits in 64 bits as a plain one.
+fn plain_whole(v) {
+  if bit_and(v, 1) == 1 {
+    return untag(v)
+  }
+  return big.plain(v)
+}
+
+# a / b for a b above 0, rounded down.
+fn floor_div(a, b) {
+  if a mod b < 0 {
+    return a / b - 1
+  }
+  return a / b
+}
+
 # true or false, for a comparison's 1 or 0.
 fn truth(c) {
   return FALSE + 2 * c
 }
 
 fn kind_name(v) {
-  if bit_and(v, 1) == 1 {
+  if is_number(v) {
     return "number"
   }
   if v == NIL {
@@ -279,9 +349,6 @@ fn kind_name(v) {
   }
   if t == T_MAP {
     return "map"
-  }
-  if t == T_BIG {
-    return "number"
   }
   return "function"
 }
@@ -400,6 +467,9 @@ fn text_repeat(t, k) {
   n = tlen(t)
   if k <= 0 or n == 0 {
     return ""
+  }
+  if k > MAX_REPEAT / n {
+    fail("limit", "the string would be too long")
   }
   r = text_new(n * k)
   mem_repeat(chars_at(r, 0), chars_at(t, 0), 4 * n, k)
@@ -705,6 +775,10 @@ fn sb_repr(b, v, depth) {
     sb_text(b, "false")
     return 0
   }
+  if is_float(v) {
+    numbers.show_approx(b, numbers.bits_of(v))
+    return 0
+  }
   t = load32(v)
   if t == T_TEXT {
     sb_quote(b, v)
@@ -741,6 +815,8 @@ fn sb_repr(b, v, depth) {
     sb_int(b, untag(load(v + 16)))
   } else if t == T_BIG {
     big.decimal(b, v)
+  } else if t == T_FRACTION {
+    numbers.show_fraction(b, v)
   } else if t == T_FUNC {
     name = load(load(v + 8) + 24)
     if name == 0 {
@@ -905,14 +981,6 @@ fn fail_key(k) {
   fail("name", sb_done(m))
 }
 
-fn fail_fraction(a, b) {
-  m = sb_new()
-  sb_repr(m, a, 0)
-  sb_text(m, " / ")
-  sb_repr(m, b, 0)
-  sb_text(m, " is a fraction, which compiled programs do not have yet")
-  fail("math", sb_done(m))
-}
 
 fn want_text(v, i, name) {
   if not is_text(v) {
@@ -938,7 +1006,10 @@ fn want_map(v, i, name) {
 # A whole number as a plain one.
 fn want_int(v, i, name) {
   if bit_and(v, 1) == 0 {
-    fail_arg(i, name, "a whole number", v)
+    v = numbers.as_whole(v)
+    if bit_and(v, 1) == 0 {
+      fail_arg(i, name, "a whole number", v)
+    }
   }
   return untag(v)
 }
@@ -955,6 +1026,7 @@ fn rt_want_list(v, name) {
 
 # The same for functions on the 64 bits of a number.
 fn want_bits(v, i, name) {
+  v = numbers.as_whole(v)
   if bit_and(v, 1) == 1 {
     return untag(v)
   }
@@ -1280,7 +1352,9 @@ fn map_reindex(m) {
   while size < 4 * n {
     size = size * 2
   }
-  store(m + 24, alloc(4 * size))
+  index = alloc(4 * size)
+  mem_fill(index, 0, 4 * size)
+  store(m + 24, index)
   store(m + 32, size)
   for e in 0..<n {
     map_slot(m, mkey(m, e), e)
@@ -1493,29 +1567,11 @@ fn as_list(v) {
 }
 
 fn op_range(a, b) {
-  if bit_and(bit_and(a, b), 1) == 0 {
-    fail_range(a, b)
-  }
-  return range_new(a, b)
+  return range_new(op_int(a), op_int(b))
 }
 
 fn op_range_below(a, b) {
-  if bit_and(bit_and(a, b), 1) == 0 {
-    fail_range(a, b)
-  }
-  return range_new(a, b - 2)
-}
-
-fn fail_range(a, b) {
-  v = a
-  if bit_and(a, 1) == 1 {
-    v = b
-  }
-  m = sb_new()
-  sb_text(m, "range ends must be whole numbers (not ")
-  sb_repr(m, v, 0)
-  sb_char(m, 41)
-  fail("type", sb_done(m))
+  return range_new(op_int(a), op_int(b) - 2)
 }
 
 # ---------------------------------------------------------------- arithmetic
@@ -1524,6 +1580,9 @@ fn op_add(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return number(untag(a) + untag(b))
   }
+  if is_packed(a) and is_packed(b) {
+    return pack(bits(unpacked(a) + unpacked(b)))
+  }
   if is_text(a) {
     return text_join2(a, show(b))
   }
@@ -1531,7 +1590,10 @@ fn op_add(a, b) {
     return text_join2(show(a), b)
   }
   if is_number(a) and is_number(b) {
-    return big.add(a, b)
+    if is_whole(a) and is_whole(b) {
+      return big.add(a, b)
+    }
+    return numbers.add(a, b)
   }
   a = as_list(a)
   b = as_list(b)
@@ -1566,8 +1628,14 @@ fn op_sub(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return number(untag(a) - untag(b))
   }
+  if is_packed(a) and is_packed(b) {
+    return pack(bits(unpacked(a) - unpacked(b)))
+  }
   if is_number(a) and is_number(b) {
-    return big.sub(a, b)
+    if is_whole(a) and is_whole(b) {
+      return big.sub(a, b)
+    }
+    return numbers.sub(a, b)
   }
   fail_pair(a, b, " cannot be subtracted")
 }
@@ -1589,8 +1657,14 @@ fn op_mul(a, b) {
     }
     return big.mul(a, b)
   }
+  if is_packed(a) and is_packed(b) {
+    return pack(bits(unpacked(a) * unpacked(b)))
+  }
   if is_number(a) and is_number(b) {
-    return big.mul(a, b)
+    if is_whole(a) and is_whole(b) {
+      return big.mul(a, b)
+    }
+    return numbers.mul(a, b)
   }
   if is_text(a) and is_number(b) {
     return text_repeat(a, want_times(b))
@@ -1602,6 +1676,9 @@ fn op_mul(a, b) {
   if is_list(a) and is_number(b) {
     k = want_times(b)
     n = llen(a)
+    if n > 0 and k > MAX_REPEAT / n {
+      fail("limit", "the list would be too long")
+    }
     r = list_new(n * k)
     mem_repeat(load(r + 16), load(a + 16), 8 * n, k)
     store32(r + 4, n * k)
@@ -1617,6 +1694,7 @@ fn bits_of(x) {
 
 # How many times to repeat a text or a list.
 fn want_times(v) {
+  v = numbers.as_whole(v)
   if bit_and(v, 1) == 0 or v < 0 {
     m = sb_new()
     sb_text(m, "the repeat count must be a whole number ≥ 0 (not ")
@@ -1631,23 +1709,16 @@ fn op_div(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     x = untag(a)
     y = untag(b)
-    if y == 0 {
-      fail("math", "division by zero")
+    if y != 0 and x mod y == 0 {
+      return number(x / y)
     }
-    if x mod y != 0 {
-      fail_fraction(a, b)
-    }
-    return number(x / y)
+    return numbers.div(a, b)
+  }
+  if is_packed(a) and is_packed(b) {
+    return pack(bits(unpacked(a) / unpacked(b)))
   }
   if is_number(a) and is_number(b) {
-    if b == 1 {
-      fail("math", "division by zero")
-    }
-    q = big.divide(a, b)
-    if big.REM != 1 {
-      fail_fraction(a, b)
-    }
-    return q
+    return numbers.div(a, b)
   }
   fail_pair(a, b, " cannot be divided")
 }
@@ -1667,6 +1738,9 @@ fn op_mod(a, b) {
     return small(r)
   }
   if is_number(a) and is_number(b) {
+    if not (is_whole(a) and is_whole(b)) {
+      return numbers.rest_of(a, b)
+    }
     if b == 1 {
       fail("math", "division by zero")
     }
@@ -1697,33 +1771,22 @@ fn op_pow(a, b) {
   if not (is_number(a) and is_number(b)) {
     fail_pair(a, b, " cannot be raised to a power")
   }
-  if bit_and(b, 1) == 0 {
-    fail("math", "the power is too large")
-  }
-  e = untag(b)
-  if e < 0 {
-    fail("math", "a negative power is a fraction, which compiled programs do not have yet")
-  }
-  r = 3
-  x = a
-  while e > 0 {
-    if bit_and(e, 1) == 1 {
-      r = op_mul(r, x)
-    }
-    e = shift_right(e, 1)
-    if e > 0 {
-      x = op_mul(x, x)
-    }
-  }
-  return r
+  return numbers.power(a, b)
 }
 
 fn op_neg(a) {
   if bit_and(a, 1) == 1 {
     return number(0 - untag(a))
   }
+  if is_packed(a) {
+    # The sign.
+    return bit_xor(a, 4)
+  }
   if is_obj(a, T_BIG) {
     return big.negate(a)
+  }
+  if is_number(a) {
+    return numbers.negate(a)
   }
   m = sb_new()
   sb_text(m, "cannot negate a ")
@@ -1737,8 +1800,12 @@ fn equal(a, b) {
   if a == b {
     return true
   }
-  if bit_and(a, 1) == 1 or bit_and(b, 1) == 1 or a < 16 or b < 16 {
+  if bit_and(bit_and(a, b), 1) == 1 {
     return false
+  }
+  if bit_and(bit_or(a, b), 3) != 0 {
+    # At least one is no address.
+    return is_number(a) and is_number(b) and numbers.compare(a, b) == 0
   }
   t = load32(a)
   if t != load32(b) {
@@ -1749,7 +1816,7 @@ fn equal(a, b) {
     if t == T_LIST and is_obj(b, T_RANGE) {
       return equal(a, range_list(b))
     }
-    return false
+    return is_number(a) and is_number(b) and numbers.compare(a, b) == 0
   }
   if t == T_TEXT {
     return text_eq(a, b)
@@ -1782,10 +1849,7 @@ fn equal(a, b) {
   if t == T_RANGE {
     return load(a + 8) == load(b + 8) and load(a + 16) == load(b + 16)
   }
-  if t == T_BIG {
-    return big.compare(a, b) == 0
-  }
-  return false
+  return is_number_kind(t) and numbers.compare(a, b) == 0
 }
 
 # -1, 0 or 1: numbers with numbers, text with text, lists with lists.
@@ -1800,7 +1864,7 @@ fn order(a, b) {
     return 0
   }
   if is_number(a) and is_number(b) {
-    return big.compare(a, b)
+    return numbers.compare(a, b)
   }
   if is_text(a) and is_text(b) {
     return text_cmp(a, b)
@@ -1842,12 +1906,18 @@ fn op_lt(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return truth(a < b)
   }
+  if is_packed(a) and is_packed(b) {
+    return truth(unpacked(a) < unpacked(b))
+  }
   return truth(order(a, b) < 0)
 }
 
 fn op_le(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return truth(a <= b)
+  }
+  if is_packed(a) and is_packed(b) {
+    return truth(unpacked(a) <= unpacked(b))
   }
   return truth(order(a, b) <= 0)
 }
@@ -1856,12 +1926,18 @@ fn op_gt(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return truth(a > b)
   }
+  if is_packed(a) and is_packed(b) {
+    return truth(unpacked(a) > unpacked(b))
+  }
   return truth(order(a, b) > 0)
 }
 
 fn op_ge(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return truth(a >= b)
+  }
+  if is_packed(a) and is_packed(b) {
+    return truth(unpacked(a) >= unpacked(b))
   }
   return truth(order(a, b) >= 0)
 }
@@ -1901,6 +1977,7 @@ fn op_in(x, c) {
     return truth(map_find(c, x) >= 0)
   }
   if is_obj(c, T_RANGE) {
+    x = numbers.as_whole(x)
     if bit_and(x, 1) == 0 {
       return FALSE
     }
@@ -1949,6 +2026,7 @@ fn op_not(v) {
 
 # How many times repeat goes round, as a plain number.
 fn op_count(v) {
+  v = numbers.as_whole(v)
   if bit_and(v, 1) == 0 or v < 0 {
     m = sb_new()
     sb_text(m, "the repeat count must be a whole number ≥ 0 (got ")
@@ -1960,6 +2038,7 @@ fn op_count(v) {
 }
 
 fn op_int(v) {
+  v = numbers.as_whole(v)
   if bit_and(v, 1) == 1 {
     return v
   }
@@ -2024,7 +2103,10 @@ fn op_iter_pairs(v) {
 # below 0 when there is no such position.
 fn place_of(i, n) {
   if bit_and(i, 1) == 0 {
-    return -1
+    i = numbers.as_whole(i)
+    if bit_and(i, 1) == 0 {
+      return -1
+    }
   }
   k = untag(i)
   if k > 0 and k <= n {
@@ -2046,9 +2128,9 @@ fn position(i, n) {
 
 fn fail_position(i, n) {
   m = sb_new()
-  if not is_number(i) {
+  i = numbers.as_whole(i)
+  if not is_whole(i) {
     sb_text(m, "positions must be whole numbers (not ")
-
     sb_repr(m, i, 0)
     sb_char(m, 41)
     fail("type", sb_done(m))
@@ -2295,6 +2377,7 @@ fn fail_set_field(o, name) {
 fn cell_new(v) {
   c = alloc(16)
   store32(c, T_CELL)
+  store32(c + 4, 0)
   store(c + 8, v)
   return c
 }
@@ -2636,75 +2719,6 @@ fn b_type(v) {
   return kind_name(v)
 }
 
-# The number that a text shows: spaces around it, commas and _ between its
-# digits do not count, and full-width digits are digits.
-fn b_num(v) {
-  if v == TRUE {
-    return 3
-  }
-  if v == FALSE {
-    return 1
-  }
-  if not is_text(v) {
-    if is_number(v) {
-      return v
-    }
-    fail_arg(1, "num", "a string", v)
-  }
-  n = tlen(v)
-  if n == 1 and is_digit(tchar(v, 0)) {
-    return small(tchar(v, 0) - 48)
-  }
-  i = 0
-  while i < n and is_space(tchar(v, i)) {
-    i += 1
-  }
-  while n > i and is_space(tchar(v, n - 1)) {
-    n -= 1
-  }
-  # The digits, one after the other.
-  start = HEAP
-  p = alloc(4 * n)
-  k = 0
-  first = i
-  sign = 1
-  while i < n {
-    c = usual_char(tchar(v, i))
-    if is_digit(c) {
-      store32(p + 4 * k, c)
-      k += 1
-    } else if c == 45 and i == first {
-      sign = -1
-    } else if not (c == 43 and i == first or (c == 44 or c == 95) and k > 0) {
-      m = sb_new()
-      sb_char(m, 39)
-      sb_text(m, v)
-      if c == 46 {
-        sb_text(m, "' has a fraction, which compiled programs do not have yet")
-        fail("math", sb_done(m))
-      }
-      sb_text(m, "' is not a number")
-      fail("type", sb_done(m))
-    }
-    i += 1
-  }
-  if k == 0 {
-    m = sb_new()
-    sb_char(m, 39)
-    sb_text(m, v)
-    sb_text(m, "' is not a number")
-    fail("type", sb_done(m))
-  }
-  r = big.from_decimal(p, k)
-  if bit_and(r, 1) == 1 {
-    give_back(start)
-  }
-  if sign < 0 {
-    return op_neg(r)
-  }
-  return r
-}
-
 # A full-width sign, letter or digit as the usual one; others as they are.
 fn usual_char(c) {
   if c < 160 {
@@ -3039,21 +3053,12 @@ fn b_reverse(v) {
 }
 
 fn b_range(n) {
-  want_int(n, 1, "range")
-  return range_new(3, n)
+  return range_new(3, small(want_int(n, 1, "range")))
 }
 
 fn b_range_from(a, b) {
-  want_int(a, 1, "range")
-  want_int(b, 2, "range")
-  return range_new(a, b)
-}
-
-fn b_floor(v) {
-  if is_number(v) {
-    return v
-  }
-  fail_arg(1, "floor", "a number", v)
+  a = small(want_int(a, 1, "range"))
+  return range_new(a, small(want_int(b, 2, "range")))
 }
 
 fn b_bit_and(a, b) {

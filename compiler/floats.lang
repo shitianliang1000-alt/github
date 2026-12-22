@@ -1,0 +1,31 @@
+# Numbers with a point, as the 64 bits that processors keep them in: the
+# sign, 11 bits for a power of 2 and 52 for the digits.
+
+let TWO_52 = 4503599627370496
+
+# The bits of the number closest to n / d, for a d above 0. This does not
+# know the numbers closest to 0 (below 2^-1022) and the largest ones.
+fn bits_of(n, d) {
+  if n == 0 {
+    return 0
+  }
+  if n < 0 {
+    return bits_of(-n, d) - 9223372036854775808
+  }
+  # n / d is q * 2^e, for a q from 2^52 to 2^53.
+  e = 0
+  while n < d * TWO_52 {
+    n = n * 2
+    e -= 1
+  }
+  while n >= d * 2 * TWO_52 {
+    d = d * 2
+    e += 1
+  }
+  rest = n mod d
+  q = (n - rest) / d
+  if 2 * rest > d or (2 * rest == d and q mod 2 == 1) {
+    q += 1
+  }
+  return (e + 1075) * TWO_52 + q - TWO_52
+}

@@ -1,0 +1,239 @@
+# Numbers that are not whole: exact fractions, and approximate numbers. Each
+# line is an expression and its result, or the error it stops with.
+
+# exact fractions
+1.5 → 1.5
+0.1 + 0.2 → 0.3
+0.1 + 0.2 == 0.3 → true
+1 / 3 → 0.333333333333…
+2 / 3 → 0.666666666666…
+-1 / 3 → -0.333333333333…
+22 / 7 → 3.142857142857…
+7 / 2 → 3.5
+-7 / 2 → -3.5
+10 / 4 * 2 → 5
+1 / 3 + 1 / 3 + 1 / 3 → 1
+1 / 3 * 3 == 1 → true
+1 / 8 → 0.125
+1 / 1024 → 0.0009765625
+1 / 7 → 0.142857142857…
+100 / 3 → 33.333333333333…
+1000000 / 7 → 142857.142857142857…
+1 / 3000 → 0.000333333333333…
+123456789.125 → 123456789.125
+0.000001 → 0.000001
+1e3 → 1000
+2.5e-3 → 0.0025
+1e20 → 100000000000000000000
+1.0 → 1
+1_000.5 → 1000.5
+.5 → error[syntax]: unexpected '.' (expected a value (number, string, name, …))
+0.5 - 0.5 → 0
+3 - 0.25 → 2.75
+0.1 * 3 → 0.3
+1.5 * 2 → 3
+-1.5 → -1.5
+-(1 / 3) → -0.333333333333…
+7.5 / 2.5 → 3
+7.5 mod 2 → 1.5
+-7.5 mod 2 → 0.5
+7.5 mod -2 → -0.5
+5 mod 0.3 → 0.2
+1 / 0 → error[math]: division by zero
+1.5 / 0 → error[math]: division by zero
+0.5 mod 0 → error[math]: division by zero
+1.5 + "a" → 1.5a
+"a" + 1.5 → a1.5
+[1.5, 1 / 3] → [1.5, 0.333333333333…]
+{a: 0.25} → {a: 0.25}
+str(2.50) → 2.5
+str(1 / 3) → 0.333333333333…
+type(1.5) → number
+1.5 > 1 → true
+1 / 3 < 0.34 → true
+0.5 == 1 / 2 → true
+1.5 == 1 → false
+1.5 != 1.5 → false
+1.5 < "a" → error[type]: cannot order a number and a string
+0.5 in [1 / 2] → true
+1.5 in 1..3 → false
+sorted([2.5, 1 / 3, 1, 0.5]) → [0.333333333333…, 0.5, 1, 2.5]
+min(0.5, 1 / 3) → 0.333333333333…
+max([1.5, 2, 0.1]) → 2
+sum([0.1, 0.2, 0.3]) → 0.6
+avg([1, 2]) → 1.5
+avg([1, 2, 4]) → 2.333333333333…
+abs(-2.5) → 2.5
+[1, 2, 3][1.5] → error[type]: positions must be whole numbers (not 1.5)
+"ab" * 1.5 → error[type]: the repeat count must be a whole number ≥ 0 (not 1.5)
+[1] * 0.5 → error[type]: the repeat count must be a whole number ≥ 0 (not 0.5)
+1..2.5 → error[type]: range ends must be whole numbers (not 2.5)
+{"1.5": 2}[1.5] → 2
+get({"0.5": "half"}, 0.5) → half
+unique([0.5, 1 / 2, 0.25]) → [0.5, 0.25]
+index_of([1, 1.5, 2], 1.5) → 2
+
+# powers
+2 ^ -1 → 0.5
+2 ^ -3 → 0.125
+0.5 ^ 2 → 0.25
+1.5 ^ 3 → 3.375
+(2 / 3) ^ -2 → 2.25
+4 ^ 0.5 → 2
+8 ^ (1 / 3) → 2
+27 ^ (2 / 3) → 9
+2 ^ 0.5 → 1.41421356237
+2 ^ 1.5 → 2.82842712475
+0.25 ^ 0.5 → 0.5
+(-8) ^ (1 / 3) → -2
+(-4) ^ 0.5 → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+0 ^ -1 → error[math]: division by zero
+0 ^ 0 → 1
+0 ^ 0.5 → 0
+1.1 ^ 10 → 2.5937424601
+10 ^ -3 → 0.001
+2 ^ 2 ^ 70 → error[math]: the number became too large
+
+# approximate numbers
+approx(1 / 3) → 0.333333333333
+approx(2) → 2
+approx(0.1) + approx(0.2) → 0.3
+approx(0.1) + 0.2 == 0.3 → false
+approx(1 / 3) * 3 → 1
+approx(1) / 3 → 0.333333333333
+approx(1) / 0 → error[math]: division by zero
+approx(5) mod 3 → 2
+approx(-7.5) mod 2 → 0.5
+approx(2) ^ 10 → 1024
+approx(2) ^ 0.5 → 1.41421356237
+approx(-8) ^ 3 → -512
+approx(-8) ^ (1 / 3) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+approx(10) ^ 400 → error[math]: the number became too large
+approx(1e20) → 1e20
+approx(1e15) → 1e15
+approx(123456789012345) → 123456789012000
+approx(1e-7) → 0.0000001
+approx(1.5e-9) → 1.5e-9
+approx(0.0001) → 0.0001
+approx(100000) → 100000
+approx(-0.5) → -0.5
+approx(2) == 2 → true
+approx(2) in [1, 2] → true
+[1, 2, 3][approx(2)] → 2
+"ab" * approx(2) → abab
+1..approx(3) → 1..3
+type(approx(1)) → number
+exact(approx(0.1)) → 0.1
+exact(approx(1 / 3)) → 0.3333333333333333
+exact(1 / 3) → 0.333333333333…
+approx("a") → error[type]: argument 1 of approx must be a number (got string)
+exact("a") → error[type]: argument 1 of exact must be a number (got string)
+
+# rounding
+floor(2.5) → 2
+floor(-2.5) → -3
+ceil(2.1) → 3
+ceil(-2.9) → -2
+round(2.5) → 3
+round(3.5) → 4
+round(-2.5) → -3
+round(2.4) → 2
+round(2.567, 2) → 2.57
+round(2.565, 2) → 2.57
+floor(2.567, 2) → 2.56
+ceil(2.561, 2) → 2.57
+round(1234.5, -2) → 1200
+round(1 / 3, 3) → 0.333
+round(approx(2.5)) → 3
+round(approx(1 / 3), 4) → 0.3333
+floor(approx(-0.5)) → -1
+ceil(approx(1e20)) → 100000000000000000000
+round(1.5, "a") → error[type]: argument 2 of round must be a whole number (got string)
+round(0.05, 1) → 0.1
+
+# roots, powers of e, logarithms
+sqrt(16) → 4
+sqrt(2) → 1.41421356237
+sqrt(2.25) → 1.5
+sqrt(1 / 9) → 0.333333333333…
+sqrt(-1) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+sqrt(0) → 0
+sqrt("a") → error[type]: argument 1 of sqrt must be a number (got string)
+sqrt() → error[type]: sqrt takes 1 argument (0 given)
+sqrt(10 ^ 40) → 100000000000000000000
+exp(0) → 1
+exp(1) → 2.71828182846
+exp(-1) → 0.367879441171
+exp(1000) → error[math]: the number became too large
+log(1) → 0
+log(2) → 0.69314718056
+log(0) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+log(-1) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+log(8, 2) → 3
+log(1000, 10) → 3
+log(1 / 8, 2) → -3
+log(10, 3) → 2.09590327429
+log(5, 1) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+log(5, 0) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+log(5, "a") → error[type]: argument 2 of log must be a number (got string)
+
+# angles
+pi → 3.14159265359
+pi * 2 → 6.28318530718
+type(pi) → number
+pi() → error[type]: 3.14159265359 (number) is not a function and cannot be called
+sin(0) → 0
+sin(1) → 0.841470984808
+sin(pi / 2) → 1
+cos(0) → 1
+cos(pi) → -1
+tan(1) → 1.55740772465
+asin(1) → 1.57079632679
+asin(2) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
+acos(0) → 1.57079632679
+atan(1) → 0.785398163397
+atan2(1, 1) → 0.785398163397
+atan2(1, -1) → 2.35619449019
+atan2(-1, 0) → -1.57079632679
+atan2(1) → error[type]: atan2 takes 2 arguments (1 given)
+radians(180) → 3.14159265359
+sin("a") → error[type]: argument 1 of sin must be an angle or a number (got string)
+sin(1000000000000) → -0.611238702377
+
+# numbers in texts
+num("1.5") → 1.5
+num("-2.25") → -2.25
+num(".5") → 0.5
+num("5.") → 5
+num("1,234.5") → 1234.5
+num("1e3") → 1000
+num("1.5e-3") → 0.0015
+num("1.2.3") → error[type]: '1.2.3' is not a number
+num("1e") → error[type]: '1e' is not a number
+num("1.5x") → error[type]: '1.5x' is not a number
+num("１２．５") → 12.5
+num(2.5) → 2.5
+
+# showing
+format(1234567.891) → 1,234,567.891
+format(1234567.891, 2) → 1,234,567.89
+format(0.5, 0) → 1
+format(-1234.5, 1) → -1,234.5
+format(2, 3) → 2.000
+format(1 / 3, 5) → 0.33333
+format(approx(1234.5), 2) → 1,234.50
+format(approx(1e20)) → 1e20
+format(999.999, 2) → 1,000.00
+format("a") → a
+format(1000) → 1,000
+format(1.5, "a") → error[type]: argument 2 of format must be a whole number (got string)
+"{1.5} and {1 / 3}" → 1.5 and 0.333333333333…
+gcd(1.5, 3) → error[type]: argument 1 of gcd must be a whole number (got number)
+gcd(approx(12), 18) → 6
+hex(1.5) → error[type]: argument 1 of hex must be a whole number (got number)
+hex(approx(255)) → 0xff
+factorial(2.5) → error[type]: argument 1 of factorial must be a whole number (got number)
+range(1, 2, 0.25) → [1, 1.25, 1.5, 1.75, 2]
+range(1, 0, -0.5) → [1, 0.5, 0]
+range(1.5) → error[type]: argument 1 of range must be a whole number (got number)
+bit_and(1.5, 1) → error[type]: argument 1 of bit_and must be a whole number (got number)

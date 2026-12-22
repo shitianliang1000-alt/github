@@ -128,7 +128,10 @@ fn literal(e) {
   if e.k == "neg" and e.a.k == "int" {
     return {k: "int", line: e.line, v: -e.a.v}
   }
-  if e.k in ["int", "text", "bool", "nil"] {
+  if e.k == "neg" and e.a.k == "num" {
+    return {k: "num", line: e.line, n: -e.a.n, d: e.a.d}
+  }
+  if e.k in ["int", "num", "text", "bool", "nil"] {
     return e
   }
   return nil

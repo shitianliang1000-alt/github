@@ -3,17 +3,12 @@
 # functions. Errors here point at the line that called the function.
 
 import "core"
+import "numbers"
 
 fn want_items(xs, name) {
   t = type(xs)
   if t != "list" and t != "string" {
     core.rt_bad_arg(1, name, "a list", xs)
-  }
-}
-
-fn want_whole(n, i, name) {
-  if type(n) != "number" {
-    core.rt_bad_arg(i, name, "a whole number", n)
   }
 }
 
@@ -112,51 +107,6 @@ fn abs(n) {
   return n
 }
 
-# 10, 100, … for -1, -2, … digits; 1 when nothing has to be rounded.
-fn step_of(digits, name) {
-  core.rt_want_int(digits, 2, name)
-  if digits >= 0 {
-    return 1
-  }
-  return 10 ^ -digits
-}
-
-fn floor_to(n, digits) {
-  step = step_of(digits, "floor")
-  want_number(n, 1, "floor")
-  return n - n mod step
-}
-
-fn ceil(n) {
-  want_number(n, 1, "ceil")
-  return n
-}
-
-fn ceil_to(n, digits) {
-  step = step_of(digits, "ceil")
-  want_number(n, 1, "ceil")
-  return n + -n mod step
-}
-
-fn round(n) {
-  want_number(n, 1, "round")
-  return n
-}
-
-# To the nearest; from the middle, away from zero.
-fn round_to(n, digits) {
-  step = step_of(digits, "round")
-  want_number(n, 1, "round")
-  if n < 0 {
-    return -round_to(-n, digits)
-  }
-  rest = n mod step
-  if rest * 2 >= step and rest > 0 {
-    return n - rest + step
-  }
-  return n - rest
-}
-
 fn range_by(a, b, step) {
   want_number(a, 1, "range")
   want_number(b, 2, "range")
@@ -178,8 +128,7 @@ fn gcd(ns) {
   }
   out = 0
   for i, n in ns {
-    want_whole(n, i, "gcd")
-    out = gcd_of(out, abs(n))
+    out = gcd_of(out, abs(numbers.rt_whole(n, i, "gcd")))
   }
   return out
 }
@@ -199,7 +148,7 @@ fn lcm(ns) {
   }
   out = 1
   for i, n in ns {
-    want_whole(n, i, "lcm")
+    n = numbers.rt_whole(n, i, "lcm")
     if n == 0 {
       out = 0
     } else if out != 0 {
@@ -635,7 +584,7 @@ fn bin(n) {
 }
 
 fn with_base(n, base, prefix, name) {
-  want_whole(n, 1, name)
+  n = numbers.rt_whole(n, 1, name)
   if n < 0 {
     return "-" + with_base(-n, base, prefix, name)
   }
