@@ -1196,13 +1196,15 @@ fn op_product(x, y, turned) {
   out = 0
   if is_row or is_column {
     # One of n and p is 1.
-    out = make_zeros(1, 1, n * p)
+    out = make(1, 1, n * p)
   } else {
-    out = make_zeros(2, n, p)
+    out = make(2, n, p)
   }
   from = numbers_of(a)
   with = numbers_of(b)
-  if p <= 8 and a_next == 8 and b_row == 8 {
+  if m == 0 {
+    mem_fill(out + HEADER, 0, 8 * n * p)
+  } else if p <= 8 and a_next == 8 and b_row == 8 {
     # Every number of the result by itself. The rows of A, and here also the
     # columns of B, have their numbers side by side.
     for i in 0..<n {
@@ -1211,6 +1213,7 @@ fn op_product(x, y, turned) {
       }
     }
   } else if n < 4 and b_next == 8 {
+    mem_fill(out + HEADER, 0, 8 * n * p)
     for i in 0..<n {
       vectors.add_rows(out + HEADER + 8 * p * i, p, from + a_row * i, a_next, with, b_row, m)
     }
