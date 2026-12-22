@@ -1,0 +1,1994 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "comment": "Written by editors/vscode/grammar.lang from docs/reference.md. Do not edit it here.",
+  "name": "Lang",
+  "scopeName": "source.lang",
+  "fileTypes": [
+    "lang"
+  ],
+  "firstLineMatch": "^#!.*\\blang\\b",
+  "patterns": [
+    {
+      "begin": "^\\s*([#＃]\\s*(?:(?i:lang)\\s*[:=]|(?i:language)\\s*:|言語\\s*[:：]).*\\bes\\b.*)$",
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#code-es"
+        }
+      ],
+      "beginCaptures": {
+        "1": {
+          "name": "comment.line.number-sign.lang"
+        }
+      }
+    },
+    {
+      "begin": "^\\s*([#＃]\\s*(?:(?i:lang)\\s*[:=]|(?i:language)\\s*:|言語\\s*[:：]).*\\bfr\\b.*)$",
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#code-fr"
+        }
+      ],
+      "beginCaptures": {
+        "1": {
+          "name": "comment.line.number-sign.lang"
+        }
+      }
+    },
+    {
+      "begin": "^\\s*([#＃]\\s*(?:(?i:lang)\\s*[:=]|(?i:language)\\s*:|言語\\s*[:：]).*\\bpt\\b.*)$",
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#code-pt"
+        }
+      ],
+      "beginCaptures": {
+        "1": {
+          "name": "comment.line.number-sign.lang"
+        }
+      }
+    },
+    {
+      "begin": "^(?=.*[ぁ-ヿ])",
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#code-ja"
+        }
+      ]
+    },
+    {
+      "include": "#code-cjk"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "patterns": [
+        {
+          "match": "[#＃].*$",
+          "name": "comment.line.number-sign.lang"
+        }
+      ]
+    },
+    "escape": {
+      "patterns": [
+        {
+          "match": "\\\\(?:u\\{[0-9A-Fa-f]*\\}|.)|\\{\\{|\\}\\}",
+          "name": "constant.character.escape.lang"
+        }
+      ]
+    },
+    "number": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])([$¥￥€£₩₹]?(?:0[xX][0-9A-Fa-f_]+|0[oO][0-7_]+|0[bB][01_]+|[0-9０-９](?:[0-9０-９]|_)*(?:[.．][0-9０-９](?:[0-9０-９]|_)*)?(?:[eE][+-]?[0-9]+)?))[ \t　]*((?!(?:finalmente|finalement|verdadeiro|constante|verdadero|continuar|retourner|continuer|nécessite|necessite|verificar|function|continue|variable|devolver|retornar|entonces|mientras|necesita|intentar|capturar|importar|fonction|renvoyer|tant_que|vérifier|verifier|attraper|importer|variável|variavel|enquanto|finally|función|funcion|repetir|afirmar|tantque|répéter|repeter|essayer|precisa|escolha|return|repeat|expect|import|romper|prueba|lanzar|sortir|lancer|classe|função|funcao|tentar|lançar|lancar|してください|while|false|break|needs|catch|throw|class|match|でなければ|くりかえす|失敗したら|마지막으로|falso|clase|según|segun|alors|sinon|comme|selon|então|entao|senão|senao|parar|teste|しましょう|해주십시오|then|else|true|null|test|self|this|それ以外|のあいだ|繰り返す|繰り返し|それぞれ|捕まえる|読み込む|場合分け|가져오기|sino|para|nulo|como|este|pour|dans|vrai|faux|vers|ceci|してくれ|しなさい|すること|해주세요|하십시오|let|var|for|nil|and|not|try|mod|ならば|いいえ|または|抜ける|テスト|投げる|として|クラス|最後に|아니면|그리고|테스트|던지기|나머지|클래스|nul|non|não|nao|します|しよう|해줘요|하세요|합니다|하시오|fn|if|in|or|as|to|定数|変数|関数|返す|戻す|もし|なら|の間|から|はい|なし|かつ|中断|次へ|確認|期待|必要|試す|換算|余り|自分|常量|变量|變量|函数|函數|返回|如果|那么|那麼|否则|否則|重复|重複|对于|對於|并且|並且|或者|不是|跳出|继续|繼續|测试|測試|断言|斷言|需要|尝试|嘗試|捕获|捕獲|抛出|拋出|导入|導入|作为|作為|换算|取余|自己|匹配|最终|最終|상수|변수|함수|반환|만약|이면|라면|동안|반복|각각|에서|거짓|없음|또는|아님|중단|계속|확인|필요|시도|잡기|별칭|변환|자신|분기|si|en|no|et|ou|se|em|まで|에게|으로|しろ|せよ|して|する|해줘|해요|해라|하기|하다|하라|하자|한다|하고|各|を|真|偽|無|否|则|則|当|當|在|假|空|且|或|非|类|類|참|に|へ|と|で|을|를|에|로|와|과|해)(?![\\p{L}\\p{M}\\p{N}_°℃℉]))(?:%|[\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?(?:[/*・·][\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?)*))(?![\\p{L}\\p{M}\\p{N}_°℃℉])(?!\\s*(?:[(（]|[:：]|[-+*/]?=(?!=)|⇒))",
+          "captures": {
+            "1": {
+              "name": "constant.numeric.lang"
+            },
+            "2": {
+              "name": "keyword.other.unit.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])([$¥￥€£₩₹]?(?:0[xX][0-9A-Fa-f_]+|0[oO][0-7_]+|0[bB][01_]+|[0-9０-９](?:[0-9０-９]|_)*(?:[.．][0-9０-９](?:[0-9０-９]|_)*)?(?:[eE][+-]?[0-9]+)?))",
+          "name": "constant.numeric.lang"
+        }
+      ]
+    },
+    "conversion": {
+      "patterns": [
+        {
+          "match": "(->|→)\\s*((?:%|[\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?(?:[/*・·][\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?)*))",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.conversion.lang"
+            },
+            "2": {
+              "name": "keyword.other.unit.lang"
+            }
+          }
+        }
+      ]
+    },
+    "field": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])[\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?=\\s*[:：])",
+          "name": "variable.other.property.lang"
+        },
+        {
+          "match": "(?<![.．])([.．])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)(?=\\s*[(（])",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.lang"
+            },
+            "2": {
+              "name": "entity.name.function.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![.．])([.．])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.lang"
+            },
+            "2": {
+              "name": "variable.other.property.lang"
+            }
+          }
+        }
+      ]
+    },
+    "call": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:pi|π|円周率|圆周率|원주율)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "support.constant.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])[\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?=\\s*[(（])",
+          "name": "entity.name.function.lang"
+        }
+      ]
+    },
+    "operator": {
+      "patterns": [
+        {
+          "match": "=>|⇒",
+          "name": "storage.type.function.arrow.lang"
+        },
+        {
+          "match": "[-+*/]=",
+          "name": "keyword.operator.assignment.compound.lang"
+        },
+        {
+          "match": "==|!=|<=|>=|[<>≠≤≥≦≧]",
+          "name": "keyword.operator.comparison.lang"
+        },
+        {
+          "match": "&&|\\|\\||!",
+          "name": "keyword.operator.logical.lang"
+        },
+        {
+          "match": "->|→",
+          "name": "keyword.operator.conversion.lang"
+        },
+        {
+          "match": "\\.\\.<|\\.\\.|[〜~～]",
+          "name": "keyword.operator.range.lang"
+        },
+        {
+          "match": "[=＝]",
+          "name": "keyword.operator.assignment.lang"
+        },
+        {
+          "match": "[-+*/^%×÷・·＋－−＊／]",
+          "name": "keyword.operator.arithmetic.lang"
+        },
+        {
+          "match": "[,，、]",
+          "name": "punctuation.separator.lang"
+        }
+      ]
+    },
+    "words-en": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(function|fn)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.lang"
+            },
+            "2": {
+              "name": "entity.name.function.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(class)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.lang"
+            },
+            "2": {
+              "name": "entity.name.type.class.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(needs)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([^\"「『“'‘#＃\\s]+)?",
+          "captures": {
+            "1": {
+              "name": "keyword.other.needs.lang"
+            },
+            "2": {
+              "name": "support.constant.permission.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(to)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s+((?:%|[\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?(?:[/*・·][\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?)*))",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.wordlike.lang"
+            },
+            "2": {
+              "name": "keyword.other.unit.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:let|var)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:function|fn)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.function.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:class)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.class.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:continue|finally|return|repeat|expect|while|break|catch|throw|match|then|else|test|for|try|if|in)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:import|as)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.import.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:and|not|mod|or|to)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.operator.wordlike.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:false|true|null|nil)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "constant.language.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:self|this)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "variable.language.self.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:from_code_point|intersection|shift_right|split_lines|starts_with|append_text|write_bytes|file_exists|shift_left|random_int|difference|code_point|json_parse|read_lines|read_bytes|write_text|list_files|factorial|ends_with|json_text|read_text|write_csv|contains|index_of|read_csv|degrees|radians|bit_and|bit_xor|bit_not|shuffle|reverse|replace|approx|bit_or|format|random|choice|insert|remove|sorted|filter|reduce|unique|values|print|input|sleep|error|value|exact|round|floor|atan2|count|first|union|range|upper|lower|split|chars|today|exit|args|type|unit|ceil|sqrt|asin|acos|atan|push|sort|last|keys|trim|join|len|str|num|abs|sin|cos|tan|log|exp|gcd|lcm|hex|bin|oct|pop|map|sum|avg|min|max|any|all|zip|has|get|now|env)(?=\\s*[(（])",
+          "name": "support.function.builtin.lang"
+        }
+      ]
+    },
+    "words-ja": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(関数)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.lang"
+            },
+            "2": {
+              "name": "entity.name.function.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(クラス)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.lang"
+            },
+            "2": {
+              "name": "entity.name.type.class.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(必要)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([^\"「『“'‘#＃\\s]+)?",
+          "captures": {
+            "1": {
+              "name": "keyword.other.needs.lang"
+            },
+            "2": {
+              "name": "support.constant.permission.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(換算)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s+((?:%|[\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?(?:[/*・·][\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?)*))",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.wordlike.lang"
+            },
+            "2": {
+              "name": "keyword.other.unit.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:定数|変数)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:関数)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.function.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:クラス)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.class.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:でなければ|くりかえす|失敗したら|それ以外|のあいだ|繰り返す|繰り返し|それぞれ|捕まえる|場合分け|ならば|抜ける|テスト|投げる|最後に|返す|戻す|もし|なら|の間|から|中断|次へ|確認|期待|試す|各|を)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:読み込む|として)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.import.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:または|かつ|余り|換算|否)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.operator.wordlike.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:いいえ|はい|なし|真|偽|無)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "constant.language.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:自分)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "variable.language.self.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:JSON文字列|ファイルがある|コマンド引数|コードの文字|JSON読込|ファイル読込|ファイル書込|ファイル追記|ファイル一覧|最大公約数|最小公倍数|並べ替えた|文字コード|CSV読込|バイト読込|バイト書込|CSV書込|四捨五入|切り捨て|切り上げ|ラジアン|整数乱数|取り出す|並べ替え|絞り込み|畳み込み|重複なし|共通部分|組にする|キー一覧|空白除去|で始まる|で終わる|文字一覧|現在時刻|環境変数|エラー|文字列|絶対値|平方根|混ぜる|数える|どれか|すべて|和集合|差集合|値一覧|大文字|小文字|行分割|行読込|表示|入力|終了|待つ|長さ|数値|単位|近似|正確|角度|対数|階乗|書式|乱数|選ぶ|追加|挿入|削除|逆順|変換|合計|平均|最小|最大|最初|最後|含む|位置|範囲|持つ|取得|分割|結合|置換|今日|型|値)(?=\\s*[(（])",
+          "name": "support.function.builtin.lang"
+        },
+        {
+          "match": "(?:(?<![\\p{L}\\p{M}\\p{N}_°℃℉])|(?<=[」』”’\"')）\\]］]から)|(?<=[」』”’\"')）\\]］]まで)|(?<=[」』”’\"')）\\]］]を)|(?<=[」』”’\"')）\\]］]に)|(?<=[」』”’\"')）\\]］]へ)|(?<=[」』”’\"')）\\]］]と)|(?<=[」』”’\"')）\\]］]で))(?:(?:JSON文字列|コマンド引数|コードの文字|JSON読込|ファイル読込|ファイル書込|ファイル追記|ファイル一覧|最大公約数|最小公倍数|並べ替えた|文字コード|CSV読込|バイト読込|バイト書込|CSV書込|プリント|ランダム|並び替え|四捨五入|切り捨て|切り上げ|ラジアン|整数乱数|並べ替え|絞り込み|畳み込み|重複なし|共通部分|キー一覧|空白除去|文字一覧|現在時刻|環境変数|大きさ|サイズ|ソート|エラー|文字列|絶対値|平方根|どれか|すべて|和集合|差集合|値一覧|大文字|小文字|行分割|行読込|表示|入力|終了|長さ|数値|単位|近似|正確|角度|対数|階乗|書式|乱数|追加|挿入|削除|逆順|変換|合計|平均|最小|最大|最初|最後|位置|範囲|取得|分割|結合|置換|今日|型|値)(?:してください|しましょう|してくれ|しなさい|すること|します|しよう|しろ|せよ|して|する)|(?:ファイルがある|付け加える|書き出す|受け取る|付け足す|取り除く|書き込む|取り出す|組にする|で始まる|で終わる|見せる|尋ねる|丸める|加える|並べる|混ぜる|数える|言う|聞く|消す|除く|読む|待つ|選ぶ|含む|持つ))(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "support.function.builtin.lang"
+        },
+        {
+          "match": "(?:(?<![\\p{L}\\p{M}\\p{N}_°℃℉])|(?<=[」』”’\"')）\\]］]))(?:から|まで|を|に|へ|と|で)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.lang"
+        },
+        {
+          "match": "(?<=[」』”’\"')）\\]］])(?:から|まで|を|に|へ|と|で)(?=[\\p{L}_°℃℉])",
+          "name": "keyword.control.lang"
+        }
+      ]
+    },
+    "words-zh": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(函数|函數)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.lang"
+            },
+            "2": {
+              "name": "entity.name.function.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(类|類)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.lang"
+            },
+            "2": {
+              "name": "entity.name.type.class.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(需要)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([^\"「『“'‘#＃\\s]+)?",
+          "captures": {
+            "1": {
+              "name": "keyword.other.needs.lang"
+            },
+            "2": {
+              "name": "support.constant.permission.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(换算|換算)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s+((?:%|[\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?(?:[/*・·][\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?)*))",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.wordlike.lang"
+            },
+            "2": {
+              "name": "keyword.other.unit.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:常量|变量|變量)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:函数|函數)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.function.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:类|類)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.class.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:返回|如果|那么|那麼|否则|否則|重复|重複|对于|對於|跳出|继续|繼續|测试|測試|断言|斷言|尝试|嘗試|捕获|捕獲|抛出|拋出|匹配|最终|最終|则|則|当|當|在)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:导入|導入|作为|作為)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.import.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:并且|並且|或者|不是|取余|换算|換算|且|或|非)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.operator.wordlike.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:真|假|空)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "constant.language.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:自己)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "variable.language.self.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:解析JSON|JSON文本|命令行参数|最大公约数|最小公倍数|读取CSV|写入CSV|四舍五入|向下取整|向上取整|随机整数|最后一个|字符列表|码点字符|读取文件|读取字节|写入文件|追加文件|写入字节|文件存在|文件列表|环境变量|字符串|绝对值|平方根|格式化|已排序|平均值|最小值|最大值|第一个|值列表|去空白|开头是|结尾是|读取行|打印|输入|退出|等待|错误|长度|类型|数字|单位|数值|近似|精确|角度|弧度|对数|阶乘|随机|选择|打乱|添加|弹出|插入|删除|排序|反转|映射|过滤|归约|求和|计数|任一|全部|包含|位置|去重|并集|交集|差集|配对|范围|拥有|获取|大写|小写|分割|分行|连接|替换|码点|现在|今天|键)(?=\\s*[(（])",
+          "name": "support.function.builtin.lang"
+        }
+      ]
+    },
+    "words-ko": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(함수)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.lang"
+            },
+            "2": {
+              "name": "entity.name.function.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(클래스)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.lang"
+            },
+            "2": {
+              "name": "entity.name.type.class.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(필요)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([^\"「『“'‘#＃\\s]+)?",
+          "captures": {
+            "1": {
+              "name": "keyword.other.needs.lang"
+            },
+            "2": {
+              "name": "support.constant.permission.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(변환)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s+((?:%|[\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?(?:[/*・·][\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?)*))",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.wordlike.lang"
+            },
+            "2": {
+              "name": "keyword.other.unit.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:상수|변수)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:함수)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.function.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:클래스)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.class.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:마지막으로|아니면|테스트|던지기|반환|만약|이면|라면|동안|반복|각각|에서|중단|계속|확인|시도|잡기|분기)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:가져오기|별칭)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.import.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:그리고|나머지|또는|아님|변환)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.operator.wordlike.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:거짓|없음|참)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "constant.language.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:자신)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "variable.language.self.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:JSON문자열|JSON읽기|최대공약수|최소공배수|가져오기값|CSV읽기|바이트읽기|바이트쓰기|CSV쓰기|기다리기|명령인수|정수난수|변환하기|하나라도|중복제거|공백제거|줄나누기|글자목록|코드문자|파일읽기|파일쓰기|파일추가|파일있음|파일목록|환경변수|문자열|절댓값|반올림|제곱근|라디안|고르기|꺼내기|정렬된|뒤집기|거르기|줄이기|마지막|합집합|교집합|차집합|짝짓기|키목록|값목록|대문자|소문자|나누기|합치기|바꾸기|코드값|줄읽기|출력|입력|종료|오류|길이|타입|숫자|단위|근사|정확|내림|올림|각도|로그|계승|서식|난수|섞기|추가|삽입|삭제|정렬|합계|평균|최소|최대|세기|모두|첫째|포함|위치|범위|가짐|시작|끝남|지금|오늘|값)(?=\\s*[(（])",
+          "name": "support.function.builtin.lang"
+        },
+        {
+          "match": "(?:(?<![\\p{L}\\p{M}\\p{N}_°℃℉])|(?<=[」』”’\"')）\\]］]에게)|(?<=[」』”’\"')）\\]］]에서)|(?<=[」』”’\"')）\\]］]으로)|(?<=[」』”’\"')）\\]］]을)|(?<=[」』”’\"')）\\]］]를)|(?<=[」』”’\"')）\\]］]에)|(?<=[」』”’\"')）\\]］]로)|(?<=[」』”’\"')）\\]］]와)|(?<=[」』”’\"')）\\]］]과))(?:JSON문자열|JSON읽기|최대공약수|최소공배수|가져오기값|CSV읽기|바이트읽기|바이트쓰기|CSV쓰기|보여주기|입력받기|기다리기|명령인수|정수난수|변환하기|하나라도|중복제거|공백제거|줄나누기|글자목록|코드문자|파일읽기|파일쓰기|파일추가|파일있음|파일목록|환경변수|보이기|말하기|붙이기|지우기|평균값|최솟값|최댓값|문자열|절댓값|반올림|제곱근|라디안|고르기|꺼내기|정렬된|뒤집기|거르기|줄이기|마지막|합집합|교집합|차집합|짝짓기|키목록|값목록|대문자|소문자|나누기|합치기|바꾸기|코드값|줄읽기|표시|인쇄|묻기|질문|크기|개수|랜덤|넣기|제거|총합|출력|입력|종료|오류|길이|타입|숫자|단위|근사|정확|내림|올림|각도|로그|계승|서식|난수|섞기|추가|삽입|삭제|정렬|합계|평균|최소|최대|세기|모두|첫째|포함|위치|범위|가짐|시작|끝남|지금|오늘|값)(?:해주십시오|해주세요|하십시오|해줘요|하세요|합니다|하시오|해줘|해요|해라|하기|하다|하라|하자|한다|하고|해)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "support.function.builtin.lang"
+        },
+        {
+          "match": "(?:(?<![\\p{L}\\p{M}\\p{N}_°℃℉])|(?<=[」』”’\"')）\\]］]))(?:에게|에서|으로|을|를|에|로|와|과)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.lang"
+        },
+        {
+          "match": "(?<=[」』”’\"')）\\]］])(?:에게|에서|으로|을|를|에|로|와|과)(?=[\\p{L}_°℃℉])",
+          "name": "keyword.control.lang"
+        }
+      ]
+    },
+    "words-es": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(función|funcion)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.lang"
+            },
+            "2": {
+              "name": "entity.name.function.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(clase)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.lang"
+            },
+            "2": {
+              "name": "entity.name.type.class.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(necesita)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([^\"「『“'‘#＃\\s]+)?",
+          "captures": {
+            "1": {
+              "name": "keyword.other.needs.lang"
+            },
+            "2": {
+              "name": "support.constant.permission.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:constante|variable)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:función|funcion)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.function.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:clase)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.class.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:finalmente|continuar|devolver|retornar|entonces|mientras|intentar|capturar|repetir|afirmar|romper|prueba|lanzar|según|segun|sino|para|si|en)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:importar|como)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.import.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:no)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.operator.wordlike.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:verdadero|falso|nulo)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "constant.language.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:este)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "variable.language.self.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:entero_aleatorio|escribir_archivo|listar_archivos|añadir_archivo|escribir_bytes|existe_archivo|intersección|leer_archivo|escribir_csv|carácter_de|leer_lineas|argumentos|aproximado|diferencia|mayúsculas|minúsculas|reemplazar|caracteres|leer_bytes|redondear|aleatorio|emparejar|código_de|imprimir|longitud|absoluto|radianes|insertar|eliminar|ordenado|invertir|promedio|contiene|posición|recortar|leer_csv|esperar|formato|barajar|agregar|ordenar|filtrar|reducir|primero|valores|obtener|dividir|empieza|termina|número|unidad|exacto|grados|elegir|mapear|mínimo|máximo|contar|alguno|último|únicos|claves|salir|texto|valor|techo|sacar|todos|unión|rango|tiene|ahora|leer|tipo|piso|raiz|suma|unir|sen|mcd|mcm|hoy)(?=\\s*[(（])",
+          "name": "support.function.builtin.lang"
+        }
+      ]
+    },
+    "words-fr": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(fonction)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.lang"
+            },
+            "2": {
+              "name": "entity.name.function.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(classe)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.lang"
+            },
+            "2": {
+              "name": "entity.name.type.class.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(nécessite|necessite)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([^\"「『“'‘#＃\\s]+)?",
+          "captures": {
+            "1": {
+              "name": "keyword.other.needs.lang"
+            },
+            "2": {
+              "name": "support.constant.permission.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(vers)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s+((?:%|[\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?(?:[/*・·][\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*(?:\\^-?[0-9]+)?)*))",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.wordlike.lang"
+            },
+            "2": {
+              "name": "keyword.other.unit.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:constante|variable)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:fonction)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.function.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:classe)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.class.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:finalement|retourner|continuer|renvoyer|tant_que|vérifier|verifier|attraper|tantque|répéter|repeter|essayer|sortir|lancer|alors|sinon|selon|pour|dans|test|si)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:importer|comme)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.import.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:vers|non|et|ou)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.operator.wordlike.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:vrai|faux|nul)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "constant.language.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:ceci)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "variable.language.self.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:entier_aléatoire|ajouter_fichier|lister_fichiers|écrire_fichier|fichier_existe|écrire_octets|caractère_de|lire_fichier|factorielle|transformer|lire_lignes|lire_octets|différence|intervalle|majuscules|minuscules|caractères|maintenant|aujourdhui|écrire_csv|arguments|aléatoire|supprimer|remplacer|afficher|attendre|longueur|approché|arrondir|plancher|formater|mélanger|inverser|contient|position|apparier|découper|commence|lire_csv|quitter|plafond|choisir|ajouter|retirer|insérer|filtrer|réduire|moyenne|minimum|maximum|compter|premier|dernier|uniques|valeurs|possède|obtenir|joindre|code_de|erreur|nombre|valeur|absolu|racine|degrés|rogner|texte|unité|exact|trier|somme|finit|lire|pgcd|ppcm|trié|tous|clés)(?=\\s*[(（])",
+          "name": "support.function.builtin.lang"
+        }
+      ]
+    },
+    "words-pt": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(função|funcao)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.lang"
+            },
+            "2": {
+              "name": "entity.name.function.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(classe)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([\\p{L}_°℃℉][\\p{L}\\p{M}\\p{N}_°℃℉]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.lang"
+            },
+            "2": {
+              "name": "entity.name.type.class.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(precisa)(?![\\p{L}\\p{M}\\p{N}_°℃℉])\\s*([^\"「『“'‘#＃\\s]+)?",
+          "captures": {
+            "1": {
+              "name": "keyword.other.needs.lang"
+            },
+            "2": {
+              "name": "support.constant.permission.lang"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:constante|variável|variavel)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:função|funcao)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.function.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:classe)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "storage.type.class.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:finalmente|continuar|verificar|retornar|devolver|enquanto|capturar|repetir|escolha|tentar|lançar|lancar|então|entao|senão|senao|parar|teste|para|se|em)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:importar|como)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.control.import.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:não|nao|ou)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "keyword.operator.wordlike.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:verdadeiro|falso|nulo)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "constant.language.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:este)(?![\\p{L}\\p{M}\\p{N}_°℃℉])",
+          "name": "variable.language.self.lang"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_°℃℉])(?:inteiro_aleatório|escrever_arquivo|listar_arquivos|anexar_arquivo|escrever_bytes|arquivo_existe|caractere_de|escrever_csv|termina_com|ler_arquivo|argumentos|aproximado|arredondar|embaralhar|interseção|emparelhar|maiúsculas|minúsculas|substituir|caracteres|ler_linhas|aleatório|adicionar|diferença|intervalo|código_de|ler_bytes|aguardar|absoluto|radianos|fatorial|formatar|escolher|ordenado|inverter|primeiro|mostrar|tamanho|unidade|retirar|inserir|remover|ordenar|filtrar|reduzir|posição|valores|dividir|ler_csv|número|mapear|mínimo|máximo|contar|último|contém|únicos|chaves|possui|aparar|juntar|começa|texto|valor|exato|graus|média|algum|todos|união|obter|agora|sair|erro|piso|teto|raiz|soma|hoje|ler|sen|mdc|mmc)(?=\\s*[(（])",
+          "name": "support.function.builtin.lang"
+        }
+      ]
+    },
+    "code-cjk": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#text-cjk"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#conversion"
+        },
+        {
+          "include": "#field"
+        },
+        {
+          "include": "#words-en"
+        },
+        {
+          "include": "#words-ja"
+        },
+        {
+          "include": "#words-zh"
+        },
+        {
+          "include": "#words-ko"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "include": "#operator"
+        }
+      ]
+    },
+    "text-cjk-1": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-cjk"
+        }
+      ]
+    },
+    "text-cjk-2": {
+      "begin": "'",
+      "end": "'",
+      "name": "string.quoted.single.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-cjk"
+        }
+      ]
+    },
+    "text-cjk-3": {
+      "begin": "「",
+      "end": "」",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-cjk"
+        },
+        {
+          "include": "#text-cjk-3"
+        }
+      ]
+    },
+    "text-cjk-4": {
+      "begin": "『",
+      "end": "』",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-cjk"
+        },
+        {
+          "include": "#text-cjk-4"
+        }
+      ]
+    },
+    "text-cjk-5": {
+      "begin": "“",
+      "end": "”",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-cjk"
+        },
+        {
+          "include": "#text-cjk-5"
+        }
+      ]
+    },
+    "text-cjk-6": {
+      "begin": "‘",
+      "end": "’",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-cjk"
+        },
+        {
+          "include": "#text-cjk-6"
+        }
+      ]
+    },
+    "text-cjk": {
+      "patterns": [
+        {
+          "include": "#text-cjk-1"
+        },
+        {
+          "include": "#text-cjk-2"
+        },
+        {
+          "include": "#text-cjk-3"
+        },
+        {
+          "include": "#text-cjk-4"
+        },
+        {
+          "include": "#text-cjk-5"
+        },
+        {
+          "include": "#text-cjk-6"
+        }
+      ]
+    },
+    "code-in-text-cjk": {
+      "begin": "\\{",
+      "end": "\\}",
+      "name": "meta.embedded.line.lang",
+      "contentName": "source.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#braces-cjk"
+        },
+        {
+          "include": "#code-cjk"
+        }
+      ]
+    },
+    "braces-cjk": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#braces-cjk"
+        },
+        {
+          "include": "#code-cjk"
+        }
+      ]
+    },
+    "code-ja": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#text-ja"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#conversion"
+        },
+        {
+          "include": "#field"
+        },
+        {
+          "include": "#words-en"
+        },
+        {
+          "include": "#words-ja"
+        },
+        {
+          "include": "#words-ko"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "include": "#operator"
+        }
+      ]
+    },
+    "text-ja-1": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-ja"
+        }
+      ]
+    },
+    "text-ja-2": {
+      "begin": "'",
+      "end": "'",
+      "name": "string.quoted.single.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-ja"
+        }
+      ]
+    },
+    "text-ja-3": {
+      "begin": "「",
+      "end": "」",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-ja"
+        },
+        {
+          "include": "#text-ja-3"
+        }
+      ]
+    },
+    "text-ja-4": {
+      "begin": "『",
+      "end": "』",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-ja"
+        },
+        {
+          "include": "#text-ja-4"
+        }
+      ]
+    },
+    "text-ja-5": {
+      "begin": "“",
+      "end": "”",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-ja"
+        },
+        {
+          "include": "#text-ja-5"
+        }
+      ]
+    },
+    "text-ja-6": {
+      "begin": "‘",
+      "end": "’",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-ja"
+        },
+        {
+          "include": "#text-ja-6"
+        }
+      ]
+    },
+    "text-ja": {
+      "patterns": [
+        {
+          "include": "#text-ja-1"
+        },
+        {
+          "include": "#text-ja-2"
+        },
+        {
+          "include": "#text-ja-3"
+        },
+        {
+          "include": "#text-ja-4"
+        },
+        {
+          "include": "#text-ja-5"
+        },
+        {
+          "include": "#text-ja-6"
+        }
+      ]
+    },
+    "code-in-text-ja": {
+      "begin": "\\{",
+      "end": "\\}",
+      "name": "meta.embedded.line.lang",
+      "contentName": "source.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#braces-ja"
+        },
+        {
+          "include": "#code-ja"
+        }
+      ]
+    },
+    "braces-ja": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#braces-ja"
+        },
+        {
+          "include": "#code-ja"
+        }
+      ]
+    },
+    "code-es": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#text-es"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#conversion"
+        },
+        {
+          "include": "#field"
+        },
+        {
+          "include": "#words-en"
+        },
+        {
+          "include": "#words-es"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "include": "#operator"
+        }
+      ]
+    },
+    "text-es-1": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-es"
+        }
+      ]
+    },
+    "text-es-2": {
+      "begin": "'",
+      "end": "'",
+      "name": "string.quoted.single.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-es"
+        }
+      ]
+    },
+    "text-es-3": {
+      "begin": "「",
+      "end": "」",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-es"
+        },
+        {
+          "include": "#text-es-3"
+        }
+      ]
+    },
+    "text-es-4": {
+      "begin": "『",
+      "end": "』",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-es"
+        },
+        {
+          "include": "#text-es-4"
+        }
+      ]
+    },
+    "text-es-5": {
+      "begin": "“",
+      "end": "”",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-es"
+        },
+        {
+          "include": "#text-es-5"
+        }
+      ]
+    },
+    "text-es-6": {
+      "begin": "‘",
+      "end": "’",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-es"
+        },
+        {
+          "include": "#text-es-6"
+        }
+      ]
+    },
+    "text-es": {
+      "patterns": [
+        {
+          "include": "#text-es-1"
+        },
+        {
+          "include": "#text-es-2"
+        },
+        {
+          "include": "#text-es-3"
+        },
+        {
+          "include": "#text-es-4"
+        },
+        {
+          "include": "#text-es-5"
+        },
+        {
+          "include": "#text-es-6"
+        }
+      ]
+    },
+    "code-in-text-es": {
+      "begin": "\\{",
+      "end": "\\}",
+      "name": "meta.embedded.line.lang",
+      "contentName": "source.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#braces-es"
+        },
+        {
+          "include": "#code-es"
+        }
+      ]
+    },
+    "braces-es": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#braces-es"
+        },
+        {
+          "include": "#code-es"
+        }
+      ]
+    },
+    "code-fr": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#text-fr"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#conversion"
+        },
+        {
+          "include": "#field"
+        },
+        {
+          "include": "#words-en"
+        },
+        {
+          "include": "#words-fr"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "include": "#operator"
+        }
+      ]
+    },
+    "text-fr-1": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-fr"
+        }
+      ]
+    },
+    "text-fr-2": {
+      "begin": "'",
+      "end": "'",
+      "name": "string.quoted.single.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-fr"
+        }
+      ]
+    },
+    "text-fr-3": {
+      "begin": "「",
+      "end": "」",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-fr"
+        },
+        {
+          "include": "#text-fr-3"
+        }
+      ]
+    },
+    "text-fr-4": {
+      "begin": "『",
+      "end": "』",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-fr"
+        },
+        {
+          "include": "#text-fr-4"
+        }
+      ]
+    },
+    "text-fr-5": {
+      "begin": "“",
+      "end": "”",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-fr"
+        },
+        {
+          "include": "#text-fr-5"
+        }
+      ]
+    },
+    "text-fr-6": {
+      "begin": "‘",
+      "end": "’",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-fr"
+        },
+        {
+          "include": "#text-fr-6"
+        }
+      ]
+    },
+    "text-fr": {
+      "patterns": [
+        {
+          "include": "#text-fr-1"
+        },
+        {
+          "include": "#text-fr-2"
+        },
+        {
+          "include": "#text-fr-3"
+        },
+        {
+          "include": "#text-fr-4"
+        },
+        {
+          "include": "#text-fr-5"
+        },
+        {
+          "include": "#text-fr-6"
+        }
+      ]
+    },
+    "code-in-text-fr": {
+      "begin": "\\{",
+      "end": "\\}",
+      "name": "meta.embedded.line.lang",
+      "contentName": "source.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#braces-fr"
+        },
+        {
+          "include": "#code-fr"
+        }
+      ]
+    },
+    "braces-fr": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#braces-fr"
+        },
+        {
+          "include": "#code-fr"
+        }
+      ]
+    },
+    "code-pt": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#text-pt"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#conversion"
+        },
+        {
+          "include": "#field"
+        },
+        {
+          "include": "#words-en"
+        },
+        {
+          "include": "#words-pt"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "include": "#operator"
+        }
+      ]
+    },
+    "text-pt-1": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-pt"
+        }
+      ]
+    },
+    "text-pt-2": {
+      "begin": "'",
+      "end": "'",
+      "name": "string.quoted.single.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-pt"
+        }
+      ]
+    },
+    "text-pt-3": {
+      "begin": "「",
+      "end": "」",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-pt"
+        },
+        {
+          "include": "#text-pt-3"
+        }
+      ]
+    },
+    "text-pt-4": {
+      "begin": "『",
+      "end": "』",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-pt"
+        },
+        {
+          "include": "#text-pt-4"
+        }
+      ]
+    },
+    "text-pt-5": {
+      "begin": "“",
+      "end": "”",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-pt"
+        },
+        {
+          "include": "#text-pt-5"
+        }
+      ]
+    },
+    "text-pt-6": {
+      "begin": "‘",
+      "end": "’",
+      "name": "string.quoted.other.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#code-in-text-pt"
+        },
+        {
+          "include": "#text-pt-6"
+        }
+      ]
+    },
+    "text-pt": {
+      "patterns": [
+        {
+          "include": "#text-pt-1"
+        },
+        {
+          "include": "#text-pt-2"
+        },
+        {
+          "include": "#text-pt-3"
+        },
+        {
+          "include": "#text-pt-4"
+        },
+        {
+          "include": "#text-pt-5"
+        },
+        {
+          "include": "#text-pt-6"
+        }
+      ]
+    },
+    "code-in-text-pt": {
+      "begin": "\\{",
+      "end": "\\}",
+      "name": "meta.embedded.line.lang",
+      "contentName": "source.lang",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.lang"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.lang"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#braces-pt"
+        },
+        {
+          "include": "#code-pt"
+        }
+      ]
+    },
+    "braces-pt": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#braces-pt"
+        },
+        {
+          "include": "#code-pt"
+        }
+      ]
+    }
+  }
+}
