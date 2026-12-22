@@ -1,0 +1,674 @@
+# The parser: turns tokens into a syntax tree.
+#
+# Every node is a map with its kind in `k` and its line in `line`.
+# Statements: let fn return if while repeat for break continue needs
+#   import assign expr pass
+# Expressions: int text interp bool nil name list map neg not and or bin
+#   cmp range call index field method lambda
+
+import "lexer"
+
+fn parse(src, file) {
+  toks = lexer.tokenize(src, file, 1, 1)
+  p = {toks: toks, i: 1, file: file}
+  return program(p)
+}
+
+fn kind(p) {
+  return p.toks.kinds[p.i]
+}
+
+fn val(p) {
+  return p.toks.vals[p.i]
+}
+
+fn line(p) {
+  return p.toks.lines[p.i]
+}
+
+fn kind_at(p, k) {
+  j = p.i + k
+  if j > len(p.toks.kinds) {
+    j = len(p.toks.kinds)
+  }
+  return p.toks.kinds[j]
+}
+
+fn val_at(p, k) {
+  j = p.i + k
+  if j > len(p.toks.vals) {
+    j = len(p.toks.vals)
+  }
+  return p.toks.vals[j]
+}
+
+fn at_op(p, op) {
+  return kind(p) == "op" and val(p) == op
+}
+
+fn at_kw(p, word) {
+  return kind(p) == "kw" and val(p) == word
+}
+
+fn advance(p) {
+  if p.i < len(p.toks.kinds) {
+    p.i += 1
+  }
+}
+
+fn fail(p, message) {
+  print("error: " + message)
+  print("  --> " + p.file + ":" + line(p))
+  exit(1)
+}
+
+fn describe(p) {
+  k = kind(p)
+  if k == "nl" {
+    return "the end of the line"
+  }
+  if k == "eof" {
+    return "the end of the file"
+  }
+  if k == "text" {
+    return "a string"
+  }
+  return "'" + val(p) + "'"
+}
+
+fn expect_op(p, op) {
+  if not at_op(p, op) {
+    fail(p, "expected '" + op + "' but found " + describe(p))
+  }
+  advance(p)
+}
+
+fn name(p) {
+  if kind(p) != "name" {
+    fail(p, "expected a name but found " + describe(p))
+  }
+  n = val(p)
+  advance(p)
+  return n
+}
+
+fn skip_nl(p) {
+  while kind(p) == "nl" {
+    advance(p)
+  }
+}
+
+fn skip_seps(p) {
+  while kind(p) == "nl" or at_op(p, ";") {
+    advance(p)
+  }
+}
+
+fn node(k, line) {
+  return {k: k, line: line}
+}
+
+# ---------------------------------------------------------------- statements
+
+fn program(p) {
+  stmts = []
+  skip_seps(p)
+  while kind(p) != "eof" {
+    push(stmts, statement(p))
+    end_statement(p)
+  }
+  return stmts
+}
+
+fn end_statement(p) {
+  if kind(p) == "nl" or at_op(p, ";") {
+    skip_seps(p)
+  } else if not (at_op(p, "\}") or kind(p) == "eof") {
+    fail(p, "expected the end of the statement but found " + describe(p))
+  }
+}
+
+fn block(p) {
+  skip_nl(p)
+  expect_op(p, "\{")
+  stmts = []
+  skip_seps(p)
+  while not at_op(p, "\}") {
+    if kind(p) == "eof" {
+      fail(p, "this block has no closing \}")
+    }
+    push(stmts, statement(p))
+    end_statement(p)
+  }
+  advance(p)
+  return stmts
+}
+
+fn statement(p) {
+  ln = line(p)
+  if kind(p) == "kw" {
+    w = val(p)
+    if w == "let" or w == "var" {
+      advance(p)
+      s = node("let", ln)
+      s.name = name(p)
+      expect_op(p, "=")
+      skip_nl(p)
+      s.value = expr(p)
+      s.constant = w == "let"
+      return s
+    }
+    if (w == "fn" or w == "function") and kind_at(p, 1) == "name" {
+      advance(p)
+      s = node("fn", ln)
+      s.name = name(p)
+      s.params = params(p)
+      s.body = block(p)
+      return s
+    }
+    if w == "return" {
+      advance(p)
+      s = node("return", ln)
+      s.value = nil
+      if not (kind(p) == "nl" or at_op(p, ";") or at_op(p, "\}") or kind(p) == "eof") {
+        s.value = expr(p)
+      }
+      return s
+    }
+    if w == "if" {
+      return if_statement(p)
+    }
+    if w == "while" {
+      advance(p)
+      s = node("while", ln)
+      s.cond = expr(p)
+      s.body = block(p)
+      return s
+    }
+    if w == "repeat" {
+      advance(p)
+      if at_op(p, "\{") {
+        s = node("while", ln)
+        s.cond = {k: "bool", line: ln, v: true}
+        s.body = block(p)
+        return s
+      }
+      s = node("repeat", ln)
+      s.count = expr(p)
+      s.body = block(p)
+      return s
+    }
+    if w == "for" {
+      advance(p)
+      s = node("for", ln)
+      s.a = name(p)
+      s.b = nil
+      if at_op(p, ",") {
+        advance(p)
+        s.b = name(p)
+      }
+      if not at_kw(p, "in") {
+        fail(p, "expected 'in' in this for loop")
+      }
+      advance(p)
+      s.iter = expr(p)
+      s.body = block(p)
+      return s
+    }
+    if w == "break" or w == "continue" {
+      advance(p)
+      return node(w, ln)
+    }
+    if w == "needs" {
+      while not (kind(p) == "nl" or kind(p) == "eof" or at_op(p, ";")) {
+        advance(p)
+      }
+      return node("pass", ln)
+    }
+    if w == "import" {
+      advance(p)
+      if kind(p) != "text" or len(val(p)) != 1 or val(p)[1][1] != "lit" {
+        fail(p, "import needs the name of a file in quotes")
+      }
+      s = node("import", ln)
+      s.path = val(p)[1][2]
+      advance(p)
+      s.alias = nil
+      if at_kw(p, "as") {
+        advance(p)
+        s.alias = name(p)
+      }
+      return s
+    }
+    if w == "test" {
+      advance(p)
+      advance(p)
+      block(p)
+      return node("pass", ln)
+    }
+  }
+  e = expr(p)
+  if kind(p) == "op" and val(p) in ["=", "+=", "-=", "*=", "/="] {
+    op = val(p)
+    if not (e.k in ["name", "index", "field"]) {
+      fail(p, "only a name, a [position] or a .field can be given a value")
+    }
+    advance(p)
+    skip_nl(p)
+    s = node("assign", ln)
+    s.target = e
+    s.op = nil
+    if op != "=" {
+      s.op = op[1]
+    }
+    s.value = expr(p)
+    return s
+  }
+  s = node("expr", ln)
+  s.e = e
+  return s
+}
+
+fn if_statement(p) {
+  s = node("if", line(p))
+  advance(p)
+  s.cond = expr(p)
+  s.then = block(p)
+  s.els = nil
+  # `else` may start the next line.
+  j = p.i
+  while p.toks.kinds[j] == "nl" {
+    j += 1
+  }
+  if p.toks.kinds[j] == "kw" and p.toks.vals[j] == "else" {
+    p.i = j + 1
+    if at_kw(p, "if") {
+      s.els = [if_statement(p)]
+    } else {
+      s.els = block(p)
+    }
+  }
+  return s
+}
+
+fn params(p) {
+  expect_op(p, "(")
+  names = []
+  skip_nl(p)
+  while not at_op(p, ")") {
+    push(names, name(p))
+    if at_op(p, "=") {
+      fail(p, "the compiler has no default values for parameters yet")
+    }
+    skip_nl(p)
+    if not at_op(p, ",") {
+      break
+    }
+    advance(p)
+    skip_nl(p)
+  }
+  expect_op(p, ")")
+  return names
+}
+
+# ---------------------------------------------------------------- expressions
+
+fn expr(p) {
+  return or_expr(p)
+}
+
+fn or_expr(p) {
+  left = and_expr(p)
+  while at_kw(p, "or") {
+    e = node("or", line(p))
+    advance(p)
+    skip_nl(p)
+    e.a = left
+    e.b = and_expr(p)
+    left = e
+  }
+  return left
+}
+
+fn and_expr(p) {
+  left = not_expr(p)
+  while at_kw(p, "and") {
+    e = node("and", line(p))
+    advance(p)
+    skip_nl(p)
+    e.a = left
+    e.b = not_expr(p)
+    left = e
+  }
+  return left
+}
+
+fn not_expr(p) {
+  if at_kw(p, "not") or at_op(p, "!") {
+    e = node("not", line(p))
+    advance(p)
+    e.a = not_expr(p)
+    return e
+  }
+  return cmp_expr(p)
+}
+
+fn cmp_op(p) {
+  if kind(p) == "op" and val(p) in ["==", "!=", "<", "<=", ">", ">="] {
+    return val(p)
+  }
+  if at_kw(p, "in") {
+    return "in"
+  }
+  return nil
+}
+
+fn cmp_expr(p) {
+  left = range_expr(p)
+  op = cmp_op(p)
+  if op == nil {
+    return left
+  }
+  e = node("cmp", line(p))
+  advance(p)
+  skip_nl(p)
+  e.op = op
+  e.a = left
+  e.b = range_expr(p)
+  if cmp_op(p) != nil {
+    fail(p, "the compiler has no chained comparisons (a < b < c) yet")
+  }
+  return e
+}
+
+fn range_expr(p) {
+  left = add_expr(p)
+  if at_op(p, "..") or at_op(p, "..<") {
+    e = node("range", line(p))
+    e.inclusive = val(p) == ".."
+    advance(p)
+    e.a = left
+    e.b = add_expr(p)
+    return e
+  }
+  return left
+}
+
+fn add_expr(p) {
+  left = mul_expr(p)
+  while at_op(p, "+") or at_op(p, "-") {
+    e = node("bin", line(p))
+    e.op = val(p)
+    advance(p)
+    skip_nl(p)
+    e.a = left
+    e.b = mul_expr(p)
+    left = e
+  }
+  return left
+}
+
+fn mul_expr(p) {
+  left = unary(p)
+  while at_op(p, "*") or at_op(p, "/") or at_kw(p, "mod") or at_op(p, "%") {
+    if at_op(p, "%") {
+      fail(p, "% means percent, which the compiler does not have yet; for the remainder write mod")
+    }
+    e = node("bin", line(p))
+    e.op = val(p)
+    advance(p)
+    skip_nl(p)
+    e.a = left
+    e.b = unary(p)
+    left = e
+  }
+  return left
+}
+
+fn unary(p) {
+  if at_op(p, "-") {
+    e = node("neg", line(p))
+    advance(p)
+    e.a = unary(p)
+    return e
+  }
+  if at_op(p, "+") {
+    advance(p)
+    return unary(p)
+  }
+  return power(p)
+}
+
+fn power(p) {
+  base = postfix(p)
+  if at_op(p, "^") {
+    e = node("bin", line(p))
+    e.op = "^"
+    advance(p)
+    e.a = base
+    e.b = unary(p)
+    return e
+  }
+  return base
+}
+
+fn postfix(p) {
+  e = primary(p)
+  while true {
+    if at_op(p, "(") {
+      c = node("call", line(p))
+      advance(p)
+      c.f = e
+      c.args = arguments(p, ")")
+      e = c
+    } else if at_op(p, "[") {
+      c = node("index", line(p))
+      advance(p)
+      skip_nl(p)
+      c.a = e
+      c.i = expr(p)
+      skip_nl(p)
+      expect_op(p, "]")
+      e = c
+    } else if at_op(p, ".") {
+      ln = line(p)
+      advance(p)
+      if kind(p) != "name" and kind(p) != "kw" {
+        fail(p, "expected a name after '.'")
+      }
+      field = val(p)
+      advance(p)
+      if at_op(p, "(") {
+        c = node("method", ln)
+        advance(p)
+        c.a = e
+        c.name = field
+        c.args = arguments(p, ")")
+        e = c
+      } else {
+        c = node("field", ln)
+        c.a = e
+        c.name = field
+        e = c
+      }
+    } else if kind(p) == "nl" {
+      # A chain of calls may go on on the next line: xs\n  .map(f)
+      j = p.i
+      while p.toks.kinds[j] == "nl" {
+        j += 1
+      }
+      if p.toks.kinds[j] == "op" and p.toks.vals[j] == "." {
+        p.i = j
+      } else {
+        return e
+      }
+    } else {
+      return e
+    }
+  }
+}
+
+fn arguments(p, close) {
+  items = []
+  skip_nl(p)
+  while not at_op(p, close) {
+    if close == ")" and kind(p) == "name" and kind_at(p, 1) == "op" and val_at(p, 1) == ":" {
+      fail(p, "the compiler has no arguments given by name yet")
+    }
+    push(items, expr(p))
+    skip_nl(p)
+    if not at_op(p, ",") {
+      break
+    }
+    advance(p)
+    skip_nl(p)
+  }
+  skip_nl(p)
+  expect_op(p, close)
+  return items
+}
+
+# At "(": whether the matching ")" is followed by "=>".
+fn lambda_ahead(p) {
+  depth = 0
+  j = p.i
+  while true {
+    k = p.toks.kinds[j]
+    if k == "eof" {
+      return false
+    }
+    if k == "op" {
+      v = p.toks.vals[j]
+      if v == "(" or v == "[" {
+        depth += 1
+      } else if v == ")" or v == "]" {
+        depth -= 1
+        if depth == 0 {
+          return p.toks.kinds[j + 1] == "op" and p.toks.vals[j + 1] == "=>"
+        }
+      }
+    }
+    j += 1
+  }
+}
+
+fn primary(p) {
+  ln = line(p)
+  k = kind(p)
+  if k == "int" {
+    e = node("int", ln)
+    e.v = val(p)
+    advance(p)
+    return e
+  }
+  if k == "text" {
+    parts = val(p)
+    advance(p)
+    if len(parts) == 1 and parts[1][1] == "lit" {
+      e = node("text", ln)
+      e.v = parts[1][2]
+      return e
+    }
+    e = node("interp", ln)
+    e.parts = []
+    for part in parts {
+      if part[1] == "lit" {
+        push(e.parts, {lit: part[2]})
+      } else {
+        toks = lexer.tokenize(part[2], p.file, part[3], part[4])
+        sub = {toks: toks, i: 1, file: p.file}
+        skip_nl(sub)
+        code = expr(sub)
+        skip_nl(sub)
+        if kind(sub) != "eof" {
+          fail(sub, "unexpected " + describe(sub) + " inside \{…\}")
+        }
+        push(e.parts, {code: code})
+      }
+    }
+    return e
+  }
+  if k == "name" {
+    if kind_at(p, 1) == "op" and val_at(p, 1) == "=>" {
+      e = node("lambda", ln)
+      e.params = [val(p)]
+      advance(p)
+      advance(p)
+      skip_nl(p)
+      e.body = expr(p)
+      return e
+    }
+    e = node("name", ln)
+    e.name = val(p)
+    advance(p)
+    return e
+  }
+  if k == "kw" {
+    w = val(p)
+    if w == "true" or w == "false" {
+      e = node("bool", ln)
+      e.v = w == "true"
+      advance(p)
+      return e
+    }
+    if w == "nil" or w == "null" {
+      advance(p)
+      return node("nil", ln)
+    }
+    fail(p, "unexpected '" + w + "'")
+  }
+  if k == "op" {
+    if at_op(p, "(") {
+      if lambda_ahead(p) {
+        e = node("lambda", ln)
+        e.params = params(p)
+        expect_op(p, "=>")
+        skip_nl(p)
+        e.body = expr(p)
+        return e
+      }
+      advance(p)
+      skip_nl(p)
+      e = expr(p)
+      skip_nl(p)
+      expect_op(p, ")")
+      return e
+    }
+    if at_op(p, "[") {
+      advance(p)
+      e = node("list", ln)
+      e.items = arguments(p, "]")
+      return e
+    }
+    if at_op(p, "\{") {
+      advance(p)
+      e = node("map", ln)
+      e.keys = []
+      e.values = []
+      skip_nl(p)
+      while not at_op(p, "\}") {
+        if kind(p) == "name" or kind(p) == "kw" {
+          push(e.keys, val(p))
+        } else if kind(p) == "text" and len(val(p)) == 1 and val(p)[1][1] == "lit" {
+          push(e.keys, val(p)[1][2])
+        } else {
+          fail(p, "a map key is a name or a string")
+        }
+        advance(p)
+        expect_op(p, ":")
+        skip_nl(p)
+        push(e.values, expr(p))
+        skip_nl(p)
+        if not at_op(p, ",") {
+          break
+        }
+        advance(p)
+        skip_nl(p)
+      }
+      skip_nl(p)
+      expect_op(p, "\}")
+      return e
+    }
+  }
+  fail(p, "expected a value but found " + describe(p))
+}

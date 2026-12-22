@@ -1,0 +1,1766 @@
+# The code generator: turns syntax trees into a WebAssembly module.
+#
+# Every value is one 64-bit number. A whole number n is 2n + 1; nil is 0,
+# false 2 and true 4; anything else is the address of an object in
+# memory, a multiple of 8. runtime/core.lang says what objects look like.
+#
+# A file whose first line is "# raw" is compiled in raw mode. There every
+# value is a plain 64-bit number, + - * / and the comparisons are the
+# machine's own, and a few more functions read and write memory. The
+# runtime is written that way.
+
+import "parser"
+import "wasm"
+
+let NIL = 0
+let FALSE = 2
+let TRUE = 4
+let MISSING = 6
+let DATA_BASE = 16
+let T_TEXT = 1
+let T_LIST = 2
+let T_FUNC = 4
+let T_BIG = 6
+# The whole numbers kept as 2n + 1; larger ones are big numbers in memory.
+let MAX_SMALL = 4611686018427387903
+let MIN_SMALL = -MAX_SMALL - 1
+
+# What the host gives the program: [name, number of 32-bit arguments].
+# Each returns one 32-bit number.
+let HOST = [
+  ["write", 3], ["exit", 1], ["arg_count", 0], ["arg_size", 1],
+  ["arg_copy", 2], ["file_size", 2], ["file_read", 4], ["file_write", 4],
+  ["file_exists", 2]
+]
+
+# The built-in functions: for each number of arguments, the runtime
+# function that does it ("any": all the arguments, as one list).
+let BUILTINS = {
+  print: {any: "core.b_print"},
+  len: {"1": "core.b_len"},
+  str: {"1": "core.b_str"},
+  type: {"1": "core.b_type"},
+  push: {"2": "core.b_push"},
+  pop: {"1": "core.b_pop", "2": "core.b_pop_at"},
+  insert: {"3": "core.b_insert"},
+  remove: {"2": "core.b_remove"},
+  keys: {"1": "core.b_keys"},
+  values: {"1": "core.b_values"},
+  has: {"2": "core.b_has"},
+  get: {"2": "core.b_get", "3": "core.b_get_or"},
+  join: {"1": "core.b_join", "2": "core.b_join_with"},
+  split: {"1": "core.b_split", "2": "core.b_split_at"},
+  split_lines: {"1": "prelude.split_lines"},
+  chars: {"1": "core.b_chars"},
+  code_point: {"1": "core.b_code_point"},
+  from_code_point: {"1": "core.b_from_code_point"},
+  contains: {"2": "core.b_contains"},
+  index_of: {"2": "core.b_index_of"},
+  starts_with: {"2": "core.b_starts_with"},
+  ends_with: {"2": "core.b_ends_with"},
+  replace: {"3": "prelude.replace"},
+  upper: {"1": "core.b_upper"},
+  lower: {"1": "core.b_lower"},
+  trim: {"1": "core.b_trim"},
+  reverse: {"1": "core.b_reverse"},
+  first: {"1": "prelude.first", "2": "prelude.first_n"},
+  last: {"1": "prelude.last", "2": "prelude.last_n"},
+  range: {"1": "core.b_range", "2": "core.b_range_from"},
+  min: {any: "prelude.min_of"},
+  max: {any: "prelude.max_of"},
+  abs: {"1": "prelude.abs"},
+  floor: {"1": "core.b_floor"},
+  shift_left: {"2": "core.b_shift_left"},
+  shift_right: {"2": "core.b_shift_right"},
+  bit_and: {"2": "core.b_bit_and"},
+  bit_or: {"2": "core.b_bit_or"},
+  bit_xor: {"2": "core.b_bit_xor"},
+  bit_not: {"1": "core.b_bit_not"},
+  args: {"0": "core.b_args"},
+  exit: {"0": "core.b_exit0", "1": "core.b_exit"},
+  error: {"1": "core.b_error"},
+  read_text: {"1": "core.b_read_text"},
+  read_lines: {"1": "prelude.read_lines"},
+  write_text: {"2": "core.b_write_text"},
+  read_bytes: {"1": "core.b_read_bytes"},
+  write_bytes: {"2": "core.b_write_bytes"},
+  file_exists: {"1": "core.b_file_exists"},
+  num: {"1": "prelude.num"},
+  map: {"2": "prelude.map"},
+  filter: {"2": "prelude.filter"},
+  any: {"1": "prelude.any_true", "2": "prelude.any"},
+  all: {"1": "prelude.all_true", "2": "prelude.all"},
+  sum: {"1": "prelude.sum"},
+  sort: {"1": "prelude.sort"},
+  sorted: {"1": "prelude.sorted"},
+  hex: {"1": "prelude.hex"}
+}
+
+# Operators and the runtime functions that do them.
+let BINARY = {
+  "+": "core.op_add", "-": "core.op_sub", "*": "core.op_mul",
+  "/": "core.op_div", mod: "core.op_mod", "^": "core.op_pow"
+}
+let COMPARE = {
+  "==": "core.op_eq", "!=": "core.op_ne", "<": "core.op_lt",
+  "<=": "core.op_le", ">": "core.op_gt", ">=": "core.op_ge", in: "core.op_in"
+}
+
+# The same in raw mode: machine instructions.
+let RAW_BINARY = {"+": 124, "-": 125, "*": 126, "/": 127, mod: 129}
+let RAW_COMPARE = {"==": 81, "!=": 82, "<": 83, "<=": 87, ">": 85, ">=": 89}
+
+# Raw mode only: [instruction, number of arguments, whether it leaves a value].
+let RAW_OPS = {
+  bit_and: [131, 2], bit_or: [132, 2], bit_xor: [133, 2],
+  shift_left: [134, 2], shift_right: [135, 2], shift_right_u: [136, 2]
+}
+
+fn fail(message, file, line) {
+  print("error: " + message)
+  print("  --> " + file + ":" + line)
+  exit(1)
+}
+
+# ---------------------------------------------------------------- the whole program
+
+fn compile(main_path, runtime_dir) {
+  c = {
+    modules: {}, order: [], funcs: [], fn_index: {}, globals: [],
+    global_index: {}, types: {}, type_list: [], data: [], texts: {},
+    table: [], fn_objects: {}, files: [], pending: [], lambdas: 0,
+    n_imports: len(HOST), prelude: nil
+  }
+  for h in HOST {
+    type_of(c, "i", h[2])
+  }
+  load(c, join_path(runtime_dir, "core.lang"), "core")
+  c.prelude = load(c, join_path(runtime_dir, "prelude.lang"), "prelude")
+  main = load(c, main_path, nil)
+  for m in c.order {
+    m.init = add_function(c, m.id + ".(init)", 0, m, nil)
+  }
+  start = add_function(c, "(start)", 0, c.prelude, nil)
+  # Compiling a function can add more (x => …, built-in functions used as
+  # values); those go to c.pending, so only the ones there now are compiled
+  # here.
+  n = len(c.funcs)
+  for i in 1..n {
+    fr = c.funcs[i]
+    if fr.def != nil {
+      compile_function(c, fr)
+    }
+  }
+  for m in c.order {
+    compile_init(c, m)
+  }
+  compile_start(c, start, main)
+  # A function may make new functions (x => …) that also need compiling.
+  while len(c.pending) > 0 {
+    fr = pop(c.pending)
+    compile_function(c, fr)
+  }
+  return assemble(c, start)
+}
+
+fn join_path(dir, file) {
+  if dir == "" or dir == "." {
+    return file
+  }
+  return dir + "/" + file
+}
+
+fn folder_of(path) {
+  i = len(path)
+  while i >= 1 {
+    if path[i] == "/" or path[i] == "\\" {
+      return path[1..i - 1]
+    }
+    i -= 1
+  }
+  return ""
+}
+
+fn stem_of(path) {
+  i = len(path)
+  start = 1
+  while i >= 1 {
+    if path[i] == "/" or path[i] == "\\" {
+      start = i + 1
+      break
+    }
+    i -= 1
+  }
+  name = path[start..len(path)]
+  if ends_with(name, ".lang") {
+    name = name[1..len(name) - 5]
+  }
+  return name
+}
+
+# Read a module and the modules it imports; note its functions and
+# variables.
+fn load(c, path, id) {
+  if has(c.modules, path) {
+    return c.modules[path]
+  }
+  if not file_exists(path) {
+    print("error: cannot find " + path)
+    exit(1)
+  }
+  src = read_text(path)
+  if id == nil {
+    id = stem_of(path)
+    k = 2
+    while module_named(c, id) {
+      id = stem_of(path) + k
+      k += 1
+    }
+  }
+  push(c.files, path)
+  m = {
+    path: path, id: id, raw: starts_with(src, "# raw"), stmts: nil,
+    fns: {}, vars: {}, consts: {}, imports: {}, file: len(c.files) - 1,
+    init: nil, inited: nil
+  }
+  c.modules[path] = m
+  m.stmts = parser.parse(src, path)
+  for s in m.stmts {
+    if s.k == "fn" {
+      if has(m.fns, s.name) {
+        fail("the function " + s.name + " is defined twice", path, s.line)
+      }
+      m.fns[s.name] = add_function(c, id + "." + s.name, len(s.params), m, s)
+    }
+  }
+  names = {}
+  declared = {}
+  assigned_names(m.stmts, names, declared)
+  for n in keys(names) {
+    if has(m.fns, n) {
+      fail("'" + n + "' is a function and a variable", path, 0)
+    }
+    if m.raw and has(declared, n) and declared[n] != nil {
+      value = constant(m, declared[n])
+      if value != nil {
+        m.consts[n] = value
+        continue
+      }
+    }
+    m.vars[n] = add_global(c, id + "." + n)
+  }
+  if m.raw {
+    # var NAME = <a known number> at the top: the variable starts with it,
+    # and no code sets it.
+    for s in m.stmts {
+      if s.k == "let" and not s.constant and has(m.vars, s.name) {
+        value = constant(m, s.value)
+        if value != nil {
+          c.globals[global(c, m.vars[s.name]) + 1].init = value
+          s.k = "pass"
+        }
+      }
+    }
+  }
+  for s in m.stmts {
+    if s.k == "import" {
+      file = s.path
+      if not ends_with(file, ".lang") {
+        file = file + ".lang"
+      }
+      child = load(c, join_path(folder_of(path), file), nil)
+      alias = s.alias
+      if alias == nil {
+        alias = stem_of(s.path)
+      }
+      m.imports[alias] = child.path
+    }
+  }
+  push(c.order, m)
+  m.inited = add_global(c, id + ".(inited)")
+  return m
+}
+
+fn module_named(c, id) {
+  for m in values(c.modules) {
+    if m.id == id {
+      return true
+    }
+  }
+  return false
+}
+
+# A raw module's `let NAME = …` whose value is known before the program
+# runs: a whole number, or + - * of such numbers.
+fn constant(m, e) {
+  if e.k == "int" {
+    return e.v
+  }
+  if e.k == "neg" {
+    a = constant(m, e.a)
+    if a == nil {
+      return nil
+    }
+    return 0 - a
+  }
+  if e.k == "name" and has(m.consts, e.name) {
+    return m.consts[e.name]
+  }
+  if e.k == "bin" and e.op in ["+", "-", "*"] {
+    a = constant(m, e.a)
+    b = constant(m, e.b)
+    if a == nil or b == nil {
+      return nil
+    }
+    if e.op == "+" {
+      return a + b
+    }
+    if e.op == "-" {
+      return a - b
+    }
+    return a * b
+  }
+  return nil
+}
+
+# The names given a value in these statements. `declared` gets the names
+# declared with let or var, with the value they were given.
+fn assigned_names(stmts, names, declared) {
+  for s in stmts {
+    k = s.k
+    if k == "let" {
+      names[s.name] = true
+      if s.constant and not has(declared, s.name) {
+        declared[s.name] = s.value
+      } else {
+        declared[s.name] = nil
+      }
+    } else if k == "assign" and s.target.k == "name" {
+      names[s.target.name] = true
+      if has(declared, s.target.name) {
+        declared[s.target.name] = nil
+      }
+    } else if k == "for" {
+      # The names a for loop gives values to are its own.
+      names[s.a] = true
+      declared[s.a] = nil
+      if s.b != nil {
+        names[s.b] = true
+        declared[s.b] = nil
+      }
+      assigned_names(s.body, names, declared)
+    } else if k == "if" {
+      assigned_names(s.then, names, declared)
+      if s.els != nil {
+        assigned_names(s.els, names, declared)
+      }
+    } else if k == "while" or k == "repeat" {
+      assigned_names(s.body, names, declared)
+    }
+  }
+}
+
+fn add_function(c, name, nparams, m, def) {
+  fr = {
+    name: name, nparams: nparams, module: m, def: def,
+    index: c.n_imports + len(c.funcs), code: [], nlocals: nparams
+  }
+  push(c.funcs, fr)
+  c.fn_index[name] = fr.index
+  type_of(c, "l", nparams)
+  return fr
+}
+
+fn add_global(c, name) {
+  g = {name: name, init: 0, index: len(c.globals)}
+  push(c.globals, g)
+  c.global_index[name] = g.index
+  return name
+}
+
+fn fn_index(c, name) {
+  if not has(c.fn_index, name) {
+    print("error: the runtime has no function " + name)
+    exit(1)
+  }
+  return c.fn_index[name]
+}
+
+fn type_of(c, kind, n) {
+  key = kind + n
+  if not has(c.types, key) {
+    c.types[key] = len(c.type_list)
+    push(c.type_list, {kind: kind, n: n})
+  }
+  return c.types[key]
+}
+
+# ---------------------------------------------------------------- data in memory
+
+fn data_alloc(c, size) {
+  addr = DATA_BASE + len(c.data)
+  size = bit_and(size + 7, -8)
+  repeat size {
+    push(c.data, 0)
+  }
+  return addr
+}
+
+fn data_put(c, addr, n, size) {
+  i = addr - DATA_BASE + 1
+  repeat size {
+    c.data[i] = bit_and(n, 255)
+    n = shift_right(n, 8)
+    i += 1
+  }
+}
+
+# The address of a text in memory: the same text is kept once.
+fn text_addr(c, text) {
+  if has(c.texts, text) {
+    return c.texts[text]
+  }
+  n = len(text)
+  addr = data_alloc(c, 8 + 4 * n)
+  data_put(c, addr, T_TEXT, 4)
+  data_put(c, addr + 4, n, 4)
+  i = addr + 8
+  for ch in text {
+    data_put(c, i, code_point(ch), 4)
+    i += 4
+  }
+  c.texts[text] = addr
+  return addr
+}
+
+# A whole number too large for 2n + 1, as a big number in memory (see
+# runtime/big.lang): +4 how many 32-bit digits, +8 1 if it is below zero,
+# +16 the digits, lowest first.
+fn big_addr(c, n) {
+  neg = 0
+  if n < 0 {
+    neg = 1
+    n = -n
+  }
+  digits = []
+  while n > 0 {
+    d = n mod 4294967296
+    push(digits, d)
+    n = (n - d) / 4294967296
+  }
+  addr = data_alloc(c, 16 + 4 * len(digits))
+  data_put(c, addr, T_BIG, 4)
+  data_put(c, addr + 4, len(digits), 4)
+  data_put(c, addr + 8, neg, 4)
+  i = addr + 16
+  for d in digits {
+    data_put(c, i, d, 4)
+    i += 4
+  }
+  return addr
+}
+
+# A function as a value: an object that holds its place in the table.
+fn fn_object(c, fr) {
+  key = str(fr.index)
+  if has(c.fn_objects, key) {
+    return c.fn_objects[key]
+  }
+  # x => … has no name.
+  short = short_name(fr.name)
+  name = 0
+  shown = "anonymous function"
+  if not starts_with(short, "(") {
+    name = text_addr(c, short)
+    shown = short
+  }
+  params = []
+  if fr.def != nil {
+    params = fr.def.params
+  }
+  shown = shown + "(" + join(params, ", ") + ")"
+  addr = func_value(c, fr.index, fr.nparams, 0, name, text_addr(c, shown))
+  c.fn_objects[key] = addr
+  return addr
+}
+
+# A function value: +4 how many parameters (255: it takes them all as one
+# list), +8 its place in the table, +12 1 for a built-in function, +16 the
+# address of its name (or 0), +24 the address of how messages show it:
+# f(a, b).
+fn func_value(c, index, nparams, is_builtin, name, shown) {
+  addr = data_alloc(c, 32)
+  data_put(c, addr, T_FUNC, 4)
+  data_put(c, addr + 4, nparams, 4)
+  data_put(c, addr + 8, len(c.table), 4)
+  data_put(c, addr + 12, is_builtin, 4)
+  data_put(c, addr + 16, name, 8)
+  data_put(c, addr + 24, shown, 8)
+  push(c.table, index)
+  return addr
+}
+
+# "module.f" is f.
+fn short_name(name) {
+  i = len(name)
+  while i >= 1 and name[i] != "." {
+    i -= 1
+  }
+  return name[i + 1..len(name)]
+}
+
+# A built-in function as a value: a function that takes all its
+# arguments as one list and calls the runtime function for that many.
+fn builtin_object(c, name) {
+  key = "builtin " + name
+  if has(c.fn_objects, key) {
+    return c.fn_objects[key]
+  }
+  ways = BUILTINS[name]
+  fr = add_function(c, "(builtin " + name + ")", 1, c.prelude, nil)
+  f = new_fn(c, fr, ["items"])
+  n = temp(f)
+  local_get(f, 0)
+  call_rt(f, "core.list_len")
+  local_set(f, n)
+  for k in keys(ways) {
+    if k != "any" {
+      local_get(f, n)
+      i64c(f, num(k))
+      op(f, 81)
+      op(f, 4)
+      op(f, 64)
+      for j in 1..num(k) {
+        local_get(f, 0)
+        i64c(f, j - 1)
+        call_rt(f, "core.list_get")
+      }
+      call_rt(f, ways[k])
+      op(f, 15)
+      op(f, 11)
+    }
+  }
+  if has(ways, "any") {
+    local_get(f, 0)
+    call_rt(f, ways.any)
+  } else {
+    text_const(f, name)
+    text_const(f, takes(ways))
+    local_get(f, 0)
+    call_rt(f, "core.rt_bad_count")
+  }
+  addr = func_value(c, fr.index, 255, 1, text_addr(c, name), text_addr(c, name))
+  c.fn_objects[key] = addr
+  return addr
+}
+
+# How many arguments a built-in function takes, for messages.
+fn takes(ways) {
+  counts = []
+  for k in keys(ways) {
+    push(counts, num(k))
+  }
+  sort(counts)
+  if len(counts) > 1 {
+    return counts[1] + " to " + counts[len(counts)] + " arguments"
+  }
+  if counts[1] == 1 {
+    return "1 argument"
+  }
+  return counts[1] + " arguments"
+}
+
+# A list whose items are known now (the names of the files).
+fn static_list(c, items) {
+  addr = data_alloc(c, 24)
+  store = data_alloc(c, 8 * len(items) + 8)
+  data_put(c, addr, T_LIST, 4)
+  data_put(c, addr + 4, len(items), 4)
+  data_put(c, addr + 8, len(items) + 1, 4)
+  data_put(c, addr + 16, store, 8)
+  i = store
+  for v in items {
+    data_put(c, i, v, 8)
+    i += 8
+  }
+  return addr
+}
+
+# ---------------------------------------------------------------- functions
+
+fn new_fn(c, fr, params) {
+  f = {c: c, fr: fr, m: fr.module, raw: fr.module.raw, code: fr.code, locals: {}, frames: []}
+  for p in params {
+    if has(f.locals, p) {
+      fail("the parameter " + p + " is given twice", f.m.path, 0)
+    }
+    f.locals[p] = fr.nlocals - fr.nparams + len(keys(f.locals))
+  }
+  return f
+}
+
+fn compile_function(c, fr) {
+  def = fr.def
+  f = new_fn(c, fr, def.params)
+  names = {}
+  declared = {}
+  assigned_names(def.body, names, declared)
+  for n in keys(names) {
+    if not has(f.locals, n) and (has(declared, n) or not has(f.m.vars, n)) {
+      f.locals[n] = temp(f)
+    }
+  }
+  body_tail(f, def.body)
+  i64c(f, NIL)
+}
+
+fn compile_init(c, m) {
+  fr = m.init
+  f = new_fn(c, fr, [])
+  # Run once, the first time something imports the module.
+  global_get(f, global(c, m.inited))
+  i64c(f, 0)
+  op(f, 82)
+  op(f, 4)
+  op(f, 64)
+  i64c(f, NIL)
+  op(f, 15)
+  op(f, 11)
+  i64c(f, 1)
+  global_set(f, global(c, m.inited))
+  for s in m.stmts {
+    if s.k != "fn" {
+      stmt(f, s)
+    }
+  }
+  i64c(f, NIL)
+}
+
+fn compile_start(c, fr, main) {
+  f = new_fn(c, fr, [])
+  for m in c.order {
+    if m.raw {
+      call(f, m.init.index)
+      op(f, 26)
+    }
+  }
+  call(f, fn_index(c, "core.rt_start"))
+  op(f, 26)
+  for m in c.order {
+    if m.id == "prelude" {
+      call(f, m.init.index)
+      op(f, 26)
+    }
+  }
+  call(f, main.init.index)
+  op(f, 26)
+  call(f, fn_index(c, "core.rt_finish"))
+}
+
+fn temp(f) {
+  i = f.fr.nlocals
+  f.fr.nlocals += 1
+  return i
+}
+
+# ---------------------------------------------------------------- instructions
+
+fn op(f, b) {
+  push(f.code, b)
+}
+
+fn op_u(f, b, n) {
+  push(f.code, b)
+  wasm.u(f.code, n)
+}
+
+fn i64c(f, n) {
+  push(f.code, 66)
+  wasm.s(f.code, n)
+}
+
+fn int_const(f, n) {
+  push(f.code, 66)
+  wasm.s_tagged(f.code, n)
+}
+
+fn local_get(f, i) {
+  op_u(f, 32, i)
+}
+
+fn local_set(f, i) {
+  op_u(f, 33, i)
+}
+
+fn local_tee(f, i) {
+  op_u(f, 34, i)
+}
+
+fn global_get(f, i) {
+  op_u(f, 35, i)
+}
+
+fn global_set(f, i) {
+  op_u(f, 36, i)
+}
+
+fn global(c, name) {
+  return c.global_index[name]
+}
+
+fn call(f, index) {
+  op_u(f, 16, index)
+}
+
+fn call_rt(f, name) {
+  call(f, fn_index(f.c, name))
+}
+
+fn text_const(f, text) {
+  i64c(f, text_addr(f.c, text))
+}
+
+fn open(f, kind, opcode, type) {
+  push(f.frames, kind)
+  op(f, opcode)
+  op(f, type)
+}
+
+fn close(f) {
+  pop(f.frames)
+  op(f, 11)
+}
+
+fn br_to(f, kind, line) {
+  d = 0
+  i = len(f.frames)
+  while i >= 1 {
+    if f.frames[i] == kind {
+      op_u(f, 12, d)
+      return nil
+    }
+    d += 1
+    i -= 1
+  }
+  if kind == "break" {
+    fail("break is only for loops", f.m.path, line)
+  }
+  fail("continue is only for loops", f.m.path, line)
+}
+
+# ---------------------------------------------------------------- statements
+
+# A function's body: the value of its last statement is what it returns.
+fn body_tail(f, stmts) {
+  n = len(stmts)
+  if n == 0 {
+    return nil
+  }
+  for i in 1..n - 1 {
+    stmt(f, stmts[i])
+  }
+  last = stmts[n]
+  if last.k == "expr" {
+    set_line(f, last)
+    expr(f, last.e)
+    op(f, 15)
+  } else if last.k == "if" {
+    set_line(f, last)
+    cond(f, last.cond)
+    open(f, "if", 4, 64)
+    body_tail(f, last.then)
+    if last.els != nil {
+      op(f, 5)
+      body_tail(f, last.els)
+    }
+    close(f)
+  } else {
+    stmt(f, last)
+  }
+}
+
+fn block(f, stmts) {
+  for s in stmts {
+    stmt(f, s)
+  }
+}
+
+fn set_line(f, s) {
+  # The prelude keeps the line of the code that called it, so that its
+  # errors point there.
+  if not f.raw and f.m.id != "prelude" {
+    i64c(f, f.m.file * 1048576 + s.line)
+    global_set(f, global(f.c, "core.LINE"))
+  }
+}
+
+fn stmt(f, s) {
+  k = s.k
+  set_line(f, s)
+  if k == "expr" {
+    expr(f, s.e)
+    op(f, 26)
+  } else if k == "let" {
+    if f.raw and f.fr.def == nil and has(f.m.consts, s.name) {
+      return nil
+    }
+    expr(f, s.value)
+    set_var(f, s.name, s.line)
+  } else if k == "assign" {
+    assign(f, s)
+  } else if k == "if" {
+    cond(f, s.cond)
+    open(f, "if", 4, 64)
+    block(f, s.then)
+    if s.els != nil {
+      op(f, 5)
+      block(f, s.els)
+    }
+    close(f)
+  } else if k == "while" {
+    open(f, "break", 2, 64)
+    open(f, "loop", 3, 64)
+    cond(f, s.cond)
+    op(f, 69)
+    br_if_to(f, "break")
+    open(f, "continue", 2, 64)
+    block(f, s.body)
+    close(f)
+    br_to(f, "loop", s.line)
+    close(f)
+    close(f)
+  } else if k == "repeat" {
+    n = temp(f)
+    i = temp(f)
+    expr(f, s.count)
+    if not f.raw {
+      call_rt(f, "core.op_count")
+    }
+    local_set(f, n)
+    i64c(f, 0)
+    local_set(f, i)
+    counted_loop(f, i, n, s.body, s.line)
+  } else if k == "for" {
+    for_loop(f, s)
+  } else if k == "break" or k == "continue" {
+    br_to(f, k, s.line)
+  } else if k == "return" {
+    if f.fr.def == nil {
+      fail("return is only for functions", f.m.path, s.line)
+    }
+    if s.value == nil {
+      i64c(f, NIL)
+    } else {
+      expr(f, s.value)
+    }
+    op(f, 15)
+  } else if k == "import" {
+    target = f.c.modules[f.m.imports[import_alias(s)]]
+    call(f, target.init.index)
+    op(f, 26)
+  } else if k == "fn" {
+    fail("the compiler has functions only at the top of a file for now", f.m.path, s.line)
+  } else if k != "pass" {
+    fail("the compiler cannot compile '" + k + "' yet", f.m.path, s.line)
+  }
+}
+
+fn import_alias(s) {
+  if s.alias != nil {
+    return s.alias
+  }
+  return stem_of(s.path)
+}
+
+fn br_if_to(f, kind) {
+  d = 0
+  i = len(f.frames)
+  while f.frames[i] != kind {
+    d += 1
+    i -= 1
+  }
+  op_u(f, 13, d)
+}
+
+# while i < n { body; i += 1 }, with i and n raw numbers in locals.
+fn counted_loop(f, i, n, body, line) {
+  open(f, "break", 2, 64)
+  open(f, "loop", 3, 64)
+  local_get(f, i)
+  local_get(f, n)
+  op(f, 89)
+  br_if_to(f, "break")
+  open(f, "continue", 2, 64)
+  block(f, body)
+  close(f)
+  local_get(f, i)
+  i64c(f, 1)
+  op(f, 124)
+  local_set(f, i)
+  br_to(f, "loop", line)
+  close(f)
+  close(f)
+}
+
+fn for_loop(f, s) {
+  it = s.iter
+  if it.k == "range" and s.b == nil {
+    # for x in a..b: count without making the range.
+    i = temp(f)
+    last = temp(f)
+    expr(f, it.a)
+    if not f.raw {
+      call_rt(f, "core.op_int")
+    }
+    local_set(f, i)
+    expr(f, it.b)
+    if not f.raw {
+      call_rt(f, "core.op_int")
+    }
+    local_set(f, last)
+    open(f, "break", 2, 64)
+    open(f, "loop", 3, 64)
+    local_get(f, i)
+    local_get(f, last)
+    if it.inclusive {
+      op(f, 85)
+    } else {
+      op(f, 89)
+    }
+    br_if_to(f, "break")
+    local_get(f, i)
+    set_var(f, s.a, s.line)
+    open(f, "continue", 2, 64)
+    block(f, s.body)
+    close(f)
+    local_get(f, i)
+    if f.raw {
+      i64c(f, 1)
+    } else {
+      i64c(f, 2)
+    }
+    op(f, 124)
+    local_set(f, i)
+    br_to(f, "loop", s.line)
+    close(f)
+    close(f)
+    return nil
+  }
+  if f.raw {
+    fail("raw mode has for loops over a..b only", f.m.path, s.line)
+  }
+  items = temp(f)
+  n = temp(f)
+  i = temp(f)
+  expr(f, it)
+  if s.b == nil {
+    call_rt(f, "core.op_iter")
+  } else {
+    call_rt(f, "core.op_iter_pairs")
+  }
+  local_tee(f, items)
+  call_rt(f, "core.list_len")
+  local_set(f, n)
+  i64c(f, 0)
+  local_set(f, i)
+  open(f, "break", 2, 64)
+  open(f, "loop", 3, 64)
+  local_get(f, i)
+  local_get(f, n)
+  op(f, 89)
+  br_if_to(f, "break")
+  local_get(f, items)
+  local_get(f, i)
+  call_rt(f, "core.list_get")
+  if s.b == nil {
+    set_var(f, s.a, s.line)
+  } else {
+    pair = temp(f)
+    local_tee(f, pair)
+    i64c(f, 0)
+    call_rt(f, "core.list_get")
+    set_var(f, s.a, s.line)
+    local_get(f, pair)
+    i64c(f, 1)
+    call_rt(f, "core.list_get")
+    set_var(f, s.b, s.line)
+  }
+  open(f, "continue", 2, 64)
+  block(f, s.body)
+  close(f)
+  local_get(f, i)
+  i64c(f, 1)
+  op(f, 124)
+  local_set(f, i)
+  br_to(f, "loop", s.line)
+  close(f)
+  close(f)
+}
+
+fn assign(f, s) {
+  t = s.target
+  if t.k == "name" {
+    if s.op == nil {
+      expr(f, s.value)
+    } else {
+      get_var(f, t.name, s.line)
+      expr(f, s.value)
+      binary(f, s.op, s.line)
+    }
+    set_var(f, t.name, s.line)
+    return nil
+  }
+  if f.raw {
+    fail("raw mode gives values to names only", f.m.path, s.line)
+  }
+  if t.k == "index" {
+    if s.op == nil {
+      expr(f, t.a)
+      expr(f, t.i)
+      expr(f, s.value)
+    } else {
+      a = temp(f)
+      i = temp(f)
+      expr(f, t.a)
+      local_tee(f, a)
+      expr(f, t.i)
+      local_tee(f, i)
+      local_get(f, a)
+      local_get(f, i)
+      call_rt(f, "core.op_index")
+      expr(f, s.value)
+      binary(f, s.op, s.line)
+    }
+    call_rt(f, "core.op_set_index")
+    op(f, 26)
+    return nil
+  }
+  # a.name = value
+  if s.op == nil {
+    expr(f, t.a)
+    text_const(f, t.name)
+    expr(f, s.value)
+  } else {
+    a = temp(f)
+    expr(f, t.a)
+    local_tee(f, a)
+    text_const(f, t.name)
+    local_get(f, a)
+    text_const(f, t.name)
+    call_rt(f, "core.op_field")
+    expr(f, s.value)
+    binary(f, s.op, s.line)
+  }
+  call_rt(f, "core.op_set_field")
+  op(f, 26)
+}
+
+fn binary(f, operator, line) {
+  if f.raw {
+    if not has(RAW_BINARY, operator) {
+      fail("raw mode has no " + operator, f.m.path, line)
+    }
+    op(f, RAW_BINARY[operator])
+  } else {
+    call_rt(f, BINARY[operator])
+  }
+}
+
+# ---------------------------------------------------------------- names
+
+fn get_var(f, name, line) {
+  if has(f.locals, name) {
+    local_get(f, f.locals[name])
+    return nil
+  }
+  m = f.m
+  if has(m.vars, name) {
+    global_get(f, global(f.c, m.vars[name]))
+    return nil
+  }
+  if has(m.consts, name) {
+    i64c(f, m.consts[name])
+    return nil
+  }
+  if has(m.fns, name) and not f.raw {
+    i64c(f, fn_object(f.c, m.fns[name]))
+    return nil
+  }
+  if has(m.imports, name) {
+    fail("a module (" + name + ") is not a value; use " + name + ".something", m.path, line)
+  }
+  if has(BUILTINS, name) and not f.raw {
+    i64c(f, builtin_object(f.c, name))
+    return nil
+  }
+  fail("'" + name + "' is not defined", m.path, line)
+}
+
+fn set_var(f, name, line) {
+  if has(f.locals, name) {
+    local_set(f, f.locals[name])
+  } else if has(f.m.vars, name) {
+    global_set(f, global(f.c, f.m.vars[name]))
+  } else {
+    fail("cannot give '" + name + "' a value here", f.m.path, line)
+  }
+}
+
+fn is_module(f, name) {
+  return has(f.m.imports, name) and not has(f.locals, name) and not has(f.m.vars, name)
+}
+
+fn module_of(f, name) {
+  return f.c.modules[f.m.imports[name]]
+}
+
+# ---------------------------------------------------------------- conditions
+
+# A condition: leaves a 32-bit 1 (true) or 0 (false).
+fn cond(f, e) {
+  if f.raw {
+    raw_cond(f, e)
+  } else {
+    expr(f, e)
+    call_rt(f, "core.op_truth")
+    op(f, 167)
+  }
+}
+
+fn raw_cond(f, e) {
+  if e.k == "cmp" and has(RAW_COMPARE, e.op) {
+    expr(f, e.a)
+    expr(f, e.b)
+    op(f, RAW_COMPARE[e.op])
+  } else if e.k == "not" {
+    raw_cond(f, e.a)
+    op(f, 69)
+  } else if e.k == "and" {
+    raw_cond(f, e.a)
+    open(f, "if", 4, 127)
+    raw_cond(f, e.b)
+    op(f, 5)
+    op(f, 65)
+    op(f, 0)
+    close(f)
+  } else if e.k == "or" {
+    raw_cond(f, e.a)
+    open(f, "if", 4, 127)
+    op(f, 65)
+    op(f, 1)
+    op(f, 5)
+    raw_cond(f, e.b)
+    close(f)
+  } else if e.k == "bool" {
+    op(f, 65)
+    if e.v {
+      op(f, 1)
+    } else {
+      op(f, 0)
+    }
+  } else {
+    expr(f, e)
+    i64c(f, 0)
+    op(f, 82)
+  }
+}
+
+# ---------------------------------------------------------------- expressions
+
+# An expression: leaves its value (one 64-bit number).
+fn expr(f, e) {
+  k = e.k
+  if k == "int" {
+    if f.raw {
+      i64c(f, e.v)
+    } else if e.v >= MIN_SMALL and e.v <= MAX_SMALL {
+      int_const(f, e.v)
+    } else {
+      i64c(f, big_addr(f.c, e.v))
+    }
+  } else if k == "text" {
+    text_const(f, e.v)
+  } else if k == "bool" {
+    if f.raw {
+      if e.v {
+        i64c(f, 1)
+      } else {
+        i64c(f, 0)
+      }
+    } else if e.v {
+      i64c(f, TRUE)
+    } else {
+      i64c(f, FALSE)
+    }
+  } else if k == "nil" {
+    i64c(f, NIL)
+  } else if k == "name" {
+    get_var(f, e.name, e.line)
+  } else if f.raw {
+    raw_expr(f, e)
+  } else if k == "interp" {
+    i64c(f, 2 * len(e.parts))
+    call_rt(f, "core.list_new")
+    for part in e.parts {
+      if has(part, "lit") {
+        text_const(f, part.lit)
+      } else {
+        expr(f, part.code)
+      }
+      call_rt(f, "core.list_add")
+    }
+    call_rt(f, "core.text_interp")
+  } else if k == "list" {
+    i64c(f, len(e.items))
+    call_rt(f, "core.list_new")
+    for item in e.items {
+      expr(f, item)
+      call_rt(f, "core.list_add")
+    }
+  } else if k == "map" {
+    call_rt(f, "core.map_new")
+    for i in 1..len(e.keys) {
+      text_const(f, e.keys[i])
+      expr(f, e.values[i])
+      call_rt(f, "core.map_add")
+    }
+  } else if k == "neg" {
+    expr(f, e.a)
+    call_rt(f, "core.op_neg")
+  } else if k == "not" {
+    expr(f, e.a)
+    call_rt(f, "core.op_not")
+  } else if k == "and" {
+    expr(f, e.a)
+    call_rt(f, "core.op_truth")
+    op(f, 167)
+    open(f, "if", 4, 126)
+    expr(f, e.b)
+    call_rt(f, "core.op_bool")
+    op(f, 5)
+    i64c(f, FALSE)
+    close(f)
+  } else if k == "or" {
+    expr(f, e.a)
+    call_rt(f, "core.op_truth")
+    op(f, 167)
+    open(f, "if", 4, 126)
+    i64c(f, TRUE)
+    op(f, 5)
+    expr(f, e.b)
+    call_rt(f, "core.op_bool")
+    close(f)
+  } else if k == "bin" {
+    expr(f, e.a)
+    expr(f, e.b)
+    call_rt(f, BINARY[e.op])
+  } else if k == "cmp" {
+    expr(f, e.a)
+    expr(f, e.b)
+    call_rt(f, COMPARE[e.op])
+  } else if k == "range" {
+    expr(f, e.a)
+    expr(f, e.b)
+    if e.inclusive {
+      call_rt(f, "core.op_range")
+    } else {
+      call_rt(f, "core.op_range_below")
+    }
+  } else if k == "call" {
+    call_expr(f, e)
+  } else if k == "index" {
+    expr(f, e.a)
+    expr(f, e.i)
+    call_rt(f, "core.op_index")
+  } else if k == "field" {
+    field(f, e)
+  } else if k == "method" {
+    method(f, e)
+  } else if k == "lambda" {
+    lambda(f, e)
+  } else {
+    fail("the compiler cannot compile '" + k + "' yet", f.m.path, e.line)
+  }
+}
+
+fn raw_expr(f, e) {
+  k = e.k
+  if k == "bin" {
+    expr(f, e.a)
+    expr(f, e.b)
+    binary(f, e.op, e.line)
+  } else if k == "neg" {
+    i64c(f, 0)
+    expr(f, e.a)
+    op(f, 125)
+  } else if k == "cmp" or k == "not" or k == "and" or k == "or" {
+    raw_cond(f, e)
+    op(f, 173)
+  } else if k == "call" {
+    call_expr(f, e)
+  } else if (k == "method" or k == "field") and e.a.k == "name" and is_module(f, e.a.name) {
+    if k == "method" {
+      method(f, e)
+    } else {
+      field(f, e)
+    }
+  } else {
+    fail("raw mode cannot compile '" + k + "'", f.m.path, e.line)
+  }
+}
+
+fn push_args(f, items) {
+  for a in items {
+    expr(f, a)
+  }
+}
+
+fn call_expr(f, e) {
+  callee = e.f
+  n = len(e.args)
+  if callee.k == "name" {
+    name = callee.name
+    m = f.m
+    if has(f.locals, name) or has(m.vars, name) {
+      call_value(f, callee, e.args, e.line)
+      return nil
+    }
+    if has(m.fns, name) {
+      direct_call(f, m.fns[name], e.args, e.line)
+      return nil
+    }
+    if f.raw {
+      raw_call(f, name, e.args, e.line)
+      return nil
+    }
+    if has(BUILTINS, name) {
+      builtin(f, name, e.args, e.line)
+      return nil
+    }
+    fail("there is no function named '" + name + "'", m.path, e.line)
+  }
+  call_value(f, callee, e.args, e.line)
+}
+
+fn direct_call(f, fr, items, line) {
+  if len(items) != fr.nparams {
+    fail(fr.name + " takes " + fr.nparams + " arguments, but is given " + len(items), f.m.path, line)
+  }
+  push_args(f, items)
+  call(f, fr.index)
+}
+
+fn call_value(f, callee, items, line) {
+  n = len(items)
+  if f.raw or n > 5 {
+    fail("the compiler can call a function value with up to 5 arguments only", f.m.path, line)
+  }
+  expr(f, callee)
+  push_args(f, items)
+  call_rt(f, "core.call" + n)
+}
+
+fn builtin(f, name, items, line) {
+  ways = BUILTINS[name]
+  n = len(items)
+  if has(ways, str(n)) {
+    push_args(f, items)
+    call_rt(f, ways[str(n)])
+  } else if has(ways, "any") {
+    i64c(f, n)
+    call_rt(f, "core.list_new")
+    for a in items {
+      expr(f, a)
+      call_rt(f, "core.list_add")
+    }
+    call_rt(f, ways.any)
+  } else {
+    fail(name + " cannot be given " + n + " arguments", f.m.path, line)
+  }
+}
+
+# Raw mode: the machine's own operations, memory and the host.
+fn raw_call(f, name, items, line) {
+  n = len(items)
+  if has(RAW_OPS, name) {
+    push_args(f, items)
+    op(f, RAW_OPS[name][1])
+    return nil
+  }
+  if starts_with(name, "host_") {
+    for i in 1..len(HOST) {
+      h = HOST[i]
+      if "host_" + h[1] == name {
+        if n != h[2] {
+          fail(name + " takes " + h[2] + " arguments", f.m.path, line)
+        }
+        for a in items {
+          expr(f, a)
+          op(f, 167)
+        }
+        call(f, i - 1)
+        op(f, 172)
+        return nil
+      }
+    }
+  }
+  if name == "load" or name == "load32" or name == "load16" or name == "load8" {
+    expr(f, items[1])
+    op(f, 167)
+    if name == "load" {
+      memory_op(f, 41, 3)
+    } else if name == "load32" {
+      memory_op(f, 53, 2)
+    } else if name == "load16" {
+      memory_op(f, 51, 1)
+    } else {
+      memory_op(f, 49, 0)
+    }
+    return nil
+  }
+  if name == "store" or name == "store32" or name == "store16" or name == "store8" {
+    expr(f, items[1])
+    op(f, 167)
+    expr(f, items[2])
+    if name == "store" {
+      memory_op(f, 55, 3)
+    } else if name == "store32" {
+      memory_op(f, 62, 2)
+    } else if name == "store16" {
+      memory_op(f, 61, 1)
+    } else {
+      memory_op(f, 60, 0)
+    }
+    i64c(f, 0)
+    return nil
+  }
+  if name == "mem_copy" or name == "mem_fill" {
+    for a in items {
+      expr(f, a)
+      op(f, 167)
+    }
+    op(f, 252)
+    if name == "mem_copy" {
+      op(f, 10)
+      op(f, 0)
+      op(f, 0)
+    } else {
+      op(f, 11)
+      op(f, 0)
+    }
+    i64c(f, 0)
+    return nil
+  }
+  if name == "memory_pages" {
+    op(f, 63)
+    op(f, 0)
+    op(f, 173)
+    return nil
+  }
+  if name == "memory_grow" {
+    expr(f, items[1])
+    op(f, 167)
+    op(f, 64)
+    op(f, 0)
+    op(f, 172)
+    return nil
+  }
+  if name == "unreachable" {
+    op(f, 0)
+    i64c(f, 0)
+    return nil
+  }
+  if starts_with(name, "call_table") {
+    k = n - 1
+    for i in 2..n {
+      expr(f, items[i])
+    }
+    expr(f, items[1])
+    op(f, 167)
+    op_u(f, 17, type_of(f.c, "l", k))
+    op(f, 0)
+    return nil
+  }
+  fail("there is no function named '" + name + "'", f.m.path, line)
+}
+
+fn memory_op(f, opcode, align) {
+  op(f, opcode)
+  op(f, align)
+  op(f, 0)
+}
+
+fn method(f, e) {
+  if e.a.k == "name" and is_module(f, e.a.name) {
+    target = module_of(f, e.a.name)
+    if not has(target.fns, e.name) {
+      fail("the module " + e.a.name + " has no function " + e.name, f.m.path, e.line)
+    }
+    direct_call(f, target.fns[e.name], e.args, e.line)
+    return nil
+  }
+  # x.f(…) calls the function in x's field f, and when x has no such field,
+  # f(x, …).
+  n = len(e.args)
+  if n > 4 {
+    fail("the compiler can call x.f(…) with up to 4 arguments only", f.m.path, e.line)
+  }
+  fb = fallback(f, e.name, n + 1)
+  obj = temp(f)
+  got = temp(f)
+  expr(f, e.a)
+  local_tee(f, obj)
+  text_const(f, e.name)
+  call_rt(f, "core.op_field_try")
+  local_tee(f, got)
+  i64c(f, MISSING)
+  op(f, 81)
+  open(f, "if", 4, 126)
+  if fb == nil {
+    text_const(f, e.name)
+    call_rt(f, "core.rt_no_method")
+  } else {
+    call_fallback(f, fb, obj, e.args, e.line)
+  }
+  op(f, 5)
+  local_get(f, got)
+  push_args(f, e.args)
+  call_rt(f, "core.call" + n)
+  close(f)
+}
+
+# The function that x.name means when x has no field called name, or nil.
+# What x.name, or x.name(…) with n arguments in all, means when x has no
+# field called name: name(x, …). nil when there is no such function;
+# otherwise {fr: a function of this module}, {rt: a runtime function},
+# {any: a runtime function that takes the arguments as one list} or
+# {value: a variable, which should hold a function}.
+fn fallback(f, name, n) {
+  if has(f.locals, name) or has(f.m.vars, name) {
+    return {value: name}
+  }
+  if has(f.m.fns, name) {
+    if f.m.fns[name].nparams == n {
+      return {fr: f.m.fns[name]}
+    }
+    return nil
+  }
+  if has(BUILTINS, name) {
+    ways = BUILTINS[name]
+    if has(ways, str(n)) {
+      return {rt: ways[str(n)]}
+    }
+    if has(ways, "any") {
+      return {any: ways.any}
+    }
+  }
+  return nil
+}
+
+# Call a fallback with the value in the local obj and the arguments.
+fn call_fallback(f, fb, obj, items, line) {
+  if has(fb, "value") {
+    get_var(f, fb.value, line)
+    local_get(f, obj)
+    push_args(f, items)
+    call_rt(f, "core.call" + (len(items) + 1))
+  } else if has(fb, "any") {
+    i64c(f, len(items) + 1)
+    call_rt(f, "core.list_new")
+    local_get(f, obj)
+    call_rt(f, "core.list_add")
+    for a in items {
+      expr(f, a)
+      call_rt(f, "core.list_add")
+    }
+    call_rt(f, fb.any)
+  } else {
+    local_get(f, obj)
+    push_args(f, items)
+    if has(fb, "fr") {
+      call(f, fb.fr.index)
+    } else {
+      call_rt(f, fb.rt)
+    }
+  }
+}
+
+fn field(f, e) {
+  if e.a.k == "name" and is_module(f, e.a.name) {
+    target = module_of(f, e.a.name)
+    if has(target.vars, e.name) {
+      global_get(f, global(f.c, target.vars[e.name]))
+    } else if has(target.fns, e.name) {
+      i64c(f, fn_object(f.c, target.fns[e.name]))
+    } else if has(target.consts, e.name) {
+      i64c(f, target.consts[e.name])
+    } else {
+      fail("the module " + e.a.name + " has no " + e.name, f.m.path, e.line)
+    }
+    return nil
+  }
+  fb = fallback(f, e.name, 1)
+  if fb == nil {
+    expr(f, e.a)
+    text_const(f, e.name)
+    call_rt(f, "core.op_field")
+    return nil
+  }
+  obj = temp(f)
+  got = temp(f)
+  expr(f, e.a)
+  local_tee(f, obj)
+  text_const(f, e.name)
+  call_rt(f, "core.op_field_try")
+  local_tee(f, got)
+  i64c(f, MISSING)
+  op(f, 81)
+  open(f, "if", 4, 126)
+  call_fallback(f, fb, obj, [], e.line)
+  op(f, 5)
+  local_get(f, got)
+  close(f)
+}
+
+fn lambda(f, e) {
+  c = f.c
+  c.lambdas += 1
+  def = {params: e.params, body: [{k: "expr", line: e.line, e: e.body}]}
+  fr = add_function(c, f.m.id + ".(fn " + c.lambdas + ")", len(e.params), f.m, def)
+  push(c.pending, fr)
+  i64c(f, fn_object(c, fr))
+}
+
+# ---------------------------------------------------------------- the module
+
+fn assemble(c, start) {
+  out = [0, 97, 115, 109, 1, 0, 0, 0]
+  # Where the heap starts, and the names of the files for messages.
+  files = []
+  for path in c.files {
+    push(files, text_addr(c, path))
+  }
+  files_addr = static_list(c, files)
+  heap = DATA_BASE + len(c.data)
+  c.globals[global(c, "core.HEAP_START") + 1].init = heap
+  c.globals[global(c, "core.FILES") + 1].init = files_addr
+
+  sec = []
+  wasm.u(sec, len(c.type_list))
+  for t in c.type_list {
+    push(sec, 96)
+    wasm.u(sec, t.n)
+    repeat t.n {
+      if t.kind == "i" {
+        push(sec, 127)
+      } else {
+        push(sec, 126)
+      }
+    }
+    push(sec, 1)
+    if t.kind == "i" {
+      push(sec, 127)
+    } else {
+      push(sec, 126)
+    }
+  }
+  wasm.section(out, 1, sec)
+
+  sec = []
+  wasm.u(sec, len(HOST))
+  for h in HOST {
+    wasm.name(sec, "lang")
+    wasm.name(sec, h[1])
+    push(sec, 0)
+    wasm.u(sec, type_of(c, "i", h[2]))
+  }
+  wasm.section(out, 2, sec)
+
+  sec = []
+  wasm.u(sec, len(c.funcs))
+  for fr in c.funcs {
+    wasm.u(sec, type_of(c, "l", fr.nparams))
+  }
+  wasm.section(out, 3, sec)
+
+  sec = [1, 112, 0]
+  wasm.u(sec, len(c.table))
+  wasm.section(out, 4, sec)
+
+  pages = shift_right(heap, 16) + 17
+  sec = [1, 0]
+  wasm.u(sec, pages)
+  wasm.section(out, 5, sec)
+
+  sec = []
+  wasm.u(sec, len(c.globals))
+  for g in c.globals {
+    push(sec, 126)
+    push(sec, 1)
+    push(sec, 66)
+    wasm.s(sec, g.init)
+    push(sec, 11)
+  }
+  wasm.section(out, 6, sec)
+
+  sec = [2]
+  wasm.name(sec, "memory")
+  push(sec, 2)
+  push(sec, 0)
+  wasm.name(sec, "_start")
+  push(sec, 0)
+  wasm.u(sec, start.index)
+  wasm.section(out, 7, sec)
+
+  sec = [1, 0, 65, 0, 11]
+  wasm.u(sec, len(c.table))
+  for i in c.table {
+    wasm.u(sec, i)
+  }
+  wasm.section(out, 9, sec)
+
+  sec = []
+  wasm.u(sec, len(c.funcs))
+  for fr in c.funcs {
+    body = []
+    extra = fr.nlocals - fr.nparams
+    if extra > 0 {
+      push(body, 1)
+      wasm.u(body, extra)
+      push(body, 126)
+    } else {
+      push(body, 0)
+    }
+    wasm.append(body, fr.code)
+    push(body, 11)
+    wasm.u(sec, len(body))
+    wasm.append(sec, body)
+  }
+  wasm.section(out, 10, sec)
+
+  sec = [1, 0, 65]
+  wasm.s(sec, DATA_BASE)
+  push(sec, 11)
+  wasm.u(sec, len(c.data))
+  wasm.append(sec, c.data)
+  wasm.section(out, 11, sec)
+
+  # The names of the functions, for stack traces.
+  names = []
+  wasm.u(names, len(c.funcs) + len(HOST))
+  for i in 1..len(HOST) {
+    wasm.u(names, i - 1)
+    wasm.name(names, "host_" + HOST[i][1])
+  }
+  for fr in c.funcs {
+    wasm.u(names, fr.index)
+    wasm.name(names, fr.name)
+  }
+  sec = []
+  wasm.name(sec, "name")
+  push(sec, 1)
+  wasm.u(sec, len(names))
+  wasm.append(sec, names)
+  wasm.section(out, 0, sec)
+  return out
+}

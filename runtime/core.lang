@@ -1,0 +1,2415 @@
+# raw
+# The runtime of compiled programs: memory, text, lists, maps, showing
+# values, errors and the built-in functions. prelude.lang has the built-in
+# functions that are written in ordinary Lang, and big.lang the whole
+# numbers too large for 63 bits.
+#
+# This file is compiled in raw mode (its first line says so): every value is
+# a plain 64-bit number, + - * / mod and the comparisons are the machine's
+# own (mod keeps the sign of the number divided), and load and store read
+# and write memory. The functions called by compiled programs take and
+# return Lang values:
+#
+#   a whole number n     2n + 1 (always odd), for n from -2^62 to 2^62 - 1
+#   nil, false, true     0, 2 and 4
+#   anything else        the address of an object, a multiple of 8
+#
+# An object starts with its kind (4 bytes) and a count (4 bytes):
+#
+#   text      +4 how many characters, +8 the characters (4 bytes each)
+#   list      +4 how many items, +8 room for how many, +16 where the items
+#             are (8 bytes each)
+#   map       +4 how many keys, +8 room for how many, +16 where the entries
+#             are (a key and a value, 8 bytes each, in the order they were
+#             added), +24 the index (4 bytes a slot: an entry's number + 1,
+#             or 0), +32 how many slots (a power of 2)
+#   function  +4 how many parameters (255: it takes them all as one list),
+#             +8 its place in the table, +12 1 if it is built in, +16 its
+#             name (or 0), +24 how messages show it: f(a, b)
+#   range     +8 the first number, +16 the last (both Lang values)
+#   big       a whole number too large for 2n + 1; see big.lang
+#
+# Memory is taken in order and never given back yet.
+
+import "big"
+
+let NIL = 0
+let FALSE = 2
+let TRUE = 4
+let MISSING = 6
+
+let T_TEXT = 1
+let T_LIST = 2
+let T_MAP = 3
+let T_FUNC = 4
+let T_RANGE = 5
+let T_BIG = 6
+
+let MAX_SMALL = 4611686018427387903
+let MIN_SMALL = -4611686018427387904
+let ALL_AS_LIST = 255
+let OUT_SIZE = 65536
+
+# The compiler sets these: where free memory starts, the names of the
+# program's files (a list), and the file and line running now
+# (file * 2^20 + line).
+var HEAP_START = 0
+var FILES = 0
+var LINE = 0
+
+var HEAP = 0
+var HEAP_END = 0
+var OUT = 0
+var OUT_LEN = 0
+var OUT_FD = 1
+var CHARS = 0
+var BYTES = 0
+var SLICE_N = 0
+
+# ---------------------------------------------------------------- memory
+
+fn alloc(size) {
+  p = HEAP
+  HEAP = p + bit_and(size + 7, -8)
+  if HEAP > HEAP_END {
+    grow()
+  }
+  return p
+}
+
+fn grow() {
+  have = memory_pages()
+  need = shift_right(HEAP - have * 65536 + 65535, 16)
+  more = need
+  if more < shift_right(have, 1) {
+    more = shift_right(have, 1)
+  }
+  if memory_grow(more) < 0 {
+    if memory_grow(need) < 0 {
+      out_flush()
+      OUT_FD = 2
+      out_text("error[memory]: the program ran out of memory\n")
+      out_flush()
+      host_exit(1)
+      unreachable()
+    }
+  }
+  HEAP_END = memory_pages() * 65536
+}
+
+fn rt_start() {
+  HEAP = HEAP_START
+  HEAP_END = memory_pages() * 65536
+  OUT = alloc(OUT_SIZE)
+  # The texts of one character from 0 to 255, made once.
+  CHARS = alloc(16 * 256)
+  for c in 0..255 {
+    p = CHARS + 16 * c
+    store32(p, T_TEXT)
+    store32(p + 4, 1)
+    store32(p + 8, c)
+  }
+  return NIL
+}
+
+fn rt_finish() {
+  out_flush()
+  return NIL
+}
+
+# ---------------------------------------------------------------- output
+
+fn out_flush() {
+  if OUT_LEN > 0 {
+    host_write(OUT_FD, OUT, OUT_LEN)
+    OUT_LEN = 0
+  }
+}
+
+fn out_byte(b) {
+  store8(OUT + OUT_LEN, b)
+  OUT_LEN += 1
+  if OUT_LEN == OUT_SIZE {
+    out_flush()
+  }
+}
+
+fn out_char(c) {
+  if c < 128 {
+    out_byte(c)
+  } else if c < 2048 {
+    out_byte(192 + shift_right(c, 6))
+    out_byte(128 + bit_and(c, 63))
+  } else if c < 65536 {
+    out_byte(224 + shift_right(c, 12))
+    out_byte(128 + bit_and(shift_right(c, 6), 63))
+    out_byte(128 + bit_and(c, 63))
+  } else {
+    out_byte(240 + shift_right(c, 18))
+    out_byte(128 + bit_and(shift_right(c, 12), 63))
+    out_byte(128 + bit_and(shift_right(c, 6), 63))
+    out_byte(128 + bit_and(c, 63))
+  }
+}
+
+fn out_text(t) {
+  n = tlen(t)
+  for i in 0..<n {
+    out_char(tchar(t, i))
+  }
+}
+
+fn out_int(n) {
+  if n >= 10 {
+    out_int(n / 10)
+  }
+  out_byte(48 + n mod 10)
+}
+
+# ---------------------------------------------------------------- values
+
+fn small(n) {
+  return shift_left(n, 1) + 1
+}
+
+fn untag(v) {
+  return shift_right(v, 1)
+}
+
+fn is_obj(v, t) {
+  return bit_and(v, 7) == 0 and v >= 16 and load32(v) == t
+}
+
+fn is_text(v) {
+  return is_obj(v, T_TEXT)
+}
+
+fn is_list(v) {
+  return is_obj(v, T_LIST)
+}
+
+fn is_map(v) {
+  return is_obj(v, T_MAP)
+}
+
+fn is_number(v) {
+  return bit_and(v, 1) == 1 or is_obj(v, T_BIG)
+}
+
+# Any 64-bit number as a Lang value.
+fn number(n) {
+  if n >= MIN_SMALL and n <= MAX_SMALL {
+    return small(n)
+  }
+  return big.from_i64(n)
+}
+
+fn truth(c) {
+  if c {
+    return TRUE
+  }
+  return FALSE
+}
+
+fn kind_name(v) {
+  if bit_and(v, 1) == 1 {
+    return "number"
+  }
+  if v == NIL {
+    return "nil"
+  }
+  if v == TRUE or v == FALSE {
+    return "bool"
+  }
+  t = load32(v)
+  if t == T_TEXT {
+    return "string"
+  }
+  if t == T_LIST or t == T_RANGE {
+    return "list"
+  }
+  if t == T_MAP {
+    return "map"
+  }
+  if t == T_BIG {
+    return "number"
+  }
+  return "function"
+}
+
+# ---------------------------------------------------------------- text
+
+fn text_new(n) {
+  t = alloc(8 + 4 * n)
+  store32(t, T_TEXT)
+  store32(t + 4, n)
+  return t
+}
+
+fn tlen(t) {
+  return load32(t + 4)
+}
+
+fn tchar(t, i) {
+  return load32(t + 8 + 4 * i)
+}
+
+fn char_text(c) {
+  if c < 256 {
+    return CHARS + 16 * c
+  }
+  t = text_new(1)
+  store32(t + 8, c)
+  return t
+}
+
+# n characters of t from the i-th (counting from 0).
+fn text_part(t, i, n) {
+  if n <= 0 {
+    return ""
+  }
+  if n == 1 {
+    return char_text(tchar(t, i))
+  }
+  if i == 0 and n == tlen(t) {
+    return t
+  }
+  r = text_new(n)
+  mem_copy(r + 8, t + 8 + 4 * i, 4 * n)
+  return r
+}
+
+fn text_eq(a, b) {
+  if a == b {
+    return true
+  }
+  n = tlen(a)
+  if n != tlen(b) {
+    return false
+  }
+  i = 0
+  while i < n {
+    if tchar(a, i) != tchar(b, i) {
+      return false
+    }
+    i += 1
+  }
+  return true
+}
+
+# -1, 0 or 1, comparing the numbers of the characters.
+fn text_cmp(a, b) {
+  na = tlen(a)
+  nb = tlen(b)
+  i = 0
+  while i < na and i < nb {
+    x = tchar(a, i)
+    y = tchar(b, i)
+    if x != y {
+      if x < y {
+        return -1
+      }
+      return 1
+    }
+    i += 1
+  }
+  if na == nb {
+    return 0
+  }
+  if na < nb {
+    return -1
+  }
+  return 1
+}
+
+fn text_join2(a, b) {
+  na = tlen(a)
+  nb = tlen(b)
+  if na == 0 {
+    return b
+  }
+  if nb == 0 {
+    return a
+  }
+  t = text_new(na + nb)
+  mem_copy(t + 8, a + 8, 4 * na)
+  mem_copy(t + 8 + 4 * na, b + 8, 4 * nb)
+  return t
+}
+
+fn text_repeat(t, k) {
+  n = tlen(t)
+  if k <= 0 or n == 0 {
+    return ""
+  }
+  r = text_new(n * k)
+  for i in 0..<k {
+    mem_copy(r + 8 + 4 * n * i, t + 8, 4 * n)
+  }
+  return r
+}
+
+# Whether s is in t at i.
+fn text_at(t, i, s) {
+  n = tlen(s)
+  if i < 0 or i + n > tlen(t) {
+    return false
+  }
+  j = 0
+  while j < n {
+    if tchar(t, i + j) != tchar(s, j) {
+      return false
+    }
+    j += 1
+  }
+  return true
+}
+
+# Where s is first in t from i on, or -1.
+fn text_find(t, s, i) {
+  last = tlen(t) - tlen(s)
+  while i <= last {
+    if text_at(t, i, s) {
+      return i
+    }
+    i += 1
+  }
+  return -1
+}
+
+fn is_space(c) {
+  if c == 32 or (c >= 9 and c <= 13) {
+    return true
+  }
+  if c < 133 {
+    return false
+  }
+  return c == 133 or c == 160 or c == 5760 or (c >= 8192 and c <= 8202) or c == 8232 or c == 8233 or c == 8239 or c == 8287 or c == 12288
+}
+
+fn is_digit(c) {
+  return c >= 48 and c <= 57
+}
+
+fn is_letter(c) {
+  if (c >= 65 and c <= 90) or (c >= 97 and c <= 122) {
+    return true
+  }
+  if c < 128 or is_space(c) {
+    return false
+  }
+  # Signs and punctuation that are not letters.
+  if c < 192 {
+    return c == 170 or c == 181 or c == 186
+  }
+  if c == 215 or c == 247 {
+    return false
+  }
+  if (c >= 8192 and c <= 11263) or (c >= 12288 and c <= 12292) or (c >= 12296 and c <= 12320) {
+    return false
+  }
+  if (c >= 65280 and c <= 65295) or (c >= 65306 and c <= 65312) or (c >= 65339 and c <= 65344) or (c >= 65371 and c <= 65381) {
+    return false
+  }
+  return true
+}
+
+fn upper_of(c) {
+  if c < 97 {
+    return c
+  }
+  if c <= 122 {
+    return c - 32
+  }
+  if c < 224 {
+    if c == 181 {
+      return 924
+    }
+    return c
+  }
+  if c <= 254 and c != 247 {
+    return c - 32
+  }
+  if c == 255 {
+    return 376
+  }
+  if c >= 256 and c <= 383 {
+    if ((c <= 311 or (c >= 330 and c <= 375)) and bit_and(c, 1) == 1) or ((c >= 313 and c <= 328) or (c >= 377 and c <= 382)) and bit_and(c, 1) == 0 {
+      return c - 1
+    }
+    return c
+  }
+  if c >= 945 and c <= 969 {
+    if c == 962 {
+      return 931
+    }
+    return c - 32
+  }
+  if c >= 1072 and c <= 1103 {
+    return c - 32
+  }
+  if c >= 1104 and c <= 1119 {
+    return c - 80
+  }
+  if c >= 65345 and c <= 65370 {
+    return c - 32
+  }
+  return c
+}
+
+fn lower_of(c) {
+  if c < 65 {
+    return c
+  }
+  if c <= 90 {
+    return c + 32
+  }
+  if c < 192 {
+    return c
+  }
+  if c <= 222 and c != 215 {
+    return c + 32
+  }
+  if c >= 256 and c <= 383 {
+    if ((c <= 311 or (c >= 330 and c <= 375)) and bit_and(c, 1) == 0) or ((c >= 313 and c <= 328) or (c >= 377 and c <= 382)) and bit_and(c, 1) == 1 {
+      return c + 1
+    }
+    if c == 376 {
+      return 255
+    }
+    return c
+  }
+  if c >= 913 and c <= 937 and c != 930 {
+    return c + 32
+  }
+  if c >= 1040 and c <= 1071 {
+    return c + 32
+  }
+  if c >= 1024 and c <= 1039 {
+    return c + 80
+  }
+  if c >= 65313 and c <= 65338 {
+    return c + 32
+  }
+  return c
+}
+
+# ---------------------------------------------------------------- building text
+
+# A builder makes a text a piece at a time: +0 where its characters are,
+# +8 how many there are, +16 room for how many.
+fn sb_new() {
+  b = alloc(24)
+  store(b, alloc(128))
+  store(b + 16, 32)
+  return b
+}
+
+fn sb_room(b, more) {
+  n = load(b + 8)
+  cap = load(b + 16)
+  if n + more > cap {
+    while n + more > cap {
+      cap = cap * 2
+    }
+    d = alloc(4 * cap)
+    mem_copy(d, load(b), 4 * n)
+    store(b, d)
+    store(b + 16, cap)
+  }
+}
+
+fn sb_char(b, c) {
+  sb_room(b, 1)
+  n = load(b + 8)
+  store32(load(b) + 4 * n, c)
+  store(b + 8, n + 1)
+}
+
+fn sb_text(b, t) {
+  k = tlen(t)
+  sb_room(b, k)
+  n = load(b + 8)
+  mem_copy(load(b) + 4 * n, t + 8, 4 * k)
+  store(b + 8, n + k)
+}
+
+fn sb_done(b) {
+  n = load(b + 8)
+  t = text_new(n)
+  mem_copy(t + 8, load(b), 4 * n)
+  return t
+}
+
+fn sb_int(b, n) {
+  if n < 0 {
+    sb_char(b, 45)
+    n = 0 - n
+  }
+  if n >= 10 {
+    sb_int(b, n / 10)
+  }
+  sb_char(b, 48 + n mod 10)
+}
+
+# ---------------------------------------------------------------- showing values
+
+# How print shows a value: text as it is, anything else as in a list.
+fn show(v) {
+  if is_text(v) {
+    return v
+  }
+  return repr(v)
+}
+
+fn repr(v) {
+  b = sb_new()
+  sb_repr(b, v, 0)
+  return sb_done(b)
+}
+
+fn sb_show(b, v) {
+  if is_text(v) {
+    sb_text(b, v)
+  } else {
+    sb_repr(b, v, 0)
+  }
+}
+
+fn sb_repr(b, v, depth) {
+  if depth > 64 {
+    sb_char(b, 8230)
+    return 0
+  }
+  if bit_and(v, 1) == 1 {
+    sb_int(b, untag(v))
+    return 0
+  }
+  if v == NIL {
+    sb_text(b, "nil")
+    return 0
+  }
+  if v == TRUE {
+    sb_text(b, "true")
+    return 0
+  }
+  if v == FALSE {
+    sb_text(b, "false")
+    return 0
+  }
+  t = load32(v)
+  if t == T_TEXT {
+    sb_quote(b, v)
+  } else if t == T_LIST {
+    sb_char(b, 91)
+    n = llen(v)
+    for i in 0..<n {
+      if i > 0 {
+        sb_text(b, ", ")
+      }
+      sb_repr(b, lget(v, i), depth + 1)
+    }
+    sb_char(b, 93)
+  } else if t == T_MAP {
+    sb_char(b, 123)
+    n = mcount(v)
+    for i in 0..<n {
+      if i > 0 {
+        sb_text(b, ", ")
+      }
+      k = mkey(v, i)
+      if is_name(k) {
+        sb_text(b, k)
+      } else {
+        sb_quote(b, k)
+      }
+      sb_text(b, ": ")
+      sb_repr(b, mvalue(v, i), depth + 1)
+    }
+    sb_char(b, 125)
+  } else if t == T_RANGE {
+    sb_int(b, untag(load(v + 8)))
+    sb_text(b, "..")
+    sb_int(b, untag(load(v + 16)))
+  } else if t == T_BIG {
+    big.decimal(b, v)
+  } else if t == T_FUNC {
+    name = load(v + 16)
+    if name == 0 {
+      sb_text(b, "<fn>")
+    } else {
+      if load32(v + 12) == 1 {
+        sb_text(b, "<builtin ")
+      } else {
+        sb_text(b, "<fn ")
+      }
+      sb_text(b, name)
+      sb_char(b, 62)
+    }
+  }
+  return 0
+}
+
+fn sb_quote(b, t) {
+  sb_char(b, 34)
+  n = tlen(t)
+  for i in 0..<n {
+    c = tchar(t, i)
+    if c == 34 {
+      sb_text(b, "\\\"")
+    } else if c == 92 {
+      sb_text(b, "\\\\")
+    } else if c == 10 {
+      sb_text(b, "\\n")
+    } else if c == 9 {
+      sb_text(b, "\\t")
+    } else if c == 123 {
+      sb_text(b, "\\\{")
+    } else if c == 125 {
+      sb_text(b, "\\\}")
+    } else {
+      sb_char(b, c)
+    }
+  }
+  sb_char(b, 34)
+}
+
+# Whether a map key is shown without quotes.
+fn is_name(t) {
+  n = tlen(t)
+  if n == 0 {
+    return false
+  }
+  for i in 0..<n {
+    c = tchar(t, i)
+    if not (is_letter(c) or c == 95 or (i > 0 and is_digit(c))) {
+      return false
+    }
+  }
+  return true
+}
+
+fn text_interp(parts) {
+  b = sb_new()
+  n = llen(parts)
+  for i in 0..<n {
+    sb_show(b, lget(parts, i))
+  }
+  return sb_done(b)
+}
+
+# ---------------------------------------------------------------- errors
+
+fn fail(kind, message) {
+  out_flush()
+  OUT_FD = 2
+  out_text("error[")
+  out_text(kind)
+  out_text("]: ")
+  out_text(message)
+  out_byte(10)
+  if LINE != 0 {
+    out_text("  --> ")
+    out_text(lget(FILES, shift_right(LINE, 20)))
+    out_byte(58)
+    out_int(bit_and(LINE, 1048575))
+    out_byte(10)
+  }
+  out_flush()
+  host_exit(1)
+  unreachable()
+}
+
+# before, the value, its kind in brackets, after.
+fn fail_value(kind, before, v, after) {
+  m = sb_new()
+  sb_text(m, before)
+  sb_repr(m, v, 0)
+  sb_text(m, " (")
+  sb_text(m, kind_name(v))
+  sb_char(m, 41)
+  sb_text(m, after)
+  fail(kind, sb_done(m))
+}
+
+# "number and nil cannot be added"
+fn fail_pair(a, b, done) {
+  m = sb_new()
+  sb_text(m, kind_name(a))
+  sb_text(m, " and ")
+  sb_text(m, kind_name(b))
+  sb_text(m, done)
+  fail("type", sb_done(m))
+}
+
+# "argument 1 of upper must be a string (got number)"
+fn fail_arg(i, name, what, v) {
+  m = sb_new()
+  sb_text(m, "argument ")
+  sb_int(m, i)
+  sb_text(m, " of ")
+  sb_text(m, name)
+  sb_text(m, " must be ")
+  sb_text(m, what)
+  sb_text(m, " (got ")
+  sb_text(m, kind_name(v))
+  sb_char(m, 41)
+  fail("type", sb_done(m))
+}
+
+# The same, for prelude.lang: i is a Lang number.
+fn rt_bad_arg(i, name, what, v) {
+  fail_arg(untag(i), name, what, v)
+}
+
+# "pop takes 1 to 2 arguments (0 given)"
+fn rt_bad_count(name, takes, items) {
+  m = sb_new()
+  sb_text(m, name)
+  sb_text(m, " takes ")
+  sb_text(m, takes)
+  sb_text(m, " (")
+  sb_int(m, llen(items))
+  sb_text(m, " given)")
+  fail("type", sb_done(m))
+}
+
+fn fail_key(k) {
+  m = sb_new()
+  sb_text(m, "the map has no key '")
+  sb_text(m, k)
+  sb_char(m, 39)
+  fail("name", sb_done(m))
+}
+
+fn fail_fraction(a, b) {
+  m = sb_new()
+  sb_repr(m, a, 0)
+  sb_text(m, " / ")
+  sb_repr(m, b, 0)
+  sb_text(m, " is a fraction, which compiled programs do not have yet")
+  fail("math", sb_done(m))
+}
+
+fn want_text(v, i, name) {
+  if not is_text(v) {
+    fail_arg(i, name, "a string", v)
+  }
+  return v
+}
+
+fn want_list(v, i, name) {
+  if not is_list(v) {
+    fail_arg(i, name, "a list", v)
+  }
+  return v
+}
+
+fn want_map(v, i, name) {
+  if not is_map(v) {
+    fail_arg(i, name, "a map", v)
+  }
+  return v
+}
+
+# A whole number as a plain one.
+fn want_int(v, i, name) {
+  if bit_and(v, 1) == 0 {
+    if is_obj(v, T_BIG) {
+      fail("math", "that number is too large here")
+    }
+    fail_arg(i, name, "a whole number", v)
+  }
+  return untag(v)
+}
+
+# ---------------------------------------------------------------- lists
+
+fn list_new(cap) {
+  l = alloc(24)
+  store32(l, T_LIST)
+  store32(l + 8, cap)
+  if cap > 0 {
+    store(l + 16, alloc(8 * cap))
+  }
+  return l
+}
+
+fn llen(l) {
+  return load32(l + 4)
+}
+
+fn lget(l, i) {
+  return load(load(l + 16) + 8 * i)
+}
+
+fn lset(l, i, v) {
+  store(load(l + 16) + 8 * i, v)
+}
+
+fn lpush(l, v) {
+  n = load32(l + 4)
+  if n == load32(l + 8) {
+    cap = 2 * n
+    if cap < 4 {
+      cap = 4
+    }
+    items = alloc(8 * cap)
+    if n > 0 {
+      mem_copy(items, load(l + 16), 8 * n)
+    }
+    store(l + 16, items)
+    store32(l + 8, cap)
+  }
+  store(load(l + 16) + 8 * n, v)
+  store32(l + 4, n + 1)
+}
+
+# For list literals: push, and leave the list.
+fn list_add(l, v) {
+  lpush(l, v)
+  return l
+}
+
+# For for loops: how many items, and the i-th (from 0), as plain numbers.
+fn list_len(l) {
+  return load32(l + 4)
+}
+
+fn list_get(l, i) {
+  return load(load(l + 16) + 8 * i)
+}
+
+# Take out the i-th item (from 0).
+fn ltake(l, i) {
+  n = llen(l)
+  items = load(l + 16)
+  v = load(items + 8 * i)
+  mem_copy(items + 8 * i, items + 8 * i + 8, 8 * (n - 1 - i))
+  store32(l + 4, n - 1)
+  return v
+}
+
+# Put v before the i-th item (from 0); i may be the length.
+fn lput(l, i, v) {
+  lpush(l, NIL)
+  n = llen(l)
+  items = load(l + 16)
+  mem_copy(items + 8 * i + 8, items + 8 * i, 8 * (n - 1 - i))
+  store(items + 8 * i, v)
+}
+
+# A new list of n items of l from the i-th.
+fn list_part(l, i, n) {
+  if n <= 0 {
+    return list_new(0)
+  }
+  r = list_new(n)
+  mem_copy(load(r + 16), load(l + 16) + 8 * i, 8 * n)
+  store32(r + 4, n)
+  return r
+}
+
+fn pair(a, b) {
+  l = list_new(2)
+  lpush(l, a)
+  lpush(l, b)
+  return l
+}
+
+# ---------------------------------------------------------------- maps
+
+fn map_new() {
+  m = alloc(40)
+  store32(m, T_MAP)
+  return m
+}
+
+# For map literals: set, and leave the map.
+fn map_add(m, k, v) {
+  map_set(m, k, v)
+  return m
+}
+
+fn mcount(m) {
+  return load32(m + 4)
+}
+
+fn mkey(m, i) {
+  return load(load(m + 16) + 16 * i)
+}
+
+fn mvalue(m, i) {
+  return load(load(m + 16) + 16 * i + 8)
+}
+
+# Keys are text; any other value stands for how it is shown.
+fn map_key(k) {
+  if is_text(k) {
+    return k
+  }
+  return show(k)
+}
+
+fn hash(t) {
+  h = 2166136261
+  n = tlen(t)
+  i = 0
+  while i < n {
+    h = bit_and(bit_xor(h, tchar(t, i)) * 16777619, 4294967295)
+    i += 1
+  }
+  return h
+}
+
+# The number of the entry with this key (from 0), or -1.
+fn map_find(m, key) {
+  size = load(m + 32)
+  if size == 0 {
+    return -1
+  }
+  mask = size - 1
+  index = load(m + 24)
+  entries = load(m + 16)
+  i = bit_and(hash(key), mask)
+  while true {
+    slot = load32(index + 4 * i)
+    if slot == 0 {
+      return -1
+    }
+    if text_eq(load(entries + 16 * (slot - 1)), key) {
+      return slot - 1
+    }
+    i = bit_and(i + 1, mask)
+  }
+}
+
+fn map_get(m, key) {
+  e = map_find(m, key)
+  if e < 0 {
+    return MISSING
+  }
+  return mvalue(m, e)
+}
+
+fn map_set(m, key, v) {
+  e = map_find(m, key)
+  if e >= 0 {
+    store(load(m + 16) + 16 * e + 8, v)
+    return 0
+  }
+  n = load32(m + 4)
+  if n == load32(m + 8) {
+    cap = 2 * n
+    if cap < 4 {
+      cap = 4
+    }
+    entries = alloc(16 * cap)
+    if n > 0 {
+      mem_copy(entries, load(m + 16), 16 * n)
+    }
+    store(m + 16, entries)
+    store32(m + 8, cap)
+  }
+  entries = load(m + 16)
+  store(entries + 16 * n, key)
+  store(entries + 16 * n + 8, v)
+  store32(m + 4, n + 1)
+  if 2 * (n + 1) > load(m + 32) {
+    map_reindex(m)
+  } else {
+    map_slot(m, key, n)
+  }
+  return 0
+}
+
+fn map_slot(m, key, e) {
+  mask = load(m + 32) - 1
+  index = load(m + 24)
+  i = bit_and(hash(key), mask)
+  while load32(index + 4 * i) != 0 {
+    i = bit_and(i + 1, mask)
+  }
+  store32(index + 4 * i, e + 1)
+}
+
+fn map_reindex(m) {
+  n = load32(m + 4)
+  size = 8
+  while size < 4 * n {
+    size = size * 2
+  }
+  store(m + 24, alloc(4 * size))
+  store(m + 32, size)
+  for e in 0..<n {
+    map_slot(m, mkey(m, e), e)
+  }
+}
+
+# Take out a key: its value, or MISSING.
+fn map_remove(m, key) {
+  e = map_find(m, key)
+  if e < 0 {
+    return MISSING
+  }
+  v = mvalue(m, e)
+  n = load32(m + 4)
+  entries = load(m + 16)
+  mem_copy(entries + 16 * e, entries + 16 * e + 16, 16 * (n - 1 - e))
+  store32(m + 4, n - 1)
+  map_reindex(m)
+  return v
+}
+
+# ---------------------------------------------------------------- ranges
+
+fn range_new(a, b) {
+  r = alloc(24)
+  store32(r, T_RANGE)
+  store(r + 8, a)
+  store(r + 16, b)
+  return r
+}
+
+fn range_len(r) {
+  n = untag(load(r + 16)) - untag(load(r + 8)) + 1
+  if n < 0 {
+    return 0
+  }
+  return n
+}
+
+# The i-th number of a range (from 0).
+fn range_at(r, i) {
+  return load(r + 8) + 2 * i
+}
+
+fn op_range(a, b) {
+  if bit_and(bit_and(a, b), 1) == 0 {
+    fail_range(a, b)
+  }
+  return range_new(a, b)
+}
+
+fn op_range_below(a, b) {
+  if bit_and(bit_and(a, b), 1) == 0 {
+    fail_range(a, b)
+  }
+  return range_new(a, b - 2)
+}
+
+fn fail_range(a, b) {
+  v = a
+  if bit_and(a, 1) == 1 {
+    v = b
+  }
+  m = sb_new()
+  sb_text(m, "range ends must be whole numbers (not ")
+  sb_repr(m, v, 0)
+  sb_char(m, 41)
+  fail("type", sb_done(m))
+}
+
+# ---------------------------------------------------------------- arithmetic
+
+fn op_add(a, b) {
+  if bit_and(bit_and(a, b), 1) == 1 {
+    return number(untag(a) + untag(b))
+  }
+  if is_text(a) {
+    return text_join2(a, show(b))
+  }
+  if is_text(b) {
+    return text_join2(show(a), b)
+  }
+  if is_number(a) and is_number(b) {
+    return big.add(a, b)
+  }
+  if is_list(a) and is_list(b) {
+    na = llen(a)
+    nb = llen(b)
+    r = list_new(na + nb)
+    if na > 0 {
+      mem_copy(load(r + 16), load(a + 16), 8 * na)
+    }
+    if nb > 0 {
+      mem_copy(load(r + 16) + 8 * na, load(b + 16), 8 * nb)
+    }
+    store32(r + 4, na + nb)
+    return r
+  }
+  fail_pair(a, b, " cannot be added")
+}
+
+fn op_sub(a, b) {
+  if bit_and(bit_and(a, b), 1) == 1 {
+    return number(untag(a) - untag(b))
+  }
+  if is_number(a) and is_number(b) {
+    return big.add(a, op_neg(b))
+  }
+  fail_pair(a, b, " cannot be subtracted")
+}
+
+fn op_mul(a, b) {
+  if bit_and(bit_and(a, b), 1) == 1 {
+    x = untag(a)
+    y = untag(b)
+    if x == 0 or y == 0 {
+      return 1
+    }
+    p = x * y
+    if p / y == x and p >= MIN_SMALL and p <= MAX_SMALL {
+      return small(p)
+    }
+    return big.mul(a, b)
+  }
+  if is_number(a) and is_number(b) {
+    return big.mul(a, b)
+  }
+  if is_text(a) and bit_and(b, 1) == 1 {
+    return text_repeat(a, untag(b))
+  }
+  if is_text(b) and bit_and(a, 1) == 1 {
+    return text_repeat(b, untag(a))
+  }
+  fail_pair(a, b, " cannot be multiplied")
+}
+
+fn op_div(a, b) {
+  if bit_and(bit_and(a, b), 1) == 1 {
+    x = untag(a)
+    y = untag(b)
+    if y == 0 {
+      fail("math", "division by zero")
+    }
+    if x mod y != 0 {
+      fail_fraction(a, b)
+    }
+    return number(x / y)
+  }
+  if is_number(a) and is_number(b) {
+    if b == 1 {
+      fail("math", "division by zero")
+    }
+    q = big.divide(a, b)
+    if big.REM != 1 {
+      fail_fraction(a, b)
+    }
+    return q
+  }
+  fail_pair(a, b, " cannot be divided")
+}
+
+# The remainder has the sign of the number divided by.
+fn op_mod(a, b) {
+  if bit_and(bit_and(a, b), 1) == 1 {
+    x = untag(a)
+    y = untag(b)
+    if y == 0 {
+      fail("math", "division by zero")
+    }
+    r = x mod y
+    if r != 0 and (r < 0) != (y < 0) {
+      r += y
+    }
+    return small(r)
+  }
+  if is_number(a) and is_number(b) {
+    if b == 1 {
+      fail("math", "division by zero")
+    }
+    big.divide(a, b)
+    r = big.REM
+    if r != 1 and sign_of(r) != sign_of(b) {
+      r = op_add(r, b)
+    }
+    return r
+  }
+  fail_pair(a, b, " cannot be used with mod")
+}
+
+fn sign_of(v) {
+  if bit_and(v, 1) == 1 {
+    if v < 1 {
+      return -1
+    }
+    if v > 1 {
+      return 1
+    }
+    return 0
+  }
+  return big.sign(v)
+}
+
+fn op_pow(a, b) {
+  if not (is_number(a) and is_number(b)) {
+    fail_pair(a, b, " cannot be raised to a power")
+  }
+  if bit_and(b, 1) == 0 {
+    fail("math", "the power is too large")
+  }
+  e = untag(b)
+  if e < 0 {
+    fail("math", "a negative power is a fraction, which compiled programs do not have yet")
+  }
+  r = 3
+  x = a
+  while e > 0 {
+    if bit_and(e, 1) == 1 {
+      r = op_mul(r, x)
+    }
+    e = shift_right(e, 1)
+    if e > 0 {
+      x = op_mul(x, x)
+    }
+  }
+  return r
+}
+
+fn op_neg(a) {
+  if bit_and(a, 1) == 1 {
+    return number(0 - untag(a))
+  }
+  if is_obj(a, T_BIG) {
+    return big.negate(a)
+  }
+  m = sb_new()
+  sb_text(m, "cannot negate a ")
+  sb_text(m, kind_name(a))
+  fail("type", sb_done(m))
+}
+
+# ---------------------------------------------------------------- comparing
+
+fn equal(a, b) {
+  if a == b {
+    return true
+  }
+  if bit_and(a, 1) == 1 or bit_and(b, 1) == 1 or a < 16 or b < 16 {
+    return false
+  }
+  t = load32(a)
+  if t != load32(b) {
+    return false
+  }
+  if t == T_TEXT {
+    return text_eq(a, b)
+  }
+  if t == T_LIST {
+    n = llen(a)
+    if n != llen(b) {
+      return false
+    }
+    for i in 0..<n {
+      if not equal(lget(a, i), lget(b, i)) {
+        return false
+      }
+    }
+    return true
+  }
+  if t == T_MAP {
+    n = mcount(a)
+    if n != mcount(b) {
+      return false
+    }
+    for i in 0..<n {
+      v = map_get(b, mkey(a, i))
+      if v == MISSING or not equal(mvalue(a, i), v) {
+        return false
+      }
+    }
+    return true
+  }
+  if t == T_RANGE {
+    return load(a + 8) == load(b + 8) and load(a + 16) == load(b + 16)
+  }
+  if t == T_BIG {
+    return big.compare(a, b) == 0
+  }
+  return false
+}
+
+# -1, 0 or 1: numbers with numbers, text with text, lists with lists.
+fn order(a, b) {
+  if bit_and(bit_and(a, b), 1) == 1 {
+    if a < b {
+      return -1
+    }
+    if a > b {
+      return 1
+    }
+    return 0
+  }
+  if is_number(a) and is_number(b) {
+    return big.compare(a, b)
+  }
+  if is_text(a) and is_text(b) {
+    return text_cmp(a, b)
+  }
+  if is_list(a) and is_list(b) {
+    na = llen(a)
+    nb = llen(b)
+    i = 0
+    while i < na and i < nb {
+      c = order(lget(a, i), lget(b, i))
+      if c != 0 {
+        return c
+      }
+      i += 1
+    }
+    if na == nb {
+      return 0
+    }
+    if na < nb {
+      return -1
+    }
+    return 1
+  }
+  m = sb_new()
+  sb_text(m, "cannot order a ")
+  sb_text(m, kind_name(a))
+  sb_text(m, " and a ")
+  sb_text(m, kind_name(b))
+  fail("type", sb_done(m))
+}
+
+fn op_lt(a, b) {
+  if bit_and(bit_and(a, b), 1) == 1 {
+    return truth(a < b)
+  }
+  return truth(order(a, b) < 0)
+}
+
+fn op_le(a, b) {
+  if bit_and(bit_and(a, b), 1) == 1 {
+    return truth(a <= b)
+  }
+  return truth(order(a, b) <= 0)
+}
+
+fn op_gt(a, b) {
+  if bit_and(bit_and(a, b), 1) == 1 {
+    return truth(a > b)
+  }
+  return truth(order(a, b) > 0)
+}
+
+fn op_ge(a, b) {
+  if bit_and(bit_and(a, b), 1) == 1 {
+    return truth(a >= b)
+  }
+  return truth(order(a, b) >= 0)
+}
+
+fn op_eq(a, b) {
+  return truth(equal(a, b))
+}
+
+fn op_ne(a, b) {
+  return truth(not equal(a, b))
+}
+
+fn op_in(x, c) {
+  if is_list(c) {
+    n = llen(c)
+    for i in 0..<n {
+      if equal(x, lget(c, i)) {
+        return TRUE
+      }
+    }
+    return FALSE
+  }
+  if is_text(c) {
+    if not is_text(x) {
+      m = sb_new()
+      sb_text(m, "can only look for a string inside a string (not a ")
+      sb_text(m, kind_name(x))
+      sb_char(m, 41)
+      fail("type", sb_done(m))
+    }
+    return truth(text_find(c, x, 0) >= 0)
+  }
+  if is_map(c) {
+    if not is_text(x) {
+      return FALSE
+    }
+    return truth(map_find(c, x) >= 0)
+  }
+  if is_obj(c, T_RANGE) {
+    if bit_and(x, 1) == 0 {
+      return FALSE
+    }
+    return truth(x >= load(c + 8) and x <= load(c + 16))
+  }
+  m = sb_new()
+  sb_text(m, "cannot look inside a ")
+  sb_text(m, kind_name(c))
+  sb_text(m, " ('in' works with lists, maps and strings)")
+  fail("type", sb_done(m))
+}
+
+# ---------------------------------------------------------------- conditions and loops
+
+# A condition as a plain 1 or 0.
+fn op_truth(v) {
+  if v == TRUE {
+    return 1
+  }
+  if v == FALSE {
+    return 0
+  }
+  fail_value("type", "a condition must be true or false, but got ", v, "")
+}
+
+fn op_bool(v) {
+  if v == TRUE or v == FALSE {
+    return v
+  }
+  fail_value("type", "a condition must be true or false, but got ", v, "")
+}
+
+fn op_not(v) {
+  if v == TRUE {
+    return FALSE
+  }
+  if v == FALSE {
+    return TRUE
+  }
+  fail_value("type", "a condition must be true or false, but got ", v, "")
+}
+
+# How many times repeat goes round, as a plain number.
+fn op_count(v) {
+  if bit_and(v, 1) == 1 {
+    n = untag(v)
+    if n < 0 {
+      return 0
+    }
+    return n
+  }
+  fail_value("type", "repeat needs a whole number, but got ", v, "")
+}
+
+fn op_int(v) {
+  if bit_and(v, 1) == 1 {
+    return v
+  }
+  m = sb_new()
+  sb_text(m, "range ends must be whole numbers (not ")
+  sb_repr(m, v, 0)
+  sb_char(m, 41)
+  fail("type", sb_done(m))
+}
+
+# What a for loop goes through, as a new list.
+fn op_iter(v) {
+  if is_list(v) {
+    return list_part(v, 0, llen(v))
+  }
+  if is_text(v) {
+    return b_chars(v)
+  }
+  if is_map(v) {
+    return b_keys(v)
+  }
+  if is_obj(v, T_RANGE) {
+    n = range_len(v)
+    l = list_new(n)
+    for i in 0..<n {
+      lpush(l, range_at(v, i))
+    }
+    return l
+  }
+  m = sb_new()
+  sb_text(m, "cannot loop over the ")
+  sb_text(m, kind_name(v))
+  sb_char(m, 32)
+  sb_repr(m, v, 0)
+  fail("type", sb_done(m))
+}
+
+# for a, b in v: [key, value] for a map, [position, item] otherwise.
+fn op_iter_pairs(v) {
+  if is_map(v) {
+    n = mcount(v)
+    l = list_new(n)
+    for i in 0..<n {
+      lpush(l, pair(mkey(v, i), mvalue(v, i)))
+    }
+    return l
+  }
+  items = op_iter(v)
+  n = llen(items)
+  l = list_new(n)
+  for i in 0..<n {
+    lpush(l, pair(small(i + 1), lget(items, i)))
+  }
+  return l
+}
+
+# ---------------------------------------------------------------- parts of values
+
+# Position i (a Lang value, from 1, or from -1 at the end) among n, from 0.
+fn position(i, n) {
+  if bit_and(i, 1) == 0 {
+    if is_obj(i, T_BIG) {
+      fail_position(i, n)
+    }
+    fail_value("type", "a position must be a whole number, but got ", i, "")
+  }
+  k = untag(i)
+  if k > 0 and k <= n {
+    return k - 1
+  }
+  if k < 0 and 0 - k <= n {
+    return n + k
+  }
+  if k == 0 {
+    fail("index", "positions start at 1 (there is no [0])")
+  }
+  fail_position(i, n)
+}
+
+fn fail_position(i, n) {
+  m = sb_new()
+  sb_text(m, "position ")
+  sb_repr(m, i, 0)
+  sb_text(m, " is out of range (there ")
+  if n == 1 {
+    sb_text(m, "is 1 item)")
+  } else {
+    sb_text(m, "are ")
+    sb_int(m, n)
+    sb_text(m, " items)")
+  }
+  fail("index", sb_done(m))
+}
+
+# Where a range takes a part of n things: the start (from 0), and in
+# SLICE_N how many.
+fn slice(r, n) {
+  a = untag(load(r + 8))
+  b = untag(load(r + 16))
+  if a < 0 {
+    a = n + a + 1
+  }
+  if b < 0 {
+    b = n + b + 1
+  }
+  if a < 1 {
+    a = 1
+  }
+  if b > n {
+    b = n
+  }
+  if a > b {
+    SLICE_N = 0
+    return 0
+  }
+  SLICE_N = b - a + 1
+  return a - 1
+}
+
+fn op_index(c, i) {
+  if is_list(c) {
+    if is_obj(i, T_RANGE) {
+      start = slice(i, llen(c))
+      return list_part(c, start, SLICE_N)
+    }
+    return lget(c, position(i, llen(c)))
+  }
+  if is_text(c) {
+    if is_obj(i, T_RANGE) {
+      start = slice(i, tlen(c))
+      return text_part(c, start, SLICE_N)
+    }
+    return char_text(tchar(c, position(i, tlen(c))))
+  }
+  if is_map(c) {
+    k = map_key(i)
+    v = map_get(c, k)
+    if v == MISSING {
+      fail_key(k)
+    }
+    return v
+  }
+  if is_obj(c, T_RANGE) {
+    return range_at(c, position(i, range_len(c)))
+  }
+  m = sb_new()
+  sb_text(m, "cannot index a ")
+  sb_text(m, kind_name(c))
+  sb_text(m, " with [ ]")
+  fail("type", sb_done(m))
+}
+
+fn op_set_index(c, i, v) {
+  if is_list(c) {
+    lset(c, position(i, llen(c)), v)
+    return NIL
+  }
+  if is_map(c) {
+    map_set(c, map_key(i), v)
+    return NIL
+  }
+  if is_text(c) {
+    fail("type", "strings cannot be changed in place")
+  }
+  m = sb_new()
+  sb_text(m, "cannot change a part of a ")
+  sb_text(m, kind_name(c))
+  fail("type", sb_done(m))
+}
+
+fn op_field(o, name) {
+  if is_map(o) {
+    v = map_get(o, name)
+    if v == MISSING {
+      fail_key(name)
+    }
+    return v
+  }
+  rt_no_field(o, name)
+}
+
+# The field, or MISSING.
+fn op_field_try(o, name) {
+  if is_map(o) {
+    return map_get(o, name)
+  }
+  return MISSING
+}
+
+fn rt_no_method(name) {
+  m = sb_new()
+  sb_text(m, "there is no function named '")
+  sb_text(m, name)
+  sb_char(m, 39)
+  fail("name", sb_done(m))
+}
+
+fn rt_no_field(o, name) {
+  if is_map(o) {
+    fail_key(name)
+  }
+  m = sb_new()
+  sb_text(m, "a ")
+  sb_text(m, kind_name(o))
+  sb_text(m, " has no field or function named '")
+  sb_text(m, name)
+  sb_char(m, 39)
+  fail("name", sb_done(m))
+}
+
+fn op_set_field(o, name, v) {
+  if is_map(o) {
+    map_set(o, name, v)
+    return NIL
+  }
+  m = sb_new()
+  sb_text(m, "only maps have fields to set (.")
+  sb_text(m, name)
+  sb_text(m, " on a ")
+  sb_text(m, kind_name(o))
+  sb_char(m, 41)
+  fail("type", sb_done(m))
+}
+
+# ---------------------------------------------------------------- calling function values
+
+# Whether f takes its arguments as one list; an error if f is not a
+# function, or takes another number of them.
+fn check_call(f, n) {
+  if not is_obj(f, T_FUNC) {
+    fail_value("type", "", f, " is not a function and cannot be called")
+  }
+  p = load32(f + 4)
+  if p == ALL_AS_LIST {
+    return 1
+  }
+  if p != n {
+    m = sb_new()
+    sb_text(m, load(f + 24))
+    sb_text(m, " takes ")
+    sb_int(m, p)
+    if p == 1 {
+      sb_text(m, " argument (")
+    } else {
+      sb_text(m, " arguments (")
+    }
+    sb_int(m, n)
+    sb_text(m, " given)")
+    fail("type", sb_done(m))
+  }
+  return 0
+}
+
+fn call0(f) {
+  if check_call(f, 0) {
+    return call_table(load32(f + 8), list_new(0))
+  }
+  return call_table(load32(f + 8))
+}
+
+fn call1(f, a) {
+  if check_call(f, 1) {
+    l = list_new(1)
+    lpush(l, a)
+    return call_table(load32(f + 8), l)
+  }
+  return call_table(load32(f + 8), a)
+}
+
+fn call2(f, a, b) {
+  if check_call(f, 2) {
+    return call_table(load32(f + 8), pair(a, b))
+  }
+  return call_table(load32(f + 8), a, b)
+}
+
+fn call3(f, a, b, c) {
+  if check_call(f, 3) {
+    l = pair(a, b)
+    lpush(l, c)
+    return call_table(load32(f + 8), l)
+  }
+  return call_table(load32(f + 8), a, b, c)
+}
+
+fn call4(f, a, b, c, d) {
+  if check_call(f, 4) {
+    l = pair(a, b)
+    lpush(l, c)
+    lpush(l, d)
+    return call_table(load32(f + 8), l)
+  }
+  return call_table(load32(f + 8), a, b, c, d)
+}
+
+fn call5(f, a, b, c, d, e) {
+  if check_call(f, 5) {
+    l = pair(a, b)
+    lpush(l, c)
+    lpush(l, d)
+    lpush(l, e)
+    return call_table(load32(f + 8), l)
+  }
+  return call_table(load32(f + 8), a, b, c, d, e)
+}
+
+# ---------------------------------------------------------------- built-in functions
+
+fn b_print(items) {
+  n = llen(items)
+  for i in 0..<n {
+    if i > 0 {
+      out_byte(32)
+    }
+    v = lget(items, i)
+    if is_text(v) {
+      out_text(v)
+    } else {
+      out_text(repr(v))
+    }
+  }
+  out_byte(10)
+  return NIL
+}
+
+fn b_len(v) {
+  if is_text(v) {
+    return small(tlen(v))
+  }
+  if is_list(v) {
+    return small(llen(v))
+  }
+  if is_map(v) {
+    return small(mcount(v))
+  }
+  if is_obj(v, T_RANGE) {
+    return small(range_len(v))
+  }
+  fail_arg(1, "len", "a string, list or map", v)
+}
+
+fn b_str(v) {
+  return show(v)
+}
+
+fn b_type(v) {
+  return kind_name(v)
+}
+
+fn b_push(l, v) {
+  want_list(l, 1, "push")
+  lpush(l, v)
+  return NIL
+}
+
+fn b_pop(l) {
+  want_list(l, 1, "pop")
+  n = llen(l)
+  if n == 0 {
+    fail("index", "cannot pop from an empty list")
+  }
+  return ltake(l, n - 1)
+}
+
+fn b_pop_at(l, i) {
+  want_list(l, 1, "pop")
+  if llen(l) == 0 {
+    fail("index", "cannot pop from an empty list")
+  }
+  return ltake(l, position(i, llen(l)))
+}
+
+fn b_insert(l, i, v) {
+  want_list(l, 1, "insert")
+  n = llen(l)
+  if bit_and(i, 1) == 1 {
+    k = untag(i)
+    if k >= 1 and k <= n + 1 {
+      lput(l, k - 1, v)
+      return NIL
+    }
+    if k < 0 and 0 - k <= n {
+      lput(l, n + k, v)
+      return NIL
+    }
+  }
+  m = sb_new()
+  sb_text(m, "cannot insert at position ")
+  sb_repr(m, i, 0)
+  sb_text(m, " (1 to ")
+  sb_int(m, n + 1)
+  sb_char(m, 41)
+  fail("index", sb_done(m))
+}
+
+fn b_remove(c, k) {
+  if is_map(c) {
+    v = map_remove(c, map_key(k))
+    if v == MISSING {
+      return NIL
+    }
+    return v
+  }
+  if not is_list(c) {
+    fail_arg(1, "remove", "a list or a map", c)
+  }
+  return ltake(c, position(k, llen(c)))
+}
+
+fn b_keys(m) {
+  want_map(m, 1, "keys")
+  n = mcount(m)
+  l = list_new(n)
+  for i in 0..<n {
+    lpush(l, mkey(m, i))
+  }
+  return l
+}
+
+fn b_values(m) {
+  want_map(m, 1, "values")
+  n = mcount(m)
+  l = list_new(n)
+  for i in 0..<n {
+    lpush(l, mvalue(m, i))
+  }
+  return l
+}
+
+fn b_has(m, k) {
+  want_map(m, 1, "has")
+  return truth(map_find(m, map_key(k)) >= 0)
+}
+
+fn b_get(m, k) {
+  return b_get_or(m, k, NIL)
+}
+
+fn b_get_or(m, k, otherwise) {
+  want_map(m, 1, "get")
+  v = map_get(m, map_key(k))
+  if v == MISSING {
+    return otherwise
+  }
+  return v
+}
+
+fn b_join(l) {
+  return b_join_with(l, "")
+}
+
+fn b_join_with(l, sep) {
+  want_list(l, 1, "join")
+  want_text(sep, 2, "join")
+  b = sb_new()
+  n = llen(l)
+  for i in 0..<n {
+    if i > 0 {
+      sb_text(b, sep)
+    }
+    sb_show(b, lget(l, i))
+  }
+  return sb_done(b)
+}
+
+# Split at spaces.
+fn b_split(s) {
+  want_text(s, 1, "split")
+  l = list_new(4)
+  n = tlen(s)
+  i = 0
+  while i < n {
+    while i < n and is_space(tchar(s, i)) {
+      i += 1
+    }
+    if i < n {
+      start = i
+      while i < n and not is_space(tchar(s, i)) {
+        i += 1
+      }
+      lpush(l, text_part(s, start, i - start))
+    }
+  }
+  return l
+}
+
+fn b_split_at(s, sep) {
+  want_text(s, 1, "split")
+  want_text(sep, 2, "split")
+  m = tlen(sep)
+  if m == 0 {
+    return b_chars(s)
+  }
+  l = list_new(4)
+  n = tlen(s)
+  start = 0
+  i = 0
+  while i + m <= n {
+    if text_at(s, i, sep) {
+      lpush(l, text_part(s, start, i - start))
+      i += m
+      start = i
+    } else {
+      i += 1
+    }
+  }
+  lpush(l, text_part(s, start, n - start))
+  return l
+}
+
+fn b_chars(s) {
+  want_text(s, 1, "chars")
+  n = tlen(s)
+  l = list_new(n)
+  for i in 0..<n {
+    lpush(l, char_text(tchar(s, i)))
+  }
+  return l
+}
+
+fn b_code_point(s) {
+  if not is_text(s) or tlen(s) != 1 {
+    fail_arg(1, "code_point", "a single character", s)
+  }
+  return small(tchar(s, 0))
+}
+
+fn b_from_code_point(v) {
+  n = want_int(v, 1, "from_code_point")
+  if n < 0 or n > 1114111 or (n >= 55296 and n <= 57343) {
+    m = sb_new()
+    sb_repr(m, v, 0)
+    sb_text(m, " is not the number of a character")
+    fail("math", sb_done(m))
+  }
+  return char_text(n)
+}
+
+fn b_contains(c, x) {
+  return op_in(x, c)
+}
+
+fn b_index_of(c, x) {
+  if is_text(c) {
+    want_text(x, 2, "index_of")
+    k = text_find(c, x, 0)
+    if k < 0 {
+      return NIL
+    }
+    return small(k + 1)
+  }
+  if not is_list(c) {
+    fail_arg(1, "index_of", "a list or a string", c)
+  }
+  n = llen(c)
+  for i in 0..<n {
+    if equal(x, lget(c, i)) {
+      return small(i + 1)
+    }
+  }
+  return NIL
+}
+
+fn b_starts_with(s, p) {
+  want_text(s, 1, "starts_with")
+  want_text(p, 2, "starts_with")
+  return truth(text_at(s, 0, p))
+}
+
+fn b_ends_with(s, p) {
+  want_text(s, 1, "ends_with")
+  want_text(p, 2, "ends_with")
+  return truth(text_at(s, tlen(s) - tlen(p), p))
+}
+
+fn b_upper(s) {
+  want_text(s, 1, "upper")
+  b = sb_new()
+  n = tlen(s)
+  for i in 0..<n {
+    c = tchar(s, i)
+    if c == 223 {
+      # ß has no capital of its own: SS.
+      sb_text(b, "SS")
+    } else {
+      sb_char(b, upper_of(c))
+    }
+  }
+  return sb_done(b)
+}
+
+fn b_lower(s) {
+  want_text(s, 1, "lower")
+  n = tlen(s)
+  t = text_new(n)
+  for i in 0..<n {
+    store32(t + 8 + 4 * i, lower_of(tchar(s, i)))
+  }
+  return t
+}
+
+fn b_trim(s) {
+  want_text(s, 1, "trim")
+  n = tlen(s)
+  a = 0
+  while a < n and is_space(tchar(s, a)) {
+    a += 1
+  }
+  b = n
+  while b > a and is_space(tchar(s, b - 1)) {
+    b -= 1
+  }
+  return text_part(s, a, b - a)
+}
+
+fn b_reverse(v) {
+  if is_text(v) {
+    n = tlen(v)
+    t = text_new(n)
+    for i in 0..<n {
+      store32(t + 8 + 4 * i, tchar(v, n - 1 - i))
+    }
+    return t
+  }
+  if not is_list(v) {
+    fail_arg(1, "reverse", "a list or a string", v)
+  }
+  n = llen(v)
+  l = list_new(n)
+  i = n - 1
+  while i >= 0 {
+    lpush(l, lget(v, i))
+    i -= 1
+  }
+  return l
+}
+
+fn b_range(n) {
+  want_int(n, 1, "range")
+  return range_new(3, n)
+}
+
+fn b_range_from(a, b) {
+  want_int(a, 1, "range")
+  want_int(b, 2, "range")
+  return range_new(a, b)
+}
+
+fn b_floor(v) {
+  if is_number(v) {
+    return v
+  }
+  fail_arg(1, "floor", "a number", v)
+}
+
+fn want_bits(v, i, name) {
+  if bit_and(v, 1) == 0 {
+    if is_obj(v, T_BIG) {
+      fail("math", "bit operations on numbers this large are not supported yet")
+    }
+    fail_arg(i, name, "a whole number", v)
+  }
+  return v
+}
+
+fn b_bit_and(a, b) {
+  want_bits(a, 1, "bit_and")
+  want_bits(b, 2, "bit_and")
+  return bit_and(a, b)
+}
+
+fn b_bit_or(a, b) {
+  want_bits(a, 1, "bit_or")
+  want_bits(b, 2, "bit_or")
+  return bit_or(a, b)
+}
+
+fn b_bit_xor(a, b) {
+  want_bits(a, 1, "bit_xor")
+  want_bits(b, 2, "bit_xor")
+  return bit_xor(a, b) + 1
+}
+
+fn b_bit_not(a) {
+  want_bits(a, 1, "bit_not")
+  return small(bit_xor(untag(a), -1))
+}
+
+fn want_shift(n, name) {
+  k = want_int(n, 2, name)
+  if k < 0 {
+    fail_arg(2, name, "a whole number from 0 up", n)
+  }
+  return k
+}
+
+fn b_shift_left(a, n) {
+  k = want_shift(n, "shift_left")
+  if not is_number(a) {
+    fail_arg(1, "shift_left", "a whole number", a)
+  }
+  if bit_and(a, 1) == 1 and k < 62 {
+    x = untag(a)
+    r = shift_left(x, k)
+    if shift_right(r, k) == x and r >= MIN_SMALL and r <= MAX_SMALL {
+      return small(r)
+    }
+  }
+  return op_mul(a, op_pow(5, n))
+}
+
+fn b_shift_right(a, n) {
+  k = want_shift(n, "shift_right")
+  if bit_and(a, 1) == 1 {
+    if k > 62 {
+      k = 62
+    }
+    return small(shift_right(untag(a), k))
+  }
+  if not is_obj(a, T_BIG) {
+    fail_arg(1, "shift_right", "a whole number", a)
+  }
+  d = op_pow(5, n)
+  q = big.divide(a, d)
+  if big.REM != 1 and big.sign(a) < 0 {
+    q = op_sub(q, 3)
+  }
+  return q
+}
+
+fn b_args() {
+  n = host_arg_count()
+  l = list_new(n)
+  for i in 0..<n {
+    size = host_arg_size(i)
+    buf = alloc(size + 1)
+    host_arg_copy(i, buf)
+    lpush(l, utf8_decode(buf, size, 0))
+  }
+  return l
+}
+
+fn b_exit0() {
+  return b_exit(1)
+}
+
+fn b_exit(code) {
+  k = want_int(code, 1, "exit")
+  out_flush()
+  host_exit(k)
+  unreachable()
+}
+
+fn b_error(v) {
+  fail("thrown", show(v))
+}
+
+# ---------------------------------------------------------------- files
+
+# The characters of n bytes of UTF-8 at p. A byte that is not part of
+# UTF-8 stands for U+FFFD; with skip_mark, a byte order mark at the start is
+# left out.
+fn utf8_decode(p, n, skip_mark) {
+  t = text_new(n)
+  i = 0
+  k = 0
+  if skip_mark and n >= 3 and load8(p) == 239 and load8(p + 1) == 187 and load8(p + 2) == 191 {
+    i = 3
+  }
+  while i < n {
+    c = load8(p + i)
+    used = 1
+    if c >= 128 {
+      used = 0
+      if c >= 194 and c <= 223 and i + 1 < n {
+        c1 = load8(p + i + 1)
+        if bit_and(c1, 192) == 128 {
+          c = shift_left(c - 192, 6) + c1 - 128
+          used = 2
+        }
+      } else if c >= 224 and c <= 239 and i + 2 < n {
+        c1 = load8(p + i + 1)
+        c2 = load8(p + i + 2)
+        if bit_and(c1, 192) == 128 and bit_and(c2, 192) == 128 {
+          x = shift_left(c - 224, 12) + shift_left(c1 - 128, 6) + c2 - 128
+          if x >= 2048 and (x < 55296 or x > 57343) {
+            c = x
+            used = 3
+          }
+        }
+      } else if c >= 240 and c <= 244 and i + 3 < n {
+        c1 = load8(p + i + 1)
+        c2 = load8(p + i + 2)
+        c3 = load8(p + i + 3)
+        if bit_and(c1, 192) == 128 and bit_and(c2, 192) == 128 and bit_and(c3, 192) == 128 {
+          x = shift_left(c - 240, 18) + shift_left(c1 - 128, 12) + shift_left(c2 - 128, 6) + c3 - 128
+          if x >= 65536 and x <= 1114111 {
+            c = x
+            used = 4
+          }
+        }
+      }
+      if used == 0 {
+        c = 65533
+        used = 1
+      }
+    }
+    store32(t + 8 + 4 * k, c)
+    k += 1
+    i += used
+  }
+  store32(t + 4, k)
+  return t
+}
+
+# The UTF-8 bytes of a text, in new memory; BYTES says how many.
+fn utf8_encode(t) {
+  n = tlen(t)
+  p = alloc(4 * n + 1)
+  k = 0
+  for i in 0..<n {
+    c = tchar(t, i)
+    if c < 128 {
+      store8(p + k, c)
+      k += 1
+    } else if c < 2048 {
+      store8(p + k, 192 + shift_right(c, 6))
+      store8(p + k + 1, 128 + bit_and(c, 63))
+      k += 2
+    } else if c < 65536 {
+      store8(p + k, 224 + shift_right(c, 12))
+      store8(p + k + 1, 128 + bit_and(shift_right(c, 6), 63))
+      store8(p + k + 2, 128 + bit_and(c, 63))
+      k += 3
+    } else {
+      store8(p + k, 240 + shift_right(c, 18))
+      store8(p + k + 1, 128 + bit_and(shift_right(c, 12), 63))
+      store8(p + k + 2, 128 + bit_and(shift_right(c, 6), 63))
+      store8(p + k + 3, 128 + bit_and(c, 63))
+      k += 4
+    }
+  }
+  BYTES = k
+  return p
+}
+
+fn fail_file(path, what) {
+  m = sb_new()
+  sb_text(m, "the file '")
+  sb_text(m, path)
+  sb_text(m, "' ")
+  sb_text(m, what)
+  fail("file", sb_done(m))
+}
+
+# The bytes of a file, in new memory; BYTES says how many.
+fn read_file(path, name) {
+  want_text(path, 1, name)
+  p = utf8_encode(path)
+  plen = BYTES
+  size = host_file_size(p, plen)
+  if size < 0 {
+    fail_file(path, "cannot be read")
+  }
+  buf = alloc(size + 1)
+  got = host_file_read(p, plen, buf, size)
+  if got < 0 {
+    fail_file(path, "cannot be read")
+  }
+  BYTES = got
+  return buf
+}
+
+fn write_file(path, data, n, name) {
+  want_text(path, 1, name)
+  p = utf8_encode(path)
+  if host_file_write(p, BYTES, data, n) < 0 {
+    fail_file(path, "cannot be written")
+  }
+  return NIL
+}
+
+fn b_read_text(path) {
+  buf = read_file(path, "read_text")
+  return utf8_decode(buf, BYTES, 1)
+}
+
+fn b_read_bytes(path) {
+  buf = read_file(path, "read_bytes")
+  n = BYTES
+  l = list_new(n)
+  for i in 0..<n {
+    lpush(l, small(load8(buf + i)))
+  }
+  return l
+}
+
+fn b_write_text(path, v) {
+  data = utf8_encode(show(v))
+  return write_file(path, data, BYTES, "write_text")
+}
+
+fn b_write_bytes(path, l) {
+  want_list(l, 2, "write_bytes")
+  n = llen(l)
+  data = alloc(n + 1)
+  for i in 0..<n {
+    v = lget(l, i)
+    if bit_and(v, 1) == 0 or v < 1 or v > 511 {
+      fail_arg(2, "write_bytes", "a list of numbers from 0 to 255", l)
+    }
+    store8(data + i, untag(v))
+  }
+  return write_file(path, data, n, "write_bytes")
+}
+
+fn b_file_exists(path) {
+  want_text(path, 1, "file_exists")
+  p = utf8_encode(path)
+  return truth(host_file_exists(p, BYTES) == 1)
+}

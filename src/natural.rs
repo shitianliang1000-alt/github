@@ -129,6 +129,16 @@ pub const SYNONYMS: &[(&str, &str, &[&str])] = &[
     ("starts_with", "en", &["startswith", "startsWith"]),
     ("ends_with", "en", &["endswith", "endsWith"]),
     ("reverse", "en", &["reversed"]),
+    (
+        "code_point",
+        "en",
+        &["ord", "codePointAt", "char_code", "charCodeAt"],
+    ),
+    (
+        "from_code_point",
+        "en",
+        &["chr", "fromCodePoint", "fromCharCode"],
+    ),
     ("read_text", "en", &["read_file", "readFile"]),
     ("read_text", "ja", &["読む"]),
     ("write_text", "en", &["write_file", "writeFile"]),

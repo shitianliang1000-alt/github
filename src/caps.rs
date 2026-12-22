@@ -114,10 +114,10 @@ pub fn cap_kind(name: &str) -> Option<CapKind> {
 /// The capability a built-in function requires, if any.
 pub fn builtin_cap(canonical: &str) -> Option<CapKind> {
     match canonical {
-        "read_text" | "read_lines" | "read_csv" | "file_exists" | "list_files" => {
+        "read_text" | "read_lines" | "read_csv" | "read_bytes" | "file_exists" | "list_files" => {
             Some(CapKind::FilesRead)
         }
-        "write_text" | "append_text" | "write_csv" => Some(CapKind::FilesWrite),
+        "write_text" | "append_text" | "write_csv" | "write_bytes" => Some(CapKind::FilesWrite),
         "env" => Some(CapKind::Env),
         _ => None,
     }

@@ -220,6 +220,7 @@ The playground in [web/](web/README.md) runs Lang in the browser, compiled to We
 - [Guide](docs/guide.en.md): numbers, units, text, lists, conditions and `match`, loops, functions, classes, errors, tests, files and permissions, translation, everyday words, `lang fix`
 - [Functions and keywords](docs/reference.md): their names in seven languages, with tested examples
 - [Design](docs/design.en.md): why the language is the way it is
+- [Lang in Lang](bootstrap/README.md): how Lang compiles itself, starting from Python and without Rust
 - [examples/](examples): electricity bill, splitting a bill, household budget, recipe, travel budget, a lending library (classes), everyday Japanese wording, and a first program in each of the seven languages
 
 Every code example on this page is run by the tests (`cargo test`), which check that it prints exactly what is shown.

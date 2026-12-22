@@ -1,0 +1,305 @@
+# The built-in functions that are written in Lang itself. The compiler
+# puts this file in every program; core.lang has the other built-in
+# functions. Errors here point at the line that called the function.
+
+import "core"
+
+fn want_items(xs, name) {
+  t = type(xs)
+  if t != "list" and t != "string" {
+    core.rt_bad_arg(1, name, "a list", xs)
+  }
+}
+
+fn split_lines(text) {
+  if type(text) != "string" {
+    core.rt_bad_arg(1, "split_lines", "a string", text)
+  }
+  lines = split(text, "\n")
+  if lines[-1] == "" {
+    pop(lines)
+  }
+  for i, line in lines {
+    if ends_with(line, "\r") {
+      lines[i] = line[1..-2]
+    }
+  }
+  return lines
+}
+
+fn read_lines(path) {
+  return split_lines(read_text(path))
+}
+
+fn replace(text, old, new) {
+  if type(text) != "string" {
+    core.rt_bad_arg(1, "replace", "a string", text)
+  }
+  if type(old) != "string" {
+    core.rt_bad_arg(2, "replace", "a string", old)
+  }
+  if old == "" {
+    return text
+  }
+  return join(split(text, old), str(new))
+}
+
+fn first(xs) {
+  want_items(xs, "first")
+  if len(xs) == 0 {
+    return nil
+  }
+  return xs[1]
+}
+
+fn last(xs) {
+  want_items(xs, "last")
+  if len(xs) == 0 {
+    return nil
+  }
+  return xs[-1]
+}
+
+fn first_n(xs, n) {
+  want_items(xs, "first")
+  if n <= 0 {
+    return xs[1..0]
+  }
+  return xs[1..n]
+}
+
+fn last_n(xs, n) {
+  want_items(xs, "last")
+  if n <= 0 {
+    return xs[1..0]
+  }
+  return xs[-n..-1]
+}
+
+# min(a, b, …), or min(list).
+fn min_of(items) {
+  if len(items) == 1 and type(items[1]) == "list" {
+    items = items[1]
+  }
+  if len(items) == 0 {
+    core.fail("type", "min takes at least 1 argument (0 given)")
+  }
+  best = items[1]
+  for x in items {
+    if x < best {
+      best = x
+    }
+  }
+  return best
+}
+
+fn max_of(items) {
+  if len(items) == 1 and type(items[1]) == "list" {
+    items = items[1]
+  }
+  if len(items) == 0 {
+    core.fail("type", "max takes at least 1 argument (0 given)")
+  }
+  best = items[1]
+  for x in items {
+    if x > best {
+      best = x
+    }
+  }
+  return best
+}
+
+fn abs(n) {
+  if type(n) != "number" {
+    core.rt_bad_arg(1, "abs", "a number", n)
+  }
+  if n < 0 {
+    return -n
+  }
+  return n
+}
+
+fn sum(xs) {
+  total = 0
+  for x in xs {
+    total = total + x
+  }
+  return total
+}
+
+fn map(xs, f) {
+  out = []
+  for x in xs {
+    push(out, f(x))
+  }
+  return out
+}
+
+fn filter(xs, f) {
+  out = []
+  for x in xs {
+    if f(x) {
+      push(out, x)
+    }
+  }
+  return out
+}
+
+fn any_true(xs) {
+  for x in xs {
+    if x {
+      return true
+    }
+  }
+  return false
+}
+
+fn all_true(xs) {
+  for x in xs {
+    if not x {
+      return false
+    }
+  }
+  return true
+}
+
+fn any(xs, f) {
+  for x in xs {
+    if f(x) {
+      return true
+    }
+  }
+  return false
+}
+
+fn all(xs, f) {
+  for x in xs {
+    if not f(x) {
+      return false
+    }
+  }
+  return true
+}
+
+fn sorted(xs) {
+  ys = []
+  for x in xs {
+    push(ys, x)
+  }
+  sort(ys)
+  return ys
+}
+
+# Sort a list in place, keeping equal items in the order they were in.
+fn sort(xs) {
+  if type(xs) != "list" {
+    core.rt_bad_arg(1, "sort", "a list", xs)
+  }
+  n = len(xs)
+  if n < 2 {
+    return nil
+  }
+  src = xs
+  dst = []
+  for x in xs {
+    push(dst, x)
+  }
+  in_xs = true
+  width = 1
+  while width < n {
+    lo = 1
+    while lo <= n {
+      mid = lo + width
+      if mid > n + 1 {
+        mid = n + 1
+      }
+      hi = lo + 2 * width
+      if hi > n + 1 {
+        hi = n + 1
+      }
+      merge(src, dst, lo, mid, hi)
+      lo = hi
+    }
+    t = src
+    src = dst
+    dst = t
+    in_xs = not in_xs
+    width = 2 * width
+  }
+  if not in_xs {
+    for i in 1..n {
+      xs[i] = src[i]
+    }
+  }
+  return nil
+}
+
+# Merge src[lo..mid - 1] and src[mid..hi - 1], both in order, into dst.
+fn merge(src, dst, lo, mid, hi) {
+  i = lo
+  j = mid
+  k = lo
+  while k < hi {
+    if i < mid and (j >= hi or not (src[j] < src[i])) {
+      dst[k] = src[i]
+      i += 1
+    } else {
+      dst[k] = src[j]
+      j += 1
+    }
+    k += 1
+  }
+}
+
+fn hex(n) {
+  if type(n) != "number" {
+    core.rt_bad_arg(1, "hex", "a whole number", n)
+  }
+  if n < 0 {
+    return "-" + hex(-n)
+  }
+  if n == 0 {
+    return "0x0"
+  }
+  digits = "0123456789abcdef"
+  out = []
+  while n > 0 {
+    d = n mod 16
+    push(out, digits[d + 1])
+    n = (n - d) / 16
+  }
+  return "0x" + join(reverse(out))
+}
+
+fn num(x) {
+  t = type(x)
+  if t == "number" {
+    return x
+  }
+  if t != "string" {
+    core.rt_bad_arg(1, "num", "a string", x)
+  }
+  s = replace(replace(trim(x), ",", ""), "_", "")
+  sign = 1
+  if starts_with(s, "-") {
+    sign = -1
+    s = s[2..-1]
+  } else if starts_with(s, "+") {
+    s = s[2..-1]
+  }
+  if s == "" {
+    core.fail("type", "'" + x + "' is not a number")
+  }
+  value = 0
+  for c in s {
+    k = code_point(c) - 48
+    if k < 0 or k > 9 {
+      if c == "." {
+        core.fail("math", "'" + x + "' has a fraction, which compiled programs do not have yet")
+      }
+      core.fail("type", "'" + x + "' is not a number")
+    }
+    value = value * 10 + k
+  }
+  return sign * value
+}

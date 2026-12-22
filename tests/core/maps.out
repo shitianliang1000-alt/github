@@ -1,0 +1,13 @@
+{name: "Ana", age: 30, "two words": true} 3 Ana 30 true
+{name: "Ana", age: 31, "two words": true, city: "Kyoto", zip: nil}
+["name", "age", "two words", "city", "zip"] true false nil 0
+nil {name: "Ana", age: 31, "two words": true, city: "Kyoto"}
+name
+age
+two words
+city
+a 1
+b [2]
+true true true
+{list: [1, {x: 2}], empty: {}} 2
+4 4

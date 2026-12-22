@@ -181,6 +181,8 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `starts_with(text, start)` | start で始まるか | whether text starts with start | `starts_with("report.lang", "report")` | `true` |
 | `ends_with(text, end)` | end で終わるか | whether text ends with end | `ends_with("photo.jpg", ".png")` | `false` |
 | `chars(text)` | 1文字ずつのリスト | the list of characters | `chars("あいう")` | `["あ", "い", "う"]` |
+| `code_point(char)` | 文字の番号（Unicode のコードポイント） | the number of a character (its Unicode code point) | `code_point("A")` | `65` |
+| `from_code_point(n)` | その番号の文字 | the character with that number | `from_code_point(12354)` | `"あ"` |
 
 ### 日付と時刻 / Date and time
 
@@ -203,8 +205,10 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `read_text(path)` 🔒`files.read` | ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも） | reads a whole file as text (UTF-8, Shift_JIS or UTF-16) | `read_text("./data/memo.txt")` |  |
 | `read_lines(path)` 🔒`files.read` | ファイルを行のリストとして読みます | reads a file as a list of lines | `read_lines("./data/memo.txt")` |  |
 | `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。Excel や銀行の Shift_JIS の CSV もそのまま読めます | reads CSV as a list of maps keyed by the header row; Shift_JIS files from Excel or a bank work as they are | `read_csv("./data/家計簿.csv")` |  |
+| `read_bytes(path)` 🔒`files.read` | ファイルをバイト（0〜255 の数）のリストとして読みます | reads a file as a list of bytes (numbers from 0 to 255) | `read_bytes("./data/photo.png")` |  |
 | `write_text(path, text)` 🔒`files.write` | ファイルに書きます（中身を置き換えます） | writes text to a file (replacing what was there) | `write_text("./out/report.txt", "done")` |  |
 | `append_text(path, text)` 🔒`files.write` | ファイルの最後に書き足します | adds text to the end of a file | `append_text("./out/log.txt", "ok\n")` |  |
+| `write_bytes(path, bytes)` 🔒`files.write` | バイト（0〜255 の数）のリストをファイルに書きます（中身を置き換えます） | writes a list of bytes (numbers from 0 to 255) to a file, replacing what was there | `write_bytes("./out/data.bin", [0, 97, 115, 109])` |  |
 | `write_csv(path, rows)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます | writes a list of maps (or lists) as CSV | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |
 | `file_exists(path)` 🔒`files.read` | ファイルがあるか | whether the file exists | `file_exists("./data/memo.txt")` |  |
 | `list_files(folder?)` 🔒`files.read` | フォルダの中の名前（名前順） | the names in a folder, in order | `list_files("./data")` |  |
@@ -302,6 +306,8 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `starts_with` | `で始まる` | `开头是` | `시작` | `empieza` | `commence` | `começa` |
 | `ends_with` | `で終わる` | `结尾是` | `끝남` | `termina` | `finit` | `termina_com` |
 | `chars` | `文字一覧` | `字符列表` | `글자목록` | `caracteres` | `caractères` | `caracteres` |
+| `code_point` | `文字コード` | `码点` | `코드값` | `código_de` | `code_de` | `código_de` |
+| `from_code_point` | `コードの文字` | `码点字符` | `코드문자` | `carácter_de` | `caractère_de` | `caractere_de` |
 | `now` | `現在時刻` | `现在` | `지금` | `ahora` | `maintenant` | `agora` |
 | `today` | `今日` | `今天` | `오늘` | `hoy` | `aujourdhui` | `hoje` |
 | `json_parse` | `JSON読込` | `解析JSON` | `JSON읽기` | — | — | — |
@@ -309,8 +315,10 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `read_text` | `ファイル読込` | `读取文件` | `파일읽기` | `leer_archivo` | `lire_fichier` | `ler_arquivo` |
 | `read_lines` | `行読込` | `读取行` | `줄읽기` | `leer_lineas` | `lire_lignes` | `ler_linhas` |
 | `read_csv` | `CSV読込` | `读取CSV` | `CSV읽기` | `leer_csv` | `lire_csv` | `ler_csv` |
+| `read_bytes` | `バイト読込` | `读取字节` | `바이트읽기` | `leer_bytes` | `lire_octets` | `ler_bytes` |
 | `write_text` | `ファイル書込` | `写入文件` | `파일쓰기` | `escribir_archivo` | `écrire_fichier` | `escrever_arquivo` |
 | `append_text` | `ファイル追記` | `追加文件` | `파일추가` | `añadir_archivo` | `ajouter_fichier` | `anexar_arquivo` |
+| `write_bytes` | `バイト書込` | `写入字节` | `바이트쓰기` | `escribir_bytes` | `écrire_octets` | `escrever_bytes` |
 | `write_csv` | `CSV書込` | `写入CSV` | `CSV쓰기` | `escribir_csv` | `écrire_csv` | `escrever_csv` |
 | `file_exists` | `ファイルがある` | `文件存在` | `파일있음` | `existe_archivo` | `fichier_existe` | `arquivo_existe` |
 | `list_files` | `ファイル一覧` | `文件列表` | `파일목록` | `listar_archivos` | `lister_fichiers` | `listar_arquivos` |
@@ -351,6 +359,8 @@ When calling a function, these words work too (unless the program defines the sa
 | `trim` | `strip` |
 | `starts_with` | `startswith`, `startsWith` |
 | `ends_with` | `endswith`, `endsWith` |
+| `code_point` | `ord`, `codePointAt`, `char_code`, `charCodeAt` |
+| `from_code_point` | `chr`, `fromCodePoint`, `fromCharCode` |
 | `read_text` | `read_file`, `readFile`, `読む` |
 | `write_text` | `write_file`, `writeFile`, `書き込む` |
 | `append_text` | `追記` |

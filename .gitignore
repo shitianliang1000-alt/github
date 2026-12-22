@@ -2,3 +2,5 @@
 **/*.rs.bk
 /web/target
 /web/dist
+/build
+__pycache__/

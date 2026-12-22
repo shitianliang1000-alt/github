@@ -1431,6 +1431,31 @@ impl Interp {
                     s.chars().map(|c| Value::str(&c.to_string())).collect(),
                 ))
             }
+            "code_point" => {
+                arity!(1, 1);
+                let s = self.arg_str(n, a, 0)?;
+                let mut it = s.chars();
+                match (it.next(), it.next()) {
+                    (Some(c), None) => Ok(Value::int(c as i64)),
+                    _ => Err(self.wrong(n, 0, &t!("a single character"), &a[0]).into()),
+                }
+            }
+            "from_code_point" => {
+                arity!(1, 1);
+                let k = self.arg_int(n, a, 0)?;
+                match u32::try_from(k).ok().and_then(char::from_u32) {
+                    Some(c) => Ok(Value::str(&c.to_string())),
+                    None => Err(KError::new(
+                        ErrorKind::Math,
+                        None,
+                        t!("{} is not the number of a character", k),
+                    )
+                    .hint(t!(
+                        "characters are numbered from 0 to 1114111 (0x10FFFF), except 55296 to 57343"
+                    ))
+                    .into()),
+                }
+            }
 
             // ----- time -----
             "now" => {
@@ -1540,6 +1565,49 @@ impl Interp {
                         .and_then(|mut f| f.write_all(text.as_bytes()))
                 };
                 r.map_err(|e| io_err(&path, e))?;
+                nil
+            }
+            "read_bytes" => {
+                arity!(1, 1);
+                let path = self.arg_str(n, a, 0)?;
+                let full = self.check_read(&path)?;
+                let bytes = std::fs::read(&full).map_err(|e| io_err(&path, e))?;
+                if bytes.len() as i64 > MAX_ITEMS {
+                    return Err(KError::new(
+                        ErrorKind::Limit,
+                        None,
+                        t!("file '{}' is too large to read as a list", path),
+                    )
+                    .into());
+                }
+                Ok(Value::list(
+                    bytes.into_iter().map(|b| Value::int(b as i64)).collect(),
+                ))
+            }
+            "write_bytes" => {
+                arity!(2, 2);
+                let path = self.arg_str(n, a, 0)?;
+                let full = self.check_write(&path)?;
+                let what = t!("a list of numbers from 0 to 255");
+                let mut bytes = Vec::new();
+                match &a[1] {
+                    Value::List(items) => {
+                        let items = items.borrow();
+                        bytes.reserve(items.len());
+                        for v in items.iter() {
+                            let b = match v {
+                                Value::Num(x) if x.is_integer() => x.to_i64(),
+                                _ => None,
+                            };
+                            match b {
+                                Some(b @ 0..=255) => bytes.push(b as u8),
+                                _ => return Err(self.wrong(n, 1, &what, &a[1]).into()),
+                            }
+                        }
+                    }
+                    other => return Err(self.wrong(n, 1, &what, other).into()),
+                }
+                std::fs::write(&full, &bytes).map_err(|e| io_err(&path, e))?;
                 nil
             }
             "write_csv" => {

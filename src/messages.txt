@@ -3196,3 +3196,43 @@ ko: 세기 위한 말입니다. 수의 값은 바뀌지 않습니다
 es: una palabra para contar: no cambia el número
 fr: un mot pour compter : il ne change pas le nombre
 pt: uma palavra para contar: não muda o número
+
+en: a single character
+ja: 1文字
+zh: 一个字符
+ko: 한 글자
+es: un solo carácter
+fr: un seul caractère
+pt: um único caractere
+
+en: {} is not the number of a character
+ja: {} は文字の番号ではありません
+zh: {} 不是字符的码点
+ko: {}은(는) 글자의 번호가 아닙니다
+es: {} no es el número de ningún carácter
+fr: {} n'est le numéro d'aucun caractère
+pt: {} não é o número de nenhum caractere
+
+en: characters are numbered from 0 to 1114111 (0x10FFFF), except 55296 to 57343
+ja: 文字の番号は 0 から 1114111（0x10FFFF）までです（55296〜57343 を除きます）
+zh: 字符的码点从 0 到 1114111（0x10FFFF），不包括 55296 到 57343
+ko: 글자의 번호는 0부터 1114111(0x10FFFF)까지입니다(55296~57343은 제외)
+es: los caracteres van numerados del 0 al 1114111 (0x10FFFF), salvo del 55296 al 57343
+fr: les caractères sont numérotés de 0 à 1114111 (0x10FFFF), sauf de 55296 à 57343
+pt: os caracteres são numerados de 0 a 1114111 (0x10FFFF), exceto de 55296 a 57343
+
+en: file '{}' is too large to read as a list
+ja: ファイル '{}' は大きすぎて、リストとして読めません
+zh: 文件 '{}' 太大，无法读成列表
+ko: 파일 '{}'은(는) 너무 커서 리스트로 읽을 수 없습니다
+es: el archivo '{}' es demasiado grande para leerlo como lista
+fr: le fichier '{}' est trop grand pour être lu comme une liste
+pt: o arquivo '{}' é grande demais para ser lido como lista
+
+en: a list of numbers from 0 to 255
+ja: 0〜255 の数のリスト
+zh: 由 0 到 255 的数组成的列表
+ko: 0~255 숫자의 리스트
+es: una lista de números del 0 al 255
+fr: une liste de nombres de 0 à 255
+pt: uma lista de números de 0 a 255

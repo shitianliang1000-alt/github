@@ -63,3 +63,26 @@ jobs:
           cargo clippy --manifest-path web/Cargo.toml --target wasm32-unknown-unknown -- -D warnings
       - name: Build the page and test it in Node
         run: node web/build.mjs --check
+
+  self-host:
+    name: Lang builds itself (Python, then WebAssembly)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build the compiler three times and run the core tests
+        run: sh bootstrap/build.sh build
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: The Rust version runs the compiler to the same bytes
+        run: |
+          cargo build --release
+          target/release/lang --allow compiler/main.lang compiler/main.lang build/stage1-rust.wasm
+          cmp build/stage1.wasm build/stage1-rust.wasm

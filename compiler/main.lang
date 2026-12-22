@@ -1,0 +1,53 @@
+# The Lang compiler: turns a program into a WebAssembly module.
+#
+#   lang compiler/main.lang program.lang [program.wasm] [--runtime folder]
+#
+# The module needs a host to run it: host/run.mjs runs it with Node.js.
+# The runtime folder (runtime/ unless you say another) holds the parts of
+# Lang that every program needs.
+
+needs files.read "/"
+needs files.write "/"
+
+import "gen"
+
+fn usage() {
+  print("usage: compiler/main.lang program.lang [program.wasm] [--runtime folder]")
+  exit(2)
+}
+
+input = nil
+output = nil
+runtime = "runtime"
+words = args()
+i = 1
+while i <= len(words) {
+  w = words[i]
+  if w == "--runtime" {
+    if i == len(words) {
+      usage()
+    }
+    runtime = words[i + 1]
+    i += 2
+  } else {
+    if input == nil {
+      input = w
+    } else if output == nil {
+      output = w
+    } else {
+      usage()
+    }
+    i += 1
+  }
+}
+if input == nil {
+  usage()
+}
+if output == nil {
+  output = input
+  if ends_with(output, ".lang") {
+    output = output[1..len(output) - 5]
+  }
+  output = output + ".wasm"
+}
+write_bytes(output, gen.compile(input, runtime))
