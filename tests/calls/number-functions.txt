@@ -100,6 +100,16 @@ num("a") → error[type]: 'a' is not a number
 num("") → error[type]: '' is not a number
 num(nil) → error[type]: argument 1 of num must be a string (got nil)
 num("12a") → error[type]: '12a' is not a number
+num("１，２３４") → 1234
+num("−5") → -5
+num("1_000") → 1000
+num(",5") → error[type]: ',5' is not a number
+num("--5") → error[type]: '--5' is not a number
+num("5-") → error[type]: '5-' is not a number
+num("-") → error[type]: '-' is not a number
+num("-123456789012345678901234567890") → -123456789012345678901234567890
+num("4611686018427387904") == 2 ^ 62 → true
+num("-4611686018427387904") → -4611686018427387904
 2 ^ 10 → 1024
 2 ^ 0 → 1
 0 ^ 0 → 1

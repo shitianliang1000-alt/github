@@ -2042,6 +2042,9 @@ fn raw_cond(f, e) {
     } else {
       i32c(f, 0)
     }
+  } else if raw_test(f, e) != nil {
+    push_args(f, e.args)
+    op(f, raw_test(f, e))
   } else {
     fr = raw_function(f, e)
     if fr != nil {
@@ -2053,6 +2056,14 @@ fn raw_cond(f, e) {
       nonzero(f)
     }
   }
+}
+
+# The instruction of a call like below(a, b), or nil for other expressions.
+fn raw_test(f, e) {
+  if e.k == "call" and e.f.k == "name" {
+    return get(tables.RAW_TESTS, e.f.name)
+  }
+  return nil
 }
 
 fn nonzero(f) {
@@ -3234,7 +3245,7 @@ fn raw_expr(f, e) {
     i64c(f, 0)
     expr(f, e.a)
     op(f, wasm.SUB)
-  } else if k == "cmp" or k == "not" or k == "and" or k == "or" {
+  } else if k == "cmp" or k == "not" or k == "and" or k == "or" or raw_test(f, e) != nil {
     raw_cond(f, e)
     op(f, wasm.EXTEND_U)
   } else if raw_function(f, e) != nil {

@@ -1856,6 +1856,8 @@ def main(argv):
         return 2
     ARGS.extend(argv[2:])
     sys.setrecursionlimit(20000)
+    if hasattr(sys, "set_int_max_str_digits"):
+        sys.set_int_max_str_digits(0)
     try:
         load(argv[1])
         return 0

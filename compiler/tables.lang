@@ -68,7 +68,7 @@ let BUILTINS = {
   read_bytes: {"1": "core.b_read_bytes"},
   write_bytes: {"2": "core.b_write_bytes"},
   file_exists: {"1": "core.b_file_exists"},
-  num: {"1": "prelude.num"},
+  num: {"1": "core.b_num"},
   map: {"2": "prelude.map"},
   filter: {"2": "prelude.filter"},
   any: {"1": "prelude.any_true", "2": "prelude.any"},
@@ -120,8 +120,11 @@ let RAW_COMPARE = {"==": 81, "!=": 82, "<": 83, "<=": 87, ">": 85, ">=": 89}
 let RAW_OPS = {
   bit_and: [131, 2], bit_or: [132, 2], bit_xor: [133, 2],
   shift_left: [134, 2], shift_right: [135, 2], shift_right_u: [136, 2],
-  leading_zeros: [121, 1]
+  leading_zeros: [121, 1], divide_u: [128, 2]
 }
+# The same for tests, which are true or false. divide_u and below take the
+# numbers as 0 or more.
+let RAW_TESTS = {below: 84}
 
 # The runtime functions for expressions that cannot fail: the program need
 # not note the line it is at before calling one of them.
