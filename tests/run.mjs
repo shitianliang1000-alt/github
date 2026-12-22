@@ -37,6 +37,9 @@
 // A file that starts with "# compiled only" is about something that only
 // compiled programs have so far: --with leaves it out.
 //
+// The examples in docs/matrices.*.md are tests too: a program in a block
+// marked lang, and what it prints in the next block, marked text.
+//
 // With --write, results that are missing are filled in from this version of
 // Lang, to be read through before they are kept.
 
@@ -108,6 +111,17 @@ function readCalls(file) {
   return tests;
 }
 
+function readDocument(file) {
+  const text = readFileSync(file, "utf8");
+  const examples = text.matchAll(/^```lang\n(.*?)^```\n\n```text\n(.*?)^```$/gms);
+  return [...examples].map(({ index, 1: program, 2: output }) => ({
+    name: program.split("\n")[0],
+    line: text.slice(0, index).split("\n").length,
+    files: { "main.lang": program },
+    want: output.replace(/^ {2}--> .*:(\d+)$/gm, "  line $1"),
+  }));
+}
+
 function readCore() {
   const dir = join(here, "core");
   return readdirSync(dir).filter((f) => f.endsWith(".lang")).sort().map((f) => ({
@@ -127,6 +141,10 @@ function readAll(only) {
       const compiledOnly = readFileSync(file, "utf8").startsWith("# compiled only");
       topics.push({ topic: basename(f, ".txt"), folder, file, tests: read(file), compiledOnly });
     }
+  }
+  for (const topic of ["matrices.en", "matrices.ja"]) {
+    const file = join(root, "docs", `${topic}.md`);
+    topics.push({ topic, folder: "docs", file, tests: readDocument(file), compiledOnly: true });
   }
   if (only.length === 0) return topics;
   for (const name of only) {
@@ -360,7 +378,7 @@ async function main() {
       console.log(`  should be: ${JSON.stringify(test.want)}`);
       console.log(`  but is:    ${JSON.stringify(test.got)}`);
     }
-    if (options.write && topic.file) fillIn(topic);
+    if (options.write && topic.file && topic.folder !== "docs") fillIn(topic);
     console.log(`${bad ? "FAIL" : "ok  "}  ${topic.topic}: ${topic.tests.length - bad} of ${topic.tests.length}`);
     failed += bad;
   }

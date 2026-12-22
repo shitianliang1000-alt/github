@@ -40,8 +40,8 @@ The script then runs the tests that say what Lang means, in
 | folder | what it holds |
 |---|---|
 | `tests/core` | whole programs in Lang core, which lang0 runs too |
-| `tests/cases` | more than 250 small programs by topic: names, functions, arguments, loops, modules, error lines, … |
-| `tests/calls` | more than 580 expressions and what each one gives, or the error it stops with; each is run by itself and inside a function |
+| `tests/cases` | more than 270 small programs by topic: names, functions, arguments, loops, modules, error lines, matrices, … |
+| `tests/calls` | more than 1000 expressions and what each one gives, or the error it stops with; each is run by itself and inside a function |
 
 `tests/run.mjs` runs them with any version of Lang. CI runs the same tests
 with the Rust version, so a difference between the two shows up at once:
@@ -96,17 +96,21 @@ others.
 | `runtime/big.lang` | whole numbers of any size |
 | `runtime/numbers.lang` | fractions and approximate numbers |
 | `runtime/math.lang` | powers, logarithms and angles |
-| `runtime/linux.lang` | what an executable asks Linux for: memory, a stack, writing, files |
+| `runtime/linux.lang` | what an executable asks Linux for: memory, a stack, writing, files, threads |
 | `runtime/prelude.lang` | the built-in functions written in ordinary Lang (`sort`, `map`, `num`, …) |
+| `runtime/matrix.lang` | matrices and vectors: making, combining and showing them, taking them back, dividing the work among threads |
+| `runtime/vectors.lang` | the calculations with many numbers at once, for processors that work on 2, 4 or 8 |
+| `runtime/matrices.lang` | `sum`, `max` and others for programs that also give them matrices |
 | `host/lang.mjs` | what a module needs from outside, for Node.js and browsers alike |
 | `host/run.mjs` | runs a module with Node.js |
-| `bench/` | programs written twice, in Lang and in Python, to measure the speed |
+| `bench/` | programs written in Lang, in Python and with NumPy, to measure the speed |
 
-All files of the runtime but `prelude.lang` start with `# raw`. In raw mode
-every value is a plain 64-bit number, `+ - * / mod` and the comparisons are
-the machine's own, and `load` and `store` read and write memory. That is
-how the runtime is written in Lang too, with no C, Rust or assembly
-underneath.
+The files of the runtime start with `# raw`, but for `prelude.lang` and
+`matrices.lang`. In raw mode every value is a plain 64-bit number,
+`+ - * / mod` and the comparisons are the machine's own, and `load` and
+`store` read and write memory. That is how the runtime is written in Lang
+too, with no C, Rust or assembly underneath. In `# raw vectors` there are
+also numbers with a point, and vectors of them.
 
 In a compiled program every value is one 64-bit number. A whole number `n`
 is `2n + 1`, so it is always odd; `nil`, `false` and `true` are 0, 2 and 4;
@@ -118,33 +122,38 @@ value itself, in the bits that no other kind of value uses.
 
 ## How fast it is
 
-`bench/` holds small programs, each written twice in the same way, in Lang
-and in Python. `bench/run.mjs` times both and checks that they print the
-same. On a 2.1 GHz Xeon, with Node.js 22 and Python 3.13, a whole run from
-start to end takes this many milliseconds. The last column compares the
-executable with Python:
+`bench/` holds small programs, each written in the same way in Lang and in
+Python. `bench/run.mjs` times them and checks that they print the same. On a
+virtual machine with four processors (Intel Xeon, 2.3 GHz), with Node.js 22
+and Python 3.13, a whole run from start to end takes this many milliseconds.
+The last column compares the executable with Python:
 
 | program | what it does | executable | WebAssembly | Python | |
 |---|---|---:|---:|---:|---:|
-| `calls` | a function that calls itself about 11 million times | 18 | 117 | 461 | 25 × |
-| `loops` | a loop over whole numbers, about 36 million rounds | 121 | 329 | 2708 | 22 × |
-| `records` | 2 million payments between maps | 99 | 149 | 1644 | 17 × |
-| `lists` | primes with a sieve of 5 million items, and tables | 101 | 321 | 900 | 8.9 × |
-| `start` | prints one word | 2 | 39 | 14 | 6.9 × |
-| `digits` | numbers with thousands of digits | 8 | 48 | 36 | 4.5 × |
-| `functions` | `map`, `filter` and `sorted` with a million numbers | 207 | 448 | 622 | 3.0 × |
-| `words` | counting 200,000 words | 63 | 146 | 181 | 2.9 × |
+| `calls` | a function that calls itself about 11 million times | 15 | 81 | 307 | 21 × |
+| `loops` | a loop over whole numbers, about 36 million rounds | 108 | 233 | 1916 | 18 × |
+| `records` | 2 million payments between maps | 52 | 106 | 895 | 17 × |
+| `matrix` | a product of two tables with three loops, 16 million rounds | 77 | 212 | 1301 | 17 × |
+| `start` | prints one word | 1.2 | 24 | 12 | 9.9 × |
+| `lists` | primes with a sieve of 5 million items, and tables | 57 | 165 | 562 | 9.8 × |
+| `digits` | numbers with thousands of digits | 4.8 | 28 | 21 | 4.4 × |
+| `functions` | `map`, `filter` and `sorted` with a million numbers | 132 | 283 | 399 | 3.0 × |
+| `words` | counting 200,000 words | 44 | 94 | 110 | 2.5 × |
 
 Compiling comes before that: about 0.05 s for each of these programs with
-the compiler as an executable (0.15 s with Node.js), and 0.25 s for the
+the compiler as an executable (0.12 s with Node.js), and 0.28 s for the
 compiler itself. A WebAssembly module takes longer to start than Python,
 because Node.js has to start first; that is why `start` and `digits` are
-only faster as executables. Of the 2 ms of `start`, most is the time to
+only faster as executables. Of the 1.2 ms of `start`, most is the time to
 start any program at all.
 
 ```sh
 node bench/run.mjs build/stage3.wasm
 ```
+
+The same folder has calculations with whole matrices, such as those of
+neural networks. [Matrices and vectors](../docs/matrices.en.md#how-fast-it-is)
+compares them with NumPy.
 
 Where the speed comes from:
 
@@ -165,6 +174,10 @@ Where the speed comes from:
   out how long each value is needed, keeps the values that are used most in
   registers, and puts the parts that seldom run (such as numbers that do
   not fit) out of the way of the others.
+- Calculations with matrices use the wide instructions of the processor. An
+  executable has them three times, for 2, 4 and 8 numbers at once, and finds
+  out at its start which ones it can use. A large product is done in blocks
+  that fit in the processor's caches, and several threads share long work.
 
 ## Why WebAssembly first, and no assembly
 
@@ -199,6 +212,7 @@ order:
   (now they are in English, with the file and the line)
 - some built-in functions: `input`, dates, random numbers, JSON and CSV
 - `needs`: a compiled program does not yet check what it is allowed to do
-- giving memory back (there is no garbage collector yet; the compiler
-  compiling itself uses 80 MB, and 140 MB for an executable)
+- giving memory back (executables take back matrices, but there is no
+  garbage collector for the rest yet; the compiler compiling itself uses
+  110 MB, and 210 MB for an executable)
 - executables for other systems than Linux on x86-64
