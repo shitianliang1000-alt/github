@@ -11,6 +11,9 @@
 
 import "core"
 
+# Where native.lang puts the program's variables. After them comes the
+# program's address 0.
+let VARIABLES = 268435456
 let PAGE = 4096
 # Memory is counted in pages of 64 KB, as in WebAssembly.
 let BIG_PAGE = 65536
@@ -52,6 +55,7 @@ var MOST_PAGES = 0
 # Room for what the system tells, and the place that nobody may use.
 var ROOM = 0
 var GUARD_AT = 0
+var STACK_END = 0
 # How many numbers with a point the processor's registers have: 2 (0), 4 (1)
 # or 8 (2). See vectors.lang. The tests also run with a lower MOST_WIDTH.
 var WIDTH = 0
@@ -76,6 +80,7 @@ fn start(sp) {
   }
   ROOM = region - real(0)
   GUARD_AT = region + SPARE
+  STACK_END = region + size - real(0)
   system(PROTECT, GUARD_AT, GUARD, 0)
   catch_faults(region)
   get_memory()

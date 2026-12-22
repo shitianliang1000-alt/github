@@ -11,7 +11,8 @@
 //
 // After that, names of tests to run only those: core, names, arguments …
 // With --native, "--width 0" or "--width 1" runs the programs as on a
-// processor that works on only 2 or 4 numbers at once.
+// processor that works on only 2 or 4 numbers at once, and --collect looks
+// for matrices to take back whenever the program makes one.
 //
 // tests/core has whole programs, each with what it prints in a .out file.
 // tests/cases has many small programs in one file per topic:
@@ -236,15 +237,17 @@ function together(tests) {
   }];
 }
 
-// A copy of the runtime for processors with shorter vectors.
-function runtimeFor(width) {
+// A copy of the runtime with other numbers in it: [[file, name, value], …].
+function runtimeWith(changes) {
   const copy = mkdtempSync(join(tmpdir(), "lang-runtime-"));
   cpSync(join(root, "runtime"), copy, { recursive: true });
-  const file = join(copy, "linux.lang");
-  const text = readFileSync(file, "utf8");
-  const changed = text.replace("\nlet MOST_WIDTH = 2\n", `\nlet MOST_WIDTH = ${width}\n`);
-  if (changed === text) throw new Error("linux.lang has no MOST_WIDTH");
-  writeFileSync(file, changed);
+  for (const [name, constant, value] of changes) {
+    const file = join(copy, name);
+    const text = readFileSync(file, "utf8");
+    const line = new RegExp(`^let ${constant} = \\d+$`, "m");
+    if (!line.test(text)) throw new Error(`${name} has no ${constant}`);
+    writeFileSync(file, text.replace(line, `let ${constant} = ${value}`));
+  }
   return copy;
 }
 
@@ -311,12 +314,14 @@ function fillIn({ folder, file, tests }) {
 async function main() {
   const args = process.argv.slice(2);
   const options = {};
+  const changes = [];
   const only = [];
   while (args.length > 0) {
     const arg = args.shift();
     if (arg === "--with") options.command = args.shift();
     else if (arg === "--native") options.native = args.shift();
-    else if (arg === "--width") options.width = args.shift();
+    else if (arg === "--width") changes.push(["linux.lang", "MOST_WIDTH", args.shift()]);
+    else if (arg === "--collect") changes.push(["matrix.lang", "ALWAYS", 1]);
     else if (arg === "--write") options.write = true;
     else if (arg.endsWith(".wasm")) options.compiler = arg;
     else only.push(arg);
@@ -328,7 +333,7 @@ async function main() {
       + '       node tests/run.mjs --with "command" [topic …]');
     process.exit(2);
   }
-  options.runtime = options.width ? runtimeFor(options.width) : join(root, "runtime");
+  options.runtime = changes.length > 0 ? runtimeWith(changes) : join(root, "runtime");
   const topics = readAll(only).filter((t) => !(options.command && t.compiledOnly));
   await runAll(topics.flatMap((t) => (t.folder === "calls" ? together(t.tests) : [])), options);
   const all = topics.flatMap((t) => t.tests.flatMap((test) => (test.inside ? [test, test.inside] : [test])));
@@ -357,7 +362,7 @@ async function main() {
     console.log(`${bad ? "FAIL" : "ok  "}  ${topic.topic}: ${topic.tests.length - bad} of ${topic.tests.length}`);
     failed += bad;
   }
-  if (options.width) rmSync(options.runtime, { recursive: true });
+  if (changes.length > 0) rmSync(options.runtime, { recursive: true });
   process.exitCode = failed ? 1 : 0;
 }
 

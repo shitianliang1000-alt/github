@@ -116,6 +116,16 @@ fn give_back(p) {
   HEAP = p
 }
 
+# Gets memory up to p, for work that ends before the next alloc.
+fn reserve(p) {
+  if p > HEAP_END {
+    top = HEAP
+    HEAP = p
+    grow()
+    HEAP = top
+  }
+}
+
 fn grow() {
   have = memory_pages()
   need = shift_right(HEAP - have * 65536 + 65535, 16)

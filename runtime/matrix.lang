@@ -18,6 +18,7 @@
 # numbers of the others are.
 
 import "core"
+import "linux"
 import "math"
 import "numbers"
 import "vectors"
@@ -79,13 +80,16 @@ fn length(m) {
 # ---------------------------------------------------------------- memory
 
 # All matrices, the last one first, and by size those that nothing uses any
-# more. NEW is how many bytes were taken since the last collection.
+# more. NEW is how many bytes were taken since the last collection, and
+# ENOUGH how many it takes until the next.
 var ALL = 0
 var FREE = 0
 var NEW = 0
 var ENOUGH = 0
 let SIZES = 256
-let FEW = 33554432
+let FEW = 2097152
+# The tests set this to 1: then every new matrix starts a collection.
+let ALWAYS = 0
 
 fn begin() {
   ROOM = bit_and(core.alloc(2048 + 256 + 8 * SIZES + 64) + 63, -64)
@@ -93,7 +97,9 @@ fn begin() {
   RIGHT = LEFT + 128
   FREE = RIGHT + 128
   mem_fill(FREE, 0, 8 * SIZES)
-  ENOUGH = FEW
+  if ALWAYS == 0 {
+    ENOUGH = FEW
+  }
   choose_width()
 }
 
@@ -130,11 +136,13 @@ fn take(size) {
     units = shift_right(units + shift_left(1, step) - 1, step)
   }
   size = shift_left(units, step + 6)
-  place = FREE + 8 * (4 * step + units)
   NEW += size
   if NEW > ENOUGH {
-    collect()
+    if NATIVE == 1 {
+      collect()
+    }
   }
+  place = place_for(size)
   m = load(place)
   if m == 0 {
     m = bit_and(core.alloc(size + 56) + 63, -64)
@@ -151,7 +159,159 @@ fn take(size) {
 
 let MARK = 0x5A17C3E96B2D84F1
 
+# Where the list of free matrices of this size starts.
+fn place_for(size) {
+  step = 0
+  if size >= 512 {
+    step = 55 - leading_zeros(size)
+  }
+  return FREE + 8 * (4 * step + shift_right(size, step + 6))
+}
+
+# ---------------------------------------------------------------- collecting
+
+# What follows takes back the matrices that the program can no longer reach.
+# The program can reach what is on its stack, in the processor's registers
+# and in its variables, and what is in the lists, maps and functions that it
+# can reach. Nothing says which of these numbers are values. So any number
+# that is the address of a matrix keeps that matrix: a wrong one costs a
+# little memory, but is no error. Other objects are only looked through, and
+# stay where they are.
+#
+# Only executables do this: a WebAssembly module cannot see its stack.
+
+let KEPT = 1034
+# The heap from START to END. SEEN has a bit for every 8 bytes of it, which
+# is 1 for the objects that were found, and after it is the list of those
+# that are still to be looked through: from TO_DO up to NEXT. LOOKED counts
+# the bytes of all of them.
+var START = 0
+var END = 0
+var SEEN = 0
+var TO_DO = 0
+var NEXT = 0
+var LIMIT = 0
+var LOOKED = 0
+
 fn collect() {
+  START = core.HEAP_START
+  END = core.HEAP
+  SEEN = bit_and(END + 63, -64)
+  size = bit_and(shift_right(END - START, 6) + 15, -8)
+  TO_DO = SEEN + size
+  NEXT = TO_DO
+  LIMIT = TO_DO + 65536
+  core.reserve(LIMIT)
+  mem_fill(SEEN, 0, size)
+  LOOKED = 0
+  look_through(linux.VARIABLES - real(0), 0)
+  registers = ROOM + 1984
+  stack = save_registers(registers) - real(0)
+  look_through(registers, registers + 48)
+  look_through(stack, linux.STACK_END)
+  while NEXT > TO_DO {
+    NEXT -= 8
+    look_inside(load(NEXT))
+  }
+  free_others()
+}
+
+fn look_through(p, stop) {
+  while p < stop {
+    v = load(p)
+    if bit_and(v, 7) == 0 and v >= START and v < END {
+      look_at(v)
+    }
+    p += 8
+  }
+}
+
+# v is an address in the heap. What is there?
+fn look_at(v) {
+  kind = load32(v)
+  if kind == T_MATRIX {
+    if bit_and(v, 63) == 0 and load(v + 56) == bit_xor(v, MARK) {
+      store32(v, KEPT)
+      if load(v + 32) != 0 {
+        look_at(load(v + 32))
+      }
+    }
+    return 0
+  }
+  if kind == core.T_LIST or kind == core.T_MAP or kind == core.T_FUNC or kind == core.T_CELL {
+    n = shift_right(v - START, 3)
+    p = SEEN + shift_right(n, 3)
+    bit = shift_left(1, bit_and(n, 7))
+    found = load8(p)
+    if bit_and(found, bit) == 0 {
+      store8(p, bit_or(found, bit))
+      if NEXT == LIMIT {
+        LIMIT += LIMIT - TO_DO
+        core.reserve(LIMIT)
+      }
+      store(NEXT, v)
+      NEXT += 8
+    }
+  }
+}
+
+# Looks at all that is in a list, a map, a function or a variable.
+fn look_inside(v) {
+  kind = load32(v)
+  n = load32(v + 4)
+  p = load(v + 16)
+  if kind == core.T_MAP {
+    n = 2 * n
+  } else if kind == core.T_FUNC {
+    p = v + 16
+  } else if kind == core.T_CELL {
+    n = 1
+    p = v + 8
+  }
+  # If v was no such object after all, these can be anything.
+  if p >= START and p <= END and n <= shift_right(END - p, 3) {
+    LOOKED += 8 * n
+    look_through(p, p + 8 * n)
+  }
+}
+
+fn free_others() {
+  m = ALL
+  ALL = 0
+  used = 0
+  while m != 0 {
+    next = load(m + 40)
+    size = load(m + 48)
+    if load32(m) == KEPT {
+      store32(m, T_MATRIX)
+      store(m + 40, ALL)
+      ALL = m
+      used += size
+    } else {
+      store32(m, 0)
+      store(m + 56, 0)
+      if ALWAYS == 1 {
+        # What uses it all the same should notice.
+        mem_fill(m + HEADER, 255, size - HEADER)
+      }
+      place = place_for(size)
+      store(m + 40, load(place))
+      store(place, m)
+    }
+    m = next
+  }
+  NEW = 0
+  if ALWAYS == 0 {
+    # The more there is to keep and to look through, the later the next one.
+    ENOUGH = greatest(greatest(FEW, used), greatest(8 * LOOKED, shift_right(END - START, 4)))
+  }
+}
+
+fn greatest(x, y) {
+  if x > y {
+    return x
+  }
+  return y
 }
 
 # ---------------------------------------------------------------- making them
@@ -1164,8 +1324,8 @@ fn set_index(m, i, v) {
     return 0
   }
   n = columns_of(m)
-  into = numbers_of(m) + 8 * n * k
   if core.is_number(v) {
+    into = numbers_of(m) + 8 * n * k
     for j in 0..<n {
       store(into + 8 * j, want_number(v))
     }
@@ -1178,7 +1338,7 @@ fn set_index(m, i, v) {
   if count_of(row) != n {
     core.fail("type", "all rows of a matrix must have the same length")
   }
-  mem_copy(into, numbers_of(row), 8 * n)
+  mem_copy(numbers_of(m) + 8 * n * k, numbers_of(row), 8 * n)
   return 0
 }
 

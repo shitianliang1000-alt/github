@@ -2010,6 +2010,12 @@ fn for_loop(f, s) {
   }
   count_end(f, i, step, s)
   loop_end(f, b)
+  if f.c.matrices {
+    # The loop needs the list up to here: matrix.lang looks for matrices that
+    # nothing has any more, and does not see what only i and n lead to.
+    local_get(f, items)
+    op(f, wasm.DROP)
+  }
 }
 
 fn loop_var(f, name, line) {
