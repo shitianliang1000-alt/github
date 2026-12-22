@@ -422,6 +422,60 @@
     "fr": "Lang en une minute",
     "pt": "Lang em um minuto"
   },
+  "ex.bill": {
+    "en": "A month of electricity",
+    "ja": "1 か月の電気代",
+    "zh": "一个月的电费",
+    "ko": "한 달 전기 요금",
+    "es": "La electricidad de un mes",
+    "fr": "Un mois d'électricité",
+    "pt": "Um mês de energia elétrica"
+  },
+  "ex.share": {
+    "en": "Share a bill",
+    "ja": "割り勘",
+    "zh": "AA 制",
+    "ko": "더치페이",
+    "es": "Repartir la cuenta",
+    "fr": "Partager l'addition",
+    "pt": "Rachar a conta"
+  },
+  "ex.passed": {
+    "en": "Who passed?",
+    "ja": "合格判定",
+    "zh": "谁及格了？",
+    "ko": "합격 판정",
+    "es": "¿Quién aprobó?",
+    "fr": "Qui a réussi ?",
+    "pt": "Quem passou?"
+  },
+  "ex.everyday": {
+    "en": "Everyday wording, in Japanese",
+    "ja": "ふだんの言い方",
+    "zh": "日常说法（日语）",
+    "ko": "평소에 쓰는 말 (일본어)",
+    "es": "Palabras de todos los días, en japonés",
+    "fr": "Les mots de tous les jours, en japonais",
+    "pt": "Palavras do dia a dia, em japonês"
+  },
+  "ex.exact": {
+    "en": "Exact calculations",
+    "ja": "正確な計算",
+    "zh": "精确计算",
+    "ko": "정확한 계산",
+    "es": "Cálculos exactos",
+    "fr": "Calculs exacts",
+    "pt": "Cálculos exatos"
+  },
+  "ex.fare": {
+    "en": "Train fares and season tickets",
+    "ja": "運賃と定期券",
+    "zh": "火车票价和月票",
+    "ko": "열차 운임과 정기권",
+    "es": "Billetes de tren y abonos",
+    "fr": "Billets de train et abonnements",
+    "pt": "Passagens de trem e passes mensais"
+  },
   "ex.units": {
     "en": "Units and unit mistakes",
     "ja": "単位の換算と間違い",

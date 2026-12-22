@@ -79,7 +79,8 @@ jobs:
         run: sh bootstrap/build.sh build
       - name: The benchmarks print the same in Lang and in Python
         run: node bench/run.mjs build/stage3.wasm
-
+      - name: The JavaScript shown in the documents works
+        run: node tests/javascript.mjs build/stage3.wasm
       - name: Install Rust
         run: |
           rustup toolchain install stable --profile minimal
