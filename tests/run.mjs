@@ -1,0 +1,328 @@
+#!/usr/bin/env node
+// Runs the tests that say what Lang means, with any version of Lang.
+//
+//   node tests/run.mjs build/stage3.wasm              programs compiled with
+//                                                     this compiler
+//   node tests/run.mjs --with "target/release/lang --allow"
+//                                                     any command that runs a
+//                                                     program
+//
+// After that, names of tests to run only those: core, names, arguments …
+//
+// tests/core has whole programs, each with what it prints in a .out file.
+// tests/cases has many small programs in one file per topic:
+//
+//   === what this program shows
+//   print(1 + 1)
+//   ---
+//   2
+//
+// What stands after --- is what the program prints. An error is written as
+// the first line of its message and the line of the program it is at. A
+// line "+++ name.lang" starts one more file, for the program to import.
+//
+// tests/calls has expressions and their results, one per line:
+//
+//   len("abc") → 3
+//
+// With --write, results that are missing are filled in from this version of
+// Lang, to be read through before they are kept.
+
+import { execFile } from "node:child_process";
+import {
+  mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
+} from "node:fs";
+
+import { availableParallelism, tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  isMainThread, parentPort, Worker, workerData,
+} from "node:worker_threads";
+import { inMemory, run } from "../host/lang.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = dirname(here);
+const ERROR = /^error(\[|:)/;
+
+// ------------------------------------------------------------ the tests
+
+// A test is {name, line, files: {name: text}, want}; main.lang is the
+// program. want is null when the file does not say yet.
+function readCases(file) {
+  const tests = [];
+  let test = null;
+  let part = null;
+  readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+    if (line.startsWith("=== ")) {
+      test = { name: line.slice(4), line: i + 1, files: {}, want: null };
+      tests.push(test);
+      part = "main.lang";
+      test.files[part] = "";
+    } else if (test && line.startsWith("+++ ")) {
+      part = line.slice(4);
+      test.files[part] = "";
+    } else if (test && line === "---") {
+      part = null;
+      test.want = "";
+    } else if (test && part) {
+      test.files[part] += `${line}\n`;
+    } else if (test) {
+      test.want += `${line}\n`;
+    }
+  });
+  for (const t of tests) {
+    // The end of the file is no empty line of the last test.
+    if (t.want !== null) t.want = t.want.replace(/\n+$/, "\n");
+    for (const f in t.files) t.files[f] = t.files[f].replace(/\n+$/, "\n");
+  }
+  return tests;
+}
+
+function readCalls(file) {
+  const tests = [];
+  readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+    if (line === "" || line.startsWith("#")) return;
+    const at = line.lastIndexOf(" → ");
+    const code = at < 0 ? line : line.slice(0, at);
+    tests.push({
+      name: code,
+      line: i + 1,
+      files: { "main.lang": `print(${code})\n` },
+      want: at < 0 ? null : `${line.slice(at + 3)}\n`,
+    });
+  });
+  return tests;
+}
+
+function readCore() {
+  const dir = join(here, "core");
+  return readdirSync(dir).filter((f) => f.endsWith(".lang")).sort().map((f) => ({
+    name: f,
+    line: 1,
+    files: { "main.lang": readFileSync(join(dir, f), "utf8") },
+    want: readFileSync(join(dir, f.replace(/lang$/, "out")), "utf8"),
+  }));
+}
+
+// All tests, as [{topic, file, tests}].
+function readAll(only) {
+  const topics = [{ topic: "core", file: null, tests: readCore() }];
+  for (const [folder, read] of [["cases", readCases], ["calls", readCalls]]) {
+    for (const f of readdirSync(join(here, folder)).sort()) {
+      const file = join(here, folder, f);
+      topics.push({ topic: basename(f, ".txt"), folder, file, tests: read(file) });
+    }
+  }
+  if (only.length === 0) return topics;
+  for (const name of only) {
+    if (!topics.some((t) => t.topic === name)) {
+      throw new Error(`there is no test called ${name}`);
+    }
+  }
+  return topics.filter((t) => only.includes(t.topic));
+}
+
+// ------------------------------------------------------------ running them
+
+// What a program printed, in the form that the tests use: of an error only
+// the first line and the line of the program. The files of the program are
+// in a folder of their own, so their names are enough.
+function shown(out, err, code) {
+  let text = out.replaceAll("\r\n", "\n");
+  const lines = err.split("\n");
+  lines.forEach((line, i) => {
+    if (!ERROR.test(line)) return;
+    // How deep calls may go depends on the machine.
+    text += `${line.trim().replace(/ \(\d+ levels\)$/, "")}\n`;
+    for (const next of lines.slice(i + 1, i + 3)) {
+      const at = /^\s*--> (?:.*[/\\])?([^/\\]*?):(\d+)(?::\d+)?$/.exec(next);
+      if (at) {
+        const file = at[1] === "main.lang" ? "" : ` of ${at[1]}`;
+        text += `  line ${at[2]}${file}\n`;
+        break;
+      }
+    }
+  });
+  if (code > 1) text += `stops with ${code}\n`;
+  return text;
+}
+
+const decoder = new TextDecoder();
+const compilers = new Map();
+let runtimeFiles = null;
+
+// Compiles and runs a program, all in memory.
+function compileAndRun(compilerFile, sources) {
+  if (!compilers.has(compilerFile)) {
+    compilers.set(compilerFile, new WebAssembly.Module(readFileSync(compilerFile)));
+    runtimeFiles = {};
+    for (const f of readdirSync(join(root, "runtime"))) {
+      runtimeFiles[`runtime/${f}`] = readFileSync(join(root, "runtime", f));
+    }
+  }
+  const collect = () => {
+    const texts = { 1: "", 2: "" };
+    const write = (fd, data) => {
+      texts[fd] += decoder.decode(data);
+    };
+    return { texts, write };
+  };
+  const files = inMemory({ ...runtimeFiles, ...sources });
+  const compiling = collect();
+  const failed = run(compilers.get(compilerFile), {
+    args: ["main.lang", "main.wasm"], write: compiling.write, files,
+  });
+  if (failed) return shown("", compiling.texts[1] + compiling.texts[2], failed);
+  const program = new WebAssembly.Module(files.contents["main.wasm"]);
+  const running = collect();
+  const code = run(program, { write: running.write, files: inMemory({ ...sources }) });
+  return shown(running.texts[1], running.texts[2], code);
+}
+
+function runCommand([command, ...args], { files }) {
+  const work = mkdtempSync(join(tmpdir(), "lang-test-"));
+  for (const [name, text] of Object.entries(files)) {
+    writeFileSync(join(work, name), text);
+  }
+  const env = { ...process.env, LANG: "C", LC_ALL: "C", NO_COLOR: "1" };
+  delete env.LANG_MESSAGES;
+  return new Promise((done) => {
+    execFile(command, [...args, "main.lang"], { cwd: work, env }, (e, out, err) => {
+      rmSync(work, { recursive: true });
+      if (e && typeof e.code !== "number") throw e;
+      done(shown(out, err, e ? e.code : 0));
+    });
+  });
+}
+
+// Expressions that should not fail can run in one program, which is quicker.
+// If one fails, they are run one by one, like the others.
+function together(tests) {
+  const good = tests.filter((t) => t.want !== null && !ERROR.test(t.want));
+  if (good.length < 2) return [];
+  return [{
+    files: { "main.lang": good.map((t) => t.files["main.lang"]).join("") },
+    set got(text) {
+      const lines = text.split("\n");
+      if (lines.length !== good.length + 1) return;
+      good.forEach((t, i) => {
+        t.got = `${lines[i]}\n`;
+      });
+    },
+  }];
+}
+
+// Runs every test and puts what it printed in its got.
+async function runAll(tests, options) {
+  let next = 0;
+  const many = Math.min(availableParallelism(), 8);
+  if (options.command) {
+    // The command runs from another folder, so its files need full names.
+    const command = options.command.split(" ").map((part) => (
+      /[/\\]/.test(part) ? resolve(part) : part
+    ));
+    await Promise.all(Array.from({ length: many }, async () => {
+      while (next < tests.length) {
+        const test = tests[next++];
+        test.got = await runCommand(command, test);
+      }
+    }));
+    return;
+  }
+  await Promise.all(Array.from({ length: many }, () => new Promise((done, fail) => {
+    const worker = new Worker(new URL(import.meta.url), {
+      workerData: resolve(options.compiler),
+      resourceLimits: { stackSizeMb: 256 },
+    });
+    const give = () => {
+      if (next < tests.length) {
+        const i = next++;
+        worker.postMessage([i, tests[i].files]);
+      } else {
+        worker.postMessage(null);
+      }
+    };
+    worker.on("message", ([i, got]) => {
+      tests[i].got = got;
+      give();
+    });
+    worker.on("error", fail);
+    worker.on("exit", done);
+    give();
+  })));
+}
+
+// ------------------------------------------------------------ the results
+
+function fillIn({ folder, file, tests }) {
+  const lines = readFileSync(file, "utf8").replace(/\n+$/, "").split("\n");
+  // From the end, so that the places of the others stay.
+  tests.forEach((test, i) => {
+    test.end = i + 1 < tests.length ? tests[i + 1].line - 1 : lines.length;
+  });
+  for (const test of [...tests].reverse()) {
+    if (test.want !== null) continue;
+    if (folder === "calls") {
+      lines[test.line - 1] += ` → ${test.got.trimEnd().replaceAll("\n", " / ")}`;
+    } else {
+      lines.splice(test.end, 0, "---", ...test.got.replace(/\n$/, "").split("\n"));
+    }
+  }
+  writeFileSync(file, `${lines.join("\n")}\n`);
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const options = {};
+  const only = [];
+  while (args.length > 0) {
+    const arg = args.shift();
+    if (arg === "--with") options.command = args.shift();
+    else if (arg === "--write") options.write = true;
+    else if (arg.endsWith(".wasm")) options.compiler = arg;
+    else only.push(arg);
+  }
+  if (!options.command && !options.compiler) {
+    console.error('usage: node tests/run.mjs compiler.wasm [topic …]\n'
+      + '       node tests/run.mjs --with "command" [topic …]');
+    process.exit(2);
+  }
+  const topics = readAll(only);
+  await runAll(topics.flatMap((t) => (t.folder === "calls" ? together(t.tests) : [])), options);
+  await runAll(topics.flatMap((t) => t.tests.filter((test) => test.got === undefined)), options);
+  let failed = 0;
+  for (const topic of topics) {
+    let bad = 0;
+    for (const test of topic.tests) {
+      if (topic.folder === "calls") {
+        // An error takes one line here, and the line of the program is always 1.
+        test.got = `${test.got.trimEnd().replace(/\n {2}line 1$/, "").replaceAll("\n", " / ")}\n`;
+      }
+      if (test.want === null && options.write) continue;
+      if (test.got === test.want) continue;
+      bad += 1;
+      const at = topic.file ? `${topic.file.slice(root.length + 1)}:${test.line}` : `tests/core/${test.name}`;
+      console.log(`FAIL  ${at}  ${test.name}`);
+      console.log(`  should be: ${JSON.stringify(test.want)}`);
+      console.log(`  but is:    ${JSON.stringify(test.got)}`);
+    }
+    if (options.write && topic.file) fillIn(topic);
+    console.log(`${bad ? "FAIL" : "ok  "}  ${topic.topic}: ${topic.tests.length - bad} of ${topic.tests.length}`);
+    failed += bad;
+  }
+  process.exitCode = failed ? 1 : 0;
+}
+
+if (isMainThread) {
+  await main();
+} else {
+  parentPort.on("message", (task) => {
+    if (task === null) {
+      parentPort.close();
+      return;
+    }
+    const [i, files] = task;
+    parentPort.postMessage([i, compileAndRun(workerData, files)]);
+  });
+}

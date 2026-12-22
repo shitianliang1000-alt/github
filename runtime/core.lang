@@ -23,11 +23,20 @@
 #             are (a key and a value, 8 bytes each, in the order they were
 #             added), +24 the index (4 bytes a slot: an entry's number + 1,
 #             or 0), +32 how many slots (a power of 2)
-#   function  +4 how many parameters (255: it takes them all as one list),
-#             +8 its place in the table, +12 1 if it is built in, +16 its
-#             name (or 0), +24 how messages show it: f(a, b)
+#   function  +4 how many variables of the functions around it it has with
+#             it, +8 the address of what is known about it (below), +16 those
+#             variables (cells, 8 bytes each)
 #   range     +8 the first number, +16 the last (both Lang values)
 #   big       a whole number too large for 2n + 1; see big.lang
+#   cell      a variable that several functions share: +4 whether it is a
+#             constant now, +8 its value. No program sees one.
+#
+# What is known about a function is made by the compiler: +0 how many
+# arguments it is given one by one (255: it gets them all as one list), +4
+# its place in the table, +8 1 if it is built in, +12 how many arguments it
+# needs, +16 how many it can take, +24 its name (or 0), +32 how messages
+# show it: f(a, b = 2), +40 the names of its parameters (a list). A parameter
+# that is not given is MISSING, and the function gives it its default value.
 #
 # Memory is taken in order and never given back yet.
 
@@ -44,11 +53,15 @@ let T_MAP = 3
 let T_FUNC = 4
 let T_RANGE = 5
 let T_BIG = 6
+let T_CELL = 7
 
 let MAX_SMALL = 4611686018427387903
 let MIN_SMALL = -4611686018427387904
 let ALL_AS_LIST = 255
+# A function with more parameters than this gets a list (gen.lang knows too).
+let MOST_DIRECT = 8
 let OUT_SIZE = 65536
+let MAX_SHIFT = 100000
 
 # The compiler sets these: where free memory starts, the names of the
 # program's files (a list), and the file and line running now
@@ -56,6 +69,8 @@ let OUT_SIZE = 65536
 var HEAP_START = 0
 var FILES = 0
 var LINE = 0
+# The function value being called: a function finds its cells through it.
+var SELF = 0
 
 var HEAP = 0
 var HEAP_END = 0
@@ -634,11 +649,11 @@ fn sb_repr(b, v, depth) {
   } else if t == T_BIG {
     big.decimal(b, v)
   } else if t == T_FUNC {
-    name = load(v + 16)
+    name = load(load(v + 8) + 24)
     if name == 0 {
       sb_text(b, "<fn>")
     } else {
-      if load32(v + 12) == 1 {
+      if load32(load(v + 8) + 8) == 1 {
         sb_text(b, "<builtin ")
       } else {
         sb_text(b, "<fn ")
@@ -689,12 +704,17 @@ fn is_name(t) {
   return true
 }
 
-fn text_interp(parts) {
-  b = sb_new()
-  n = llen(parts)
-  for i in 0..<n {
-    sb_show(b, lget(parts, i))
-  }
+# "…\{x\}…": the text so far, with one value more, and when it is complete.
+fn interp_new() {
+  return sb_new()
+}
+
+fn interp_add(b, v) {
+  sb_show(b, v)
+  return b
+}
+
+fn interp_done(b) {
   return sb_done(b)
 }
 
@@ -732,9 +752,19 @@ fn fail_value(kind, before, v, after) {
   fail(kind, sb_done(m))
 }
 
+# The same, with the kind of the value only.
+fn fail_value_kind(before, v, after) {
+  m = sb_new()
+  sb_text(m, before)
+  sb_text(m, kind_name(v))
+  sb_text(m, after)
+  fail("type", sb_done(m))
+}
+
 # "number and nil cannot be added"
 fn fail_pair(a, b, done) {
   m = sb_new()
+
   sb_text(m, kind_name(a))
   sb_text(m, " and ")
   sb_text(m, kind_name(b))
@@ -815,12 +845,30 @@ fn want_map(v, i, name) {
 # A whole number as a plain one.
 fn want_int(v, i, name) {
   if bit_and(v, 1) == 0 {
-    if is_obj(v, T_BIG) {
-      fail("math", "that number is too large here")
-    }
     fail_arg(i, name, "a whole number", v)
   }
   return untag(v)
+}
+
+fn rt_want_int(v, i, name) {
+  want_int(v, untag(i), name)
+  return NIL
+}
+
+fn rt_want_list(v, name) {
+  want_list(v, 1, name)
+  return NIL
+}
+
+# The same for functions on the 64 bits of a number.
+fn want_bits(v, i, name) {
+  if bit_and(v, 1) == 1 {
+    return untag(v)
+  }
+  if not (is_obj(v, T_BIG) and big.fits(v)) {
+    fail_arg(i, name, "a whole number", v)
+  }
+  return big.plain(v)
 }
 
 # ---------------------------------------------------------------- lists
@@ -931,6 +979,14 @@ fn map_add(m, k, v) {
   return m
 }
 
+# The same, unless v has no value.
+fn map_add_known(m, k, v) {
+  if v != MISSING {
+    map_set(m, k, v)
+  }
+  return m
+}
+
 fn mcount(m) {
   return load32(m + 4)
 }
@@ -948,7 +1004,10 @@ fn map_key(k) {
   if is_text(k) {
     return k
   }
-  return show(k)
+  if is_number(k) {
+    return show(k)
+  }
+  fail_value_kind("map keys must be strings (not a ", k, ")")
 }
 
 fn hash(t) {
@@ -1084,6 +1143,24 @@ fn range_at(r, i) {
   return load(r + 8) + 2 * i
 }
 
+# The numbers of a range as a list.
+fn range_list(r) {
+  n = range_len(r)
+  l = list_new(n)
+  for i in 0..<n {
+    lpush(l, range_at(r, i))
+  }
+  return l
+}
+
+# A range as the list of its numbers; anything else as it is.
+fn as_list(v) {
+  if is_obj(v, T_RANGE) {
+    return range_list(v)
+  }
+  return v
+}
+
 fn op_range(a, b) {
   if bit_and(bit_and(a, b), 1) == 0 {
     fail_range(a, b)
@@ -1125,6 +1202,8 @@ fn op_add(a, b) {
   if is_number(a) and is_number(b) {
     return big.add(a, b)
   }
+  a = as_list(a)
+  b = as_list(b)
   if is_list(a) and is_list(b) {
     na = llen(a)
     nb = llen(b)
@@ -1136,6 +1215,17 @@ fn op_add(a, b) {
       mem_copy(load(r + 16) + 8 * na, load(b + 16), 8 * nb)
     }
     store32(r + 4, na + nb)
+    return r
+  }
+  if is_map(a) and is_map(b) {
+    # Both; where they have the same key, b's value.
+    r = map_new()
+    for i in 0..<mcount(a) {
+      map_add(r, mkey(a, i), mvalue(a, i))
+    }
+    for i in 0..<mcount(b) {
+      map_set(r, mkey(b, i), mvalue(b, i))
+    }
     return r
   }
   fail_pair(a, b, " cannot be added")
@@ -1155,6 +1245,10 @@ fn op_mul(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     x = untag(a)
     y = untag(b)
+    # Two numbers of 32 bits: the product fits.
+    if shift_right_u(bit_or(x + 2147483648, y + 2147483648), 32) == 0 {
+      return small(x * y)
+    }
     if x == 0 or y == 0 {
       return 1
     }
@@ -1167,13 +1261,37 @@ fn op_mul(a, b) {
   if is_number(a) and is_number(b) {
     return big.mul(a, b)
   }
-  if is_text(a) and bit_and(b, 1) == 1 {
-    return text_repeat(a, untag(b))
+  if is_text(a) and is_number(b) {
+    return text_repeat(a, want_times(b))
   }
-  if is_text(b) and bit_and(a, 1) == 1 {
-    return text_repeat(b, untag(a))
+  if is_text(b) and is_number(a) {
+    return text_repeat(b, want_times(a))
+  }
+  a = as_list(a)
+  if is_list(a) and is_number(b) {
+    k = want_times(b)
+
+    n = llen(a)
+    r = list_new(n * k)
+    for i in 0..<k {
+      mem_copy(load(r + 16) + 8 * n * i, load(a + 16), 8 * n)
+    }
+    store32(r + 4, n * k)
+    return r
   }
   fail_pair(a, b, " cannot be multiplied")
+}
+
+# How many times to repeat a text or a list.
+fn want_times(v) {
+  if bit_and(v, 1) == 0 or v < 0 {
+    m = sb_new()
+    sb_text(m, "the repeat count must be a whole number ≥ 0 (not ")
+    sb_repr(m, v, 0)
+    sb_char(m, 41)
+    fail("type", sb_done(m))
+  }
+  return untag(v)
 }
 
 fn op_div(a, b) {
@@ -1291,6 +1409,13 @@ fn equal(a, b) {
   }
   t = load32(a)
   if t != load32(b) {
+    # A range is the same as the list of its numbers.
+    if t == T_RANGE and is_list(b) {
+      return equal(range_list(a), b)
+    }
+    if t == T_LIST and is_obj(b, T_RANGE) {
+      return equal(a, range_list(b))
+    }
     return false
   }
   if t == T_TEXT {
@@ -1347,6 +1472,8 @@ fn order(a, b) {
   if is_text(a) and is_text(b) {
     return text_cmp(a, b)
   }
+  a = as_list(a)
+  b = as_list(b)
   if is_list(a) and is_list(b) {
     na = llen(a)
     nb = llen(b)
@@ -1451,12 +1578,12 @@ fn op_in(x, c) {
 
 # ---------------------------------------------------------------- conditions and loops
 
-# A condition as a plain 1 or 0.
+# A condition as a plain 1 or 0. nil counts as false.
 fn op_truth(v) {
   if v == TRUE {
     return 1
   }
-  if v == FALSE {
+  if v == FALSE or v == NIL {
     return 0
   }
   fail_value("type", "a condition must be true or false, but got ", v, "")
@@ -1466,6 +1593,9 @@ fn op_bool(v) {
   if v == TRUE or v == FALSE {
     return v
   }
+  if v == NIL {
+    return FALSE
+  }
   fail_value("type", "a condition must be true or false, but got ", v, "")
 }
 
@@ -1473,23 +1603,25 @@ fn op_not(v) {
   if v == TRUE {
     return FALSE
   }
-  if v == FALSE {
+  if v == FALSE or v == NIL {
     return TRUE
   }
+
   fail_value("type", "a condition must be true or false, but got ", v, "")
 }
 
 # How many times repeat goes round, as a plain number.
 fn op_count(v) {
-  if bit_and(v, 1) == 1 {
-    n = untag(v)
-    if n < 0 {
-      return 0
-    }
-    return n
+  if bit_and(v, 1) == 0 or v < 0 {
+    m = sb_new()
+    sb_text(m, "the repeat count must be a whole number ≥ 0 (got ")
+    sb_repr(m, v, 0)
+    sb_char(m, 41)
+    fail("type", sb_done(m))
   }
-  fail_value("type", "repeat needs a whole number, but got ", v, "")
+  return untag(v)
 }
+
 
 fn op_int(v) {
   if bit_and(v, 1) == 1 {
@@ -1514,12 +1646,7 @@ fn op_iter(v) {
     return b_keys(v)
   }
   if is_obj(v, T_RANGE) {
-    n = range_len(v)
-    l = list_new(n)
-    for i in 0..<n {
-      lpush(l, range_at(v, i))
-    }
-    return l
+    return range_list(v)
   }
   m = sb_new()
   sb_text(m, "cannot loop over the ")
@@ -1550,29 +1677,48 @@ fn op_iter_pairs(v) {
 
 # ---------------------------------------------------------------- parts of values
 
-# Position i (a Lang value, from 1, or from -1 at the end) among n, from 0.
-fn position(i, n) {
+# Position i (a Lang value, from 1, or from -1 at the end) among n, from 0;
+# below 0 when there is no such position.
+fn place_of(i, n) {
   if bit_and(i, 1) == 0 {
-    if is_obj(i, T_BIG) {
-      fail_position(i, n)
-    }
-    fail_value("type", "a position must be a whole number, but got ", i, "")
+    return -1
   }
   k = untag(i)
   if k > 0 and k <= n {
     return k - 1
   }
-  if k < 0 and 0 - k <= n {
+  if k < 0 {
     return n + k
   }
-  if k == 0 {
-    fail("index", "positions start at 1 (there is no [0])")
+  return -1
+}
+
+fn position(i, n) {
+  k = place_of(i, n)
+  if k < 0 {
+    fail_position(i, n)
   }
-  fail_position(i, n)
+  return k
 }
 
 fn fail_position(i, n) {
   m = sb_new()
+  if bit_and(i, 1) == 0 {
+    sb_text(m, "positions must be whole numbers (not ")
+    sb_repr(m, i, 0)
+    sb_char(m, 41)
+    fail("type", sb_done(m))
+  }
+  if i == 1 {
+    fail("index", "positions start at 1 (there is no [0])")
+  }
+  if n == 0 {
+    sb_text(m, "it is empty, so there is no position ")
+    sb_repr(m, i, 0)
+    fail("index", sb_done(m))
+  }
+
+
   sb_text(m, "position ")
   sb_repr(m, i, 0)
   sb_text(m, " is out of range (there ")
@@ -1635,10 +1781,18 @@ fn op_index(c, i) {
     return v
   }
   if is_obj(c, T_RANGE) {
+    if is_obj(i, T_RANGE) {
+      start = slice(i, range_len(c))
+      if SLICE_N == 0 {
+        return list_new(0)
+      }
+      return range_new(range_at(c, start), range_at(c, start + SLICE_N - 1))
+    }
     return range_at(c, position(i, range_len(c)))
   }
   m = sb_new()
   sb_text(m, "cannot index a ")
+
   sb_text(m, kind_name(c))
   sb_text(m, " with [ ]")
   fail("type", sb_done(m))
@@ -1656,10 +1810,7 @@ fn op_set_index(c, i, v) {
   if is_text(c) {
     fail("type", "strings cannot be changed in place")
   }
-  m = sb_new()
-  sb_text(m, "cannot change a part of a ")
-  sb_text(m, kind_name(c))
-  fail("type", sb_done(m))
+  fail_value_kind("cannot assign into a ", c, " with [ ]")
 }
 
 fn op_field(o, name) {
@@ -1681,12 +1832,76 @@ fn op_field_try(o, name) {
   return MISSING
 }
 
-fn rt_no_method(name) {
+# The function in o's field called name, for o.name(…) when no function of
+# that name could be meant.
+fn op_method(o, name) {
+  v = op_field_try(o, name)
+  if v == MISSING {
+    rt_no_method(name)
+  }
+  return v
+}
+
+# v is the field of a value called name, or MISSING, when name is a built-in
+# function that compiled programs do not have yet.
+fn rt_later(v, name) {
+  if v == MISSING {
+    fail_name("compiled programs do not have ", name, " yet")
+  }
+  return v
+}
+
+# The field, or else what the function f makes of o. f is what the name
+# means here, or MISSING.
+fn op_field_or(o, name, f) {
+  v = op_field_try(o, name)
+  if v != MISSING {
+    return v
+  }
+  if is_obj(f, T_FUNC) {
+    return call1(f, o)
+  }
+  rt_no_field(o, name)
+}
+
+# For m.name += 1: only maps have such a field.
+fn op_field_of_map(o, name) {
+  if not is_map(o) {
+    fail_set_field(o, name)
+  }
+  return op_field(o, name)
+}
+
+# What x.name(…) calls when x has no such field: v, if it is a function.
+fn rt_callable(v, name) {
+  if not is_obj(v, T_FUNC) {
+    rt_no_method(name)
+  }
+  return v
+}
+
+fn fail_name(before, name, after) {
   m = sb_new()
-  sb_text(m, "there is no function named '")
+  sb_text(m, before)
   sb_text(m, name)
-  sb_char(m, 39)
+  sb_text(m, after)
   fail("name", sb_done(m))
+}
+
+fn rt_no_method(name) {
+  fail_name("there is no function named '", name, "'")
+}
+
+fn rt_undefined(name) {
+  fail_name("'", name, "' is not defined")
+}
+
+fn rt_constant(name) {
+  fail_name("'", name, "' is a constant (let) and cannot be changed")
+}
+
+fn rt_circular(path) {
+  fail_name("circular import (", path, ")")
 }
 
 fn rt_no_field(o, name) {
@@ -1707,8 +1922,13 @@ fn op_set_field(o, name, v) {
     map_set(o, name, v)
     return NIL
   }
+  fail_set_field(o, name)
+}
+
+fn fail_set_field(o, name) {
   m = sb_new()
   sb_text(m, "only maps have fields to set (.")
+
   sb_text(m, name)
   sb_text(m, " on a ")
   sb_text(m, kind_name(o))
@@ -1716,86 +1936,304 @@ fn op_set_field(o, name, v) {
   fail("type", sb_done(m))
 }
 
-# ---------------------------------------------------------------- calling function values
+# ---------------------------------------------------------------- function values
 
-# Whether f takes its arguments as one list; an error if f is not a
-# function, or takes another number of them.
-fn check_call(f, n) {
-  if not is_obj(f, T_FUNC) {
-    fail_value("type", "", f, " is not a function and cannot be called")
-  }
-  p = load32(f + 4)
-  if p == ALL_AS_LIST {
-    return 1
-  }
-  if p != n {
-    m = sb_new()
-    sb_text(m, load(f + 24))
-    sb_text(m, " takes ")
-    sb_int(m, p)
-    if p == 1 {
-      sb_text(m, " argument (")
-    } else {
-      sb_text(m, " arguments (")
-    }
-    sb_int(m, n)
-    sb_text(m, " given)")
-    fail("type", sb_done(m))
-  }
-  return 0
+fn cell_new(v) {
+  c = alloc(16)
+  store32(c, T_CELL)
+  store(c + 8, v)
+  return c
 }
 
-fn call0(f) {
-  if check_call(f, 0) {
-    return call_table(load32(f + 8), list_new(0))
+# A function with room for n cells, which the program then puts in.
+fn closure_new(n, info) {
+  f = alloc(16 + 8 * n)
+  store32(f, T_FUNC)
+  store32(f + 4, n)
+  store(f + 8, info)
+  return f
+}
+
+# Whether f can be called with exactly these n arguments one by one.
+fn takes_directly(f, n) {
+  if is_obj(f, T_FUNC) {
+    return load32(load(f + 8)) == n
   }
-  return call_table(load32(f + 8))
+  return false
+}
+
+fn table_place(f) {
+  SELF = f
+  return load32(load(f + 8) + 4)
+}
+
+# Calling f with 0 to 5 arguments. The function notes its own lines, so the
+# line of the call is put back after it.
+fn call0(f) {
+  if not takes_directly(f, 0) {
+    return call_list(f, list_new(0))
+  }
+  line = LINE
+  r = call_table(table_place(f))
+  LINE = line
+  return r
 }
 
 fn call1(f, a) {
-  if check_call(f, 1) {
+  if not takes_directly(f, 1) {
     l = list_new(1)
     lpush(l, a)
-    return call_table(load32(f + 8), l)
+    return call_list(f, l)
   }
-  return call_table(load32(f + 8), a)
+  line = LINE
+  r = call_table(table_place(f), a)
+  LINE = line
+  return r
 }
 
 fn call2(f, a, b) {
-  if check_call(f, 2) {
-    return call_table(load32(f + 8), pair(a, b))
+  if not takes_directly(f, 2) {
+    return call_list(f, pair(a, b))
   }
-  return call_table(load32(f + 8), a, b)
+  line = LINE
+  r = call_table(table_place(f), a, b)
+  LINE = line
+  return r
 }
 
 fn call3(f, a, b, c) {
-  if check_call(f, 3) {
+  if not takes_directly(f, 3) {
     l = pair(a, b)
     lpush(l, c)
-    return call_table(load32(f + 8), l)
+    return call_list(f, l)
   }
-  return call_table(load32(f + 8), a, b, c)
+  line = LINE
+  r = call_table(table_place(f), a, b, c)
+  LINE = line
+  return r
 }
 
 fn call4(f, a, b, c, d) {
-  if check_call(f, 4) {
+  if not takes_directly(f, 4) {
     l = pair(a, b)
     lpush(l, c)
     lpush(l, d)
-    return call_table(load32(f + 8), l)
+    return call_list(f, l)
   }
-  return call_table(load32(f + 8), a, b, c, d)
+  line = LINE
+  r = call_table(table_place(f), a, b, c, d)
+  LINE = line
+  return r
 }
 
 fn call5(f, a, b, c, d, e) {
-  if check_call(f, 5) {
+  if not takes_directly(f, 5) {
     l = pair(a, b)
     lpush(l, c)
     lpush(l, d)
     lpush(l, e)
-    return call_table(load32(f + 8), l)
+    return call_list(f, l)
   }
-  return call_table(load32(f + 8), a, b, c, d, e)
+  line = LINE
+  r = call_table(table_place(f), a, b, c, d, e)
+  LINE = line
+  return r
+}
+
+# What is known about f; an error if it is not a function.
+fn info_of(f) {
+  if not is_obj(f, T_FUNC) {
+    fail_value("type", "", f, " is not a function and cannot be called")
+  }
+  return load(f + 8)
+}
+
+# Calls f with the arguments in a list.
+fn call_list(f, items) {
+  info = info_of(f)
+  n = llen(items)
+  if load32(info + 8) == 0 and (n < load32(info + 12) or n > load32(info + 16)) {
+    fail_count(info, n)
+  }
+  return call_full(f, info, items)
+}
+
+# The same, once it is known that f can take them.
+fn call_full(f, info, items) {
+  most = load32(info + 16)
+  while llen(items) < most {
+    lpush(items, MISSING)
+  }
+  line = LINE
+  t = table_place(f)
+  n = load32(info)
+  r = NIL
+  if n == ALL_AS_LIST {
+    r = call_table(t, items)
+  } else if n == 0 {
+    r = call_table(t)
+  } else {
+    a = lget(items, 0)
+    if n == 1 {
+      r = call_table(t, a)
+    } else {
+      b = lget(items, 1)
+      if n == 2 {
+        r = call_table(t, a, b)
+      } else {
+        c = lget(items, 2)
+        if n == 3 {
+          r = call_table(t, a, b, c)
+        } else {
+          d = lget(items, 3)
+          if n == 4 {
+            r = call_table(t, a, b, c, d)
+          } else {
+            r = call_more(t, n, items)
+          }
+        }
+      }
+    }
+  }
+  LINE = line
+  return r
+}
+
+fn call_more(t, n, items) {
+  a = lget(items, 0)
+  b = lget(items, 1)
+  c = lget(items, 2)
+  d = lget(items, 3)
+  e = lget(items, 4)
+  if n == 5 {
+    return call_table(t, a, b, c, d, e)
+  }
+  g = lget(items, 5)
+  if n == 6 {
+    return call_table(t, a, b, c, d, e, g)
+  }
+  h = lget(items, 6)
+  if n == 7 {
+    return call_table(t, a, b, c, d, e, g, h)
+  }
+  return call_table(t, a, b, c, d, e, g, h, lget(items, 7))
+}
+
+# f(1, b: 2): items has all the arguments, and names, for each of the last
+# ones, its name and the line where it is.
+fn call_named(f, items, names) {
+  info = info_of(f)
+  if load32(info + 8) == 1 {
+    LINE = lget(names, 1)
+    m = sb_new()
+    sb_text(m, load(info + 24))
+    sb_text(m, " does not take arguments by name (")
+    sb_text(m, lget(names, 0))
+    sb_text(m, ": …)")
+    fail("type", sb_done(m))
+  }
+  most = load32(info + 16)
+  k = llen(names) / 2
+  plain = llen(items) - k
+  if plain > most {
+    fail_count(info, plain)
+  }
+  all = list_new(most)
+  for i in 0..<most {
+    if i < plain {
+      lpush(all, lget(items, i))
+    } else {
+      lpush(all, MISSING)
+    }
+  }
+  params = load(info + 40)
+  for i in 0..<k {
+    name = lget(names, 2 * i)
+    p = 0
+    while p < most and not text_eq(lget(params, p), name) {
+      p += 1
+    }
+    if p == most {
+      LINE = lget(names, 2 * i + 1)
+      m = sb_new()
+      sb_text(m, load(info + 32))
+      sb_text(m, " has no parameter named '")
+      sb_text(m, name)
+      sb_char(m, 39)
+      fail("name", sb_done(m))
+    }
+    if lget(all, p) != MISSING {
+      LINE = lget(names, 2 * i + 1)
+      m = sb_new()
+      sb_char(m, 39)
+      sb_text(m, name)
+      sb_text(m, "' is given twice")
+      fail("type", sb_done(m))
+    }
+    lset(all, p, lget(items, plain + i))
+  }
+  needed = load32(info + 12)
+  for i in 0..<needed {
+    if lget(all, i) == MISSING {
+      m = sb_new()
+      sb_text(m, load(info + 32))
+      sb_text(m, " needs a value for '")
+      sb_text(m, lget(params, i))
+      sb_char(m, 39)
+      fail("type", sb_done(m))
+    }
+  }
+  return call_full(f, info, all)
+}
+
+# "f(a, b = 2) takes 1 to 2 arguments (0 given)"
+fn fail_count(info, given) {
+  needed = load32(info + 12)
+  most = load32(info + 16)
+  m = sb_new()
+  sb_text(m, load(info + 32))
+  sb_text(m, " takes ")
+  if needed != most {
+    sb_int(m, needed)
+    sb_text(m, " to ")
+  }
+  sb_int(m, most)
+  if most == 1 {
+    sb_text(m, " argument (")
+  } else {
+    sb_text(m, " arguments (")
+  }
+  sb_int(m, given)
+  sb_text(m, " given)")
+  fail("type", sb_done(m))
+}
+
+# How map, filter and the like call f: with an item and one thing more (its
+# position, or its key), of which f gets as many as it takes. A built-in
+# function gets the item only.
+fn call_back(f, a, b) {
+  info = info_of(f)
+  if load32(info + 8) == 1 or load32(info + 16) == 1 {
+    return call1(f, a)
+  }
+  if load32(info + 16) == 0 {
+    return call0(f)
+  }
+  return call2(f, a, b)
+}
+
+# The same with the item only.
+fn call_back1(f, a) {
+  info = info_of(f)
+  if load32(info + 8) == 0 and load32(info + 16) == 0 {
+    return call0(f)
+  }
+  return call1(f, a)
+}
+
+# The host calls this when the calls are nested too deeply for it.
+fn rt_too_deep() {
+  fail("limit", "function calls nested too deeply")
 }
 
 # ---------------------------------------------------------------- built-in functions
@@ -1847,6 +2285,19 @@ fn b_push(l, v) {
   return NIL
 }
 
+# push(list, a, b, …)
+fn b_push_all(items) {
+  n = llen(items)
+  if n < 2 {
+    rt_bad_count("push", "at least 2 arguments", items)
+  }
+  l = want_list(lget(items, 0), 1, "push")
+  for i in 1..<n {
+    lpush(l, lget(items, i))
+  }
+  return NIL
+}
+
 fn b_pop(l) {
   want_list(l, 1, "pop")
   n = llen(l)
@@ -1867,16 +2318,10 @@ fn b_pop_at(l, i) {
 fn b_insert(l, i, v) {
   want_list(l, 1, "insert")
   n = llen(l)
-  if bit_and(i, 1) == 1 {
-    k = untag(i)
-    if k >= 1 and k <= n + 1 {
-      lput(l, k - 1, v)
-      return NIL
-    }
-    if k < 0 and 0 - k <= n {
-      lput(l, n + k, v)
-      return NIL
-    }
+  k = want_int(i, 2, "insert")
+  if k >= 1 and k <= n + 1 {
+    lput(l, k - 1, v)
+    return NIL
   }
   m = sb_new()
   sb_text(m, "cannot insert at position ")
@@ -1889,14 +2334,14 @@ fn b_insert(l, i, v) {
 
 fn b_remove(c, k) {
   if is_map(c) {
-    v = map_remove(c, map_key(k))
+    v = map_remove(c, want_text(k, 2, "remove"))
     if v == MISSING {
       return NIL
     }
     return v
   }
   if not is_list(c) {
-    fail_arg(1, "remove", "a list or a map", c)
+    fail_arg(1, "remove", "a list or map", c)
   }
   return ltake(c, position(k, llen(c)))
 }
@@ -1921,22 +2366,39 @@ fn b_values(m) {
   return l
 }
 
-fn b_has(m, k) {
-  want_map(m, 1, "has")
-  return truth(map_find(m, map_key(k)) >= 0)
+fn b_get(c, k) {
+  return b_get_or(c, k, NIL)
 }
 
-fn b_get(m, k) {
-  return b_get_or(m, k, NIL)
-}
-
-fn b_get_or(m, k, otherwise) {
-  want_map(m, 1, "get")
-  v = map_get(m, map_key(k))
-  if v == MISSING {
-    return otherwise
+# What is at k in a map, a list or a text; otherwise, when nothing is there.
+fn b_get_or(c, k, otherwise) {
+  if is_map(c) {
+    if not is_text(k) {
+      if not is_number(k) {
+        fail_arg(2, "get", "a string", k)
+      }
+      k = show(k)
+    }
+    v = map_get(c, k)
+    if v == MISSING {
+      return otherwise
+    }
+    return v
   }
-  return v
+  n = 0
+  if is_list(c) {
+    n = llen(c)
+  } else if is_text(c) {
+    n = tlen(c)
+  } else if is_obj(c, T_RANGE) {
+    n = range_len(c)
+  } else {
+    fail_arg(1, "get", "a map or list", c)
+  }
+  if is_obj(k, T_RANGE) or place_of(k, n) >= 0 {
+    return op_index(c, k)
+  }
+  return otherwise
 }
 
 fn b_join(l) {
@@ -1944,7 +2406,7 @@ fn b_join(l) {
 }
 
 fn b_join_with(l, sep) {
-  want_list(l, 1, "join")
+  l = want_list(as_list(l), 1, "join")
   want_text(sep, 2, "join")
   b = sb_new()
   n = llen(l)
@@ -2013,7 +2475,8 @@ fn b_chars(s) {
 }
 
 fn b_code_point(s) {
-  if not is_text(s) or tlen(s) != 1 {
+  want_text(s, 1, "code_point")
+  if tlen(s) != 1 {
     fail_arg(1, "code_point", "a single character", s)
   }
   return small(tchar(s, 0))
@@ -2035,17 +2498,14 @@ fn b_contains(c, x) {
 }
 
 fn b_index_of(c, x) {
-  if is_text(c) {
-    want_text(x, 2, "index_of")
+  if is_text(c) and is_text(x) {
     k = text_find(c, x, 0)
     if k < 0 {
       return NIL
     }
     return small(k + 1)
   }
-  if not is_list(c) {
-    fail_arg(1, "index_of", "a list or a string", c)
-  }
+  c = want_list(as_list(c), 1, "index_of")
   n = llen(c)
   for i in 0..<n {
     if equal(x, lget(c, i)) {
@@ -2116,9 +2576,7 @@ fn b_reverse(v) {
     }
     return t
   }
-  if not is_list(v) {
-    fail_arg(1, "reverse", "a list or a string", v)
-  }
+  v = want_list(as_list(v), 1, "reverse")
   n = llen(v)
   l = list_new(n)
   i = n - 1
@@ -2147,52 +2605,55 @@ fn b_floor(v) {
   fail_arg(1, "floor", "a number", v)
 }
 
-fn want_bits(v, i, name) {
-  if bit_and(v, 1) == 0 {
-    if is_obj(v, T_BIG) {
-      fail("math", "bit operations on numbers this large are not supported yet")
-    }
-    fail_arg(i, name, "a whole number", v)
-  }
-  return v
-}
-
 fn b_bit_and(a, b) {
-  want_bits(a, 1, "bit_and")
-  want_bits(b, 2, "bit_and")
-  return bit_and(a, b)
+  if bit_and(bit_and(a, b), 1) == 1 {
+    return bit_and(a, b)
+  }
+  x = want_bits(a, 1, "bit_and")
+  return number(bit_and(x, want_bits(b, 2, "bit_and")))
 }
 
 fn b_bit_or(a, b) {
-  want_bits(a, 1, "bit_or")
-  want_bits(b, 2, "bit_or")
-  return bit_or(a, b)
+  if bit_and(bit_and(a, b), 1) == 1 {
+    return bit_or(a, b)
+  }
+  x = want_bits(a, 1, "bit_or")
+  return number(bit_or(x, want_bits(b, 2, "bit_or")))
 }
 
 fn b_bit_xor(a, b) {
-  want_bits(a, 1, "bit_xor")
-  want_bits(b, 2, "bit_xor")
-  return bit_xor(a, b) + 1
+  if bit_and(bit_and(a, b), 1) == 1 {
+    return bit_xor(a, b) + 1
+  }
+  x = want_bits(a, 1, "bit_xor")
+  return number(bit_xor(x, want_bits(b, 2, "bit_xor")))
 }
 
 fn b_bit_not(a) {
-  want_bits(a, 1, "bit_not")
-  return small(bit_xor(untag(a), -1))
+  return number(bit_xor(want_bits(a, 1, "bit_not"), -1))
 }
 
-fn want_shift(n, name) {
+# How far to shift: from 0 to MAX_SHIFT.
+fn want_shift(a, n, name) {
+  if not is_number(a) {
+    fail_arg(1, name, "a whole number", a)
+  }
   k = want_int(n, 2, name)
   if k < 0 {
-    fail_arg(2, name, "a whole number from 0 up", n)
+    fail_arg(2, name, "a whole number", n)
+  }
+  if k > MAX_SHIFT {
+    rt_too_large()
   }
   return k
 }
 
+fn rt_too_large() {
+  fail("math", "the number became too large")
+}
+
 fn b_shift_left(a, n) {
-  k = want_shift(n, "shift_left")
-  if not is_number(a) {
-    fail_arg(1, "shift_left", "a whole number", a)
-  }
+  k = want_shift(a, n, "shift_left")
   if bit_and(a, 1) == 1 and k < 62 {
     x = untag(a)
     r = shift_left(x, k)
@@ -2204,15 +2665,12 @@ fn b_shift_left(a, n) {
 }
 
 fn b_shift_right(a, n) {
-  k = want_shift(n, "shift_right")
+  k = want_shift(a, n, "shift_right")
   if bit_and(a, 1) == 1 {
     if k > 62 {
       k = 62
     }
     return small(shift_right(untag(a), k))
-  }
-  if not is_obj(a, T_BIG) {
-    fail_arg(1, "shift_right", "a whole number", a)
   }
   d = op_pow(5, n)
   q = big.divide(a, d)

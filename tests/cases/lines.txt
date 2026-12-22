@@ -1,0 +1,123 @@
+# The line that an error is at: where the expression that failed starts.
+
+=== in a list over several lines
+x = [
+  1,
+  2 + nil,
+  3
+]
+---
+error[type]: number and nil cannot be added
+  line 3
+=== in a map
+m = {a: 1,
+  b: 2 + nil}
+---
+error[type]: number and nil cannot be added
+  line 2
+=== a sum over several lines
+x = 1 +
+  2 +
+  nil
+---
+error[type]: number and nil cannot be added
+  line 1
+=== an argument over several lines
+print(
+  1,
+  len(5)
+)
+---
+error[type]: argument 1 of len must be a string, list or map (got number)
+  line 3
+=== the value of a call
+fn f(a) {
+  return a
+}
+print(1,
+  f(1) + nil)
+---
+error[type]: number and nil cannot be added
+  line 5
+=== a call over several lines
+fn f(a) {
+  return a
+}
+print(1,
+  f(1,
+    2))
+---
+error[type]: f(a) takes 1 argument (2 given)
+  line 5
+=== a position over several lines
+xs = [1]
+print(xs[
+  5])
+---
+error[index]: position 5 is out of range (there is 1 item)
+  line 2
+=== calling something that is no function
+x = 5
+x(
+ 1)
+---
+error[type]: 5 (number) is not a function and cannot be called
+  line 2
+=== a value in a text
+print("a \{1 + nil} b")
+print(1); print("a {1 + nil} b")
+---
+a {1 + nil} b
+1
+error[type]: number and nil cannot be added
+  line 2
+=== in a function that was given
+x = [1, 2]
+  .map(y => y
+   + nil)
+---
+error[type]: number and nil cannot be added
+  line 2
+=== in a function that was called
+fn f() {
+  return 1 +
+    nil
+}
+x = 1 +
+  f()
+---
+error[type]: number and nil cannot be added
+  line 2
+=== after a call that went well
+fn f() {
+  return 1
+}
+x = f() +
+  nil
+---
+error[type]: number and nil cannot be added
+  line 4
+=== in a condition
+if 1 +
+  nil {
+}
+---
+error[type]: number and nil cannot be added
+  line 1
+=== at the start of a loop
+for x in 5 {
+}
+---
+error[type]: cannot loop over the number 5
+  line 1
+=== in the middle of a loop
+for x in [1, 0] {
+  print(x)
+  y = 5 mod
+    x
+}
+---
+1
+0
+error[math]: division by zero
+  line 3

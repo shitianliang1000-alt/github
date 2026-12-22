@@ -11,6 +11,18 @@ fn want_items(xs, name) {
   }
 }
 
+fn want_whole(n, i, name) {
+  if type(n) != "number" {
+    core.rt_bad_arg(i, name, "a whole number", n)
+  }
+}
+
+fn want_number(n, i, name) {
+  if type(n) != "number" {
+    core.rt_bad_arg(i, name, "a number", n)
+  }
+}
+
 fn split_lines(text) {
   if type(text) != "string" {
     core.rt_bad_arg(1, "split_lines", "a string", text)
@@ -62,90 +74,259 @@ fn last(xs) {
 
 fn first_n(xs, n) {
   want_items(xs, "first")
+  core.rt_want_int(n, 2, "first")
   if n <= 0 {
     return xs[1..0]
   }
-  return xs[1..n]
+  return as_list(xs[1..n])
 }
 
 fn last_n(xs, n) {
   want_items(xs, "last")
+  core.rt_want_int(n, 2, "last")
   if n <= 0 {
     return xs[1..0]
   }
-  return xs[-n..-1]
+  return as_list(xs[-n..-1])
 }
 
-# min(a, b, …), or min(list).
-fn min_of(items) {
-  if len(items) == 1 and type(items[1]) == "list" {
-    items = items[1]
+# The numbers of a range as a list; a list or a text as it is.
+fn as_list(xs) {
+  if type(xs) == "string" {
+    return xs
   }
-  if len(items) == 0 {
-    core.fail("type", "min takes at least 1 argument (0 given)")
+  out = []
+  for x in xs {
+    push(out, x)
   }
-  best = items[1]
-  for x in items {
-    if x < best {
-      best = x
-    }
-  }
-  return best
+  return out
 }
 
-fn max_of(items) {
-  if len(items) == 1 and type(items[1]) == "list" {
-    items = items[1]
-  }
-  if len(items) == 0 {
-    core.fail("type", "max takes at least 1 argument (0 given)")
-  }
-  best = items[1]
-  for x in items {
-    if x > best {
-      best = x
-    }
-  }
-  return best
-}
+# ---------------------------------------------------------------- numbers
 
 fn abs(n) {
-  if type(n) != "number" {
-    core.rt_bad_arg(1, "abs", "a number", n)
-  }
+  want_number(n, 1, "abs")
   if n < 0 {
     return -n
   }
   return n
 }
 
-fn sum(xs) {
-  total = 0
-  for x in xs {
-    total = total + x
+# 10, 100, … for -1, -2, … digits; 1 when nothing has to be rounded.
+fn step_of(digits, name) {
+  core.rt_want_int(digits, 2, name)
+  if digits >= 0 {
+    return 1
   }
-  return total
+  return 10 ^ -digits
 }
 
-fn map(xs, f) {
+fn floor_to(n, digits) {
+  step = step_of(digits, "floor")
+  want_number(n, 1, "floor")
+  return n - n mod step
+}
+
+fn ceil(n) {
+  want_number(n, 1, "ceil")
+  return n
+}
+
+fn ceil_to(n, digits) {
+  step = step_of(digits, "ceil")
+  want_number(n, 1, "ceil")
+  return n + -n mod step
+}
+
+fn round(n) {
+  want_number(n, 1, "round")
+  return n
+}
+
+# To the nearest; from the middle, away from zero.
+fn round_to(n, digits) {
+  step = step_of(digits, "round")
+  want_number(n, 1, "round")
+  if n < 0 {
+    return -round_to(-n, digits)
+  }
+  rest = n mod step
+  if rest * 2 >= step and rest > 0 {
+    return n - rest + step
+  }
+  return n - rest
+}
+
+fn range_by(a, b, step) {
+  want_number(a, 1, "range")
+  want_number(b, 2, "range")
+  want_number(step, 3, "range")
+  if step == 0 {
+    core.fail("type", "the step of range cannot be 0")
+  }
   out = []
+  while (step > 0 and a <= b) or (step < 0 and a >= b) {
+    push(out, a)
+    a += step
+  }
+  return out
+}
+
+fn gcd(ns) {
+  if len(ns) == 0 {
+    core.rt_bad_count("gcd", "at least 1 argument", ns)
+  }
+  out = 0
+  for i, n in ns {
+    want_whole(n, i, "gcd")
+    out = gcd_of(out, abs(n))
+  }
+  return out
+}
+
+fn gcd_of(a, b) {
+  while b != 0 {
+    rest = a mod b
+    a = b
+    b = rest
+  }
+  return a
+}
+
+fn lcm(ns) {
+  if len(ns) == 0 {
+    core.rt_bad_count("lcm", "at least 1 argument", ns)
+  }
+  out = 1
+  for i, n in ns {
+    want_whole(n, i, "lcm")
+    if n == 0 {
+      out = 0
+    } else if out != 0 {
+      out = out / gcd_of(out, abs(n)) * abs(n)
+    }
+  }
+  return out
+}
+
+fn factorial(n) {
+  core.rt_want_int(n, 1, "factorial")
+  if n < 0 {
+    core.fail("math", "this calculation has no defined result (e.g. square root of a negative number)")
+  }
+  if n > 10000 {
+    core.rt_too_large()
+  }
+  out = 1
+  for i in 2..n {
+    out = out * i
+  }
+  return out
+}
+
+# ---------------------------------------------------------------- lists
+
+fn union(xs, ys) {
+  want_two_lists(xs, ys, "union")
+  return unique(as_list(xs) + as_list(ys))
+}
+
+fn intersection(xs, ys) {
+  want_two_lists(xs, ys, "intersection")
+  return filter(unique(xs), x => x in ys)
+}
+
+fn difference(xs, ys) {
+  want_two_lists(xs, ys, "difference")
+  return filter(unique(xs), x => not (x in ys))
+}
+
+fn want_two_lists(xs, ys, name) {
+  if type(xs) != "list" {
+    core.rt_bad_arg(1, name, "a list", xs)
+  }
+  if type(ys) != "list" {
+    core.rt_bad_arg(2, name, "a list", ys)
+  }
+}
+
+# ---------------------------------------------------------------- functions given a function
+
+fn want_function(f, i, name) {
+  if type(f) != "function" {
+    core.rt_bad_arg(i, name, "a function", f)
+  }
+}
+
+# map and filter give the function each item and its position (from 1), or
+# for a map each value and its key; it gets as many of the two as it takes.
+fn map(xs, f) {
+  want_function(f, 2, "map")
+  if type(xs) == "map" {
+    out = {}
+    for key, value in xs {
+      out[key] = core.call_back(f, value, key)
+    }
+    return out
+  }
+  want_items(xs, "map")
+  out = []
+  i = 0
   for x in xs {
-    push(out, f(x))
+    i += 1
+    push(out, core.call_back(f, x, i))
   }
   return out
 }
 
 fn filter(xs, f) {
+  want_function(f, 2, "filter")
+  if type(xs) == "map" {
+    out = {}
+    for key, value in xs {
+      if core.call_back(f, value, key) {
+        out[key] = value
+      }
+    }
+    return out
+  }
+  want_items(xs, "filter")
   out = []
+  i = 0
   for x in xs {
-    if f(x) {
+    i += 1
+    if core.call_back(f, x, i) {
       push(out, x)
     }
   }
   return out
 }
 
+fn reduce(xs, f) {
+  want_items(xs, "reduce")
+  want_function(f, 2, "reduce")
+  if len(xs) == 0 {
+    core.fail("index", "cannot reduce an empty list without a start value")
+  }
+  result = xs[1]
+  for i in 2..len(xs) {
+    result = f(result, xs[i])
+  }
+  return result
+}
+
+fn reduce_from(xs, f, start) {
+  want_items(xs, "reduce")
+  want_function(f, 2, "reduce")
+  result = start
+  for x in xs {
+    result = f(result, x)
+  }
+  return result
+}
+
 fn any_true(xs) {
+  want_items(xs, "any")
   for x in xs {
     if x {
       return true
@@ -155,6 +336,7 @@ fn any_true(xs) {
 }
 
 fn all_true(xs) {
+  want_items(xs, "all")
   for x in xs {
     if not x {
       return false
@@ -164,8 +346,10 @@ fn all_true(xs) {
 }
 
 fn any(xs, f) {
+  want_items(xs, "any")
   for x in xs {
-    if f(x) {
+    want_function(f, 2, "any")
+    if core.call_back1(f, x) {
       return true
     }
   }
@@ -173,108 +357,405 @@ fn any(xs, f) {
 }
 
 fn all(xs, f) {
+  want_items(xs, "all")
   for x in xs {
-    if not f(x) {
+    want_function(f, 2, "all")
+    if not core.call_back1(f, x) {
       return false
     }
   }
   return true
 }
 
-fn sorted(xs) {
-  ys = []
-  for x in xs {
-    push(ys, x)
-  }
-  sort(ys)
-  return ys
+fn count(xs) {
+  want_items(xs, "count")
+  return len(xs)
 }
 
-# Sort a list in place, keeping equal items in the order they were in.
-fn sort(xs) {
-  if type(xs) != "list" {
-    core.rt_bad_arg(1, "sort", "a list", xs)
+# How many times text or an item is there, or how many items f is true for.
+fn count_of(xs, what) {
+  if type(xs) == "string" and type(what) == "string" {
+    if what == "" {
+      return 0
+    }
+    return len(split(xs, what)) - 1
   }
-  n = len(xs)
-  if n < 2 {
-    return nil
-  }
-  src = xs
-  dst = []
+  want_items(xs, "count")
+  n = 0
+  by_function = type(what) == "function"
   for x in xs {
-    push(dst, x)
-  }
-  in_xs = true
-  width = 1
-  while width < n {
-    lo = 1
-    while lo <= n {
-      mid = lo + width
-      if mid > n + 1 {
-        mid = n + 1
+    if by_function {
+      if core.call_back1(what, x) {
+        n += 1
       }
-      hi = lo + 2 * width
-      if hi > n + 1 {
-        hi = n + 1
-      }
-      merge(src, dst, lo, mid, hi)
-      lo = hi
+    } else if x == what {
+      n += 1
     }
-    t = src
-    src = dst
-    dst = t
-    in_xs = not in_xs
-    width = 2 * width
   }
-  if not in_xs {
-    for i in 1..n {
-      xs[i] = src[i]
+  return n
+}
+
+# Each different item once, where it is first.
+fn unique(xs) {
+  want_items(xs, "unique")
+  out = []
+  # Numbers, texts, true, false and nil are looked up by what they show;
+  # lists and maps are compared with every item found so far.
+  seen = {}
+  for x in xs {
+    kind = type(x)
+    if kind == "list" or kind == "map" or kind == "function" {
+      if not (x in out) {
+        push(out, x)
+      }
+    } else {
+      key = kind + ":" + str(x)
+      if not has(seen, key) {
+        seen[key] = true
+        push(out, x)
+      }
     }
+  }
+  return out
+}
+
+# zip([1, 2], ["a", "b"]) is [[1, "a"], [2, "b"]], as long as the shortest.
+fn zip(lists) {
+  if len(lists) < 2 {
+    core.fail("type", "zip takes at least 2 arguments (" + str(len(lists)) + " given)")
+  }
+  shortest = nil
+  for i, xs in lists {
+    t = type(xs)
+    if t != "list" and t != "string" {
+      core.rt_bad_arg(i, "zip", "a list", xs)
+    }
+    if shortest == nil or len(xs) < shortest {
+      shortest = len(xs)
+    }
+  }
+  out = []
+  for i in 1..shortest {
+    row = []
+    for xs in lists {
+      push(row, xs[i])
+    }
+    push(out, row)
+  }
+  return out
+}
+
+# ---------------------------------------------------------------- sum, min, max and avg
+
+# They take a list, a list and a function that makes a value of each item,
+# or the values themselves: sum(xs), sum(xs, x => x.price), sum(1, 2).
+fn given_list(items, name) {
+  if len(items) == 0 {
+    core.fail("type", name + " takes at least 1 argument (0 given)")
+  }
+  return len(items) <= 2 and type(items[1]) == "list"
+}
+
+fn given_items(items, name) {
+  if given_list(items, name) {
+    return items[1]
+  }
+  return items
+}
+
+fn given_values(items, name) {
+  if given_list(items, name) and len(items) == 2 {
+    f = items[2]
+    want_function(f, 2, name)
+    found = []
+    i = 0
+    for x in items[1] {
+      i += 1
+      push(found, core.call_back(f, x, i))
+    }
+    return found
+  }
+  return given_items(items, name)
+}
+
+fn total(xs) {
+  if len(xs) == 0 {
+    return 0
+  }
+  result = xs[1]
+  for i in 2..len(xs) {
+    result = result + xs[i]
+  }
+  return result
+}
+
+fn sum(items) {
+  return total(given_values(items, "sum"))
+}
+
+fn avg(items) {
+  xs = given_values(items, "avg")
+  if len(xs) == 0 {
+    core.fail("math", "cannot average an empty list")
+  }
+  return total(xs) / len(xs)
+}
+
+fn min(items) {
+  xs = given_items(items, "min")
+  by = given_values(items, "min")
+  if len(xs) == 0 {
+    core.fail("index", "cannot take the minimum of an empty list")
+  }
+  best = 1
+  for i in 2..len(xs) {
+    if by[i] < by[best] {
+      best = i
+    }
+  }
+  return xs[best]
+}
+
+fn max(items) {
+  xs = given_items(items, "max")
+  by = given_values(items, "max")
+  if len(xs) == 0 {
+    core.fail("index", "cannot take the maximum of an empty list")
+  }
+  best = 1
+  for i in 2..len(xs) {
+    if by[i] > by[best] {
+      best = i
+    }
+  }
+  return xs[best]
+}
+
+# ---------------------------------------------------------------- sorting
+
+# sort changes the list, and sorted makes a new one. Both can also be given a
+# function that makes of each item what to sort by, and an order: "desc" (or
+# true) for the largest first. Equal items stay in the order they were in.
+fn sort(xs) {
+  sort_list(xs, [])
+}
+
+fn sort_by(xs, a) {
+  sort_list(xs, [a])
+}
+
+fn sort_by_two(xs, a, b) {
+  sort_list(xs, [a, b])
+}
+
+fn sort_list(xs, options) {
+  core.rt_want_list(xs, "sort")
+
+  i = 0
+  for x in in_order(xs, options, "sort") {
+    i += 1
+    xs[i] = x
   }
   return nil
 }
 
-# Merge src[lo..mid - 1] and src[mid..hi - 1], both in order, into dst.
-fn merge(src, dst, lo, mid, hi) {
+fn sorted(xs) {
+  return sorted_list(xs, [])
+}
+
+fn sorted_by(xs, a) {
+  return sorted_list(xs, [a])
+}
+
+fn sorted_by_two(xs, a, b) {
+  return sorted_list(xs, [a, b])
+}
+
+fn sorted_list(xs, options) {
+  if type(xs) == "map" {
+    xs = keys(xs)
+  }
+  want_items(xs, "sorted")
+  return in_order(xs, options, "sorted")
+}
+
+fn in_order(xs, options, name) {
+  by = nil
+  down = false
+  for i, a in options {
+    kind = type(a)
+    if kind == "function" {
+      by = a
+    } else if kind == "bool" {
+      down = a
+    } else if kind != "string" {
+      core.rt_bad_arg(i + 1, name, "a function or an order", a)
+    } else {
+      down = largest_first(a)
+    }
+  }
+  ys = []
+  for x in xs {
+    push(ys, x)
+  }
+  if by == nil {
+    return merge_sort(ys, nil, down)
+  }
+  found = []
+  places = []
+  i = 0
+  for y in ys {
+    i += 1
+    push(found, core.call_back1(by, y))
+    push(places, i)
+  }
+  sorted_items = []
+  for place in merge_sort(places, found, down) {
+    push(sorted_items, ys[place])
+  }
+  return sorted_items
+}
+
+# The items of xs in order. With `by`, xs has positions in it, and is put in
+# the order of what is there.
+fn merge_sort(xs, by, down) {
+  n = len(xs)
+  dst = []
+  for x in xs {
+    push(dst, x)
+  }
+  width = 1
+  while width < n {
+    lo = 1
+    while lo <= n {
+      mid = smaller(lo + width, n + 1)
+      hi = smaller(lo + 2 * width, n + 1)
+      if by == nil {
+        merge(xs, dst, lo, mid, hi, down)
+      } else {
+        merge_by(xs, by, dst, lo, mid, hi, down)
+      }
+      lo = hi
+    }
+    t = xs
+    xs = dst
+    dst = t
+    width = 2 * width
+  }
+  return xs
+}
+
+# Whether an order word means the largest first.
+fn largest_first(word) {
+  if word in [
+    "desc", "descending", "降順", "大きい順", "降序", "내림차순", "descendente",
+    "décroissant", "decroissant", "decrescente"
+  ] {
+    return true
+  }
+  if not (word in [
+    "asc", "ascending", "昇順", "小さい順", "升序", "오름차순", "ascendente",
+    "croissant", "crescente"
+  ]) {
+    core.fail("type", "order must be \"asc\" or \"desc\" (not \"" + word + "\")")
+  }
+  return false
+}
+
+fn smaller(a, b) {
+  if a < b {
+    return a
+  }
+  return b
+}
+
+# Merge xs[lo..mid - 1] and xs[mid..hi - 1], both in order, into dst.
+fn merge(xs, dst, lo, mid, hi, down) {
   i = lo
   j = mid
-  k = lo
-  while k < hi {
-    if i < mid and (j >= hi or not (src[j] < src[i])) {
-      dst[k] = src[i]
-      i += 1
-    } else {
-      dst[k] = src[j]
-      j += 1
+  for k in lo..hi - 1 {
+    second = i >= mid
+    if not second and j < hi {
+      if down {
+        second = xs[j] > xs[i]
+      } else {
+        second = xs[j] < xs[i]
+      }
     }
-    k += 1
+    if second {
+      dst[k] = xs[j]
+      j += 1
+    } else {
+      dst[k] = xs[i]
+      i += 1
+    }
   }
 }
 
-fn hex(n) {
-  if type(n) != "number" {
-    core.rt_bad_arg(1, "hex", "a whole number", n)
+fn merge_by(xs, by, dst, lo, mid, hi, down) {
+  i = lo
+  j = mid
+  for k in lo..hi - 1 {
+    second = i >= mid
+    if not second and j < hi {
+      if down {
+        second = by[xs[j]] > by[xs[i]]
+      } else {
+        second = by[xs[j]] < by[xs[i]]
+      }
+    }
+    if second {
+      dst[k] = xs[j]
+      j += 1
+    } else {
+      dst[k] = xs[i]
+      i += 1
+    }
   }
+}
+
+# ---------------------------------------------------------------- numbers and text
+
+fn hex(n) {
+  return with_base(n, 16, "0x", "hex")
+}
+
+fn oct(n) {
+  return with_base(n, 8, "0o", "oct")
+}
+
+fn bin(n) {
+  return with_base(n, 2, "0b", "bin")
+}
+
+fn with_base(n, base, prefix, name) {
+  want_whole(n, 1, name)
   if n < 0 {
-    return "-" + hex(-n)
+    return "-" + with_base(-n, base, prefix, name)
   }
   if n == 0 {
-    return "0x0"
+    return prefix + "0"
   }
   digits = "0123456789abcdef"
   out = []
   while n > 0 {
-    d = n mod 16
+    d = n mod base
     push(out, digits[d + 1])
-    n = (n - d) / 16
+    n = (n - d) / base
   }
-  return "0x" + join(reverse(out))
+  return prefix + join(reverse(out))
 }
 
 fn num(x) {
   t = type(x)
   if t == "number" {
     return x
+  }
+  if t == "bool" {
+    if x {
+      return 1
+    }
+    return 0
   }
   if t != "string" {
     core.rt_bad_arg(1, "num", "a string", x)

@@ -1,0 +1,177 @@
+# Programs that cannot be read, and what the message says.
+
+=== two values side by side
+x = 1 2
+---
+error[syntax]: unexpected '2' (expected end of line)
+  line 1
+=== two values side by side, in a call
+print("a" "b")
+---
+error[syntax]: unexpected '"b"' (expected ))
+  line 1
+=== a comma is missing
+print([1, 2
+  3])
+---
+error[syntax]: unexpected '3' (expected ])
+  line 2
+=== a parameter name is missing
+fn f( {
+}
+---
+error[syntax]: unexpected '{' (expected a parameter name)
+  line 1
+=== [ is never closed
+x = [1, 2
+---
+error[syntax]: unexpected end of program (expected ])
+  line 2
+=== { is never closed
+fn a() {
+  if true {
+    x = 1
+}
+---
+error[syntax]: this { is never closed
+  line 1
+=== a string is never closed
+x = "abc
+---
+error[syntax]: unterminated string (missing ")
+  line 1
+=== the program ends too early
+x = 1 +
+---
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  line 2
+=== = in a condition
+if x = 1 {
+}
+---
+error[syntax]: unexpected '=' (expected {)
+  line 1
+=== a value is missing
+x = 1 + * 2
+---
+error[syntax]: unexpected '*' (expected a value (number, string, name, …))
+  line 1
+=== ) without (
+x = )
+---
+error[syntax]: unexpected ')' (expected a value (number, string, name, …))
+  line 1
+=== } without {
+print(1)
+}
+---
+error[syntax]: unexpected '}' (expected a value (number, string, name, …))
+  line 2
+=== a value cannot be changed
+5 = x
+---
+error[syntax]: cannot assign to this
+  line 1
+=== a name is missing
+let = 5
+---
+error[syntax]: unexpected '=' (expected a name)
+  line 1
+=== a file name is missing
+import 5
+---
+error[syntax]: unexpected '5' (expected a file name (string))
+  line 1
+=== { on the next line
+if true
+{
+  print(1)
+}
+---
+error[syntax]: unexpected end of line (expected {)
+  line 1
+=== break outside a loop
+break
+---
+error[syntax]: break / continue can only be used inside a loop
+  line 1
+=== continue outside a loop
+fn f() {
+  continue
+}
+---
+error[syntax]: break / continue can only be used inside a loop
+  line 2
+=== return outside a function
+return 5
+---
+error[syntax]: return can only be used inside a function
+  line 1
+=== self outside a class
+fn f() {
+  return self
+}
+---
+error[syntax]: 'self' can only be used inside a method of a class
+  line 2
+=== a parameter twice
+fn f(a, a) {
+}
+---
+error[syntax]: duplicate parameter a
+  line 1
+=== a parameter with a value of its own before one without
+fn f(a, b = 2, c) {
+}
+---
+error[syntax]: parameters with a default value must come after the others
+  line 1
+=== a function with a name cannot be a value
+f = fn sq(x) {
+  return x * x
+}
+---
+error[syntax]: unexpected 'sq' (expected ()
+  line 1
+=== a function without { }
+f = fn (x) x + 1
+---
+error[syntax]: unexpected 'x' (expected {)
+  line 1
+=== ^= is not an operator
+x = 5
+x ^= 2
+---
+error[syntax]: unexpected '=' (expected a value (number, string, name, …))
+  line 2
+=== if is a statement, not a value
+x = if true { 1 } else { 2 }
+---
+error[syntax]: unexpected 'if' (expected a value (number, string, name, …))
+  line 1
+=== not in is not an operator: write not (a in b)
+print(1 not in [1])
+---
+error[syntax]: unexpected 'not' (expected ))
+  line 1
+=== mod= is not an operator
+x = 5
+x mod= 2
+---
+error[syntax]: unexpected '=' (expected a value (number, string, name, …))
+  line 2
+=== // is not an operator
+print(7 // 2)
+---
+error[syntax]: // is not used in Lang
+  line 1
+=== { in a text was meant as a character
+print("{" + "}")
+---
+error[syntax]: a { inside a string starts an expression
+  line 1
+=== { } in a text without anything in it
+print("a{}b")
+---
+error[syntax]: empty { } in a string
+  line 1

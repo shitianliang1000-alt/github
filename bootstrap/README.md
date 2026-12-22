@@ -29,9 +29,22 @@ it. The Rust version of Lang also runs the compiler to the same bytes, so
 three implementations agree on what every part of the compiler means. CI
 checks all of this on every change.
 
-The script then runs each program in [`tests/core`](../tests/core) twice:
-once with lang0, and once compiled by `stage3.wasm`. Both outputs must match
-the `.out` file next to it.
+The script then runs the tests that say what Lang means, in
+[`tests/`](../tests), with the programs compiled by `stage3.wasm`:
+
+| folder | what it holds |
+|---|---|
+| `tests/core` | whole programs in Lang core, which lang0 runs too |
+| `tests/cases` | more than 230 small programs by topic: names, functions, arguments, loops, modules, error lines, … |
+| `tests/calls` | more than 360 expressions and what each one gives, or the error it stops with |
+
+`tests/run.mjs` runs them with any version of Lang. CI runs the same tests
+with the Rust version, so a difference between the two shows up at once:
+
+```sh
+node tests/run.mjs build/stage3.wasm
+node tests/run.mjs --with "target/release/lang --allow"
+```
 
 ## Compiling a program
 
@@ -52,12 +65,15 @@ Node.js; a browser page can be another one.
 |---|---|
 | `compiler/lexer.lang` | text into tokens |
 | `compiler/parser.lang` | tokens into a syntax tree (maps such as `{k: "if", cond: …}`) |
+| `compiler/names.lang` | which variable each name means, and which variables functions share |
+| `compiler/tables.lang` | the built-in functions, the operators, and what a host gives a program |
 | `compiler/gen.lang` | the syntax tree into WebAssembly instructions, and the module around them |
 | `compiler/wasm.lang` | how numbers, names and sections are written in a WebAssembly file |
 | `compiler/main.lang` | the command line |
 | `runtime/core.lang` | memory, text, lists, maps, showing values, errors, files, the built-in functions |
 | `runtime/big.lang` | whole numbers of any size |
 | `runtime/prelude.lang` | the built-in functions written in ordinary Lang (`sort`, `map`, `num`, …) |
+| `host/lang.mjs` | what a module needs from outside, for Node.js and browsers alike |
 | `host/run.mjs` | runs a module with Node.js |
 
 `core.lang` and `big.lang` start with `# raw`. In raw mode every value is a
@@ -91,12 +107,13 @@ order:
   turns a program into English first)
 - fractions, decimals and units (`7 / 2` stops with an error instead of
   giving 3.5)
-- classes, `match`, `try … finally`, default and named arguments, and
-  functions inside functions (a function value such as `x => x * 2` sees its
-  own parameters and the names at the top of its file, not the variables of
-  the function it is written in)
+- classes, `match` and `try … finally`
 - messages in seven languages, with the line of the program under them
   (now they are in English, with the file and the line)
+- some built-in functions: `input`, dates, random numbers, JSON, CSV, `sqrt`
+  and the other functions that need fractions
+
 - `needs`: a compiled program does not yet check what it is allowed to do
 - giving memory back (there is no garbage collector yet; the compiler
-  compiling itself uses about 27 MB)
+  compiling itself uses about 60 MB)
+

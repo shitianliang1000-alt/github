@@ -1,0 +1,86 @@
+# Built-in functions that are given a function.
+
+=== map and filter give the value and its position
+print([10, 20].map((x, i) => x * i), [1, 2, 3].filter((x, i) => i > 1), "abc".map(x => x + "!"))
+---
+[10, 40] [2, 3] ["a!", "b!", "c!"]
+=== for a map, the value and its key
+print({a: 1, b: 2}.map((v, k) => k + v), {a: 1, b: 2}.filter((v, k) => k == "b"))
+---
+{a: "a1", b: "b2"} {b: 2}
+=== a function that takes fewer gets fewer
+print([1, 2, 3].map(() => 5), ["a", "bc"].map(len), [1, 2].map(str))
+---
+[5, 5, 5] [1, 2] ["1", "2"]
+=== a function that needs more
+print([1].map((a, b, c) => 1))
+---
+error[type]: anonymous function(a, b, c) takes 3 arguments (2 given)
+  line 1
+=== something that is no function
+print([1].map(5))
+---
+error[type]: argument 2 of map must be a function (got number)
+  line 1
+=== sort changes the list; sorted makes a new one
+xs = [3, 1, 2]
+print(sorted(xs), xs, sort(xs), xs)
+---
+[1, 2, 3] [1, 2, 3] nil [1, 2, 3]
+=== by a function, by an order, or both
+xs = ["bb", "a", "ccc"]
+print(sorted(xs, len), sorted(xs, "desc"), sorted(xs, len, "desc"), sorted(xs, "desc", len), sorted(xs, true))
+print(sorted({b: 1, a: 2}), sorted("hello"), sorted([[2, 1], [1, 5]]))
+---
+["a", "bb", "ccc"] ["ccc", "bb", "a"] ["ccc", "bb", "a"] ["ccc", "bb", "a"] ["ccc", "bb", "a"]
+["a", "b"] ["e", "h", "l", "l", "o"] [[1, 5], [2, 1]]
+=== items that are the same stay in order
+xs = [["a", 1], ["b", 0], ["c", 1], ["d", 0]]
+print(sorted(xs, x => x[2]).map(x => x[1]), sorted(xs, x => x[2], "desc").map(x => x[1]))
+---
+["b", "d", "a", "c"] ["a", "c", "b", "d"]
+=== an order that does not exist
+print(sorted([1], "up"))
+---
+error[type]: order must be "asc" or "desc" (not "up")
+  line 1
+=== things of different kinds have no order
+print(sorted([1, "a"]))
+---
+error[type]: cannot order a string and a number
+  line 1
+=== sum, avg, min and max of a list, of a function's results, or of the arguments
+print(sum([1, 2, 3]), sum([1, 2], x => x * 10), sum(1, 2, 3), sum(1..4), sum([]), sum("a", "b"))
+print(avg([1, 2, 3]), avg(2, 4), min(3, 1, 2), max([1, 5, 2]), max([1, 5, 2], x => -x), min([[2, 1], [1, 5]]))
+---
+6 30 6 10 0 ab
+2 3 1 5 1 [1, 5]
+=== the smallest of nothing
+print(min([]))
+---
+error[index]: cannot take the minimum of an empty list
+  line 1
+=== the average of nothing
+print(avg([]))
+---
+error[math]: cannot average an empty list
+  line 1
+=== count, any and all
+print(count([1, 2, 1], 1), count(1..5, x => x > 2), count("banana", "an"), count([1, 2]))
+print(any([1, 2], x => x > 1), all([1, 2], x => x > 1), any([]), all([]), any([false, true]))
+---
+2 3 2 2
+true false false true true
+=== reduce
+print(reduce([1, 2, 3], (a, b) => a + b), reduce([1, 2], (a, b) => a + b, 10), reduce([], (a, b) => a, 5))
+---
+6 13 5
+=== reduce of nothing
+print(reduce([], (a, b) => a))
+---
+error[index]: cannot reduce an empty list without a start value
+  line 1
+=== unique and zip
+print(unique([1, "1", 1, [1], [1], nil, nil]), zip([1, 2], "ab"), zip([1, 2, 3], [4], 5..9))
+---
+[1, "1", [1], nil] [[1, "a"], [2, "b"]] [[1, 4, 5]]

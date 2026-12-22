@@ -3,13 +3,15 @@
 # Every value is one 64-bit number. A whole number n is 2n + 1; nil is 0,
 # false 2 and true 4; anything else is the address of an object in
 # memory, a multiple of 8. runtime/core.lang says what objects look like.
+# A variable that has no value yet holds MISSING, which no program can see.
 #
-# A file whose first line is "# raw" is compiled in raw mode. There every
-# value is a plain 64-bit number, + - * / and the comparisons are the
-# machine's own, and a few more functions read and write memory. The
-# runtime is written that way.
+# A file of the runtime whose first line is "# raw" is compiled in raw mode.
+# There every value is a plain 64-bit number, + - * / and the comparisons are
+# the machine's own, and a few more functions read and write memory.
 
+import "names"
 import "parser"
+import "tables"
 import "wasm"
 
 let NIL = 0
@@ -24,97 +26,10 @@ let T_BIG = 6
 # The whole numbers kept as 2n + 1; larger ones are big numbers in memory.
 let MAX_SMALL = 4611686018427387903
 let MIN_SMALL = -MAX_SMALL - 1
-
-# What the host gives the program: [name, number of 32-bit arguments].
-# Each returns one 32-bit number.
-let HOST = [
-  ["write", 3], ["exit", 1], ["arg_count", 0], ["arg_size", 1],
-  ["arg_copy", 2], ["file_size", 2], ["file_read", 4], ["file_write", 4],
-  ["file_exists", 2]
-]
-
-# The built-in functions: for each number of arguments, the runtime
-# function that does it ("any": all the arguments, as one list).
-let BUILTINS = {
-  print: {any: "core.b_print"},
-  len: {"1": "core.b_len"},
-  str: {"1": "core.b_str"},
-  type: {"1": "core.b_type"},
-  push: {"2": "core.b_push"},
-  pop: {"1": "core.b_pop", "2": "core.b_pop_at"},
-  insert: {"3": "core.b_insert"},
-  remove: {"2": "core.b_remove"},
-  keys: {"1": "core.b_keys"},
-  values: {"1": "core.b_values"},
-  has: {"2": "core.b_has"},
-  get: {"2": "core.b_get", "3": "core.b_get_or"},
-  join: {"1": "core.b_join", "2": "core.b_join_with"},
-  split: {"1": "core.b_split", "2": "core.b_split_at"},
-  split_lines: {"1": "prelude.split_lines"},
-  chars: {"1": "core.b_chars"},
-  code_point: {"1": "core.b_code_point"},
-  from_code_point: {"1": "core.b_from_code_point"},
-  contains: {"2": "core.b_contains"},
-  index_of: {"2": "core.b_index_of"},
-  starts_with: {"2": "core.b_starts_with"},
-  ends_with: {"2": "core.b_ends_with"},
-  replace: {"3": "prelude.replace"},
-  upper: {"1": "core.b_upper"},
-  lower: {"1": "core.b_lower"},
-  trim: {"1": "core.b_trim"},
-  reverse: {"1": "core.b_reverse"},
-  first: {"1": "prelude.first", "2": "prelude.first_n"},
-  last: {"1": "prelude.last", "2": "prelude.last_n"},
-  range: {"1": "core.b_range", "2": "core.b_range_from"},
-  min: {any: "prelude.min_of"},
-  max: {any: "prelude.max_of"},
-  abs: {"1": "prelude.abs"},
-  floor: {"1": "core.b_floor"},
-  shift_left: {"2": "core.b_shift_left"},
-  shift_right: {"2": "core.b_shift_right"},
-  bit_and: {"2": "core.b_bit_and"},
-  bit_or: {"2": "core.b_bit_or"},
-  bit_xor: {"2": "core.b_bit_xor"},
-  bit_not: {"1": "core.b_bit_not"},
-  args: {"0": "core.b_args"},
-  exit: {"0": "core.b_exit0", "1": "core.b_exit"},
-  error: {"1": "core.b_error"},
-  read_text: {"1": "core.b_read_text"},
-  read_lines: {"1": "prelude.read_lines"},
-  write_text: {"2": "core.b_write_text"},
-  read_bytes: {"1": "core.b_read_bytes"},
-  write_bytes: {"2": "core.b_write_bytes"},
-  file_exists: {"1": "core.b_file_exists"},
-  num: {"1": "prelude.num"},
-  map: {"2": "prelude.map"},
-  filter: {"2": "prelude.filter"},
-  any: {"1": "prelude.any_true", "2": "prelude.any"},
-  all: {"1": "prelude.all_true", "2": "prelude.all"},
-  sum: {"1": "prelude.sum"},
-  sort: {"1": "prelude.sort"},
-  sorted: {"1": "prelude.sorted"},
-  hex: {"1": "prelude.hex"}
-}
-
-# Operators and the runtime functions that do them.
-let BINARY = {
-  "+": "core.op_add", "-": "core.op_sub", "*": "core.op_mul",
-  "/": "core.op_div", mod: "core.op_mod", "^": "core.op_pow"
-}
-let COMPARE = {
-  "==": "core.op_eq", "!=": "core.op_ne", "<": "core.op_lt",
-  "<=": "core.op_le", ">": "core.op_gt", ">=": "core.op_ge", in: "core.op_in"
-}
-
-# The same in raw mode: machine instructions.
-let RAW_BINARY = {"+": 124, "-": 125, "*": 126, "/": 127, mod: 129}
-let RAW_COMPARE = {"==": 81, "!=": 82, "<": 83, "<=": 87, ">": 85, ">=": 89}
-
-# Raw mode only: [instruction, number of arguments, whether it leaves a value].
-let RAW_OPS = {
-  bit_and: [131, 2], bit_or: [132, 2], bit_xor: [133, 2],
-  shift_left: [134, 2], shift_right: [135, 2], shift_right_u: [136, 2]
-}
+# A function value gets its arguments one by one when it has up to
+# MOST_DIRECT parameters (core.call_list knows this too), or else as a list.
+let MOST_DIRECT = 8
+let AS_LIST = 255
 
 fn fail(message, file, line) {
   print("error: " + message)
@@ -126,41 +41,62 @@ fn fail(message, file, line) {
 
 fn compile(main_path, runtime_dir) {
   c = {
-    modules: {}, order: [], funcs: [], fn_index: {}, globals: [],
-    global_index: {}, types: {}, type_list: [], data: [], texts: {},
-    table: [], fn_objects: {}, files: [], pending: [], lambdas: 0,
-    n_imports: len(HOST), prelude: nil
+    modules: {}, order: [], files: [], runtime: true, prelude: nil,
+    vars: [], count: 0, lambdas: 0,
+    # The functions that something uses, those of them that have no code
+    # yet, and the runtime's functions by name.
+    funcs: [], waiting: [], named: {}, n_imports: len(tables.HOST),
+    globals: [], global_index: {}, types: {}, type_list: [],
+    data: [], texts: {}, table: [], builtins: {}
   }
-  for h in HOST {
+  for h in tables.HOST {
     type_of(c, "i", h[2])
   }
   load(c, join_path(runtime_dir, "core.lang"), "core")
   c.prelude = load(c, join_path(runtime_dir, "prelude.lang"), "prelude")
-  main = load(c, main_path, nil)
-  for m in c.order {
-    m.init = add_function(c, m.id + ".(init)", 0, m, nil)
-  }
-  start = add_function(c, "(start)", 0, c.prelude, nil)
-  # Compiling a function can add more (x => …, built-in functions used as
-  # values); those go to c.pending, so only the ones there now are compiled
-  # here.
-  n = len(c.funcs)
-  for i in 1..n {
-    fr = c.funcs[i]
-    if fr.def != nil {
-      compile_function(c, fr)
+  c.runtime = false
+  for s in c.prelude.stmts {
+    # No program runs the prelude's own statements.
+    if not (s.k in ["fn", "import"]) {
+      fail("the prelude has only functions", c.prelude.path, s.line)
     }
   }
+
+  main = load(c, main_path, nil)
+  names.settle(c)
   for m in c.order {
-    compile_init(c, m)
+    m.init = add_function(c, m.id + ".(init)", 0, m, nil)
+    if not m.raw {
+      give_places(c, m)
+    }
   }
+  start = add_function(c, "(start)", 0, c.prelude, nil)
+  place_of(c, start)
+  place_of(c, runtime_function(c, "core.rt_too_deep"))
   compile_start(c, start, main)
-  # A function may make new functions (x => …) that also need compiling.
-  while len(c.pending) > 0 {
-    fr = pop(c.pending)
-    compile_function(c, fr)
+  while len(c.waiting) > 0 {
+    make_code(c, pop(c.waiting))
   }
   return assemble(c, start)
+}
+
+# The code of a function that something uses.
+fn make_code(c, fr) {
+  m = fr.module
+  if fr.made {
+    return nil
+  }
+  if fr.def == nil {
+    compile_file(c, m)
+  } else if m.raw {
+    compile_raw(c, fr)
+  } else {
+    # The file's own statements first: what they give a value to before they
+    # call a function, the function can use without looking.
+    compile_file(c, m)
+    compile_function(c, fr)
+  }
+  fr.made = true
 }
 
 fn join_path(dir, file) {
@@ -181,25 +117,7 @@ fn folder_of(path) {
   return ""
 }
 
-fn stem_of(path) {
-  i = len(path)
-  start = 1
-  while i >= 1 {
-    if path[i] == "/" or path[i] == "\\" {
-      start = i + 1
-      break
-    }
-    i -= 1
-  }
-  name = path[start..len(path)]
-  if ends_with(name, ".lang") {
-    name = name[1..len(name) - 5]
-  }
-  return name
-}
-
-# Read a module and the modules it imports; note its functions and
-# variables.
+# Read a file and the files it imports; note its functions and variables.
 fn load(c, path, id) {
   if has(c.modules, path) {
     return c.modules[path]
@@ -210,74 +128,50 @@ fn load(c, path, id) {
   }
   src = read_text(path)
   if id == nil {
-    id = stem_of(path)
+    id = parser.stem_of(path)
     k = 2
     while module_named(c, id) {
-      id = stem_of(path) + k
+      id = parser.stem_of(path) + k
       k += 1
     }
   }
   push(c.files, path)
   m = {
-    path: path, id: id, raw: starts_with(src, "# raw"), stmts: nil,
-    fns: {}, vars: {}, consts: {}, imports: {}, file: len(c.files) - 1,
-    init: nil, inited: nil
+    path: path, id: id, file: len(c.files) - 1, stmts: nil, init: nil,
+    raw: c.runtime and starts_with(src, "# raw"), state: nil, imports: [],
+    runtime: c.runtime,
+    # What names.lang finds: the file's variables, the names it gives a value
+    # to and those it uses, the names of the files it imports and where they
+    # are used, and whether it needs to be a value (a map).
+    scope: nil, bound: {}, mentions: [], aliases: {}, module_uses: [],
+    as_map: false, as_value: nil,
+    # The same for raw mode.
+    fns: {}, vars: {}, consts: {}, links: {}
   }
   c.modules[path] = m
   m.stmts = parser.parse(src, path)
-  for s in m.stmts {
-    if s.k == "fn" {
-      if has(m.fns, s.name) {
-        fail("the function " + s.name + " is defined twice", path, s.line)
-      }
-      m.fns[s.name] = add_function(c, id + "." + s.name, len(s.params), m, s)
-    }
-  }
-  names = {}
-  declared = {}
-  assigned_names(m.stmts, names, declared)
-  for n in keys(names) {
-    if has(m.fns, n) {
-      fail("'" + n + "' is a function and a variable", path, 0)
-    }
-    if m.raw and has(declared, n) and declared[n] != nil {
-      value = constant(m, declared[n])
-      if value != nil {
-        m.consts[n] = value
-        continue
-      }
-    }
-    m.vars[n] = add_global(c, id + "." + n)
-  }
   if m.raw {
-    # var NAME = <a known number> at the top: the variable starts with it,
-    # and no code sets it.
-    for s in m.stmts {
-      if s.k == "let" and not s.constant and has(m.vars, s.name) {
-        value = constant(m, s.value)
-        if value != nil {
-          c.globals[global(c, m.vars[s.name]) + 1].init = value
-          s.k = "pass"
-        }
-      }
-    }
+    load_raw(c, m)
+  } else {
+    names.resolve(c, m)
+    report_never_defined(m)
   }
-  for s in m.stmts {
-    if s.k == "import" {
-      file = s.path
-      if not ends_with(file, ".lang") {
-        file = file + ".lang"
-      }
-      child = load(c, join_path(folder_of(path), file), nil)
-      alias = s.alias
-      if alias == nil {
-        alias = stem_of(s.path)
-      }
-      m.imports[alias] = child.path
+  for s in m.imports {
+    file = s.path
+    if not ends_with(file, ".lang") {
+      file = file + ".lang"
     }
+    child = join_path(folder_of(path), file)
+    if not file_exists(child) {
+      print("error[file]: cannot import '" + child + "': there is no such file")
+      print("  --> " + path + ":" + s.line)
+      exit(1)
+    }
+    s.module = child
+    m.links[s.alias] = child
+    load(c, child, nil)
   }
   push(c.order, m)
-  m.inited = add_global(c, id + ".(inited)")
   return m
 }
 
@@ -288,6 +182,70 @@ fn module_named(c, id) {
     }
   }
   return false
+}
+
+fn report_never_defined(m) {
+  found = names.never_defined(m, tables.BUILTINS)
+  for e in found {
+    if e.name in tables.LATER {
+      print("error: compiled programs do not have " + e.name + " yet")
+    } else {
+      print("error[name]: '" + e.name + "' is never defined")
+    }
+    print("  --> " + m.path + ":" + e.line)
+  }
+  if len(found) > 0 {
+    exit(1)
+  }
+}
+
+# ---------------------------------------------------------------- a file in raw mode
+
+# The functions, variables and constants of a raw file.
+fn load_raw(c, m) {
+  for s in m.stmts {
+    if s.k == "fn" {
+      if has(m.fns, s.name) {
+        fail("the function " + s.name + " is defined twice", m.path, s.line)
+      }
+      m.fns[s.name] = add_function(c, m.id + "." + s.name, len(s.params), m, s)
+    } else if s.k == "import" {
+      push(m.imports, s)
+    }
+  }
+  assigned = {}
+  declared = {}
+  assigned_names(m.stmts, assigned, declared)
+  for n in keys(assigned) {
+    if has(m.fns, n) {
+      fail("'" + n + "' is a function and a variable", m.path, 0)
+    }
+    if has(declared, n) and declared[n] != nil {
+      value = constant(m, declared[n])
+      if value != nil {
+        m.consts[n] = value
+        continue
+      }
+    }
+    m.vars[n] = m.id + "." + n
+    add_global(c, m.vars[n], 0)
+  }
+  # var NAME = <a known number> at the top: the variable starts with it, and
+  # no code sets it.
+  for s in m.stmts {
+    if s.k == "let" and not s.constant and has(m.vars, s.name) {
+      value = constant(m, s.value)
+      if value != nil {
+        c.globals[global(c, m.vars[s.name]) + 1].init = value
+        s.k = "pass"
+      }
+    }
+  }
+  for s in m.stmts {
+    if not (s.k in ["fn", "import", "pass"] or (s.k == "let" and has(m.consts, s.name))) {
+      fail("a raw file has only functions, constants and variables that start with a number", m.path, s.line)
+    }
+  }
 }
 
 # A raw module's `let NAME = …` whose value is known before the program
@@ -360,30 +318,94 @@ fn assigned_names(stmts, names, declared) {
   }
 }
 
+fn compile_raw(c, fr) {
+  f = new_fn(c, fr, nil)
+  for i, p in fr.def.params {
+    f.locals[p] = i - 1
+  }
+  assigned = {}
+  declared = {}
+  assigned_names(fr.def.body, assigned, declared)
+  for n in keys(assigned) {
+    if not has(f.locals, n) and (has(declared, n) or not has(fr.module.vars, n)) {
+      f.locals[n] = new_local(f)
+    }
+  }
+  body_tail(f, fr.def.body)
+  i64c(f, NIL)
+}
+
+fn get_raw(f, name, line) {
+  m = f.m
+  if has(f.locals, name) {
+    local_get(f, f.locals[name])
+  } else if has(m.vars, name) {
+    global_get(f, global(f.c, m.vars[name]))
+  } else if has(m.consts, name) {
+    i64c(f, m.consts[name])
+  } else {
+    fail("'" + name + "' is not defined", m.path, line)
+  }
+}
+
+fn set_raw(f, name, line) {
+  if has(f.locals, name) {
+    local_set(f, f.locals[name])
+  } else if has(f.m.vars, name) {
+    global_set(f, global(f.c, f.m.vars[name]))
+  } else {
+    fail("cannot give '" + name + "' a value here", f.m.path, line)
+  }
+}
+
+# A call of a function of a raw file.
+fn call_raw(f, fr, items, line) {
+  if len(items) != fr.nparams {
+    fail(fr.name + " takes " + fr.nparams + " arguments, but is given " + len(items), f.m.path, line)
+  }
+  push_args(f, items)
+  call(f, fr)
+}
+
+# ---------------------------------------------------------------- functions and variables of the module
+
 fn add_function(c, name, nparams, m, def) {
   fr = {
-    name: name, nparams: nparams, module: m, def: def,
-    index: c.n_imports + len(c.funcs), code: [], nlocals: nparams
+    name: name, nparams: nparams, module: m, def: def, index: nil,
+    made: false, before: [], code: [], nlocals: nparams, base: {}, info: nil,
+    object: nil, calls: [], calls_values: false
   }
-  push(c.funcs, fr)
-  c.fn_index[name] = fr.index
-  type_of(c, "l", nparams)
+  if m.runtime {
+    c.named[name] = fr
+  }
   return fr
 }
 
-fn add_global(c, name) {
-  g = {name: name, init: 0, index: len(c.globals)}
-  push(c.globals, g)
-  c.global_index[name] = g.index
-  return name
+# The number that a function has in the module. It gets one when something
+# uses it, and its code after that; the others are left out.
+fn place_of(c, fr) {
+  if fr.index == nil {
+    fr.index = c.n_imports + len(c.funcs)
+    type_of(c, "l", fr.nparams)
+    push(c.funcs, fr)
+    push(c.waiting, fr)
+  }
+  return fr.index
 }
 
-fn fn_index(c, name) {
-  if not has(c.fn_index, name) {
+fn add_global(c, name, init) {
+  g = {name: name, init: init, index: len(c.globals)}
+  push(c.globals, g)
+  c.global_index[name] = g.index
+  return g.index
+}
+
+fn runtime_function(c, name) {
+  if not has(c.named, name) {
     print("error: the runtime has no function " + name)
     exit(1)
   }
-  return c.fn_index[name]
+  return c.named[name]
 }
 
 fn type_of(c, kind, n) {
@@ -460,11 +482,19 @@ fn big_addr(c, n) {
   return addr
 }
 
-# A function as a value: an object that holds its place in the table.
-fn fn_object(c, fr) {
-  key = str(fr.index)
-  if has(c.fn_objects, key) {
-    return c.fn_objects[key]
+# ---------------------------------------------------------------- function values
+
+# A function value: +4 how many boxes of variables it has with it, +8 the
+# address of what is known about the function, +16 the boxes.
+#
+# What is known: +0 how many arguments it gets one by one (AS_LIST: all of
+# them as one list), +4 its place in the table, +8 1 for a built-in
+# function, +12 how many arguments it needs, +16 how many it can take, +24
+# its name (a text, or 0), +32 how messages show it: f(a, b = 2), +40 the
+# names of its parameters (a list).
+fn fn_info(c, fr) {
+  if fr.info != nil {
+    return fr.info
   }
   # x => … has no name.
   short = short_name(fr.name)
@@ -474,29 +504,50 @@ fn fn_object(c, fr) {
     name = text_addr(c, short)
     shown = short
   }
+  def = fr.def
+  shown = shown + "(" + join(def.shown, ", ") + ")"
   params = []
-  if fr.def != nil {
-    params = fr.def.params
+  for p in def.params {
+    push(params, text_addr(c, p))
   }
-  shown = shown + "(" + join(params, ", ") + ")"
-  addr = func_value(c, fr.index, fr.nparams, 0, name, text_addr(c, shown))
-  c.fn_objects[key] = addr
+  n = len(params)
+  entry = fr
+  direct = n
+  if n > MOST_DIRECT {
+    entry = list_entry(c, fr)
+    direct = AS_LIST
+  }
+  fr.info = info_data(c, direct, entry, 0, def.needed, n, name, text_addr(c, shown), static_list(c, params))
+  return fr.info
+}
+
+fn info_data(c, direct, entry, is_builtin, needed, most, name, shown, params) {
+  addr = data_alloc(c, 48)
+  data_put(c, addr, direct, 4)
+  data_put(c, addr + 4, len(c.table), 4)
+  data_put(c, addr + 8, is_builtin, 4)
+  data_put(c, addr + 12, needed, 4)
+  data_put(c, addr + 16, most, 4)
+  data_put(c, addr + 24, name, 8)
+  data_put(c, addr + 32, shown, 8)
+  data_put(c, addr + 40, params, 8)
+  place_of(c, entry)
+  push(c.table, entry)
   return addr
 }
 
-# A function value: +4 how many parameters (255: it takes them all as one
-# list), +8 its place in the table, +12 1 for a built-in function, +16 the
-# address of its name (or 0), +24 the address of how messages show it:
-# f(a, b).
-fn func_value(c, index, nparams, is_builtin, name, shown) {
-  addr = data_alloc(c, 32)
+# The value of a function that needs no boxes: one object for all uses.
+fn fn_object(c, fr) {
+  if fr.object == nil {
+    fr.object = object_data(c, fn_info(c, fr))
+  }
+  return fr.object
+}
+
+fn object_data(c, info) {
+  addr = data_alloc(c, 16)
   data_put(c, addr, T_FUNC, 4)
-  data_put(c, addr + 4, nparams, 4)
-  data_put(c, addr + 8, len(c.table), 4)
-  data_put(c, addr + 12, is_builtin, 4)
-  data_put(c, addr + 16, name, 8)
-  data_put(c, addr + 24, shown, 8)
-  push(c.table, index)
+  data_put(c, addr + 8, info, 8)
   return addr
 }
 
@@ -509,16 +560,29 @@ fn short_name(name) {
   return name[i + 1..len(name)]
 }
 
+# A function that gets its arguments as a list and calls fr with them.
+fn list_entry(c, fr) {
+  entry = add_function(c, fr.name + " (list)", 1, c.prelude, nil)
+  f = new_fn(c, entry, nil)
+  for i in 1..fr.nparams {
+    local_get(f, 0)
+    i64c(f, i - 1)
+    call_rt(f, "core.list_get")
+  }
+  call(f, fr)
+  entry.made = true
+  return entry
+}
+
 # A built-in function as a value: a function that takes all its
 # arguments as one list and calls the runtime function for that many.
 fn builtin_object(c, name) {
-  key = "builtin " + name
-  if has(c.fn_objects, key) {
-    return c.fn_objects[key]
+  if has(c.builtins, name) {
+    return c.builtins[name]
   }
-  ways = BUILTINS[name]
+  ways = tables.BUILTINS[name]
   fr = add_function(c, "(builtin " + name + ")", 1, c.prelude, nil)
-  f = new_fn(c, fr, ["items"])
+  f = new_fn(c, fr, nil)
   n = temp(f)
   local_get(f, 0)
   call_rt(f, "core.list_len")
@@ -549,9 +613,10 @@ fn builtin_object(c, name) {
     local_get(f, 0)
     call_rt(f, "core.rt_bad_count")
   }
-  addr = func_value(c, fr.index, 255, 1, text_addr(c, name), text_addr(c, name))
-  c.fn_objects[key] = addr
-  return addr
+  fr.made = true
+  shown = text_addr(c, name)
+  c.builtins[name] = object_data(c, info_data(c, AS_LIST, fr, 1, 0, 0, shown, shown, 0))
+  return c.builtins[name]
 }
 
 # How many arguments a built-in function takes, for messages.
@@ -588,37 +653,89 @@ fn static_list(c, items) {
 
 # ---------------------------------------------------------------- functions
 
-fn new_fn(c, fr, params) {
-  f = {c: c, fr: fr, m: fr.module, raw: fr.module.raw, code: fr.code, locals: {}, frames: []}
-  for p in params {
-    if has(f.locals, p) {
-      fail("the parameter " + p + " is given twice", f.m.path, 0)
-    }
-    f.locals[p] = fr.nlocals - fr.nparams + len(keys(f.locals))
+# The state of the generator while it makes the code of one function.
+fn new_fn(c, fr, scope) {
+  return {
+    c: c, fr: fr, m: fr.module, code: fr.code, frames: [], raw: fr.module.raw,
+    # The prelude keeps the line of the code that called it, so that its
+    # errors point there.
+    quiet: fr.module.raw or fr.module.id == "prelude",
+    # Places for values in between: those in use, and one used only for a
+    # moment.
+    temps: [], used: 0, spare: nil,
+    # Raw mode: the places of the variables.
+    locals: {},
+    # Otherwise: the scope (names.lang) and the places of its variables.
+    scope: scope, places: {}, flags: {}, early: false,
+    # The variables that surely have a value at this point of the code: `base`
+    # from the start of the function, and `sure` since then, with `trail` the
+    # order in which that was found out.
+    base: fr.base, sure: {}, trail: [], undone: 0,
+    # Whether this point is never reached, and the line that the program has
+    # noted when it is here (0: not known).
+    dead: false, now: 0
   }
-  return f
 }
 
-fn compile_function(c, fr) {
-  def = fr.def
-  f = new_fn(c, fr, def.params)
-  names = {}
-  declared = {}
-  assigned_names(def.body, names, declared)
-  for n in keys(names) {
-    if not has(f.locals, n) and (has(declared, n) or not has(f.m.vars, n)) {
-      f.locals[n] = temp(f)
-    }
-  }
-  body_tail(f, def.body)
-  i64c(f, NIL)
+fn new_local(f) {
+  i = f.fr.nlocals
+  f.fr.nlocals += 1
+  return i
 }
 
-fn compile_init(c, m) {
-  fr = m.init
-  f = new_fn(c, fr, [])
-  # Run once, the first time something imports the module.
-  global_get(f, global(c, m.inited))
+# A place for a value until the end of the statement.
+fn temp(f) {
+  f.used += 1
+  if f.used > len(f.temps) {
+    push(f.temps, new_local(f))
+  }
+  return f.temps[f.used]
+}
+
+# A place for a value for the next instruction or two.
+fn spare(f) {
+  if f.spare == nil {
+    f.spare = new_local(f)
+  }
+  return f.spare
+}
+
+# Where a file keeps its variables: each in a global, which starts as
+# MISSING, or as the function that has its name.
+fn give_places(c, m) {
+  m.state = add_global(c, m.id + ".(state)", 0)
+  if m.as_map {
+    m.as_value = add_global(c, m.id + ".(value)", NIL)
+  }
+  for v in values(m.scope.names) {
+    if not names.always_function(v) {
+      v.place = add_global(c, m.id + "." + v.name, MISSING)
+      if v.flagged {
+        v.flag = add_global(c, m.id + ".(let " + v.name + ")", 0)
+      }
+    }
+    for d in v.defs {
+      add_def(c, m, m.id, d)
+      if d.hoisted and v.place != nil {
+        c.globals[v.place + 1].init = fn_object(c, d.fr)
+      }
+    }
+  }
+}
+
+fn add_def(c, m, outer, d) {
+  d.fr = add_function(c, outer + "." + d.name, len(d.params), m, d)
+}
+
+# The code of a file's own statements.
+fn compile_file(c, m) {
+  if m.init.made {
+    return nil
+  }
+  m.init.made = true
+  f = new_fn(c, m.init, m.scope)
+  # It runs once, the first time the program imports the file.
+  global_get(f, m.state)
   i64c(f, 0)
   op(f, 82)
   op(f, 4)
@@ -627,40 +744,255 @@ fn compile_init(c, m) {
   op(f, 15)
   op(f, 11)
   i64c(f, 1)
-  global_set(f, global(c, m.inited))
-  for s in m.stmts {
-    if s.k != "fn" {
-      stmt(f, s)
+  global_set(f, m.state)
+  for v in values(m.scope.names) {
+    if hoisted(v) != nil {
+      mark(f, v)
     }
   }
+  block(f, m.stmts)
+  note_use(f)
+  if m.as_map {
+    file_value(f, m)
+  }
+  i64c(f, 2)
+  global_set(f, m.state)
   i64c(f, NIL)
+  give_bases(m.scope)
+}
+
+# The function that a name has from the start, or nil: when there are more,
+# the last one.
+fn hoisted(v) {
+  last_one = nil
+  for d in v.defs {
+    if d.hoisted {
+      last_one = d
+    }
+  }
+  return last_one
+}
+
+# A file as a value: a map of what it defines, made when it has run.
+fn file_value(f, m) {
+  call_rt(f, "core.map_new")
+  for name in sorted(keys(m.scope.names)) {
+    text_const(f, name)
+    load_var(f, m.scope.names[name])
+    call_rt(f, "core.map_add_known")
+  }
+  global_set(f, m.as_value)
+}
+
+# The functions defined in a scope get their code after the scope's own: now
+# it is known what surely has a value when they run.
+fn give_bases(scope) {
+  for v in values(scope.names) {
+    for d in v.defs {
+      d.fr.base = scope.entry
+    }
+  }
+}
+
+fn compile_function(c, fr) {
+  def = fr.def
+  f = new_fn(c, fr, def.scope)
+  begin(f, def)
+  body_tail(f, def.body)
+  i64c(f, NIL)
+  # The variables that the program looks at before they have a value.
+  for v in values(f.scope.names) {
+    if v.checked and has(f.places, v.id) and not (v.boxed or v.param) {
+      push(fr.before, 66)
+      wasm.s(fr.before, MISSING)
+      push(fr.before, 33)
+      wasm.u(fr.before, f.places[v.id])
+    }
+  }
+  if f.scope.entry == nil {
+    f.scope.entry = f.base
+  }
+  give_bases(f.scope)
+}
+
+# Before a function's own code: its variables get their places, the
+# parameters that were not given get their values, and the functions defined
+# in it are made.
+fn begin(f, def) {
+  c = f.c
+  vars = values(f.scope.names)
+  for i, v in names.cells(f.scope) {
+    # It came with the boxes of the variables around it that it uses.
+    p = new_local(f)
+    f.places[v.id] = p
+    global_get(f, global(c, "core.SELF"))
+    op(f, 167)
+    memory_at(f, 41, 3, 8 + 8 * i)
+    local_set(f, p)
+  }
+  for v in vars {
+    for d in v.defs {
+      add_def(c, f.m, f.fr.name, d)
+    }
+    # x = 1 makes no variable here when one further out surely has a value.
+    if not v.declared and outer_is_sure(f, v.name) {
+      v.dropped = true
+    }
+  }
+  for i, name in def.params {
+    f.places[f.scope.names[name].id] = i - 1
+  }
+  for v in vars {
+    if not v.dropped and not names.always_function(v) {
+      if v.boxed {
+        if v.param {
+          local_get(f, f.places[v.id])
+        } else {
+          i64c(f, MISSING)
+        }
+        call_rt(f, "core.cell_new")
+        f.places[v.id] = new_local(f)
+        local_set(f, f.places[v.id])
+      } else {
+        if not v.param {
+          f.places[v.id] = new_local(f)
+        }
+        if v.flagged {
+          f.flags[v.id] = new_local(f)
+        }
+      }
+    }
+  }
+  f.early = true
+  for i, d in def.defaults {
+    v = f.scope.names[def.params[i]]
+    if d != nil {
+      load_var(f, v)
+      i64c(f, MISSING)
+      op(f, 81)
+      open(f, "if", 4, 64)
+      b = split_ways(f)
+      expr(f, d)
+      store_var(f, v)
+      close(f)
+      next_way(f, b)
+      join_ways(f, b)
+    }
+    mark(f, v)
+  }
+  f.early = false
+  for v in vars {
+    d = hoisted(v)
+    if d != nil and not names.always_function(v) {
+      function_value(f, d)
+      store_var(f, v)
+      mark(f, v)
+    }
+  }
+}
+
+fn outer_is_sure(f, name) {
+  for v in names.every(f.scope.parent, name) {
+    if not v.dropped and is_sure(f, v) {
+      return true
+    }
+  }
+  return false
 }
 
 fn compile_start(c, fr, main) {
-  f = new_fn(c, fr, [])
-  for m in c.order {
-    if m.raw {
-      call(f, m.init.index)
-      op(f, 26)
-    }
-  }
-  call(f, fn_index(c, "core.rt_start"))
+  f = new_fn(c, fr, nil)
+  call_rt(f, "core.rt_start")
   op(f, 26)
-  for m in c.order {
-    if m.id == "prelude" {
-      call(f, m.init.index)
-      op(f, 26)
-    }
-  }
-  call(f, main.init.index)
+  call(f, main.init)
   op(f, 26)
-  call(f, fn_index(c, "core.rt_finish"))
+  call_rt(f, "core.rt_finish")
+  fr.made = true
 }
 
-fn temp(f) {
-  i = f.fr.nlocals
-  f.fr.nlocals += 1
-  return i
+# ---------------------------------------------------------------- what surely has a value
+
+fn is_sure(f, v) {
+  return names.always_function(v) or has(f.base, v.id) or get(f.sure, v.id, false)
+}
+
+# From here on, v surely has a value.
+fn mark(f, v) {
+  if not is_sure(f, v) {
+    f.sure[v.id] = true
+    push(f.trail, v.id)
+  }
+}
+
+# Forget what was found out since the trail had this length, and return it.
+fn undo(f, start) {
+  ids = []
+  while len(f.trail) > start {
+    id = pop(f.trail)
+    f.sure[id] = false
+    push(ids, id)
+  }
+  if len(ids) > 0 {
+    f.undone += 1
+  }
+  return ids
+}
+
+fn learn(f, ids) {
+  for id in ids {
+    if not get(f.sure, id, false) {
+      f.sure[id] = true
+      push(f.trail, id)
+    }
+  }
+}
+
+fn all_sure(f) {
+  found = {}
+  for id in keys(f.base) {
+    found[id] = true
+  }
+  for id in f.trail {
+    found[id] = true
+  }
+  return found
+}
+
+# From here on, the functions defined in this scope may run: when they do,
+# what surely has a value now has one.
+fn note_use(f) {
+  s = f.scope
+  if s.entry == nil {
+    s.entry = all_sure(f)
+  } else if s.entry_at != f.undone {
+    kept = {}
+    for id in keys(s.entry) {
+      if has(f.base, id) or get(f.sure, id, false) {
+        kept[id] = true
+      }
+    }
+    s.entry = kept
+  }
+  s.entry_at = f.undone
+}
+
+# Code of which only one of two parts runs: what the first one finds out
+# is not known in the second, nor what either does after them.
+fn split_ways(f) {
+  return {start: len(f.trail), now: f.now, other: 0}
+}
+
+fn next_way(f, b) {
+  undo(f, b.start)
+  b.other = f.now
+  f.now = b.now
+}
+
+fn join_ways(f, b) {
+  undo(f, b.start)
+  if b.other != f.now {
+    f.now = 0
+  }
 }
 
 # ---------------------------------------------------------------- instructions
@@ -708,12 +1040,13 @@ fn global(c, name) {
   return c.global_index[name]
 }
 
-fn call(f, index) {
-  op_u(f, 16, index)
+fn call(f, fr) {
+  op_u(f, 16, place_of(f.c, fr))
+  push(f.fr.calls, fr)
 }
 
 fn call_rt(f, name) {
-  call(f, fn_index(f.c, name))
+  call(f, runtime_function(f.c, name))
 }
 
 fn text_const(f, text) {
@@ -748,7 +1081,37 @@ fn br_to(f, kind, line) {
   fail("continue is only for loops", f.m.path, line)
 }
 
+# Reading or writing memory at an address plus `offset`.
+fn memory_at(f, opcode, align, offset) {
+  op(f, opcode)
+  op(f, align)
+  wasm.u(f.code, offset)
+}
+
+# Notes the line that the program is at, for the message if it stops there.
+fn at(f, line) {
+  if f.now != line and not f.quiet {
+    i64c(f, f.m.file * 1048576 + line)
+    global_set(f, global(f.c, "core.LINE"))
+    f.now = line
+  }
+}
+
+# Calls a runtime function for the expression that starts at this line.
+fn rt(f, name, line) {
+  if not has(tables.SAFE, name) {
+    at(f, line)
+  }
+  call_rt(f, name)
+}
+
 # ---------------------------------------------------------------- statements
+
+fn block(f, stmts) {
+  for s in stmts {
+    stmt(f, s)
+  }
+}
 
 # A function's body: the value of its last statement is what it returns.
 fn body_tail(f, stmts) {
@@ -759,65 +1122,32 @@ fn body_tail(f, stmts) {
   for i in 1..n - 1 {
     stmt(f, stmts[i])
   }
-  last = stmts[n]
-  if last.k == "expr" {
-    set_line(f, last)
-    expr(f, last.e)
+  s = stmts[n]
+  if s.k == "expr" {
+    expr(f, s.e)
     op(f, 15)
-  } else if last.k == "if" {
-    set_line(f, last)
-    cond(f, last.cond)
-    open(f, "if", 4, 64)
-    body_tail(f, last.then)
-    if last.els != nil {
-      op(f, 5)
-      body_tail(f, last.els)
-    }
-    close(f)
+    f.dead = true
+  } else if s.k == "if" {
+    if_stmt(f, s, true)
   } else {
-    stmt(f, last)
-  }
-}
-
-fn block(f, stmts) {
-  for s in stmts {
     stmt(f, s)
   }
 }
 
-fn set_line(f, s) {
-  # The prelude keeps the line of the code that called it, so that its
-  # errors point there.
-  if not f.raw and f.m.id != "prelude" {
-    i64c(f, f.m.file * 1048576 + s.line)
-    global_set(f, global(f.c, "core.LINE"))
-  }
-}
-
 fn stmt(f, s) {
+  used = f.used
   k = s.k
-  set_line(f, s)
   if k == "expr" {
     expr(f, s.e)
     op(f, 26)
   } else if k == "let" {
-    if f.raw and f.fr.def == nil and has(f.m.consts, s.name) {
-      return nil
-    }
-    expr(f, s.value)
-    set_var(f, s.name, s.line)
+    let_stmt(f, s)
   } else if k == "assign" {
     assign(f, s)
   } else if k == "if" {
-    cond(f, s.cond)
-    open(f, "if", 4, 64)
-    block(f, s.then)
-    if s.els != nil {
-      op(f, 5)
-      block(f, s.els)
-    }
-    close(f)
+    if_stmt(f, s, false)
   } else if k == "while" {
+    b = loop_start(f)
     open(f, "break", 2, 64)
     open(f, "loop", 3, 64)
     cond(f, s.cond)
@@ -829,47 +1159,102 @@ fn stmt(f, s) {
     br_to(f, "loop", s.line)
     close(f)
     close(f)
+    loop_end(f, b)
   } else if k == "repeat" {
-    n = temp(f)
-    i = temp(f)
-    expr(f, s.count)
-    if not f.raw {
-      call_rt(f, "core.op_count")
-    }
-    local_set(f, n)
-    i64c(f, 0)
-    local_set(f, i)
-    counted_loop(f, i, n, s.body, s.line)
+    repeat_loop(f, s)
   } else if k == "for" {
     for_loop(f, s)
   } else if k == "break" or k == "continue" {
     br_to(f, k, s.line)
+    f.dead = true
   } else if k == "return" {
-    if f.fr.def == nil {
-      fail("return is only for functions", f.m.path, s.line)
-    }
     if s.value == nil {
       i64c(f, NIL)
     } else {
       expr(f, s.value)
     }
     op(f, 15)
+    f.dead = true
   } else if k == "import" {
-    target = f.c.modules[f.m.imports[import_alias(s)]]
-    call(f, target.init.index)
-    op(f, 26)
+    import_stmt(f, s)
   } else if k == "fn" {
-    fail("the compiler has functions only at the top of a file for now", f.m.path, s.line)
+    fn_stmt(f, s)
   } else if k != "pass" {
     fail("the compiler cannot compile '" + k + "' yet", f.m.path, s.line)
   }
+  f.used = used
 }
 
-fn import_alias(s) {
-  if s.alias != nil {
-    return s.alias
+fn let_stmt(f, s) {
+  if f.raw {
+    if f.fr.def != nil or not has(f.m.consts, s.name) {
+      expr(f, s.value)
+      set_raw(f, s.name, s.line)
+    }
+  } else {
+    expr(f, s.value)
+    give(f, s.name, s.constant)
   }
-  return stem_of(s.path)
+}
+
+# if and else; `tail` when it is the last statement of a function, whose
+# value the function returns.
+fn if_stmt(f, s, tail) {
+  cond(f, s.cond)
+  start = len(f.trail)
+  now = f.now
+  dead = f.dead
+  open(f, "if", 4, 64)
+  part(f, s.then, tail)
+  a = {dead: f.dead, now: f.now, ids: undo(f, start)}
+  f.dead = dead
+  f.now = now
+  if s.els != nil {
+    op(f, 5)
+    part(f, s.els, tail)
+  }
+  b = {dead: f.dead, now: f.now, ids: undo(f, start)}
+  close(f)
+  # What is known after it: what both parts found out, or one when the other
+  # never gets here.
+  f.dead = a.dead and b.dead
+  if a.dead {
+    learn(f, b.ids)
+    f.now = b.now
+  } else if b.dead {
+    learn(f, a.ids)
+    f.now = a.now
+  } else {
+    first_part = {}
+    for id in a.ids {
+      first_part[id] = true
+    }
+    learn(f, filter(b.ids, id => has(first_part, id)))
+    if a.now != b.now {
+      f.now = 0
+    }
+  }
+}
+
+fn part(f, stmts, tail) {
+  if tail {
+    body_tail(f, stmts)
+  } else {
+    block(f, stmts)
+  }
+}
+
+# The body of a loop may run any number of times, or not at all.
+fn loop_start(f) {
+  b = {start: len(f.trail), dead: f.dead}
+  f.now = 0
+  return b
+}
+
+fn loop_end(f, b) {
+  undo(f, b.start)
+  f.now = 0
+  f.dead = b.dead
 }
 
 fn br_if_to(f, kind) {
@@ -882,114 +1267,28 @@ fn br_if_to(f, kind) {
   op_u(f, 13, d)
 }
 
-# while i < n { body; i += 1 }, with i and n raw numbers in locals.
-fn counted_loop(f, i, n, body, line) {
+# The start of a loop that counts i up while i < n (or i <= n), both in
+# places of their own.
+fn count_start(f, i, n, inclusive) {
   open(f, "break", 2, 64)
   open(f, "loop", 3, 64)
   local_get(f, i)
   local_get(f, n)
-  op(f, 89)
+  if inclusive {
+    op(f, 85)
+  } else {
+    op(f, 89)
+  }
   br_if_to(f, "break")
-  open(f, "continue", 2, 64)
-  block(f, body)
-  close(f)
-  local_get(f, i)
-  i64c(f, 1)
-  op(f, 124)
-  local_set(f, i)
-  br_to(f, "loop", line)
-  close(f)
-  close(f)
 }
 
-fn for_loop(f, s) {
-  it = s.iter
-  if it.k == "range" and s.b == nil {
-    # for x in a..b: count without making the range.
-    i = temp(f)
-    last = temp(f)
-    expr(f, it.a)
-    if not f.raw {
-      call_rt(f, "core.op_int")
-    }
-    local_set(f, i)
-    expr(f, it.b)
-    if not f.raw {
-      call_rt(f, "core.op_int")
-    }
-    local_set(f, last)
-    open(f, "break", 2, 64)
-    open(f, "loop", 3, 64)
-    local_get(f, i)
-    local_get(f, last)
-    if it.inclusive {
-      op(f, 85)
-    } else {
-      op(f, 89)
-    }
-    br_if_to(f, "break")
-    local_get(f, i)
-    set_var(f, s.a, s.line)
-    open(f, "continue", 2, 64)
-    block(f, s.body)
-    close(f)
-    local_get(f, i)
-    if f.raw {
-      i64c(f, 1)
-    } else {
-      i64c(f, 2)
-    }
-    op(f, 124)
-    local_set(f, i)
-    br_to(f, "loop", s.line)
-    close(f)
-    close(f)
-    return nil
-  }
-  if f.raw {
-    fail("raw mode has for loops over a..b only", f.m.path, s.line)
-  }
-  items = temp(f)
-  n = temp(f)
-  i = temp(f)
-  expr(f, it)
-  if s.b == nil {
-    call_rt(f, "core.op_iter")
-  } else {
-    call_rt(f, "core.op_iter_pairs")
-  }
-  local_tee(f, items)
-  call_rt(f, "core.list_len")
-  local_set(f, n)
-  i64c(f, 0)
-  local_set(f, i)
-  open(f, "break", 2, 64)
-  open(f, "loop", 3, 64)
-  local_get(f, i)
-  local_get(f, n)
-  op(f, 89)
-  br_if_to(f, "break")
-  local_get(f, items)
-  local_get(f, i)
-  call_rt(f, "core.list_get")
-  if s.b == nil {
-    set_var(f, s.a, s.line)
-  } else {
-    pair = temp(f)
-    local_tee(f, pair)
-    i64c(f, 0)
-    call_rt(f, "core.list_get")
-    set_var(f, s.a, s.line)
-    local_get(f, pair)
-    i64c(f, 1)
-    call_rt(f, "core.list_get")
-    set_var(f, s.b, s.line)
-  }
+# Its body and its end: i goes up by `step`.
+fn count_end(f, i, step, s) {
   open(f, "continue", 2, 64)
   block(f, s.body)
   close(f)
   local_get(f, i)
-  i64c(f, 1)
+  i64c(f, step)
   op(f, 124)
   local_set(f, i)
   br_to(f, "loop", s.line)
@@ -997,121 +1296,484 @@ fn for_loop(f, s) {
   close(f)
 }
 
-fn assign(f, s) {
-  t = s.target
-  if t.k == "name" {
-    if s.op == nil {
-      expr(f, s.value)
-    } else {
-      get_var(f, t.name, s.line)
-      expr(f, s.value)
-      binary(f, s.op, s.line)
+fn repeat_loop(f, s) {
+  n = temp(f)
+  i = temp(f)
+  expr(f, s.count)
+  if not f.raw {
+    rt(f, "core.op_count", s.count.line)
+  }
+  local_set(f, n)
+  i64c(f, 0)
+  local_set(f, i)
+  b = loop_start(f)
+  count_start(f, i, n, false)
+  count_end(f, i, 1, s)
+  loop_end(f, b)
+}
+
+fn for_loop(f, s) {
+  it = s.iter
+  i = temp(f)
+  n = temp(f)
+  if it.k == "range" and s.b == nil {
+    # for x in a..b: count without making the range.
+    expr(f, it.a)
+    local_set(f, i)
+    expr(f, it.b)
+    local_set(f, n)
+    step = 1
+    if not f.raw {
+      step = 2
+      local_get(f, i)
+      rt(f, "core.op_int", it.a.line)
+      local_set(f, i)
+      local_get(f, n)
+      rt(f, "core.op_int", it.b.line)
+      local_set(f, n)
     }
-    set_var(f, t.name, s.line)
+    b = loop_start(f)
+    count_start(f, i, n, it.inclusive)
+    local_get(f, i)
+    loop_var(f, s.a, s.line)
+    count_end(f, i, step, s)
+    loop_end(f, b)
     return nil
   }
   if f.raw {
-    fail("raw mode gives values to names only", f.m.path, s.line)
+    fail("raw mode has for loops over a..b only", f.m.path, s.line)
   }
-  if t.k == "index" {
+  items = temp(f)
+  expr(f, it)
+  if s.b == nil {
+    rt(f, "core.op_iter", it.line)
+  } else {
+    rt(f, "core.op_iter_pairs", it.line)
+  }
+  local_tee(f, items)
+  call_rt(f, "core.list_len")
+  local_set(f, n)
+  i64c(f, 0)
+  local_set(f, i)
+  b = loop_start(f)
+  count_start(f, i, n, false)
+  local_get(f, items)
+  local_get(f, i)
+  call_rt(f, "core.list_get")
+  if s.b == nil {
+    loop_var(f, s.a, s.line)
+  } else {
+    pair = temp(f)
+    local_tee(f, pair)
+    i64c(f, 0)
+    call_rt(f, "core.list_get")
+    loop_var(f, s.a, s.line)
+    local_get(f, pair)
+    i64c(f, 1)
+    call_rt(f, "core.list_get")
+    loop_var(f, s.b, s.line)
+  }
+  count_end(f, i, 1, s)
+  loop_end(f, b)
+}
+
+fn loop_var(f, name, line) {
+  if f.raw {
+    set_raw(f, name, line)
+  } else {
+    give(f, name, false)
+  }
+}
+
+fn import_stmt(f, s) {
+  target = f.c.modules[f.m.links[s.alias]]
+  if f.raw {
+    return nil
+  }
+  target = f.c.modules[s.module]
+  if target.raw {
+    # The runtime: the program starts it.
+    i64c(f, NIL)
+    give(f, s.alias, false)
+    return nil
+  }
+  # 1: it is running now, so it imports itself, through other files or not.
+  global_get(f, target.state)
+  i64c(f, 1)
+  op(f, 81)
+  open(f, "if", 4, 64)
+  stop(f, "core.rt_circular", s.path, s.line)
+  close(f)
+  call(f, target.init)
+  op(f, 26)
+  # Its functions note their own lines.
+  f.now = 0
+  if target.as_map {
+    global_get(f, target.as_value)
+  } else {
+    i64c(f, NIL)
+  }
+  give(f, s.alias, false)
+}
+
+# fn in a function or an if. A function that is ready from the start needs
+# nothing here, unless its name has got another meaning since.
+fn fn_stmt(f, s) {
+  v = f.scope.names[s.name]
+  again = len(v.defs) > 1 or v.lets or v.others or v.changed or len(v.imports) > 0
+  if s.hoisted and not again {
+    return nil
+  }
+  if s.scope.refs {
+    note_use(f)
+  }
+  function_value(f, s)
+  give(f, s.name, false)
+}
+
+fn assign(f, s) {
+  t = s.target
+  if f.raw {
+    if t.k != "name" {
+      fail("raw mode gives values to names only", f.m.path, s.line)
+    }
+    if s.op == nil {
+      expr(f, s.value)
+    } else {
+      get_raw(f, t.name, s.line)
+      expr(f, s.value)
+      raw_binary(f, s.op, s.line)
+    }
+    set_raw(f, t.name, s.line)
+  } else if t.k == "name" {
+    if s.op == nil {
+      expr(f, s.value)
+    } else {
+      v = keep(f, s.value)
+      get_name(f, t.name, t.line, "value")
+      expr(f, v)
+      rt(f, tables.BINARY[s.op], s.line)
+    }
+    assign_name(f, t.name, t.line)
+  } else if t.k == "index" {
     if s.op == nil {
       expr(f, t.a)
       expr(f, t.i)
       expr(f, s.value)
     } else {
-      a = temp(f)
-      i = temp(f)
-      expr(f, t.a)
-      local_tee(f, a)
-      expr(f, t.i)
-      local_tee(f, i)
-      local_get(f, a)
-      local_get(f, i)
-      call_rt(f, "core.op_index")
-      expr(f, s.value)
-      binary(f, s.op, s.line)
+      a = keep(f, t.a)
+      i = keep(f, t.i)
+      v = keep(f, s.value)
+      expr(f, a)
+      expr(f, i)
+      expr(f, a)
+      expr(f, i)
+      rt(f, "core.op_index", t.line)
+      expr(f, v)
+      rt(f, tables.BINARY[s.op], s.line)
     }
-    call_rt(f, "core.op_set_index")
+    rt(f, "core.op_set_index", t.line)
+    op(f, 26)
+  } else {
+    # a.name = value
+    if s.op == nil {
+      expr(f, t.a)
+      text_const(f, t.name)
+      expr(f, s.value)
+    } else {
+      a = keep(f, t.a)
+      v = keep(f, s.value)
+      expr(f, a)
+      text_const(f, t.name)
+      expr(f, a)
+      text_const(f, t.name)
+      rt(f, "core.op_field_of_map", t.line)
+      expr(f, v)
+      rt(f, tables.BINARY[s.op], s.line)
+    }
+    rt(f, "core.op_set_field", t.line)
+    op(f, 26)
+  }
+}
+
+# ---------------------------------------------------------------- variables
+
+# The value of a variable, or MISSING.
+fn load_var(f, v) {
+  if names.always_function(v) {
+    i64c(f, fn_object(f.c, v.defs[1].fr))
+  } else if v.place != nil {
+    global_get(f, v.place)
+  } else {
+    local_get(f, f.places[v.id])
+    if v.boxed {
+      op(f, 167)
+      memory_at(f, 41, 3, 8)
+    }
+  }
+}
+
+fn store_var(f, v) {
+  if v.place != nil {
+    global_set(f, v.place)
+  } else if v.boxed {
+    p = spare(f)
+    local_set(f, p)
+    local_get(f, f.places[v.id])
+    op(f, 167)
+    local_get(f, p)
+    memory_at(f, 55, 3, 8)
+  } else {
+    local_set(f, f.places[v.id])
+  }
+}
+
+# Notes whether what v has now is a constant (let).
+fn set_flag(f, v, constant) {
+  n = 0
+  if constant {
+    n = 1
+  }
+  if v.flag != nil {
+    i64c(f, n)
+    global_set(f, v.flag)
+  } else if v.boxed {
+    local_get(f, f.places[v.id])
+    op(f, 167)
+    op(f, 65)
+    op(f, n)
+    memory_at(f, 54, 2, 4)
+  } else {
+    i64c(f, n)
+    local_set(f, f.flags[v.id])
+  }
+}
+
+fn load_flag(f, v) {
+  if v.flag != nil {
+    global_get(f, v.flag)
+    op(f, 167)
+  } else if v.boxed {
+    local_get(f, f.places[v.id])
+    op(f, 167)
+    memory_at(f, 40, 2, 4)
+  } else {
+    local_get(f, f.flags[v.id])
+    op(f, 167)
+  }
+}
+
+# Gives this function's own variable the value on the stack (let, var, for,
+# fn, import).
+fn give(f, name, constant) {
+  v = f.scope.names[name]
+  store_var(f, v)
+  if v.flagged {
+    set_flag(f, v, constant)
+  }
+  mark(f, v)
+}
+
+# Gives v, which has a value, the one on the stack: an error when v is a
+# constant.
+fn change_var(f, v, line) {
+  if v.flagged {
+    load_flag(f, v)
+    open(f, "if", 4, 64)
+    stop(f, "core.rt_constant", v.name, line)
+    close(f)
+  } else if v.lets {
+    stop(f, "core.rt_constant", v.name, line)
+  }
+  store_var(f, v)
+}
+
+# An error about a name: the program stops here.
+fn stop(f, name, about, line) {
+  now = f.now
+  at(f, line)
+  text_const(f, about)
+  call_rt(f, name)
+  op(f, 26)
+  f.now = now
+}
+
+# The variables that a name may mean here, the nearest first, up to one that
+# surely has a value (then `sure`).
+fn candidates(f, name) {
+  found = []
+  s = f.scope
+  while s != nil {
+    if has(s.names, name) {
+      v = s.names[name]
+      known = is_sure(f, v)
+      # The value of a parameter that is not given can use the parameters
+      # before it, but nothing else of the function's own.
+      hidden = v.dropped or (f.early and s.id == f.scope.id and not (known and v.param))
+      if not hidden {
+        push(found, v)
+        if known {
+          return {vars: found, sure: true}
+        }
+      }
+    }
+    s = s.parent
+  }
+  return {vars: found, sure: false}
+}
+
+# The value a name has here. `want` is what for: "value", "fn" for a call, or
+# "any" when having no value (MISSING) is no error.
+fn get_name(f, name, line, want) {
+  read_name(f, name, candidates(f, name), 1, line, want)
+}
+
+fn read_name(f, name, ch, i, line, want) {
+  if i > len(ch.vars) {
+    if has(tables.BUILTINS, name) {
+      i64c(f, builtin_object(f.c, name))
+    } else if want == "any" {
+      i64c(f, MISSING)
+    } else {
+      now = f.now
+      at(f, line)
+      text_const(f, name)
+      if want == "fn" {
+        call_rt(f, "core.rt_no_method")
+      } else {
+        call_rt(f, "core.rt_undefined")
+      }
+      f.now = now
+    }
+    return nil
+  }
+  v = ch.vars[i]
+  if len(v.defs) > 0 and v.scope == f.scope.id {
+    note_use(f)
+  }
+  load_var(f, v)
+  if i == len(ch.vars) and ch.sure {
+    return nil
+  }
+  # Look whether it has a value yet.
+  v.checked = true
+  p = spare(f)
+  local_tee(f, p)
+  i64c(f, MISSING)
+  op(f, 82)
+  open(f, "if", 4, 126)
+  local_get(f, p)
+  op(f, 5)
+  read_name(f, name, ch, i + 1, line, want)
+  close(f)
+  if len(ch.vars) == 1 and want != "any" and not has(tables.BUILTINS, name) {
+    mark(f, v)
+  }
+}
+
+# name = the value on the stack: for the nearest variable that has a value,
+# or else for this function's own.
+fn assign_name(f, name, line) {
+  ch = candidates(f, name)
+  if len(ch.vars) == 0 {
+    # It has no value here, so the program has already stopped.
     op(f, 26)
     return nil
   }
-  # a.name = value
-  if s.op == nil {
-    expr(f, t.a)
-    text_const(f, t.name)
-    expr(f, s.value)
-  } else {
-    a = temp(f)
-    expr(f, t.a)
-    local_tee(f, a)
-    text_const(f, t.name)
-    local_get(f, a)
-    text_const(f, t.name)
-    call_rt(f, "core.op_field")
-    expr(f, s.value)
-    binary(f, s.op, s.line)
+  v = ch.vars[1]
+  if ch.sure and len(ch.vars) == 1 {
+    change_var(f, v, line)
+    return nil
   }
-  call_rt(f, "core.op_set_field")
-  op(f, 26)
+  if len(ch.vars) == 1 and v.scope == f.scope.id and not v.lets {
+    store_var(f, v)
+    mark(f, v)
+    return nil
+  }
+  p = temp(f)
+  local_set(f, p)
+  assign_to(f, name, ch, 1, p, line)
+  if len(ch.vars) == 1 and v.scope == f.scope.id {
+    mark(f, v)
+  }
 }
 
-fn binary(f, operator, line) {
-  if f.raw {
-    if not has(RAW_BINARY, operator) {
-      fail("raw mode has no " + operator, f.m.path, line)
+fn assign_to(f, name, ch, i, p, line) {
+  if i > len(ch.vars) {
+    if has(f.scope.names, name) and not f.scope.names[name].dropped {
+      v = f.scope.names[name]
+      local_get(f, p)
+      store_var(f, v)
+      if v.flagged {
+        set_flag(f, v, false)
+      }
     }
-    op(f, RAW_BINARY[operator])
-  } else {
-    call_rt(f, BINARY[operator])
+    return nil
   }
+  v = ch.vars[i]
+  if i == len(ch.vars) and ch.sure {
+    local_get(f, p)
+    change_var(f, v, line)
+    return nil
+  }
+  v.checked = true
+  load_var(f, v)
+  i64c(f, MISSING)
+  op(f, 82)
+  open(f, "if", 4, 64)
+  local_get(f, p)
+  change_var(f, v, line)
+  op(f, 5)
+  assign_to(f, name, ch, i + 1, p, line)
+  close(f)
 }
 
-# ---------------------------------------------------------------- names
-
-fn get_var(f, name, line) {
-  if has(f.locals, name) {
-    local_get(f, f.locals[name])
+# The value of a function defined here: with the boxes of the variables
+# around it that it uses.
+fn function_value(f, d) {
+  taken = names.cells(d.scope)
+  if len(taken) == 0 {
+    i64c(f, fn_object(f.c, d.fr))
     return nil
   }
-  m = f.m
-  if has(m.vars, name) {
-    global_get(f, global(f.c, m.vars[name]))
-    return nil
+  p = spare(f)
+  i64c(f, len(taken))
+  i64c(f, fn_info(f.c, d.fr))
+  call_rt(f, "core.closure_new")
+  local_set(f, p)
+  for i, v in taken {
+    local_get(f, p)
+    op(f, 167)
+    local_get(f, f.places[v.id])
+    memory_at(f, 55, 3, 8 + 8 * i)
   }
-  if has(m.consts, name) {
-    i64c(f, m.consts[name])
-    return nil
-  }
-  if has(m.fns, name) and not f.raw {
-    i64c(f, fn_object(f.c, m.fns[name]))
-    return nil
-  }
-  if has(m.imports, name) {
-    fail("a module (" + name + ") is not a value; use " + name + ".something", m.path, line)
-  }
-  if has(BUILTINS, name) and not f.raw {
-    i64c(f, builtin_object(f.c, name))
-    return nil
-  }
-  fail("'" + name + "' is not defined", m.path, line)
+  local_get(f, p)
 }
 
-fn set_var(f, name, line) {
-  if has(f.locals, name) {
-    local_set(f, f.locals[name])
-  } else if has(f.m.vars, name) {
-    global_set(f, global(f.c, f.m.vars[name]))
-  } else {
-    fail("cannot give '" + name + "' a value here", f.m.path, line)
+# The file that an expression always means (the name of an import), or nil.
+fn file_here(f, e) {
+  if e.k != "name" {
+    return nil
   }
-}
-
-fn is_module(f, name) {
-  return has(f.m.imports, name) and not has(f.locals, name) and not has(f.m.vars, name)
-}
-
-fn module_of(f, name) {
-  return f.c.modules[f.m.imports[name]]
+  v = names.find(f.scope, e.name)
+  if v == nil or not v.fixed or len(v.imports) == 0 {
+    return nil
+  }
+  target = f.c.modules[v.imports[1].module]
+  if target.as_map {
+    return nil
+  }
+  if not is_sure(f, v) {
+    v.checked = true
+    load_var(f, v)
+    i64c(f, MISSING)
+    op(f, 81)
+    open(f, "if", 4, 64)
+    stop(f, "core.rt_undefined", e.name, e.line)
+    close(f)
+    mark(f, v)
+  }
+  return target
 }
 
 # ---------------------------------------------------------------- conditions
@@ -1120,18 +1782,60 @@ fn module_of(f, name) {
 fn cond(f, e) {
   if f.raw {
     raw_cond(f, e)
+  } else if e.k == "not" {
+    cond(f, e.a)
+    op(f, 69)
+  } else if e.k == "and" {
+    cond(f, e.a)
+    open(f, "if", 4, 127)
+    b = split_ways(f)
+    cond(f, e.b)
+    op(f, 5)
+    next_way(f, b)
+    op(f, 65)
+    op(f, 0)
+    close(f)
+    join_ways(f, b)
+  } else if e.k == "or" {
+    cond(f, e.a)
+    open(f, "if", 4, 127)
+    b = split_ways(f)
+    op(f, 65)
+    op(f, 1)
+    op(f, 5)
+    next_way(f, b)
+    cond(f, e.b)
+    close(f)
+    join_ways(f, b)
+  } else if gives_truth(e) {
+    expr(f, e)
+    i64c(f, TRUE)
+    op(f, 81)
   } else {
     expr(f, e)
-    call_rt(f, "core.op_truth")
+    rt(f, "core.op_truth", e.line)
     op(f, 167)
   }
 }
 
+# Whether an expression can only be true or false.
+fn gives_truth(e) {
+  return e.k in ["bool", "cmp", "chain", "not", "and", "or"]
+}
+
+# The value of a condition: true or false.
+fn truth(f, e) {
+  expr(f, e)
+  if not gives_truth(e) {
+    rt(f, "core.op_bool", e.line)
+  }
+}
+
 fn raw_cond(f, e) {
-  if e.k == "cmp" and has(RAW_COMPARE, e.op) {
+  if e.k == "cmp" and has(tables.RAW_COMPARE, e.op) {
     expr(f, e.a)
     expr(f, e.b)
-    op(f, RAW_COMPARE[e.op])
+    op(f, tables.RAW_COMPARE[e.op])
   } else if e.k == "not" {
     raw_cond(f, e.a)
     op(f, 69)
@@ -1170,7 +1874,15 @@ fn raw_cond(f, e) {
 # An expression: leaves its value (one 64-bit number).
 fn expr(f, e) {
   k = e.k
-  if k == "int" {
+  if k == "name" {
+    if f.raw {
+      get_raw(f, e.name, e.line)
+    } else {
+      get_name(f, e.name, e.line, "value")
+    }
+  } else if k == "held" {
+    local_get(f, e.place)
+  } else if k == "int" {
     if f.raw {
       i64c(f, e.v)
     } else if e.v >= MIN_SMALL and e.v <= MAX_SMALL {
@@ -1181,35 +1893,60 @@ fn expr(f, e) {
   } else if k == "text" {
     text_const(f, e.v)
   } else if k == "bool" {
-    if f.raw {
-      if e.v {
-        i64c(f, 1)
-      } else {
-        i64c(f, 0)
-      }
-    } else if e.v {
-      i64c(f, TRUE)
-    } else {
-      i64c(f, FALSE)
-    }
+    bool_const(f, e.v)
   } else if k == "nil" {
     i64c(f, NIL)
-  } else if k == "name" {
-    get_var(f, e.name, e.line)
   } else if f.raw {
     raw_expr(f, e)
+  } else if k == "call" {
+    call_expr(f, e)
+  } else if k == "method" {
+    method(f, e)
+  } else if k == "field" {
+    field(f, e)
+  } else if k == "index" {
+    expr(f, e.a)
+    expr(f, e.i)
+    rt(f, "core.op_index", e.line)
+  } else if k == "bin" {
+    expr(f, e.a)
+    expr(f, e.b)
+    rt(f, tables.BINARY[e.op], e.line)
+  } else if k == "cmp" {
+    expr(f, e.a)
+    expr(f, e.b)
+    rt(f, tables.COMPARE[e.op], e.line)
+  } else if k == "chain" {
+    left = keep(f, e.items[1])
+    chain(f, e, 1, left)
+  } else if k == "and" {
+    cond(f, e.a)
+    open(f, "if", 4, 126)
+    b = split_ways(f)
+    truth(f, e.b)
+    op(f, 5)
+    next_way(f, b)
+    i64c(f, FALSE)
+    close(f)
+    join_ways(f, b)
+  } else if k == "or" {
+    cond(f, e.a)
+    open(f, "if", 4, 126)
+    b = split_ways(f)
+    i64c(f, TRUE)
+    op(f, 5)
+    next_way(f, b)
+    truth(f, e.b)
+    close(f)
+    join_ways(f, b)
+  } else if k == "not" {
+    expr(f, e.a)
+    rt(f, "core.op_not", e.a.line)
+  } else if k == "neg" {
+    expr(f, e.a)
+    rt(f, "core.op_neg", e.line)
   } else if k == "interp" {
-    i64c(f, 2 * len(e.parts))
-    call_rt(f, "core.list_new")
-    for part in e.parts {
-      if has(part, "lit") {
-        text_const(f, part.lit)
-      } else {
-        expr(f, part.code)
-      }
-      call_rt(f, "core.list_add")
-    }
-    call_rt(f, "core.text_interp")
+    interp(f, e)
   } else if k == "list" {
     i64c(f, len(e.items))
     call_rt(f, "core.list_new")
@@ -1219,63 +1956,13 @@ fn expr(f, e) {
     }
   } else if k == "map" {
     call_rt(f, "core.map_new")
-    for i in 1..len(e.keys) {
-      text_const(f, e.keys[i])
+    for i, key in e.keys {
+      text_const(f, key)
       expr(f, e.values[i])
       call_rt(f, "core.map_add")
     }
-  } else if k == "neg" {
-    expr(f, e.a)
-    call_rt(f, "core.op_neg")
-  } else if k == "not" {
-    expr(f, e.a)
-    call_rt(f, "core.op_not")
-  } else if k == "and" {
-    expr(f, e.a)
-    call_rt(f, "core.op_truth")
-    op(f, 167)
-    open(f, "if", 4, 126)
-    expr(f, e.b)
-    call_rt(f, "core.op_bool")
-    op(f, 5)
-    i64c(f, FALSE)
-    close(f)
-  } else if k == "or" {
-    expr(f, e.a)
-    call_rt(f, "core.op_truth")
-    op(f, 167)
-    open(f, "if", 4, 126)
-    i64c(f, TRUE)
-    op(f, 5)
-    expr(f, e.b)
-    call_rt(f, "core.op_bool")
-    close(f)
-  } else if k == "bin" {
-    expr(f, e.a)
-    expr(f, e.b)
-    call_rt(f, BINARY[e.op])
-  } else if k == "cmp" {
-    expr(f, e.a)
-    expr(f, e.b)
-    call_rt(f, COMPARE[e.op])
   } else if k == "range" {
-    expr(f, e.a)
-    expr(f, e.b)
-    if e.inclusive {
-      call_rt(f, "core.op_range")
-    } else {
-      call_rt(f, "core.op_range_below")
-    }
-  } else if k == "call" {
-    call_expr(f, e)
-  } else if k == "index" {
-    expr(f, e.a)
-    expr(f, e.i)
-    call_rt(f, "core.op_index")
-  } else if k == "field" {
-    field(f, e)
-  } else if k == "method" {
-    method(f, e)
+    range(f, e)
   } else if k == "lambda" {
     lambda(f, e)
   } else {
@@ -1283,31 +1970,109 @@ fn expr(f, e) {
   }
 }
 
-fn raw_expr(f, e) {
-  k = e.k
-  if k == "bin" {
-    expr(f, e.a)
-    expr(f, e.b)
-    binary(f, e.op, e.line)
-  } else if k == "neg" {
-    i64c(f, 0)
-    expr(f, e.a)
-    op(f, 125)
-  } else if k == "cmp" or k == "not" or k == "and" or k == "or" {
-    raw_cond(f, e)
-    op(f, 173)
-  } else if k == "call" {
-    call_expr(f, e)
-  } else if (k == "method" or k == "field") and e.a.k == "name" and is_module(f, e.a.name) {
-    if k == "method" {
-      method(f, e)
+fn bool_const(f, v) {
+  if f.raw {
+    if v {
+      i64c(f, 1)
     } else {
-      field(f, e)
+      i64c(f, 0)
     }
+  } else if v {
+    i64c(f, TRUE)
   } else {
-    fail("raw mode cannot compile '" + k + "'", f.m.path, e.line)
+    i64c(f, FALSE)
   }
 }
+
+# Works out an expression now and keeps its value until the end of the
+# statement: what this returns stands for the value.
+fn keep(f, e) {
+  if e.k in ["held", "int", "text", "bool", "nil"] {
+    return e
+  }
+  place = temp(f)
+  expr(f, e)
+  local_set(f, place)
+  return {k: "held", line: e.line, place: place}
+}
+
+fn keep_all(f, items) {
+  kept = []
+  for e in items {
+    push(kept, keep(f, e))
+  }
+  return kept
+}
+
+# a < b < c: each part is worked out once, and only as far as needed. This
+# makes the comparison number i and those after it; `left` is its left side.
+fn chain(f, e, i, left) {
+  expr(f, left)
+  if i == len(e.ops) {
+    expr(f, e.items[i + 1])
+    rt(f, tables.COMPARE[e.ops[i]], e.line)
+    return nil
+  }
+  right = keep(f, e.items[i + 1])
+  expr(f, right)
+  rt(f, tables.COMPARE[e.ops[i]], e.line)
+  i64c(f, TRUE)
+  op(f, 81)
+  open(f, "if", 4, 126)
+  b = split_ways(f)
+  chain(f, e, i + 1, right)
+  op(f, 5)
+  next_way(f, b)
+  i64c(f, FALSE)
+  close(f)
+  join_ways(f, b)
+}
+
+# "…{x}…": each value is added to the text as soon as it is known.
+fn interp(f, e) {
+  call_rt(f, "core.interp_new")
+  for part in e.parts {
+    if has(part, "lit") {
+      text_const(f, part.lit)
+    } else {
+      expr(f, part.code)
+    }
+    call_rt(f, "core.interp_add")
+  }
+  call_rt(f, "core.interp_done")
+}
+
+fn range(f, e) {
+  if e.a.line == e.line and e.b.line == e.line {
+    expr(f, e.a)
+    expr(f, e.b)
+  } else {
+    a = keep(f, e.a)
+    b = keep(f, e.b)
+    expr(f, a)
+    rt(f, "core.op_int", a.line)
+    expr(f, b)
+    rt(f, "core.op_int", b.line)
+  }
+  if e.inclusive {
+    rt(f, "core.op_range", e.line)
+  } else {
+    rt(f, "core.op_range_below", e.line)
+  }
+}
+
+fn lambda(f, e) {
+  c = f.c
+  c.lambdas += 1
+  e.fr = add_function(c, f.fr.name + ".(fn " + c.lambdas + ")", len(e.params), f.m, e)
+  e.fr.base = all_sure(f)
+  if e.scope.refs {
+    note_use(f)
+  }
+  function_value(f, e)
+}
+
+# ---------------------------------------------------------------- calls
 
 fn push_args(f, items) {
   for a in items {
@@ -1315,81 +2080,392 @@ fn push_args(f, items) {
   }
 }
 
+# The function that a name means here when that is known before the program
+# runs: {def: a function of the program} or {ways: a built-in function's}.
+# nil when it is not known, or when there is none.
+fn known_function(f, name) {
+  ch = candidates(f, name)
+  if len(ch.vars) == 0 {
+    if has(tables.BUILTINS, name) {
+      return {def: nil, ways: tables.BUILTINS[name]}
+    }
+    return nil
+  }
+  v = ch.vars[1]
+  if not names.always_function(v) {
+    return nil
+  }
+  if v.scope == f.scope.id {
+    note_use(f)
+  }
+  return {def: v.defs[1], ways: nil}
+}
+
+# Whether a function can take n arguments, the last ones given by name. When
+# it cannot, the call is made as if the function was not known: the program
+# stops there with a message, once the arguments are worked out.
+fn fits(found, n, given) {
+  if found == nil {
+    return false
+  }
+  if found.def != nil {
+    return match_args(found.def, n, given) != nil
+  }
+  return len(given) == 0 and (has(found.ways, str(n)) or has(found.ways, "any"))
+}
+
+# Which argument each parameter gets, or 0 for its default value. nil when
+# the arguments do not fit.
+fn match_args(def, n, given) {
+  most = len(def.params)
+  plain = n - len(given)
+  if plain > most {
+    return nil
+  }
+  which = []
+  for i in 1..most {
+    if i <= plain {
+      push(which, i)
+    } else {
+      push(which, 0)
+    }
+  }
+  for i, g in given {
+    j = index_of(def.params, g.name)
+    if j == nil {
+      return nil
+    }
+    if which[j] != 0 {
+      return nil
+    }
+    which[j] = plain + i
+  }
+  for i, d in def.defaults {
+    if d == nil and which[i] == 0 {
+      return nil
+    }
+  }
+  return which
+}
+
 fn call_expr(f, e) {
   callee = e.f
-  n = len(e.args)
   if callee.k == "name" {
-    name = callee.name
-    m = f.m
-    if has(f.locals, name) or has(m.vars, name) {
-      call_value(f, callee, e.args, e.line)
+    found = known_function(f, callee.name)
+    if fits(found, len(e.args), e.names) {
+      call_known(f, found, e.args, e.names, e.line)
       return nil
     }
-    if has(m.fns, name) {
-      direct_call(f, m.fns[name], e.args, e.line)
-      return nil
-    }
-    if f.raw {
-      raw_call(f, name, e.args, e.line)
-      return nil
-    }
-    if has(BUILTINS, name) {
-      builtin(f, name, e.args, e.line)
-      return nil
-    }
-    fail("there is no function named '" + name + "'", m.path, e.line)
-  }
-  call_value(f, callee, e.args, e.line)
-}
-
-fn direct_call(f, fr, items, line) {
-  if len(items) != fr.nparams {
-    fail(fr.name + " takes " + fr.nparams + " arguments, but is given " + len(items), f.m.path, line)
-  }
-  push_args(f, items)
-  call(f, fr.index)
-}
-
-fn call_value(f, callee, items, line) {
-  n = len(items)
-  if f.raw or n > 5 {
-    fail("the compiler can call a function value with up to 5 arguments only", f.m.path, line)
-  }
-  expr(f, callee)
-  push_args(f, items)
-  call_rt(f, "core.call" + n)
-}
-
-fn builtin(f, name, items, line) {
-  ways = BUILTINS[name]
-  n = len(items)
-  if has(ways, str(n)) {
-    push_args(f, items)
-    call_rt(f, ways[str(n)])
-  } else if has(ways, "any") {
-    i64c(f, n)
-    call_rt(f, "core.list_new")
-    for a in items {
-      expr(f, a)
-      call_rt(f, "core.list_add")
-    }
-    call_rt(f, ways.any)
+    get_name(f, callee.name, callee.line, "fn")
   } else {
-    fail(name + " cannot be given " + n + " arguments", f.m.path, line)
+    expr(f, callee)
   }
+  call_value(f, e.args, e.names, e.line)
+}
+
+fn call_known(f, found, items, given, line) {
+  if found.def != nil {
+    direct_call(f, found.def, items, given, line)
+    return nil
+  }
+  n = len(items)
+  if has(found.ways, str(n)) {
+    push_args(f, items)
+    rt(f, found.ways[str(n)], line)
+  } else {
+    list_of(f, items)
+    rt(f, found.ways.any, line)
+  }
+}
+
+fn list_of(f, items) {
+  i64c(f, len(items))
+  call_rt(f, "core.list_new")
+  for a in items {
+    expr(f, a)
+    call_rt(f, "core.list_add")
+  }
+}
+
+fn direct_call(f, def, items, given, line) {
+  which = match_args(def, len(items), given)
+  last_one = 0
+  in_order = true
+  for i in which {
+    if i != 0 {
+      if i < last_one {
+        in_order = false
+      }
+      last_one = i
+    }
+  }
+  if not in_order {
+    items = keep_all(f, items)
+  }
+  for i in which {
+    if i == 0 {
+      i64c(f, MISSING)
+    } else {
+      expr(f, items[i])
+    }
+  }
+  at(f, line)
+  call(f, def.fr)
+  # It noted its own lines.
+  if not f.quiet {
+    f.now = 0
+  }
+}
+
+# Calls the function value on the stack.
+fn call_value(f, items, given, line) {
+  n = len(items)
+  if len(given) > 0 {
+    list_of(f, items)
+    given_names(f, given)
+    rt(f, "core.call_named", line)
+  } else if n > 5 {
+    list_of(f, items)
+    rt(f, "core.call_list", line)
+  } else {
+    push_args(f, items)
+    rt(f, "core.call" + n, line)
+  }
+}
+
+# The names of the arguments given by name, each followed by the line where
+# it is, for the messages.
+fn given_names(f, given) {
+  found = []
+  for g in given {
+    push(found, text_addr(f.c, g.name))
+    push(found, f.m.file * 1048576 + g.line)
+  }
+  i64c(f, static_list(f.c, found))
+}
+
+# x.name(…): the function in x's field called name, with these arguments.
+# When x has no such field, the function called name, with x and these.
+fn method(f, e) {
+  target = file_here(f, e.a)
+  if target != nil {
+    call_member(f, target, e)
+    return nil
+  }
+  found = known_function(f, e.name)
+  if found == nil and len(candidates(f, e.name).vars) == 0 {
+    # Only a field can be meant.
+    field_only(f, e, "core.op_method")
+    call_value(f, e.args, e.names, e.line)
+    return nil
+  }
+  x = keep(f, e.a)
+  fn_place = temp(f)
+  if fits(found, len(e.args) + 1, e.names) {
+    if has_no_fields(e.a) {
+      call_known(f, found, [x] + e.args, e.names, e.line)
+      return nil
+    }
+    expr(f, x)
+    text_const(f, e.name)
+    call_rt(f, "core.op_field_try")
+    local_set(f, fn_place)
+    items = keep_all(f, e.args)
+    local_get(f, fn_place)
+    i64c(f, MISSING)
+    op(f, 81)
+    open(f, "if", 4, 126)
+    b = split_ways(f)
+    call_known(f, found, [x] + items, e.names, e.line)
+    op(f, 5)
+    next_way(f, b)
+    local_get(f, fn_place)
+    call_value(f, items, e.names, e.line)
+    close(f)
+    join_ways(f, b)
+    return nil
+  }
+  # What the name means is known only when the program gets here.
+  items_place = temp(f)
+  i64c(f, len(e.args) + 1)
+  call_rt(f, "core.list_new")
+  local_set(f, items_place)
+  expr(f, x)
+  text_const(f, e.name)
+  call_rt(f, "core.op_field_try")
+  local_tee(f, fn_place)
+  i64c(f, MISSING)
+  op(f, 81)
+  open(f, "if", 4, 64)
+  b = split_ways(f)
+  get_name(f, e.name, e.line, "any")
+  text_const(f, e.name)
+  rt(f, "core.rt_callable", e.line)
+  local_set(f, fn_place)
+  add_to(f, items_place, x)
+  close(f)
+  next_way(f, b)
+  join_ways(f, b)
+  for a in e.args {
+    add_to(f, items_place, a)
+  }
+  local_get(f, fn_place)
+  local_get(f, items_place)
+  if len(e.names) > 0 {
+    given_names(f, e.names)
+    rt(f, "core.call_named", e.line)
+  } else {
+    rt(f, "core.call_list", e.line)
+  }
+}
+
+# The field called name, which must be there: no function has that name.
+fn field_only(f, e, name) {
+  expr(f, e.a)
+  text_const(f, e.name)
+  if e.name in tables.LATER {
+    call_rt(f, "core.op_field_try")
+    text_const(f, e.name)
+    rt(f, "core.rt_later", e.line)
+  } else {
+    rt(f, name, e.line)
+  }
+}
+
+# Adds a value to the list in this place.
+fn add_to(f, place, e) {
+  local_get(f, place)
+  expr(f, e)
+  call_rt(f, "core.list_add")
+  op(f, 26)
+}
+
+# Whether a value cannot have fields: it is written as text, a list…
+fn has_no_fields(e) {
+  return e.k in ["int", "text", "interp", "bool", "nil", "list", "range", "cmp"]
+}
+
+# m.name(…), where m is always the same file.
+fn call_member(f, target, e) {
+  if target.raw {
+    if not has(target.fns, e.name) {
+      fail(target.id + " has no function " + e.name, f.m.path, e.line)
+    }
+    call_raw(f, target.fns[e.name], e.args, e.line)
+    return nil
+  }
+  v = target.scope.names[e.name]
+  if names.always_function(v) {
+    found = {def: v.defs[1], ways: nil}
+    if fits(found, len(e.args), e.names) {
+      call_known(f, found, e.args, e.names, e.line)
+      return nil
+    }
+  }
+  load_var(f, v)
+  call_value(f, e.args, e.names, e.line)
+}
+
+# x.name: x's field called name, or else name(x).
+fn field(f, e) {
+  target = file_here(f, e.a)
+  if target != nil {
+    if target.raw {
+      fail("only functions of " + target.id + " can be used here", f.m.path, e.line)
+    }
+    load_var(f, target.scope.names[e.name])
+    return nil
+  }
+  found = known_function(f, e.name)
+  if found == nil and len(candidates(f, e.name).vars) == 0 {
+    field_only(f, e, "core.op_field")
+    return nil
+  }
+  if found != nil and found.ways != nil and fits(found, 1, []) {
+    x = keep(f, e.a)
+    if has_no_fields(e.a) {
+      call_known(f, found, [x], [], e.line)
+      return nil
+    }
+    expr(f, x)
+    text_const(f, e.name)
+    call_rt(f, "core.op_field_try")
+    place = temp(f)
+    local_tee(f, place)
+    i64c(f, MISSING)
+    op(f, 81)
+    open(f, "if", 4, 126)
+    b = split_ways(f)
+    call_known(f, found, [x], [], e.line)
+    op(f, 5)
+    next_way(f, b)
+    local_get(f, place)
+    close(f)
+    join_ways(f, b)
+    return nil
+  }
+  expr(f, e.a)
+  text_const(f, e.name)
+  get_name(f, e.name, e.line, "any")
+  rt(f, "core.op_field_or", e.line)
+}
+
+# ---------------------------------------------------------------- expressions in raw mode
+
+fn raw_expr(f, e) {
+  k = e.k
+  if k == "bin" {
+    expr(f, e.a)
+    expr(f, e.b)
+    raw_binary(f, e.op, e.line)
+  } else if k == "neg" {
+    i64c(f, 0)
+    expr(f, e.a)
+    op(f, 125)
+  } else if k == "cmp" or k == "not" or k == "and" or k == "or" {
+    raw_cond(f, e)
+    op(f, 173)
+  } else if k == "call" and e.f.k == "name" {
+    if has(f.m.fns, e.f.name) {
+      call_raw(f, f.m.fns[e.f.name], e.args, e.line)
+    } else {
+      raw_call(f, e.f.name, e.args, e.line)
+    }
+  } else if (k == "method" or k == "field") and e.a.k == "name" and has(f.m.links, e.a.name) {
+    # The function or variable of another raw file.
+    target = f.c.modules[f.m.links[e.a.name]]
+    if k == "method" and has(target.fns, e.name) {
+      call_raw(f, target.fns[e.name], e.args, e.line)
+    } else if k == "field" and has(target.vars, e.name) {
+      global_get(f, global(f.c, target.vars[e.name]))
+    } else if k == "field" and has(target.consts, e.name) {
+      i64c(f, target.consts[e.name])
+    } else {
+      fail(e.a.name + " has no " + e.name, f.m.path, e.line)
+    }
+  } else {
+    fail("raw mode cannot compile '" + k + "'", f.m.path, e.line)
+  }
+}
+
+fn raw_binary(f, operator, line) {
+  if not has(tables.RAW_BINARY, operator) {
+    fail("raw mode has no " + operator, f.m.path, line)
+  }
+  op(f, tables.RAW_BINARY[operator])
 }
 
 # Raw mode: the machine's own operations, memory and the host.
 fn raw_call(f, name, items, line) {
   n = len(items)
-  if has(RAW_OPS, name) {
+  if has(tables.RAW_OPS, name) {
     push_args(f, items)
-    op(f, RAW_OPS[name][1])
+    op(f, tables.RAW_OPS[name][1])
     return nil
   }
   if starts_with(name, "host_") {
-    for i in 1..len(HOST) {
-      h = HOST[i]
+    for i in 1..len(tables.HOST) {
+      h = tables.HOST[i]
       if "host_" + h[1] == name {
         if n != h[2] {
           fail(name + " takes " + h[2] + " arguments", f.m.path, line)
@@ -1398,7 +2474,7 @@ fn raw_call(f, name, items, line) {
           expr(f, a)
           op(f, 167)
         }
-        call(f, i - 1)
+        op_u(f, 16, i - 1)
         op(f, 172)
         return nil
       }
@@ -1479,6 +2555,7 @@ fn raw_call(f, name, items, line) {
     op(f, 167)
     op_u(f, 17, type_of(f.c, "l", k))
     op(f, 0)
+    f.fr.calls_values = true
     return nil
   }
   fail("there is no function named '" + name + "'", f.m.path, line)
@@ -1490,148 +2567,66 @@ fn memory_op(f, opcode, align) {
   op(f, 0)
 }
 
-fn method(f, e) {
-  if e.a.k == "name" and is_module(f, e.a.name) {
-    target = module_of(f, e.a.name)
-    if not has(target.fns, e.name) {
-      fail("the module " + e.a.name + " has no function " + e.name, f.m.path, e.line)
-    }
-    direct_call(f, target.fns[e.name], e.args, e.line)
-    return nil
-  }
-  # x.f(…) calls the function in x's field f, and when x has no such field,
-  # f(x, …).
-  n = len(e.args)
-  if n > 4 {
-    fail("the compiler can call x.f(…) with up to 4 arguments only", f.m.path, e.line)
-  }
-  fb = fallback(f, e.name, n + 1)
-  obj = temp(f)
-  got = temp(f)
-  expr(f, e.a)
-  local_tee(f, obj)
-  text_const(f, e.name)
-  call_rt(f, "core.op_field_try")
-  local_tee(f, got)
-  i64c(f, MISSING)
-  op(f, 81)
-  open(f, "if", 4, 126)
-  if fb == nil {
-    text_const(f, e.name)
-    call_rt(f, "core.rt_no_method")
-  } else {
-    call_fallback(f, fb, obj, e.args, e.line)
-  }
-  op(f, 5)
-  local_get(f, got)
-  push_args(f, e.args)
-  call_rt(f, "core.call" + n)
-  close(f)
-}
-
-# The function that x.name means when x has no field called name, or nil.
-# What x.name, or x.name(…) with n arguments in all, means when x has no
-# field called name: name(x, …). nil when there is no such function;
-# otherwise {fr: a function of this module}, {rt: a runtime function},
-# {any: a runtime function that takes the arguments as one list} or
-# {value: a variable, which should hold a function}.
-fn fallback(f, name, n) {
-  if has(f.locals, name) or has(f.m.vars, name) {
-    return {value: name}
-  }
-  if has(f.m.fns, name) {
-    if f.m.fns[name].nparams == n {
-      return {fr: f.m.fns[name]}
-    }
-    return nil
-  }
-  if has(BUILTINS, name) {
-    ways = BUILTINS[name]
-    if has(ways, str(n)) {
-      return {rt: ways[str(n)]}
-    }
-    if has(ways, "any") {
-      return {any: ways.any}
-    }
-  }
-  return nil
-}
-
-# Call a fallback with the value in the local obj and the arguments.
-fn call_fallback(f, fb, obj, items, line) {
-  if has(fb, "value") {
-    get_var(f, fb.value, line)
-    local_get(f, obj)
-    push_args(f, items)
-    call_rt(f, "core.call" + (len(items) + 1))
-  } else if has(fb, "any") {
-    i64c(f, len(items) + 1)
-    call_rt(f, "core.list_new")
-    local_get(f, obj)
-    call_rt(f, "core.list_add")
-    for a in items {
-      expr(f, a)
-      call_rt(f, "core.list_add")
-    }
-    call_rt(f, fb.any)
-  } else {
-    local_get(f, obj)
-    push_args(f, items)
-    if has(fb, "fr") {
-      call(f, fb.fr.index)
-    } else {
-      call_rt(f, fb.rt)
-    }
-  }
-}
-
-fn field(f, e) {
-  if e.a.k == "name" and is_module(f, e.a.name) {
-    target = module_of(f, e.a.name)
-    if has(target.vars, e.name) {
-      global_get(f, global(f.c, target.vars[e.name]))
-    } else if has(target.fns, e.name) {
-      i64c(f, fn_object(f.c, target.fns[e.name]))
-    } else if has(target.consts, e.name) {
-      i64c(f, target.consts[e.name])
-    } else {
-      fail("the module " + e.a.name + " has no " + e.name, f.m.path, e.line)
-    }
-    return nil
-  }
-  fb = fallback(f, e.name, 1)
-  if fb == nil {
-    expr(f, e.a)
-    text_const(f, e.name)
-    call_rt(f, "core.op_field")
-    return nil
-  }
-  obj = temp(f)
-  got = temp(f)
-  expr(f, e.a)
-  local_tee(f, obj)
-  text_const(f, e.name)
-  call_rt(f, "core.op_field_try")
-  local_tee(f, got)
-  i64c(f, MISSING)
-  op(f, 81)
-  open(f, "if", 4, 126)
-  call_fallback(f, fb, obj, [], e.line)
-  op(f, 5)
-  local_get(f, got)
-  close(f)
-}
-
-fn lambda(f, e) {
-  c = f.c
-  c.lambdas += 1
-  def = {params: e.params, body: [{k: "expr", line: e.line, e: e.body}]}
-  fr = add_function(c, f.m.id + ".(fn " + c.lambdas + ")", len(e.params), f.m, def)
-  push(c.pending, fr)
-  i64c(f, fn_object(c, fr))
-}
-
 # ---------------------------------------------------------------- the module
+
+# Whether a function of the program may call itself, directly or through
+# others: then the host gives the program more room for calls.
+fn may_nest(c) {
+  # How many calls lead to each function. Every function that is a value has
+  # one more, from the place after the last: all calls of values meet there.
+  values_place = len(c.funcs) + 1
+  callers = []
+  repeat values_place {
+    push(callers, 0)
+  }
+  for fr in c.funcs {
+    for target in fr.calls {
+      callers[target.index - c.n_imports + 1] += 1
+    }
+    if fr.calls_values {
+      callers[values_place] += 1
+    }
+  }
+  for fr in c.table {
+    callers[fr.index - c.n_imports + 1] += 1
+  }
+  # Take away the functions that nothing left calls, again and again. What is
+  # left then is in a circle of calls, or called from one.
+  free = []
+  for i, n in callers {
+    if n == 0 {
+      push(free, i)
+    }
+  }
+  while len(free) > 0 {
+    i = pop(free)
+    targets = c.table
+    calls_values = false
+    if i != values_place {
+      targets = c.funcs[i].calls
+      calls_values = c.funcs[i].calls_values
+    }
+    for target in targets {
+      j = target.index - c.n_imports + 1
+      callers[j] -= 1
+      if callers[j] == 0 {
+        push(free, j)
+      }
+    }
+    if calls_values {
+      callers[values_place] -= 1
+      if callers[values_place] == 0 {
+        push(free, values_place)
+      }
+    }
+  }
+  for i, fr in c.funcs {
+    if callers[i] > 0 and not fr.module.runtime {
+      return true
+    }
+  }
+  return false
+}
 
 fn assemble(c, start) {
   out = [0, 97, 115, 109, 1, 0, 0, 0]
@@ -1667,8 +2662,8 @@ fn assemble(c, start) {
   wasm.section(out, 1, sec)
 
   sec = []
-  wasm.u(sec, len(HOST))
-  for h in HOST {
+  wasm.u(sec, len(tables.HOST))
+  for h in tables.HOST {
     wasm.name(sec, "lang")
     wasm.name(sec, h[1])
     push(sec, 0)
@@ -1703,20 +2698,24 @@ fn assemble(c, start) {
   }
   wasm.section(out, 6, sec)
 
-  sec = [2]
+  sec = [3]
   wasm.name(sec, "memory")
   push(sec, 2)
   push(sec, 0)
   wasm.name(sec, "_start")
   push(sec, 0)
   wasm.u(sec, start.index)
+  wasm.name(sec, "too_deep")
+  push(sec, 0)
+  wasm.u(sec, runtime_function(c, "core.rt_too_deep").index)
   wasm.section(out, 7, sec)
 
   sec = [1, 0, 65, 0, 11]
   wasm.u(sec, len(c.table))
-  for i in c.table {
-    wasm.u(sec, i)
+  for fr in c.table {
+    wasm.u(sec, fr.index)
   }
+
   wasm.section(out, 9, sec)
 
   sec = []
@@ -1731,6 +2730,7 @@ fn assemble(c, start) {
     } else {
       push(body, 0)
     }
+    wasm.append(body, fr.before)
     wasm.append(body, fr.code)
     push(body, 11)
     wasm.u(sec, len(body))
@@ -1746,21 +2746,32 @@ fn assemble(c, start) {
   wasm.section(out, 11, sec)
 
   # The names of the functions, for stack traces.
-  names = []
-  wasm.u(names, len(c.funcs) + len(HOST))
-  for i in 1..len(HOST) {
-    wasm.u(names, i - 1)
-    wasm.name(names, "host_" + HOST[i][1])
+  labels = []
+  wasm.u(labels, len(c.funcs) + len(tables.HOST))
+  for i in 1..len(tables.HOST) {
+    wasm.u(labels, i - 1)
+    wasm.name(labels, "host_" + tables.HOST[i][1])
   }
   for fr in c.funcs {
-    wasm.u(names, fr.index)
-    wasm.name(names, fr.name)
+    wasm.u(labels, fr.index)
+    wasm.name(labels, fr.name)
   }
+  # What the host needs to know, as JSON.
+  sec = []
+  wasm.name(sec, "lang")
+  if may_nest(c) {
+    wasm.append(sec, wasm.utf8("\{\"deep\": true\}"))
+  } else {
+    wasm.append(sec, wasm.utf8("\{\"deep\": false\}"))
+  }
+  wasm.section(out, 0, sec)
+
   sec = []
   wasm.name(sec, "name")
+
   push(sec, 1)
-  wasm.u(sec, len(names))
-  wasm.append(sec, names)
+  wasm.u(sec, len(labels))
+  wasm.append(sec, labels)
   wasm.section(out, 0, sec)
   return out
 }

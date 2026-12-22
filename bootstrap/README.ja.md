@@ -27,8 +27,22 @@ Python が動かしたときとまったく同じことをします。Rust 版�
 なるので、3つの実装がコンパイラのどの部分の意味についても一致しています。CI が変更のたびにこれを
 確かめます。
 
-続けて [`tests/core`](../tests/core) の各プログラムを2通りに動かします。lang0 で1回、`stage3.wasm` で
-コンパイルして1回です。どちらの出力も、横にある `.out` ファイルと同じでなければなりません。
+続けて、Lang の意味を決めているテスト（[`tests/`](../tests)）を、`stage3.wasm` でコンパイルした
+プログラムで動かします。
+
+| フォルダ | 中身 |
+|---|---|
+| `tests/core` | Lang core だけで書いた、ひとまとまりのプログラム。lang0 でも動かします |
+| `tests/cases` | 話題ごとの小さなプログラム 230 個あまり（名前、関数、引数、ループ、モジュール、エラーの行など） |
+| `tests/calls` | 式 360 個あまりと、それぞれの結果（または、止まるときのエラー） |
+
+`tests/run.mjs` は、どの版の Lang でも動かせます。CI は同じテストを Rust 版でも動かすので、2つに
+違いがあればすぐに分かります。
+
+```sh
+node tests/run.mjs build/stage3.wasm
+node tests/run.mjs --with "target/release/lang --allow"
+```
 
 ## プログラムをコンパイルする
 
@@ -48,12 +62,15 @@ node host/run.mjs hello.wasm
 |---|---|
 | `compiler/lexer.lang` | 文字列を字句（トークン）に分ける |
 | `compiler/parser.lang` | 字句を構文木（`{k: "if", cond: …}` のような辞書）にする |
+| `compiler/names.lang` | それぞれの名前がどの変数を指すか、どの変数を関数どうしで共有するか |
+| `compiler/tables.lang` | 組み込み関数、演算子、ホストがプログラムに渡すもの |
 | `compiler/gen.lang` | 構文木を WebAssembly の命令にし、モジュールにまとめる |
 | `compiler/wasm.lang` | WebAssembly ファイルでの数・名前・セクションの書き方 |
 | `compiler/main.lang` | コマンドライン |
 | `runtime/core.lang` | メモリ、文字列、リスト、辞書、値の表示、エラー、ファイル、組み込み関数 |
 | `runtime/big.lang` | どれだけ大きくてもよい整数 |
 | `runtime/prelude.lang` | 普通の Lang で書いた組み込み関数（`sort`、`map`、`num` など） |
+| `host/lang.mjs` | モジュールが外から必要とするもの（Node.js とブラウザで共通） |
 | `host/run.mjs` | Node.js でモジュールを動かす |
 
 `core.lang` と `big.lang` は `# raw` で始まります。raw モードでは、どの値もただの 64 ビットの数で、
@@ -79,10 +96,10 @@ Lang がなくしたいものです。WebAssembly は1つの形式で、Windows�
 
 - 英語以外のキーワード（`lang translate file.lang --to en` で先に英語にできます）
 - 分数・小数・単位（`7 / 2` は 3.5 にならず、エラーで止まります）
-- クラス、`match`、`try … finally`、引数の既定値と名前つき引数、関数の中の関数
-  （`x => x * 2` のような関数の値が見えるのは、自分の引数とファイルのいちばん外側の名前だけで、
-  書かれた場所の関数の変数は見えません）
+- クラス、`match`、`try … finally`
 - 7 言語のメッセージと、その下に出るプログラムの行（いまは英語で、ファイル名と行番号つき）
+- 組み込み関数の一部：`input`、日付、乱数、JSON、CSV、`sqrt` など分数が必要なもの
 - `needs`：コンパイルしたプログラムは、許可されたことだけをしているかをまだ確かめません
 - メモリを返すこと（ガーベジコレクタはまだありません。コンパイラが自分をコンパイルするときに
-  使うのは約 27 MB です）
+  使うのは約 60 MB です）
+

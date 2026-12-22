@@ -1,0 +1,214 @@
+# Arguments: values by position and by name, and values of their own.
+
+=== a parameter with a value of its own
+fn f(a, b = a * 2) {
+  return a + b
+}
+print(f(1), f(1, 5))
+---
+3 6
+=== arguments by name, in any order
+fn f(a, b) {
+  return a - b
+}
+fn g(a, b = 2) {
+  return [a, b]
+}
+print(f(b: 1, a: 5), g(1, b: 5), g(b: 7, a: 1), g(a: 3))
+---
+4 [1, 5] [1, 7] [3, 2]
+=== the same through a value, an unnamed function and a dot
+fn f(a, b = 2) {
+  return [a, b]
+}
+g = f
+add = (a, b = 10) => a + b
+print(g(b: 3, a: 4), add(1), add(1, b: 2), 5.f(b: 3), 5.f)
+---
+[4, 3] 11 3 [5, 3] [5, 2]
+=== a default value is worked out at each call that needs it
+fn f(a = print("default")) {
+  return a
+}
+f()
+f(1)
+f()
+---
+default
+default
+=== it sees variables outside, as they are then
+fn f(a, b = a + n) {
+  return b
+}
+n = 100
+print(f(1))
+n = 1
+print(f(1))
+---
+101
+2
+=== it sees only the parameters before it
+fn f(a, a2 = b, b = 2) {
+  return a2
+}
+b = 7
+print(f(1), f(1, b: 5))
+---
+7 7
+=== it does not see the functions inside
+fn h() {
+  return 1
+}
+fn f(g = h()) {
+  fn h() {
+    return 9
+  }
+  return g + h()
+}
+print(f())
+---
+10
+=== not even when there is no other
+fn f(g = h()) {
+  fn h() {
+    return 9
+  }
+  return g
+}
+print(f())
+---
+error[name]: there is no function named 'h'
+  line 1
+=== but a function made there does
+fn f(g = () => h()) {
+  fn h() {
+    return 9
+  }
+  return g()
+}
+print(f())
+---
+9
+=== too few arguments
+fn f(a, b) {
+  return a
+}
+print("a")
+print(f(1))
+---
+a
+error[type]: f(a, b) takes 2 arguments (1 given)
+  line 5
+=== too many arguments: they are worked out first
+fn f(x) {
+  return x
+}
+f(print("argument"), 2)
+---
+argument
+error[type]: f(x) takes 1 argument (2 given)
+  line 4
+=== too few, with default values
+fn f(a, b = 2) {
+  return a
+}
+f()
+---
+error[type]: f(a, b = 2) takes 1 to 2 arguments (0 given)
+  line 4
+=== too many, with default values
+fn f(a, b = 2) {
+  return a
+}
+f(1, 2, 3)
+---
+error[type]: f(a, b = 2) takes 1 to 2 arguments (3 given)
+  line 4
+=== a name that is no parameter
+fn f(a, b = 2) {
+  return a
+}
+f(
+  b: 1,
+  c: 3)
+---
+error[name]: f(a, b = 2) has no parameter named 'c'
+  line 6
+=== a value given by position and by name
+fn f(a, b = 2) {
+  return a
+}
+f(
+  1,
+  a: 5)
+---
+error[type]: 'a' is given twice
+  line 6
+=== a needed value that is not given
+fn f(a, b = 2) {
+  return a
+}
+print(
+  f(b: 5))
+---
+error[type]: f(a, b = 2) needs a value for 'a'
+  line 5
+=== the same name twice in one call
+fn f(a) {
+  return a
+}
+print(f(a: 1, a: 2))
+---
+error[syntax]: 'a' is given twice
+  line 4
+=== names come last
+fn f(a, b) {
+  return a
+}
+print(f(a: 1, 5))
+---
+error[syntax]: arguments given by name (name: value) must come last
+  line 4
+=== a function without a name
+f = (a, b) => a
+f(1)
+---
+error[type]: anonymous function(a, b) takes 2 arguments (1 given)
+  line 2
+=== a function without a name and a name that is no parameter
+f = (a, b) => a
+print(f(1,
+  c: 2))
+---
+error[name]: anonymous function(a, b) has no parameter named 'c'
+  line 3
+=== built-in functions take no names
+print(len(x: [1]))
+---
+error[type]: len does not take arguments by name (x: …)
+  line 1
+=== default values are shown as they are written
+fn f(a = 1 + 2, b = "q", c = [1, 2], d = x => x + 1, e = -1) {
+}
+f(1, 2, 3, 4, 5, 6)
+---
+error[type]: f(a = 1 + 2, b = "q", c = [1, 2], d = x => x + 1, e = -1) takes 0 to 5 arguments (6 given)
+  line 3
+=== more than eight parameters
+fn f(a, b, c, d, e, g, h, i, j, k = 10) {
+  return [a, b, c, d, e, g, h, i, j, k]
+}
+print(f(1, 2, 3, 4, 5, 6, 7, 8, 9), f(1, 2, 3, 4, 5, 6, 7, 8, k: 0, j: 9))
+g = f
+print(g(1, 2, 3, 4, 5, 6, 7, 8, 9))
+---
+[1, 2, 3, 4, 5, 6, 7, 8, 9, 10] [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
+[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+=== more than eight parameters, too few given
+fn f(a, b, c, d, e, g, h, i, j) {
+  return a
+}
+f(1, 2)
+---
+error[type]: f(a, b, c, d, e, g, h, i, j) takes 9 arguments (2 given)
+  line 4

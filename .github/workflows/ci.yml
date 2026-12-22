@@ -75,7 +75,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Build the compiler three times and run the core tests
+      - name: Build the compiler three times and run the tests with it
         run: sh bootstrap/build.sh build
       - name: Install Rust
         run: |
@@ -86,3 +86,6 @@ jobs:
           cargo build --release
           target/release/lang --allow compiler/main.lang compiler/main.lang build/stage1-rust.wasm
           cmp build/stage1.wasm build/stage1-rust.wasm
+      - name: The Rust version passes the same tests
+        run: node tests/run.mjs --with "target/release/lang --allow"
+

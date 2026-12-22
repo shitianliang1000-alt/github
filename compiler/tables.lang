@@ -1,0 +1,130 @@
+# What the code generator looks things up in: the built-in functions, the
+# operators, and what the host gives the program.
+
+# What the host gives the program: [name, number of 32-bit arguments].
+# Each returns one 32-bit number.
+let HOST = [
+  ["write", 3], ["exit", 1], ["arg_count", 0], ["arg_size", 1],
+  ["arg_copy", 2], ["file_size", 2], ["file_read", 4], ["file_write", 4],
+  ["file_exists", 2]
+]
+
+# The built-in functions: for each number of arguments, the runtime
+# function that does it ("any": all the arguments, as one list).
+let BUILTINS = {
+  print: {any: "core.b_print"},
+  len: {"1": "core.b_len"},
+  str: {"1": "core.b_str"},
+  type: {"1": "core.b_type"},
+  push: {"2": "core.b_push", any: "core.b_push_all"},
+  pop: {"1": "core.b_pop", "2": "core.b_pop_at"},
+  insert: {"3": "core.b_insert"},
+  remove: {"2": "core.b_remove"},
+  keys: {"1": "core.b_keys"},
+  values: {"1": "core.b_values"},
+  has: {"2": "core.b_contains"},
+  get: {"2": "core.b_get", "3": "core.b_get_or"},
+  join: {"1": "core.b_join", "2": "core.b_join_with"},
+  split: {"1": "core.b_split", "2": "core.b_split_at"},
+  split_lines: {"1": "prelude.split_lines"},
+  chars: {"1": "core.b_chars"},
+  code_point: {"1": "core.b_code_point"},
+  from_code_point: {"1": "core.b_from_code_point"},
+  contains: {"2": "core.b_contains"},
+  index_of: {"2": "core.b_index_of"},
+  starts_with: {"2": "core.b_starts_with"},
+  ends_with: {"2": "core.b_ends_with"},
+  replace: {"3": "prelude.replace"},
+  upper: {"1": "core.b_upper"},
+  lower: {"1": "core.b_lower"},
+  trim: {"1": "core.b_trim"},
+  reverse: {"1": "core.b_reverse"},
+  first: {"1": "prelude.first", "2": "prelude.first_n"},
+  last: {"1": "prelude.last", "2": "prelude.last_n"},
+  range: {
+    "1": "core.b_range", "2": "core.b_range_from", "3": "prelude.range_by"
+  },
+  min: {any: "prelude.min"},
+  max: {any: "prelude.max"},
+  abs: {"1": "prelude.abs"},
+  floor: {"1": "core.b_floor", "2": "prelude.floor_to"},
+  round: {"1": "prelude.round", "2": "prelude.round_to"},
+  ceil: {"1": "prelude.ceil", "2": "prelude.ceil_to"},
+  gcd: {any: "prelude.gcd"},
+  lcm: {any: "prelude.lcm"},
+  factorial: {"1": "prelude.factorial"},
+  shift_left: {"2": "core.b_shift_left"},
+  shift_right: {"2": "core.b_shift_right"},
+  bit_and: {"2": "core.b_bit_and"},
+  bit_or: {"2": "core.b_bit_or"},
+  bit_xor: {"2": "core.b_bit_xor"},
+  bit_not: {"1": "core.b_bit_not"},
+  args: {"0": "core.b_args"},
+  exit: {"0": "core.b_exit0", "1": "core.b_exit"},
+  error: {"1": "core.b_error"},
+  read_text: {"1": "core.b_read_text"},
+  read_lines: {"1": "prelude.read_lines"},
+  write_text: {"2": "core.b_write_text"},
+  read_bytes: {"1": "core.b_read_bytes"},
+  write_bytes: {"2": "core.b_write_bytes"},
+  file_exists: {"1": "core.b_file_exists"},
+  num: {"1": "prelude.num"},
+  map: {"2": "prelude.map"},
+  filter: {"2": "prelude.filter"},
+  any: {"1": "prelude.any_true", "2": "prelude.any"},
+  all: {"1": "prelude.all_true", "2": "prelude.all"},
+  count: {"1": "prelude.count", "2": "prelude.count_of"},
+  reduce: {"2": "prelude.reduce", "3": "prelude.reduce_from"},
+  unique: {"1": "prelude.unique"},
+  zip: {any: "prelude.zip"},
+  sum: {any: "prelude.sum"},
+  avg: {any: "prelude.avg"},
+  sort: {
+    "1": "prelude.sort", "2": "prelude.sort_by", "3": "prelude.sort_by_two"
+  },
+  sorted: {
+    "1": "prelude.sorted", "2": "prelude.sorted_by",
+    "3": "prelude.sorted_by_two"
+  },
+  hex: {"1": "prelude.hex"},
+  bin: {"1": "prelude.bin"},
+  oct: {"1": "prelude.oct"},
+  union: {"2": "prelude.union"},
+  intersection: {"2": "prelude.intersection"},
+  difference: {"2": "prelude.difference"}
+}
+
+# The other built-in functions and constants of Lang, which compiled programs
+# do not have yet.
+let LATER = split(
+  "input sqrt approx exact random random_int choice shuffle now today format " +
+  "append_text read_csv write_csv list_files env unit value sleep json_parse " +
+  "json_text sin cos tan asin acos atan atan2 degrees radians log exp pi"
+)
+
+# Operators and the runtime functions that do them.
+let BINARY = {
+  "+": "core.op_add", "-": "core.op_sub", "*": "core.op_mul",
+  "/": "core.op_div", mod: "core.op_mod", "^": "core.op_pow"
+}
+let COMPARE = {
+  "==": "core.op_eq", "!=": "core.op_ne", "<": "core.op_lt",
+  "<=": "core.op_le", ">": "core.op_gt", ">=": "core.op_ge", in: "core.op_in"
+}
+
+# The same in raw mode: machine instructions.
+let RAW_BINARY = {"+": 124, "-": 125, "*": 126, "/": 127, mod: 129}
+let RAW_COMPARE = {"==": 81, "!=": 82, "<": 83, "<=": 87, ">": 85, ">=": 89}
+
+# Raw mode only: [instruction, number of arguments, whether it leaves a value].
+let RAW_OPS = {
+  bit_and: [131, 2], bit_or: [132, 2], bit_xor: [133, 2],
+  shift_left: [134, 2], shift_right: [135, 2], shift_right_u: [136, 2]
+}
+
+# The runtime functions for expressions that cannot fail: the program need
+# not note the line it is at before calling one of them.
+let SAFE = {
+  "core.b_print": true, "core.b_str": true, "core.b_type": true,
+  "core.op_eq": true, "core.op_ne": true
+}

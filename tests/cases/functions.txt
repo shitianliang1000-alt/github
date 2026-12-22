@@ -1,0 +1,255 @@
+# Functions: results, functions inside functions, functions as values.
+
+=== a function can be called before the line where it is written
+print(later(2))
+fn later(x) {
+  return x * 2
+}
+---
+4
+=== the last value is the result
+fn f() {
+  42
+}
+fn g(n) {
+  if n > 0 {
+    "above"
+  } else {
+    "below"
+  }
+}
+print(f(), g(1), g(-1))
+---
+42 above below
+=== nothing is the result of a loop, an assignment or a function
+fn a() {
+  for i in 1..3 {
+    i
+  }
+}
+fn b() {
+  x = 5
+}
+fn c() {
+  fn g() {
+    return 1
+  }
+}
+fn d() {
+  return
+}
+print(a(), b(), c(), d())
+---
+nil nil nil nil
+=== of two functions with one name, the line that ran last counts
+print(f())
+fn f() {
+  return 1
+}
+print(f())
+fn f() {
+  return 2
+}
+print(f())
+---
+2
+1
+2
+=== parameters belong to the call
+fn f(x) {
+  x = x + 1
+  return x
+}
+x = 10
+print(f(1), x)
+---
+2 10
+=== a function made by a call keeps the variables of that call
+fn outer() {
+  count = 0
+  fn inc() {
+    count = count + 1
+    return count
+  }
+  return inc
+}
+f = outer()
+print(f(), f())
+g = outer()
+print(g(), f())
+---
+1 2
+1 3
+=== it keeps the variable, not the value
+fn outer() {
+  n = 1
+  add = x => x + n
+  n = 10
+  return add(1)
+}
+print(outer())
+---
+11
+=== functions made in a loop share the loop's variable
+fs = []
+for i in 1..3 {
+  push(fs, () => i)
+}
+print(map(fs, f => f()))
+---
+[3, 3, 3]
+=== a function inside another is there from the start
+fn outer() {
+  print(helper())
+  fn helper() {
+    return 7
+  }
+}
+outer()
+---
+7
+=== but in a branch only when the branch has run
+fn outer(flag) {
+  if flag {
+    fn g() {
+      return 1
+    }
+  }
+  return g()
+}
+print(outer(true))
+print(outer(false))
+---
+1
+error[name]: there is no function named 'g'
+  line 7
+=== the same in the file itself
+print("a")
+print(g())
+if true {
+  fn g() {
+    return 1
+  }
+}
+---
+a
+error[name]: there is no function named 'g'
+  line 2
+=== a function inside another can call itself and the outer one
+fn outer(n) {
+  fn go(k) {
+    if k == 0 {
+      return n
+    }
+    return go(k - 1)
+  }
+  return go(5)
+}
+fn f(x) {
+  if x == 0 {
+    return 0
+  }
+  fn g(y) {
+    return f(y - 1)
+  }
+  return g(x)
+}
+print(outer(7), f(3))
+---
+7 0
+=== a function inside another can make a variable of the outer one
+fn outer() {
+  fn set() {
+    x = 5
+  }
+  set()
+  x = 1
+  set()
+  return x
+}
+print(outer())
+---
+5
+=== only when the outer one has it already
+fn outer() {
+  fn set() {
+    x = 5
+  }
+  set()
+  return x
+}
+print(outer())
+---
+error[name]: 'x' is not defined
+  line 6
+=== functions that give functions
+fn f() {
+  return x => y => x + y
+}
+print(f()(1)(2))
+fn double(n) {
+  return () => n * 2
+}
+print(double(4)())
+---
+3
+8
+=== functions are values
+fn f(a, b = 2) {
+  return [a, b]
+}
+g = f
+print(g(1), g == f, f == (x => x), type(f), f, x => x, len)
+---
+[1, 2] true false function <fn f> <fn> <builtin len>
+=== functions without a name
+f = fn(x) {
+  y = x * 2
+  return y
+}
+g = x => {
+  y = x * 3
+  return y
+}
+h = fn(x) {
+  x + 1
+}
+print(f(4), g(4), [1, 2].map(h), (() => nil)())
+---
+8 12 [2, 3] nil
+=== { after => starts a map when a key follows, else a block
+f = x => {a: x}
+g = x => {}
+h = (a, b) => {a: a}
+i = () => {
+  print("block")
+}
+print(f(1), g(1), h(1, 2), i())
+---
+block
+{a: 1} {} {a: 1} nil
+=== calling something that is no function: the arguments come first
+x = 5
+x(print("argument"))
+---
+argument
+error[type]: 5 (number) is not a function and cannot be called
+  line 2
+=== calling a name that has no value: the arguments do not
+fn g() {
+  q = 1
+}
+q(print("argument"))
+---
+error[name]: there is no function named 'q'
+  line 4
+=== functions can call themselves many times over
+fn down(n) {
+  if n == 0 {
+    return "done"
+  }
+  return down(n - 1)
+}
+print(down(5000))
+---
+done

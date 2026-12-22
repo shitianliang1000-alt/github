@@ -1,0 +1,99 @@
+# Dots: fields of maps, and functions written after a value.
+
+=== a field of a map
+m = {a: 1, "b c": 2}
+print(m.a, m["b c"])
+m.a = 5
+m.new = 6
+print(m)
+---
+1 2
+{a: 5, "b c": 2, new: 6}
+=== a field that is not there
+m = {a: 1}
+print(m
+  .foo)
+---
+error[name]: the map has no key 'foo'
+  line 2
+=== a function after a dot gets the value first
+fn add(a, b) {
+  return a + b
+}
+fn double(x) {
+  return x * 2
+}
+print(5.add(3), 5.double, [1, 2].map(x => x * 2).len(), [3, 1].sorted()[1])
+---
+8 10 2 1
+=== a field comes before a function of the same name
+fn size(m) {
+  return "function"
+}
+print({size: "field"}.size, {}.size, {}.size())
+---
+field function function
+=== a function in a field
+m = {twice: x => x * 2}
+print(m.twice(4))
+---
+8
+=== a dot with a name that is no function
+size = 5
+print([1].size)
+---
+error[name]: a list has no field or function named 'size'
+  line 2
+=== a call with a name that is no function
+size = 5
+print([1].size())
+---
+error[name]: there is no function named 'size'
+  line 2
+=== of the variables of that name, only the nearest counts
+count = 5
+xs = [1]
+print(xs.count())
+---
+error[name]: there is no function named 'count'
+  line 3
+=== a call of a function that is not there: the arguments do not come first
+m = {a: 1}
+print(m
+  .foo(print("argument")))
+---
+error[name]: there is no function named 'foo'
+  line 2
+=== a field that is not a function: the arguments come first
+x = {zz: 5}
+x.zz(print("argument"))
+---
+argument
+error[type]: 5 (number) is not a function and cannot be called
+  line 2
+=== too few arguments after a dot
+fn two(a, b) {
+  return 1
+}
+print(5.two)
+---
+error[type]: two(a, b) takes 2 arguments (1 given)
+  line 4
+=== only maps have fields to set
+x = 5
+x.y = 3
+---
+error[type]: only maps have fields to set (.y on a number)
+  line 2
+=== += needs the field to be there
+m = {}
+m.foo += 1
+---
+error[name]: the map has no key 'foo'
+  line 2
+=== += and the kinds of the values
+m = {a: 1}
+m.a += nil
+---
+error[type]: number and nil cannot be added
+  line 2

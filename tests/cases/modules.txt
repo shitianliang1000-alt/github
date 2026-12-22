@@ -1,0 +1,133 @@
+# Files that use other files.
+
+=== the names of another file
+import "m"
+print(m.x, m.f(5), m.f(b: 1, a: 3))
++++ m.lang
+x = 1
+fn f(a, b = 2) {
+  return [a, b, x]
+}
+print("m runs")
+---
+m runs
+1 [5, 2, 1] [3, 1, 1]
+=== they are the values at the end of that file
+import "m"
+m.setx(9)
+print(m.x, m.getx())
++++ m.lang
+x = 1
+fn setx(v) {
+  x = v
+}
+fn getx() {
+  return x
+}
+---
+1 9
+=== a file is a map of its names, in order
+import "m"
+k = m
+print(k.x, type(m), keys(m))
++++ m.lang
+x = 1
+fn f() {
+}
+let a = 2
+---
+1 map ["a", "f", "x"]
+=== every file that imports it gets the same one
+import "m" as a
+import "m" as b
+a.x = 5
+print(b.x)
++++ m.lang
+print("runs once")
+x = 1
+---
+runs once
+5
+=== another name
+import "m" as q
+import "m"
+print(q.x, m.x)
++++ m.lang
+x = 1
+---
+1 1
+=== a name without a value is not there
+import "m"
+print(m.hidden)
++++ m.lang
+if false {
+  hidden = 2
+}
+---
+error[name]: the map has no key 'hidden'
+  line 2
+=== calling a function that the file does not have
+import "m"
+m.nothing(1)
++++ m.lang
+x = 1
+---
+error[name]: there is no function named 'nothing'
+  line 2
+=== import inside a function
+fn g() {
+  import "m"
+  return m.x
+}
+print("start")
+print(g(), g())
++++ m.lang
+print("m runs")
+x = 1
+---
+start
+m runs
+1 1
+=== a name used before its import
+print(m.x)
+import "m"
++++ m.lang
+x = 1
+---
+error[name]: 'm' is not defined
+  line 1
+=== the name can get another value
+import "m"
+m = 5
+print(m)
++++ m.lang
+x = 1
+---
+5
+=== files that import each other
+print("start")
+import "a"
++++ a.lang
+import "b"
+fn fa() {
+  return 1
+}
++++ b.lang
+import "a"
+fn fb() {
+  return 2
+}
+---
+start
+error[name]: circular import (a)
+  line 1 of b.lang
+=== an error in another file
+import "m"
+m.f(nil)
++++ m.lang
+fn f(x) {
+  return x + 1
+}
+---
+error[type]: nil and number cannot be added
+  line 2 of m.lang

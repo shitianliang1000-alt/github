@@ -1,0 +1,147 @@
+# What the functions for lists and maps give: each line is an expression and
+# its result, or the error it stops with.
+
+len([1, 2]) → 2
+len({a: 1}) → 1
+len(1..5) → 5
+len(nil) → error[type]: argument 1 of len must be a string, list or map (got nil)
+push([1], 2) → nil
+push([1]) → error[type]: push takes at least 2 arguments (1 given)
+push() → error[type]: push takes at least 2 arguments (0 given)
+push("a", 1) → error[type]: argument 1 of push must be a list (got string)
+push(1..2, 3) → error[type]: argument 1 of push must be a list (got list)
+pop([1, 2]) → 2
+pop([1, 2, 3], 1) → 1
+pop([1, 2, 3], -2) → 2
+pop([]) → error[index]: cannot pop from an empty list
+pop([1], 5) → error[index]: position 5 is out of range (there is 1 item)
+pop([1], "a") → error[type]: positions must be whole numbers (not "a")
+pop("ab") → error[type]: argument 1 of pop must be a list (got string)
+insert([1, 2], 1, 0) → nil
+insert([1, 2], 4, 0) → error[index]: cannot insert at position 4 (1 to 3)
+insert([1, 2], -1, 0) → error[index]: cannot insert at position -1 (1 to 3)
+insert([1, 2], "a", 0) → error[type]: argument 2 of insert must be a whole number (got string)
+insert([1, 2], 1) → error[type]: insert takes 3 arguments (2 given)
+remove([5, 6, 7], 2) → 6
+remove([5], 2) → error[index]: position 2 is out of range (there is 1 item)
+remove({a: 1}, "a") → 1
+remove({a: 1}, "b") → nil
+remove({"1": 1}, 1) → error[type]: argument 2 of remove must be a string (got number)
+remove("abc", 1) → error[type]: argument 1 of remove must be a list or map (got string)
+first([5, 6]) → 5
+first([]) → nil
+first([5, 6, 7], 2) → [5, 6]
+first([5], 3) → [5]
+first(1..5, 2) → [1, 2]
+first({a: 1}) → error[type]: argument 1 of first must be a list (got map)
+first([1], "a") → error[type]: argument 2 of first must be a whole number (got string)
+last([5, 6]) → 6
+last([5, 6, 7], 2) → [6, 7]
+last([1], -1) → []
+last(5) → error[type]: argument 1 of last must be a list (got number)
+reverse([1, 2, 3]) → [3, 2, 1]
+reverse(1..3) → [3, 2, 1]
+reverse({a: 1}) → error[type]: argument 1 of reverse must be a list (got map)
+contains([1, 2], 2) → true
+contains([[1]], [1]) → true
+contains({a: 1}, "a") → true
+contains(1..3, 2) → true
+contains(5, 1) → error[type]: cannot look inside a number ('in' works with lists, maps and strings)
+index_of([5, 6], 6) → 2
+index_of([5, 6], 7) → nil
+index_of(5, 5) → error[type]: argument 1 of index_of must be a list (got number)
+has({a: 1}, "a") → true
+has({"1": 1}, 1) → false
+has([1, 2], 2) → true
+has(5, 1) → error[type]: cannot look inside a number ('in' works with lists, maps and strings)
+get({a: 1}, "a") → 1
+get({a: 1}, "b") → nil
+get({a: 1}, "b", 5) → 5
+get({"1": 5}, 1) → 5
+get({a: 1}, nil) → error[type]: argument 2 of get must be a string (got nil)
+get([1, 2], 2) → 2
+get([1, 2], 5) → nil
+get([1, 2], "x", 0) → 0
+get("abc", 2) → b
+get(5, 1) → error[type]: argument 1 of get must be a map or list (got number)
+keys({b: 1, a: 2}) → ["b", "a"]
+keys([1]) → error[type]: argument 1 of keys must be a map (got list)
+values({b: 1, a: 2}) → [1, 2]
+values(nil) → error[type]: argument 1 of values must be a map (got nil)
+unique([3, 1, 3, "3", 1]) → [3, 1, "3"]
+unique("banana") → ["b", "a", "n"]
+unique({a: 1}) → error[type]: argument 1 of unique must be a list (got map)
+union([1, 2], [2, 3]) → [1, 2, 3]
+union(1..3, 2..5) → [1, 2, 3, 4, 5]
+union("ab", [1]) → error[type]: argument 1 of union must be a list (got string)
+intersection([1, 2, 2, 3], [2, 3]) → [2, 3]
+difference([1, 2, 1, 3], [3]) → [1, 2]
+difference([1], 5) → error[type]: argument 2 of difference must be a list (got number)
+zip([1, 2], ["a", "b"]) → [[1, "a"], [2, "b"]]
+zip([1, 2, 3], "ab", 5..9) → [[1, "a", 5], [2, "b", 6]]
+zip([1]) → error[type]: zip takes at least 2 arguments (1 given)
+zip([1], 5) → error[type]: argument 2 of zip must be a list (got number)
+sorted([3, 1, 2]) → [1, 2, 3]
+sorted(["b", "a", "C"]) → ["C", "a", "b"]
+sorted([3, 1, 2], "desc") → [3, 2, 1]
+sorted([3, 1, 2], "降順") → [3, 2, 1]
+sorted({b: 1, a: 2}) → ["a", "b"]
+sorted([1, "a"]) → error[type]: cannot order a string and a number
+sorted(5) → error[type]: argument 1 of sorted must be a list (got number)
+sorted([1], 5) → error[type]: argument 2 of sorted must be a function or an order (got number)
+sorted([1], "up") → error[type]: order must be "asc" or "desc" (not "up")
+sorted([1, 2], x => -x) → [2, 1]
+sort([3, 1, 2]) → nil
+sort(1..3) → error[type]: argument 1 of sort must be a list (got list)
+sort("ba") → error[type]: argument 1 of sort must be a list (got string)
+map([1, 2], x => x * 2) → [2, 4]
+map({a: 1}, (v, k) => k + v) → {a: "a1"}
+map([1], 5) → error[type]: argument 2 of map must be a function (got number)
+map(5, x => x) → error[type]: argument 1 of map must be a list (got number)
+map([1]) → error[type]: map takes 2 arguments (1 given)
+filter([1, 2, 3], x => x > 1) → [2, 3]
+filter({a: 1, b: 2}, v => v > 1) → {b: 2}
+filter([1], x => 5) → error[type]: a condition must be true or false, but got 5 (number)
+filter(nil, x => true) → error[type]: argument 1 of filter must be a list (got nil)
+reduce([1, 2, 3], (a, b) => a * b) → 6
+reduce([], (a, b) => a, 0) → 0
+reduce([], (a, b) => a) → error[index]: cannot reduce an empty list without a start value
+reduce([1, 2], 5) → error[type]: argument 2 of reduce must be a function (got number)
+any([false, true]) → true
+any([1, 2], x => x > 1) → true
+any([5]) → error[type]: a condition must be true or false, but got 5 (number)
+all([true, true]) → true
+all([1, 2], x => x > 1) → false
+all([], 5) → true
+count([1, 2, 3]) → 3
+count([1, 2, 1], 1) → 2
+count(1..5, x => x > 2) → 3
+count("banana", "an") → 2
+count(5) → error[type]: argument 1 of count must be a list (got number)
+[1, 2] + [3] → [1, 2, 3]
+[1] + 2 → error[type]: list and number cannot be added
+{a: 1} + {b: 2, a: 3} → {a: 3, b: 2}
+[1, 2] * 2 → [1, 2, 1, 2]
+[1] * -1 → error[type]: the repeat count must be a whole number ≥ 0 (not -1)
+[1, 2] == [1, 2] → true
+[1, 2] < [1, 3] → true
+[1] < [1, 0] → true
+{a: 1} < {b: 2} → error[type]: cannot order a map and a map
+{a: 1}.a → 1
+{a: 1}["a"] → 1
+{a: 1}.b → error[name]: the map has no key 'b'
+{a: 1}["b"] → error[name]: the map has no key 'b'
+{a: 1}[nil] → error[type]: map keys must be strings (not a nil)
+[1, 2, 3][2] → 2
+[1, 2, 3][-1] → 3
+[1, 2, 3][0] → error[index]: positions start at 1 (there is no [0])
+[1, 2, 3][4] → error[index]: position 4 is out of range (there are 3 items)
+[][1] → error[index]: it is empty, so there is no position 1
+[1, 2, 3][2..3] → [2, 3]
+[1, 2, 3][3..2] → []
+[1, 2, 3]["a"] → error[type]: positions must be whole numbers (not "a")
+5[1] → error[type]: cannot index a number with [ ]
+nil["a"] → error[type]: cannot index a nil with [ ]
+2 in [1, 2] → true
+"a" in {a: 1} → true
+1 in 5 → error[type]: cannot look inside a number ('in' works with lists, maps and strings)
