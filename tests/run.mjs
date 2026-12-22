@@ -12,8 +12,8 @@
 // After that, names of tests to run only those: core, names, arguments …
 // With --native, "--width 0" or "--width 1" runs the programs as on a
 // processor that works on only 2 or 4 numbers at once, --collect looks for
-// matrices to take back whenever the program makes one, and --threads makes
-// every product of matrices with several threads.
+// matrices to take back whenever the program makes one, and --threads gives
+// work with matrices to several threads whenever it can be divided.
 //
 // tests/core has whole programs, each with what it prints in a .out file.
 // tests/cases has many small programs in one file per topic:
@@ -323,7 +323,7 @@ async function main() {
     else if (arg === "--native") options.native = args.shift();
     else if (arg === "--width") changes.push(["linux.lang", "MOST_WIDTH", args.shift()]);
     else if (arg === "--collect") changes.push(["matrix.lang", "ALWAYS", 1]);
-    else if (arg === "--threads") changes.push(["matrix.lang", "WORTH", 1]);
+    else if (arg === "--threads") changes.push(["matrix.lang", "WORTH", 1], ["matrix.lang", "LONG", 1]);
     else if (arg === "--write") options.write = true;
     else if (arg.endsWith(".wasm")) options.compiler = arg;
     else only.push(arg);

@@ -203,8 +203,9 @@ fn grow(n) {
   old = PAGES
   PAGES += n
   if n >= MANY_PAGES {
-    from = bit_and(real(old * BIG_PAGE) + HUGE - 1, -HUGE)
-    system(ADVISE, from, bit_and(real(PAGES * BIG_PAGE), -HUGE) - from, 14)
+    # Up to the end of the last piece, which is still empty then.
+    from = bit_and(real(old * BIG_PAGE), -HUGE)
+    system(ADVISE, from, bit_and(real(PAGES * BIG_PAGE) + HUGE - 1, -HUGE) - from, 14)
   }
   return old
 }

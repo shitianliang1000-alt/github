@@ -172,3 +172,25 @@ print("done: {len(names)} names")
 ["b: B", "c: C"] [45, 45] b: B and c: C
 [200, 200] 18000000 452 452 [150, 150] 13500000 600 600
 done: 2 names
+=== long vectors
+for n in [8193, 20000, 200000] {
+  x = vector(1..n)
+  print(sum(x) == n * (n + 1) / 2, x @ x == n * (n + 1) * (2 * n + 1) / 6, max(x), min(-x), max(0 - x))
+  y = x / n
+  z = y * y - 2 * y + 1
+  print(round(sum(z) / n, 6), round(avg(exp(y)), 4), round(max(sqrt(y) - y), 6), relu(y - 1) == zeros(n))
+}
+x = zeros(200000)
+x[150001] = -1
+print(sum(x), min(x), index_of_max(-x))
+sqrt(x)
+---
+true true 8193 -8193 -1
+0.333272 1.7184 0.25 true
+true true 20000 -20000 -1
+0.333308 1.7183 0.25 true
+true true 200000 -200000 -1
+0.333331 1.7183 0.25 true
+-1 -1 150001
+error[math]: this calculation has no defined result (e.g. square root of a negative number)
+  line 11

@@ -6,11 +6,9 @@
 # executable this file is there three times, for processors that have 2, 4
 # and 8 numbers in a register, and linux.WIDTH says which one runs.
 #
-# Loops here do whole vectors only. What is left over goes through ROOM, a
-# place in memory with space for a few vectors, where the numbers that are
+# Loops here do whole vectors only. What is left over goes through `room`,
+# 256 bytes of memory that only this call uses, where the numbers that are
 # missing are all 1.
-
-import "matrix"
 
 # What to do with two numbers,
 let ADD = 1
@@ -47,39 +45,39 @@ let MOST_POWER = 709.782712893384
 # out[i] = x[i] with y[i], for n numbers. dx and dy are 8, or 0 for a number
 # that is the same every time: then there are 8 of it in memory. Returns 0,
 # or something else if a quotient is not a number or too large.
-fn pairs(what, out, x, dx, y, dy, n) {
+fn pairs(what, out, x, dx, y, dy, n, room) {
   whole = bit_and(n, -LANES)
   bad = 0
   if whole > 0 {
-    bad = run(what, out, x, dx * LANES, y, dy * LANES, out + 8 * whole)
+    bad = run(what, out, x, dx * LANES, y, dy * LANES, out + 8 * whole, room)
   }
   if whole < n {
     left = n - whole
-    a = matrix.ROOM
-    set_ones(a, 24)
-    copy(a, x + dx * whole, left)
-    copy(a + 64, y + dy * whole, left)
-    bad = bit_or(bad, run(what, a + 128, a, WIDE, a + 64, WIDE, a + 128 + WIDE))
-    copy(out + 8 * whole, a + 128, left)
+    set_ones(room, 24)
+    copy(room, x + dx * whole, left)
+    copy(room + 64, y + dy * whole, left)
+    made = room + 128
+    bad = bit_or(bad, run(what, made, room, WIDE, room + 64, WIDE, made + WIDE, room))
+    copy(out + 8 * whole, made, left)
   }
   return bad
 }
 
 # out[i] = what x[i] becomes, for n numbers. Returns 0, or something else if
 # one of them needs more care than this takes.
-fn each(what, out, x, n) {
+fn each(what, out, x, n, room) {
   whole = bit_and(n, -LANES)
   bad = 0
   if whole > 0 {
-    bad = run_each(what, out, x, out + 8 * whole)
+    bad = run_each(what, out, x, out + 8 * whole, room)
   }
   if whole < n {
     left = n - whole
-    a = matrix.ROOM
-    set_ones(a, 8)
-    copy(a, x + 8 * whole, left)
-    bad = bit_or(bad, run_each(what, a + 128, a, a + 128 + WIDE))
-    copy(out + 8 * whole, a + 128, left)
+    set_ones(room, 8)
+    copy(room, x + 8 * whole, left)
+    made = room + 128
+    bad = bit_or(bad, run_each(what, made, room, made + WIDE, room))
+    copy(out + 8 * whole, made, left)
   }
   return bad
 }
@@ -96,7 +94,7 @@ fn copy(into, from, n) {
   }
 }
 
-fn run(what, out, x, dx, y, dy, stop) {
+fn run(what, out, x, dx, y, dy, stop, room) {
   if what == ADD {
     while out < stop {
       store_vector(out, load_vector(x) + load_vector(y))
@@ -129,7 +127,7 @@ fn run(what, out, x, dx, y, dy, stop) {
       y += dy
       out += WIDE
     }
-    return any_bits(bad)
+    return any_bits(bad, room)
   } else if what == LARGER {
     while out < stop {
       store_vector(out, vector_max(load_vector(x), load_vector(y)))
@@ -148,7 +146,7 @@ fn run(what, out, x, dx, y, dy, stop) {
   return 0
 }
 
-fn run_each(what, out, x, stop) {
+fn run_each(what, out, x, stop, room) {
   if what == ROOT {
     bad = spread(to_float(0))
     while out < stop {
@@ -158,7 +156,7 @@ fn run_each(what, out, x, stop) {
       x += WIDE
       out += WIDE
     }
-    return any_bits(bad)
+    return any_bits(bad, room)
   }
   if what == SIZE {
     while out < stop {
@@ -175,7 +173,7 @@ fn run_each(what, out, x, stop) {
       x += WIDE
       out += WIDE
     }
-    return any_bits(vector_less(MOST_POWER, top))
+    return any_bits(vector_less(MOST_POWER, top), room)
   } else if what == LOG {
     top = load_vector(x)
     bottom = top
@@ -187,7 +185,7 @@ fn run_each(what, out, x, stop) {
       x += WIDE
       out += WIDE
     }
-    return any_bits(vector_or(vector_less(bottom, LEAST), vector_less(MOST, top)))
+    return any_bits(vector_or(vector_less(bottom, LEAST), vector_less(MOST, top)), room)
   } else if what == TANH {
     while out < stop {
       store_vector(out, tanh(load_vector(x)))
@@ -211,12 +209,11 @@ fn run_each(what, out, x, stop) {
 }
 
 # 0 if all bits of a vector are 0, or something else.
-fn any_bits(v) {
-  p = matrix.ROOM + 192
-  store_vector(p, v)
-  found = bit_or(load(p), load(p + 8))
+fn any_bits(v, room) {
+  store_vector(room, v)
+  found = bit_or(load(room), load(room + 8))
   for i in 2..<LANES {
-    found = bit_or(found, load(p + 8 * i))
+    found = bit_or(found, load(room + 8 * i))
   }
   return found
 }
@@ -309,15 +306,15 @@ fn sigmoid(x) {
 # The sum of n numbers. They are added in 16 rows, whatever the vectors of
 # the processor are, and the halves of many numbers for themselves: so all
 # processors get the same result, with a small error.
-fn total(x, n) {
+fn total(x, n, room) {
   if n > 1024 {
     half = bit_and(shift_right(n, 1) + 15, -16)
-    first = total(x, half)
-    second = total(x + 8 * half, n - half)
+    first = total(x, half, room)
+    second = total(x + 8 * half, n - half, room)
     return bits(as_float(first) + as_float(second))
   }
   stop = x + 8 * n
-  p = matrix.ROOM + 192
+  p = room
   whole = x + bit_and(n, -16) * 8
   if LANES == 8 {
     a = spread(to_float(0))
@@ -382,15 +379,15 @@ fn sum_of_8(p) {
 }
 
 # x[1] y[1] + x[2] y[2] + …, for n numbers.
-fn dot(x, y, n) {
+fn dot(x, y, n, room) {
   if n > 4096 {
     half = bit_and(shift_right(n, 1) + 31, -32)
-    first = dot(x, y, half)
-    second = dot(x + 8 * half, y + 8 * half, n - half)
+    first = dot(x, y, half, room)
+    second = dot(x + 8 * half, y + 8 * half, n - half, room)
     return bits(as_float(first) + as_float(second))
   }
   stop = x + 8 * n
-  p = matrix.ROOM + 192
+  p = room
   if LANES == 2 {
     whole = x + bit_and(n, -8) * 8
     a = spread(to_float(0))
@@ -456,7 +453,7 @@ fn dot(x, y, n) {
 }
 
 # The largest (LARGER) or smallest (SMALLER) of n numbers.
-fn extreme(what, x, n) {
+fn extreme(what, x, n, room) {
   best = load_float(x)
   stop = x + 8 * n
   if n >= 2 * LANES {
@@ -478,7 +475,7 @@ fn extreme(what, x, n) {
       }
       a = vector_min(a, b)
     }
-    p = matrix.ROOM + 192
+    p = room
     store_vector(p, a)
     best = load_float(p)
     for i in 1..<LANES {
