@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Times the programs in this folder. Each is written twice, in Lang (.lang)
-// and in Python (.py), the same way in both; they must print the same.
+// Times the programs in this folder. Each is written in Lang (.lang), and
+// the same way in Python: with nothing else (.py), with NumPy (.numpy.py),
+// or both. They must all print the same.
 //
 //   node bench/run.mjs build/stage3.wasm [names, for only those]
 //
@@ -8,10 +9,10 @@
 // shortest of a few runs. A Lang program is timed as an executable file, on
 // Linux with an x86-64 processor, and as a WebAssembly module that Node.js
 // runs. Compiling is counted apart. Set PYTHON to use another Python than
-// python3.
+// python3. Without NumPy its programs are left out.
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,6 +37,15 @@ function timed(command, args) {
   const start = performance.now();
   const output = execFileSync(command, args, { encoding: "utf8", maxBuffer: 2 ** 28 });
   return { ms: performance.now() - start, output };
+}
+
+function hasNumPy() {
+  try {
+    execFileSync(python, ["-c", "import numpy"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const shortest = (runs) => Math.min(...runs.map((r) => r.ms));
@@ -70,24 +80,44 @@ try {
     });
   }
 
+  // What they are compared with.
+  const others = [{ name: "Python", end: ".py" }];
+  if (hasNumPy()) {
+    others.push({ name: "NumPy", end: ".numpy.py" });
+  } else {
+    console.log("(There is no NumPy here. The programs that use it are left out.)");
+  }
+
   const row = (cells) => console.log(cells.map((c, i) => (i ? c.padStart(13) : c.padEnd(10))).join(""));
-  row(["ms", "compiling", ...ways.map((w) => w.name), "Python", "faster by"]);
+  row(["ms", "compiling", ...ways.map((w) => w.name), ...others.flatMap((o) => [o.name, "faster by"])]);
   for (const name of names) {
     const program = join(folder, name);
     const compiling = ways.map((w) => timed(...w.compile(join(here, `${name}.lang`), program)));
-    const lang = ways.map(() => []);
-    const other = [];
+    const all = [
+      ...ways.map((w) => ({ name: w.name, command: w.run(program), runs: [] })),
+      ...others.map((o) => ({
+        name: o.name, command: [python, [join(here, name + o.end)]], runs: [],
+        missing: !existsSync(join(here, name + o.end)),
+      })),
+    ];
+    // One after the other, so that all of them have the same luck.
     for (let i = 0; i < RUNS; i++) {
-      ways.forEach((w, k) => lang[k].push(timed(...w.run(program))));
-      other.push(timed(python, [join(here, `${name}.py`)]));
+      for (const p of all) {
+        if (!p.missing) p.runs.push(timed(...p.command));
+      }
     }
+    const best = shortest(all[0].runs);
     row([
-      name, ms(compiling[0].ms), ...lang.map((runs) => ms(shortest(runs))), ms(shortest(other)),
-      `${(shortest(other) / shortest(lang[0])).toFixed(1)} ×`,
+      name, ms(compiling[0].ms),
+      ...all.slice(0, ways.length).map((p) => ms(shortest(p.runs))),
+      ...all.slice(ways.length).flatMap((p) => (
+        p.missing ? ["–", "–"] : [ms(shortest(p.runs)), `${(shortest(p.runs) / best).toFixed(1)} ×`]
+      )),
     ]);
-    for (const [k, w] of ways.entries()) {
-      if (plain(lang[k][0].output) !== plain(other[0].output)) {
-        console.log(`  ${w.name} and Python print different things:\n${lang[k][0].output}\n${other[0].output}`);
+    for (const p of all.slice(1)) {
+      if (!p.missing && plain(p.runs[0].output) !== plain(all[0].runs[0].output)) {
+        console.log(`  ${all[0].name} and ${p.name} print different things:`);
+        console.log(`${all[0].runs[0].output}\n${p.runs[0].output}`);
         process.exitCode = 1;
       }
     }

@@ -274,14 +274,19 @@ fn fill(place, byte, n) {
 # They start when there is such work for the first time, and then wait for
 # more until the program ends.
 #
-# Whoever has time takes the next part. So nobody waits for a thread that is
-# still asleep, or that has a slower processor. BOARD says what there is to
-# do, in three places that each have a line of the processor's cache:
+# Each thread has some of the parts, so that the same thread does the same
+# part of the next work, too: then its processor may still have the numbers
+# in its cache. Who is done with those helps the others. So nobody waits for
+# a thread that is still asleep, or that has a slower processor.
+#
+# BOARD says what there is to do. Everything that changes meanwhile has a
+# line of the processor's cache for itself:
 #   +0    the number of this piece of work, and in the last 7 bits how many
-#         threads may take part; +8 is the function for it
-#   +64   from the last bits on: the next part (16 bits), how many parts
-#         there are (16), and the number of the work again
-#   +128  how many parts are done
+#         threads may take part; +8 is the function, +16 how many parts
+#         there are
+#   +64   how many parts are done
+#   +128  the parts of the first thread: which one is next (16 bits), and
+#         where they end; 64 bytes on those of the second, and so on
 var BOARD = 0
 # How many threads there are, with the program itself, and how many there may
 # be (0: not yet known).
@@ -299,8 +304,9 @@ let WAKE = 129
 # program may have. Returns how many can.
 fn threads(n) {
   if MOST_THREADS == 0 {
-    BOARD = bit_and(core.alloc(192 + 64) + 63, -64)
-    fill(BOARD, 0, 192)
+    size = 128 + 64 * ROOM_FOR_THREADS
+    BOARD = bit_and(core.alloc(size + 64) + 63, -64)
+    fill(BOARD, 0, size)
     THREADS = 1
     MOST_THREADS = least(count_processors(), ROOM_FOR_THREADS)
   }
@@ -328,33 +334,46 @@ fn threads(n) {
 # table, and n is what threads(n) said. k can be any thread that there is.
 # These functions must not take memory or write what others use.
 fn together(f, parts, n) {
-  now = bit_and(shift_right(load32(BOARD), 7) + 1, 16777215)
   store(BOARD + 8, f)
-  store(BOARD + 128, 0)
-  store(BOARD + 64, shift_left(now, 32) + shift_left(parts, 16))
-  store32(BOARD, 128 * now + n)
+  store(BOARD + 16, parts)
+  store(BOARD + 64, 0)
+  for k in 0..<n {
+    store(BOARD + 128 + 64 * k, parts * k / n + shift_left(parts * (k + 1) / n, 16))
+  }
+  number = bit_and(shift_right(load32(BOARD), 7) + 1, 16777215)
+  store32(BOARD, 128 * number + n)
   system(FUTEX, real(BOARD), WAKE, 2147483647, 0)
-  do_parts(0)
-  done = load32(BOARD + 128)
+  do_parts(0, n)
+  done = load32(BOARD + 64)
   while done != parts {
-    wait_for_change(BOARD + 128, done)
-    done = load32(BOARD + 128)
+    wait_for_change(BOARD + 64, done)
+    done = load32(BOARD + 64)
   }
 }
 
-# Takes parts as long as there are any.
-fn do_parts(k) {
-  while true {
-    next = take_and_add(BOARD + 64, 1)
-    parts = bit_and(shift_right(next, 16), 65535)
-    if bit_and(next, 65535) >= parts {
-      return 0
+# Does the parts of thread k, and then what is left of those of the others.
+fn do_parts(k, n) {
+  i = k
+  repeat n {
+    place = BOARD + 128 + 64 * i
+    left = load(place)
+    while bit_and(left, 65535) < shift_right(left, 16) {
+      # Someone may have been faster: what counts is what this gives.
+      left = take_and_add(place, 1)
+      if bit_and(left, 65535) < shift_right(left, 16) {
+        # The work cannot end now before this part is done, so all of this
+        # belongs to the same work.
+        parts = load(BOARD + 16)
+        call_table(load(BOARD + 8), bit_and(left, 65535), k)
+        if take_and_add(BOARD + 64, 1) == parts - 1 {
+          system(FUTEX, real(BOARD + 64), WAKE, 1, 0)
+        }
+        left = load(place)
+      }
     }
-    # This work cannot end now before this part is done, so the function is
-    # the right one.
-    call_table(load(BOARD + 8), bit_and(next, 65535), k)
-    if take_and_add(BOARD + 128, 1) == parts - 1 {
-      system(FUTEX, real(BOARD + 128), WAKE, 1, 0)
+    i += 1
+    if i == n {
+      i = 0
     }
   }
 }
@@ -368,7 +387,7 @@ fn wait_for_work(n) {
     wait_for_change(BOARD, last)
     last = load32(BOARD)
     if k < bit_and(last, 127) {
-      do_parts(k)
+      do_parts(k, bit_and(last, 127))
     }
   }
 }

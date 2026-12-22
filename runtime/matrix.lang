@@ -88,7 +88,7 @@ var FREE = 0
 var NEW = 0
 var ENOUGH = 0
 let SIZES = 256
-let FEW = 2097152
+let FEW = 524288
 # The tests set this to 1: then every new matrix starts a collection.
 let ALWAYS = 0
 
