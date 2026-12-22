@@ -64,14 +64,18 @@ fn spellings(keyword, language) {
   return ROWS[keyword][place(language)]
 }
 
-# A keyword the way the program at hand spells it, in English when its
-# language has no word for it.
+# A keyword the way the program at hand spells it.
 fn spelled(keyword) {
-  own = spellings(keyword, NOW.writer)
-  if len(own) > 0 {
-    return own[1]
+  return spelled_in(keyword, NOW.writer)
+}
+
+# The usual spelling in a language, or in English when it has no word for it.
+fn spelled_in(keyword, language) {
+  own = spellings(keyword, language)
+  if len(own) == 0 {
+    own = spellings(keyword, ENGLISH)
   }
-  return ROWS[keyword][1][1]
+  return own[1]
 }
 
 # The English name of a function, given its name in any language; nil if

@@ -9,6 +9,7 @@ import "editor"
 
 question = args()[1]
 language = args()[2]
+place = num(args()[3])
 src = args()[4]
 if question == "colors" {
   print(editor.color_list(src))
@@ -16,6 +17,10 @@ if question == "colors" {
   print(editor.problem_list(src, language))
 } else if question == "mend" {
   print(editor.mended(src, language))
+} else if question == "complete" {
+  print(editor.completion(src, language, place))
+} else if question == "help" {
+  print(editor.help_at(src, language, place))
 } else {
   error("nobody knows the question " + question)
 }

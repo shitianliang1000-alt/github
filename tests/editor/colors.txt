@@ -1,0 +1,121 @@
+What each part of a program is, for its color in an editor. See
+tests/language.mjs for the format.
+
+=== keywords, numbers, units, texts and comments
+? colors ja
+# 電気代
+もし 使用量 > 300 kWh なら {
+  表示(「高い」)
+}
+---
+comment # 電気代
+keyword もし
+number 300
+unit kWh
+keyword なら
+built-in 表示
+text 「高い」
+
+=== a word after a number is its unit, and so are those after ->
+? colors en
+x = 5 km -> min/km
+print(3万円, 20%, true, pi)
+---
+number 5
+unit km
+unit min
+unit km
+built-in print
+number 3
+unit 万円
+number 20
+unit %
+constant true
+constant pi
+
+=== functions and classes of the program, and sentences
+? colors ja
+関数 倍(x) {
+  x * 2 を 返す
+}
+クラス 口座 { 残高 = 0 }
+倍(3) を 表示する
+「やあ」を表示する
+show(1)
+---
+keyword 関数
+function 倍
+number 2
+keyword を
+keyword 返す
+keyword クラス
+class 口座
+number 0
+function 倍
+number 3
+keyword を
+built-in 表示する
+text 「やあ」
+keyword を
+built-in 表示する
+built-in show
+number 1
+
+=== the code in a text
+? colors ja
+表示("合計 {a + 長さ(xs)} 円")
+---
+built-in 表示
+text "合計 
+brace {
+built-in 長さ
+brace }
+text  円"
+
+=== a text that is not finished ends with its line
+? colors en
+print("hello
+if x > 1 { }
+---
+built-in print
+text "hello
+keyword if
+number 1
+
+=== signs Lang does not have are marked, and reading goes on
+? colors en
+x = 7 // 2
+y = 3 & 4 # and
+---
+number 7
+wrong //
+number 2
+number 3
+wrong &
+number 4
+comment # and
+
+=== words written together with their particles
+? colors ko
+점수 = 1
+점수를 출력하세요
+리스트 = []
+리스트에 5를 추가
+---
+number 1
+keyword 를
+built-in 출력하세요
+keyword 에
+number 5
+keyword 를
+built-in 추가
+
+=== Spanish keywords count in a program that names the language
+? colors es
+# lang: es
+si x > 1 { imprimir(x) }
+---
+comment # lang: es
+keyword si
+number 1
+built-in imprimir

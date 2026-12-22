@@ -11,7 +11,8 @@
 #
 # The three must be the same bytes. Then tests/run.mjs runs the tests that
 # say what Lang means: all of them compiled with stage3.wasm, and tests/core
-# with lang0 too.
+# with lang0 too. tests/language.mjs tests language/, the part of Lang that
+# answers editors.
 #
 # On Linux with an x86-64 processor there is one more step: the compiler as
 # an executable file that needs neither Node.js nor anything else
@@ -33,6 +34,8 @@ echo "Programs run by lang0 (Python):"
 node tests/run.mjs --with "python3 bootstrap/lang0.py" core
 echo "Compiled programs:"
 node tests/run.mjs "$out/stage3.wasm"
+echo "What Lang tells editors:"
+node tests/language.mjs "$out/stage3.wasm"
 
 if [ "$(uname -s) $(uname -m)" = "Linux x86_64" ]; then
   node host/run.mjs "$out/stage3.wasm" compiler/main.lang "$out/lang"

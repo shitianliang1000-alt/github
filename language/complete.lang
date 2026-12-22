@@ -1,0 +1,311 @@
+# What can be written where the cursor is: the words that fit what is being
+# typed there, the best ones first.
+#
+# Each is an item {label, kind, insert, select, detail, doc, head}. The list
+# shows `label`; `insert` is written in place of the word being typed, and
+# then the characters from select[1] to select[2] of it are selected. `detail`
+# is a signature, the shape of an outline or an English word, and `doc` says
+# what the item is for. `head` is a line the program needs at its top as well
+# (# lang: es, for Spanish, French and Portuguese keywords).
+#
+# Kinds: keyword outline builtin function class name constant unit.
+
+import "colors"
+import "detect"
+import "draft"
+import "languages"
+import "lexer"
+import "natural"
+import "outlines"
+import "translate"
+import "units"
+import "words"
+
+# The list is not longer than this.
+let MOST = 60
+# Languages whose keywords only work in a program that names them.
+let TO_BE_NAMED = ["es", "fr", "pt"]
+
+# The items for the place after `at` characters, for a reader of `page`:
+# {start, end, items}. They replace src[start + 1..end].
+fn suggest(src, at, page) {
+  program = detect.begin(src, page)
+  d = draft.new_draft(src)
+  # The word being typed. Digits before it are not part of it: in 3k the unit
+  # is being typed.
+  start = at
+  while start > 0 and lexer.is_in_name(lexer.usual(src[start])) {
+    start -= 1
+  }
+  glued = false
+  while start < at and (lexer.is_digit(src[start + 1]) or (glued and src[start + 1] == "_")) {
+    glued = true
+    start += 1
+  }
+  around = surroundings(d, start, at)
+  s = {
+    draft: d, typed: lower(join(map(src[start + 1..at], lexer.usual))),
+    after_number: around.number or glued, for_unit: around.unit, dot: around.dot,
+    parens: around.parens, language: program.own, head: "", found: []
+  }
+  if s.language == nil {
+    s.language = page
+  }
+  if s.language in TO_BE_NAMED and not (s.language in program.keywords.languages) {
+    s.head = "# lang: " + s.language + "\n"
+  }
+  if not around.silent {
+    if s.for_unit or s.after_number {
+      offer_units(s)
+    }
+    if not s.for_unit and not s.dot {
+      offer_keywords(s)
+      if not s.after_number {
+        offer_outlines(s)
+      }
+    }
+    if not s.for_unit and not s.after_number {
+      offer_own_names(s, src[start + 1..at])
+      offer_functions(s)
+      if not s.dot {
+        offer(s, translate.pi_in(s.language), "constant", ["pi"], false, 4,
+          {detail: "π = 3.14159…"})
+      }
+    }
+  }
+  return {start: start, end: at, items: best(s.found)}
+}
+
+# What may come at a place: nothing (`silent`) in a text or a comment, a unit
+# after a number (`number`) or where one has to come (`unit`), a field or a
+# function after a point (`dot`). In a sentence such as 「やあ」を表示する
+# functions have no parentheses (`parens`).
+fn surroundings(d, start, at) {
+  around = {silent: false, unit: false, number: false, dot: false, parens: true}
+  painted = colors.paint(d)
+  for c in painted {
+    if c[1] < at and at <= c[2] {
+      if c[3] == "c" or (c[3] == "s" and (at < c[2] or c in d.broken)) {
+        around.silent = true
+      }
+    }
+  }
+  toks = draft.tokens_at(d, start)
+  i = last_before(toks, start)
+  if i > 0 {
+    kind = toks.kinds[i]
+    val = toks.vals[i]
+    if kind == "num" or kind == "money" {
+      around.number = true
+    } else if kind == "op" {
+      touching = toks.ends[i] == start
+      around.dot = touching and val == "."
+      around.unit = val == "->"
+      if touching and (val == "/" or val == "*") {
+        # km/ …
+        k = last_before(toks, toks.starts[i])
+        if k > 0 and toks.kinds[k] == "name" {
+          around.unit = any(painted, c => c[1] == toks.starts[k] and c[3] == "u")
+        }
+      }
+    } else if kind == "kw" {
+      around.unit = val == "to"
+      around.parens = val != "を"
+    } else if kind == "name" {
+      around.parens = not natural.is_particle(val)
+    }
+  }
+  if at < len(d.src) and d.src[at + 1] == "(" {
+    around.parens = false
+  }
+  return around
+}
+
+# The last token that ends at a place or before it; 0 if there is none.
+fn last_before(toks, at) {
+  i = len(toks.kinds)
+  while i > 0 and toks.ends[i] > at {
+    i -= 1
+  }
+  return i
+}
+
+# ------------------------------------------------------------ what fits
+
+# Puts an item in the list if it fits what is typed. It is also found by its
+# `aliases`. A shy item only comes when its own first letters are typed:
+# words of another language than the program's, and other spellings.
+fn offer(s, label, kind, aliases, shy, rank, more) {
+  fit = fit_of(lower(label), aliases, s.typed, shy)
+  if fit != nil {
+    item = {
+      label: label, kind: kind, insert: label, select: [len(label), len(label)],
+      detail: "", doc: "", head: ""
+    } + more
+    order = ((fit * 2 + one_if(shy)) * 10 + rank) * 1000000 + len(label)
+    push(s.found, {order: order, item: item})
+  }
+}
+
+fn one_if(yes) {
+  if yes {
+    return 1
+  }
+  return 0
+}
+
+# How well a label fits: 0 is best, nil not at all.
+fn fit_of(label, aliases, typed, shy) {
+  if typed == "" {
+    if shy {
+      return nil
+    }
+    return 1
+  }
+  if label == typed {
+    return 0
+  }
+  if starts_with(label, typed) {
+    return 1 + one_if(shy)
+  }
+  if shy {
+    return nil
+  }
+  if any(aliases, alias => starts_with(lower(alias), typed)) {
+    return 2
+  }
+  # The letters typed, in their order: rdt is read_text.
+  if label[1] != typed[1] {
+    return nil
+  }
+  k = 1
+  for c in label {
+    if k <= len(typed) and c == typed[k] {
+      k += 1
+    }
+  }
+  if k > len(typed) {
+    return 3
+  }
+  return nil
+}
+
+# The items in order, each only once.
+fn best(found) {
+  found = sorted(sorted(found, f => f.item.label), f => f.order)
+  items = []
+  seen = {}
+  for f in found {
+    item = f.item
+    id = join([item.label, item.kind, item.insert], "\n")
+    if not has(seen, id) {
+      seen[id] = true
+      push(items, item)
+      if len(items) == MOST {
+        break
+      }
+    }
+  }
+  return items
+}
+
+# ------------------------------------------------------- what there is
+
+fn offer_units(s) {
+  # With nothing typed yet, only the shortest ones.
+  many = s.typed == "" and not s.for_unit
+  for name in keys(units.KNOWN) {
+    offer(s, name, "unit", [], many and len(name) > 1, 0, {})
+  }
+}
+
+# Those of the program's language, and the English ones, which work in every
+# program, once they are typed.
+fn offer_keywords(s) {
+  for keyword in keys(languages.ROWS) {
+    english = languages.spellings(keyword, "en")
+    more = {}
+    if s.language != "en" {
+      more = {detail: join(english, " / "), head: s.head}
+    }
+    for n, word in languages.spellings(keyword, s.language) {
+      offer(s, word, "keyword", english, n > 1 or s.after_number, 1, more)
+    }
+    if s.language != "en" {
+      for word in english {
+        offer(s, word, "keyword", [], true, 1, {})
+      }
+    }
+  }
+}
+
+fn offer_outlines(s) {
+  for o in outlines.outlines_in(s.language) {
+    offer(s, o.word, "outline", [languages.spelled_in(o.keyword, "en")], false, 2,
+      {insert: o.text, select: o.select, detail: o.shape, head: s.head})
+  }
+}
+
+fn offer_own_names(s, typed) {
+  d = s.draft
+  for name in sorted(keys(d.own)) {
+    # Not the word being typed itself.
+    if name != typed or count(d.toks.vals, name) > 1 {
+      kind = "name"
+      more = {}
+      if has(d.classes, name) {
+        kind = "class"
+      } else if has(d.functions, name) {
+        kind = "function"
+      }
+      if kind != "name" {
+        made = draft.definition_of(d, name)
+        if kind == "function" {
+          more = call_of(name, len(made.params) > 0, s.parens)
+          more.detail = name + "(" + join(made.params, ", ") + ")"
+        }
+        more.doc = made.doc
+      }
+      offer(s, name, kind, [], false, 0, more)
+    }
+  }
+}
+
+fn offer_functions(s) {
+  for about in words.FUNCTIONS {
+    english = about.names[1]
+    name = languages.name_in(english, s.language)
+    if not has(s.draft.own, name) {
+      offer_function(s, about, name, [english] + about.others, false)
+      if name != english {
+        offer_function(s, about, english, [], true)
+      }
+    }
+  }
+}
+
+fn offer_function(s, about, name, aliases, shy) {
+  more = call_of(name, not contains(about.sig, "()"), s.parens)
+  more.detail = about.sig
+  if starts_with(about.sig, about.names[1]) {
+    more.detail = name + about.sig[len(about.names[1]) + 1..len(about.sig)]
+  }
+  more.doc = about.en
+  if languages.NOW.reader == "ja" {
+    more.doc = about.ja
+  }
+  offer(s, name, "builtin", aliases, shy, 3, more)
+}
+
+# A function's name as it is written to call it. The cursor goes between the
+# parentheses when it takes arguments, and after them when not.
+fn call_of(name, takes, parens) {
+  if not parens {
+    return {}
+  }
+  at = len(name) + 2
+  if takes {
+    at -= 1
+  }
+  return {insert: name + "()", select: [at, at]}
+}

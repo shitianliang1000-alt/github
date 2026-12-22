@@ -1,0 +1,110 @@
+What is wrong with a program before it runs, and the changes that mend it.
+See tests/language.mjs for the format.
+
+=== a program without problems
+? problems en
+print(1)
+---
+
+=== a name that is misspelled is mended everywhere
+? problems en
+prnt(1)
+prnt(2)
+---
+1:1-1:5 error name: 'prnt' is never defined
+  did you mean 'print'?
+  1:1-1:5 becomes "print"
+  2:1-2:5 becomes "print"
+
+=== a function that needs a permission
+? problems en
+print(read_text("data/a.txt"))
+---
+1:7-1:16 error permission: using read_text requires declaring a permission (read files)
+  add at the top of the file: needs files.read "data"
+  1:1-1:1 becomes "needs files.read \"data\"\n"
+
+=== the line that asks for a permission goes after the first lines
+? problems es
+#!/usr/bin/env lang
+# lang: es
+imprimir(leer_archivo("notas/a.txt"))
+---
+3:10-3:22 error permiso: usar leer_archivo requiere declarar un permiso (leer archivos)
+  añade al principio del archivo: necesita archivos.leer "notas"
+  3:1-3:1 becomes "necesita archivos.leer \"notas\"\n"
+
+=== a permission that is asked for but never used
+? problems en
+needs files.write "./out"
+print(1)
+---
+1:1-1:26 warning permission: the declared permission 'files.write' is never used
+
+=== a mistake in the writing, in the language of the reader
+? problems ja
+x = (1 + 2
+---
+1:10-1:11 error 書き方: プログラムが途中で終わっています（)が必要です）
+
+=== messages speak the language of the program
+? problems en
+表示(名)
+---
+1:4-1:5 error 名前: 「名」という名前はどこにも定義されていません
+  単位として使うときは数のすぐ後に書きます（例: 5 名、€1.65/名）
+
+=== a missing space after a keyword
+? problems ja
+点 = 5
+もし点 > 3 なら { 表示(点) }
+---
+2:1-2:4 error 名前: 「もし点」という名前はどこにも定義されていません
+  「もし」と「点」の間に空白が必要かもしれません
+  2:1-2:4 becomes "もし 点"
+
+=== a function without its parentheses, and a remainder
+? problems en
+x = 10 % 3
+---
+1:8-1:9 error syntax: % means percent here
+  for the remainder of a division write 7 mod 3 (which is 1)
+
+=== a sentence that is not finished
+? problems ja
+「やあ」を
+---
+1:5-1:6 error 書き方: 最後に呼び出す関数が書かれていません
+  例: x を 表示
+
+=== a { in a text that is meant as a sign
+? problems en
+print("a set: {")
+---
+1:15-1:16 error syntax: a { inside a string is never closed with }
+  to write a literal {, use \{ or {{
+
+=== a name after a number is a unit
+? problems en
+speed = 5 kmh
+print(kmh)
+---
+2:7-2:10 error name: 'kmh' is never defined
+
+=== a field of an object is used without the object
+? problems en
+class Account {
+  balance = 0
+
+  fn show() { print(balance) }
+}
+---
+4:21-4:28 error name: 'balance' is never defined
+  to use the field of the object, write self.balance
+
+=== return outside of a function
+? problems fr
+# lang: fr
+retourner 5
+---
+2:1-2:10 error syntaxe: retourner ne peut être utilisé qu'à l'intérieur d'une fonction

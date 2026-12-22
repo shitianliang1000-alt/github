@@ -8,10 +8,15 @@
 #             when there is none, and line and col counted from 1
 #   mend      {text, changes}: the program with everything mended that Lang
 #             knows how to mend, and how many changes that took
+#   complete  {from, to, items}: what can be written at the cursor in place of
+#             from..to, best first (see complete.lang)
+#   help      {from, to, text}: what the word at the cursor is, or null
 
 import "check"
 import "colors"
+import "complete"
 import "draft"
+import "help"
 import "json"
 import "mend"
 
@@ -40,6 +45,19 @@ fn place(places, i) {
     return i
   }
   return places[i + 1]
+}
+
+# How many characters are before a place that JavaScript counted.
+fn character_at(places, at, size) {
+  if places == nil {
+    return min(at, size)
+  }
+  for i, k in places {
+    if k >= at {
+      return i - 1
+    }
+  }
+  return size
 }
 
 fn color_list(src) {
@@ -81,4 +99,36 @@ fn problem_json(src, places, p) {
 fn mended(src, language) {
   made = mend.mend(src, language)
   return json.object({text: json.quoted(made.text), changes: made.changes})
+}
+
+fn completion(src, language, at) {
+  places = places_of(src)
+  found = complete.suggest(src, character_at(places, at, len(src)), language)
+  return json.object({
+    from: place(places, found.start), "to": place(places, found.end),
+    items: json.listed(map(found.items, item_json))
+  })
+}
+
+fn item_json(item) {
+  places = places_of(item.insert)
+  return json.object({
+    label: json.quoted(item.label), kind: json.quoted(item.kind),
+    insert: json.quoted(item.insert),
+    select: json.listed(map(item.select, i => place(places, i))),
+    detail: json.quoted(item.detail), doc: json.quoted(item.doc),
+    head: json.quoted(item.head)
+  })
+}
+
+fn help_at(src, language, at) {
+  places = places_of(src)
+  found = help.describe(src, character_at(places, at, len(src)), language)
+  if found == nil {
+    return "null"
+  }
+  return json.object({
+    from: place(places, found.start), "to": place(places, found.end),
+    text: json.quoted(found.text)
+  })
 }
