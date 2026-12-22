@@ -209,6 +209,13 @@ fn with_place(out, wide, code, reg, m) {
 
 # ---------------------------------------------------------------- moving numbers
 
+# Adds a register to a number in memory, and gives the register what was
+# there before. Other threads see this as one step.
+fn take_and_add(out, m, reg) {
+  push(out, 0xF0)
+  with_place(out, true, 0x0FC1, reg, m)
+}
+
 fn move(out, into, from) {
   if into != from {
     with_reg(out, true, 0x8B, into, from)

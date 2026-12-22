@@ -38,6 +38,9 @@ let SAVE_REGISTERS = 239
 # Starts a thread with this stack. At its end are what the thread's function
 # gets, and the number of the function in the table.
 let START_THREAD = 238
+# Adds to a number in memory that other threads may add to as well, and
+# gives what was there before.
+let TAKE_AND_ADD = 237
 # Arithmetic that goes to the end of a block when the result does not fit.
 let ADD_OR_LEAVE = 241
 let SUB_OR_LEAVE = 242
@@ -185,7 +188,7 @@ fn effects(leaves) {
     } else if b == SAVE_REGISTERS or b == START_THREAD {
       takes = 1
       result = true
-    } else if b == ADD_OR_LEAVE or b == SUB_OR_LEAVE or b == MUL_OR_LEAVE {
+    } else if b == ADD_OR_LEAVE or b == SUB_OR_LEAVE or b == MUL_OR_LEAVE or b == TAKE_AND_ADD {
       takes = 2
       result = true
     }
@@ -455,8 +458,11 @@ fn scan(s) {
       }
       push(stack, nil)
       calls = 1
-    } else if b == KEPT_REGISTERS or b == SAVE_REGISTERS or b == START_THREAD {
+    } else if b == KEPT_REGISTERS or b == SAVE_REGISTERS or b == START_THREAD or b == TAKE_AND_ADD {
       if b != KEPT_REGISTERS {
+        used(pop(stack), p)
+      }
+      if b == TAKE_AND_ADD {
         used(pop(stack), p)
       }
       push(stack, nil)
@@ -1656,6 +1662,8 @@ fn step(s, b, a) {
     save_registers(s)
   } else if b == START_THREAD {
     start_thread(s)
+  } else if b == TAKE_AND_ADD {
+    take_and_add(s)
   } else if b == KEPT_REGISTERS {
     back = before_call(s, 0)
     x64.move_number(s.code, x64.RCX, 0)
@@ -2927,6 +2935,14 @@ fn start_thread(s) {
   x64.system_call(s.code)
   x64.begin_thread(s.code, x64.place(-1, x64.RAX, 3, s.layout.table))
   after_call(s, 1, back, true)
+}
+
+fn take_and_add(s) {
+  back = before_call(s, 2)
+  n = len(s.stack)
+  arrange(s, [{into: x64.RDI, e: s.stack[n - 1]}, {into: x64.RAX, e: s.stack[n]}])
+  x64.take_and_add(s.code, x64.place(x64.RDI, -1, 0, s.layout.memory), x64.RAX)
+  after_call(s, 2, back, true)
 }
 
 fn save_registers(s) {

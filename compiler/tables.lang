@@ -153,6 +153,8 @@ let MAKE_NEW = [
   "relu", "softmax", "row_sums", "column_sums", "exp", "log", "sqrt", "abs",
   "sin", "cos"
 ]
+# With one argument, these give a number or a list of numbers.
+let ONLY_LOOK = ["sum", "avg", "min", "max", "shape", "index_of_max", "len"]
 # The operators that can do that, and the functions, with their numbers in
 # vectors.lang.
 let AGAIN = {
@@ -239,7 +241,7 @@ let NATIVE = {
 let NATIVE_OPS = {
   real: 245, on_fault: 246, move_bytes: 247, fill_bytes: 248,
   ask_processor: 250, kept_registers: 251, save_registers: 239,
-  start_thread: 238
+  start_thread: 238, take_and_add: 237
 }
 
 # The runtime functions for expressions that cannot fail: the program need

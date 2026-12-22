@@ -9,7 +9,8 @@
 #        or 1 for a vector, which is one row
 #   +8   how many rows, and +16 how many columns
 #   +24  the address of the first number
-#   +32  for a row of a matrix, m[i]: that matrix, which has the numbers
+#   +32  for a row of a matrix, m[i]: that matrix, which has the numbers;
+#        for others the matrix made after this one, plus 1
 #   +40  the matrix made before this one, +48 the size of all this, and +56
 #        a number that says that this is a matrix (see `collect`)
 #
@@ -95,6 +96,8 @@ fn begin() {
   ROOM = bit_and(core.alloc(2048 + 256 + 8 * SIZES + 64) + 63, -64)
   LEFT = ROOM + 2048
   RIGHT = LEFT + 128
+  store32(LEFT, 0)
+  store32(RIGHT, 0)
   FREE = RIGHT + 128
   mem_fill(FREE, 0, 8 * SIZES)
   if ALWAYS == 0 {
@@ -113,7 +116,6 @@ fn make(dimensions, rows, columns) {
   store(m + 8, rows)
   store(m + 16, columns)
   store(m + 24, m + HEADER)
-  store(m + 32, 0)
   return m
 }
 
@@ -158,11 +160,67 @@ fn take(size) {
     store(place, load(m + 40))
   }
   store32(m, T_MATRIX)
-  store(m + 40, ALL)
+  store(m + 32, 1)
   store(m + 48, size)
   store(m + 56, bit_xor(m, MARK))
-  ALL = m
+  link(m)
   return m
+}
+
+# Whether it has its numbers itself.
+fn is_whole(m) {
+  return bit_and(load(m + 32), 1) == 1
+}
+
+fn link(m) {
+  store(m + 40, ALL)
+  if ALL != 0 {
+    if is_whole(ALL) {
+      store(ALL + 32, m + 1)
+    }
+  }
+  if is_whole(m) {
+    store(m + 32, 1)
+  }
+  ALL = m
+}
+
+# The program does not need v any more. If it is a matrix, its place can be
+# used again at once: it is probably still in the processor's cache.
+fn leave(v) {
+  if not is_matrix(v) {
+    return 0
+  }
+  if not is_whole(v) {
+    return 0
+  }
+  after = load(v + 32) - 1
+  before = load(v + 40)
+  if after == 0 {
+    ALL = before
+  } else {
+    store(after + 40, before)
+  }
+  if before != 0 {
+    if is_whole(before) {
+      store(before + 32, after + 1)
+    }
+  }
+  NEW = greatest(NEW - load(v + 48), 0)
+  free(v)
+}
+
+fn free(m) {
+  size = load(m + 48)
+  store32(m, 0)
+  store(m + 56, 0)
+  if ALWAYS == 1 {
+    # What uses it all the same should notice.
+    mem_fill(m + HEADER, 255, size - HEADER)
+  }
+  place = place_for(size)
+  store(m + 40, load(place))
+  store(place, m)
 }
 
 let MARK = 0x5A17C3E96B2D84F1
@@ -240,7 +298,7 @@ fn look_at(v) {
   if kind == T_MATRIX {
     if bit_and(v, 63) == 0 and load(v + 56) == bit_xor(v, MARK) {
       store32(v, KEPT)
-      if load(v + 32) != 0 {
+      if not is_whole(v) {
         look_at(load(v + 32))
       }
     }
@@ -289,22 +347,12 @@ fn free_others() {
   used = 0
   while m != 0 {
     next = load(m + 40)
-    size = load(m + 48)
     if load32(m) == KEPT {
       store32(m, T_MATRIX)
-      store(m + 40, ALL)
-      ALL = m
-      used += size
+      link(m)
+      used += load(m + 48)
     } else {
-      store32(m, 0)
-      store(m + 56, 0)
-      if ALWAYS == 1 {
-        # What uses it all the same should notice.
-        mem_fill(m + HEADER, 255, size - HEADER)
-      }
-      place = place_for(size)
-      store(m + 40, load(place))
-      store(place, m)
+      free(m)
     }
     m = next
   }
@@ -655,18 +703,7 @@ fn operate(what, x, y, again) {
     # After a division by zero, the numbers of b show it.
     out = make(dimensions, rows, columns)
   }
-  bad = 0
-  if is_even(a, rows, columns) and is_even(b, rows, columns) {
-    bad = pairs(what, numbers_of(out), numbers_of(a), step_of(a, columns), numbers_of(b), step_of(b, columns), rows * columns)
-  } else {
-    for i in 0..<rows {
-      p = row_for(a, i, columns, LEFT)
-      q = row_for(b, i, columns, RIGHT)
-      into = numbers_of(out) + 8 * columns * i
-      bad = bit_or(bad, pairs(what, into, p, step_of(a, columns), q, step_of(b, columns), columns))
-    }
-  }
-  if bad != 0 {
+  if combine(what, numbers_of(out), a, b, rows, columns) != 0 {
     for i in 0..<count_of(b) {
       if load_float(numbers_of(b) + 8 * i) == to_float(0) {
         core.fail("math", "division by zero")
@@ -674,7 +711,45 @@ fn operate(what, x, y, again) {
     }
     check(out)
   }
+  leave_both(x, y, a, b, out, again)
   return out
+}
+
+# After an operation: x and y, if nothing else needs them, and the matrices
+# a and b that were made of them if they were lists.
+fn leave_both(x, y, a, b, out, again) {
+  if a != out {
+    if a != x or bit_and(again, 1) != 0 {
+      leave(a)
+    }
+  }
+  if b != out {
+    if b != y or bit_and(again, 2) != 0 {
+      leave(b)
+    }
+  }
+}
+
+# The numbers of a with those of b, for a result with so many rows and
+# columns. Returns what `pairs` does.
+fn combine(what, out, a, b, rows, columns) {
+  dx = step_of(a, columns)
+  dy = step_of(b, columns)
+  if is_even(a, rows, columns) and is_even(b, rows, columns) {
+    return pairs(what, out, numbers_of(a), dx, numbers_of(b), dy, rows * columns)
+  }
+  if NATIVE == 1 {
+    if columns < 2 * LONG and is_long(rows * columns) {
+      return or_all(in_rows(what, out, a, b, rows, columns))
+    }
+  }
+  bad = 0
+  for i in 0..<rows {
+    p = row_for(a, i, columns, LEFT + HEADER)
+    q = row_for(b, i, columns, RIGHT + HEADER)
+    bad = bit_or(bad, pairs(what, out + 8 * columns * i, p, dx, q, dy, columns))
+  }
+  return bad
 }
 
 # A matrix for v; for a number one with this number everywhere, which is
@@ -725,7 +800,8 @@ fn step_of(m, columns) {
   return 8
 }
 
-# Where the numbers for row i of the result are.
+# Where the numbers for row i of the result are. If there is only one, it
+# goes to `place`, 8 times.
 fn row_for(m, i, columns, place) {
   p = numbers_of(m)
   if load32(m + 4) == 0 {
@@ -735,8 +811,8 @@ fn row_for(m, i, columns, place) {
     p += 8 * columns_of(m) * i
   }
   if columns_of(m) == 1 and columns != 1 {
-    fill_8(place + HEADER, load(p))
-    return place + HEADER
+    fill_8(place, load(p))
+    return place
   }
   return p
 }
@@ -783,12 +859,16 @@ fn sb_size(sb, m) {
   core.sb_int(sb, columns_of(m))
 }
 
+fn rest_of(x, y) {
+  return with_care(vectors.REST, x, y, 0)
+}
+
 # x ^ y and x mod y, number by number.
-fn one_by_one(is_power, x, y) {
+fn with_care(what, x, y, again) {
   a = operand(x, LEFT)
   b = operand(y, RIGHT)
   if a == 0 or b == 0 {
-    if is_power {
+    if what == vectors.POWER {
       core.fail_pair(x, y, " cannot be raised to a power")
     }
     core.fail_pair(x, y, " cannot be used with mod")
@@ -800,14 +880,19 @@ fn one_by_one(is_power, x, y) {
   }
   dimensions = core.least(load32(a + 4), load32(b + 4))
   out = make(load32(a + 4) + load32(b + 4) - dimensions, rows, columns)
+  if combine(what, out + HEADER, a, b, rows, columns) == 0 {
+    leave_both(x, y, a, b, out, again)
+    return out
+  }
+  # Some of the numbers are not usual ones: one after the other.
   for i in 0..<rows {
-    p = row_for(a, i, columns, LEFT)
-    q = row_for(b, i, columns, RIGHT)
+    p = row_for(a, i, columns, LEFT + HEADER)
+    q = row_for(b, i, columns, RIGHT + HEADER)
     into = out + HEADER + 8 * columns * i
     for j in 0..<columns {
       v = core.pack(load(p + step_of(a, columns) * j))
       w = core.pack(load(q + step_of(b, columns) * j))
-      if is_power {
+      if what == vectors.POWER {
         v = numbers.power(v, w)
       } else {
         v = numbers.rest_of(v, w)
@@ -815,6 +900,7 @@ fn one_by_one(is_power, x, y) {
       store(into + 8 * j, numbers.bits_of(v))
     }
   }
+  leave_both(x, y, a, b, out, again)
   return out
 }
 
@@ -825,14 +911,24 @@ fn power(x, y, again) {
       return operate(vectors.TIMES, x, x, bit_and(again, 1))
     }
     if n == 3 {
-      return operate(vectors.TIMES, operate(vectors.TIMES, x, x, 0), x, 1)
+      square = operate(vectors.TIMES, x, x, 0)
+      return operate(vectors.TIMES, square, x, 1 + 2 * bit_and(again, 1))
     }
     if n == 4 {
       square = operate(vectors.TIMES, x, x, bit_and(again, 1))
       return operate(vectors.TIMES, square, square, 1)
     }
   }
-  return one_by_one(1, x, y)
+  if is_matrix(x) and core.is_number(y) {
+    b = numbers.bits_of(y)
+    if b == bits(0.5) {
+      return apply(vectors.ROOT, x, bit_and(again, 1))
+    }
+    if b == bits(-1) {
+      return operate(vectors.DIVIDE, 3, x, bit_and(again, 1) * 2)
+    }
+  }
+  return with_care(vectors.POWER, x, y, again)
 }
 
 fn negate(m, again) {
@@ -860,6 +956,9 @@ fn apply(what, m, again) {
     } else {
       check(out)
     }
+  }
+  if m != out and bit_and(again, 1) != 0 {
+    leave(m)
   }
   return out
 }
@@ -949,34 +1048,41 @@ fn single(what, v, name) {
   if m == 0 {
     core.fail_arg(1, name, "a number, a vector or a matrix", v)
   }
-  return apply(what, m, 0)
+  return apply(what, m, m != v)
 }
 
 fn b_sin(v) {
   if is_matrix(v) {
-    return waves(v, 0)
+    return waves(v, vectors.SINE)
   }
   return numbers.b_sin(v)
 }
 
 fn b_cos(v) {
   if is_matrix(v) {
-    return waves(v, 1)
+    return waves(v, vectors.COSINE)
   }
   return numbers.b_cos(v)
 }
 
-fn waves(m, is_cos) {
+fn waves(m, what) {
   out = make(load32(m + 4), rows_of(m), columns_of(m))
-  for i in 0..<count_of(m) {
-    b = load(numbers_of(m) + 8 * i)
-    if is_cos {
-      b = math.cos(b)
-    } else {
-      b = math.sin(b)
+  n = count_of(m)
+  if each(what, out + HEADER, numbers_of(m), n) != 0 {
+    # Large angles need more digits of pi.
+    limit = bits(to_float(math.LARGE))
+    for i in 0..<n {
+      b = load(numbers_of(m) + 8 * i)
+      if bit_and(b, vectors.ALL_BUT_SIGN) >= limit {
+        if what == vectors.SINE {
+          b = math.sin(b)
+        } else {
+          b = math.cos(b)
+        }
+        numbers.defined(b)
+        store(out + HEADER + 8 * i, b)
+      }
     }
-    numbers.defined(b)
-    store(out + HEADER + 8 * i, b)
   }
   return out
 }
@@ -990,6 +1096,12 @@ fn b_softmax(v) {
   if n == 0 {
     return out
   }
+  if NATIVE == 1 {
+    if n < 2 * LONG and is_long(rows_of(m) * n) {
+      in_rows(SOFTMAX, out + HEADER, m, 0, rows_of(m), n)
+      return out
+    }
+  }
   for i in 0..<rows_of(m) {
     x = numbers_of(m) + 8 * n * i
     into = out + HEADER + 8 * n * i
@@ -1001,6 +1113,16 @@ fn b_softmax(v) {
     pairs(vectors.DIVIDE, into, into, 8, RIGHT + HEADER, 0, n)
   }
   return out
+}
+
+# The same for one row, for a thread that has this `room`.
+fn softmax_row(into, x, n, room) {
+  same = room + 256
+  fill_8(same, vectors.extreme(vectors.LARGER, x, n, room))
+  vectors.pairs(vectors.SUBTRACT, into, x, 8, same, 0, n, room)
+  vectors.each(vectors.EXP, into, into, n, room)
+  fill_8(same, vectors.total(into, n, room))
+  vectors.pairs(vectors.DIVIDE, into, into, 8, same, 0, n, room)
 }
 
 # ---------------------------------------------------------------- one number for many
@@ -1203,8 +1325,12 @@ fn op_product(x, y, turned) {
   if m != k {
     fail_product(m, k)
   }
+  # Whether nothing else needs x or y.
+  again = shift_right(turned, 2)
   if is_row and is_column {
-    return core.pack(dot(numbers_of(a), numbers_of(b), m))
+    out = core.pack(dot(numbers_of(a), numbers_of(b), m))
+    leave_both(x, y, a, b, out, again)
+    return out
   }
   out = 0
   if is_row or is_column {
@@ -1218,6 +1344,7 @@ fn op_product(x, y, turned) {
   } else {
     make_product(n, m, p, numbers_of(a), a_row, a_next, numbers_of(b), b_row, b_next, out + HEADER)
   }
+  leave_both(x, y, a, b, out, again)
   return out
 }
 
@@ -1241,34 +1368,41 @@ fn product(n, m, p, a, a_row, a_next, b, b_row, b_next, c, c_row, room) {
   }
 }
 
-# Large products are made by several threads: each makes some columns of the
-# result, or some rows if it has more of them.
+# Large products are made by several threads. Each part is some columns of
+# the result, or some rows if it has few columns.
 fn make_product(n, m, p, a, a_row, a_next, b, b_row, b_next, c) {
-  parts = 1
-  # How many rows or columns belong together, and how many such units there
-  # are.
-  unit = 8
-  units = shift_right(p + 7, 3)
+  threads = 1
   if NATIVE == 1 {
-    if n > p {
-      unit = vectors.kernel_rows()
-      units = (n + unit - 1) / unit
-    }
-    parts = greatest(least(n * m * p / WORTH, units), 1)
-    if parts > 1 {
-      parts = linux.threads(parts)
+    if n * m * p >= 2 * WORTH {
+      threads = linux.threads(n * m * p / WORTH)
     }
   }
   size = bit_and(vectors.space_for(n, m, p, a_next != 8) + 63, -64)
-  if parts * size > PRODUCT_SIZE {
-    PRODUCT_SIZE = 2 * parts * size
-    PRODUCT_ROOM = bit_and(core.alloc(PRODUCT_SIZE + 64) + 63, -64)
-  }
-  if parts == 1 {
+  if threads == 1 {
+    product_room(size)
     product(n, m, p, a, a_row, a_next, b, b_row, b_next, c, 8 * p, PRODUCT_ROOM)
     return 0
   }
   if NATIVE == 1 {
+    product_room(size * linux.THREADS)
+    # How many rows or columns belong together, how many such units there
+    # are, and into how many parts they go: more than there are threads,
+    # unless each part would have to copy the same large matrix.
+    by_rows = 0
+    unit = vectors.panel(p)
+    units = (p + unit - 1) / unit
+    parts = threads
+    if units < 2 * threads and n > p {
+      by_rows = 1
+      unit = vectors.kernel_rows()
+      units = (n + unit - 1) / unit
+      if m * p <= vectors.SMALL {
+        parts = 3 * threads
+      }
+    } else if a_next == 8 {
+      parts = 3 * threads
+    }
+    parts = least(parts, units)
     make_work()
     store(WORK, n)
     store(WORK + 8, m)
@@ -1284,12 +1418,20 @@ fn make_product(n, m, p, a, a_row, a_next, b, b_row, b_next, c) {
     store(WORK + 88, size)
     store(WORK + 96, unit)
     store(WORK + 104, units)
-    linux.together(place_in_table(product_part), parts)
+    store(WORK + 112, by_rows)
+    linux.together(place_in_table(product_part), parts, threads)
   }
   return 0
 }
 
-fn product_part(k) {
+fn product_room(size) {
+  if size > PRODUCT_SIZE {
+    PRODUCT_SIZE = 2 * size
+    PRODUCT_ROOM = bit_and(core.alloc(PRODUCT_SIZE + 64) + 63, -64)
+  }
+}
+
+fn product_part(i, k) {
   n = load(WORK)
   p = load(WORK + 16)
   a = load(WORK + 24)
@@ -1302,9 +1444,9 @@ fn product_part(k) {
   # From which column or row to which.
   unit = load(WORK + 96)
   units = load(WORK + 104)
-  start = units * k / parts * unit
-  stop = units * (k + 1) / parts * unit
-  if n > p {
+  start = units * i / parts * unit
+  stop = units * (i + 1) / parts * unit
+  if load(WORK + 112) == 1 {
     n = least(stop, n) - start
     a += a_row * start
     c += c_row * start
@@ -1326,8 +1468,10 @@ let EACH = 2
 let TOTAL = 3
 let DOT = 4
 let EXTREME = 5
+# In the place of one of the ways of vectors.pairs: see in_rows.
+let SOFTMAX = 100
 # A thread more for every so many numbers. The tests also run with 1.
-let LONG = 65536
+let LONG = 16384
 # The most pieces, and how many numbers a piece has at least.
 let PIECES = 64
 let PIECE = 4096
@@ -1378,8 +1522,9 @@ fn extreme(what, x, n) {
   return vectors.extreme(what, x, n, ROOM)
 }
 
-# What the pieces of a long vector gave, and memory of its own for each
-# thread.
+# What the pieces of a long vector gave. And for each thread 512 bytes of
+# memory of its own: 256 are the `room` of vectors.lang, and then there is
+# space for two numbers, 8 times each.
 var RESULTS = 0
 var ROOMS = 0
 
@@ -1387,10 +1532,11 @@ fn make_work() {
   if WORK == 0 {
     WORK = core.alloc(8 * 16)
     RESULTS = bit_and(core.alloc(8 * PIECES + 64) + 63, -64)
-    ROOMS = bit_and(core.alloc(256 * linux.ROOM_FOR_THREADS + 64) + 63, -64)
+    ROOMS = bit_and(core.alloc(512 * linux.ROOM_FOR_THREADS + 64) + 63, -64)
   }
 }
 
+# Whether n numbers are enough for several threads.
 fn is_long(n) {
   if n >= 2 * LONG and n > 2 * PIECE {
     return linux.threads(n / LONG) > 1
@@ -1407,7 +1553,6 @@ fn in_pieces(kind, what, out, x, dx, y, dy, n) {
     depth += 1
     pieces += pieces
   }
-  parts = linux.threads(least(n / LONG, pieces))
   make_work()
   store(WORK, kind)
   store(WORK + 8, what)
@@ -1418,13 +1563,11 @@ fn in_pieces(kind, what, out, x, dx, y, dy, n) {
   store(WORK + 48, dy)
   store(WORK + 56, n)
   store(WORK + 64, depth)
-  store(WORK + 72, pieces)
-  store(WORK + 80, parts)
-  linux.together(place_in_table(some_pieces), parts)
+  linux.together(place_in_table(some_piece), pieces, linux.threads(n / LONG))
   return pieces
 }
 
-fn some_pieces(k) {
+fn some_piece(i, k) {
   kind = load(WORK)
   what = load(WORK + 8)
   out = load(WORK + 16)
@@ -1432,44 +1575,78 @@ fn some_pieces(k) {
   dx = load(WORK + 32)
   y = load(WORK + 40)
   dy = load(WORK + 48)
-  depth = load(WORK + 64)
-  pieces = load(WORK + 72)
-  parts = load(WORK + 80)
-  room = ROOMS + 256 * k
+  n = load(WORK + 56)
+  room = ROOMS + 512 * k
   # vectors.total and vectors.dot add the sums of halves, and cut there. The
   # sum is the same to the last bit if these are the same halves.
   unit = 32
   if kind == TOTAL {
     unit = 16
   }
-  for i in pieces * k / parts..<pieces * (k + 1) / parts {
-    start = 0
-    n = load(WORK + 56)
-    level = depth
-    while level > 0 {
-      level -= 1
-      half = bit_and(shift_right(n, 1) + unit - 1, -unit)
-      if bit_and(shift_right(i, level), 1) == 0 {
-        n = half
-      } else {
-        start += half
-        n -= half
-      }
-    }
-    found = 0
-    if kind == PAIRS {
-      found = vectors.pairs(what, out + 8 * start, x + dx * start, dx, y + dy * start, dy, n, room)
-    } else if kind == EACH {
-      found = vectors.each(what, out + 8 * start, x + 8 * start, n, room)
-    } else if kind == TOTAL {
-      found = vectors.total(x + 8 * start, n, room)
-    } else if kind == DOT {
-      found = vectors.dot(x + 8 * start, y + 8 * start, n, room)
+  start = 0
+  level = load(WORK + 64)
+  while level > 0 {
+    level -= 1
+    half = bit_and(shift_right(n, 1) + unit - 1, -unit)
+    if bit_and(shift_right(i, level), 1) == 0 {
+      n = half
     } else {
-      found = vectors.extreme(what, x + 8 * start, n, room)
+      start += half
+      n -= half
     }
-    store(RESULTS + 8 * i, found)
   }
+  found = 0
+  if kind == PAIRS {
+    found = vectors.pairs(what, out + 8 * start, x + dx * start, dx, y + dy * start, dy, n, room)
+  } else if kind == EACH {
+    found = vectors.each(what, out + 8 * start, x + 8 * start, n, room)
+  } else if kind == TOTAL {
+    found = vectors.total(x + 8 * start, n, room)
+  } else if kind == DOT {
+    found = vectors.dot(x + 8 * start, y + 8 * start, n, room)
+  } else {
+    found = vectors.extreme(what, x + 8 * start, n, room)
+  }
+  store(RESULTS + 8 * i, found)
+}
+
+# The same for work that goes row by row: see `combine` and b_softmax.
+fn in_rows(what, out, a, b, rows, columns) {
+  parts = least(least(rows * columns / PIECE, rows), PIECES)
+  make_work()
+  store(WORK, what)
+  store(WORK + 8, out)
+  store(WORK + 16, a)
+  store(WORK + 24, b)
+  store(WORK + 32, rows)
+  store(WORK + 40, columns)
+  store(WORK + 48, parts)
+  linux.together(place_in_table(some_rows), parts, linux.threads(rows * columns / LONG))
+  return parts
+}
+
+fn some_rows(part, k) {
+  what = load(WORK)
+  a = load(WORK + 16)
+  b = load(WORK + 24)
+  rows = load(WORK + 32)
+  columns = load(WORK + 40)
+  parts = load(WORK + 48)
+  room = ROOMS + 512 * k
+  bad = 0
+  for i in rows * part / parts..<rows * (part + 1) / parts {
+    out = load(WORK + 8) + 8 * columns * i
+    if what == SOFTMAX {
+      softmax_row(out, numbers_of(a) + 8 * columns * i, columns, room)
+    } else {
+      p = row_for(a, i, columns, room + 256)
+      q = row_for(b, i, columns, room + 320)
+      dx = step_of(a, columns)
+      dy = step_of(b, columns)
+      bad = bit_or(bad, vectors.pairs(what, out, p, dx, q, dy, columns, room))
+    }
+  }
+  store(RESULTS + 8 * part, bad)
 }
 
 # Whether one of n results is not 0.
@@ -1547,10 +1724,10 @@ fn item(m, i) {
 }
 
 fn owner(m) {
-  if load(m + 32) != 0 {
-    return load(m + 32)
+  if is_whole(m) {
+    return m
   }
-  return m
+  return load(m + 32)
 }
 
 # m[i], or m[2..3]: a copy.

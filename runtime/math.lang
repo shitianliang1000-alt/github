@@ -32,6 +32,8 @@ let PI_REST = 1.2246467991473532e-16
 # x times this, less what that is more than x, has the upper half of the
 # digits of x.
 let SPLIT = 134217729
+let TWO_THIRDS = 0.6666666666666666
+let TWO_THIRDS_REST = 3.700743415417188e-17
 # Larger angles need more digits of pi.
 let LARGE = 1048576
 let PI_DIGITS = 360
@@ -194,39 +196,51 @@ fn power(bx, by) {
   m = as_float(bx + two_to(0))
   f = m - 1
   t = m + 1
-  t_low = m - (t - 1)
+  # s = f / t, and what it has no digits for is `more`. The same goes for
+  # the other two parts of a number here.
   s = f / t
-  # What s * t is less than f, without an error.
-  a = s * SPLIT
-  a = a - (a - s)
-  b = t * SPLIT
-  b = b - (b - t)
-  c = s - a
-  d = t - b
-  p = s * t
-  p_low = ((a * b - p) + a * d + c * b) + c * d
-  s_low = (((f - p) - p_low) - s * t_low) / t
+  c = s * t
+  more = (((f - c) - lost_in(s, t, c)) - s * (m - (t - 1))) / t
   z = s * s
-  # k ln 2 + 2 s is high, and what did not fit in it.
-  a = to_float(k) * LN2
-  b = s + s
-  high = a + b
-  c = high - a
-  low = (a - (high - c)) + (b - c)
-  low = low + to_float(k) * LN2_REST + (s_low + s_low) + s * z * as_float(series(bits(z)))
-  a = high + low
-  low = (high - a) + low
-  high = a
+  # 2/3 + 2/5 z + 2/7 z^2 + …
+  c = 0.13196369045852652 * z + 0.1325681323734934
+  c = c * z + 0.15386757533520534
+  c = c * z + 0.18181784362498601
+  c = c * z + 0.22222222519979065
+  c = c * z + 0.2857142857009924
+  c = (c * z + 0.40000000000002256) * z
+  d = c + TWO_THIRDS
+  d_more = ((TWO_THIRDS - d) + c) + TWO_THIRDS_REST
+  # s^3 times that.
+  cube = s * z
+  cube_more = (lost_in(s, z, cube) + s * lost_in(s, s, z)) + 3 * z * more
+  c = cube * d
+  c_more = (lost_in(cube, d, c) + cube * d_more) + cube_more * d
+  # k ln 2 + 2 s + this.
+  first = to_float(k) * LN2
+  twice = s + s
+  sum = first + twice
+  back = sum - first
+  low = (first - (sum - back)) + (twice - back)
+  high = sum + c
+  low = ((sum - high) + c) + low + ((c_more + (more + more)) + to_float(k) * LN2_REST)
+  first = high + low
+  low = (high - first) + low
   # y times that.
-  a = high * SPLIT
-  a = a - (a - high)
-  b = y * SPLIT
-  b = b - (b - y)
-  c = high - a
-  d = y - b
-  p = high * y
-  p_low = ((a * b - p) + a * d + c * b) + c * d
-  return sign + exp_of(bits(p), bits(p_low + low * y))
+  p = first * y
+  return sign + exp_of(bits(p), bits(lost_in(first, y, p) + low * y))
+}
+
+# What the product p of a and b has no digits for.
+fn lost_in(a, b, p) {
+  # Each number in two halves: then no product of these needs rounding.
+  a_high = a * SPLIT
+  a_high = a_high - (a_high - a)
+  b_high = b * SPLIT
+  b_high = b_high - (b_high - b)
+  a_low = a - a_high
+  b_low = b - b_high
+  return (((a_high * b_high - p) + a_high * b_low) + a_low * b_high) + a_low * b_low
 }
 
 # ---------------------------------------------------------------- angles

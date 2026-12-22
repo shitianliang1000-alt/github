@@ -505,6 +505,12 @@ fn raw_type(f, e) {
     }
     return "i"
   }
+  if k == "field" and e.a.k == "name" and has(f.m.links, e.a.name) {
+    if has(f.c.modules[f.m.links[e.a.name]].floats, e.name) {
+      return "f"
+    }
+    return "i"
+  }
   if k == "neg" {
     return raw_type(f, e.a)
   }
@@ -3028,7 +3034,9 @@ fn is_builtin(f, name) {
   return found != nil and found.def == nil
 }
 
-# a @ b. For transpose(a) and transpose(b) no matrix is made.
+# a @ b. For transpose(a) and transpose(b) no matrix is made. The number
+# has 1 for the first and 2 for the second of them, and 4 and 8 if nothing
+# else needs a or b.
 fn product_of(f, e) {
   turned = 0
   items = []
@@ -3038,6 +3046,9 @@ fn product_of(f, e) {
         turned += i
         x = x.args[1]
       }
+    }
+    if is_new(f, x) {
+      turned += 4 * i
     }
     push(items, keep(f, x))
   }
@@ -3629,7 +3640,7 @@ fn known_function(f, name) {
   ch = candidates(f, name)
   if len(ch.vars) == 0 {
     if has(tables.BUILTINS, name) and not has(tables.BUILTINS[name], "value") {
-      return {def: nil, ways: ways_of(f.c, name)}
+      return {def: nil, ways: ways_of(f.c, name), name: name}
     }
     return nil
   }
@@ -3640,7 +3651,7 @@ fn known_function(f, name) {
   if v.scope == f.scope.id {
     note_use(f)
   }
-  return {def: v.defs[1], ways: nil}
+  return {def: v.defs[1], ways: nil, name: name}
 }
 
 # Whether a function can take n arguments, the last ones given by name. When
@@ -3711,16 +3722,30 @@ fn call_known(f, found, items, given, line) {
     return nil
   }
   n = len(items)
-  if n == 1 and f.c.matrices and reusable(f, items[1], nil) == 1 {
-    # A function that can put its result in the place of the matrix it gets.
-    for name in keys(tables.EACH_AGAIN) {
-      if found.ways == ways_of(f.c, name) {
-        expr(f, items[1])
-        int_const(f, tables.EACH_AGAIN[name])
-        rt(f, "matrix.each_again", line)
-        return nil
+  over = []
+  if f.c.matrices and only_looks(found.name, n) {
+    for e in items {
+      if is_new(f, e) {
+        push(over, e)
       }
     }
+  }
+  if len(over) > 0 {
+    if has(tables.EACH_AGAIN, found.name) and n == 1 {
+      # It can put its result in the place of the matrix it gets.
+      expr(f, items[1])
+      int_const(f, tables.EACH_AGAIN[found.name])
+      rt(f, "matrix.each_again", line)
+      return nil
+    }
+    kept = keep_all(f, items)
+    over = []
+    for i, e in items {
+      if is_new(f, e) {
+        push(over, kept[i])
+      }
+    }
+    items = kept
   }
   if has(found.ways, str(n)) {
     push_args(f, items)
@@ -3728,6 +3753,25 @@ fn call_known(f, found, items, given, line) {
   } else {
     list_of(f, items)
     rt(f, found.ways.any, line)
+  }
+  for e in over {
+    leave(f, e)
+  }
+}
+
+# Whether a built-in function with n arguments is done with them when it
+# returns: neither its result nor anything else has a part of them.
+fn only_looks(name, n) {
+  return name in tables.MAKE_NEW or n == 1 and name in tables.ONLY_LOOK
+}
+
+# Nothing needs this value any more. If it is a matrix, its place can be
+# used again.
+fn leave(f, e) {
+  if e.k == "held" {
+    expr(f, e)
+    call_rt(f, "matrix.leave")
+    op(f, wasm.DROP)
   }
 }
 
@@ -4042,12 +4086,14 @@ fn raw_expr(f, e) {
   } else if k == "call" and e.f.k == "name" {
     raw_call(f, e.f.name, e.args, e.line)
   } else if (k == "method" or k == "field") and e.a.k == "name" and has(f.m.links, e.a.name) {
-    # The variable of another raw file.
+    # The variable or constant of another raw file.
     target = f.c.modules[f.m.links[e.a.name]]
     if k == "field" and has(target.vars, e.name) {
       global_get(f, global(f.c, target.vars[e.name]))
     } else if k == "field" and has(target.consts, e.name) {
       i64c(f, target.consts[e.name])
+    } else if k == "field" and has(target.floats, e.name) {
+      expr(f, target.floats[e.name])
     } else {
       fail(e.a.name + " has no " + e.name, f.m.path, e.line)
     }

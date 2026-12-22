@@ -1801,7 +1801,7 @@ fn op_mod(a, b) {
   }
   if MATRICES == 1 {
     if matrix.one_of(a, b) {
-      return matrix.one_by_one(0, a, b)
+      return matrix.rest_of(a, b)
     }
   }
   fail_pair(a, b, " cannot be used with mod")

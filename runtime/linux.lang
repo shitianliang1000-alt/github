@@ -274,11 +274,14 @@ fn fill(place, byte, n) {
 # They start when there is such work for the first time, and then wait for
 # more until the program ends.
 #
-# BOARD has 64 bytes for each thread, a whole line of the processor's cache.
-# The program itself is number 0, and in its place is what there is to do:
-# the number of this piece of work, which has in its last 7 bits how many
-# threads do it, and the function for it. The places of the others have the
-# number of the last work that they have done.
+# Whoever has time takes the next part. So nobody waits for a thread that is
+# still asleep, or that has a slower processor. BOARD says what there is to
+# do, in three places that each have a line of the processor's cache:
+#   +0    the number of this piece of work, and in the last 7 bits how many
+#         threads may take part; +8 is the function for it
+#   +64   from the last bits on: the next part (16 bits), how many parts
+#         there are (16), and the number of the work again
+#   +128  how many parts are done
 var BOARD = 0
 # How many threads there are, with the program itself, and how many there may
 # be (0: not yet known).
@@ -287,8 +290,8 @@ var MOST_THREADS = 0
 let ROOM_FOR_THREADS = 64
 let THREAD_STACK = 262144
 # How often a thread looks for a change before it sleeps, and lets others
-# have the processor in between: some 0.1 ms.
-let LOOKS = 200
+# have the processor in between: about 1 ms.
+let LOOKS = 3000
 let SLEEP = 128
 let WAKE = 129
 
@@ -296,22 +299,20 @@ let WAKE = 129
 # program may have. Returns how many can.
 fn threads(n) {
   if MOST_THREADS == 0 {
-    BOARD = bit_and(core.alloc(64 * ROOM_FOR_THREADS + 64) + 63, -64)
-    fill(BOARD, 0, 64 * ROOM_FOR_THREADS)
+    BOARD = bit_and(core.alloc(192 + 64) + 63, -64)
+    fill(BOARD, 0, 192)
     THREADS = 1
     MOST_THREADS = least(count_processors(), ROOM_FOR_THREADS)
   }
   n = least(n, MOST_THREADS)
   while THREADS < n {
-    place = BOARD + 64 * THREADS
-    store32(place, load32(BOARD))
     region = system(MAP, 0, THREAD_STACK, 3, 16418, -1, 0)
     if region < 0 {
       MOST_THREADS = THREADS
       return THREADS
     }
     top = region + THREAD_STACK - 64
-    store(top - real(0), place)
+    store(top - real(0), 64 * load32(BOARD) + THREADS)
     store(top - real(0) + 8, place_in_table(wait_for_work))
     if start_thread(top) < 0 {
       MOST_THREADS = THREADS
@@ -322,36 +323,52 @@ fn threads(n) {
   return n
 }
 
-# Runs a function for 0, 1, … n - 1 at the same time, and returns when all
-# are done. `f` is its number in the table, and n is what threads(n) said.
+# Does a piece of work in parts, and returns when all are done: f(i, k) is
+# part i, from 0 on, done by thread k. `f` is the function's number in the
+# table, and n is what threads(n) said. k can be any thread that there is.
 # These functions must not take memory or write what others use.
-fn together(f, n) {
-  now = bit_and(bit_and(load32(BOARD), -128) + 128 + n, 4294967295)
+fn together(f, parts, n) {
+  now = bit_and(shift_right(load32(BOARD), 7) + 1, 16777215)
   store(BOARD + 8, f)
-  store32(BOARD, now)
+  store(BOARD + 128, 0)
+  store(BOARD + 64, shift_left(now, 32) + shift_left(parts, 16))
+  store32(BOARD, 128 * now + n)
   system(FUTEX, real(BOARD), WAKE, 2147483647, 0)
-  call_table(f, 0)
-  for k in 1..<n {
-    place = BOARD + 64 * k
-    last = load32(place)
-    while last != now {
-      wait_for_change(place, last)
-      last = load32(place)
+  do_parts(0)
+  done = load32(BOARD + 128)
+  while done != parts {
+    wait_for_change(BOARD + 128, done)
+    done = load32(BOARD + 128)
+  }
+}
+
+# Takes parts as long as there are any.
+fn do_parts(k) {
+  while true {
+    next = take_and_add(BOARD + 64, 1)
+    parts = bit_and(shift_right(next, 16), 65535)
+    if bit_and(next, 65535) >= parts {
+      return 0
+    }
+    # This work cannot end now before this part is done, so the function is
+    # the right one.
+    call_table(load(BOARD + 8), bit_and(next, 65535), k)
+    if take_and_add(BOARD + 128, 1) == parts - 1 {
+      system(FUTEX, real(BOARD + 128), WAKE, 1, 0)
     }
   }
 }
 
-# What every other thread does. `place` is its own on the board.
-fn wait_for_work(place) {
-  k = shift_right(place - BOARD, 6)
-  last = load32(place)
+# What every other thread does. The last 6 bits say which one it is, and the
+# others what was on the board when it was made.
+fn wait_for_work(n) {
+  k = bit_and(n, 63)
+  last = shift_right(n, 6)
   while true {
     wait_for_change(BOARD, last)
     last = load32(BOARD)
     if k < bit_and(last, 127) {
-      call_table(load(BOARD + 8), k)
-      store32(place, last)
-      system(FUTEX, real(place), WAKE, 1, 0)
+      do_parts(k)
     }
   }
 }

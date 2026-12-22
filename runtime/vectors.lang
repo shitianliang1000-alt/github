@@ -10,6 +10,8 @@
 # 256 bytes of memory that only this call uses, where the numbers that are
 # missing are all 1.
 
+import "math"
+
 # What to do with two numbers,
 let ADD = 1
 let SUBTRACT = 2
@@ -17,6 +19,8 @@ let TIMES = 3
 let DIVIDE = 4
 let LARGER = 5
 let SMALLER = 6
+let REST = 7
+let POWER = 8
 # or with one.
 let ROOT = 11
 let SIZE = 12
@@ -25,6 +29,8 @@ let LOG = 14
 let TANH = 15
 let SIGMOID = 16
 let RELU = 17
+let SINE = 18
+let COSINE = 19
 
 # Bytes of a vector, and of the longest one that any processor has.
 let WIDE = LANES * 8
@@ -44,7 +50,8 @@ let MOST_POWER = 709.782712893384
 
 # out[i] = x[i] with y[i], for n numbers. dx and dy are 8, or 0 for a number
 # that is the same every time: then there are 8 of it in memory. Returns 0,
-# or something else if a quotient is not a number or too large.
+# or something else if a quotient is not a number or too large, or if REST
+# or POWER would need more care than this takes.
 fn pairs(what, out, x, dx, y, dy, n, room) {
   whole = bit_and(n, -LANES)
   bad = 0
@@ -142,6 +149,27 @@ fn run(what, out, x, dx, y, dy, stop, room) {
       y += dy
       out += WIDE
     }
+  } else if what == REST {
+    bad = spread(to_float(0))
+    while out < stop {
+      a = load_vector(x)
+      b = load_vector(y)
+      q = a / b
+      # q rounded, and 1 less if that is more than q.
+      k = q + TO_WHOLE - TO_WHOLE
+      k = k - vector_and(vector_less(q, k), 1)
+      r = a - b * k
+      store_vector(out, r)
+      fine = vector_less(vector_and(q, as_float(ALL_BUT_SIGN)), MOST_WHOLE)
+      fine = vector_and(fine, vector_less(vector_and(r, as_float(ALL_BUT_SIGN)), MOST))
+      bad = vector_or(bad, vector_and_not(1, fine))
+      x += dx
+      y += dy
+      out += WIDE
+    }
+    return any_bits(bad, room)
+  } else if what == POWER {
+    return raise(out, x, dx, y, dy, stop, room)
   }
   return 0
 }
@@ -204,6 +232,19 @@ fn run_each(what, out, x, stop, room) {
       x += WIDE
       out += WIDE
     }
+  } else if what == SINE or what == COSINE {
+    more = as_float(what - SINE)
+    limit = spread(to_float(math.LARGE))
+    far = spread(to_float(0))
+    while out < stop {
+      v = load_vector(x)
+      near = vector_less(vector_and(v, as_float(ALL_BUT_SIGN)), limit)
+      far = vector_or(far, vector_and_not(1, near))
+      store_vector(out, wave(v, more))
+      x += WIDE
+      out += WIDE
+    }
+    return any_bits(far, room)
   }
   return 0
 }
@@ -224,6 +265,10 @@ fn any_bits(v, room) {
 # number that is not too large rounds it, and leaves the whole number in the
 # lowest bits.
 let TO_WHOLE = 6755399441055744
+let MOST_WHOLE = 2251799813685248
+let SPLIT = 134217729
+let TWO_THIRDS = 0.6666666666666666
+let TWO_THIRDS_REST = 3.700743415417188e-17
 let PER_LN2 = 1.4426950408889634
 let LN2 = 0.6931471803691238
 let LN2_REST = 1.9082149292705877e-10
@@ -279,6 +324,97 @@ fn log(x) {
   return k * LN2 - ((half - low) - f)
 }
 
+# out = x^y. Returns 0, or something else if one of these is not so: x is
+# above 0 and has all its digits, or it is 0 and y above 0; and the same for
+# the result.
+fn raise(out, x, dx, y, dy, stop, room) {
+  bad = spread(to_float(0))
+  while out < stop {
+    a = load_vector(x)
+    b = load_vector(y)
+    # ln a as in `log`, but in two parts: its error is multiplied by b.
+    j = add_whole(a, as_float(4618827765636973619))
+    k = vector_or(shift_right_whole(j, 52), as_float(4841369599423283200)) - 4503599627372544
+    m = add_whole(vector_and(j, as_float(4503599627370495)), as_float(4604544271217802189))
+    f = m - 1
+    t = m + 1
+    # s = f / t, and what it has no digits for is `more`. The same goes for
+    # the other two parts of a number here.
+    r = 1 / t
+    s = f * r
+    c = s * t
+    more = (((f - c) - lost_in(s, t, c)) - s * (m - (t - 1))) * r
+    z = s * s
+    # 2/3 + 2/5 z + 2/7 z^2 + …
+    c = multiply_add(z, 0.13196369045852652, 0.1325681323734934)
+    c = multiply_add(c, z, 0.15386757533520534)
+    c = multiply_add(c, z, 0.18181784362498601)
+    c = multiply_add(c, z, 0.22222222519979065)
+    c = multiply_add(c, z, 0.2857142857009924)
+    c = multiply_add(c, z, 0.40000000000002256) * z
+    d = c + TWO_THIRDS
+    d_more = ((TWO_THIRDS - d) + c) + TWO_THIRDS_REST
+    # s^3 times that.
+    cube = s * z
+    cube_more = (lost_in(s, z, cube) + s * lost_in(s, s, z)) + 3 * z * more
+    c = cube * d
+    c_more = (lost_in(cube, d, c) + cube * d_more) + cube_more * d
+    # k ln 2 + 2 s + this.
+    first = k * LN2
+    twice = s + s
+    sum = first + twice
+    back = sum - first
+    low = (first - (sum - back)) + (twice - back)
+    high = sum + c
+    low = ((sum - high) + c) + low + ((c_more + (more + more)) + k * LN2_REST)
+    first = high + low
+    low = (high - first) + low
+    # y times that,
+    p = first * b
+    low = multiply_add(low, b, lost_in(first, b, p))
+    # and e to this power.
+    t = multiply_add(p, PER_LN2, TO_WHOLE)
+    k = t - TO_WHOLE
+    high = multiply_add(k, LESS_LN2, p)
+    low = multiply_add(k, LESS_LN2_REST, low)
+    r = high + low
+    low = (high - r) + low
+    c = 1 + (r + multiply_add(r * r, rest_of_exp(r), low))
+    c = add_whole(c, shift_left_whole(t, 52))
+    # What is right about it.
+    size = vector_and(a, as_float(ALL_BUT_SIGN))
+    small = vector_less(size, LEAST)
+    fine = vector_and_not(vector_less(a, MOST), vector_less(a, LEAST))
+    fine = vector_and(fine, vector_less(vector_and(p, as_float(ALL_BUT_SIGN)), 708))
+    fine = vector_and(fine, vector_less(vector_and(b, as_float(ALL_BUT_SIGN)), 18446744073709551616))
+    store_vector(out, vector_and(c, fine))
+    # 0 to a power above 0 is 0.
+    small = vector_and_not(vector_and(small, vector_less(0, b)), vector_less(0, size))
+    bad = vector_or(bad, vector_and_not(1, vector_or(fine, small)))
+    x += dx
+    y += dy
+    out += WIDE
+  }
+  return any_bits(bad, room)
+}
+
+# What the product p of a and b has no digits for.
+fn lost_in(a, b, p) {
+  if LANES > 2 {
+    found = multiply_add(a, b, 0 - p)
+  } else {
+    # Each number in two halves: then no product of these needs rounding.
+    a_high = a * SPLIT
+    a_high = a_high - (a_high - a)
+    b_high = b * SPLIT
+    b_high = b_high - (b_high - b)
+    a_low = a - a_high
+    b_low = b - b_high
+    found = (((a_high * b_high - p) + a_high * b_low) + a_low * b_high) + a_low * b_low
+  }
+  return found
+}
+
 # (e^2x - 1) / (e^2x + 1).
 fn tanh(x) {
   # From 22 on it is 1.
@@ -291,6 +427,47 @@ fn tanh(x) {
   two = add_whole(1, shift_left_whole(t, 52))
   e = multiply_add(two, q, two - 1)
   return vector_or(e / (e + 2), vector_and(x, as_float(SIGN)))
+}
+
+# The sine of x and `more` quarter turns: with 1 it is the cosine of x. Only
+# for numbers up to math.LARGE.
+fn wave(x, more) {
+  # x is k quarter turns and r, and `lost` is what r has no digits for.
+  t = multiply_add(x, 0.6366197723675814, TO_WHOLE)
+  k = t - TO_WHOLE
+  a = x - k * math.QUARTER
+  m = k * math.QUARTER_MORE
+  high = a - m
+  c = high - a
+  low = ((a - (high - c)) - (m + c)) - k * math.QUARTER_REST
+  r = high + low
+  lost = (high - r) + low
+  z = r * r
+  # The sine of r,
+  p = multiply_add(z, 2.8114572543455206e-15, -7.647163731819816e-13)
+  p = multiply_add(p, z, 1.6059043836821613e-10)
+  p = multiply_add(p, z, -2.505210838544172e-8)
+  p = multiply_add(p, z, 2.7557319223985893e-6)
+  p = multiply_add(p, z, -0.0001984126984126984)
+  p = multiply_add(p, z, 0.008333333333333333)
+  w = z * r
+  sine = r - ((z * (0.5 * lost - w * p) - lost) + w * 0.16666666666666666)
+  # and its cosine.
+  q = multiply_add(z, 4.779477332387385e-14, -1.1470745597729725e-11)
+  q = multiply_add(q, z, 2.08767569878681e-9)
+  q = multiply_add(q, z, -2.755731922398589e-7)
+  q = multiply_add(q, z, 2.48015873015873e-5)
+  q = multiply_add(q, z, -0.001388888888888889)
+  q = multiply_add(q, z, 0.041666666666666664)
+  half = 0.5 * z
+  w = 1 - half
+  cosine = w + (((1 - w) - half) + (z * z * q - r * lost))
+  # The lowest bits of t say which quarter it is: for every other one the
+  # result is the cosine, and two of four are below zero.
+  n = add_whole(t, more)
+  other = subtract_whole(as_float(0), vector_and(n, as_float(1)))
+  found = vector_or(vector_and(cosine, other), vector_and_not(sine, other))
+  return found * vector_or(1, shift_left_whole(vector_and(n, as_float(2)), 62))
 }
 
 # 1 / (1 + e^-x), which is e^x / (1 + e^x).
