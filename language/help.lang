@@ -129,7 +129,7 @@ fn about_own(d, name) {
     return text + "\n" + defined_on(name, made.line)
   }
   # Where it first gets a value.
-  i = draft.first_at(d.toks, name)
+  i = draft.place_of(d, name)
   if i == nil {
     return nil
   }
@@ -155,10 +155,7 @@ fn definition(src, at, page) {
     }
     name = known.name
   }
-  found = draft.made_at(d.toks, name)
-  if found == nil {
-    found = draft.first_at(d.toks, name)
-  }
+  found = draft.place_of(d, name)
   if found == nil {
     return nil
   }

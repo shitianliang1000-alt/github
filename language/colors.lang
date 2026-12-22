@@ -6,6 +6,7 @@
 #   s  text                    i  the { } of code in a text
 #   c  comment                 b  built-in function
 #   f  function of its own     t  class of its own
+#   m  imported file           p  particle, such as を, that is no keyword here
 #   e  a character Lang does not read
 
 import "draft"
@@ -210,7 +211,7 @@ fn color_word(d, word, at, called, out) {
   # を表示する: a particle written together with what follows.
   particle = natural.leading_particle(word)
   if particle != nil {
-    push(out, [at, at + len(particle), "k"])
+    push(out, [at, at + len(particle), "p"])
     color_word(d, word[len(particle) + 1..len(word)], at + len(particle), called, out)
     return nil
   }
@@ -218,7 +219,7 @@ fn color_word(d, word, at, called, out) {
   pieces = natural.split_glued(word, d.own)
   if pieces != nil {
     for piece in pieces {
-      color = {number: "n", particle: "k", name: ""}[piece.kind]
+      color = {number: "n", particle: "p", name: ""}[piece.kind]
       if piece.kind == "name" {
         name = word[piece.start + 1..piece.end]
         if has(d.functions, name) {
@@ -240,7 +241,7 @@ fn color_word(d, word, at, called, out) {
     name = word[1..size]
     if has(d.own, name) or languages.canonical(name) != nil {
       color_word(d, name, at, called, out)
-      push(out, [at + size, at + len(word), "k"])
+      push(out, [at + size, at + len(word), "p"])
     }
   }
 }
@@ -248,6 +249,9 @@ fn color_word(d, word, at, called, out) {
 # The color of a whole word: "" when it has none, nil when the word is not
 # one that Lang or the program knows.
 fn color_of(d, word, called) {
+  if has(d.modules, word) {
+    return "m"
+  }
   if has(d.classes, word) {
     return "t"
   }
@@ -267,7 +271,7 @@ fn color_of(d, word, called) {
     return "l"
   }
   if natural.is_particle(word) or natural.is_helper(word) {
-    return "k"
+    return "p"
   }
   # Other words for functions, and verbs with endings: 表示する, show.
   known = natural.resolve(word, d.own)

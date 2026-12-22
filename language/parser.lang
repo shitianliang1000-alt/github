@@ -1133,7 +1133,7 @@ fn addition(p) {
 
 fn multiplication(p) {
   left = signed(p)
-  while is_at(p, "*") or is_at(p, "/") or is_kw(p, "mod") {
+  while is_at(p, "*") or is_at(p, "/") or is_at(p, "@") or is_kw(p, "mod") {
     op = val(p)
     advance(p)
     skip_lines(p)

@@ -18,6 +18,8 @@
 #   definition  {from, to}: where the word at the cursor is defined, or null
 #   symbols   [{name, kind, from, to, name_from, name_to, inside: […]}, …]:
 #             what the program defines (see symbols.lang)
+#   needs     {input, permissions, imports, compiler}: true for what the
+#             program needs to run (see running.lang)
 
 import "check"
 import "colors"
@@ -26,6 +28,7 @@ import "draft"
 import "help"
 import "json"
 import "mend"
+import "running"
 import "signature"
 import "symbols"
 
@@ -183,4 +186,9 @@ fn symbols_json(places, found) {
     name_from: place(places, s.name_start), name_to: place(places, s.name_end),
     inside: symbols_json(places, s.inside)
   })))
+}
+
+fn needs_json(src) {
+  found = running.needs_of(draft.new_draft(src))
+  return json.object(map(found, (value, key) => str(value)))
 }

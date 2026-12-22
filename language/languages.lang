@@ -5,9 +5,12 @@
 # もし and si are "if". The two that English does not need are known by
 # their Japanese spelling: "の間" and "を".
 
+import "matrices"
 import "words"
 
 let ENGLISH = "en"
+# All functions of Lang: rows as in words.FUNCTIONS.
+let FUNCTIONS = words.FUNCTIONS + matrices.FUNCTIONS
 
 # The language that messages are in, the `reader`'s, and the one the program
 # at hand is written in, the `writer`'s, so that messages show keywords the
@@ -39,7 +42,7 @@ fn id_of(row) {
 # language.
 let ROWS = {}
 let CANONICAL = {}
-# What words.FUNCTIONS says about each function.
+# What the table of functions says about each.
 let ABOUT = {}
 # The keyword of each spelling, for the languages that were asked about.
 let WRITTEN = {}
@@ -48,7 +51,7 @@ let CONSTANTS = ["pi", "PI", "π", "円周率", "圆周率", "원주율"]
 for row in words.KEYWORDS {
   ROWS[id_of(row)] = row
 }
-for about in words.FUNCTIONS {
+for about in FUNCTIONS {
   ABOUT[about.names[1]] = about
   for name in about.names {
     if name != "" and not has(CANONICAL, name) {

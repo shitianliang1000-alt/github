@@ -43,3 +43,17 @@ Account().dep‸osit(1)
 ? definition en
 pri‸nt(1)
 ---
+
+=== an imported file
+? definition en
+import "tools.lang"
+print(too‸ls.twice(2))
+---
+1:8-1:20 "tools.lang"
+
+=== an imported file with another name
+? definition en
+import "lib/tools.lang" as t
+print(t‸.twice(2))
+---
+1:28-1:29 t

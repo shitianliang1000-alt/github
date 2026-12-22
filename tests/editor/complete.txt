@@ -146,3 +146,10 @@ print("{prin‸}")
 ---
 1:9-1:13
 builtin | print | print(«») | print(a, b, …) | shows values separated by spaces, then starts a new line
+
+=== a function for matrices
+? complete en
+matr‸
+---
+1:1-1:5
+builtin | matrix | matrix(«») | matrix(rows) | a matrix: a table of numbers, from a list of its rows

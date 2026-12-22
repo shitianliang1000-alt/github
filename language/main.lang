@@ -27,6 +27,8 @@ if question == "colors" {
   print(editor.definition_json(src, language, place))
 } else if question == "symbols" {
   print(editor.symbol_list(src))
+} else if question == "needs" {
+  print(editor.needs_json(src))
 } else {
   error("nobody knows the question " + question)
 }

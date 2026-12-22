@@ -108,3 +108,11 @@ class Account {
 retourner 5
 ---
 2:1-2:10 error syntaxe: retourner ne peut être utilisé qu'à l'intérieur d'une fonction
+
+=== functions for matrices
+? problems en
+print(vecter([1, 2]) @ zeros(2))
+---
+1:7-1:13 error name: 'vecter' is never defined
+  did you mean 'vector'?
+  1:7-1:13 becomes "vector"

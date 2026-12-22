@@ -106,3 +106,21 @@ len(x)
 ? help en
 x = (‸1 + 2)
 ---
+
+=== an imported file
+? help en
+import "tools.lang"
+print(too‸ls.twice(2))
+---
+2:7-2:12
+'tools' is defined on line 1
+
+=== a function for matrices
+? help en
+soft‸max(m)
+---
+1:1-1:8
+softmax(m)
+  every row turned into shares that add up to 1
+  example: softmax(vector([1, 1]))  → [0.5, 0.5]
+  names: softmax (English)

@@ -15,6 +15,7 @@ import "detect"
 import "draft"
 import "languages"
 import "lexer"
+import "matrices"
 import "natural"
 import "outlines"
 import "translate"
@@ -280,6 +281,11 @@ fn offer_functions(s) {
       if name != english {
         offer_function(s, about, english, [], true)
       }
+    }
+  }
+  for about in matrices.FUNCTIONS {
+    if not has(s.draft.own, about.name) {
+      offer_function(s, about, about.name, [], true)
     }
   }
 }

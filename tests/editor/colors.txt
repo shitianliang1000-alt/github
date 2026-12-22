@@ -56,7 +56,7 @@ number 3
 keyword を
 built-in 表示する
 text 「やあ」
-keyword を
+particle を
 built-in 表示する
 built-in show
 number 1
@@ -103,11 +103,11 @@ comment # and
 리스트에 5를 추가
 ---
 number 1
-keyword 를
+particle 를
 built-in 출력하세요
-keyword 에
+particle 에
 number 5
-keyword 를
+particle 를
 built-in 추가
 
 === Spanish keywords count in a program that names the language
@@ -119,3 +119,23 @@ comment # lang: es
 keyword si
 number 1
 built-in imprimir
+
+=== imported files, and the product of matrices
+? colors en
+import "lib/tax.lang"
+import "shops.lang" as shops
+print(tax.of(shops.sales @ vector([1, 2])))
+---
+keyword import
+text "lib/tax.lang"
+keyword import
+text "shops.lang"
+keyword as
+module shops
+built-in print
+module tax
+function of
+module shops
+built-in vector
+number 1
+number 2

@@ -8,6 +8,7 @@
 
 import "detect"
 import "languages"
+import "matrices"
 import "messages"
 import "natural"
 import "parser"
@@ -16,6 +17,11 @@ import "spelling"
 import "tree"
 import "units"
 import "words"
+
+# The names for matrices that no other word is mistaken for.
+let MATRIX_FUNCTIONS = filter(
+  map(matrices.FUNCTIONS, about => about.name), name => len(name) > 4
+)
 
 # The problems of a program, for a reader of `page` when the program itself
 # does not tell which language its reader knows.
@@ -257,6 +263,14 @@ fn check_node(c, node) {
 # place, if that is clear.
 fn unknown_name(c, name, node) {
   meant = spelling.closest(name, keys(c.names) + c.known)
+  # Functions that few programs use have to be closer.
+  rare = spelling.closest(name, MATRIX_FUNCTIONS)
+  if rare != nil {
+    away = spelling.distance(name, rare)
+    if away <= 2 and (meant == nil or away < spelling.distance(name, meant)) {
+      meant = rare
+    }
+  }
   hint = nil
   text = nil
   # もしx: a keyword and a name that have run together.

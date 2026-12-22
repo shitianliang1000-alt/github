@@ -1,0 +1,33 @@
+What a program needs to run. See tests/language.mjs for the format.
+
+=== nothing
+? needs en
+print("hello")
+---
+nothing
+
+=== somebody at the keyboard, also when the question is in a text
+? needs ja
+表示("こんにちは、{尋ねる("名前は？")}さん")
+---
+input
+
+=== permissions and other files
+? needs en
+needs files.read "data"
+import "lib/tax.lang"
+---
+permissions, imports
+
+=== the compiler, for matrices
+? needs en
+x = vector([1, 2]) @ y
+---
+compiler
+
+=== functions of its own are not those for matrices
+? needs en
+fn shape(x) { x }
+print(shape(1))
+---
+nothing

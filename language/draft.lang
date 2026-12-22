@@ -4,6 +4,7 @@
 import "languages"
 import "lexer"
 import "names"
+import "tree"
 
 let CLOSING = lexer.QUOTES
 
@@ -17,9 +18,32 @@ fn new_draft(src) {
   d.names = names.defined_in(d.toks)
   d.functions = after(d.toks, "fn")
   d.classes = after(d.toks, "class")
+  d.modules = imported(d.toks)
   # All of them, which a name of the program may be.
-  d.own = d.names + d.functions + d.classes
+  d.own = d.names + d.functions + d.classes + map(d.modules, (at, name) => true)
   return d
+}
+
+# The names of the files a program imports, tax for import "lib/tax.lang" or
+# what is after `as`, and the token of each.
+fn imported(toks) {
+  found = {}
+  for i, kind in toks.kinds {
+    if kind == "text" and i > 1 {
+      parts = toks.vals[i]
+      if toks.kinds[i - 1] == "kw" and toks.vals[i - 1] == "import" and
+          len(parts) == 1 and parts[1][1] == "lit" {
+        alias = nil
+        at = i
+        if i + 2 <= len(toks.kinds) and toks.vals[i + 1] == "as" {
+          alias = toks.vals[i + 2]
+          at = i + 2
+        }
+        found[tree.import_name({path: parts[1][2], alias: alias})] = at
+      }
+    }
+  }
+  return found
 }
 
 # The names right after a keyword.
@@ -87,11 +111,18 @@ fn made_at(toks, name) {
   return nil
 }
 
-# The token where a name of the program is first written; nil when it is only
-# in the code of texts.
-fn first_at(toks, name) {
-  for i, kind in toks.kinds {
-    if kind == "name" and toks.vals[i] == name {
+# The token where the program defines a name: where it says what it is, or
+# else where it stands first. nil when it is only in the code of texts.
+fn place_of(d, name) {
+  at = made_at(d.toks, name)
+  if at != nil {
+    return at
+  }
+  if has(d.modules, name) {
+    return d.modules[name]
+  }
+  for i, kind in d.toks.kinds {
+    if kind == "name" and d.toks.vals[i] == name {
       return i
     }
   }

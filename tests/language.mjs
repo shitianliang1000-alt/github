@@ -91,7 +91,8 @@ function ask(question, language, place, program) {
 
 const COLORS = {
   k: "keyword", l: "constant", n: "number", u: "unit", s: "text", i: "brace",
-  c: "comment", b: "built-in", f: "function", t: "class", e: "wrong",
+  c: "comment", b: "built-in", f: "function", t: "class", m: "module",
+  p: "particle", e: "wrong",
 };
 const MOST = 6;
 
@@ -141,6 +142,7 @@ const shown = {
       ...list(s.inside, program, indent + "  "),
     ]);
   },
+  needs: (answer) => [Object.keys(answer).filter((k) => answer[k]).join(", ") || "nothing"],
 };
 
 for (const file of readdirSync(join(root, "tests/editor")).sort()) {
@@ -174,6 +176,25 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
   check("language/words.lang is up to date: lang --allow language/make_words.lang",
     readFileSync(join(root, "language/words.lang"))
       .equals(Buffer.from(files.contents["language/words.lang"] ?? "")));
+}
+
+{
+  // The functions for matrices that the compiler has are those of the table,
+  // and their examples give what the table says.
+  const table = readFileSync(join(root, "language/matrices.lang"), "utf8");
+  const shows = [...table.matchAll(/example: "(.*)", result: "(.*)"/g)];
+  const files = filesWith({ "all.lang": shows.map((s) => `print(${s[1]})\n`).join("") });
+  start(compiler, ["all.lang", "all.wasm", "--runtime", "runtime"], files);
+  const out = start(new WebAssembly.Module(files.contents["all.wasm"]), [], inMemory());
+  const want = shows.map((s) => s[2] + "\n").join("");
+  check("the examples of language/matrices.lang", out === want, `got:\n${out}`);
+  const [compiled] = readFileSync(join(root, "compiler/tables.lang"), "utf8")
+    .split("let WITH_MATRICES");
+  const have = [...compiled.matchAll(/^ {2}(\w+): \{"\d": "matrix\./gm)]
+    .map((m) => m[1]).sort();
+  const know = [...table.matchAll(/name: "(\w+)"/g)].map((m) => m[1]).sort();
+  check("language/matrices.lang has the functions of the compiler", `${have}` === `${know}`,
+    `the compiler: ${have}\nthe table: ${know}`);
 }
 
 {
