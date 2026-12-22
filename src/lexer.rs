@@ -136,11 +136,11 @@ pub fn is_currency_symbol(c: char) -> bool {
     matches!(c, '$' | '¥' | '€' | '£' | '₩' | '₹')
 }
 
-fn is_ident_start(c: char) -> bool {
+pub fn is_ident_start(c: char) -> bool {
     c.is_alphabetic() || c == '_' || matches!(c, '°' | '℃' | '℉')
 }
 
-fn is_ident_continue(c: char) -> bool {
+pub fn is_ident_continue(c: char) -> bool {
     c.is_alphanumeric() || c == '_' || matches!(c, '°' | '℃' | '℉')
 }
 
@@ -154,6 +154,8 @@ struct Lexer<'a> {
     out: Vec<Token>,
     stack: Vec<char>,
     spaced: bool,
+    /// Where the token being read starts.
+    token_start: usize,
 }
 
 /// Tokenize `src`. `base` is added to all offsets (used for `{…}` inside strings).
@@ -166,9 +168,27 @@ pub fn lex(src: &str, file: u32, base: usize, kw: &KeywordSet) -> KResult<Vec<To
 /// The tokens before the first mistake in `src`: enough to tell which
 /// language a program is written in, even one that does not lex.
 pub fn lex_until_error(src: &str, file: u32, kw: &KeywordSet) -> Vec<Token> {
-    let mut lx = Lexer::new(src, file, 0, kw);
-    let _ = lx.run();
-    lx.out
+    lex_partial(src, file, 0, kw).0
+}
+
+/// The tokens before the first mistake in `src`, and the mistake with the
+/// offset where the token it is in starts (`base` added, as for `lex`).
+/// The editor colors a program still being written this way: it starts
+/// again after the mistake.
+pub fn lex_partial(
+    src: &str,
+    file: u32,
+    base: usize,
+    kw: &KeywordSet,
+) -> (Vec<Token>, Option<(KError, usize)>) {
+    let mut lx = Lexer::new(src, file, base, kw);
+    match lx.run() {
+        Ok(()) => (lx.out, None),
+        Err(e) => {
+            let at = lx.token_start;
+            (lx.out, Some((e, at)))
+        }
+    }
 }
 
 impl<'a> Lexer<'a> {
@@ -183,6 +203,7 @@ impl<'a> Lexer<'a> {
             out: Vec::new(),
             stack: Vec::new(),
             spaced: true,
+            token_start: base,
         }
     }
 
@@ -254,6 +275,7 @@ impl<'a> Lexer<'a> {
         }
         while let Some(c) = self.peek() {
             let start = self.off();
+            self.token_start = start;
             match c {
                 '\n' | '。' => {
                     self.bump();

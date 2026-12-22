@@ -307,6 +307,8 @@ pub struct Report {
 pub struct Fix {
     pub span: Span,
     pub text: String,
+    /// The error it mends: its place in `Report::errors`.
+    pub error: usize,
 }
 
 /// Where a `needs` line goes: after a first line that starts the file
@@ -332,8 +334,9 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
     let source = diag::source(prog.file).map(|(_, text)| text);
     let program_lang = source.as_deref().and_then(main_language).unwrap_or("en");
     let needs_at = source.as_deref().map(needs_insert_at).unwrap_or(0);
-    // The fix found for each misspelled name, for its other places.
-    let mut name_fixes: HashMap<String, Option<String>> = HashMap::new();
+    // The fix found for each misspelled name, for its other places, and
+    // the error that reports the name.
+    let mut name_fixes: HashMap<String, (Option<String>, usize)> = HashMap::new();
     let mut defined = defined_names(&prog.stmts);
     defined.extend(extra.iter().cloned());
     // Fields of a class, to point out `balance` written for `self.balance`.
@@ -457,6 +460,7 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                     fixes.push(Fix {
                         span: Span::new(prog.file, needs_at, needs_at),
                         text: format!("{}\n", example),
+                        error: errors.len(),
                     });
                     errors.push(
                         KError::new(
@@ -479,10 +483,11 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             return;
         }
         if !reported.insert(format!("name:{}", name)) {
-            if let Some(Some(text)) = name_fixes.get(&*name) {
+            if let Some((Some(text), error)) = name_fixes.get(&*name) {
                 fixes.push(Fix {
                     span,
                     text: text.clone(),
+                    error: *error,
                 });
             }
             return;
@@ -554,9 +559,10 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             fixes.push(Fix {
                 span,
                 text: text.clone(),
+                error: errors.len(),
             });
         }
-        name_fixes.insert(name.to_string(), fix);
+        name_fixes.insert(name.to_string(), (fix, errors.len()));
         errors.push(e);
     });
 

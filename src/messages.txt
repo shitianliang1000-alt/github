@@ -3162,3 +3162,37 @@ ko: 출력을 쓸 수 없습니다: {}
 es: no se pudo escribir la salida: {}
 fr: impossible d'écrire la sortie : {}
 pt: não foi possível escrever a saída: {}
+
+# ── The playground's editor (editor.rs) ─────────────────────────
+
+en: '{}' is defined on line {}
+ja: '{}' は {} 行目で定義されています
+zh: '{}' 在第 {} 行定义
+ko: '{}'은(는) {}번째 줄에서 정의됩니다
+es: '{}' se define en la línea {}
+fr: '{}' est défini à la ligne {}
+pt: '{}' é definido na linha {}
+
+en: a unit of {}
+ja: {}の単位
+zh: {}单位
+ko: {} 단위
+es: unidad de {}
+fr: unité de {}
+pt: unidade de {}
+
+en: a unit of this program's own: it adds only to itself
+ja: このプログラムだけの単位です。同じ単位どうしでしか足せません
+zh: 本程序自己的单位：只能与同一单位相加
+ko: 이 프로그램만의 단위입니다. 같은 단위끼리만 더할 수 있습니다
+es: una unidad propia de este programa: solo se suma consigo misma
+fr: une unité propre à ce programme : elle ne s'additionne qu'à elle-même
+pt: uma unidade própria deste programa: só se soma consigo mesma
+
+en: a word for counting: it does not change the number
+ja: 数えるための言葉です。数の値は変わりません
+zh: 计数用的词：不会改变数值
+ko: 세기 위한 말입니다. 수의 값은 바뀌지 않습니다
+es: una palabra para contar: no cambia el número
+fr: un mot pour compter : il ne change pas le nombre
+pt: uma palavra para contar: não muda o número

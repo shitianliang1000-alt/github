@@ -52,7 +52,7 @@ impl Outcome {
 }
 
 /// Set up messages for one button press and register the program.
-fn begin(src: &str, page: Lang) -> u32 {
+pub(crate) fn begin(src: &str, page: Lang) -> u32 {
     diag::set_color(false);
     diag::clear_sources();
     // A program in no particular language spells keywords in English, not

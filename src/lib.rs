@@ -19,6 +19,7 @@ pub mod caps;
 pub mod check;
 pub mod csv;
 pub mod diag;
+pub mod editor;
 pub mod encoding;
 pub mod explain;
 pub mod fix;
