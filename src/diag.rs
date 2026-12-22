@@ -51,7 +51,7 @@ impl Lang {
     }
 }
 
-// Each thread has its own settings: the `kotoba` command works in one
+// Each thread has its own settings: the `lang` command works in one
 // thread, and tests running side by side do not change each other's.
 thread_local! {
     static LANG: Cell<Lang> = const { Cell::new(Lang::En) };

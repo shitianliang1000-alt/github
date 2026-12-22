@@ -1,5 +1,5 @@
 # 自然な書き方: 思ったとおりの言い方で書いても動きます。
-# いつもの書き方にした版を見るには:  kotoba fix natural_ja.ktb --standard
+# いつもの書き方にした版を見るには:  lang fix natural_ja.lang --standard
 
 「こんにちは」を表示する
 「ようこそ」と表示

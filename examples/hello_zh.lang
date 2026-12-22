@@ -1,4 +1,4 @@
-# 一分钟了解 Kotoba。运行方法：  kotoba hello_zh.ktb
+# 一分钟了解 Lang。运行方法：  lang hello_zh.lang
 
 名字 = "世界"
 打印("你好，{名字}！")

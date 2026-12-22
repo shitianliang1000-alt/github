@@ -1,4 +1,4 @@
-//! The page's side of Kotoba: the functions web/page.html calls.
+//! The page's side of Lang: the functions web/page.html calls.
 //!
 //! Text goes in and out as UTF-8 bytes in the module's memory. The page
 //! asks `alloc` for room, writes the bytes there, calls `run`, `test`,
@@ -9,12 +9,12 @@
 //! 5 French, 6 Portuguese. The functions return 1 when all went well.
 //!
 //! The page provides the clock, the time zone and random numbers; see
-//! `kotoba::host`.
+//! `lang::host`.
 
 #![allow(clippy::missing_safety_doc)]
 
-use kotoba::diag::Lang;
-use kotoba::playground::{self, Outcome};
+use lang::diag::Lang;
+use lang::playground::{self, Outcome};
 use std::cell::RefCell;
 
 thread_local! {

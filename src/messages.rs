@@ -1,4 +1,4 @@
-//! Every message Kotoba shows, in the seven languages programs can be
+//! Every message Lang shows, in the seven languages programs can be
 //! written in.
 //!
 //! The messages live in `messages.txt`, one block per message: an `en:`

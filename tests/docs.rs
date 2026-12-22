@@ -1,10 +1,10 @@
 //! docs/reference.md matches src/reference.rs, and every example in it works.
 
-use kotoba::caps::Caps;
-use kotoba::diag;
-use kotoba::interp::{Interp, Out};
-use kotoba::parser::parse_program;
-use kotoba::reference;
+use lang::caps::Caps;
+use lang::diag;
+use lang::interp::{Interp, Out};
+use lang::parser::parse_program;
+use lang::reference;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -64,9 +64,9 @@ fn reference_examples_give_the_results_shown() {
 #[test]
 fn reference_examples_work_in_every_language() {
     for e in reference::entries().filter(|e| !e.result.is_empty()) {
-        for lang in kotoba::keywords::LANGS {
+        for lang in lang::keywords::LANGS {
             let file = diag::add_source("<example>", e.example);
-            let t = kotoba::translate::translate(e.example, file, lang)
+            let t = lang::translate::translate(e.example, file, lang)
                 .unwrap_or_else(|err| panic!("{}\n{}", e.example, diag::render(&err)));
             assert_eq!(
                 run(&t.text),
@@ -113,20 +113,20 @@ fn fences(markdown: &str) -> Vec<Fence> {
     out
 }
 
-/// Runs kotoba and gives its exit code and everything it printed. Its
+/// Runs lang and gives its exit code and everything it printed. Its
 /// output and its messages go to one file, so they come in the order a
 /// terminal shows them.
-fn kotoba_in(dir: &std::path::Path, args: &[&str]) -> (i32, String) {
+fn lang_in(dir: &std::path::Path, args: &[&str]) -> (i32, String) {
     static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let log = std::env::temp_dir().join(format!("kotoba-doc-out-{}-{}", std::process::id(), n));
+    let log = std::env::temp_dir().join(format!("lang-doc-out-{}-{}", std::process::id(), n));
     let file = std::fs::File::create(&log).unwrap();
-    let status = std::process::Command::new(env!("CARGO_BIN_EXE_kotoba"))
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_lang"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")
         .env("LANG", "C")
-        .env_remove("KOTOBA_LANG")
+        .env_remove("LANG_MESSAGES")
         .stdin(std::process::Stdio::null())
         .stdout(file.try_clone().unwrap())
         .stderr(file)
@@ -173,16 +173,16 @@ fn without_timing(text: &str) -> String {
         .join("\n")
 }
 
-/// The commands an output block shows: lines starting with `$ kotoba`
+/// The commands an output block shows: lines starting with `$ lang`
 /// each run a command whose output follows; without them the block is
 /// what running the file prints.
 fn commands(output: &str, file: &str) -> Vec<(Vec<String>, String)> {
-    if !output.starts_with("$ kotoba") {
+    if !output.starts_with("$ lang") {
         return vec![(vec![file.to_string()], output.to_string())];
     }
     let mut out: Vec<(Vec<String>, String)> = Vec::new();
     for line in output.lines() {
-        if let Some(cmd) = line.strip_prefix("$ kotoba") {
+        if let Some(cmd) = line.strip_prefix("$ lang") {
             out.push((
                 cmd.split_whitespace().map(String::from).collect(),
                 String::new(),
@@ -199,28 +199,28 @@ fn commands(output: &str, file: &str) -> Vec<(Vec<String>, String)> {
 fn shown_output_matches(dir: &std::path::Path, output: &str, file: &str, place: &str) {
     for (args, want) in commands(output, file) {
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        let (_, got) = kotoba_in(dir, &args);
+        let (_, got) = lang_in(dir, &args);
         assert_eq!(
             without_timing(&as_if_in_home(&got, dir)).trim_end(),
             without_timing(&want).trim_end(),
-            "{}: kotoba {} printed something else",
+            "{}: lang {} printed something else",
             place,
             args.join(" ")
         );
     }
 }
 
-/// Every ```kotoba block in the README and the guides works:
+/// Every ```lang block in the README and the guides works:
 ///
 /// - a ```text block right after it holds what running it prints, or,
-///   with `$ kotoba …` lines, what those commands print;
-/// - without one (or marked `no-run`) it must pass `kotoba check`.
+///   with `$ lang …` lines, what those commands print;
+/// - without one (or marked `no-run`) it must pass `lang check`.
 ///
-/// `file=NAME` names the file the code is saved as (example.ktb if not
+/// `file=NAME` names the file the code is saved as (example.lang if not
 /// given). Other blocks with `file=NAME`, such as a CSV, are saved too, so
 /// the programs can read them.
 ///
-/// A ```text block of `$ kotoba …` lines elsewhere is run where it stands,
+/// A ```text block of `$ lang …` lines elsewhere is run where it stands,
 /// with the files shown so far, and a block marked `from=NAME` must match
 /// the file NAME that the programs so far have written.
 #[test]
@@ -234,7 +234,7 @@ fn code_in_the_docs_works() {
         "docs/guide.en.md",
     ] {
         let dir = std::env::temp_dir().join(format!(
-            "kotoba-doc-{}-{}",
+            "lang-doc-{}-{}",
             doc.replace('/', "-"),
             std::process::id()
         ));
@@ -249,7 +249,7 @@ fn code_in_the_docs_works() {
             let words: Vec<&str> = f.info.split_whitespace().collect();
             let file = words.iter().find_map(|w| w.strip_prefix("file="));
             let place = format!("{}:{}", doc, f.open);
-            if words.first() != Some(&"kotoba") {
+            if words.first() != Some(&"lang") {
                 if let Some(path) = file {
                     let target = dir.join(path);
                     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
@@ -267,16 +267,14 @@ fn code_in_the_docs_works() {
                         path
                     );
                     checked += 1;
-                } else if f.info == "text"
-                    && f.body.starts_with("$ kotoba")
-                    && !outputs.contains(&k)
+                } else if f.info == "text" && f.body.starts_with("$ lang") && !outputs.contains(&k)
                 {
-                    shown_output_matches(&dir, &f.body, "example.ktb", &place);
+                    shown_output_matches(&dir, &f.body, "example.lang", &place);
                     checked += 1;
                 }
                 continue;
             }
-            let name = file.unwrap_or("example.ktb");
+            let name = file.unwrap_or("example.lang");
             std::fs::write(dir.join(name), format!("{}\n", f.body)).unwrap();
             let output = all.get(k + 1).filter(|next| {
                 next.info == "text"
@@ -292,8 +290,8 @@ fn code_in_the_docs_works() {
                     shown_output_matches(&dir, &out.body, name, &place);
                 }
                 _ => {
-                    let (code, got) = kotoba_in(&dir, &["check", name]);
-                    assert_eq!(code, 0, "{}: kotoba check failed:\n{}", place, got);
+                    let (code, got) = lang_in(&dir, &["check", name]);
+                    assert_eq!(code, 0, "{}: lang check failed:\n{}", place, got);
                 }
             }
             checked += 1;

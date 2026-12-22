@@ -3,7 +3,7 @@
 //! * names that are never defined (typos) — with "did you mean …?"
 //! * built-in functions that need a permission the program did not declare
 //! * what each function *does* (reads files, prints, uses randomness …),
-//!   for `kotoba explain`
+//!   for `lang explain`
 
 use crate::ast::*;
 use crate::caps::{builtin_cap, collect_needs, needs_line, CapKind, Need};
@@ -297,7 +297,7 @@ fn callee_spans(stmts: &[Stmt]) -> HashSet<(u32, u32)> {
 pub struct Report {
     pub errors: Vec<KError>,
     pub warnings: Vec<KError>,
-    /// Changes that would mend some of the errors, for `kotoba fix`.
+    /// Changes that would mend some of the errors, for `lang fix`.
     pub fixes: Vec<Fix>,
 }
 

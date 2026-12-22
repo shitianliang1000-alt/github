@@ -1,5 +1,5 @@
 # lang: fr
-# Kotoba en une minute. Pour le lancer :  kotoba hello_fr.ktb
+# Lang en une minute. Pour le lancer :  lang hello_fr.lang
 
 nom = "le monde"
 afficher("Bonjour, {nom} !")

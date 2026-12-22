@@ -1,10 +1,10 @@
-# Kotoba プレイグラウンド / playground
+# Lang プレイグラウンド / playground
 
 [日本語](#日本語) · [English](#english)
 
 ## 日本語
 
-Kotoba をまるごと WebAssembly にして、ブラウザの中で動かすページです。例を選ぶか自分で書いて、「実行」「テスト」「説明」「翻訳」を押します。プログラムはどこにも送られません。
+Lang をまるごと WebAssembly にして、ブラウザの中で動かすページです。例を選ぶか自分で書いて、「実行」「テスト」「説明」「翻訳」を押します。プログラムはどこにも送られません。
 
 ページの文は 7 つの言語（日本語・英語・中国語・韓国語・スペイン語・フランス語・ポルトガル語）で表示できます。ブラウザの言語で開き、最初の例もその言語で書いたものです。ページの上の地球のマークの横で切り替えられ、選んだ言語は次に開いたときも使われます。例の一覧は、書かれている言語ごとに分かれています。
 
@@ -30,7 +30,7 @@ node web/build.mjs
 
 ## English
 
-The whole Kotoba language compiled to WebAssembly, running in a web page. Pick an example or write a program, then press Run, Test, Explain or Translate. Nothing is sent anywhere.
+The whole Lang language compiled to WebAssembly, running in a web page. Pick an example or write a program, then press Run, Test, Explain or Translate. Nothing is sent anywhere.
 
 The page's own text comes in all seven languages: English, Japanese, Chinese, Korean, Spanish, French and Portuguese. It opens in the browser's language, with a first example written in that language; the menu by the globe at the top switches it, and the page remembers the choice. Examples are listed by the language their code is written in.
 
@@ -56,7 +56,7 @@ This writes `web/dist/index.html`: one self-contained file of about 1 MB that wo
 
 ### Files
 
-- `lib.rs` — the functions the page calls, over `src/playground.rs` in the kotoba library.
+- `lib.rs` — the functions the page calls, over `src/playground.rs` in the lang library.
 - `engine.js` — loads the module and passes text in and out.
 - `page.html` — the page. The engine runs in a Web Worker, so a long program never freezes the page.
 - `text.json` — the page's own words, each in all seven languages. To change a word, change it here.

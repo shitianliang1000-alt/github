@@ -1,5 +1,5 @@
 # lang: pt
-# Kotoba em um minuto. Para executar:  kotoba hello_pt.ktb
+# Lang em um minuto. Para executar:  lang hello_pt.lang
 
 nome = "mundo"
 mostrar("Olá, {nome}!")

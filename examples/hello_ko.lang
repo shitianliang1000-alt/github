@@ -1,4 +1,4 @@
-# 1분 만에 알아보는 Kotoba. 실행하려면:  kotoba hello_ko.ktb
+# 1분 만에 알아보는 Lang. 실행하려면:  lang hello_ko.lang
 
 이름 = "세계"
 출력("안녕하세요, {이름}!")

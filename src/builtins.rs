@@ -41,7 +41,7 @@ fn read_text_file(full: &std::path::Path, path: &str) -> Result<String, KError> 
             t!("file '{}' cannot be read as text", path),
         )
         .hint(t!(
-            "Kotoba reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8"
+            "Lang reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8"
         ))),
     }
 }

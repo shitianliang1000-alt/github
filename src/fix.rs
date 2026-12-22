@@ -1,6 +1,6 @@
-//! `kotoba fix`: mend a program before it runs.
+//! `lang fix`: mend a program before it runs.
 //!
-//! Kotoba already reads many ways of writing the same thing (other words
+//! Lang already reads many ways of writing the same thing (other words
 //! for a function, verb endings, sentences with particles; see
 //! `natural.rs`). What it cannot read, `fix` mends:
 //!
@@ -11,7 +11,7 @@
 //!
 //! With `--standard` it also writes natural wording the usual way, and
 //! with `--ai` it asks an AI of your choosing to mend the rest. Every
-//! answer from the AI is checked by Kotoba itself before it is offered.
+//! answer from the AI is checked by Lang itself before it is offered.
 
 use crate::caps::collect_needs;
 use crate::check::{self, Fix};
@@ -222,13 +222,13 @@ pub fn unified_diff(name: &str, old: &str, new: &str, context: usize) -> String 
 
 // ---------- asking an AI ----------
 
-/// What an AI is told: how Kotoba is written, the program, and its
+/// What an AI is told: how Lang is written, the program, and its
 /// problems. It is asked for the whole mended program in a code block.
 pub fn ai_prompt(src: &str, problems: &str) -> String {
     let lang = check::main_language(src).unwrap_or("en");
     let mut p = String::new();
     p.push_str(
-        "Mend this program so that it runs. It is written in Kotoba, a programming \
+        "Mend this program so that it runs. It is written in Lang, a programming \
          language whose keywords and built-in functions exist in English, Japanese, \
          Chinese, Korean, Spanish, French and Portuguese.\n\n",
     );
@@ -245,7 +245,7 @@ pub fn ai_prompt(src: &str, problems: &str) -> String {
          - Answer with the whole mended program in one ``` code block, and nothing else.\n\n",
     );
     p.push_str(
-        "Kotoba in brief:\n\
+        "Lang in brief:\n\
          - `x = 1` makes or changes a variable; `let x = 1` makes a constant.\n\
          - `fn name(a, b = 2) { return a + b }` defines a function; `class Name { field = 0 }` a class.\n\
          - Calls use parentheses: `print(x)`; arguments can be named: `f(b: 3)`.\n\
@@ -402,17 +402,17 @@ mod tests {
 
     #[test]
     fn differences_are_shown_line_by_line() {
-        let d = unified_diff("a.ktb", "a\nb\nc\n", "a\nB\nc\nd\n", 1);
+        let d = unified_diff("a.lang", "a\nb\nc\n", "a\nB\nc\nd\n", 1);
         assert_eq!(
             d,
-            "--- a.ktb\n+++ a.ktb\n@@ -1,3 +1,4 @@\n a\n-b\n+B\n c\n+d\n"
+            "--- a.lang\n+++ a.lang\n@@ -1,3 +1,4 @@\n a\n-b\n+B\n c\n+d\n"
         );
         assert_eq!(unified_diff("a", "x\n", "x\n", 3), "");
     }
 
     #[test]
     fn the_program_is_taken_from_a_code_block() {
-        let reply = "Here it is:\n```kotoba\nprint(1)\n```\nDone.";
+        let reply = "Here it is:\n```lang\nprint(1)\n```\nDone.";
         assert_eq!(code_from_reply(reply), "print(1)\n");
         assert_eq!(code_from_reply("print(2)\n"), "print(2)\n");
     }

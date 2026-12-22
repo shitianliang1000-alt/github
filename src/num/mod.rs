@@ -1,4 +1,4 @@
-//! Kotoba's numbers.
+//! Lang's numbers.
 //!
 //! Every number written in a program is *exact* (a rational number of
 //! unlimited size). Only operations that cannot be exact — square roots of

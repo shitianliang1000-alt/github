@@ -1,4 +1,4 @@
-# Kotoba's messages, in every language programs can be written in.
+# Lang's messages, in every language programs can be written in.
 #
 # Each message is a block of lines: "en:" first, then ja zh ko es fr pt,
 # in that order. The English text is also how the code names the message,
@@ -159,13 +159,13 @@ pt: mais {} chamada
 
 # ── Reading the words of a program (lexer.rs) ───────────────────
 
-en: // is not used in Kotoba
+en: // is not used in Lang
 ja: // は使えません
-zh: Kotoba 不使用 //
-ko: Kotoba에서는 // 기호를 쓰지 않습니다
-es: Kotoba no usa //
-fr: Kotoba n'utilise pas //
-pt: o Kotoba não usa //
+zh: Lang 不使用 //
+ko: Lang에서는 // 기호를 쓰지 않습니다
+es: Lang no usa //
+fr: Lang n'utilise pas //
+pt: o Lang não usa //
 
 en: comments start with #; for whole-number division write {}(a / b)
 ja: コメントは # で書きます。切り捨ての割り算は {}(a / b) です
@@ -837,13 +837,13 @@ es: no se puede asignar a esto
 fr: impossible d'affecter une valeur ici
 pt: não é possível atribuir a isto
 
-en: only .ktb files can be imported ({})
-ja: 読み込めるのは .ktb ファイルだけです（{}）
-zh: 只能导入 .ktb 文件（{}）
-ko: .ktb 파일만 가져올 수 있습니다 ({})
-es: solo se pueden importar archivos .ktb ({})
-fr: seuls les fichiers .ktb peuvent être importés ({})
-pt: só arquivos .ktb podem ser importados ({})
+en: only .lang files can be imported ({})
+ja: 読み込めるのは .lang ファイルだけです（{}）
+zh: 只能导入 .lang 文件（{}）
+ko: .lang 파일만 가져올 수 있습니다 ({})
+es: solo se pueden importar archivos .lang ({})
+fr: seuls les fichiers .lang peuvent être importés ({})
+pt: só arquivos .lang podem ser importados ({})
 
 en: read data files with {} and friends after declaring {}
 ja: データファイルは {1} を宣言して {0} などで読みます
@@ -1425,13 +1425,13 @@ es: el archivo «{}» no se puede leer como texto
 fr: le fichier « {} » ne peut pas être lu comme du texte
 pt: o arquivo “{}” não pode ser lido como texto
 
-en: Kotoba reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8
+en: Lang reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8
 ja: 読めるのは UTF-8・Shift_JIS・UTF-16 のテキストです。Excel なら「CSV UTF-8」で保存し直します
-zh: Kotoba 能读取 UTF-8、Shift_JIS 和 UTF-16 文本；在 Excel 中请另存为“CSV UTF-8”
-ko: Kotoba는 UTF-8, Shift_JIS, UTF-16 텍스트를 읽습니다. Excel에서는 'CSV UTF-8' 형식으로 다시 저장하세요
-es: Kotoba lee texto en UTF-8, Shift_JIS y UTF-16; en Excel, vuelve a guardarlo como «CSV UTF-8»
-fr: Kotoba lit le texte en UTF-8, Shift_JIS et UTF-16 ; dans Excel, enregistrez-le à nouveau en « CSV UTF-8 »
-pt: o Kotoba lê texto em UTF-8, Shift_JIS e UTF-16; no Excel, salve de novo como “CSV UTF-8”
+zh: Lang 能读取 UTF-8、Shift_JIS 和 UTF-16 文本；在 Excel 中请另存为“CSV UTF-8”
+ko: Lang은 UTF-8, Shift_JIS, UTF-16 텍스트를 읽습니다. Excel에서는 'CSV UTF-8' 형식으로 다시 저장하세요
+es: Lang lee texto en UTF-8, Shift_JIS y UTF-16; en Excel, vuelve a guardarlo como «CSV UTF-8»
+fr: Lang lit le texte en UTF-8, Shift_JIS et UTF-16 ; dans Excel, enregistrez-le à nouveau en « CSV UTF-8 »
+pt: o Lang lê texto em UTF-8, Shift_JIS e UTF-16; no Excel, salve de novo como “CSV UTF-8”
 
 en: a string
 ja: 文字列
@@ -2217,7 +2217,7 @@ es: solo se permiten las carpetas {}; para usar otra, añade {} "carpeta"
 fr: seuls les dossiers {} sont autorisés ; pour en utiliser un autre, ajoutez {} "dossier"
 pt: só as pastas {} são permitidas; para usar outra, adicione {} "pasta"
 
-# ── kotoba explain (explain.rs) ─────────────────────────────────
+# ── lang explain (explain.rs) ─────────────────────────────────
 
 en: This program
 ja: このプログラム
@@ -2355,13 +2355,13 @@ es: solo calcula; no hace nada fuera del programa.
 fr: il ne fait que calculer ; rien à l'extérieur.
 pt: só calcula; não faz nada fora do programa.
 
-en: network: never (Kotoba has no network access)
-ja: ネットワーク: 使えません（Kotoba にはネットワーク機能がありません）
-zh: 网络：不能使用（Kotoba 没有网络功能）
-ko: 네트워크: 사용할 수 없음 (Kotoba에는 네트워크 기능이 없습니다)
-es: red: nunca (Kotoba no tiene acceso a la red)
-fr: réseau : jamais (Kotoba n'a pas accès au réseau)
-pt: rede: nunca (o Kotoba não tem acesso à rede)
+en: network: never (Lang has no network access)
+ja: ネットワーク: 使えません（Lang にはネットワーク機能がありません）
+zh: 网络：不能使用（Lang 没有网络功能）
+ko: 네트워크: 사용할 수 없음 (Lang에는 네트워크 기능이 없습니다)
+es: red: nunca (Lang no tiene acceso a la red)
+fr: réseau : jamais (Lang n'a pas accès au réseau)
+pt: rede: nunca (o Lang não tem acesso à rede)
 
 en: Functions
 ja: 関数
@@ -2403,13 +2403,13 @@ es: Pruebas
 fr: Tests
 pt: Testes
 
-en: {} (run with: kotoba test {})
-ja: {} 件（kotoba test {} で実行）
-zh: {} 个（用 kotoba test {} 运行）
-ko: {}개 (실행: kotoba test {})
-es: {} (ejecútalas con: kotoba test {})
-fr: {} (à lancer avec : kotoba test {})
-pt: {} (execute com: kotoba test {})
+en: {} (run with: lang test {})
+ja: {} 件（lang test {} で実行）
+zh: {} 个（用 lang test {} 运行）
+ko: {}개 (실행: lang test {})
+es: {} (ejecútalas con: lang test {})
+fr: {} (à lancer avec : lang test {})
+pt: {} (execute com: lang test {})
 
 en: {} (run them with the Test button)
 ja: {} 件（「テスト」ボタンで実行）
@@ -2427,13 +2427,13 @@ es: Archivos importados
 fr: Fichiers importés
 pt: Arquivos importados
 
-en: {} and {} (see: kotoba check {})
-ja: {}、{}（kotoba check {} で確認）
-zh: {}、{}（用 kotoba check {} 查看）
-ko: {}, {} (확인: kotoba check {})
-es: {} y {} (compruébalo con: kotoba check {})
-fr: {} et {} (voir : kotoba check {})
-pt: {} e {} (veja: kotoba check {})
+en: {} and {} (see: lang check {})
+ja: {}、{}（lang check {} で確認）
+zh: {}、{}（用 lang check {} 查看）
+ko: {}, {} (확인: lang check {})
+es: {} y {} (compruébalo con: lang check {})
+fr: {} et {} (voir : lang check {})
+pt: {} e {} (veja: lang check {})
 
 en: {} and {}
 ja: {}、{}
@@ -2443,23 +2443,23 @@ es: {} y {}
 fr: {} et {}
 pt: {} e {}
 
-# ── The kotoba command (main.rs) ────────────────────────────────
+# ── The lang command (main.rs) ────────────────────────────────
 
-en: internal error in kotoba (not a problem in your program). Please report it:
-ja: kotoba の内部エラーです（あなたのプログラムのせいではありません）。お手数ですが報告してください:
-zh: kotoba 内部错误（不是你的程序的问题）。请报告：
-ko: kotoba 내부 오류입니다 (작성한 프로그램의 문제가 아닙니다). 제보해 주세요:
-es: error interno de kotoba (no es un problema de tu programa). Por favor, infórmalo:
-fr: erreur interne de kotoba (ce n'est pas un problème de votre programme). Merci de la signaler :
-pt: erro interno do kotoba (não é um problema do seu programa). Por favor, informe:
+en: internal error in lang (not a problem in your program). Please report it:
+ja: lang の内部エラーです（あなたのプログラムのせいではありません）。お手数ですが報告してください:
+zh: lang 内部错误（不是你的程序的问题）。请报告：
+ko: lang 내부 오류입니다 (작성한 프로그램의 문제가 아닙니다). 제보해 주세요:
+es: error interno de lang (no es un problema de tu programa). Por favor, infórmalo:
+fr: erreur interne de lang (ce n'est pas un problème de votre programme). Merci de la signaler :
+pt: erro interno do lang (não é um problema do seu programa). Por favor, informe:
 
-en: usage: kotoba help
-ja: 使い方: kotoba help
-zh: 用法：kotoba help
-ko: 사용법: kotoba help
-es: uso: kotoba help
-fr: utilisation : kotoba help
-pt: uso: kotoba help
+en: usage: lang help
+ja: 使い方: lang help
+zh: 用法：lang help
+ko: 사용법: lang help
+es: uso: lang help
+fr: utilisation : lang help
+pt: uso: lang help
 
 en: See docs/guide.en.md and docs/reference.md for how to use it.
 ja: 使い方は docs/guide.ja.md と docs/reference.md にあります。
@@ -2573,13 +2573,13 @@ es: translate necesita un archivo
 fr: translate a besoin d'un fichier
 pt: translate precisa de um arquivo
 
-en: eval needs code, e.g. kotoba eval "1 + 2"
-ja: eval には式を指定します（例: kotoba eval "1 + 2"）
-zh: eval 需要代码，例如 kotoba eval "1 + 2"
-ko: eval 명령에는 코드를 지정합니다 (예: kotoba eval "1 + 2")
-es: eval necesita código, p. ej., kotoba eval "1 + 2"
-fr: eval a besoin de code, p. ex. kotoba eval "1 + 2"
-pt: eval precisa de código, ex.: kotoba eval "1 + 2"
+en: eval needs code, e.g. lang eval "1 + 2"
+ja: eval には式を指定します（例: lang eval "1 + 2"）
+zh: eval 需要代码，例如 lang eval "1 + 2"
+ko: eval 명령에는 코드를 지정합니다 (예: lang eval "1 + 2")
+es: eval necesita código, p. ej., lang eval "1 + 2"
+fr: eval a besoin de code, p. ex. lang eval "1 + 2"
+pt: eval precisa de código, ex.: lang eval "1 + 2"
 
 en: unknown command '{}'
 ja: 「{}」というコマンドはありません
@@ -2769,13 +2769,13 @@ es: Los programas de esta página no pueden usar archivos ni variables de entorn
 fr: Les programmes de cette page ne peuvent utiliser ni fichiers ni variables d'environnement.
 pt: Os programas desta página não podem usar arquivos nem variáveis de ambiente.
 
-en: Install kotoba on your computer to run it (see the README).
-ja: 自分のパソコンに kotoba を入れて実行してください（README を参照）。
-zh: 请在自己的电脑上安装 kotoba 来运行（参见 README）。
-ko: 실행하려면 컴퓨터에 kotoba를 설치하세요 (README 참고).
-es: Instala kotoba en tu computadora para ejecutarlo (consulta el README).
-fr: Installez kotoba sur votre ordinateur pour l'exécuter (voir le README).
-pt: Instale o kotoba no seu computador para executá-lo (veja o README).
+en: Install lang on your computer to run it (see the README).
+ja: 自分のパソコンに lang を入れて実行してください（README を参照）。
+zh: 请在自己的电脑上安装 lang 来运行（参见 README）。
+ko: 실행하려면 컴퓨터에 lang을 설치하세요 (README 참고).
+es: Instala lang en tu computadora para ejecutarlo (consulta el README).
+fr: Installez lang sur votre ordinateur pour l'exécuter (voir le README).
+pt: Instale o lang no seu computador para executá-lo (veja o README).
 
 en: This program has no tests.
 ja: このプログラムにはテストがありません。
@@ -3023,7 +3023,7 @@ es: hay dos partículas seguidas
 fr: deux particules se suivent
 pt: há duas partículas seguidas
 
-# ── kotoba fix (fix.rs, main.rs) ────────────────────────────────
+# ── lang fix (fix.rs, main.rs) ────────────────────────────────
 
 en: fix needs a file
 ja: fix には直すファイルを指定します
@@ -3057,21 +3057,21 @@ es: se reescribió la forma natural de la manera habitual
 fr: la formulation naturelle a été réécrite de la manière habituelle
 pt: a forma natural foi reescrita do jeito habitual
 
-en: KOTOBA_AI is not set
-ja: KOTOBA_AI が設定されていません
-zh: 没有设置 KOTOBA_AI
-ko: KOTOBA_AI가 설정되어 있지 않습니다
-es: KOTOBA_AI no está definida
-fr: KOTOBA_AI n'est pas définie
-pt: KOTOBA_AI não está definida
+en: LANG_AI is not set
+ja: LANG_AI が設定されていません
+zh: 没有设置 LANG_AI
+ko: LANG_AI가 설정되어 있지 않습니다
+es: LANG_AI no está definida
+fr: LANG_AI n'est pas définie
+pt: LANG_AI não está definida
 
-en: set it to a command that reads a question and prints the answer, e.g. KOTOBA_AI="claude -p" or a local model
-ja: 質問を読んで答えを出力するコマンドを設定してください（例: KOTOBA_AI="claude -p"、または手元で動くモデル）
-zh: 请把它设为一个读入问题并输出答案的命令，例如 KOTOBA_AI="claude -p" 或本地模型
-ko: 질문을 읽고 답을 출력하는 명령으로 설정하십시오. 예: KOTOBA_AI="claude -p" 또는 로컬 모델
-es: ponle un comando que lea una pregunta e imprima la respuesta, p. ej. KOTOBA_AI="claude -p" o un modelo local
-fr: donnez-lui une commande qui lit une question et affiche la réponse, par ex. KOTOBA_AI="claude -p" ou un modèle local
-pt: defina-a como um comando que lê uma pergunta e imprime a resposta, por ex. KOTOBA_AI="claude -p" ou um modelo local
+en: set it to a command that reads a question and prints the answer, e.g. LANG_AI="claude -p" or a local model
+ja: 質問を読んで答えを出力するコマンドを設定してください（例: LANG_AI="claude -p"、または手元で動くモデル）
+zh: 请把它设为一个读入问题并输出答案的命令，例如 LANG_AI="claude -p" 或本地模型
+ko: 질문을 읽고 답을 출력하는 명령으로 설정하십시오. 예: LANG_AI="claude -p" 또는 로컬 모델
+es: ponle un comando que lea una pregunta e imprima la respuesta, p. ej. LANG_AI="claude -p" o un modelo local
+fr: donnez-lui une commande qui lit une question et affiche la réponse, par ex. LANG_AI="claude -p" ou un modèle local
+pt: defina-a como um comando que lê uma pergunta e imprime a resposta, por ex. LANG_AI="claude -p" ou um modelo local
 
 en: ✓ nothing to fix
 ja: ✓ 直すところはありません
@@ -3081,13 +3081,13 @@ es: ✓ no hay nada que corregir
 fr: ✓ rien à corriger
 pt: ✓ nada para corrigir
 
-en: natural wording in this program runs as it is; to write it the usual way: kotoba fix {} --standard
-ja: このプログラムの自然な書き方はそのまま動きます。いつもの書き方にするには: kotoba fix {} --standard
-zh: 这个程序里的自然写法可以直接运行；要改成常规写法：kotoba fix {} --standard
-ko: 이 프로그램의 자연스러운 표현은 그대로 실행됩니다. 일반적인 형태로 바꾸려면: kotoba fix {} --standard
-es: la forma natural de este programa funciona tal cual; para escribirla de la manera habitual: kotoba fix {} --standard
-fr: la formulation naturelle de ce programme fonctionne telle quelle ; pour l'écrire de la manière habituelle : kotoba fix {} --standard
-pt: a forma natural deste programa funciona como está; para escrevê-la do jeito habitual: kotoba fix {} --standard
+en: natural wording in this program runs as it is; to write it the usual way: lang fix {} --standard
+ja: このプログラムの自然な書き方はそのまま動きます。いつもの書き方にするには: lang fix {} --standard
+zh: 这个程序里的自然写法可以直接运行；要改成常规写法：lang fix {} --standard
+ko: 이 프로그램의 자연스러운 표현은 그대로 실행됩니다. 일반적인 형태로 바꾸려면: lang fix {} --standard
+es: la forma natural de este programa funciona tal cual; para escribirla de la manera habitual: lang fix {} --standard
+fr: la formulation naturelle de ce programme fonctionne telle quelle ; pour l'écrire de la manière habituelle : lang fix {} --standard
+pt: a forma natural deste programa funciona como está; para escrevê-la do jeito habitual: lang fix {} --standard
 
 en: careful: the new version asks for more permissions: {}
 ja: 注意: 新しい版は元より多くの権限を求めています: {}
@@ -3097,13 +3097,13 @@ es: cuidado: la nueva versión pide más permisos: {}
 fr: attention : la nouvelle version demande plus de permissions : {}
 pt: cuidado: a nova versão pede mais permissões: {}
 
-en: an AI can try to mend the rest: kotoba fix {} --ai
-ja: 残りは AI に直させることもできます: kotoba fix {} --ai
-zh: 剩下的问题可以让 AI 试着修改：kotoba fix {} --ai
-ko: 나머지는 AI가 고치게 할 수 있습니다: kotoba fix {} --ai
-es: una IA puede intentar corregir el resto: kotoba fix {} --ai
-fr: une IA peut essayer de corriger le reste : kotoba fix {} --ai
-pt: uma IA pode tentar corrigir o resto: kotoba fix {} --ai
+en: an AI can try to mend the rest: lang fix {} --ai
+ja: 残りは AI に直させることもできます: lang fix {} --ai
+zh: 剩下的问题可以让 AI 试着修改：lang fix {} --ai
+ko: 나머지는 AI가 고치게 할 수 있습니다: lang fix {} --ai
+es: una IA puede intentar corregir el resto: lang fix {} --ai
+fr: une IA peut essayer de corriger le reste : lang fix {} --ai
+pt: uma IA pode tentar corrigir o resto: lang fix {} --ai
 
 en: ✓ saved {}
 ja: ✓ {} に保存しました
@@ -3113,13 +3113,13 @@ es: ✓ guardado en {}
 fr: ✓ enregistré dans {}
 pt: ✓ salvo em {}
 
-en: to save the changes: kotoba fix {} --write
-ja: 変更を保存するには: kotoba fix {} --write
-zh: 要保存修改：kotoba fix {} --write
-ko: 변경 내용을 저장하려면: kotoba fix {} --write
-es: para guardar los cambios: kotoba fix {} --write
-fr: pour enregistrer les modifications : kotoba fix {} --write
-pt: para salvar as alterações: kotoba fix {} --write
+en: to save the changes: lang fix {} --write
+ja: 変更を保存するには: lang fix {} --write
+zh: 要保存修改：lang fix {} --write
+ko: 변경 내용을 저장하려면: lang fix {} --write
+es: para guardar los cambios: lang fix {} --write
+fr: pour enregistrer les modifications : lang fix {} --write
+pt: para salvar as alterações: lang fix {} --write
 
 en: asking the AI ({})…
 ja: AI に聞いています（{}）…
@@ -3137,13 +3137,13 @@ es: no se pudo ejecutar la IA: {}
 fr: impossible d'exécuter l'IA : {}
 pt: não foi possível executar a IA: {}
 
-en: the AI mended the program (Kotoba checked its answer)
-ja: AI がプログラムを直しました（答えは Kotoba が確かめました）
-zh: AI 修改了程序（Kotoba 已检查它的答案）
-ko: AI가 프로그램을 고쳤습니다(답은 Kotoba가 확인했습니다)
-es: la IA corrigió el programa (Kotoba comprobó su respuesta)
-fr: l'IA a corrigé le programme (Kotoba a vérifié sa réponse)
-pt: a IA corrigiu o programa (o Kotoba verificou a resposta)
+en: the AI mended the program (Lang checked its answer)
+ja: AI がプログラムを直しました（答えは Lang が確かめました）
+zh: AI 修改了程序（Lang 已检查它的答案）
+ko: AI가 프로그램을 고쳤습니다(답은 Lang이 확인했습니다)
+es: la IA corrigió el programa (Lang comprobó su respuesta)
+fr: l'IA a corrigé le programme (Lang a vérifié sa réponse)
+pt: a IA corrigiu o programa (o Lang verificou a resposta)
 
 en: the AI's answer still has problems, so it was not used:
 ja: AI の答えにはまだ問題があるため、使いませんでした:

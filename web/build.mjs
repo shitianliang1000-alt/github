@@ -14,14 +14,14 @@ execFileSync("cargo", ["build", "--release", "--target", "wasm32-unknown-unknown
 const meta = JSON.parse(
   execFileSync("cargo", ["metadata", "--format-version", "1", "--no-deps"], { cwd: here, encoding: "utf8" }),
 );
-const wasmPath = join(meta.target_directory, "wasm32-unknown-unknown/release/kotoba_web.wasm");
+const wasmPath = join(meta.target_directory, "wasm32-unknown-unknown/release/lang_web.wasm");
 if (process.argv.includes("--check")) {
   execFileSync(process.execPath, [join(here, "test.mjs"), wasmPath], { stdio: "inherit" });
 }
 
 const examples = {};
 const exDir = join(here, "../examples");
-for (const f of readdirSync(exDir).filter((f) => f.endsWith(".ktb")).sort()) {
+for (const f of readdirSync(exDir).filter((f) => f.endsWith(".lang")).sort()) {
   examples[f] = readFileSync(join(exDir, f), "utf8");
 }
 // "<" is escaped so that no example can end the page's <script>.

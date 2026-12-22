@@ -1,4 +1,4 @@
-//! `kotoba translate`: the same program, in another human language.
+//! `lang translate`: the same program, in another human language.
 //!
 //! Keywords, built-in function names and permission names are rewritten.
 //! Everything you chose yourself — variable and function names, strings,
@@ -16,7 +16,7 @@
 //! Natural wording is written the usual way in the target language:
 //! `「こんにちは」を表示する` becomes `print(「こんにちは」)`, and
 //! `show(x)` becomes `表示(x)`. `standardize` does the same within one
-//! language, for `kotoba fix --standard`.
+//! language, for `lang fix --standard`.
 
 use crate::ast::{ExprKind, Possessive, Sentence};
 use crate::caps::{cap_kind, cap_name};

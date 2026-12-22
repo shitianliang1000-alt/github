@@ -1,4 +1,4 @@
-# Kotoba in one minute.  Run me:  kotoba hello.ktb
+# Lang in one minute.  Run me:  lang hello.lang
 
 name = "world"
 print("Hello, {name}!")

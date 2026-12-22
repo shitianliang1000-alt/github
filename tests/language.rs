@@ -2,9 +2,9 @@
 //! in small programs: what they print, how mistakes are explained, and
 //! that a program prints the same in every language it is translated to.
 
-use kotoba::diag::Lang;
-use kotoba::keywords::LANGS;
-use kotoba::playground;
+use lang::diag::Lang;
+use lang::keywords::LANGS;
+use lang::playground;
 
 /// What a program prints, then its error if it stopped with one.
 fn run(src: &str) -> String {

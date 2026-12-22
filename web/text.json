@@ -1,12 +1,12 @@
 {
   "title": {
-    "en": "Kotoba playground",
-    "ja": "Kotoba プレイグラウンド",
-    "zh": "Kotoba 在线试用",
-    "ko": "Kotoba 플레이그라운드",
-    "es": "Kotoba: pruébalo en línea",
-    "fr": "Kotoba : essayez-le en ligne",
-    "pt": "Kotoba: experimente on-line"
+    "en": "Lang playground",
+    "ja": "Lang プレイグラウンド",
+    "zh": "Lang 在线试用",
+    "ko": "Lang 플레이그라운드",
+    "es": "Lang: pruébalo en línea",
+    "fr": "Lang : essayez-le en ligne",
+    "pt": "Lang: experimente on-line"
   },
   "tag": {
     "en": "A programming language you write in your own words, with exact numbers, that shows what a program will do before it runs",
@@ -216,31 +216,31 @@
     "pt": "(seu próprio programa)"
   },
   "deep": {
-    "en": "Functions cannot call each other any deeper in this page (a browser limit).\nThe kotoba command on your computer allows 10,000 levels.",
-    "ja": "このページでは、これ以上深く関数を呼べません（ブラウザの制限です）。\n自分のパソコンの kotoba なら 10,000 段まで呼べます。",
-    "zh": "在这个页面里，函数不能再更深地互相调用了（这是浏览器的限制）。\n在自己电脑上的 kotoba 命令可以调用到 10,000 层。",
-    "ko": "이 페이지에서는 함수를 더 깊이 호출할 수 없습니다(브라우저의 제한입니다).\n내 컴퓨터의 kotoba 명령으로는 10,000단계까지 호출할 수 있습니다.",
-    "es": "En esta página, las funciones no pueden llamarse unas a otras a más profundidad (es un límite del navegador).\nEl comando kotoba en tu equipo permite 10 000 niveles.",
-    "fr": "Dans cette page, les fonctions ne peuvent pas s'appeler plus profondément (c'est une limite du navigateur).\nLa commande kotoba sur votre ordinateur permet 10 000 niveaux.",
-    "pt": "Nesta página, as funções não podem se chamar com mais profundidade (é um limite do navegador).\nO comando kotoba no seu computador permite 10.000 níveis."
+    "en": "Functions cannot call each other any deeper in this page (a browser limit).\nThe lang command on your computer allows 10,000 levels.",
+    "ja": "このページでは、これ以上深く関数を呼べません（ブラウザの制限です）。\n自分のパソコンの lang なら 10,000 段まで呼べます。",
+    "zh": "在这个页面里，函数不能再更深地互相调用了（这是浏览器的限制）。\n在自己电脑上的 lang 命令可以调用到 10,000 层。",
+    "ko": "이 페이지에서는 함수를 더 깊이 호출할 수 없습니다(브라우저의 제한입니다).\n내 컴퓨터의 lang 명령으로는 10,000단계까지 호출할 수 있습니다.",
+    "es": "En esta página, las funciones no pueden llamarse unas a otras a más profundidad (es un límite del navegador).\nEl comando lang en tu equipo permite 10 000 niveles.",
+    "fr": "Dans cette page, les fonctions ne peuvent pas s'appeler plus profondément (c'est une limite du navigateur).\nLa commande lang sur votre ordinateur permet 10 000 niveaux.",
+    "pt": "Nesta página, as funções não podem se chamar com mais profundidade (é um limite do navegador).\nO comando lang no seu computador permite 10.000 níveis."
   },
   "crash": {
-    "en": "Internal error in Kotoba (not a problem in your program):",
-    "ja": "Kotoba の内部エラーです（あなたのプログラムのせいではありません）:",
-    "zh": "Kotoba 内部出错了（不是你的程序的问题）：",
-    "ko": "Kotoba 내부 오류입니다(작성한 프로그램의 문제가 아닙니다):",
-    "es": "Error interno de Kotoba (no es un problema de tu programa):",
-    "fr": "Erreur interne de Kotoba (ce n'est pas un problème dans votre programme) :",
-    "pt": "Erro interno do Kotoba (não é um problema no seu programa):"
+    "en": "Internal error in Lang (not a problem in your program):",
+    "ja": "Lang の内部エラーです（あなたのプログラムのせいではありません）:",
+    "zh": "Lang 内部出错了（不是你的程序的问题）：",
+    "ko": "Lang 내부 오류입니다(작성한 프로그램의 문제가 아닙니다):",
+    "es": "Error interno de Lang (no es un problema de tu programa):",
+    "fr": "Erreur interne de Lang (ce n'est pas un problème dans votre programme) :",
+    "pt": "Erro interno do Lang (não é um problema no seu programa):"
   },
   "nowasm": {
-    "en": "Kotoba cannot run here: WebAssembly is not available in this browser or page.",
-    "ja": "このブラウザ（またはこのページの設定）では WebAssembly が使えないため、Kotoba を動かせません。",
-    "zh": "无法在这里运行 Kotoba：这个浏览器（或这个页面的设置）不能使用 WebAssembly。",
-    "ko": "이 브라우저(또는 이 페이지의 설정)에서는 WebAssembly를 쓸 수 없어서 Kotoba를 실행할 수 없습니다.",
-    "es": "Kotoba no puede funcionar aquí: WebAssembly no está disponible en este navegador o en esta página.",
-    "fr": "Kotoba ne peut pas fonctionner ici : WebAssembly n'est pas disponible dans ce navigateur ou cette page.",
-    "pt": "O Kotoba não pode rodar aqui: o WebAssembly não está disponível neste navegador ou nesta página."
+    "en": "Lang cannot run here: WebAssembly is not available in this browser or page.",
+    "ja": "このブラウザ（またはこのページの設定）では WebAssembly が使えないため、Lang を動かせません。",
+    "zh": "无法在这里运行 Lang：这个浏览器（或这个页面的设置）不能使用 WebAssembly。",
+    "ko": "이 브라우저(또는 이 페이지의 설정)에서는 WebAssembly를 쓸 수 없어서 Lang을 실행할 수 없습니다.",
+    "es": "Lang no puede funcionar aquí: WebAssembly no está disponible en este navegador o en esta página.",
+    "fr": "Lang ne peut pas fonctionner ici : WebAssembly n'est pas disponible dans ce navigateur ou cette page.",
+    "pt": "O Lang não pode rodar aqui: o WebAssembly não está disponível neste navegador ou nesta página."
   },
   "note": {
     "en": "Programs in this page cannot use files or environment variables. For a program that asks for them with needs, Explain shows what it would do.",
@@ -342,13 +342,13 @@
     "pt": "Use no seu computador"
   },
   "i1p": {
-    "en": "You need neither Rust nor Visual Studio: paste one line into a terminal, and kotoba is ready. On your computer, programs can read and write files too.",
-    "ja": "Rust も Visual Studio も要りません。ターミナルに 1 行貼り付けるだけで kotoba が使えるようになり、ファイルの読み書きもできます。",
-    "zh": "不需要 Rust，也不需要 Visual Studio：在终端里粘贴一行命令，就能使用 kotoba。在自己的电脑上，程序还能读写文件。",
-    "ko": "Rust도 Visual Studio도 필요 없습니다. 터미널에 한 줄을 붙여 넣으면 kotoba를 쓸 수 있고, 내 컴퓨터에서는 프로그램이 파일을 읽고 쓸 수도 있습니다.",
-    "es": "No necesitas Rust ni Visual Studio: pega una línea en una terminal y kotoba queda listo. En tu equipo, los programas también pueden leer y escribir archivos.",
-    "fr": "Ni Rust ni Visual Studio ne sont nécessaires : collez une ligne dans un terminal, et kotoba est prêt. Sur votre ordinateur, les programmes peuvent aussi lire et écrire des fichiers.",
-    "pt": "Você não precisa de Rust nem de Visual Studio: cole uma linha em um terminal e o kotoba fica pronto. No seu computador, os programas também podem ler e gravar arquivos."
+    "en": "You need neither Rust nor Visual Studio: paste one line into a terminal, and lang is ready. On your computer, programs can read and write files too.",
+    "ja": "Rust も Visual Studio も要りません。ターミナルに 1 行貼り付けるだけで lang が使えるようになり、ファイルの読み書きもできます。",
+    "zh": "不需要 Rust，也不需要 Visual Studio：在终端里粘贴一行命令，就能使用 lang。在自己的电脑上，程序还能读写文件。",
+    "ko": "Rust도 Visual Studio도 필요 없습니다. 터미널에 한 줄을 붙여 넣으면 lang을 쓸 수 있고, 내 컴퓨터에서는 프로그램이 파일을 읽고 쓸 수도 있습니다.",
+    "es": "No necesitas Rust ni Visual Studio: pega una línea en una terminal y lang queda listo. En tu equipo, los programas también pueden leer y escribir archivos.",
+    "fr": "Ni Rust ni Visual Studio ne sont nécessaires : collez une ligne dans un terminal, et lang est prêt. Sur votre ordinateur, les programmes peuvent aussi lire et écrire des fichiers.",
+    "pt": "Você não precisa de Rust nem de Visual Studio: cole uma linha em um terminal e o lang fica pronto. No seu computador, os programas também podem ler e gravar arquivos."
   },
   "os.unix": {
     "en": "macOS, Linux",
@@ -405,22 +405,22 @@
     "pt": "Copiado"
   },
   "foot": {
-    "en": "Kotoba is open source (MIT or Apache-2.0). This page runs programs inside your browser and sends them nowhere.",
-    "ja": "Kotoba はオープンソースです（MIT または Apache-2.0）。このページはプログラムをブラウザの中だけで動かし、どこにも送りません。",
-    "zh": "Kotoba 是开源软件（MIT 或 Apache-2.0）。这个页面只在你的浏览器里运行程序，不会把它发送到任何地方。",
-    "ko": "Kotoba는 오픈 소스입니다(MIT 또는 Apache-2.0). 이 페이지는 프로그램을 브라우저 안에서만 실행하며, 어디에도 보내지 않습니다.",
-    "es": "Kotoba es de código abierto (MIT o Apache-2.0). Esta página ejecuta los programas dentro de tu navegador y no los envía a ninguna parte.",
-    "fr": "Kotoba est un logiciel libre (MIT ou Apache-2.0). Cette page exécute les programmes dans votre navigateur et ne les envoie nulle part.",
-    "pt": "O Kotoba é de código aberto (MIT ou Apache-2.0). Esta página executa os programas dentro do seu navegador e não os envia para lugar nenhum."
+    "en": "Lang is open source (MIT or Apache-2.0). This page runs programs inside your browser and sends them nowhere.",
+    "ja": "Lang はオープンソースです（MIT または Apache-2.0）。このページはプログラムをブラウザの中だけで動かし、どこにも送りません。",
+    "zh": "Lang 是开源软件（MIT 或 Apache-2.0）。这个页面只在你的浏览器里运行程序，不会把它发送到任何地方。",
+    "ko": "Lang은 오픈 소스입니다(MIT 또는 Apache-2.0). 이 페이지는 프로그램을 브라우저 안에서만 실행하며, 어디에도 보내지 않습니다.",
+    "es": "Lang es de código abierto (MIT o Apache-2.0). Esta página ejecuta los programas dentro de tu navegador y no los envía a ninguna parte.",
+    "fr": "Lang est un logiciel libre (MIT ou Apache-2.0). Cette page exécute les programmes dans votre navigateur et ne les envoie nulle part.",
+    "pt": "O Lang é de código aberto (MIT ou Apache-2.0). Esta página executa os programas dentro do seu navegador e não os envia para lugar nenhum."
   },
   "ex.first": {
-    "en": "Kotoba in one minute",
-    "ja": "1 分でわかる Kotoba",
-    "zh": "一分钟了解 Kotoba",
-    "ko": "1분 만에 알아보는 Kotoba",
-    "es": "Kotoba en un minuto",
-    "fr": "Kotoba en une minute",
-    "pt": "Kotoba em um minuto"
+    "en": "Lang in one minute",
+    "ja": "1 分でわかる Lang",
+    "zh": "一分钟了解 Lang",
+    "ko": "1분 만에 알아보는 Lang",
+    "es": "Lang en un minuto",
+    "fr": "Lang en une minute",
+    "pt": "Lang em um minuto"
   },
   "ex.units": {
     "en": "Units and unit mistakes",

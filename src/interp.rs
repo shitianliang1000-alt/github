@@ -106,7 +106,7 @@ pub struct Interp {
     /// the keyboard. A web page fills them from a box on the page.
     pub given_input: Option<std::collections::VecDeque<String>>,
     /// What was written after the program's name on the command line
-    /// (`kotoba run sum.ktb 3 4`): `args()` gives it to the program.
+    /// (`lang run sum.lang 3 4`): `args()` gives it to the program.
     pub args: Vec<String>,
     pub(crate) rng: u64,
     loading: Vec<PathBuf>,
@@ -180,7 +180,7 @@ fn set_local(env: &Env, name: &Rc<str>, value: Value) {
 }
 
 fn seed() -> u64 {
-    if let Ok(s) = std::env::var("KOTOBA_SEED") {
+    if let Ok(s) = std::env::var("LANG_SEED") {
         if let Ok(n) = s.trim().parse::<u64>() {
             return n.max(1);
         }
@@ -1016,13 +1016,17 @@ impl Interp {
     fn import(&mut self, path: &str, span: Span) -> R<Value> {
         let mut p = self.base_dir.join(path);
         if p.extension().is_none() {
-            p.set_extension("ktb");
+            p.set_extension("lang");
+            // A program from the days when Lang was called Kotoba.
+            if !p.exists() && p.with_extension("ktb").exists() {
+                p.set_extension("ktb");
+            }
         }
-        if p.extension().and_then(|e| e.to_str()) != Some("ktb") {
+        if !matches!(p.extension().and_then(|e| e.to_str()), Some("lang" | "ktb")) {
             return Err(KError::new(
                 ErrorKind::Io,
                 Some(span),
-                t!("only .ktb files can be imported ({})", path),
+                t!("only .lang files can be imported ({})", path),
             )
             .hint(t!(
                 "read data files with {} and friends after declaring {}",

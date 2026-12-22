@@ -2,13 +2,13 @@
 //!
 //! * [`colors`]: which words are keywords, built-in functions, numbers,
 //!   units, text or comments, also in a program that is half written;
-//! * [`problems`]: what `kotoba check` finds, with the changes that mend
+//! * [`problems`]: what `lang check` finds, with the changes that mend
 //!   each problem;
 //! * [`complete`]: the words that can be written where the cursor is, in
 //!   the language the program is written in, and outlines of `if`, `for`
 //!   and the other blocks;
 //! * [`help`]: what the word under the cursor is;
-//! * [`mend`]: the program with every problem mended that `kotoba fix`
+//! * [`mend`]: the program with every problem mended that `lang fix`
 //!   can mend.
 //!
 //! Every answer is JSON. Places in the text count UTF-16 code units, the
@@ -149,7 +149,7 @@ fn text_end(src: &str, start: usize, line_end: usize) -> usize {
 
 /// Read the tokens of `src[from..to]`, going on after each mistake: a text
 /// that is not finished is taken to end with its line, and a character
-/// Kotoba does not read is skipped. The parts that could not be read go
+/// Lang does not read is skipped. The parts that could not be read go
 /// in `broken`, colored as text or as wrong.
 fn read(
     src: &str,
@@ -277,7 +277,7 @@ pub enum Color {
     Function,
     /// A class of the program's own.
     Class,
-    /// A character Kotoba does not read.
+    /// A character Lang does not read.
     Wrong,
 }
 
@@ -673,7 +673,7 @@ fn problem(src: &str, e: &KError, warning: bool, fixes: Vec<Change>) -> Problem 
     }
 }
 
-/// The problems `kotoba check` finds in a program, with their fixes.
+/// The problems `lang check` finds in a program, with their fixes.
 /// Messages are in the language the playground's Run button would use.
 pub fn find_problems(src: &str, page: Lang) -> Vec<Problem> {
     let file = playground::begin(src, page);
@@ -754,7 +754,7 @@ pub fn problems(src: &str, page: Lang) -> String {
     out
 }
 
-/// The program with everything mended that `kotoba fix` mends:
+/// The program with everything mended that `lang fix` mends:
 /// `{"text": …, "changes": n}`.
 pub fn mend(src: &str, page: Lang) -> String {
     playground::begin(src, page);
@@ -1602,7 +1602,7 @@ mod tests {
         let c = colored(src);
         assert!(c.contains(&("\"hello", Color::Text)));
         assert!(c.contains(&("if", Color::Keyword)));
-        // A character Kotoba does not read is marked, and reading goes on.
+        // A character Lang does not read is marked, and reading goes on.
         let c = colored("x = 7 // 2\ny = 3 & 4 # and");
         assert!(c.contains(&("//", Color::Wrong)));
         assert!(c.contains(&("2", Color::Number)));

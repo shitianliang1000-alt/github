@@ -1,12 +1,12 @@
 //! Interactive mode: type a line, see the result.
 
 use crate::{approve, explicit_lang, Opts, VERSION};
-use kotoba::caps::{self, Caps};
-use kotoba::diag;
-use kotoba::interp::{self, Interp};
-use kotoba::parser::parse_program;
-use kotoba::value::Value;
-use kotoba::{check, t};
+use lang::caps::{self, Caps};
+use lang::diag;
+use lang::interp::{self, Interp};
+use lang::parser::parse_program;
+use lang::value::Value;
+use lang::{check, t};
 use std::io::{self, BufRead, Write};
 
 /// Is the input unfinished (open brackets or an open string)?
@@ -131,7 +131,7 @@ Any other word works as a unit too: 3 apples + 2 apples = 5 apples"#
 pub fn run(opts: &Opts) -> i32 {
     let mut explicit = explicit_lang(opts).is_some();
     println!(
-        "Kotoba {} — {}",
+        "Lang {} — {}",
         VERSION,
         t!("write in English, 日本語, 中文, 한국어, español, français or português. :help for help, :quit to leave")
     );
@@ -199,7 +199,7 @@ pub fn run(opts: &Opts) -> i32 {
                 continue;
             }
         };
-        if let Some(l) = kotoba::check::main_language(&src) {
+        if let Some(l) = lang::check::main_language(&src) {
             it.caps.lang = l;
         }
         match caps::collect_needs(&prog) {

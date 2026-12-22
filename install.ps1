@@ -1,22 +1,22 @@
-# Install Kotoba on Windows. In PowerShell:
+# Install Lang on Windows. In PowerShell:
 #
 #     irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex
 #
-# This downloads the ready-made kotoba.exe for this computer from the
+# This downloads the ready-made lang.exe for this computer from the
 # latest release on GitHub, checks it against its SHA-256 checksum, puts it
-# in %LOCALAPPDATA%\kotoba\bin and adds that folder to your PATH. Nothing
+# in %LOCALAPPDATA%\lang\bin and adds that folder to your PATH. Nothing
 # else is needed: no Rust, no Visual Studio.
 #
 # Settings, all optional, as environment variables ($env:NAME = 'value'
 # before the line above):
 #
-#     KOTOBA_VERSION=v0.1.0     a given release instead of the latest
-#     KOTOBA_INSTALL_DIR=DIR    where to put kotoba.exe
-#     KOTOBA_NO_MODIFY_PATH=1   leave PATH alone
-#     KOTOBA_LANG=ja            the language of the messages: en ja zh ko es fr pt
-#     KOTOBA_DOWNLOAD_BASE=URL  where the files are, for a mirror or a test
+#     LANG_VERSION=v0.1.0       a given release instead of the latest
+#     LANG_INSTALL_DIR=DIR      where to put lang.exe
+#     LANG_NO_MODIFY_PATH=1     leave PATH alone
+#     LANG_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
+#     LANG_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test
 #
-# To remove Kotoba, delete that folder, and take it out of PATH in
+# To remove Lang, delete that folder, and take it out of PATH in
 # "Edit environment variables for your account".
 #
 # This file is plain ASCII, so that every PowerShell reads it the same way:
@@ -24,7 +24,7 @@
 # runs inside a function, so that the settings of the PowerShell it runs in
 # stay as they were, and a download cut short runs nothing.
 
-function Install-Kotoba {
+function Install-Lang {
     $ErrorActionPreference = 'Stop'
     # The progress bar makes downloads very slow in Windows PowerShell.
     $ProgressPreference = 'SilentlyContinue'
@@ -32,20 +32,20 @@ function Install-Kotoba {
 
     # BEGIN MESSAGES: made from install.sh by  UPDATE_INSTALLER=1 cargo test --test install
     $text = @{
-        'downloading.en' = 'Downloading Kotoba for {0}\u2026'
-        'downloading.ja' = '{0} \u7528\u306e Kotoba \u3092\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9\u3057\u3066\u3044\u307e\u3059\u2026'
-        'downloading.zh' = '\u6b63\u5728\u4e0b\u8f7d\u9002\u7528\u4e8e {0} \u7684 Kotoba\u2026'
-        'downloading.ko' = '{0}\uc6a9 Kotoba\ub97c \ub0b4\ub824\ubc1b\ub294 \uc911\uc785\ub2c8\ub2e4\u2026'
-        'downloading.es' = 'Descargando Kotoba para {0}\u2026'
-        'downloading.fr' = 'T\u00e9l\u00e9chargement de Kotoba pour {0}\u2026'
-        'downloading.pt' = 'Baixando o Kotoba para {0}\u2026'
-        'no_build.en' = 'There is no ready-made Kotoba for this computer ({0}) yet.'
-        'no_build.ja' = '\u3053\u306e\u30b3\u30f3\u30d4\u30e5\u30fc\u30bf\u30fc\uff08{0}\uff09\u5411\u3051\u306e Kotoba \u306f\u3001\u307e\u3060\u7528\u610f\u3055\u308c\u3066\u3044\u307e\u305b\u3093\u3002'
-        'no_build.zh' = '\u8fd8\u6ca1\u6709\u9002\u7528\u4e8e\u8fd9\u53f0\u7535\u8111\uff08{0}\uff09\u7684 Kotoba\u3002'
-        'no_build.ko' = '\uc774 \ucef4\ud4e8\ud130({0})\uc6a9 Kotoba\ub294 \uc544\uc9c1 \uc900\ube44\ub418\uc5b4 \uc788\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.'
-        'no_build.es' = 'Todav\u00eda no hay un Kotoba listo para esta computadora ({0}).'
-        'no_build.fr' = 'Il n\u2019existe pas encore de Kotoba pr\u00eat pour cet ordinateur ({0}).'
-        'no_build.pt' = 'Ainda n\u00e3o h\u00e1 um Kotoba pronto para este computador ({0}).'
+        'downloading.en' = 'Downloading Lang for {0}\u2026'
+        'downloading.ja' = '{0} \u7528\u306e Lang \u3092\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9\u3057\u3066\u3044\u307e\u3059\u2026'
+        'downloading.zh' = '\u6b63\u5728\u4e0b\u8f7d\u9002\u7528\u4e8e {0} \u7684 Lang\u2026'
+        'downloading.ko' = '{0}\uc6a9 Lang\uc744 \ub0b4\ub824\ubc1b\ub294 \uc911\uc785\ub2c8\ub2e4\u2026'
+        'downloading.es' = 'Descargando Lang para {0}\u2026'
+        'downloading.fr' = 'T\u00e9l\u00e9chargement de Lang pour {0}\u2026'
+        'downloading.pt' = 'Baixando o Lang para {0}\u2026'
+        'no_build.en' = 'There is no ready-made Lang for this computer ({0}) yet.'
+        'no_build.ja' = '\u3053\u306e\u30b3\u30f3\u30d4\u30e5\u30fc\u30bf\u30fc\uff08{0}\uff09\u5411\u3051\u306e Lang \u306f\u3001\u307e\u3060\u7528\u610f\u3055\u308c\u3066\u3044\u307e\u305b\u3093\u3002'
+        'no_build.zh' = '\u8fd8\u6ca1\u6709\u9002\u7528\u4e8e\u8fd9\u53f0\u7535\u8111\uff08{0}\uff09\u7684 Lang\u3002'
+        'no_build.ko' = '\uc774 \ucef4\ud4e8\ud130({0})\uc6a9 Lang\uc740 \uc544\uc9c1 \uc900\ube44\ub418\uc5b4 \uc788\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.'
+        'no_build.es' = 'Todav\u00eda no hay un Lang listo para esta computadora ({0}).'
+        'no_build.fr' = 'Il n\u2019existe pas encore de Lang pr\u00eat pour cet ordinateur ({0}).'
+        'no_build.pt' = 'Ainda n\u00e3o h\u00e1 um Lang pronto para este computador ({0}).'
         'from_source.en' = 'You can build it from source instead, with Rust:'
         'from_source.ja' = 'Rust \u3092\u4f7f\u3063\u3066\u3001\u30bd\u30fc\u30b9\u304b\u3089\u4f5c\u308b\u3053\u3068\u3082\u3067\u304d\u307e\u3059:'
         'from_source.zh' = '\u4e5f\u53ef\u4ee5\u7528 Rust \u4ece\u6e90\u4ee3\u7801\u6784\u5efa\uff1a'
@@ -109,27 +109,27 @@ function Install-Kotoba {
         'path_added.es' = 'Se agreg\u00f3 {0} a tu PATH.'
         'path_added.fr' = '{0} a \u00e9t\u00e9 ajout\u00e9 \u00e0 votre PATH.'
         'path_added.pt' = '{0} foi adicionado ao seu PATH.'
-        'new_terminal.en' = 'Open a new terminal to use kotoba.'
-        'new_terminal.ja' = '\u65b0\u3057\u3044\u30bf\u30fc\u30df\u30ca\u30eb\u3092\u958b\u304f\u3068 kotoba \u304c\u4f7f\u3048\u307e\u3059\u3002'
-        'new_terminal.zh' = '\u6253\u5f00\u65b0\u7684\u7ec8\u7aef\u5373\u53ef\u4f7f\u7528 kotoba\u3002'
-        'new_terminal.ko' = '\uc0c8 \ud130\ubbf8\ub110\uc744 \uc5f4\uba74 kotoba\ub97c \uc4f8 \uc218 \uc788\uc2b5\ub2c8\ub2e4.'
-        'new_terminal.es' = 'Abre una terminal nueva para usar kotoba.'
-        'new_terminal.fr' = 'Ouvrez un nouveau terminal pour utiliser kotoba.'
-        'new_terminal.pt' = 'Abra um novo terminal para usar o kotoba.'
-        'add_line.en' = 'To use kotoba, add this line to the startup file of your shell:'
-        'add_line.ja' = 'kotoba \u3092\u4f7f\u3046\u306b\u306f\u3001\u30b7\u30a7\u30eb\u306e\u8a2d\u5b9a\u30d5\u30a1\u30a4\u30eb\u306b\u6b21\u306e\u884c\u3092\u52a0\u3048\u3066\u304f\u3060\u3055\u3044:'
-        'add_line.zh' = '\u8981\u4f7f\u7528 kotoba\uff0c\u8bf7\u628a\u4e0b\u9762\u8fd9\u4e00\u884c\u52a0\u5165 shell \u7684\u542f\u52a8\u6587\u4ef6\uff1a'
-        'add_line.ko' = 'kotoba\ub97c \uc4f0\ub824\uba74 \uc178 \uc2dc\uc791 \ud30c\uc77c\uc5d0 \ub2e4\uc74c \uc904\uc744 \ucd94\uac00\ud558\uc138\uc694:'
-        'add_line.es' = 'Para usar kotoba, agrega esta l\u00ednea al archivo de inicio de tu shell:'
-        'add_line.fr' = 'Pour utiliser kotoba, ajoutez cette ligne au fichier de d\u00e9marrage de votre shell :'
-        'add_line.pt' = 'Para usar o kotoba, adicione esta linha ao arquivo de inicializa\u00e7\u00e3o do seu shell:'
-        'add_dir.en' = 'To use kotoba, add {0} to your PATH.'
-        'add_dir.ja' = 'kotoba \u3092\u4f7f\u3046\u306b\u306f\u3001{0} \u3092 PATH \u306b\u52a0\u3048\u3066\u304f\u3060\u3055\u3044\u3002'
-        'add_dir.zh' = '\u8981\u4f7f\u7528 kotoba\uff0c\u8bf7\u5c06 {0} \u52a0\u5165 PATH\u3002'
-        'add_dir.ko' = 'kotoba\ub97c \uc4f0\ub824\uba74 {0}\uc744(\ub97c) PATH\uc5d0 \ucd94\uac00\ud558\uc138\uc694.'
-        'add_dir.es' = 'Para usar kotoba, agrega {0} a tu PATH.'
-        'add_dir.fr' = 'Pour utiliser kotoba, ajoutez {0} \u00e0 votre PATH.'
-        'add_dir.pt' = 'Para usar o kotoba, adicione {0} ao seu PATH.'
+        'new_terminal.en' = 'Open a new terminal to use lang.'
+        'new_terminal.ja' = '\u65b0\u3057\u3044\u30bf\u30fc\u30df\u30ca\u30eb\u3092\u958b\u304f\u3068 lang \u304c\u4f7f\u3048\u307e\u3059\u3002'
+        'new_terminal.zh' = '\u6253\u5f00\u65b0\u7684\u7ec8\u7aef\u5373\u53ef\u4f7f\u7528 lang\u3002'
+        'new_terminal.ko' = '\uc0c8 \ud130\ubbf8\ub110\uc744 \uc5f4\uba74 lang\uc744 \uc4f8 \uc218 \uc788\uc2b5\ub2c8\ub2e4.'
+        'new_terminal.es' = 'Abre una terminal nueva para usar lang.'
+        'new_terminal.fr' = 'Ouvrez un nouveau terminal pour utiliser lang.'
+        'new_terminal.pt' = 'Abra um novo terminal para usar o lang.'
+        'add_line.en' = 'To use lang, add this line to the startup file of your shell:'
+        'add_line.ja' = 'lang \u3092\u4f7f\u3046\u306b\u306f\u3001\u30b7\u30a7\u30eb\u306e\u8a2d\u5b9a\u30d5\u30a1\u30a4\u30eb\u306b\u6b21\u306e\u884c\u3092\u52a0\u3048\u3066\u304f\u3060\u3055\u3044:'
+        'add_line.zh' = '\u8981\u4f7f\u7528 lang\uff0c\u8bf7\u628a\u4e0b\u9762\u8fd9\u4e00\u884c\u52a0\u5165 shell \u7684\u542f\u52a8\u6587\u4ef6\uff1a'
+        'add_line.ko' = 'lang\uc744 \uc4f0\ub824\uba74 \uc178 \uc2dc\uc791 \ud30c\uc77c\uc5d0 \ub2e4\uc74c \uc904\uc744 \ucd94\uac00\ud558\uc138\uc694:'
+        'add_line.es' = 'Para usar lang, agrega esta l\u00ednea al archivo de inicio de tu shell:'
+        'add_line.fr' = 'Pour utiliser lang, ajoutez cette ligne au fichier de d\u00e9marrage de votre shell :'
+        'add_line.pt' = 'Para usar o lang, adicione esta linha ao arquivo de inicializa\u00e7\u00e3o do seu shell:'
+        'add_dir.en' = 'To use lang, add {0} to your PATH.'
+        'add_dir.ja' = 'lang \u3092\u4f7f\u3046\u306b\u306f\u3001{0} \u3092 PATH \u306b\u52a0\u3048\u3066\u304f\u3060\u3055\u3044\u3002'
+        'add_dir.zh' = '\u8981\u4f7f\u7528 lang\uff0c\u8bf7\u5c06 {0} \u52a0\u5165 PATH\u3002'
+        'add_dir.ko' = 'lang\uc744 \uc4f0\ub824\uba74 {0}\uc744(\ub97c) PATH\uc5d0 \ucd94\uac00\ud558\uc138\uc694.'
+        'add_dir.es' = 'Para usar lang, agrega {0} a tu PATH.'
+        'add_dir.fr' = 'Pour utiliser lang, ajoutez {0} \u00e0 votre PATH.'
+        'add_dir.pt' = 'Para usar o lang, adicione {0} ao seu PATH.'
         'try.en' = 'Try it:'
         'try.ja' = '\u8a66\u3057\u3066\u307f\u307e\u3057\u3087\u3046:'
         'try.zh' = '\u8bd5\u4e00\u8bd5\uff1a'
@@ -140,7 +140,7 @@ function Install-Kotoba {
     }
     # END MESSAGES
 
-    $lang = "$env:KOTOBA_LANG"
+    $lang = "$env:LANG_MESSAGES"
     if (-not $lang) { $lang = [Globalization.CultureInfo]::CurrentUICulture.Name }
     $lang = $lang.ToLowerInvariant()
     if ($lang.Length -gt 2) { $lang = $lang.Substring(0, 2) }
@@ -151,7 +151,7 @@ function Install-Kotoba {
     }
     function FromSource {
         Say 'from_source'
-        Write-Host "    cargo install --git https://github.com/$repo kotoba"
+        Write-Host "    cargo install --git https://github.com/$repo lang"
     }
 
     $arch = ''
@@ -169,8 +169,8 @@ function Install-Kotoba {
         return $false
     }
 
-    $version = if ($env:KOTOBA_VERSION) { $env:KOTOBA_VERSION } else { 'latest' }
-    $base = $env:KOTOBA_DOWNLOAD_BASE
+    $version = if ($env:LANG_VERSION) { $env:LANG_VERSION } else { 'latest' }
+    $base = $env:LANG_DOWNLOAD_BASE
     if (-not $base) {
         if ($version -eq 'latest') {
             $base = "https://github.com/$repo/releases/latest/download"
@@ -178,10 +178,10 @@ function Install-Kotoba {
             $base = "https://github.com/$repo/releases/download/$version"
         }
     }
-    $dir = $env:KOTOBA_INSTALL_DIR
-    if (-not $dir) { $dir = Join-Path (Join-Path $env:LOCALAPPDATA 'kotoba') 'bin' }
-    $name = "kotoba-$target"
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('kotoba-' + [Guid]::NewGuid())
+    $dir = $env:LANG_INSTALL_DIR
+    if (-not $dir) { $dir = Join-Path (Join-Path $env:LOCALAPPDATA 'lang') 'bin' }
+    $name = "lang-$target"
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('lang-' + [Guid]::NewGuid())
     New-Item -ItemType Directory -Path $tmp | Out-Null
     try {
         Say 'downloading' @($target)
@@ -206,12 +206,12 @@ function Install-Kotoba {
 
         Expand-Archive -Path $zip -DestinationPath $tmp -Force
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
-        $exe = Join-Path $dir 'kotoba.exe'
-        Copy-Item -Path (Join-Path (Join-Path $tmp $name) 'kotoba.exe') -Destination $exe -Force
+        $exe = Join-Path $dir 'lang.exe'
+        Copy-Item -Path (Join-Path (Join-Path $tmp $name) 'lang.exe') -Destination $exe -Force
         $installed = "$(& $exe --version)"
         Say 'installed' @($installed, $dir)
 
-        if ($env:KOTOBA_NO_MODIFY_PATH) {
+        if ($env:LANG_NO_MODIFY_PATH) {
             Say 'add_dir' @($dir)
         } else {
             $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -221,12 +221,12 @@ function Install-Kotoba {
                 Say 'path_added' @($dir)
                 Say 'new_terminal'
             }
-            # This window can use kotoba at once too.
+            # This window can use lang at once too.
             if (@("$env:Path" -split ';') -notcontains $dir) { $env:Path = "$env:Path;$dir" }
         }
         Write-Host ''
         Say 'try'
-        Write-Host '    kotoba eval "1500 W * 3 h -> kWh"'
+        Write-Host '    lang eval "1500 W * 3 h -> kWh"'
         return $true
     } finally {
         Remove-Item -Recurse -Force -Path $tmp -ErrorAction SilentlyContinue
@@ -234,9 +234,9 @@ function Install-Kotoba {
 }
 
 try {
-    $installedKotoba = (Install-Kotoba | Select-Object -Last 1) -eq $true
+    $installedLang = (Install-Lang | Select-Object -Last 1) -eq $true
 } finally {
-    Remove-Item -Path Function:Install-Kotoba -ErrorAction SilentlyContinue
+    Remove-Item -Path Function:Install-Lang -ErrorAction SilentlyContinue
 }
 # Run as a file (not through iex), tell the caller when it did not work.
-if (-not $installedKotoba -and $PSCommandPath) { exit 1 }
+if (-not $installedLang -and $PSCommandPath) { exit 1 }

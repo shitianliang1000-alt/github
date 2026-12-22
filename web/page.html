@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kotoba playground</title>
-<meta name="claude:search" content="An in-browser playground for Kotoba, a programming language you can write in Japanese, English, Chinese, Korean, Spanish, French or Portuguese. Pick an example or type a program, then run it, run its tests, see what it is allowed to touch, or translate its keywords into another language. A code editor with line numbers sits beside an output panel under an indigo title strip. Also called an online interpreter, sandbox or REPL.">
+<title>Lang playground</title>
+<meta name="claude:search" content="An in-browser playground for Lang, a programming language you can write in Japanese, English, Chinese, Korean, Spanish, French or Portuguese. Pick an example or type a program, then run it, run its tests, see what it is allowed to touch, or translate its keywords into another language. A code editor with line numbers sits beside an output panel under an indigo title strip. Also called an online interpreter, sandbox or REPL.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap">
@@ -30,7 +30,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);ov
 header{background:var(--ai);color:var(--ai-ink);padding-block:18px}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}
 h1{margin:0;font-size:36px;line-height:1.05;font-weight:700;letter-spacing:.01em}
-h1 span{font-size:22px;font-weight:400;margin-left:.4em;opacity:.85}
 header p{margin:0;flex:1 1 320px;font-size:16px;opacity:.92}
 .langs{display:flex;align-items:center;gap:8px;color:var(--ai-ink)}
 .langs svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
@@ -98,7 +97,7 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 <body>
 <header class="band">
   <div class="wrap">
-    <h1>Kotoba<span>言葉</span></h1>
+    <h1>Lang</h1>
     <p data-t="tag">自分の言葉で書けて、数が正確で、何をするかが実行前にわかるプログラミング言語</p>
     <label class="langs">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5s-1.3 6.7-3.9 9.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5"/></svg>
@@ -184,7 +183,7 @@ print("こんにちは")</code></pre>
   <div class="wrap">
     <div>
       <h2 data-t="i1">自分のパソコンで使う</h2>
-      <p data-t="i1p">Rust も Visual Studio も要りません。ターミナルに 1 行貼り付けるだけで kotoba が使えるようになり、ファイルの読み書きもできます。</p>
+      <p data-t="i1p">Rust も Visual Studio も要りません。ターミナルに 1 行貼り付けるだけで lang が使えるようになり、ファイルの読み書きもできます。</p>
       <div id="oses">
         <div id="unix"><p class="os" data-t="os.unix">macOS・Linux</p>
           <div class="cmd"><pre><code>curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh</code></pre><button class="act copy" type="button" data-t="copy">コピー</button></div></div>
@@ -200,7 +199,7 @@ print("こんにちは")</code></pre>
   </div>
 </section>
 
-<footer class="band"><div class="wrap" data-t="foot">Kotoba はオープンソースです（MIT または Apache-2.0）。このページはプログラムをブラウザの中だけで動かし、どこにも送りません。</div></footer>
+<footer class="band"><div class="wrap" data-t="foot">Lang はオープンソースです（MIT または Apache-2.0）。このページはプログラムをブラウザの中だけで動かし、どこにも送りません。</div></footer>
 
 <script>
 {
@@ -221,22 +220,22 @@ const EXTRA = {
 // Each example: the language its code is written in, and the key of its
 // title in text.json. The list groups them by language, the page's first.
 const ABOUT = {
-  "hello.ktb": ["en", "ex.first"],
-  "hello_ja.ktb": ["ja", "ex.first"],
-  "hello_zh.ktb": ["zh", "ex.first"],
-  "hello_ko.ktb": ["ko", "ex.first"],
-  "hello_es.ktb": ["es", "ex.first"],
-  "hello_fr.ktb": ["fr", "ex.first"],
-  "hello_pt.ktb": ["pt", "ex.first"],
+  "hello.lang": ["en", "ex.first"],
+  "hello_ja.lang": ["ja", "ex.first"],
+  "hello_zh.lang": ["zh", "ex.first"],
+  "hello_ko.lang": ["ko", "ex.first"],
+  "hello_es.lang": ["es", "ex.first"],
+  "hello_fr.lang": ["fr", "ex.first"],
+  "hello_pt.lang": ["pt", "ex.first"],
   "units": ["ja", "ex.units"],
-  "split_bill.ktb": ["ja", "ex.split"],
-  "electricity.ktb": ["ja", "ex.power"],
-  "recipe.ktb": ["en", "ex.recipe"],
-  "viaje.ktb": ["es", "ex.trip"],
+  "split_bill.lang": ["ja", "ex.split"],
+  "electricity.lang": ["ja", "ex.power"],
+  "recipe.lang": ["en", "ex.recipe"],
+  "viaje.lang": ["es", "ex.trip"],
   "greet": ["ja", "ex.greet"],
-  "budget.ktb": ["ja", "ex.budget"],
-  "natural_ja.ktb": ["ja", "ex.natural"],
-  "library.ktb": ["en", "ex.library"],
+  "budget.lang": ["ja", "ex.budget"],
+  "natural_ja.lang": ["ja", "ex.natural"],
+  "library.lang": ["en", "ex.library"],
 };
 
 const $ = (id) => document.getElementById(id);
@@ -244,8 +243,8 @@ const NEEDS = /^\s*(needs|必要|需要|필요|necesita|nécessite|necessite|pre
 const src = $("src"), nums = $("nums"), inp = $("input"), out = $("out"), exSel = $("ex");
 const acts = ["run", "test", "explain", "translate"].map($);
 const store = {
-  get(k) { try { return localStorage.getItem("kotoba." + k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem("kotoba." + k, v); } catch {} },
+  get(k) { try { return localStorage.getItem("lang." + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("lang." + k, v); } catch {} },
 };
 // The language chosen here before, else the first of the browser's
 // languages that the page speaks, else English.
@@ -264,7 +263,7 @@ const t = (k) => (TEXT[k] ? TEXT[k][ui] ?? TEXT[k].en : k);
 const examples = Object.assign({}, EXTRA);
 for (const [name, text] of Object.entries(EXAMPLES)) examples[name] = { src: text };
 // The example a visitor sees first: the one in their language.
-const firstExample = (l) => Object.keys(ABOUT).find((k) => ABOUT[k][0] === l && examples[k]) || "hello.ktb";
+const firstExample = (l) => Object.keys(ABOUT).find((k) => ABOUT[k][0] === l && examples[k]) || "hello.lang";
 const defaultTo = () => (ui === "en" ? "ja" : "en");
 
 function fillExamples() {
@@ -389,7 +388,7 @@ function boot() {
   ready = false;
   setBusy(false);
   try {
-    const code = kotobaEngine.toString() + "\nlet call;\nonmessage = async (e) => {\n  try {\n    if (e.data.bytes) {\n      call = await kotobaEngine(e.data.bytes);\n      postMessage({ ready: true });\n    } else {\n      postMessage(await call(e.data.fn, e.data.texts, e.data.page));\n    }\n  } catch (err) {\n    postMessage({ failed: String(err) });\n  }\n};\n";
+    const code = langEngine.toString() + "\nlet call;\nonmessage = async (e) => {\n  try {\n    if (e.data.bytes) {\n      call = await langEngine(e.data.bytes);\n      postMessage({ ready: true });\n    } else {\n      postMessage(await call(e.data.fn, e.data.texts, e.data.page));\n    }\n  } catch (err) {\n    postMessage({ failed: String(err) });\n  }\n};\n";
     worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
     worker.onmessage = (e) => {
       if (e.data.ready) return onReady();
@@ -419,7 +418,7 @@ function fallBack() {
 }
 async function bootInPage() {
   try {
-    inPage = await kotobaEngine(wasmBytes());
+    inPage = await langEngine(wasmBytes());
     onReady();
   } catch {
     $("status").textContent = "";

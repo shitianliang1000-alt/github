@@ -1,4 +1,4 @@
-# はじめての Kotoba。実行するには:  kotoba hello_ja.ktb
+# はじめての Lang。実行するには:  lang hello_ja.lang
 
 名前 = "世界"
 表示("こんにちは、{名前}！")

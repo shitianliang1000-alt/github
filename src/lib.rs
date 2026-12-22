@@ -1,4 +1,4 @@
-//! Kotoba (言葉) — a programming language anyone can read.
+//! Lang — a programming language anyone can read.
 
 // `KError` carries a message, a hint and a call trace, so it is large;
 // the interpreter's hot path already boxes it (`Ctrl::Err`).

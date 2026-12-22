@@ -1,15 +1,15 @@
 // Checks the WebAssembly build the way the page uses it.
-//   node web/test.mjs [path/to/kotoba_web.wasm]
+//   node web/test.mjs [path/to/lang_web.wasm]
 // Every example in examples/ must print exactly its .out file, as the
-// `kotoba` command does, and the page's limits must hold.
+// `lang` command does, and the page's limits must hold.
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { kotobaEngine } from "./engine.js";
+import { langEngine } from "./engine.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const wasmPath = process.argv[2] || join(here, "target/wasm32-unknown-unknown/release/kotoba_web.wasm");
-const call = await kotobaEngine(readFileSync(wasmPath));
+const wasmPath = process.argv[2] || join(here, "target/wasm32-unknown-unknown/release/lang_web.wasm");
+const call = await langEngine(readFileSync(wasmPath));
 // The page's languages, numbered as the engine numbers them (Lang::ALL).
 const LANGS = ["en", "ja", "zh", "ko", "es", "fr", "pt"];
 const EN = LANGS.indexOf("en");
@@ -24,16 +24,16 @@ function check(name, cond, detail) {
 }
 
 const exDir = join(here, "../examples");
-for (const f of readdirSync(exDir).filter((f) => f.endsWith(".ktb")).sort()) {
+for (const f of readdirSync(exDir).filter((f) => f.endsWith(".lang")).sort()) {
   const src = readFileSync(join(exDir, f), "utf8");
   if (/^\s*(needs|必要|需要|필요|necesita|nécessite|necessite|precisa)\s/m.test(src)) {
     const r = await call("run", [src, ""], EN);
-    check(`${f}: asks for permission instead of running`, !r.ok && r.text.includes("Install kotoba") || r.text.includes("kotoba を入れて"), r.text);
+    check(`${f}: asks for permission instead of running`, !r.ok && r.text.includes("Install lang") || r.text.includes("lang を入れて"), r.text);
     const e = await call("explain", [src], EN);
     check(`${f}: explain lists what it needs`, e.ok && /■ (Permissions|権限)/.test(e.text), e.text);
     continue;
   }
-  const want = readFileSync(join(exDir, f.replace(/\.ktb$/, ".out")), "utf8");
+  const want = readFileSync(join(exDir, f.replace(/\.lang$/, ".out")), "utf8");
   const r = await call("run", [src, ""], EN);
   check(`${f}: prints its .out`, r.ok && r.text === want, `got:\n${r.text}\nwant:\n${want}`);
   const t = await call("test", [src], EN);
@@ -122,7 +122,7 @@ const about = Object.fromEntries([...page.matchAll(/"([^"]+)": \["(\w\w)", "ex\.
 const thisProgram = translations("This program");
 const header = translations("{} ({} lines, written in {})");
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-for (const f of readdirSync(exDir).filter((f) => f.endsWith(".ktb")).sort()) {
+for (const f of readdirSync(exDir).filter((f) => f.endsWith(".lang")).sort()) {
   const i = LANGS.indexOf(about[f]);
   if (i < 0) {
     check(`${f} is in the page's list of examples`, false, "give it a language and a title in ABOUT, in web/page.html");

@@ -296,7 +296,7 @@ impl<'a> Lexer<'a> {
                     return Err(KError::new(
                         ErrorKind::Syntax,
                         Some(Span::new(self.file, start, start + 2)),
-                        t!("// is not used in Kotoba"),
+                        t!("// is not used in Lang"),
                     )
                     .hint(t!(
                         "comments start with #; for whole-number division write {}(a / b)",

@@ -1,6 +1,6 @@
 //! Capabilities: what a program is allowed to touch.
 //!
-//! A Kotoba program cannot read files, write files or read environment
+//! A Lang program cannot read files, write files or read environment
 //! variables unless it says so at the top:
 //!
 //! ```text
@@ -9,7 +9,7 @@
 //! needs env
 //! ```
 //!
-//! Before running, `kotoba` shows these requests and asks for approval.
+//! Before running, `lang` shows these requests and asks for approval.
 //! At run time every file path is checked against the approved folders
 //! (after resolving `..` and symbolic links), so a program — including
 //! one written by an AI — can do exactly what it declared and nothing more.
@@ -69,7 +69,7 @@ const NAMES: &[(&str, CapKind)] = &[
     ("환경변수", CapKind::Env),
 ];
 
-/// How a permission is spelled in a language (for `kotoba translate`).
+/// How a permission is spelled in a language (for `lang translate`).
 pub fn cap_name(kind: CapKind, lang: &str) -> &'static str {
     let names: [&str; 7] = match kind {
         CapKind::FilesRead => [
@@ -380,7 +380,7 @@ mod tests {
 
     #[test]
     fn paths_stay_inside_roots() {
-        let base = std::env::temp_dir().join("kotoba_caps_test");
+        let base = std::env::temp_dir().join("lang_caps_test");
         std::fs::create_dir_all(base.join("data")).unwrap();
         let needs = vec![Need {
             kind: CapKind::FilesRead,
@@ -403,8 +403,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn hints_show_folders_as_written() {
-        let real = std::env::temp_dir().join(format!("kotoba_caps_real_{}", std::process::id()));
-        let link = std::env::temp_dir().join(format!("kotoba_caps_link_{}", std::process::id()));
+        let real = std::env::temp_dir().join(format!("lang_caps_real_{}", std::process::id()));
+        let link = std::env::temp_dir().join(format!("lang_caps_link_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&real);
         let _ = std::fs::remove_file(&link);
         std::fs::create_dir_all(real.join("data")).unwrap();
