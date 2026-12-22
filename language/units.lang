@@ -1,0 +1,426 @@
+# Units of measure: 5 km, 3万円, 1500 W * 3 h -> kWh, 25°C -> °F.
+#
+# A unit has a dimension, such as a length or an amount of yen, and a scale:
+# how many of the dimension's base unit it is. Scales are exact, so nothing
+# is lost when one unit is turned into another.
+
+import "messages"
+
+# What each dimension is made of: how many times each base unit is in it. A
+# speed is a length divided by a time.
+let DIMENSIONS = {
+  length: {L: 1}, mass: {M: 1}, time: {T: 1}, "data size": {I: 1},
+  temperature: {"Θ": 1}, "electric current": {A: 1}, angle: {"∠": 1},
+  area: {L: 2}, volume: {L: 3}, speed: {L: 1, T: -1},
+  acceleration: {L: 1, T: -2}, energy: {M: 1, L: 2, T: -2},
+  power: {M: 1, L: 2, T: -3}, "data rate": {I: 1, T: -1},
+  frequency: {T: -1}, pressure: {M: 1, L: -1, T: -2},
+  "electric charge": {A: 1, T: 1}, voltage: {M: 1, L: 2, T: -3, A: -1}
+}
+let BASES = {L: "m", M: "kg", T: "s", I: "bit", "Θ": "K"}
+
+# The units: [dimension, scale, names in all the languages].
+let MEASURES = [
+  # Length (base: metre).
+  ["length", 1, "m meter meters metre metres メートル 米"],
+  ["length", 1000, "km kilometer kilometers kilometre kilometres キロメートル " +
+    "公里 킬로미터"],
+  ["length", 0.01, "cm centimeter centimeters センチ センチメートル 厘米 센티미터"],
+  ["length", 0.001, "mm millimeter millimeters ミリ ミリメートル 毫米 밀리미터"],
+  ["length", 1e-6, "μm µm um micrometer マイクロメートル"],
+  ["length", 1e-9, "nm nanometer ナノメートル"],
+  ["length", 0.0254, "inch inches インチ 英寸 인치"],
+  ["length", 0.3048, "ft foot feet フィート 英尺 피트"],
+  ["length", 0.9144, "yd yard yards ヤード 码 야드"],
+  ["length", 1609.344, "mi mile miles マイル 英里 마일"],
+  ["length", 1852, "nmi 海里"],
+  ["length", 10 / 33, "尺"],
+  ["length", 1 / 33, "寸"],
+  # Area (base: m²).
+  ["area", 1, "平米 平方メートル 平方米 제곱미터"],
+  ["area", 10000, "ha hectare hectares ヘクタール 公顷 헥타르"],
+  ["area", 4046.8564224, "acre acres エーカー 英亩 에이커"],
+  ["area", 400 / 121, "坪 평"],
+  ["area", 1.62, "畳"],
+  # Volume (base: m³).
+  ["volume", 0.001, "L l liter liters litre litres リットル 公升 리터"],
+  ["volume", 1e-6, "mL ml milliliter milliliters ミリリットル cc 毫升 밀리리터"],
+  ["volume", 1e-4, "dL dl デシリットル"],
+  ["volume", 1, "kL kl"],
+  ["volume", 0.003785411784, "gal gallon gallons ガロン 加仑 갤런"],
+  ["volume", 0.0002365882365, "cup cups"],
+  ["volume", 0.00001478676478125, "tbsp tablespoon tablespoons"],
+  ["volume", 0.00000492892159375, "tsp teaspoon teaspoons"],
+  ["volume", 0.0000295735295625, "floz fl_oz"],
+  ["volume", 0.0002, "カップ 컵"],
+  ["volume", 0.000015, "大さじ"],
+  ["volume", 0.000005, "小さじ"],
+  # 1 升 = 2401/1331 L, 1 合 = 1/10 升.
+  ["volume", 2401 / 1331000, "升"],
+  ["volume", 2401 / 13310000, "合"],
+  # Mass (base: kg).
+  ["mass", 1, "kg kilogram kilograms キログラム 公斤 킬로그램"],
+  ["mass", 0.001, "g gram grams グラム 克 그램"],
+  ["mass", 1e-6, "mg milligram milligrams ミリグラム 毫克 밀리그램"],
+  ["mass", 1e-9, "μg µg ug microgram"],
+  ["mass", 1000, "t tonne tonnes トン 吨 톤"],
+  ["mass", 0.45359237, "lb lbs pound pounds"],
+  ["mass", 0.028349523125, "oz ounce ounces オンス 盎司 온스"],
+  # Time (base: second).
+  ["time", 1, "s sec secs second seconds 秒 초"],
+  ["time", 0.001, "ms millisecond milliseconds ミリ秒 毫秒 밀리초"],
+  ["time", 1e-6, "μs µs us microsecond microseconds"],
+  ["time", 1e-9, "ns nanosecond nanoseconds"],
+  ["time", 60, "min mins minute minutes 分 分钟 분"],
+  ["time", 3600, "h hr hrs hour hours 時間 小时 시간"],
+  ["time", 86400, "day days 日 日間 天 일"],
+  ["time", 604800, "week weeks wk 週 週間 周 주"],
+  ["time", 2628000, "month months ヶ月 か月 カ月 ヵ月 月 个月 개월 달"],
+  ["time", 31536000, "year years yr yrs 年 년"],
+  # Data (base: bit).
+  ["data size", 1, "bit bits ビット 比特 비트"],
+  ["data size", 8, "B byte bytes バイト 字节 바이트"],
+  ["data size", 8e3, "kB KB"],
+  ["data size", 8e6, "MB"],
+  ["data size", 8e9, "GB"],
+  ["data size", 8e12, "TB"],
+  ["data size", 8e15, "PB"],
+  ["data size", 8192, "KiB"],
+  ["data size", 8388608, "MiB"],
+  ["data size", 8589934592, "GiB"],
+  ["data size", 8796093022208, "TiB"],
+  ["data size", 1e3, "kbit"],
+  ["data size", 1e6, "Mbit"],
+  ["data size", 1e9, "Gbit"],
+  ["data rate", 1, "bps"],
+  ["data rate", 1e3, "kbps"],
+  ["data rate", 1e6, "Mbps"],
+  ["data rate", 1e9, "Gbps"],
+  # Energy (base: joule).
+  ["energy", 1, "J joule joules ジュール 焦耳 줄"],
+  ["energy", 1e3, "kJ"],
+  ["energy", 1e6, "MJ"],
+  ["energy", 4.184, "cal calorie calories カロリー 卡 칼로리"],
+  ["energy", 4184, "kcal キロカロリー 千卡 킬로칼로리"],
+  ["energy", 3600, "Wh"],
+  ["energy", 3.6e6, "kWh キロワット時 度电 킬로와트시"],
+  ["energy", 3.6e9, "MWh"],
+  ["energy", 3.6e12, "GWh"],
+  # Power (base: watt).
+  ["power", 1, "W watt watts ワット 瓦 와트"],
+  ["power", 0.001, "mW"],
+  ["power", 1e3, "kW キロワット 千瓦 킬로와트"],
+  ["power", 1e6, "MW"],
+  ["power", 1e9, "GW"],
+  # Electricity.
+  ["electric current", 1, "A amp amps ampere アンペア 安培 암페어"],
+  ["electric current", 0.001, "mA"],
+  ["electric charge", 3600, "Ah"],
+  ["electric charge", 3.6, "mAh"],
+  ["voltage", 1, "V volt volts ボルト 伏特 볼트"],
+  ["voltage", 0.001, "mV"],
+  ["voltage", 1000, "kV"],
+  # Speed, frequency, pressure.
+  ["speed", 1609344 / 3600000, "mph"],
+  ["speed", 1852 / 3600, "knot knots kn ノット 节 노트"],
+  ["frequency", 1, "Hz hertz ヘルツ 赫兹 헤르츠"],
+  ["frequency", 1e3, "kHz"],
+  ["frequency", 1e6, "MHz"],
+  ["frequency", 1e9, "GHz"],
+  ["pressure", 1, "Pa pascal パスカル 帕 파스칼"],
+  ["pressure", 100, "hPa ヘクトパスカル 百帕 헥토파스칼"],
+  ["pressure", 1000, "kPa"],
+  ["pressure", 1e6, "MPa"],
+  ["pressure", 101325, "atm 気圧"],
+  ["angle", 1, "° deg"]
+]
+
+# These start at different places too: K = (value + offset) * scale.
+# [scale, offset, names].
+let TEMPERATURES = [
+  [1, 0, "K kelvin ケルビン"],
+  [1, 273.15, "°C ℃ degC celsius 摂氏 摄氏度 섭씨"],
+  [5 / 9, 459.67, "°F ℉ degF fahrenheit 華氏 华氏度 화씨"]
+]
+
+# Parts of a whole: [scale, names]. 3割引 is 30% off.
+let PARTS = [
+  [0.01, "% percent パーセント 百分比 퍼센트"],
+  [0.1, "割"]
+]
+
+# Each kind of money is a dimension of its own: Lang guesses no rates.
+let MONEY = [
+  ["JPY", "円 ¥ JPY yen 日元 엔"],
+  ["USD", "$ USD dollar dollars ドル 美元 달러"],
+  ["EUR", "€ EUR euro euros ユーロ 欧元 유로"],
+  ["GBP", "£ GBP 英镑 파운드"],
+  ["CNY", "元 CNY RMB yuan 人民元 人民币 위안"],
+  ["KRW", "₩ KRW won ウォン 韩元 원"],
+  ["INR", "₹ INR rupee rupees ルピー 卢比 루피"]
+]
+let OTHER_MONEY = split(
+  "CHF CAD AUD NZD HKD SGD TWD THB VND PHP IDR MYR BRL MXN SEK NOK " +
+  "DKK ZAR TRY SAR AED PLN CZK HUF ILS EGP NGN KES ARS CLP COP PEN PKR " +
+  "BDT LKR RUB UAH"
+)
+
+# Numbers written as words, and words that only say what is counted.
+let NUMBERS = [
+  [1, "個 人 回 本 枚 匹 冊 台 件 杯 箱 袋 着 足 軒 頭 羽 粒 錠 名 点 つ 歳 才 階 番 倍 個目 回目 times " +
+    "pcs pc piece pieces 个 次 位 개 명 번 살"],
+  [12, "dozen ダース 打"],
+  [10, "十"],
+  [100, "百 hundred 백"],
+  [1000, "千 thousand 천"],
+  [10000, "万 萬 만"],
+  [1000000, "million"],
+  [100000000, "億 亿 억"],
+  [1000000000, "billion"],
+  [1000000000000, "兆 trillion"],
+  [10000000000000000, "京"]
+]
+# The number words that start others: 万円, 千万円, 만원.
+let STARTS = "十百千万萬億亿兆京백천만억"
+let POWERS = "¹²³⁴"
+let RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+
+# Every name: {dimension, scale, offset, kind} for a unit, {number} for a
+# number word. Kinds: "measure", "temperature", "part", "money" and "own", for
+# a unit that only this program knows.
+let KNOWN = {}
+
+fn named(base) {
+  dimension = {}
+  dimension[base] = 1
+  return dimension
+}
+
+fn know(names, meaning) {
+  for name in split(names) {
+    KNOWN[name] = meaning
+  }
+}
+
+for row in MEASURES {
+  know(row[3], {
+    dimension: DIMENSIONS[row[1]], scale: row[2], offset: 0, kind: "measure"
+  })
+}
+for row in TEMPERATURES {
+  know(row[3], {
+    dimension: DIMENSIONS.temperature, scale: row[1], offset: row[2],
+    kind: "temperature"
+  })
+}
+for row in PARTS {
+  know(row[2], {dimension: {}, scale: row[1], offset: 0, kind: "part"})
+}
+for row in MONEY + map(OTHER_MONEY, code => [code, code]) {
+  know(row[2], {
+    dimension: named("¤" + row[1]), scale: 1, offset: 0, kind: "money"
+  })
+}
+for row in NUMBERS {
+  know(row[2], {number: row[1]})
+}
+
+fn is_known(name) {
+  return has(KNOWN, name)
+}
+
+# --------------------------------------------------------------- one name
+
+# What a name after a number means: {number, unit, power}. `number` is what
+# the value is multiplied by, and `unit` has a name and all that KNOWN says;
+# it is nil for a number word. A name nobody knows is a unit of the
+# program's own: 3 apples and 2 apples are 5 apples, but 2 oranges are
+# something else.
+fn resolve(name) {
+  known = get(KNOWN, name)
+  if known != nil {
+    if has(known, "number") {
+      return {number: known.number, unit: nil, power: 1}
+    }
+    return {number: 1, unit: unit_of(name, known), power: 1}
+  }
+  # m², km³
+  power = index_of(POWERS, name[-1])
+  if power != nil and len(name) > 1 {
+    r = resolve(name[1..len(name) - 1])
+    if r.unit != nil {
+      return {number: r.number ^ power, unit: r.unit, power: r.power * power}
+    }
+  }
+  # 万円, 千万円, 3億
+  if name[1] in STARTS and len(name) > 1 {
+    r = resolve(name[2..len(name)])
+    r.number = r.number * KNOWN[name[1]].number
+    return r
+  }
+  own = {dimension: named("#" + name), scale: 1, offset: 0, kind: "own"}
+  return {number: 1, unit: unit_of(name, own), power: 1}
+}
+
+fn unit_of(name, meaning) {
+  return {
+    name: name, dimension: meaning.dimension, scale: meaning.scale,
+    offset: meaning.offset, kind: meaning.kind
+  }
+}
+
+# 万円 as a unit to show: 25万円 * 12 is 300万円.
+fn scaled(name, number, unit) {
+  return {
+    name: name, dimension: unit.dimension, scale: unit.scale * number,
+    offset: unit.offset, kind: unit.kind
+  }
+}
+
+# -------------------------------------------------- several units together
+
+# A unit such as km/h is a list of [unit, power].
+
+fn dimension_of(terms) {
+  all = {}
+  for term in terms {
+    all = times(all, raised(term[1].dimension, term[2]))
+  }
+  return all
+}
+
+fn scale_of(terms) {
+  scale = 1
+  for term in terms {
+    scale = scale * term[1].scale ^ term[2]
+  }
+  return scale
+}
+
+fn times(a, b) {
+  all = a + {}
+  for base, power in b {
+    all[base] = get(all, base, 0) + power
+    if all[base] == 0 {
+      remove(all, base)
+    }
+  }
+  return all
+}
+
+fn raised(dimension, power) {
+  all = {}
+  if power != 0 {
+    for base, n in dimension {
+      all[base] = n * power
+    }
+  }
+  return all
+}
+
+# The unit `terms` times unit ^ power: {number, terms}, where `number` is
+# what the value is multiplied by, because units of one dimension become one:
+# km * m is km² times 0.001.
+fn combine(terms, unit, power) {
+  terms = map(terms, term => [term[1], term[2]])
+  number = 1
+  at = nil
+  for i, term in terms {
+    if term[1].name == unit.name {
+      at = i
+      break
+    }
+  }
+  if at == nil and unit.kind != "temperature" {
+    for i, term in terms {
+      other = term[1]
+      if other.dimension == unit.dimension and other.kind != "temperature" {
+        number = (unit.scale / other.scale) ^ power
+        at = i
+        break
+      }
+    }
+  }
+  if at == nil {
+    push(terms, [unit, power])
+  } else {
+    terms[at][2] += power
+  }
+  terms = filter(terms, term => term[2] != 0)
+  if len(terms) == 1 and terms[1][2] == 1 and terms[1][1].kind == "part" {
+    # 3割 stays a part of something, not 0.3.
+    return {number: number, terms: terms}
+  }
+  dimension = dimension_of(terms)
+  if len(dimension) == 0 {
+    return {number: number * scale_of(terms), terms: []}
+  }
+  if len(terms) > 1 {
+    for term in terms {
+      if term[2] == 1 and term[1].dimension == dimension {
+        return {number: number * scale_of(terms) / term[1].scale, terms: [term]}
+      }
+    }
+  }
+  return {number: number, terms: terms}
+}
+
+# --------------------------------------------------------- what a unit is
+
+# A dimension in words: "length", or "money (USD)".
+fn described(dimension) {
+  if len(dimension) == 0 {
+    return messages.say("plain number")
+  }
+  for name, parts in DIMENSIONS {
+    if parts == dimension {
+      return messages.say(name)
+    }
+  }
+  bases = sorted(keys(dimension))
+  if len(bases) == 1 and dimension[bases[1]] == 1 {
+    base = bases[1]
+    if starts_with(base, "¤") {
+      return messages.say("money (\{\})", [base[2..len(base)]])
+    }
+    if starts_with(base, "#") {
+      return base[2..len(base)]
+    }
+  }
+  # Anything else in base units: kg·m/s.
+  above = []
+  below = []
+  for base in bases {
+    power = dimension[base]
+    if power > 0 {
+      push(above, base_name(base) + superscript(power))
+    } else {
+      push(below, base_name(base) + superscript(-power))
+    }
+  }
+  shown = join(above, "·")
+  if len(above) == 0 {
+    shown = "1"
+  }
+  if len(below) > 0 {
+    shown = shown + "/" + join(below, "·")
+  }
+  return shown
+}
+
+fn base_name(base) {
+  if has(BASES, base) {
+    return BASES[base]
+  }
+  if starts_with(base, "¤") or starts_with(base, "#") {
+    return base[2..len(base)]
+  }
+  return base
+}
+
+fn superscript(power) {
+  if power == 1 {
+    return ""
+  }
+  return join(map(chars(str(power)), d => RAISED[num(d) + 1]))
+}

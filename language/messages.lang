@@ -1,0 +1,61 @@
+# What Lang says about programs, in the language of the person reading it.
+
+import "languages"
+import "words"
+
+# A message in the reader's language. In the text, {} stands for the next
+# value and {0}, {1} … for a given one, so that a translation can put
+# them in another order; {{ and }} are braces.
+fn say(text, values = []) {
+  k = languages.place(languages.reader)
+  if k > 1 {
+    others = get(words.MESSAGES, text)
+    if others != nil {
+      text = others[k - 1]
+    }
+  }
+  return fill(text, values)
+}
+
+fn fill(text, values) {
+  if not contains(text, "\{") and not contains(text, "\}") {
+    return text
+  }
+  out = []
+  next = 1
+  i = 1
+  n = len(text)
+  while i <= n {
+    c = text[i]
+    if (c == "\{" or c == "\}") and i < n and text[i + 1] == c {
+      push(out, c)
+      i += 2
+    } else if c == "\{" {
+      if text[i + 1] == "\}" {
+        push(out, str(values[next]))
+        next += 1
+        i += 2
+      } else {
+        push(out, str(values[code_point(text[i + 1]) - 47]))
+        i += 3
+      }
+    } else {
+      push(out, c)
+      i += 1
+    }
+  }
+  return join(out)
+}
+
+# Whether a number of things takes the singular. French counts zero as one.
+fn is_one(count) {
+  return count == 1 or (count == 0 and languages.reader == "fr")
+}
+
+# Things one after another, the way the reader's language lists them.
+fn listed(items) {
+  if languages.reader in ["ja", "zh"] {
+    return join(items, "、")
+  }
+  return join(items, ", ")
+}

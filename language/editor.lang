@@ -1,0 +1,43 @@
+# What an editor asks about a program while someone types. Every answer is
+# JSON; places in the text count UTF-16 units, the way JavaScript counts the
+# characters of a string.
+#
+#   colors    [[from, to, color], …], in order (see colors.lang)
+
+import "colors"
+import "draft"
+import "json"
+
+# How many characters JavaScript counts before each place of a text; nil
+# when that is the place itself.
+fn places_of(src) {
+  k = 0
+  wide = false
+  places = [0]
+  for c in src {
+    k += 1
+    if code_point(c) > 65535 {
+      k += 1
+      wide = true
+    }
+    push(places, k)
+  }
+  if wide {
+    return places
+  }
+  return nil
+}
+
+fn place(places, i) {
+  if places == nil {
+    return i
+  }
+  return places[i + 1]
+}
+
+fn color_list(src) {
+  places = places_of(src)
+  return json.listed(map(colors.paint(draft.new_draft(src)), c =>
+    "[" + place(places, c[1]) + "," + place(places, c[2]) + ",\"" + c[3] + "\"]"
+  ))
+}

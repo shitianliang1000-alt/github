@@ -1,0 +1,192 @@
+# Writes language/words.lang: the words of Lang in its seven languages, and
+# every message, as tables for the programs in this folder. From the top of
+# the repository:
+#
+#   lang language/make_words.lang
+#
+# The words come from docs/reference.md and the messages from
+# src/messages.txt, so there is one place to change each of them.
+needs files.read "."
+needs files.write "./language"
+
+let REFERENCE = "docs/reference.md"
+let MESSAGES = "src/messages.txt"
+let TARGET = "language/words.lang"
+let LANGUAGES = ["en", "ja", "zh", "ko", "es", "fr", "pt"]
+
+# ------------------------------------------------------------ the reference
+
+# The rows of the tables under a heading, without the row of titles: lists of
+# cells. The headings are "## …", with "### …" inside some of them.
+fn rows_under(text, heading) {
+  rows = []
+  inside = false
+  titles = true
+  for line in split_lines(text) {
+    if starts_with(line, "## ") {
+      inside = line == "## " + heading
+    } else if inside {
+      if starts_with(line, "| ") {
+        if not titles {
+          push(rows, split(line[3..len(line) - 2], " | "))
+        }
+        titles = false
+      } else if not starts_with(line, "|--") {
+        titles = true
+      }
+    }
+  }
+  return rows
+}
+
+# The words in a cell that are written `so`.
+fn quoted(cell) {
+  out = []
+  for i, piece in split(cell, "`") {
+    if i mod 2 == 0 {
+      push(out, plain(piece))
+    }
+  }
+  return out
+}
+
+fn plain(cell) {
+  return replace(cell, "\\|", "|")
+}
+
+fn only(cell) {
+  words = quoted(cell)
+  if len(words) == 0 {
+    return ""
+  }
+  return words[1]
+}
+
+# ----------------------------------------------------------- writing tables
+
+# A text the way it is written in a program.
+fn literal(text) {
+  out = []
+  for c in text {
+    if c in "\"\\\{\}" {
+      push(out, "\\" + c)
+    } else if c == "\n" {
+      push(out, "\\n")
+    } else {
+      push(out, c)
+    }
+  }
+  return "\"" + join(out) + "\""
+}
+
+fn list_of(texts) {
+  return "[" + join(map(texts, literal), ", ") + "]"
+}
+
+fn keywords(text) {
+  lines = []
+  for row in rows_under(text, "キーワード / Keywords") {
+    push(lines, "  [" + join(map(row, cell => list_of(quoted(cell))), ", ") + "]")
+  }
+  return "[\n" + join(lines, ",\n") + "\n]"
+}
+
+fn functions(text) {
+  about = {}
+  for row in rows_under(text, "組み込み関数 / Built-in functions") {
+    first = quoted(row[1])
+    name = split(first[1], "(")[1]
+    permission = ""
+    if len(first) > 1 {
+      permission = first[2]
+    }
+    about[name] = {
+      sig: first[1], permission: permission, ja: plain(row[2]), en: plain(row[3]),
+      example: only(row[4]), result: only(row[5]), others: []
+    }
+  }
+  for row in rows_under(text, "ほかの言い方 / Other words") {
+    about[only(row[1])].others = quoted(row[2])
+  }
+  lines = []
+  for row in rows_under(text, "各言語での関数名 / Function names in each language") {
+    a = about[only(row[1])]
+    push(lines, "  \{\n    names: " + list_of(map(row, only)) + ",\n" +
+      "    sig: " + literal(a.sig) + ", permission: " + literal(a.permission) + ",\n" +
+      "    ja: " + literal(a.ja) + ",\n    en: " + literal(a.en) + ",\n" +
+      "    example: " + literal(a.example) + ", result: " + literal(a.result) + ",\n" +
+      "    others: " + list_of(a.others) + "\n  \}")
+  }
+  return "[\n" + join(lines, ",\n") + "\n]"
+}
+
+# --------------------------------------------------------------- messages
+
+# \n is a new line, \\ a backslash.
+fn unescape(text) {
+  out = []
+  i = 1
+  while i <= len(text) {
+    c = text[i]
+    if c == "\\" and i < len(text) {
+      i += 1
+      c = text[i]
+      if c == "n" {
+        c = "\n"
+      }
+    }
+    push(out, c)
+    i += 1
+  }
+  return join(out)
+}
+
+# {English text: [Japanese, Chinese, …]}. A block of lines "en: …", "ja: …"
+# is a message; "#" starts a note.
+fn messages(text) {
+  lines = []
+  english = nil
+  others = []
+  for line in split_lines(text + "\n\n") {
+    if trim(line) == "" {
+      if english != nil {
+        push(lines, "  " + literal(english) + ": " + list_of(others))
+      }
+      english = nil
+    } else if not starts_with(line, "#") {
+      said = unescape(line[5..len(line)])
+      if starts_with(line, "en: ") {
+        english = said
+        others = []
+      } else if starts_with(line, LANGUAGES[len(others) + 2] + ": ") {
+        push(others, said)
+      } else {
+        error("not the next language of a message: " + line)
+      }
+    }
+  }
+  return "\{\n" + join(lines, ",\n") + "\n\}"
+}
+
+reference = read_text(REFERENCE)
+write_text(TARGET, join([
+  "# The words of Lang in its seven languages, and its messages. Written by",
+  "# language/make_words.lang from docs/reference.md and src/messages.txt. Do",
+  "# not edit it here.",
+  "",
+  "# The languages, in the order the tables have them.",
+  "let LANGUAGES = " + list_of(LANGUAGES),
+  "",
+  "# How each keyword is written in each language. An empty list: the language",
+  "# has no word for it.",
+  "let KEYWORDS = " + keywords(reference),
+  "",
+  "# The built-in functions: the name in each language (\"\" where the English one",
+  "# is used), how it is called, the permission it needs, what it does, an",
+  "# example with its result, and other words for it.",
+  "let FUNCTIONS = " + functions(reference),
+  "",
+  "# What Lang says: the English text, and the same in the other languages.",
+  "let MESSAGES = " + messages(read_text(MESSAGES))
+], "\n") + "\n")
+print("wrote", TARGET)

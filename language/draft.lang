@@ -1,0 +1,94 @@
+# A program as it is being written: its tokens, read past its mistakes, and
+# the names it defines. The editor asks for this at every key.
+
+import "languages"
+import "lexer"
+import "names"
+
+let CLOSING = lexer.QUOTES
+
+# The program `src`. Its parts that cannot be read are in `broken`:
+# [start, end, color], where the color is that of text for a text that is
+# not finished, and "e" for the rest.
+fn new_draft(src) {
+  d = {src: src, keywords: languages.keywords_of(src), broken: []}
+  d.toks = lexer.new_tokens()
+  read(d, 0, len(src), d.toks, d.broken)
+  d.names = names.defined_in(d.toks)
+  d.functions = after(d.toks, "fn")
+  d.classes = after(d.toks, "class")
+  # All of them, which a name of the program may be.
+  d.own = d.names + d.functions + d.classes
+  return d
+}
+
+# The names right after a keyword.
+fn after(toks, keyword) {
+  found = {}
+  for i, kind in toks.kinds {
+    if kind == "name" and i > 1 {
+      if toks.kinds[i - 1] == "kw" and toks.vals[i - 1] == keyword {
+        found[toks.vals[i]] = true
+      }
+    }
+  }
+  return found
+}
+
+# Adds the tokens of src[start + 1..end] to `toks`, going on after each
+# mistake: a text that is not finished is taken to end with its line, and a
+# character Lang does not read is skipped.
+fn read(d, start, end, toks, broken) {
+  i = start
+  while i < end {
+    found = lexer.tokenize(d.src, i, end, d.keywords)
+    for k, kind in found.toks.kinds {
+      if kind != "eof" {
+        t = found.toks
+        lexer.add(toks, kind, t.vals[k], t.starts[k], t.ends[k], t.spaced[k])
+      }
+    }
+    if found.mistake == nil or found.start >= end {
+      break
+    }
+    first = d.src[found.start + 1]
+    if has(CLOSING, lexer.usual(first)) {
+      i = text_end(d.src, found.start, line_end(d.src, found.start, end))
+      push(broken, [found.start, i, "s"])
+    } else {
+      i = min(max(found.mistake.end, found.start + 1), end)
+      push(broken, [found.start, i, "e"])
+    }
+  }
+}
+
+fn line_end(src, start, end) {
+  while start < end and src[start + 1] != "\n" {
+    start += 1
+  }
+  return start
+}
+
+# Where a text that starts at `start` ends: after its closing quote when
+# that is on the same line, otherwise with the line.
+fn text_end(src, start, end) {
+  open = src[start + 1]
+  close = get(CLOSING, open, open)
+  depth = 0
+  i = start + 1
+  while i < end {
+    c = src[i + 1]
+    i += 1
+    if c == "\\" {
+      i += 1
+    } else if c == open and open != close {
+      depth += 1
+    } else if c == close {
+      if depth == 0 {
+        return i
+      }
+      depth -= 1
+    }
+  }
+  return end
+}

@@ -201,7 +201,7 @@ fn ways_of(c, name) {
 }
 
 fn join_path(dir, file) {
-  if dir == "" or dir == "." {
+  if dir == "" or dir == "." or starts_with(file, "/") {
     return file
   }
   return dir + "/" + file

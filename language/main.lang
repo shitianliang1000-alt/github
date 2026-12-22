@@ -1,0 +1,16 @@
+# Answers one question an editor has about a program (see editor.lang):
+#
+#   main.lang colors "" 0 PROGRAM
+#
+# The arguments are the question, the language of the person reading, the
+# place of the cursor and the text of the program.
+
+import "editor"
+
+question = args()[1]
+src = args()[4]
+if question == "colors" {
+  print(editor.color_list(src))
+} else {
+  error("nobody knows the question " + question)
+}
