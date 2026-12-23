@@ -13,7 +13,8 @@
 # An entry whose value is MISSING does not count. A deleted one has lost its
 # key too. The variables of a module are the entries of its dict: the
 # program writes the values itself, so nobody knows how many there are
-# (IS_MODULE).
+# (IS_MODULE), and the entries never move: names that come later are in
+# another dict, at +24.
 
 import "../core"
 import "errors"
@@ -86,7 +87,11 @@ fn find(d, key, h) {
       }
       p += ENTRY
     }
-    return 0
+    rest = load(d + 24)
+    if rest == 0 {
+      return 0
+    }
+    return find(rest, key, h)
   }
   index = load(d + 24)
   mask = slots - 1
@@ -182,6 +187,12 @@ fn put(d, key, h, v) {
 fn append(d, key, h, v) {
   n = load32(d + 8)
   if n == load32(d + 12) {
+    if load32(d + 36) == IS_MODULE {
+      if load(d + 24) == 0 {
+        store(d + 24, new())
+      }
+      return append(load(d + 24), key, h, v)
+    }
     more_room(d)
     n = load32(d + 8)
   }
@@ -193,7 +204,7 @@ fn append(d, key, h, v) {
   store32(d + 4, load32(d + 4) + 1)
   if load32(d + 32) != 0 {
     into_index(d, h, n + 1)
-  } else if n >= FEW {
+  } else if n >= FEW and load32(d + 36) != IS_MODULE {
     make_index(d, load32(d + 12))
   }
   return p
@@ -233,9 +244,6 @@ fn make_index(d, n) {
 fn more_room(d) {
   used = load32(d + 8)
   n = load32(d + 4)
-  if load32(d + 36) == IS_MODULE {
-    n = used
-  }
   old = load(d + 16)
   room = load32(d + 12)
   into = old
@@ -316,17 +324,33 @@ fn next(d, p) {
 
 fn from(d, p) {
   end = load(d + 16) + ENTRY * load32(d + 8)
+  rest = 0
+  if load32(d + 36) == IS_MODULE {
+    rest = load(d + 24)
+    if rest != 0 and (p < load(d + 16) or p > end) {
+      return from(rest, p)
+    }
+  }
   while p < end {
     if load(p + 16) != kinds.MISSING {
       return p
     }
     p += ENTRY
   }
+  if rest != 0 {
+    return from(rest, load(rest + 16))
+  }
   return 0
 }
 
 # The last one, or 0.
 fn last(d) {
+  if load32(d + 36) == IS_MODULE and load(d + 24) != 0 {
+    p = last(load(d + 24))
+    if p != 0 {
+      return p
+    }
+  }
   start = load(d + 16)
   p = start + ENTRY * load32(d + 8)
   while p > start {

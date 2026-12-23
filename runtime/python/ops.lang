@@ -96,11 +96,11 @@ fn into_name(op) {
 # The method that a class of the program has itself for something that
 # built-in types do in their own way; MISSING if there is none.
 fn own_method(t, name) {
-  if bit_and(load32(t + 4), types.OWN) == 0 {
+  if bit_and(load32(t + 4), types.OWN + types.METHODS) == 0 {
     return kinds.MISSING
   }
   f = types.find(t, name)
-  if types.kind(f) == kinds.BUILTIN {
+  if types.is_usual(f) {
     return kinds.MISSING
   }
   return f
@@ -108,15 +108,23 @@ fn own_method(t, name) {
 
 # Calls a method found that way.
 fn call_own0(f, o) {
-  if types.kind(f) == kinds.FUNCTION {
+  k = types.kind(f)
+  if k == kinds.FUNCTION {
     return calls.call1(f, o)
+  }
+  if k == kinds.BUILTIN {
+    return calls.call1(f, types.as_self(f, o))
   }
   return calls.call0(types.bind(f, o, types.of(o)))
 }
 
 fn call_own1(f, o, a) {
-  if types.kind(f) == kinds.FUNCTION {
+  k = types.kind(f)
+  if k == kinds.FUNCTION {
     return calls.call2(f, o, a)
+  }
+  if k == kinds.BUILTIN {
+    return calls.call2(f, types.as_self(f, o), a)
   }
   if f == kinds.NONE {
     return types.NOT_IMPLEMENTED
@@ -607,7 +615,7 @@ fn truth(v) {
   }
   if k == kinds.INSTANCE {
     f = types.special(v, "__bool__")
-    if f != kinds.MISSING and types.kind(f) != kinds.BUILTIN {
+    if f != kinds.MISSING and not types.is_usual(f) {
       r = call_own0(f, v)
       if r != kinds.TRUE and r != kinds.FALSE {
         errors.fail_for("__bool__ should return bool, returned ", r, "")
@@ -965,7 +973,7 @@ fn hash(v) {
     if f == kinds.NONE {
       fail_hash(v)
     }
-    if f != kinds.MISSING and types.kind(f) != kinds.BUILTIN {
+    if f != kinds.MISSING and not types.is_usual(f) {
       h = arith.whole(call_own0(f, v))
       if h == kinds.MISSING {
         errors.type_error("__hash__ method should return an integer")

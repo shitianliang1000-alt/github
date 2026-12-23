@@ -28,6 +28,7 @@ import "../native"
 import "../wasm"
 import "data"
 import "library"
+import "modules"
 import "names"
 
 let NONE = 0
@@ -37,9 +38,9 @@ let MISSING = 6
 # The files of the runtime.
 let RUNTIME = [
   "arith", "begin", "bytes", "calls", "classes", "codecs", "contexts",
-  "dicts", "errors", "fields", "files", "format", "functions", "kinds",
-  "letters", "lists", "loops", "methods", "ops", "patterns", "sets", "show",
-  "strings", "suggest", "texts", "trace", "types"
+  "dicts", "errors", "fields", "files", "format", "functions", "imports",
+  "kinds", "letters", "lists", "loops", "methods", "ops", "patterns", "sets",
+  "show", "strings", "suggest", "texts", "trace", "types"
 ]
 # Operators and the functions that do them.
 let OPERATORS = {
@@ -57,17 +58,21 @@ let COMPARE_NUMBER = {"==": 0, "!=": 1, "<": 2, "<=": 3, ">": 4, ">=": 5}
 # ---------------------------------------------------------------- the whole program
 
 # What there is before anything of the program is looked at: the runtime.
-fn new_state(units, runtime_dir, as_native) {
+# `own` are the names of the modules of Python itself that it needs.
+fn new_state(units, own, runtime_dir, as_native) {
   c = gen.new_program(runtime_dir, as_native)
   gen.more_host(c)
   for name in RUNTIME {
     c.ids[gen.join_path(runtime_dir, "python/" + name + ".lang")] = "py." + name
   }
+  for name in modules.all_files() {
+    c.ids[gen.join_path(runtime_dir, "python/modules/" + name + ".lang")] = "py.m_" + name
+  }
   g = {
     c: c, units: units, module: nil, types_at: 0, type_numbers: data.type_numbers(),
     # Constants that are in memory already.
     odd_texts: {}, points: {}, tuples: {}, ellipsis: nil, not_implemented: nil,
-    functions: {}, attributes: {}, things: [],
+    functions: {}, attributes: {}, used_things: {}, things: [],
     # Functions of the program that are used as values: they need more.
     values: [], last_site: 0, places: 0, all_names: false,
     # Whether variables of files may change in ways that nobody sees, and
@@ -76,16 +81,35 @@ fn new_state(units, runtime_dir, as_native) {
     # The names of attributes that it reads.
     reads: {},
     # The functions that make objects of the types that the program names.
-    made_by: {}
+    made_by: {},
+    # The modules of Python itself: {name, wanted, addr, at, values}, and
+    # the types that come with them.
+    own: {}, types: [],
+    # The objects that stand for modules: {addr, m} each.
+    module_objects: [], written: 0, mods: {}
   }
   begin = gen.load(c, gen.join_path(runtime_dir, "python/begin.lang"), "py.begin")
   for name in RUNTIME {
     gen.load(c, gen.join_path(runtime_dir, "python/" + name + ".lang"), nil)
   }
-  if not as_native {
+  for name in own {
+    g.own[name] = {name: name, wanted: {}, addr: nil, dict: nil, at: {}, values: {}}
+    for file in modules.files_of(name) {
+      gen.load(c, gen.join_path(runtime_dir, "python/modules/" + file + ".lang"), nil)
+    }
+    for t in modules.types_of(name) {
+      push(g.types, t)
+    }
+  }
+  # Some of C's library is used here too; it asks the system in its own way.
+  start = get(c.modules, gen.join_path(runtime_dir, "c/start.lang"), {links: {}})
+  if as_native {
+    start.links.linux = gen.join_path(runtime_dir, "linux.lang")
+  } else {
     host = gen.join_path(runtime_dir, "host.lang")
     gen.load(c, host, "host")
     begin.links.host = host
+    start.links.host = host
   }
   c.runtime = false
   gen.tell_files(c)
@@ -100,13 +124,18 @@ fn new_state(units, runtime_dir, as_native) {
   g.types_at = 64
   c.data_base = g.types_at + data.TYPE_SIZE * data.MANY_TYPES
   data.set_global(g, "py.types.BASE", g.types_at)
+  # Place 0 in the table is for no function.
+  none = gen.runtime_function(c, c.too_deep)
+  gen.place_of(c, none)
+  push(c.table, none)
+  data.use_special_names(g)
   return g
 }
 
 # For tests: makes the code of every function of the runtime, except of
 # those in the list left_out.
 fn try_runtime(runtime_dir, as_native, left_out) {
-  c = new_state([], runtime_dir, as_native).c
+  c = new_state([], keys(modules.MODULES), runtime_dir, as_native).c
   for name in keys(c.named) {
     if starts_with(name, "py.") and not (name in left_out) {
       gen.place_of(c, c.named[name])
@@ -116,16 +145,28 @@ fn try_runtime(runtime_dir, as_native, left_out) {
 }
 
 # The program's bytes: a WebAssembly module, or with as_native an
-# executable. `units` are its files, the main one first: {s, tree, w, name,
-# path, dict, places, …} as `unit` below makes them.
-fn compile(units, runtime_dir, as_native) {
-  g = new_state(units, runtime_dir, as_native)
+# executable. `units` are its files, the main one first, and `mods` the
+# modules that they import, as program.lang makes them.
+fn compile(units, mods, runtime_dir, as_native) {
+  g = new_state(units, own_modules(units), runtime_dir, as_native)
+  g.mods = mods
   c = g.c
   for u in units {
     look_for_changes(g, u)
   }
   for u in units {
     prepare_unit(g, u)
+  }
+  for m in values(g.own) {
+    prepare_own(g, m)
+  }
+  for u in units {
+    look_for_sure(g, u)
+  }
+  if has(g.own, "sys") and has(g.reads, "modules") {
+    # sys.modules has the program itself too.
+    main = {k: "unit", unit: units[1], name: "__main__", path: units[1].path}
+    gen.data_put(c, module_object(g, main) + 40, 2, 8)
   }
   start = gen.add_function(c, "(start)", 0, g.module, {k: "start", unit: units[1]})
   gen.place_of(c, start)
@@ -134,6 +175,12 @@ fn compile(units, runtime_dir, as_native) {
     u.first_place = g.places
     make_unit(g, u)
   }
+  if g.all_names {
+    for m in values(g.own) {
+      add_other_names(g, m)
+    }
+  }
+  write_modules(g)
   need_everywhere(g)
   drain(c)
   done = 0
@@ -152,15 +199,6 @@ fn compile(units, runtime_dir, as_native) {
 fn drain(c) {
   while len(c.waiting) > 0 {
     gen.make_code(c, pop(c.waiting))
-  }
-}
-
-# A file of the program: s is its state (source.lang), tree what the parser
-# gave, w what names.lang found out and name that of the module.
-fn unit(s, tree, w, name) {
-  return {
-    s: s, tree: tree, w: w, name: name, path: s.path, at: {}, dict: 0,
-    places: [], place_numbers: {}, first_place: 0, queue: [], main: nil
   }
 }
 
@@ -191,9 +229,16 @@ fn prepare_unit(g, u) {
   c = g.c
   top = u.w.top
   u.top = top
+  # Its places in the source, and functions whose code is still to be made.
+  u.places = []
+  u.place_numbers = {}
+  u.queue = []
   values = {
     __name__: data.text(g, u.name), __file__: data.text(g, u.path),
     __doc__: NONE, __spec__: NONE, __package__: NONE, __loader__: NONE
+  }
+  if u.name != "__main__" {
+    values.__package__ = data.text(g, u.package)
   }
   if u.tree.doc != nil {
     values.__doc__ = data.text(g, u.tree.doc)
@@ -222,7 +267,6 @@ fn prepare_unit(g, u) {
   for scope in u.w.scopes {
     scope.unit = u
   }
-  look_for_sure(g, u)
 }
 
 # The statements at the start of a file that cannot run any function of the
@@ -258,8 +302,35 @@ fn look_for_sure(g, u) {
           }
         }
       }
-    } else if s.k == "import" or s.k == "from" {
-      return nil
+    } else if s.k == "import" {
+      for x in s.names {
+        if any(x.steps, m => leads_back(u, m)) {
+          return nil
+        }
+      }
+      for x in s.names {
+        make_sure(u, x)
+      }
+    } else if s.k == "from" {
+      if not get(s, "future", false) {
+        if any(s.steps, m => leads_back(u, m)) {
+          return nil
+        }
+        for x in s.names {
+          if get(x, "sub") != nil {
+            if leads_back(u, x.sub) {
+              return nil
+            }
+          }
+          if x.name != "*" {
+            make_sure(u, x)
+          } else {
+            for n in x.into {
+              make_sure(u, n)
+            }
+          }
+        }
+      }
     } else if s.k == "expr" {
       if s.e.k != "str" {
         return nil
@@ -268,6 +339,29 @@ fn look_for_sure(g, u) {
       return nil
     }
   }
+}
+
+# Whether the file of the module m needs the file u itself: then functions of
+# u may run before its statements have.
+fn leads_back(u, m) {
+  if m.k != "unit" {
+    return false
+  }
+  seen = {}
+  rest = [m.unit]
+  while len(rest) > 0 {
+    x = pop(rest)
+    if x.name == u.name or x.path == u.path {
+      return true
+    }
+    for y in values(x.needs) {
+      if not has(seen, y.name) {
+        seen[y.name] = true
+        push(rest, y)
+      }
+    }
+  }
+  return false
 }
 
 fn make_sure(u, n) {
@@ -444,6 +538,20 @@ fn make_start(g, fr, u) {
   f = new_code(g, fr, nil)
   gen.call_rt(f, "py.begin.begin")
   gen.op(f, wasm.DROP)
+  # What the modules have that is made now.
+  for m in values(g.own) {
+    for name in keys(m.at) {
+      what = modules.item(m.name, name)
+      if type(what) == "map" {
+        if has(what, "made") {
+          gen.i64c(f, m.at[name])
+          gen.op(f, wasm.WRAP)
+          gen.call_rt(f, "py." + what.made)
+          gen.memory_at(f, wasm.STORE, 3, 0)
+        }
+      }
+    }
+  }
   gen.i64c(f, data.place_in_table(g, u.main))
   gen.call_rt(f, "py.begin.run")
 }
@@ -452,22 +560,17 @@ fn make_start(g, fr, u) {
 
 fn write_tables(g) {
   c = g.c
+  write_modules(g)
+  if len(g.module_objects) > 0 {
+    data.set_global(g, "py.imports.ALL", data.tuple(g, map(g.module_objects, x => x.addr)))
+  }
   # The types.
   names_at = gen.data_alloc(c, 40 * data.MANY_TYPES)
   for i, row in library.TYPES {
-    p = names_at + 40 * (i - 1)
-    gen.data_put(c, p, data.text(g, row[1]), 8)
-    gen.data_put(c, p + 8, row[2], 4)
-    if len(row) == 2 {
-      gen.data_put(c, p + 12, library.ERROR, 4)
-    } else {
-      gen.data_put(c, p + 12, row[3], 4)
-      gen.data_put(c, p + 16, row[4], 4)
-      gen.data_put(c, p + 20, row[5], 4)
-      if has(g.made_by, row[1]) {
-        gen.data_put(c, p + 32, g.made_by[row[1]], 8)
-      }
-    }
+    write_type(g, names_at + 40 * (i - 1), row)
+  }
+  for t in g.types {
+    write_type(g, names_at + 40 * t.number, t.row)
   }
   data.set_global(g, "py.types.NAMES", names_at)
   things = gen.data_alloc(c, 24 * len(g.things))
@@ -483,7 +586,7 @@ fn write_tables(g) {
 
   # The places in the files.
   places = gen.data_alloc(c, 16 * (g.places + 1))
-  files = gen.data_alloc(c, 32 * len(g.units))
+  files = gen.data_alloc(c, 40 * len(g.units))
   for i, u in g.units {
     p = places + 16 * u.first_place
     for x in u.places {
@@ -492,8 +595,9 @@ fn write_tables(g) {
         gen.data_put(c, p + 4 * j - 4, x[j], 4)
       }
     }
-    q = files + 32 * (i - 1)
+    q = files + 40 * (i - 1)
     gen.data_put(c, q, u.first_place + 1, 4)
+    gen.data_put(c, q + 32, u.dict, 8)
     gen.data_put(c, q + 8, data.text(g, u.path), 8)
     source = wasm.utf8(join(u.s.lines, "\n"))
     at = gen.data_alloc(c, len(source) + 1)
@@ -506,8 +610,8 @@ fn write_tables(g) {
   data.set_global(g, "py.trace.PLACES", places)
   data.set_global(g, "py.trace.FILES", files)
   data.set_global(g, "py.trace.MANY_FILES", len(g.units))
-  data.set_global(g, "py.trace.MAIN", g.units[1].dict)
   data.set_global(g, "py.trace.BUILTINS", data.names_tuple(g, sorted(keys(library.known()))))
+  write_suggestions(g)
 
   # All texts, so that equal ones that the program makes can be found.
   list = gen.data_alloc(c, 24)
@@ -525,6 +629,74 @@ fn write_tables(g) {
   gen.data_put(c, list + 8, n, 4)
   gen.data_put(c, list + 16, at, 8)
   data.set_global(g, "py.types.OWN_TEXTS", list)
+}
+
+# Names that messages may ask "Did you mean" with: modules that the program
+# uses without importing them, and all names of the types.
+fn write_suggestions(g) {
+  c = g.c
+  missing = []
+  for u in g.units {
+    for name in keys(u.w.unknown) {
+      if modules.is_standard(name) and not (name in missing) {
+        push(missing, name)
+      }
+    }
+  }
+  if len(missing) > 0 {
+    data.set_global(g, "py.trace.MODULES", data.names_tuple(g, missing))
+  }
+  if len(keys(g.reads)) == 0 and not g.all_names {
+    return nil
+  }
+  names_of = {}
+  for name in keys(library.THINGS) {
+    for x in library.things(name) {
+      if x.how != "none" {
+        for t in x.types {
+          names_of[t] = get(names_of, t, "") + name + " "
+        }
+      }
+    }
+  }
+  at = gen.data_alloc(c, 8 * data.MANY_TYPES)
+  for t in keys(names_of) {
+    gen.data_put(c, at + 8 * g.type_numbers[t], data.bytes(g, names_of[t]), 8)
+  }
+  for t in g.types {
+    if len(keys(t.things)) > 0 {
+      gen.data_put(c, at + 8 * t.number, data.bytes(g, join(keys(t.things), " ")), 8)
+    }
+  }
+  data.set_global(g, "py.trace.ALL_NAMES", at)
+}
+
+# What the runtime needs to know about a type (types.lang).
+fn write_type(g, p, row) {
+  c = g.c
+  gen.data_put(c, p, data.text(g, row[1]), 8)
+  gen.data_put(c, p + 8, row[2], 4)
+  home = nil
+  if contains(row[1], ".") {
+    words = split(row[1], ".")
+    home = join(words[1..len(words) - 1], ".")
+  }
+  if len(row) == 2 {
+    gen.data_put(c, p + 12, library.ERROR, 4)
+  } else {
+    gen.data_put(c, p + 12, row[3], 4)
+    gen.data_put(c, p + 16, row[4], 4)
+    gen.data_put(c, p + 20, row[5], 4)
+    if has(g.made_by, row[1]) {
+      gen.data_put(c, p + 32, g.made_by[row[1]], 8)
+    }
+    if len(row) > 6 {
+      home = row[7]
+    }
+  }
+  if home != nil {
+    gen.data_put(c, p + 24, data.text(g, home), 8)
+  }
 }
 
 fn is_text(g, addr) {
@@ -1230,8 +1402,16 @@ fn expr(f, e) {
   } else if k == "call" {
     call_expr(f, e)
   } else if k == "attr" {
+    y = known_name(f, e)
+    if y != nil {
+      if value_of_known(f, e, y) {
+        return nil
+      }
+    }
     x = keep(f, e.e)
     get_attribute(f, e, x, e.name)
+  } else if k == "known" {
+    value_of_known(f, e, e.x)
   } else if k == "bin" {
     binary(f, e)
   } else if k == "cmp" {
@@ -2182,6 +2362,14 @@ fn unpack(f, t, x) {
 fn call_expr(f, e) {
   simple = not has_star(e.args) and not any(e.kws, x => x.name == nil)
   callee = e.f
+  if simple and (callee.k == "name" or callee.k == "attr") {
+    x = known_name(f, callee)
+    if x != nil {
+      if known_call(f, e, x) {
+        return nil
+      }
+    }
+  }
   if callee.k == "name" {
     v = callee.v
     if v.k == "builtin" {
@@ -2189,7 +2377,7 @@ fn call_expr(f, e) {
         return nil
       }
     } else if simple and is_known_function(f, v) {
-      if direct_call(f, e, v) {
+      if direct_call(f, e, v, callee) {
         return nil
       }
     }
@@ -2399,7 +2587,9 @@ fn is_known_function(f, v) {
 # A call of a function of the program that is known now. Returns false, and
 # makes no code, when the arguments do not fit: then the runtime says what is
 # wrong.
-fn direct_call(f, e, v) {
+# `callee` is an expression for the function itself, or {k: "known", x} for
+# one of another file.
+fn direct_call(f, e, v, callee) {
   scope = v.def.scope
   params = v.def.params
   plain = params.plain
@@ -2447,8 +2637,8 @@ fn direct_call(f, e, v) {
     }
   }
   object = nil
-  if given_by_object or not is_sure(f, v) {
-    load_name(f, e.f)
+  if given_by_object or callee.k != "known" and not is_sure(f, v) {
+    expr(f, callee)
     if given_by_object {
       object = gen.temp(f)
       gen.local_set(f, object)
@@ -2546,13 +2736,15 @@ fn builtin_call(f, e, name, simple) {
     }
     return true
   }
-  if not simple {
-    return false
-  }
+  return simple and described_builtin(f, e, name)
+}
+
+# A call of one of the functions and types that every program knows.
+fn described_builtin(f, e, name) {
   line = nil
-  if kind == "function" {
+  if has(library.FUNCTIONS, name) {
     line = library.FUNCTIONS[name]
-  } else if kind == "type" {
+  } else if has(f.g.type_numbers, name) {
     line = get(library.TYPES[f.g.type_numbers[name] + 1], 6)
   }
   if line == nil or line == "" {
@@ -2565,16 +2757,23 @@ fn builtin_call(f, e, name, simple) {
   if name == "getattr" or name == "hasattr" or name == "setattr" or name == "delattr" {
     uses_attribute(f, e)
   }
-  r = library.read(line, false)
-  if len(e.args) > r.plain and r.rest == nil {
-    return false
-  }
   if name in ["max", "min"] and len(e.kws) == 0 and len(e.args) == 2 {
     args = keep_all(f, e.args)
     note(f, e)
     give_all(f, args)
     rt(f, "functions." + name + "2")
     return true
+  }
+  return described_call(f, e, line)
+}
+
+# A call of a function of the runtime, with its description as in
+# library.lang. Returns false, and makes no code, when the arguments do not
+# fit.
+fn described_call(f, e, line) {
+  r = library.read(line, false)
+  if len(e.args) > r.plain and r.rest == nil {
+    return false
   }
   # Which argument is for which parameter.
   by_name = {}
@@ -4166,13 +4365,420 @@ fn in_class(f, name, value) {
   op(f, wasm.DROP)
 }
 
+# ---------------------------------------------------------------- modules
+
+# The modules that an import statement goes through.
+fn steps_of(x) {
+  found = []
+  if x.k == "import" {
+    for n in x.names {
+      found += n.steps
+    }
+    return found
+  }
+  found += get(x, "steps", [])
+  for n in x.names {
+    if get(n, "sub") != nil {
+      push(found, n.sub)
+    }
+  }
+  return found
+}
+
+# The names of the modules of Python itself that the program needs.
+fn own_modules(units) {
+  found = {}
+  rest = []
+  for u in units {
+    for x in u.imports {
+      for m in steps_of(x) {
+        if m.k == "own" {
+          push(rest, m.name)
+        }
+      }
+    }
+  }
+  while len(rest) > 0 {
+    name = pop(rest)
+    if not has(found, name) {
+      found[name] = true
+      rest += get(modules.NEEDS, name, [])
+    }
+  }
+  return keys(found)
+}
+
+# Gives one of Python's own modules a dict with the names that the program
+# may ask for.
+fn prepare_own(g, m) {
+  for u in g.units {
+    for x in u.imports {
+      if x.k == "from" and len(get(x, "steps", [])) > 0 {
+        from = x.steps[len(x.steps)]
+        if from.k == "own" and from.name == m.name {
+          for n in x.names {
+            m.wanted[n.name] = true
+            for y in get(n, "into", []) {
+              m.wanted[y.name] = true
+            }
+          }
+        }
+      }
+    }
+  }
+  items = [{name: "__name__", value: data.text(g, modules.shown(m.name))}]
+  for name in modules.names_in(m.name) {
+    if has(g.reads, name) or has(m.wanted, name) {
+      push(items, {name: name, value: item_value(g, m, name)})
+    }
+  }
+  m.dict = module_dict_of(g, items, m.at)
+}
+
+# A dict of a module with these variables: its address. `at` gets where each
+# value is.
+fn module_dict_of(g, items, at) {
+  c = g.c
+  made = data.module_dict(g, items)
+  for x in items {
+    at[x.name] = made.at[x.name]
+  }
+  dict = gen.data_alloc(c, 40)
+  gen.data_put(c, dict, data.K_DICT, 4)
+  gen.data_put(c, dict + 8, made.count, 4)
+  gen.data_put(c, dict + 12, made.room, 4)
+  gen.data_put(c, dict + 16, made.entries, 8)
+  gen.data_put(c, dict + 36, data.IS_MODULE, 4)
+  return dict
+}
+
+# The program may ask for any name: the other ones go to a second dict.
+fn add_other_names(g, m) {
+  items = []
+  for name in modules.names_in(m.name) {
+    if not has(m.at, name) {
+      push(items, {name: name, value: item_value(g, m, name)})
+    }
+  }
+  if len(items) > 0 {
+    gen.data_put(g.c, m.dict + 24, module_dict_of(g, items, m.at), 8)
+  }
+}
+
+# What a name of one of Python's own modules is: the value that it has from
+# the start, or MISSING when it is made when the program starts.
+fn item_value(g, m, name) {
+  if has(m.values, name) {
+    return m.values[name]
+  }
+  what = modules.item(m.name, name)
+  v = MISSING
+  if type(what) == "string" {
+    line = what
+    shown = modules.shown(m.name) + "." + name
+    r = library.read(line, false)
+    flags = 0
+    if m.name == "random" {
+      # In Python these are methods of an object that nobody sees.
+      shown = "Random." + name
+      if r.how == library.LIKE_PYTHON {
+        flags = data.HIDDEN
+      }
+    } else if r.how == library.LIKE_PYTHON {
+      shown = name
+    }
+    v = data.builtin_object(g, data.builtin_info(g, r, name, shown, flags, modules.shown(m.name)))
+  } else if has(what, "whole") {
+    v = gen.whole_value(g.c, what.whole)
+  } else if has(what, "bits") {
+    v = data.point(g, what.bits)
+  } else if has(what, "text") {
+    v = data.text(g, what.text)
+  } else if has(what, "value") {
+    v = what.value
+  } else if has(what, "type") {
+    data.use_type(g, what.type)
+    v = data.type_at(g, g.type_numbers[what.type])
+  } else if has(what, "module") {
+    v = module_object(g, {k: "own", name: what.module})
+  } else if has(what, "same") {
+    if has(g.type_numbers, what.same) {
+      data.use_type(g, what.same)
+      v = data.type_at(g, g.type_numbers[what.same])
+    } else {
+      v = data.function_value(g, what.same)
+    }
+  }
+  m.values[name] = v
+  return v
+}
+
+# The address of the object that stands for a module (imports.lang).
+fn module_object(g, m) {
+  c = g.c
+  if m.k == "own" {
+    own = g.own[m.name]
+    if own.addr == nil {
+      own.addr = gen.data_alloc(c, 64)
+      gen.data_put(c, own.addr, data.K_MODULE, 4)
+      gen.data_put(c, own.addr + 8, data.text(g, modules.shown(m.name)), 8)
+      gen.data_put(c, own.addr + 24, data.bytes(g, join(modules.names_in(m.name), " ")), 8)
+      gen.data_put(c, own.addr + 40, 2, 8)
+      push(g.module_objects, {addr: own.addr, m: own})
+    }
+    return own.addr
+  }
+  if get(m, "addr") == nil {
+    m.addr = gen.data_alloc(c, 64)
+    gen.data_put(c, m.addr, data.K_MODULE, 4)
+    gen.data_put(c, m.addr + 8, data.text(g, m.name), 8)
+    push(g.module_objects, {addr: m.addr, m: m})
+  }
+  return m.addr
+}
+
+# When all code is made: what the objects of modules point to.
+fn write_modules(g) {
+  c = g.c
+  while g.written < len(g.module_objects) {
+    g.written += 1
+    x = g.module_objects[g.written]
+    m = x.m
+    if get(m, "k") == nil {
+      gen.data_put(c, x.addr + 16, m.dict, 8)
+      continue
+    }
+    if m.k == "folder" {
+      items = [{name: "__name__", value: data.text(g, m.name)}, {name: "__path__", value: data.tuple(g, [data.text(g, m.path)])}]
+      gen.data_put(c, x.addr + 16, module_dict_of(g, items, {}), 8)
+    } else {
+      if modules.is_standard(m.name) {
+        # Messages say that it hides one of Python's own.
+        gen.data_put(c, x.addr + 24, 1, 8)
+      }
+      gen.data_put(c, x.addr + 16, m.unit.dict, 8)
+      gen.data_put(c, x.addr + 32, data.place_in_table(g, m.unit.main), 8)
+    }
+    gen.data_put(c, x.addr + 48, data.text(g, m.path), 8)
+    if contains(m.name, ".") {
+      words = split(m.name, ".")
+      before = join(words[1..len(words) - 1], ".")
+      gen.data_put(c, x.addr + 56, module_object(g, g.mods[before]), 8)
+    }
+  }
+}
+
+# Whether nothing in the program gives this variable another value than the
+# only statement that does.
+fn stays(f, v) {
+  if v.k == "module" {
+    return not f.g.dynamic and not has(f.g.sets, v.name)
+  }
+  return v.k == "local"
+}
+
+# The module that an expression surely stands for, or nil.
+fn known_module(f, e) {
+  if e.k == "name" {
+    v = e.v
+    def = get(v, "def")
+    if def == nil {
+      return nil
+    }
+    if not (def.k in ["import name", "from name"]) or not stays(f, v) {
+      return nil
+    }
+    if not is_sure(f, v) {
+      return nil
+    }
+    if def.k == "import name" {
+      m = def.steps[len(def.steps)]
+      if m.k == "lost" {
+        return nil
+      }
+      if def.id == nil {
+        return def.steps[1]
+      }
+      return m
+    }
+    if get(def, "from") == nil {
+      return nil
+    }
+    return part_of(f, def.from, def.name)
+  }
+  if e.k == "attr" {
+    if e.e.k == "name" or e.e.k == "attr" {
+      m = known_module(f, e.e)
+      if m != nil and not has(f.g.sets, e.name) {
+        return part_of(f, m, e.name)
+      }
+    }
+  }
+  return nil
+}
+
+# The module that m has under this name, or nil.
+fn part_of(f, m, name) {
+  if m.k == "own" {
+    what = modules.item(m.name, name)
+    if what != nil {
+      if type(what) == "map" {
+        if has(what, "module") {
+          return {k: "own", name: what.module}
+        }
+      }
+    }
+  }
+  return nil
+}
+
+# Which name of which module an expression surely stands for: {m, name}, or
+# nil. Its value is that of the module, whenever this is.
+fn known_name(f, e) {
+  if e.k == "attr" {
+    if e.e.k == "name" or e.e.k == "attr" {
+      m = known_module(f, e.e)
+      if m != nil {
+        return {m: m, name: e.name}
+      }
+    }
+  } else if e.k == "name" {
+    v = e.v
+    def = get(v, "def")
+    if def != nil {
+      if def.k == "from name" and stays(f, v) {
+        if get(def, "from") != nil and is_sure(f, v) {
+          return {m: def.from, name: def.name}
+        }
+      }
+    }
+  }
+  return nil
+}
+
+# m.name for a module that is known here. Returns whether it has made the
+# code.
+fn value_of_known(f, e, x) {
+  g = f.g
+  if x.m.k == "own" {
+    if has(g.sets, x.name) {
+      return false
+    }
+    what = modules.item(x.m.name, x.name)
+    if what == nil {
+      return false
+    }
+    own = g.own[x.m.name]
+    n = item_value(g, own, x.name)
+    if n != MISSING {
+      i64c(f, n)
+      return true
+    }
+    if not has(own.at, x.name) {
+      return false
+    }
+    load_known(f, own.at[x.name])
+    return true
+  }
+  if x.m.k != "unit" {
+    return false
+  }
+  v = get(x.m.unit.w.top.vars, x.name)
+  if v == nil {
+    return false
+  }
+  load_known(f, v.at)
+  t = gen.spare(f)
+  gen.local_tee(f, t)
+  i64c(f, MISSING)
+  op(f, wasm.EQ)
+  gen.open(f, "if", wasm.IF, wasm.NOTHING)
+  now = rare(f)
+  note(f, e)
+  i64c(f, module_object(g, x.m))
+  i64c(f, data.text(g, x.name))
+  rt(f, "types.get")
+  gen.local_set(f, t)
+  rare_end(f, now)
+  gen.close(f)
+  gen.local_get(f, t)
+  return true
+}
+
+# A call of something in a module that is known here. Returns whether it has
+# made the code.
+fn known_call(f, e, x) {
+  g = f.g
+  if has(g.sets, x.name) {
+    return false
+  }
+  if x.m.k == "own" {
+    what = modules.item(x.m.name, x.name)
+    if what == nil {
+      return false
+    }
+    if type(what) == "string" {
+      return described_call(f, e, what)
+    }
+    if has(what, "same") {
+      return described_builtin(f, e, what.same)
+    }
+    if has(what, "type") {
+      line = get(data.row_of(g, what.type), 6, "")
+      return line != "" and described_call(f, e, line)
+    }
+    return false
+  }
+  if x.m.k != "unit" {
+    return false
+  }
+  v = get(x.m.unit.w.top.vars, x.name)
+  if v == nil {
+    return false
+  }
+  if not is_known_function(f, v) or not get(v, "sure", false) {
+    return false
+  }
+  return direct_call(f, e, v, {k: "known", x: x, a: e.f.a, z: e.f.z})
+}
+
 # ---------------------------------------------------------------- imports
+
+# Runs the files of these modules, if they have not run yet.
+fn load_modules(f, s, steps) {
+  for m in steps {
+    if m.k == "lost" {
+      note(f, s)
+      i64c(f, data.text(f.g, m.text))
+      if m.name == "" {
+        i64c(f, 0)
+      } else {
+        i64c(f, data.text(f.g, m.name))
+      }
+      i64c(f, f.g.type_numbers[m.error])
+      rt(f, "imports.lost")
+      op(f, wasm.DROP)
+    } else if m.k != "own" {
+      note(f, s)
+      i64c(f, module_object(f.g, m))
+      rt(f, "imports.run")
+      op(f, wasm.DROP)
+    }
+  }
+}
 
 fn import_statement(f, s) {
   for x in s.names {
-    note(f, s)
-    i64c(f, data.text(f.g, x.name))
-    rt(f, "errors.no_module")
+    load_modules(f, s, x.steps)
+    m = x.steps[len(x.steps)]
+    if m.k == "lost" {
+      i64c(f, NONE)
+    } else {
+      if x.id == nil {
+        m = x.steps[1]
+      }
+      i64c(f, module_object(f.g, m))
+    }
     store_var(f, x.v)
   }
 }
@@ -4181,16 +4787,60 @@ fn from_statement(f, s) {
   if get(s, "future", false) {
     return nil
   }
-  note(f, s)
-  i64c(f, data.text(f.g, s.module))
-  rt(f, "errors.no_module")
-  op(f, wasm.DROP)
+  load_modules(f, s, s.steps)
+  m = s.steps[len(s.steps)]
   for x in s.names {
-    if x.name != "*" {
-      i64c(f, NONE)
+    if x.name == "*" {
+      for y in x.into {
+        star_name(f, s, m, y)
+      }
+    } else {
+      if m.k == "lost" {
+        i64c(f, NONE)
+      } else {
+        from_name(f, s, m, x)
+      }
       store_var(f, x.v)
     }
   }
+}
+
+# The value of `x` for "from m import x".
+fn from_name(f, s, m, x) {
+  if m.k == "own" {
+    if value_of_known(f, s, {m: m, name: x.name}) {
+      return nil
+    }
+  }
+  note(f, s)
+  i64c(f, module_object(f.g, m))
+  i64c(f, data.text(f.g, x.name))
+  if get(x, "sub") != nil {
+    i64c(f, module_object(f.g, x.sub))
+  } else {
+    i64c(f, 0)
+  }
+  rt(f, "imports.get")
+}
+
+# One name of "from m import *": a variable without a value is not there.
+fn star_name(f, s, m, y) {
+  if m.k == "own" {
+    if value_of_known(f, s, {m: m, name: y.name}) {
+      store_var(f, y.v)
+      return nil
+    }
+  }
+  t = gen.temp(f)
+  i64c(f, module_object(f.g, m))
+  i64c(f, data.text(f.g, y.name))
+  rt(f, "imports.if_there")
+  gen.local_tee(f, t)
+  i64c(f, MISSING)
+  op(f, wasm.NE)
+  gen.open(f, "if", wasm.IF, wasm.NOTHING)
+  store_from(f, y.v, t)
+  gen.close(f)
 }
 
 # ---------------------------------------------------------------- match
@@ -4526,7 +5176,7 @@ fn pending_step(f, s) {
 
 fn one_step(f, s) {
   lasting_now = len(f.saved)
-  all = split(f, s)
+  all = yields_apart(f, s)
   if len(all) == 1 {
     statement(f, all[1])
   } else {
@@ -5066,7 +5716,7 @@ fn own_parts(s) {
 }
 
 # The statement as several, so that each yield is a statement of its own.
-fn split(f, s) {
+fn yields_apart(f, s) {
   k = s.k
   if k == "yield to" or k == "yield from to" or count_here(s) == 0 {
     return [s]

@@ -50,10 +50,11 @@ fn resolve(s, tree, known) {
     s: s, known: known, scopes: [], scope: nil, top: nil, later: [], ids: 0,
     # The class whose names with __ in front this is in, and the loop.
     class_name: "", loop: "",
-    # The names of attributes that the program changes, and those it reads.
+    # The names of attributes that the program changes (but not those of
+    # self), and those it reads.
     sets: {}, reads: {}, futures: {}, stars: [],
-    # The names that some := gives a value.
-    walrus: {}
+    # The names that some := gives a value, and those that nothing does.
+    walrus: {}, unknown: {}
   }
   futures(w, tree)
   top = new_scope(w, "module", "<module>", tree)
@@ -318,11 +319,20 @@ fn statement(w, s) {
     }
   } else if k == "import" {
     for x in s.names {
+      x.k = "import name"
       name = x.id
       if name == nil {
         name = first_part(x.name)
       }
+      old = get(w.scope.defs, mangled(w, name))
       bind(w, x, name)
+      if old != nil and old.k == "import name" {
+        if x.id == nil and old.id == nil {
+          # import a and then import a.b: the variable stays what it is.
+          w.scope.binds[mangled(w, name)] -= 1
+        }
+      }
+      w.scope.defs[mangled(w, name)] = x
     }
   } else if k == "from" {
     from_import(w, s)
@@ -409,15 +419,19 @@ fn from_import(w, s) {
       if w.scope.k != "module" {
         wrong_node(w, s, "import * only allowed at module level")
       }
-      push(w.stars, s)
-      w.scope.dynamic = true
+      push(w.stars, x)
+      if get(x, "gives") == nil {
+        w.scope.dynamic = true
+      }
       continue
     }
+    x.k = "from name"
     name = x.id
     if name == nil {
       name = x.name
     }
     bind(w, x, name)
+    w.scope.defs[mangled(w, name)] = x
   }
   if s.module == "__future__" and s.up == 0 and not get(s, "future", false) {
     later(w, s, false, "from __future__ imports must occur at the beginning of the file")
@@ -504,8 +518,9 @@ fn target(w, t) {
   } else if k == "attr" {
     expr(w, t.e)
     t.name = mangled(w, t.name)
-    w.sets[t.name] = true
-    if t.e.k == "name" and t.e.id == "self" {
+    if t.e.k != "name" or t.e.id != "self" {
+      w.sets[t.name] = true
+    } else {
       home = w.scope
       while home != nil and home.k != "class" {
         home = home.parent
@@ -803,6 +818,16 @@ fn call(w, e) {
   for x in e.args {
     argument(w, x)
   }
+  if f.k == "name" and len(e.args) >= 2 {
+    # The name of an attribute that is written as a text.
+    if e.args[2].k == "str" {
+      if f.id == "getattr" or f.id == "hasattr" {
+        w.reads[e.args[2].v] = true
+      } else if f.id == "setattr" or f.id == "delattr" {
+        w.sets[e.args[2].v] = true
+      }
+    }
+  }
   seen = {}
   for x in e.kws {
     expr(w, x.e)
@@ -1071,7 +1096,51 @@ fn pattern(w, p, seen) {
 
 # ---------------------------------------------------------------- finding the variables
 
+# from m import *: the file gets variables for the names that it uses, or
+# for all when other files may ask for them.
+fn bind_stars(w) {
+  if len(w.stars) == 0 {
+    return nil
+  }
+  used = {}
+  for scope in w.scopes {
+    for u in scope.uses {
+      if u.name != nil {
+        used[u.name] = true
+      }
+    }
+  }
+  w.scope = w.top
+  for x in w.stars {
+    x.into = []
+    for name in get(x, "gives", []) {
+      if has(used, name) or get(w.s, "number", 0) > 0 {
+        n = {k: "from name", name: name, id: nil, a: x.a, z: x.z}
+        push(x.into, n)
+        bind(w, n, name)
+      }
+    }
+  }
+}
+
+# The names that "from … import *" gives of this file.
+fn given(w) {
+  if get(w.top.binds, "__all__", 0) == 1 {
+    for s in w.top.node.body {
+      if s.k == "assign" and len(s.targets) == 1 and s.targets[1].k == "name" {
+        if s.targets[1].id == "__all__" and (s.e.k == "list" or s.e.k == "tuple") {
+          if all(s.e.items, x => x.k == "str") {
+            return map(s.e.items, x => x.v)
+          }
+        }
+      }
+    }
+  }
+  return filter(keys(w.top.vars), name => has(w.top.vars, "__all__") or not starts_with(name, "_"))
+}
+
 fn find_all(w) {
+  bind_stars(w)
   # The scopes are in the order in which they start.
   for scope in w.scopes {
     for name in scope.order {
@@ -1116,6 +1185,12 @@ fn find_all(w) {
   }
 }
 
+# The variables of all files of a program have different ids.
+fn new_id(w) {
+  w.ids += 1
+  return get(w.s, "number", 0) + "." + w.ids
+}
+
 fn variable(w, scope, name) {
   if has(scope.vars, name) {
     return scope.vars[name]
@@ -1126,9 +1201,8 @@ fn variable(w, scope, name) {
   } else if scope.k == "class" {
     k = "class"
   }
-  w.ids += 1
   v = {
-    k: k, id: "" + w.ids, name: name, scope: scope,
+    k: k, id: new_id(w), name: name, scope: scope,
     param: bit_and(get(scope.flags, name, 0), PARAM) != 0, boxed: false,
     binds: get(scope.binds, name, 0), def: get(scope.defs, name),
     dropped: has(scope.drops, name), place: nil, other: nil
@@ -1195,9 +1269,8 @@ fn outer_variable(w, scope, name, from) {
 # The cell that will have the class: its methods with super() need it.
 fn class_cell(w, scope) {
   if scope.has_class == nil {
-    w.ids += 1
     scope.has_class = {
-      k: "cell", id: "" + w.ids, name: "__class__", scope: scope, param: false,
+      k: "cell", id: new_id(w), name: "__class__", scope: scope, param: false,
       boxed: true, binds: 1, def: nil, dropped: false, place: nil, other: nil
     }
   }
@@ -1225,6 +1298,7 @@ fn at_top(w, name, declared) {
   if has(w.known, name) {
     return {k: "builtin", id: 0, name: name, scope: top, boxed: false}
   }
+  w.unknown[name] = true
   return {k: "unknown", id: 0, name: name, scope: top, boxed: false}
 }
 

@@ -1170,7 +1170,7 @@ fn is_little(order) {
 }
 
 # int.from_bytes(…)
-fn i_from_bytes(v, order, signed) {
+fn i_from_bytes(type, v, order, signed) {
   little = is_little(order)
   b = b_bytes(v, kinds.MISSING, kinds.MISSING)
   n = load32(b + 4)
@@ -1202,6 +1202,9 @@ fn i_from_bytes(v, order, signed) {
         r = arith.sub(r, arith.shift(kinds.ONE, 8 * n))
       }
     }
+  }
+  if type != types.at(kinds.INT_TYPE) {
+    return calls.call1(type, r)
   }
   return r
 }

@@ -7,7 +7,17 @@ import "hints"
 # Shows what is wrong with how the program is written: {kind, text, line,
 # col, end_line, end_col}. Lines count from 1, columns from 0.
 fn show(s, e) {
-  out = ["  File \"" + s.name + "\", line " + e.line]
+  out = []
+  if get(s, "within") != nil {
+    # The file is one that others import.
+    push(out, "Traceback (most recent call last):")
+    for u in s.within {
+      line = u.at.a.line
+      push(out, "  File \"" + u.s.name + "\", line " + line + ", in <module>")
+      push(out, "    " + trim(u.s.lines[line]))
+    }
+  }
+  push(out, "  File \"" + s.name + "\", line " + e.line)
   source = ""
   if e.line >= 1 and e.line <= len(s.lines) {
     source = s.lines[e.line]

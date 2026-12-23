@@ -51,7 +51,7 @@ fn allow(n) {
     n = MOST_DEPTH
   }
   DEPTH = n
-  LIMIT = FRAMES + 8 * n
+  LIMIT = FRAMES + 8 * n + 16
 }
 
 # A function was called too deeply. There is a little more room for the
@@ -323,9 +323,7 @@ fn unbound_local(name) {
   texts.add(sb, "cannot access local variable '")
   texts.add(sb, name)
   texts.add(sb, "' where it is not associated with a value")
-  e = make(kinds.UNBOUND_LOCAL_ERROR, tuple1(texts.done(sb)))
-  store(record_of(e) + 56, name)
-  raise(e)
+  raise(make(kinds.UNBOUND_LOCAL_ERROR, tuple1(texts.done(sb))))
 }
 
 fn unbound_free(name) {

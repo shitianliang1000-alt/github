@@ -14,15 +14,18 @@
 #   e  "x expected at least 1 argument, got 0"
 #   t  "x() takes at most 2 arguments (3 given)"
 #   m  "x() missing required argument 'y' (pos 1)"
+#   p  as a function written in Python: "x() missing 1 required positional
+#      argument: 'y'"
 #   a  no function but an attribute, with the function that changes it after
 #      it when there is one
 #
-# With n, o and e no argument can be given by its name; with t and m those
+# With n, o and e no argument can be given by its name; with t, m and p those
 # after a / can, or all if there is none. A parameter with ? may be left out,
 # those after * can only be given by name, *x gets all other arguments as a
 # tuple, and **x those with other names as a dict. The function in the
 # runtime gets them in the order in which they are written here.
 
+let LIKE_PYTHON = 6
 # Flags of types, as in runtime/python/types.lang.
 let NO_BASE = 2
 let ERROR = 4
@@ -32,7 +35,8 @@ let GENERIC = 64
 # The types in the order of runtime/python/kinds.lang: name, number of the
 # type that it is made from, flags, the kind of the object that instances of
 # a class made from it have inside, the kind of its objects (0: they say
-# themselves which type they have), and how one is made.
+# themselves which type they have), how one is made, and the module that it
+# says it comes from when that is not in its name.
 let TYPES = [
   ["object", 0, 32, 0, 0, "classes.b_object t *args **named"],
   ["type", 0, 64, 24, 24, "classes.b_type t *args **named"],
@@ -499,7 +503,7 @@ let THINGS = {
 fn read(line, more) {
   words = split(line, " ")
   kind = words[2]
-  how = {n: 1, o: 2, e: 3, t: 4, m: 5, a: 0}[kind]
+  how = {n: 1, o: 2, e: 3, t: 4, m: 5, p: LIKE_PYTHON, a: 0}[kind]
   r = {
     name: words[1], how: how, params: [], needed: 0, plain: 0, named: 0,
     only: 0, rest: nil, others: nil, change: nil
@@ -514,7 +518,7 @@ fn read(line, more) {
     push(r.params, {name: "self", k: "plain", may: false, slot: 0})
   }
   by_name = false
-  only = kind != "t" and kind != "m"
+  only = kind != "t" and kind != "m" and kind != "p"
   for i in 3..len(words) {
     w = words[i]
     if w == "/" {

@@ -169,7 +169,7 @@ fn new_type(meta, name, bases, content, named) {
         errors.fail3(kinds.TYPE_ERROR, "duplicate base class ", load(b + 8), "")
       }
     }
-    flags = bit_or(flags, bit_and(f, types.ERROR + types.GETS + types.GENERIC_TYPE + types.LIKE_LIST + types.LIKE_DICT))
+    flags = bit_or(flags, bit_and(f, types.ERROR + types.GETS + types.GENERIC_TYPE + types.LIKE_LIST + types.LIKE_DICT + types.METHODS + types.INIT))
     if bit_and(f, types.CLOSED) == 0 {
       closed = false
     }
@@ -416,6 +416,9 @@ fn is_abstract(v) {
     return is_abstract(load(v + 8))
   }
   if k == kinds.PROPERTY {
+    if load32(v + 4) != 0 {
+      return false
+    }
     return is_abstract(load(v + 8)) or is_abstract(load(v + 16)) or is_abstract(load(v + 24))
   }
   return false
@@ -498,7 +501,7 @@ fn simple_init(t) {
     return 0
   }
   if types.find(t, "__new__") != kinds.MISSING {
-    if types.kind(types.find(t, "__new__")) != kinds.BUILTIN {
+    if not types.is_usual(types.find(t, "__new__")) {
       return 0
     }
   }
@@ -611,7 +614,7 @@ fn create(t, p, n, names) {
   f = types.find(t, "__init__")
   if types.kind(f) == kinds.FUNCTION {
     want_none(calls.call_with(f, o, p, n, names))
-  } else if f != kinds.MISSING and types.kind(f) != kinds.BUILTIN {
+  } else if f != kinds.MISSING and not types.is_usual(f) {
     want_none(calls.call(types.bind(f, o, t), p, n, names))
   } else {
     usual_init(o, p, n, names)
@@ -660,8 +663,7 @@ fn names_of_error(e, p, names) {
 # Whether t has a method of the program with this name.
 fn has_own(t, name) {
   f = types.find(t, name)
-  k = types.kind(f)
-  return f != kinds.MISSING and k != kinds.BUILTIN
+  return f != kinds.MISSING and not types.is_usual(f)
 }
 
 # What object.__new__ and those of the other built-in types do, for a class
@@ -717,6 +719,10 @@ fn new_inside(t, k, p, n, names) {
   base = load(mro + 8 + 8 * i)
   if k == kinds.TYPE {
     return 0
+  }
+  if bit_and(load32(base + 4), types.INIT) != 0 {
+    # Empty: __init__ fills it.
+    return types.inside(calls.call_builtin(load(base + 64), p, 0, 0))
   }
   return types.inside(calls.call_builtin(load(base + 64), p, n, names))
 }

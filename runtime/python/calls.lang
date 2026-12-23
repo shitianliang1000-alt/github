@@ -49,12 +49,19 @@ let IS_BUILTIN = 32
 # A built-in one that is a method: its first argument is the object, and
 # messages do not count it.
 let METHOD = 64
+# One of a type of a module: see types.is_usual.
+let OWN_WAY = 256
 # How a built-in one speaks of a wrong number of arguments (+100).
 let NONE_AT_ALL = 1
 let EXACTLY_ONE = 2
 let EXPECTED = 3
 let TAKES = 4
 let MISSING_ONE = 5
+# As functions written in Python do.
+let LIKE_PYTHON = 6
+# A function that has a hidden object in front of its arguments: messages
+# count it.
+let HIDDEN = 128
 
 # The places in the program where an attribute is used: each has the address
 # of the one before it at +32, and this is the last one.
@@ -443,7 +450,7 @@ fn fail_name(info, name, names, m) {
   only = load32(info + 72)
   sb = core.sb_new()
   shown = load(info + 48)
-  if bit_and(load32(info + 68), IS_BUILTIN) != 0 {
+  if bit_and(load32(info + 68), IS_BUILTIN) != 0 and load32(info + 100) != LIKE_PYTHON {
     m = 0
     if texts.equal(shown, "sorted") {
       # That is what does it there.
@@ -486,7 +493,13 @@ fn fail_too_many(f, info, n, slots) {
   plain = load32(info + 60)
   named = load32(info + 64)
   with_value = 0
-  if load(f + 16) != 0 {
+  if bit_and(load32(info + 68), IS_BUILTIN) != 0 {
+    with_value = plain - load32(info + 56)
+    if bit_and(load32(info + 68), HIDDEN) != 0 {
+      plain += 1
+      n += 1
+    }
+  } else if load(f + 16) != 0 {
     with_value = load32(load(f + 16) + 4)
   }
   sb = core.sb_new()
@@ -506,7 +519,7 @@ fn fail_too_many(f, info, n, slots) {
   core.sb_int(sb, n)
   k = 0
   for i in 0..<named {
-    if load(slots + 8 * (plain + i)) != kinds.MISSING {
+    if load(slots + 8 * (load32(info + 60) + i)) != kinds.MISSING {
       k += 1
     }
   }
@@ -593,8 +606,11 @@ fn call_builtin(f, p, n, names) {
   named = load32(info + 64)
   flags = load32(info + 68)
   all = load32(info + 76)
-  if n > plain and bit_and(flags, REST) == 0 or n < load32(info + 56) and names == 0 {
-    fail_builtin(info, n)
+  how = load32(info + 100)
+  if how != LIKE_PYTHON {
+    if n > plain and bit_and(flags, REST) == 0 or n < load32(info + 56) and names == 0 {
+      fail_builtin(info, n)
+    }
   }
   slots = core.alloc(8 * all)
   for i in 0..<all {
@@ -619,15 +635,25 @@ fn call_builtin(f, p, n, names) {
   }
   m = many_names(names)
   if m > 0 {
-    if load32(info + 72) == plain and named == 0 and others == 0 {
+    if load32(info + 72) == plain and named == 0 and others == 0 and how != LIKE_PYTHON {
       errors.fail5(kinds.TYPE_ERROR, load(info + 48), "() takes no keyword arguments", "", "", "")
     }
     take_named(info, slots, p + 8 * n, names, others, m)
   }
+  if n > plain and bit_and(flags, REST) == 0 {
+    fail_too_many(f, info, n, slots)
+  }
+  lost = 0
   for i in 0..<load32(info + 56) {
     if load(slots + 8 * i) == kinds.MISSING {
-      fail_argument(info, i)
+      if how != LIKE_PYTHON {
+        fail_argument(info, i)
+      }
+      lost += 1
     }
+  }
+  if lost > 0 {
+    fail_not_given(info, slots, 0, load32(info + 56), lost, "positional")
   }
   core.SELF = f
   return call_table(load32(info + 36), slots)

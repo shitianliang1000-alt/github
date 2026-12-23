@@ -130,7 +130,7 @@ fn iter(v) {
   if k == kinds.INSTANCE or k == kinds.TYPE {
     f = types.find(types.of(v), "__iter__")
     if f != kinds.MISSING and f != kinds.NONE {
-      if types.kind(f) != kinds.BUILTIN {
+      if not types.is_usual(f) {
         r = ops.call_own0(f, v)
         if not is_iterator(r) {
           errors.fail_for("iter() returned non-iterator of type '", r, "'")
@@ -240,6 +240,10 @@ fn next_by_number(it) {
 }
 
 fn iter_dict(d, place, type) {
+  if load32(d + 36) == dicts.IS_MODULE {
+    # Its entries can be in two places.
+    d = dicts.copy(d)
+  }
   it = new(type, place, d, 0)
   store(it + 32, load32(d + 4))
   return it

@@ -1,0 +1,258 @@
+# All files of a program written in Python: the one that is started, and
+# those that it imports. Finds out what every import statement means.
+#
+# A module that something imports is a record {name, k, unit, …}. k says what
+# it is:
+#
+#   own     a module that Python itself brings: modules.lang says what is in it
+#   unit    a file of the program, next to the main one or in a folder with
+#           __init__.py (a package)
+#   folder  a folder without __init__.py
+#   lost    there is no such module: `text` says what Python says of it
+#
+# An import statement's names get `steps`: the modules a, a.b and a.b.c for
+# a.b.c, up to the first one that is lost. A from statement has them itself,
+# and `sub` of its names is the module a.b for "from a import b" when there is
+# one.
+
+import "library"
+import "messages"
+import "modules"
+import "names"
+import "parser"
+import "source"
+
+# The file `path` with the text `text`, and all that it needs. s is its state
+# (source.new_state), and `loaded` is called with a path for each file that
+# is read. Returns {units, mods}: a unit is {s, tree, w, name, path, package,
+# folder}, the main one first, and mods has the modules by their names.
+fn read_program(s, text) {
+  p = {
+    units: [], mods: {}, folder: folder_of(s.path), known: library.known(),
+    # The units that are being read, from the main one to the innermost.
+    open: []
+  }
+  read_unit(p, {name: "__main__", k: "unit", unit: nil, package: "", folder: nil}, s, text)
+  return p
+}
+
+fn folder_of(path) {
+  parts = split(path, "/")
+  return join(parts[1..len(parts) - 1], "/")
+}
+
+fn last_part(name) {
+  parts = split(name, ".")
+  return parts[len(parts)]
+}
+
+fn before_last(name) {
+  parts = split(name, ".")
+  return join(parts[1..len(parts) - 1], ".")
+}
+
+fn read_unit(p, m, s, text) {
+  u = {
+    s: s, tree: nil, w: nil, name: m.name, path: s.path, package: m.package,
+    mod: m, needs: {}
+  }
+  m.unit = u
+  s.number = len(p.units)
+  push(p.units, u)
+  push(p.open, u)
+  u.tree = parser.parse(s, text)
+  u.imports = []
+  imports_in(u.tree.body, u.imports)
+  for x in u.imports {
+    # Where the reader is, should the module have a mistake.
+    u.at = x
+    if x.k == "import" {
+      for n in x.names {
+        n.steps = steps(p, u, n.name)
+      }
+    } else if not (x.up == 0 and x.module == "__future__") {
+      from_statement(p, u, x)
+    }
+  }
+  u.w = names.resolve(s, u.tree, p.known)
+  pop(p.open)
+}
+
+# All import statements in the order in which they are written.
+fn imports_in(stmts, found) {
+  if stmts == nil {
+    return nil
+  }
+  for s in stmts {
+    k = s.k
+    if k == "import" or k == "from" {
+      push(found, s)
+    } else if k == "try" {
+      imports_in(s.body, found)
+      for h in s.handlers {
+        imports_in(h.body, found)
+      }
+      imports_in(s.els, found)
+      imports_in(s.fin, found)
+    } else if k == "match" {
+      for c in s.cases {
+        imports_in(c.body, found)
+      }
+    } else if k == "if" or k == "while" or k == "for" {
+      imports_in(s.body, found)
+      imports_in(s.els, found)
+    } else if k == "def" or k == "class" or k == "with" {
+      imports_in(s.body, found)
+    }
+  }
+}
+
+# The modules a, a.b and a.b.c for "a.b.c".
+fn steps(p, u, name) {
+  found = []
+  whole = ""
+  for part in split(name, ".") {
+    if whole != "" {
+      whole += "."
+    }
+    whole += part
+    m = find_module(p, u, whole)
+    push(found, m)
+    if m.k == "lost" {
+      break
+    }
+  }
+  return found
+}
+
+fn from_statement(p, u, x) {
+  name = x.module
+  x.steps = []
+  if x.up > 0 {
+    # Relative to the package that this file is in.
+    base = u.package
+    if u.name == "__main__" {
+      push(x.steps, {k: "lost", name: "", error: "ImportError", text: "attempted relative import with no known parent package"})
+      return nil
+    }
+    for i in 2..x.up {
+      if not contains(base, ".") {
+        push(x.steps, {k: "lost", name: "", error: "ImportError", text: "attempted relative import beyond top-level package"})
+        return nil
+      }
+      base = before_last(base)
+    }
+    if base == "" {
+      push(x.steps, {k: "lost", name: "", error: "ImportError", text: "attempted relative import with no known parent package"})
+      return nil
+    }
+    if name == "" {
+      name = base
+    } else {
+      name = base + "." + name
+    }
+  }
+  x.steps = steps(p, u, name)
+  m = x.steps[len(x.steps)]
+  if m.k == "lost" {
+    return nil
+  }
+  for n in x.names {
+    if n.name == "*" {
+      n.gives = names_given(m)
+      continue
+    }
+    n.from = m
+    n.sub = nil
+    sub = find_module(p, u, m.name + "." + n.name)
+    if sub.k != "lost" {
+      n.sub = sub
+    }
+  }
+}
+
+# The names that "from m import *" gives, or nil when nobody knows.
+fn names_given(m) {
+  if m.k == "own" {
+    return modules.given(m.name)
+  }
+  if m.k != "unit" or m.unit.w == nil {
+    return nil
+  }
+  return names.given(m.unit.w)
+}
+
+fn find_module(p, u, name) {
+  if has(p.mods, name) {
+    m = p.mods[name]
+  } else {
+    m = look_for(p, name)
+    if m.k != "lost" {
+      p.mods[name] = m
+    }
+  }
+  if m.k == "unit" {
+    if m.unit == nil {
+      s = source.new_state(m.path, m.path)
+      s.speak = u.s.speak
+      s.tell = u.s.tell
+      # As it is now: this file comes to it soon.
+      s.within = p.open[1..len(p.open)]
+      read_unit(p, m, s, read_text(m.path))
+    }
+    # What this file needs, that needs too.
+    u.needs[m.name] = m.unit
+  }
+  return m
+}
+
+fn look_for(p, name) {
+  last = last_part(name)
+  if not contains(name, ".") {
+    if has(modules.FIRST, name) and has(modules.MODULES, name) {
+      return {k: "own", name: name}
+    }
+    m = look_in(p, p.folder, name, name)
+    if m.k == "lost" and has(modules.MODULES, name) {
+      return {k: "own", name: name}
+    }
+    return m
+  }
+  parent = p.mods[before_last(name)]
+  if parent.k == "own" {
+    if has(modules.MODULES, name) {
+      return {k: "own", name: name}
+    }
+    if modules.has_parts(parent.name) {
+      return lost(name)
+    }
+  } else if parent.folder != nil {
+    return look_in(p, parent.folder, last, name)
+  }
+  m = lost(name)
+  m.text += "; '" + parent.name + "' is not a package"
+  return m
+}
+
+fn lost(name) {
+  return {k: "lost", name: name, error: "ModuleNotFoundError", text: "No module named '" + name + "'"}
+}
+
+# The module `last` in a folder; `name` is its whole name.
+fn look_in(p, folder, last, name) {
+  start = folder + "/" + last
+  if file_exists(start + "/__init__.py") {
+    return {k: "unit", name: name, unit: nil, path: start + "/__init__.py", package: name, folder: start}
+  }
+  if file_exists(start + ".py") {
+    package = ""
+    if contains(name, ".") {
+      package = before_last(name)
+    }
+    return {k: "unit", name: name, unit: nil, path: start + ".py", package: package, folder: nil}
+  }
+  if file_exists(start + "/.") {
+    return {k: "folder", name: name, unit: nil, path: start, package: name, folder: start}
+  }
+  return lost(name)
+}

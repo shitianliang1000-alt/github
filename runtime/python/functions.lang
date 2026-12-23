@@ -490,9 +490,11 @@ fn digits_to_whole(t, n, base) {
     return core.small(x)
   }
   if base == 10 {
-    if n > show.MOST_DIGITS {
+    if n > show.MOST_DIGITS and show.MOST_DIGITS != 0 {
       sb = core.sb_new()
-      texts.add(sb, "Exceeds the limit (4300 digits) for integer string conversion: value has ")
+      texts.add(sb, "Exceeds the limit (")
+      core.sb_int(sb, show.MOST_DIGITS)
+      texts.add(sb, " digits) for integer string conversion: value has ")
       core.sb_int(sb, n)
       texts.add(sb, " digits; use sys.set_int_max_str_digits() to increase the limit")
       errors.value_error(texts.done(sb))
@@ -754,7 +756,7 @@ fn b_float(v) {
     if f == kinds.MISSING and x == v {
       f = types.special(v, "__index__")
     }
-    if f != kinds.MISSING and types.kind(f) != kinds.BUILTIN {
+    if f != kinds.MISSING and not types.is_usual(f) {
       r = types.inside(ops.call_own0(f, v))
       if not core.is_float(r) {
         if arith.is_whole(r) and types.special(v, "__float__") == kinds.MISSING {
@@ -1355,7 +1357,7 @@ fn b_vars(o) {
 
 fn b_dir(o) {
   f = types.special(o, "__dir__")
-  if f != kinds.MISSING and types.kind(f) != kinds.BUILTIN {
+  if f != kinds.MISSING and not types.is_usual(f) {
     return lists.sorted(ops.call_own0(f, o), kinds.MISSING, kinds.FALSE)
   }
   return lists.to_list(trace.all_names(o))

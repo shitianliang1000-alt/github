@@ -8,6 +8,7 @@
 import "../gen"
 import "../wasm"
 import "library"
+import "modules"
 import "parser"
 
 # The kinds of objects, as in runtime/python/kinds.lang.
@@ -37,6 +38,8 @@ let COROUTINE = 8
 let INSIDE = 16
 let IS_BUILTIN = 32
 let METHOD = 64
+let HIDDEN = 128
+let OWN_WAY = 256
 # An entry of a dict: hash, key and value.
 let ENTRY = 24
 let IS_MODULE = 1
@@ -247,7 +250,24 @@ fn type_numbers() {
       found[row[1]] = i - 1
     }
   }
+  for t in modules.TYPES {
+    found[t.row[1]] = t.number
+  }
   return found
+}
+
+# What library.lang or modules.lang says of a type.
+fn row_of(g, name) {
+  n = g.type_numbers[name]
+  if n < len(library.TYPES) {
+    return library.TYPES[n + 1]
+  }
+  for t in g.types {
+    if t.number == n {
+      return t.row
+    }
+  }
+  return nil
 }
 
 fn type_at(g, i) {
@@ -257,10 +277,15 @@ fn type_at(g, i) {
 # ---------------------------------------------------------------- built-in functions
 
 # What is known about a built-in function. `r` is what library.read gives.
-fn builtin_info(g, r, name, shown, flags) {
+# home is the module that it is in.
+fn builtin_info(g, r, name, shown, flags, home) {
   c = g.c
   info = gen.data_alloc(c, INFO_SIZE)
   fr = gen.runtime_function(c, "py." + r.name)
+  if fr.nparams != len(r.params) {
+    print("error: " + r.name + " takes " + fr.nparams + " arguments, not " + len(r.params))
+    exit(1)
+  }
   if r.rest != nil {
     flags += REST
   }
@@ -293,7 +318,7 @@ fn builtin_info(g, r, name, shown, flags) {
   gen.data_put(c, info + 76, len(r.params), 4)
   gen.data_put(c, info + 80, names_tuple(g, in_slots(r)), 8)
   gen.data_put(c, info + 100, r.how, 4)
-  gen.data_put(c, info + 112, text(g, "builtins"), 8)
+  gen.data_put(c, info + 112, text(g, home), 8)
   return info
 }
 
@@ -330,7 +355,7 @@ fn builtin_object(g, info) {
 fn function_value(g, name) {
   if not has(g.functions, name) {
     r = library.read(library.FUNCTIONS[name], false)
-    g.functions[name] = builtin_object(g, builtin_info(g, r, name, name, 0))
+    g.functions[name] = builtin_object(g, builtin_info(g, r, name, name, 0, "builtins"))
   }
   return g.functions[name]
 }
@@ -388,22 +413,55 @@ fn use_name(g, name) {
     return nil
   }
   g.attributes[name] = true
-  c = g.c
   for x in library.things(name) {
     for t in x.types {
-      number = g.type_numbers[t]
-      value = 0
-      if x.how != "none" {
-        words = split(x.line, " ")
-        if words[2] == "a" {
-          value = property(g, words)
-        } else {
-          value = method(g, x, t, name)
-        }
-      }
-      push(g.things, [number, text(g, name), value])
+      push(g.things, [g.type_numbers[t], text(g, name), thing(g, x, t, name, nil)])
     }
   }
+  for t in g.types {
+    use_of_module(g, t, name)
+  }
+}
+
+# The same for a type that comes with a module.
+fn use_of_module(g, t, name) {
+  if has(t.things, name) and not has(g.used_things, t.number + " " + name) {
+    g.used_things[t.number + " " + name] = true
+    x = modules.thing(t, name)
+    push(g.things, [t.number, text(g, name), thing(g, x, t.row[1], name, t.of)])
+  }
+}
+
+# What operators and built-in functions ask a type of a module for is there
+# whether the program names it or not.
+fn use_special_names(g) {
+  for t in g.types {
+    for name in keys(t.things) {
+      if starts_with(name, "__") {
+        use_of_module(g, t, name)
+      }
+    }
+  }
+}
+
+fn thing(g, x, type, name, home) {
+  if x.how == "none" {
+    return 0
+  }
+  words = split(x.line, " ")
+  if words[1] == "names" {
+    return names_tuple(g, words[2..len(words)])
+  }
+  if words[1] == "field" {
+    # An item of a tuple: types.FIELD.
+    addr = small_object(g, K_PROPERTY, [num(words[2]), text(g, name), type_at(g, g.type_numbers[type]), 0])
+    gen.data_put(g.c, addr + 4, 2, 4)
+    return addr
+  }
+  if words[2] == "a" {
+    return property(g, words)
+  }
+  return method(g, x, type, name, home)
 }
 
 # A text like "{0.real}" for format(): the names after a point in it.
@@ -436,43 +494,60 @@ fn use_all_names(g) {
   for name in keys(library.THINGS) {
     use_name(g, name)
   }
+  for t in g.types {
+    for name in keys(t.things) {
+      use_name(g, name)
+    }
+  }
 }
+
 
 # The program uses this type as a value: it may call it.
 fn use_type(g, name) {
-  row = library.TYPES[g.type_numbers[name] + 1]
+  row = row_of(g, name)
   if has(g.made_by, row[1]) or len(row) < 6 {
     return nil
   }
   if row[6] != "" {
     g.made_by[row[1]] = 0
     r = library.read(row[6], false)
-    g.made_by[row[1]] = builtin_object(g, builtin_info(g, r, row[1], row[1], 0))
+    short = last_part(row[1])
+    shown = short
+    if r.how == library.LIKE_PYTHON {
+      shown = short + ".__init__"
+    }
+    g.made_by[row[1]] = builtin_object(g, builtin_info(g, r, short, shown, 0, "builtins"))
   }
 }
 
 fn property(g, words) {
   c = g.c
   get = library.read(words[1] + " o self", false)
-  values = [builtin_object(g, builtin_info(g, get, "", "", 0)), 0, 0, 0]
+  values = [builtin_object(g, builtin_info(g, get, "", "", 0, "builtins")), 0, 0, 0]
   if len(words) > 2 {
     set = library.read(words[3] + " e self value", false)
-    values[2] = builtin_object(g, builtin_info(g, set, "", "", 0))
+    values[2] = builtin_object(g, builtin_info(g, set, "", "", 0, "builtins"))
   }
   return small_object(g, K_PROPERTY, values)
 }
 
-fn method(g, x, type, name) {
+# home is the module that the type comes with, or nil.
+fn method(g, x, type, name, home) {
   flags = METHOD
   if x.how == "static" {
     flags = 0
   } else if not (type in ["object", "type", "BaseException"]) and x.how == "" {
     flags = METHOD + INSIDE
   }
+  if home == nil {
+    home = "builtins"
+  } else {
+    flags += OWN_WAY
+  }
   short = last_part(type)
   # __new__ gets the class although nobody binds it.
   r = library.read(x.line, x.how != "static")
-  v = builtin_object(g, builtin_info(g, r, name, short + "." + name, flags))
+  v = builtin_object(g, builtin_info(g, r, name, short + "." + name, flags, home))
   if x.how == "class" {
     return small_object(g, K_CLASSMETHOD, [v])
   }

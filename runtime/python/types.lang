@@ -36,6 +36,8 @@ import "../core"
 import "calls"
 import "dicts"
 import "errors"
+import "files"
+import "imports"
 import "kinds"
 import "loops"
 import "ops"
@@ -56,6 +58,11 @@ let GENERIC_TYPE = 64
 # for lists or dicts.
 let LIKE_LIST = 128
 let LIKE_DICT = 256
+# Comes with a module: operators and so on ask for its methods as they do
+# for those of a class of the program. An object of the second kind is made
+# empty, and __init__ fills it.
+let METHODS = 512
+let INIT = 1024
 let CACHE_SIZE = 1024
 
 # Where the built-in types are (the compiler sets it), and the tables from
@@ -458,6 +465,24 @@ fn forget() {
   calls.forget_sites()
 }
 
+# Whether f is a method of a built-in type that operators and other parts of
+# the language have their own functions for. Those of the types of modules
+# are not.
+fn is_usual(f) {
+  if kind(f) != kinds.BUILTIN {
+    return false
+  }
+  return bit_and(load32(load(f + 8) + 68), calls.OWN_WAY) == 0
+}
+
+# The object as a method of the runtime wants it: for most what is inside.
+fn as_self(f, o) {
+  if bit_and(load32(load(f + 8) + 68), calls.INSIDE) != 0 {
+    return inside(o)
+  }
+  return o
+}
+
 # Whether the class of v, made by the program, has this method. (Built-in
 # types have their own functions for these.)
 fn special(v, name) {
@@ -493,6 +518,9 @@ fn bind(d, o, t) {
     return load(d + 8)
   }
   if k == kinds.PROPERTY {
+    if load32(d + 4) == FIELD {
+      return load(inside(o) + 8 + 8 * load(d + 8))
+    }
     if load32(d + 4) != 0 {
       v = own(o, load(d + 8))
       if v == kinds.MISSING {
@@ -556,7 +584,7 @@ fn comes_first(d) {
   k = kind(d)
   if k == kinds.PROPERTY {
     # The one for a name in __slots__ stands behind the value itself.
-    return load32(d + 4) == 0
+    return load32(d + 4) != MEMBER
   }
   if k == kinds.INSTANCE {
     t = of(d)
@@ -832,12 +860,11 @@ fn get(o, name) {
 fn fail_no_attribute(o, name) {
   sb = core.sb_new()
   k = kind(o)
+  if k == kinds.MODULE {
+    imports.no_name(o, name)
+  }
   if k == kinds.TYPE {
     texts.add(sb, "type object '")
-    texts.add(sb, load(o + 8))
-    texts.add(sb, "'")
-  } else if k == kinds.MODULE {
-    texts.add(sb, "module '")
     texts.add(sb, load(o + 8))
     texts.add(sb, "'")
   } else {
@@ -879,6 +906,16 @@ fn set(o, name, v) {
   }
   if k == kinds.MODULE {
     dicts.set_name(load(o + 16), name, v)
+    if load(o + 8) == "sys" {
+      # What print, input and messages use.
+      if name == "stdout" {
+        files.set_output(v)
+      } else if name == "stdin" {
+        files.set_input(v)
+      } else if name == "stderr" {
+        files.set_error_output(v)
+      }
+    }
     return 0
   }
   if k == kinds.FUNCTION {
@@ -927,6 +964,9 @@ fn usual_set(o, name, v) {
   if d != kinds.MISSING {
     k = kind(d)
     if k == kinds.PROPERTY {
+      if load32(d + 4) == FIELD {
+        fail_field(o)
+      }
       if load32(d + 4) == 0 {
         calls.property_set(d, o, name, v)
         return 0
@@ -969,12 +1009,23 @@ fn usual_set(o, name, v) {
   set_own(o, name, v)
 }
 
-# What a class has for a name in its __slots__: a property with 1 at +4, its
-# name at +8 and the class at +16.
+# Other kinds of properties (+4). What a class has for a name in its
+# __slots__: its name at +8 and the class at +16. And an item of a tuple
+# that has a name too: which one at +8.
+let MEMBER = 1
+let FIELD = 2
+
+fn fail_field(o) {
+  if bit_and(load32(of(o) + 4), OWN) != 0 {
+    errors.fail(kinds.ATTRIBUTE_ERROR, "can't set attribute")
+  }
+  errors.fail(kinds.ATTRIBUTE_ERROR, "readonly attribute")
+}
+
 fn member(t, name) {
   d = core.alloc(40)
   store32(d, kinds.PROPERTY)
-  store32(d + 4, 1)
+  store32(d + 4, MEMBER)
   store(d + 8, name)
   store(d + 16, t)
   store(d + 24, 0)
@@ -1124,6 +1175,9 @@ fn usual_delete(o, name) {
   if d != kinds.MISSING {
     k = kind(d)
     if k == kinds.PROPERTY {
+      if load32(d + 4) == FIELD {
+        fail_field(o)
+      }
       if load32(d + 4) == 0 {
         calls.property_delete(d, o, name)
         return 0

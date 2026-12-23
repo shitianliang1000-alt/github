@@ -21,7 +21,8 @@ import "types"
 
 # str of whole numbers with more digits is an error, so that nobody can keep
 # a program busy with a large number.
-let MOST_DIGITS = 4300
+# How many digits a whole number may have as a text; 0: any number.
+var MOST_DIGITS = 4300
 
 # The lists, dicts and so on that are being shown, so that one that is in
 # itself does not go on for ever.
@@ -240,13 +241,19 @@ fn add_rare(sb, v, k) {
     add_address(sb, v)
     core.sb_char(sb, 62)
   } else if k == kinds.BUILTIN {
-    texts.add(sb, "<built-in function ")
-    texts.add(sb, load(load(v + 8) + 40))
+    if load32(load(v + 8) + 100) == calls.LIKE_PYTHON {
+      texts.add(sb, "<function ")
+      texts.add(sb, load(load(v + 8) + 48))
+      add_address(sb, v)
+    } else {
+      texts.add(sb, "<built-in function ")
+      texts.add(sb, load(load(v + 8) + 40))
+    }
     core.sb_char(sb, 62)
   } else if k == kinds.BOUND {
     f = load(v + 8)
     o = load(v + 16)
-    if types.kind(f) == kinds.BUILTIN {
+    if types.kind(f) == kinds.BUILTIN and load32(load(f + 8) + 100) != calls.LIKE_PYTHON {
       texts.add(sb, "<built-in method ")
       texts.add(sb, load(load(f + 8) + 40))
       texts.add(sb, " of ")
@@ -271,6 +278,18 @@ fn add_rare(sb, v, k) {
     texts.add(sb, "' of '")
     texts.add(sb, load(load(v + 16) + 8))
     texts.add(sb, "' objects>")
+  } else if k == kinds.PROPERTY and load32(v + 4) == types.FIELD and load(v + 16) != 0 {
+    texts.add(sb, "<member '")
+    texts.add(sb, load(v + 16))
+    texts.add(sb, "' of '")
+    texts.add(sb, load(load(v + 24) + 8))
+    texts.add(sb, "' objects>")
+  } else if k == kinds.PROPERTY and load32(v + 4) == types.FIELD {
+    texts.add(sb, "_tuplegetter(")
+    core.sb_int(sb, load(v + 8))
+    texts.add(sb, ", 'Alias for field number ")
+    core.sb_int(sb, load(v + 8))
+    texts.add(sb, "')")
   } else if k == kinds.PROPERTY and load32(v + 4) != 0 {
     texts.add(sb, "<member '")
     texts.add(sb, load(v + 8))
@@ -287,6 +306,18 @@ fn add_rare(sb, v, k) {
   } else if k == kinds.MODULE {
     texts.add(sb, "<module '")
     texts.add(sb, load(v + 8))
+    if load(v + 48) != 0 {
+      if load(v + 32) != 0 {
+        texts.add(sb, "' from ")
+        texts.add(sb, repr(load(v + 48)))
+      } else {
+        texts.add(sb, "' (namespace) from [")
+        texts.add(sb, repr(load(v + 48)))
+        texts.add(sb, "]")
+      }
+      core.sb_char(sb, 62)
+      return 0
+    }
     file = dicts.get_name(load(v + 16), "__file__")
     if texts.is_text(file) {
       texts.add(sb, "' from '")
@@ -647,10 +678,16 @@ fn add_digit(sb, d) {
 # ---------------------------------------------------------------- whole numbers
 
 fn add_big(sb, v) {
-  if numbers.length(v) > 14285 {
-    # Perhaps too many digits: 10^4300 has 14285 bits.
-    if arith.compare(arith.absolute(v), numbers.ten_to(MOST_DIGITS)) >= 0 {
-      errors.value_error("Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit")
+  if MOST_DIGITS != 0 {
+    # 10^n has about 3.32 n bits.
+    if numbers.length(v) > MOST_DIGITS * 332 / 100 - 4 {
+      if arith.compare(arith.absolute(v), numbers.ten_to(MOST_DIGITS)) >= 0 {
+        b = core.sb_new()
+        texts.add(b, "Exceeds the limit (")
+        core.sb_int(b, MOST_DIGITS)
+        texts.add(b, " digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit")
+        errors.value_error(texts.done(b))
+      }
     }
   }
   big.decimal(sb, v)

@@ -365,7 +365,7 @@ fn f_lineno(f) {
 }
 
 fn f_globals(f) {
-  return trace.MAIN
+  return load(trace.file_of(load32(f + 4)) + 32)
 }
 
 fn f_locals(f) {

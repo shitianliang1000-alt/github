@@ -83,6 +83,9 @@ let FRAME = 52
 # A method of a built-in type without an object, like str.upper: +8 the
 # function, +16 the type.
 let UNBOUND = 53
+# What an object of a type of a module (random.Random, collections.deque)
+# has inside; +4 the number of its type.
+let THING = 54
 # How instances look: see types.lang.
 let SHAPE = 60
 let KINDS = 64
@@ -229,4 +232,14 @@ let BUFFERED_READER_TYPE = 133
 let BUFFERED_WRITER_TYPE = 134
 let BUFFERED_RANDOM_TYPE = 135
 let FILE_IO_TYPE = 136
+# The types of ../../compiler/python/modules.lang.
+let VERSION_INFO_TYPE = 137
+let FLOAT_INFO_TYPE = 138
+let INT_INFO_TYPE = 139
+let HASH_INFO_TYPE = 140
+let FLAGS_TYPE = 141
+let STRUCT_TIME_TYPE = 142
+let RANDOM_TYPE = 143
+let NAMESPACE_TYPE = 144
+let SYSTEM_RANDOM_TYPE = 145
 let TYPES = 200

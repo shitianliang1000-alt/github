@@ -8,13 +8,15 @@
 #   +8, +12  the part between two marks ^: an operator, or the brackets of a
 #        call; 0 when there is none, and +8 is 1 when no marks are shown
 # Each is a line (from 1) times 4096 plus a column (from 0). FILES says
-# which places are in which file: 32 bytes for each, with the number of the
-# first place, the path, and where the text of the file is and its size.
+# which places are in which file: 40 bytes for each, with the number of the
+# first place, the path, where the text of the file is and its size, and the
+# dict with its variables.
 
 import "../core"
 import "calls"
 import "dicts"
 import "errors"
+import "imports"
 import "kinds"
 import "letters"
 import "ops"
@@ -26,14 +28,12 @@ import "types"
 var PLACES = 0
 var FILES = 0
 var MANY_FILES = 0
-# The variables of the main file (a dict), the names of all built-in
-# functions, and names of modules that the program uses without importing
-# them (tuples).
-var MAIN = 0
+# The names of all built-in functions, and names of modules that the program
+# uses without importing them (tuples).
 var BUILTINS = 0
 var MODULES = 0
-# For each built-in type all names it has (a tuple, or 0), when the program
-# uses names that no type has.
+# For each built-in type all names that it can have, with spaces between
+# them (bytes), or 0.
 var ALL_NAMES = 0
 # Explanations in the language of the reader: MANY_HINTS times the number of
 # a type, a part of the message (or 0) and the explanation. EXPLAINS is what
@@ -268,11 +268,17 @@ fn message(e) {
 fn add_suggestion(e) {
   r = errors.record_of(e)
   name = load(r + 56)
+  is_import = types.is_a(e, kinds.IMPORT_ERROR)
+  if is_import {
+    # The name of the module, and what was to come from it.
+    module = name
+    name = load(r + 72)
+  }
   if name == 0 or not texts.is_text(name) {
     return 0
   }
   is_name = types.is_a(e, kinds.NAME_ERROR)
-  if not is_name and not types.is_a(e, kinds.ATTRIBUTE_ERROR) {
+  if not is_name and not is_import and not types.is_a(e, kinds.ATTRIBUTE_ERROR) {
     return 0
   }
   suggest.start()
@@ -292,10 +298,12 @@ fn add_suggestion(e) {
     if names != 0 {
       suggest.look(name, names + 8, load32(names + 4))
     }
-    look_in_dict(name, MAIN)
+    look_in_dict(name, load(file_of(load32(last + 4)) + 32))
     if BUILTINS != 0 {
       suggest.look(name, BUILTINS + 8, load32(BUILTINS + 4))
     }
+  } else if is_import {
+    look_in_object(name, imports.find(module), last)
   } else {
     look_in_object(name, load(r + 64), last)
   }
@@ -371,6 +379,7 @@ fn all_names(o) {
   k = types.kind(o)
   if k == kinds.MODULE {
     add_names(d, load(o + 16))
+    add_words(d, load(o + 24))
     return sorted_names(d)
   }
   t = types.of(o)
@@ -389,16 +398,34 @@ fn all_names(o) {
     u = load(mro + 8 + 8 * i)
     add_names(d, load(u + 16))
     if ALL_NAMES != 0 and bit_and(load32(u + 4), types.OWN) == 0 {
-      names = load(ALL_NAMES + 8 * load32(u + 60))
-      if names != 0 {
-        for j in 0..<load32(names + 4) {
-          dicts.set_name(d, load(names + 8 + 8 * j), kinds.NONE)
-        }
-      }
+      add_words(d, load(ALL_NAMES + 8 * load32(u + 60)))
     }
     i -= 1
   }
   return sorted_names(d)
+}
+
+# The words in an object of bytes, or nothing for 0 and 1.
+fn add_words(d, b) {
+  if b < 16 {
+    return 0
+  }
+  p = load(b + 16)
+  end = p + load32(b + 4)
+  while p < end {
+    q = p
+    while q < end and load8(q) != 32 {
+      q += 1
+    }
+    if q > p {
+      name = core.text_new(q - p)
+      for i in 0..<q - p {
+        store32(name + 12 + 4 * i, load8(p + i))
+      }
+      dicts.set_name(d, name, kinds.NONE)
+    }
+    p = q + 1
+  }
 }
 
 fn add_names(d, from) {
@@ -439,8 +466,8 @@ fn sorted_names(d) {
 fn file_of(place) {
   i = MANY_FILES - 1
   while i > 0 {
-    if load(FILES + 32 * i) <= place {
-      return FILES + 32 * i
+    if load(FILES + 40 * i) <= place {
+      return FILES + 40 * i
     }
     i -= 1
   }
