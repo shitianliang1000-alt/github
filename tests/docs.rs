@@ -140,12 +140,18 @@ fn lang_in(dir: &std::path::Path, args: &[&str]) -> (i32, String) {
 /// Shows the scratch folder as /home/you/project, as the docs do.
 fn as_if_in_home(text: &str, dir: &std::path::Path) -> String {
     let mut out = text.to_string();
-    let mut dirs = vec![dir.to_path_buf()];
+    let mut dirs = vec![dir.display().to_string()];
     if let Ok(real) = dir.canonicalize() {
+        // Windows writes a real path as \\?\C:\…, and the question whether
+        // a program may run shows it without that.
+        let real = real.display().to_string();
+        if let Some(plain) = real.strip_prefix(r"\\?\") {
+            dirs.insert(0, plain.to_string());
+        }
         dirs.insert(0, real);
     }
     for d in dirs {
-        out = out.replace(&d.display().to_string(), "/home/you/project");
+        out = out.replace(&d, "/home/you/project");
     }
     // Windows separators, only inside the folder names just replaced.
     out.lines()
