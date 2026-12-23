@@ -124,3 +124,29 @@ softmax(m)
   every row turned into shares that add up to 1
   example: softmax(vector([1, 1]))  → [0.5, 0.5]
   names: softmax (English)
+
+=== the time, with the names of its parts in all languages
+? help ja
+t = 現在時‸刻()
+---
+1:5-1:9
+現在時刻()
+  いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。年・月・日・時・分・秒・曜日・文字列 など、どの言語の名前でも読めます）
+  例: 現在時刻().hour
+  名前: now (English), 現在時刻 (日本語), 现在 (中文), 지금 (한국어), ahora (Español), maintenant (Français), agora (Português)
+
+=== a name in backticks
+? help es
+# lang: es
+`si` = 3
+imprimir(`s‸i`)
+---
+3:10-3:14
+'si' se define en la línea 2
+
+=== a unit with a Spanish name
+? help en
+print(2 hor‸as)
+---
+1:9-1:14
+horas: a unit of time

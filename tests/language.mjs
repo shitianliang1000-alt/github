@@ -19,7 +19,8 @@
 // in, to be read through before they are kept.
 //
 // After that come checks of the tables: language/words.lang is what
-// language/make_words.lang writes, the letters are those of Unicode, and the
+// language/make_words.lang writes, and docs/units.md what
+// language/make_units.lang writes, the letters are those of Unicode, and the
 // examples have no problems.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -169,12 +170,12 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
 
 // ------------------------------------------------------- the tables
 
-{
+for (const [made, maker] of [["language/words.lang", "language/make_words.lang"],
+  ["docs/units.md", "language/make_units.lang"]]) {
   const files = filesWith();
-  start(compile("language/make_words.lang"), [], files);
-  check("language/words.lang is up to date: lang --allow language/make_words.lang",
-    readFileSync(join(root, "language/words.lang"))
-      .equals(Buffer.from(files.contents["language/words.lang"] ?? "")));
+  start(compile(maker), [], files);
+  check(`${made} is up to date: lang --allow ${maker}`,
+    readFileSync(join(root, made)).equals(Buffer.from(files.contents[made] ?? "")));
 }
 
 {

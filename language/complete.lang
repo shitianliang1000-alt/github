@@ -46,15 +46,18 @@ fn suggest(src, at, page) {
     start += 1
   }
   around = surroundings(d, start, at)
+  # Whether the word stands after a backtick: `si
+  quoted = start > 0 and lexer.usual(src[start]) == lexer.QUOTE
   s = {
     draft: d, typed: lower(join(map(src[start + 1..at], lexer.usual))),
+    quoted: quoted, close: at == len(src) or lexer.usual(src[at + 1]) != lexer.QUOTE,
     after_number: around.number or glued, for_unit: around.unit, dot: around.dot,
     parens: around.parens, language: program.own, head: "", found: []
   }
   if s.language == nil {
     # A program that has just begun: the first letters can tell.
     s.language = page
-    used = languages.languages_of(src)
+    used = languages.letters_of(src)
     if len(used) > 0 and not (page in used) {
       s.language = used[1]
     }
@@ -62,7 +65,9 @@ fn suggest(src, at, page) {
   if s.language in TO_BE_NAMED and not (s.language in program.keywords.languages) {
     s.head = "# lang: " + s.language + "\n"
   }
-  if not around.silent {
+  if quoted {
+    offer_own_names(s, src[start + 1..at])
+  } else if not around.silent {
     if s.for_unit or s.after_number {
       offer_units(s)
     }
@@ -222,8 +227,9 @@ fn best(found) {
 fn offer_units(s) {
   # With nothing typed yet, only the shortest ones.
   many = s.typed == "" and not s.for_unit
-  for name in keys(units.KNOWN) {
-    offer(s, name, "unit", [], many and len(name) > 1, 0, {})
+  for name, unit in units.KNOWN {
+    foreign = unit.languages != nil and not (s.language in unit.languages)
+    offer(s, name, "unit", [], foreign or many and len(name) > 1, 0, {})
   }
 }
 
@@ -264,7 +270,8 @@ fn offer_own_names(s, typed) {
     # Not the word being typed itself.
     if has(after_point, name) and (name != typed or count(d.toks.vals, name) > 1) {
       kind = "name"
-      more = {}
+      word = written(s, name)
+      more = {insert: word, select: [len(word), len(word)]}
       if has(d.classes, name) {
         kind = "class"
       } else if has(d.functions, name) {
@@ -273,7 +280,7 @@ fn offer_own_names(s, typed) {
       if kind != "name" {
         made = draft.definition_of(d, name)
         if kind == "function" {
-          more = call_of(name, len(made.params) > 0, s.parens)
+          more += call_of(word, len(made.params) > 0, s.parens)
           more.detail = name + "(" + join(made.params, ", ") + ")"
         }
         more.doc = made.doc
@@ -281,6 +288,17 @@ fn offer_own_names(s, typed) {
       offer(s, name, kind, [], false, 0, more)
     }
   }
+}
+
+# A name of the program: in backticks if it is a keyword too.
+fn written(s, name) {
+  if s.quoted and s.close {
+    return name + lexer.QUOTE
+  }
+  if not s.quoted and not s.dot and has(s.draft.keywords.words, name) {
+    return lexer.QUOTE + name + lexer.QUOTE
+  }
+  return name
 }
 
 # The names that can follow a point: fields, functions, and what is used like

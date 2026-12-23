@@ -1,6 +1,7 @@
 # A program as it is being written: its tokens, read past its mistakes, and
 # the names it defines. The editor asks for this at every key.
 
+import "detect"
 import "languages"
 import "lexer"
 import "names"
@@ -12,7 +13,7 @@ let CLOSING = lexer.QUOTES
 # [start, end, color], where the color is that of text for a text that is
 # not finished, and "e" for the rest.
 fn new_draft(src) {
-  d = {src: src, keywords: languages.keywords_of(src), broken: []}
+  d = {src: src, keywords: detect.keywords_of(src), broken: []}
   d.toks = lexer.new_tokens()
   read(d, 0, len(src), d.toks, d.broken)
   d.names = names.defined_in(d.toks)

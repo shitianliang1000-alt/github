@@ -170,7 +170,7 @@ fn walk_expr<'a>(e: &'a Expr, f: &mut dyn FnMut(Node<'a>)) {
     }
 }
 
-fn import_name(path: &str, alias: &Option<std::rc::Rc<str>>) -> String {
+pub fn import_name(path: &str, alias: &Option<std::rc::Rc<str>>) -> String {
     match alias {
         Some(a) => a.to_string(),
         None => std::path::Path::new(path)
@@ -1203,7 +1203,7 @@ pub fn message_lang(src: &str) -> Option<Lang> {
     if let Some(l) = main_language(src).filter(|l| *l != "en") {
         return Lang::from_code(l);
     }
-    match keywords::detect_langs(src).first() {
+    match keywords::letter_langs(src).first() {
         Some(&"ja") => Some(Lang::Ja),
         Some(&"ko") => Some(Lang::Ko),
         _ => None,

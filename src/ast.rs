@@ -250,6 +250,8 @@ pub struct SourceInfo {
     pub returns: Vec<(u32, usize)>,
     /// Unit names used in literals and conversions.
     pub units: Vec<String>,
+    /// The words that are read as units or number words, by start offset.
+    pub unit_words: Vec<u32>,
     /// Sentence-style calls: `「こんにちは」を表示する`, `リスト に 5 を 追加する`.
     pub sentences: Vec<Sentence>,
     /// Calls written without parentheses (`print "hi"`): the end of the

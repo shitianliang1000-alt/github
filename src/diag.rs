@@ -219,6 +219,11 @@ pub fn add_source(name: &str, text: &str) -> u32 {
     })
 }
 
+/// Forget the source that was registered last, a text that a program read.
+pub fn forget_source(file: u32) {
+    SOURCES.with(|s| s.borrow_mut().truncate(file as usize));
+}
+
 /// Forget every registered source. The web page does this before each
 /// button press, so that a page left open for a day does not keep every
 /// version of the program it ran.

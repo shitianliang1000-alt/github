@@ -125,3 +125,36 @@ value(1000円) → 1000
 unit(1000円) → 円
 unit($5) → $
 type(100円) → quantity
+
+# signs with letters
+R$ 5.50 * 3 → R$16.50
+R$5 + 2.50 reais → R$7.50
+US$ 5 + $5 → US$10
+5 R$ → R$5
+-R$ 5 → -R$5
+R$ 2.5 million → R$2500000
+R$ 5 + $5 → error[unit]: units do not match: R$5 (money (BRL)) and $5 (money (USD)) cannot be added
+R$ 5,50 → error[syntax]: a number has no comma in it
+num("R$ 1,234.50") → R$1234.50
+num("US$5") → US$5
+str(R$ 5) → R$5
+R$ 5 / 2 kg → R$2.50/kg
+
+# a price for each of something keeps the sign in front
+$0.17/kWh → $0.17/kWh
+$0.5/kWh → $0.50/kWh
+-$12.5/h → -$12.50/h
+$12.50/h * 8 h → $100
+$5 / 3 kg → $1.666666666666…/kg
+$5 * 2 kg → 10 $·kg
+100円/kWh / 4 → 25円/kWh
+1.5 €/L * 10 L → €15
+0.3 EUR/kWh → 0.30 EUR/kWh
+
+# yen, won and some others have no cents
+1.5 日元 → 1.5日元
+1.5 엔 → 1.5엔
+1.5 yenes → 1.5 yenes
+1.5 won → 1.5 won
+1.5 VND → 1.5 VND
+1.5 reais → 1.50 reais

@@ -29,9 +29,9 @@ for about in words.FUNCTIONS {
 # reader knows: {src, keywords, toks, mistake, own}, where `own` is the
 # program's language, or nil.
 fn begin(src, page) {
-  keywords = languages.keywords_of(src)
+  keywords = keywords_of(src)
   found = lexer.tokenize(src, 0, len(src), keywords)
-  own = main_language(src, past_mistakes(src, found, keywords), keywords)
+  own = main_language(src, past_mistakes(src, found, len(src), keywords), keywords)
   reader = message_language(src, own)
   if reader == nil {
     reader = page
@@ -49,20 +49,97 @@ fn begin(src, page) {
   return {src: src, keywords: keywords, toks: found.toks, mistake: found.mistake, own: own}
 }
 
+# The keywords of a program (see languages.keywords_in).
+fn keywords_of(src) {
+  return languages.keywords_in(languages_of(src))
+}
+
+# The languages whose keywords a program can use, besides English: those that
+# it names. Otherwise the words of its code tell, never its texts and comments,
+# so that a word does not turn into a keyword because of them. Kana is Japanese
+# and Hangul Korean. When all words are in Chinese characters, the keywords and
+# functions among them tell whether they are Chinese or Japanese (打印 or 表示);
+# a name that the program defines does not.
+fn languages_of(src) {
+  letters = languages.letters_of(src)
+  if len(letters) == 0 or languages.asked_for(src) != nil {
+    return letters
+  }
+  ja = words_of(src, "ja")
+  used = []
+  if any(ja.words, languages.has_kana) {
+    used = ["ja"]
+  } else if any(ja.words, languages.has_chinese) {
+    chinese = uses(ja, "zh", "ja")
+    japanese = uses(words_of(src, "zh"), "ja", "zh")
+    if chinese and not japanese {
+      used = ["zh"]
+    } else if japanese and not chinese {
+      used = ["ja"]
+    } else if chinese or any(ja.words, w => is_word_of(w, "ja")) {
+      used = ["zh", "ja"]
+    }
+  }
+  if any(ja.words, languages.has_hangul) {
+    push(used, "ko")
+  }
+  return used
+}
+
+# The words in the code of a program, read with the keywords of a language, and
+# the names it defines: {words, own}. Fields and keys are left out.
+fn words_of(src, language) {
+  found = {words: [], own: {}}
+  add_words(found, src, 0, len(src), languages.keywords_in([language]))
+  return found
+}
+
+fn add_words(found, src, start, end, keywords) {
+  toks = past_mistakes(src, lexer.tokenize(src, start, end, keywords), end, keywords)
+  for name, yes in names.defined_in(toks) {
+    found.own[name] = true
+  }
+  for i, kind in toks.kinds {
+    if kind == "name" or kind == "kw" {
+      if names.sign_at(toks, i - 1) != "." and names.sign_at(toks, i + 1) != ":" {
+        push(found.words, src[toks.starts[i] + 1..toks.ends[i]])
+      }
+    } else if kind == "text" {
+      for part in toks.vals[i] {
+        if part[1] == "code" {
+          add_words(found, src, part[2], part[3], keywords)
+        }
+      }
+    }
+  }
+}
+
+# Whether a language has a keyword or a function of this name.
+fn is_word_of(word, language) {
+  return languages.keyword_in(word, language) != nil or language in get(NAMED, word, [])
+}
+
+# Whether there is a word that Lang has in one language and not in the other,
+# and that is no name of the program.
+fn uses(found, language, other) {
+  return any(found.words, word =>
+    is_word_of(word, language) and not is_word_of(word, other) and not has(found.own, word))
+}
+
 # The tokens that tell which language a program is in: after a mistake it goes
 # on with the next line, so that the message about the mistake is in the
 # program's language too. `found` is what has been read up to the first one.
-fn past_mistakes(src, found, keywords) {
+fn past_mistakes(src, found, end, keywords) {
   toks = found.toks
   while found.mistake != nil {
     i = found.start
-    while i < len(src) and src[i + 1] != "\n" {
+    while i < end and src[i + 1] != "\n" {
       i += 1
     }
-    if i == len(src) {
+    if i == end {
       break
     }
-    found = lexer.tokenize(src, i + 1, len(src), keywords)
+    found = lexer.tokenize(src, i + 1, end, keywords)
     more = found.toks
     for k, kind in more.kinds {
       lexer.add(toks, kind, more.vals[k], more.starts[k], more.ends[k], more.spaced[k])
@@ -152,7 +229,7 @@ fn message_language(src, own) {
   if own != nil and own != "en" {
     return own
   }
-  used = languages.languages_of(src)
+  used = languages.letters_of(src)
   if len(used) > 0 and used[1] in ["ja", "ko"] {
     return used[1]
   }

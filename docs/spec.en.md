@@ -72,14 +72,16 @@ The full-width characters of Japanese, Chinese and Korean keyboards mean the sam
 
 ### Names and keywords
 
-A name starts with a letter of any script or with `_`, and goes on with letters, numbers and `_`. Large and small letters are different. A keyword cannot be a name, except after a `.` and as the key of a map.
+A name starts with a letter of any script or with `_`, and goes on with letters, numbers and `_`. Large and small letters are different. A keyword cannot be a name, except after a `.` and as the key of a map. In backticks every word can be one: `` `test` = 3 ``. The backticks are not part of the name. They only say that no keyword is meant, so `x` and `` `x` `` are the same.
 
-Keywords and built-in functions have a name in each of seven languages, listed in the [reference](reference.md). The English ones always work. Which others work depends on the program:
+Keywords and built-in functions have a name in each of seven languages, listed in the [reference](reference.md). The names of functions and the English keywords work in every program. The other keywords work in programs of their language, so that `si` can be a name in all others:
 
-- A line such as `# lang: es` or `# lang: fr, ja`, among the first 30, names the languages (`en` `ja` `zh` `ko` `es` `fr` `pt`).
-- Without one, the letters decide: hiragana or katakana switch on Japanese, hangul Korean, and Chinese characters alone Chinese and Japanese.
+- A line such as `# lang: es` or `# lang: fr, ja`, among the first 30, names the languages (`en` `ja` `zh` `ko` `es` `fr` `pt`). Spanish, French and Portuguese need it.
+- Without one, the words of the code tell the language. Hiragana or katakana mean Japanese, and hangul Korean. Where there are only Chinese characters, the keywords and functions among the words show whether they are Chinese (`打印`), Japanese (`表示`) or may be both.
 
-The names of functions work in every program, whatever its language. This page uses the English words; everything it says is true for the others as well.
+Only code counts for this, not texts, comments, the keys of maps or what follows a `.`. What a program says never decides what it means.
+
+This page uses the English words. Everything it says is true for the others as well ([more](#translating)).
 
 ### Numbers
 
@@ -87,7 +89,7 @@ The names of functions work in every program, whatever its language. This page u
 
 A number has no comma in it, and its decimal sign is always the point. `1,500円`, `1,50 €`, `x = 1,500` and `[1,500, 2,300]` are errors, because a comma separates values and this looks like one. `max(10,200)` and `[100,200,300]` hold several values.
 
-A [unit](#units) can follow a number, with or without a space, and the sign of a currency can stand before it: `5 km`, `300円`, `$2.50`. A minus comes before the sign: `-$5`.
+A [unit](#units) can follow a number, with or without a space, and the sign of a currency can stand before it: `5 km`, `300円`, `$2.50`, `R$ 2.50`. A minus comes before the sign: `-$5`.
 
 An amount can have several parts, each with a smaller unit of the same kind: `1時間30分`, `1 h 30 min`, `5 ft 3 inch`, `3万5000円`. That is one number, 1.5 hours or 35,000 yen. A time of day (`12時30分`), a date (`2024年1月5日`) and other words with numbers in them are none, and an error. They can be written as texts.
 
@@ -176,6 +178,7 @@ pattern     = expression | [ sum ] ( ".." | "..<" ) [ sum ] .
 unit        = UNITNAME [ "^" [ "-" ] NUMBER ] { ( "/" | "*" ) UNITNAME [ "^" [ "-" ] NUMBER ] } .
 ```
 
+- `NAME` is a word that is no [keyword](#names-and-keywords), or any word in backticks. `CURRENCY` is one of `$` `¥` `€` `£` `₩` `₹` `R$` `US$`.
 - A list of things separated by commas may end with one more comma.
 - At the start of a statement and after `=>`, `{` starts a map when `}` or a key with `:` follows, and a block otherwise.
 - Without `fn`, the body of a function that has no name follows `=>`.
@@ -509,7 +512,9 @@ nothing a few below zero even odd
 
 ## Units
 
-A quantity is a number with a unit. The [reference](reference.md) and `lang help` say which functions work with them; the known units are those of length, area, volume, mass, time, speed, temperature, energy, power, force, pressure, frequency, electricity, angles, data and money. The name of a unit means the same in every program, whatever its language.
+A quantity is a number with a unit. The [reference](reference.md) and `lang help` say which functions work with them; [a page of its own](units.md) lists the units that Lang knows, with their names in seven languages: length, area, volume, mass, time, speed, temperature, energy, power, pressure, frequency, electricity, angles, data and money.
+
+The name of a unit means the same in every program, whatever its language. That is why words that differ between languages are no units: `libra` and `livre` (a weight or money), `once` (an ounce or eleven), `mil` (a thousand or a million).
 
 ### Writing them
 
@@ -613,7 +618,7 @@ error[unit]: 20°C and 9°F are on different temperature scales
 
 ### Money
 
-Each currency is a unit of its own kind. Lang knows no exchange rates; a program that has one can write `$5 * 150円/$`. The sign of a currency stands before the number: `$5`, `¥1000`. `¥` is always the yen, and `元` the yuan.
+Each currency is a unit of its own kind. Lang knows no exchange rates; a program that has one can write `$5 * 150円/$`. The sign of a currency stands before the number: `$5`, `¥1000`, `$0.17/kWh`. `¥` is always the yen, and `元` the yuan.
 
 **Nothing is rounded on its own.** 8 percent of 98円 are 7.84円, and a third of 1000円 is exactly a third. A program says itself where it [rounds](#rounding), since that decides who pays: tax for each article or for the sum, and who gets the yen that is left over.
 
@@ -638,7 +643,7 @@ error[unit]: units do not match: $5 (money (USD)) and 1000円 (money (JPY)) cann
   --> example.lang:9
 ```
 
-Amounts with one decimal place are shown with a second one, except in yen and won: `$5.50`.
+Amounts with one decimal place are shown with a second one: `$5.50`. Yen, won, dong and Chilean pesos have no cents, so theirs stay as they are.
 
 ### What units are worth
 
@@ -649,7 +654,7 @@ Amounts with one decimal place are shown with a second one, except in yen and wo
 
 ## Numbers in texts and files
 
-`num(text)` reads a number the way people write it: with full-width digits, spaces around it, commas between groups of three digits (`1,234,567.89`), a unit or the sign of a currency that Lang knows, and in several parts (`1時間30分`). For everything else it is an error, also for `1,23`, which is 1.23 in some countries and a slip in others.
+`num(text)` reads a number the way people write it: with full-width digits, spaces around it, commas between groups of three digits (`1,234,567.89`), units and signs of currencies that Lang knows (`5 km`, `-$5.50`, `$0.17/kWh`), and in several parts (`1時間30分`). For everything else it is an error, also for `1,23`, which is 1.23 in some countries and a slip in others.
 
 `read_csv(path)` reads a table whose cells are separated by commas, semicolons or tabs, whichever its first line has. That line has the names of the columns, and every other one becomes a map.
 
@@ -862,6 +867,31 @@ show "I have", fruit.length, "kinds of fruit"
 ```text
 I have 2 kinds of fruit
 ```
+
+## Translating
+
+A program can use the words of any of the seven languages, and mix them. That changes nothing about what it means: `もし`, `si` and `if` are the same keyword, and `表示`, `imprimir` and `print` the same function. `lang translate` writes a program in the words of another language. The translation has the same syntax tree. So it calculates and prints the same, and stops at the same mistakes.
+
+Keywords, names of built-in functions and names of permissions are translated, and [everyday wording](#everyday-wording) becomes the usual wording of the other language. Names that the program defines, texts, comments, units and the layout stay as they are. Wherever a new word could mean something else, the translation avoids that:
+
+- A name that is a keyword in the other language gets [backticks](#names-and-keywords).
+- A built-in function keeps its name if the program has a name of its own like the translated one.
+- A word after a `.` stays if it may be a key or a field of the value: `row.length`.
+- A word that only counts goes where the other language has none: `3回` becomes `3`.
+
+Below is the Spanish translation of `si = 3` and `if si > 2 { print(si) }`.
+
+```lang not-compiled-yet
+# lang: es
+`si` = 3
+si `si` > 2 { imprimir(`si`) }
+```
+
+```text
+3
+```
+
+Values look the same in every language: `nil`, `true`, and the names that `type(x)` gives. Messages are for people, so their language is that of the program or its reader. This includes the text that `catch e` gives for a mistake which Lang found. A program can show that text but should not compare it.
 
 ## Programs of several files
 

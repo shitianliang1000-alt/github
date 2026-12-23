@@ -1,0 +1,100 @@
+# not compiled yet
+# What a program means does not depend on its language: which of its words are
+# keywords, how a name is written that is a keyword elsewhere, and what
+# translating leaves as it is.
+
+=== a program that names its language
+# lang: es
+x = 3
+si x > 2 {
+  imprimir("grande")
+}
+---
+grande
+=== there the same name stands in backticks
+# lang: es
+`si` = 3
+si `si` > 2 {
+  imprimir(`si`, "{`si` + 1}")
+}
+---
+3 4
+=== without them it is the keyword
+# lang: es
+si = 3
+---
+error[sintaxis]: «si» es una palabra clave y no se puede usar como nombre
+  line 2
+=== kana in the code make it Japanese
+空 = 3
+もし 空 > 2 なら {
+  表示(空)
+}
+---
+3
+=== with Chinese words the same name is the Chinese keyword
+如果 空 == nil {
+  打印("nothing")
+}
+---
+nothing
+=== texts and comments do not count
+# 空 (くう) is a name here
+空 = 3
+print(空, "もし")
+---
+3 もし
+=== neither do fields, keys and the names of the program
+表示 = {打印: 1}
+print(表示.打印)
+---
+1
+=== English keywords work everywhere, and mix with the others
+x = 3
+if x > 2 なら {
+  表示(x)
+} else {
+  print(nil)
+}
+---
+3
+=== functions have all their names in every program
+print(長さ("abc"), longitud("abc"), len("abc"))
+---
+3 3 3
+=== the length of 果物
+果物 = ["りんご", "みかん"]
+表示(果物の長さ)
+---
+2
+=== or a name of its own, when the program has it
+果物 = ["りんご", "みかん"]
+果物の長さ = 5
+表示(果物の長さ, `果物の長さ`)
+---
+5 5
+=== a name in backticks is not taken apart
+値を = 3
+表示(`値を`, 値を)
+---
+3 3
+=== the parts of a date have names in every language
+t = now()
+print(t.年 == t.year, t["año"] == t.year, t.heure == t.hour, "월" in t, has(t, "mes"))
+print(keys(t))
+---
+true true true true true
+["year", "month", "day", "hour", "minute", "second", "weekday", "text"]
+=== the name that asks for the day tells the language of the answer
+t = now()
+days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+kanji = ["日", "月", "火", "水", "木", "金", "土"]
+print(index_of(days, t.weekday) == index_of(kanji, t.曜日))
+---
+true
+=== what a program shows is the same in every language
+print(nil, true, type(1), type([]), type("a"))
+表示(無, 真, 型(1), 型([]), 型("a"))
+---
+nil true number list string
+nil true number list string

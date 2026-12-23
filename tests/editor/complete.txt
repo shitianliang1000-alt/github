@@ -104,6 +104,8 @@ x = 3 kW‸
 unit | kW | kW«»
 unit | kWh | kWh«»
 unit | KRW | KRW«»
+unit | kilowatt | kilowatt«»
+unit | kilowatts | kilowatts«»
 
 === units of a conversion
 ? complete en
@@ -116,7 +118,7 @@ unit | million | million«»
 unit | milligram | milligram«»
 unit | milligrams | milligrams«»
 unit | milliliter | milliliter«»
-and 5 more
+and 38 more
 
 === functions and names after a point
 ? complete en
@@ -192,3 +194,24 @@ function | oldest | oldest(«») | oldest(people)
 name | nearest | nearest«»
 builtin | abs | abs(«») | abs(x) | the absolute value
 and 54 more
+
+=== a name that is a keyword comes with its backticks
+? complete es
+# lang: es
+`para` = 3
+imprimir(par‸)
+---
+3:10-3:13
+name | para | `para`«»
+keyword | para | para«» | for
+outline | para | para «elemento» en elementos {⏎  ⏎} | para elemento en elementos { … }
+builtin | número | número(«») | número(text) | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error)
+
+=== after a backtick only names of the program come
+? complete es
+# lang: es
+`para` = 3
+imprimir(`par‸)
+---
+3:11-3:14
+name | para | para`«»

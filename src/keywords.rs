@@ -495,7 +495,7 @@ impl KeywordSet {
         KeywordSet { map, langs: all }
     }
 
-    /// Keywords for a source text: pragma `# lang: xx` wins, otherwise detect scripts.
+    /// The keywords of a program, by the languages `detect_langs` finds.
     pub fn for_source(src: &str) -> KeywordSet {
         KeywordSet::new(&detect_langs(src))
     }
@@ -553,27 +553,110 @@ pub fn pragma_langs(src: &str) -> Option<Vec<&'static str>> {
     None
 }
 
-pub fn detect_langs(src: &str) -> Vec<&'static str> {
-    if let Some(v) = pragma_langs(src) {
+/// The languages of the letters in a text, whether they are code or not.
+pub fn letter_langs(text: &str) -> Vec<&'static str> {
+    if let Some(v) = pragma_langs(text) {
         return v;
     }
-    let (mut kana, mut han, mut hangul) = (false, false, false);
-    for c in src.chars() {
-        kana |= is_kana(c);
-        han |= is_han(c);
-        hangul |= is_hangul(c);
-    }
     let mut v = Vec::new();
-    if kana {
+    if text.chars().any(is_kana) {
         v.push("ja");
-    } else if han {
+    } else if text.chars().any(is_han) {
         v.push("zh");
         v.push("ja");
     }
-    if hangul {
+    if text.chars().any(is_hangul) {
         v.push("ko");
     }
     v
+}
+
+/// The languages whose keywords a program can use, besides English: those
+/// in its `# lang:` line. Without one the words of its code tell, never its
+/// texts and comments, so that a word does not turn into a keyword because
+/// of them. Kana is Japanese and Hangul Korean. When all words are in Han
+/// characters, the keywords and functions among them tell whether they are
+/// Chinese or Japanese (打印 or 表示); a name the program defines does not.
+pub fn detect_langs(src: &str) -> Vec<&'static str> {
+    if pragma_langs(src).is_some() || letter_langs(src).is_empty() {
+        return letter_langs(src);
+    }
+    let ja = CodeWords::read(src, "ja");
+    let mut v = if ja.words.iter().any(|w| w.contains(is_kana)) {
+        vec!["ja"]
+    } else if ja.words.iter().any(|w| w.contains(is_han)) {
+        let zh = CodeWords::read(src, "zh");
+        match (ja.uses("zh", "ja"), zh.uses("ja", "zh")) {
+            (true, false) => vec!["zh"],
+            (false, true) => vec!["ja"],
+            (false, false) if !ja.words.iter().any(|w| is_word_of(w, "ja")) => vec![],
+            _ => vec!["zh", "ja"],
+        }
+    } else {
+        vec![]
+    };
+    if ja.words.iter().any(|w| w.contains(is_hangul)) {
+        v.push("ko");
+    }
+    v
+}
+
+/// Whether a language has a keyword or a built-in function of this name.
+fn is_word_of(word: &str, lang: &str) -> bool {
+    lookup(word, lang).is_some() || builtin_langs(word).contains(&lang)
+}
+
+/// The words in the code of a program, read with the keywords of one
+/// language, and the names it defines. Fields and keys are left out.
+struct CodeWords {
+    words: Vec<String>,
+    own: std::collections::HashSet<String>,
+}
+
+impl CodeWords {
+    fn read(src: &str, lang: &'static str) -> CodeWords {
+        let kw = KeywordSet::new(&[lang]);
+        let mut found = CodeWords {
+            words: Vec::new(),
+            own: Default::default(),
+        };
+        found.add(src, &kw);
+        found
+    }
+
+    fn add(&mut self, code: &str, kw: &KeywordSet) {
+        use crate::lexer::{StrPiece, Tok};
+        let toks = crate::lexer::lex_past_errors(code, 0, kw);
+        self.own.extend(crate::parser::scan_names(&toks));
+        for (i, t) in toks.iter().enumerate() {
+            match &t.tok {
+                Tok::Ident(_) | Tok::Kw(_) => {
+                    let field = i > 0 && toks[i - 1].tok == Tok::Dot;
+                    let key = matches!(toks.get(i + 1), Some(next) if next.tok == Tok::Colon);
+                    let text = code.get(t.span.start as usize..t.span.end as usize);
+                    if let (false, Some(text)) = (field || key, text) {
+                        self.words.push(text.to_string());
+                    }
+                }
+                Tok::Str(pieces) => {
+                    for p in pieces {
+                        if let StrPiece::Code(inner, _) = p {
+                            self.add(inner, kw);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Whether there is a word that Lang has in one language and not in the
+    /// other, and that is no name of the program.
+    fn uses(&self, lang: &str, other: &str) -> bool {
+        self.words
+            .iter()
+            .any(|w| is_word_of(w, lang) && !is_word_of(w, other) && !self.own.contains(w))
+    }
 }
 
 /// Built-in function names and their translations:
@@ -1255,9 +1338,16 @@ mod tests {
     #[test]
     fn detection() {
         assert_eq!(detect_langs("もし x > 1 { 表示(x) }"), vec!["ja"]);
-        assert_eq!(detect_langs("如果 x > 1 { 打印(x) }"), vec!["zh", "ja"]);
+        assert_eq!(detect_langs("如果 x > 1 { 打印(x) }"), vec!["zh"]);
+        assert_eq!(detect_langs("合計 = 1\n表示(合計)"), vec!["ja"]);
+        assert_eq!(detect_langs("打印(1)\n表示(2)"), vec!["zh", "ja"]);
+        assert_eq!(detect_langs("출력(1)\n打印(2)"), vec!["zh", "ko"]);
         assert_eq!(detect_langs("# lang: es\nsi x > 1 { }"), vec!["es"]);
         assert!(detect_langs("if x > 1 {}").is_empty());
+        // Names of the program, texts and comments say nothing about it.
+        assert!(detect_langs("# 合計を出す\nprint(\"こんにちは\")").is_empty());
+        assert!(detect_langs("価格 = 1\nprint(価格, x.表示, {表示: 1})").is_empty());
+        assert_eq!(letter_langs("# 合計を出す\nprint(1)"), vec!["ja"]);
     }
 
     #[test]

@@ -108,11 +108,22 @@ fn is_grouped(digits: &str) -> bool {
 pub fn parse_number_text(s: &str) -> Option<Value> {
     let t: String = s.trim().chars().map(crate::lexer::normalize).collect();
     let t = t.trim();
-    let (prefix, rest) = match t.chars().next() {
-        Some(c) if crate::lexer::is_currency_symbol(c) => {
-            (Some(c.to_string()), t[c.len_utf8()..].trim_start())
-        }
-        _ => (None, t),
+    // The minus of -1時間30分 and -$5 is for the whole amount.
+    match t.strip_prefix('-') {
+        Some(rest) => match parse_amount(rest)? {
+            Value::Num(n) if !n.is_negative() => Some(Value::Num(n.neg())),
+            Value::Qty(n, u) if !n.is_negative() => Some(Value::Qty(n.neg(), u)),
+            _ => None,
+        },
+        None => parse_amount(t.strip_prefix('+').unwrap_or(t)),
+    }
+}
+
+fn parse_amount(t: &str) -> Option<Value> {
+    let mut signs = crate::lexer::MONEY_SIGNS.into_iter();
+    let (prefix, rest) = match signs.find(|sign| t.starts_with(sign)) {
+        Some(sign) => (Some(sign.to_string()), t[sign.len()..].trim_start()),
+        None => (None, t),
     };
     let bytes: Vec<char> = rest.chars().collect();
     let mut end = 0usize; // in chars
@@ -123,7 +134,7 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
         let c = bytes[i];
         if c.is_ascii_digit() {
             seen_digit = true;
-        } else if ((c == '-' || c == '+') && i == 0)
+        } else if (c == '-' && i == 0 && prefix.is_some())
             || (c == '.' && point.is_none())
             || ((c == ',' || c == '_') && seen_digit && point.is_none())
         {
@@ -161,6 +172,9 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
     let n = Num::E(Ratio::parse_decimal(&num_text)?);
     let unit_text: String = bytes[end..].iter().collect();
     let unit_text = unit_text.trim();
+    if unit_text.contains(['/', '*', '^', '·']) {
+        return combined_amount(&prefix.unwrap_or_default(), &num_text, unit_text);
+    }
     if let (None, Some(more)) = (&prefix, units::parts_of(unit_text)) {
         // 1時間30分, 3万5000円
         let mut parts = Vec::new();
@@ -212,6 +226,32 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
     }
 }
 
+/// An amount whose unit is made of several, read as the language reads it:
+/// `60 km/h`, `$0.17/kWh`, `29円80銭/kWh`. Nothing if it is anything else, or
+/// if one of the units is not known.
+fn combined_amount(sign: &str, number: &str, unit: &str) -> Option<Value> {
+    let allowed = |c: char| c.is_alphanumeric() || " /*^·-°℃℉%$¥€£₩₹".contains(c);
+    let starts = |c: char| c.is_alphabetic() || (c == '/') != sign.is_empty();
+    if !unit.starts_with(starts) || !unit.chars().all(allowed) {
+        return None;
+    }
+    let digits = number.trim_start_matches('-');
+    let space = if sign.is_empty() { " " } else { "" };
+    let (n, unit) = amount_in(&format!("{}{}{}{}", sign, digits, space, unit))?;
+    if unit
+        .terms
+        .iter()
+        .any(|(d, _)| d.kind == units::Kind::Custom)
+    {
+        return None;
+    }
+    let n = if number.starts_with('-') { n.neg() } else { n };
+    Some(match unit.terms.is_empty() {
+        true => Value::Num(n),
+        false => Value::qty(n, unit),
+    })
+}
+
 /// Whether a CSV cell is digits that are no number: `007`, the telephone
 /// number `+819012345678`, or `1E5` (programs that write numbers put a sign
 /// after the E). As a number it would lose something.
@@ -234,8 +274,8 @@ fn parse_cell(s: &str) -> Value {
     if t.is_empty() {
         return Value::str("");
     }
-    let word = t.trim_start_matches(|c: char| !c.is_alphabetic());
-    if zero_first || is_code(t) || units::only_counts(word) {
+    let mut words = t.split(|c: char| !c.is_alphabetic());
+    if zero_first || is_code(t) || words.any(units::only_counts) {
         return Value::str(s);
     }
     parse_number_text(t).unwrap_or_else(|| Value::str(s))
@@ -331,12 +371,22 @@ pub fn unit_from_text(s: &str) -> Option<Unit> {
     if s.trim() == "%" {
         return Some(units::percent());
     }
-    let src = format!("1 {}", s.trim());
-    let file = crate::diag::add_source("<unit>", &src);
-    let prog = crate::parser::parse_program(&src, file).ok()?;
-    match &prog.stmts.first()?.kind {
-        crate::ast::StmtKind::Expr(e) => match &e.kind {
-            crate::ast::ExprKind::Qty(n, u) if n.num_eq(&Num::one()) => Some((**u).clone()),
+    let (n, unit) = amount_in(&format!("1 {}", s.trim()))?;
+    (!unit.terms.is_empty() && n.num_eq(&Num::one())).then_some(unit)
+}
+
+/// The amount that a text is, when it is one and nothing else.
+fn amount_in(src: &str) -> Option<(Num, Unit)> {
+    let file = crate::diag::add_source("<unit>", src);
+    let prog = crate::parser::parse_program(src, file);
+    crate::diag::forget_source(file);
+    match prog.ok()?.stmts.as_slice() {
+        [only] => match &only.kind {
+            crate::ast::StmtKind::Expr(e) => match &e.kind {
+                crate::ast::ExprKind::Qty(n, u) => Some((n.clone(), (**u).clone())),
+                crate::ast::ExprKind::Num(n) => Some((n.clone(), Unit { terms: vec![] })),
+                _ => None,
+            },
             _ => None,
         },
         _ => None,
@@ -1626,25 +1676,7 @@ impl Interp {
             "now" => {
                 arity!(0, 0);
                 let t = time::now_local();
-                let ja = self.lang == "ja";
-                let wd_ja = ["日", "月", "火", "水", "木", "金", "土"];
-                let wd_en = [
-                    "Sunday",
-                    "Monday",
-                    "Tuesday",
-                    "Wednesday",
-                    "Thursday",
-                    "Friday",
-                    "Saturday",
-                ];
-                let mut m = MapData::new();
-                let keys: [&str; 8] = if ja {
-                    ["年", "月", "日", "時", "分", "秒", "曜日", "文字列"]
-                } else {
-                    [
-                        "year", "month", "day", "hour", "minute", "second", "weekday", "text",
-                    ]
-                };
+                let days = time::WEEKDAYS[t.weekday as usize];
                 let vals = [
                     Value::int(t.year),
                     Value::int(t.month as i64),
@@ -1652,17 +1684,22 @@ impl Interp {
                     Value::int(t.hour as i64),
                     Value::int(t.minute as i64),
                     Value::int(t.second as i64),
-                    Value::str(if ja {
-                        wd_ja[t.weekday as usize]
-                    } else {
-                        wd_en[t.weekday as usize]
-                    }),
+                    Value::str(days[0]),
                     Value::str(&t.text()),
                 ];
-                for (k, v) in keys.iter().zip(vals) {
-                    m.set(Rc::from(*k), v);
+                let mut m = MapData::new();
+                let mut others = Vec::new();
+                for (names, v) in time::PARTS.iter().zip(vals) {
+                    for (name, day) in names.iter().zip(days).skip(1) {
+                        let same = match names[0] {
+                            "weekday" => Value::str(day),
+                            _ => v.clone(),
+                        };
+                        others.push((*name, same));
+                    }
+                    m.set(Rc::from(names[0]), v);
                 }
-                Ok(Value::map(m))
+                Ok(Value::map(m.with_other_names(others)))
             }
             "today" => {
                 arity!(0, 0);

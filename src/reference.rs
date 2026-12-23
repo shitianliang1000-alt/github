@@ -171,7 +171,7 @@ pub const GROUPS: &[Group] = &[
         ja: "日付と時刻",
         en: "Date and time",
         entries: &[
-            e!("now", "now()", "いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。日本語のプログラムでは 年・月・日・時・分・秒・曜日・文字列）", "the current date and time: a map with year, month, day, hour, minute, second, weekday and text", "now().hour", ""),
+            e!("now", "now()", "いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。年・月・日・時・分・秒・曜日・文字列 など、どの言語の名前でも読めます）", "the current date and time: a map with year, month, day, hour, minute, second, weekday and text, which also answers to their names in the other languages (año, 年)", "now().hour", ""),
             e!("today", "today()", "今日の日付（\"2026-12-14\" の形）", "today's date as text like \"2026-12-14\"", "today()", ""),
         ],
     },
@@ -308,8 +308,7 @@ pub fn describe(e: &Entry, ja: bool) -> String {
 pub fn example_in(e: &Entry, lang: &'static str) -> String {
     let file = crate::diag::add_source("<example>", e.example);
     match crate::translate::translate(e.example, file, lang) {
-        Ok(t) => t
-            .text
+        Ok(text) => text
             .lines()
             .filter(|l| keywords::pragma_langs(l).is_none())
             .collect::<Vec<_>>()

@@ -21,15 +21,17 @@ Lang をよくしようと思ってくださって、ありがとうございま
 | 直すもの | ファイル |
 |---|---|
 | キーワードと関数の名前 | [src/keywords.rs](../src/keywords.rs)、[src/builtins.rs](../src/builtins.rs) |
+| 単位 | [language/units.lang](../language/units.lang) と [src/units.rs](../src/units.rs)（同じものを両方に） |
 | メッセージ | [src/messages.txt](../src/messages.txt) |
 | プレイグラウンドの文 | [web/text.json](../web/text.json) |
 | VS Code 拡張機能の文 | [editors/vscode/text.json](../editors/vscode/text.json) |
 
-キーワード・関数・メッセージを直したら、ここから作られるファイルも作り直します。
+キーワード・関数・単位・メッセージを直したら、ここから作られるファイルも作り直します。
 
 ```bash
 UPDATE_DOCS=1 cargo test --test docs
 cargo run --release -- --allow language/make_words.lang
+cargo run --release -- --allow language/make_units.lang
 cargo run --release -- --allow editors/vscode/grammar.lang
 ```
 
@@ -84,15 +86,17 @@ Making a keyword or a message sound right in your language is a good first contr
 | what | file |
 |---|---|
 | keywords and the names of functions | [src/keywords.rs](../src/keywords.rs), [src/builtins.rs](../src/builtins.rs) |
+| units | [language/units.lang](../language/units.lang) and [src/units.rs](../src/units.rs), the same in both |
 | messages | [src/messages.txt](../src/messages.txt) |
 | the playground's own text | [web/text.json](../web/text.json) |
 | the VS Code extension's own text | [editors/vscode/text.json](../editors/vscode/text.json) |
 
-After changing keywords, functions or messages, make the files that come from them again:
+After changing keywords, functions, units or messages, make the files that come from them again:
 
 ```bash
 UPDATE_DOCS=1 cargo test --test docs
 cargo run --release -- --allow language/make_words.lang
+cargo run --release -- --allow language/make_units.lang
 cargo run --release -- --allow editors/vscode/grammar.lang
 ```
 

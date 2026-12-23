@@ -184,6 +184,19 @@ fn tokenize(src, file, line, col) {
         add(toks, "name", word, line, col, start, i - 1)
       }
       col += i - start
+    } else if c == "`" {
+      # `si`: a name, here for the sake of languages with a keyword si.
+      start = i
+      i += 1
+      while i <= n and is_name_char(src[i]) {
+        i += 1
+      }
+      if i > n or i == start + 1 or src[i] != "`" or is_digit(src[start + 1]) {
+        fail(file, line, "unexpected character '`'")
+      }
+      add(toks, "name", src[start + 1..i - 1], line, col, start, i)
+      i += 1
+      col += i - start
     } else if c == "\"" or c == "'" {
       r = read_string(src, i, line, col, file)
       add(toks, "text", r.parts, line, col, i, r.i - 1)

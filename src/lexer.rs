@@ -132,9 +132,8 @@ pub fn normalize(c: char) -> char {
     }
 }
 
-pub fn is_currency_symbol(c: char) -> bool {
-    matches!(c, '$' | '¥' | '€' | '£' | '₩' | '₹')
-}
+/// The signs of money that stand before a number: `$5`, `R$ 5`.
+pub const MONEY_SIGNS: [&str; 8] = ["$", "¥", "€", "£", "₩", "₹", "R$", "US$"];
 
 pub fn is_ident_start(c: char) -> bool {
     c.is_alphabetic() || c == '_' || matches!(c, '°' | '℃' | '℉')
@@ -339,8 +338,15 @@ impl<'a> Lexer<'a> {
                     let pieces = self.string(self.raw_at(0).unwrap())?;
                     self.push(Tok::Str(pieces), start);
                 }
-                c if is_currency_symbol(c) => {
-                    self.bump();
+                '`' => {
+                    let name = self.quoted_name(start)?;
+                    self.push(Tok::Ident(name), start);
+                }
+                _ if self.money_sign_at(0).is_some() => {
+                    let sign = self.money_sign_at(0).unwrap();
+                    for _ in sign.chars() {
+                        self.bump();
+                    }
                     // $ 5 is $5, but in 5 $ the sign belongs to the 5.
                     let after = matches!(
                         self.out.last().map(|t| &t.tok),
@@ -361,9 +367,9 @@ impl<'a> Lexer<'a> {
                         }
                         let n = self.number();
                         self.no_comma(start, &n, true)?;
-                        self.push(Tok::CurNum(c.to_string(), n), start);
+                        self.push(Tok::CurNum(sign.to_string(), n), start);
                     } else {
-                        self.push(Tok::Ident(c.to_string()), start);
+                        self.push(Tok::Ident(sign.to_string()), start);
                     }
                 }
                 c if is_ident_start(c) => {
@@ -393,6 +399,27 @@ impl<'a> Lexer<'a> {
             spaced: true,
         });
         Ok(())
+    }
+
+    /// `` `si` ``: a name, also in a language that has a keyword `si`.
+    fn quoted_name(&mut self, start: usize) -> KResult<String> {
+        let mut name = String::new();
+        self.bump();
+        while let Some(c) = self.peek().filter(|&c| is_ident_continue(c)) {
+            name.push(c);
+            self.bump();
+        }
+        if self.peek() == Some('`') && name.starts_with(is_ident_start) {
+            self.bump();
+            return Ok(name);
+        }
+        Err(self
+            .err(start, t!("unexpected character '{}'", '`'))
+            .hint(t!(
+                "{} is a name; texts are written in quotes: {}",
+                "`…`",
+                "\"…\""
+            )))
     }
 
     fn skip_comment(&mut self) {
@@ -476,10 +503,10 @@ impl<'a> Lexer<'a> {
     }
 
     /// `1時間30分`, `3万5000円`: how long the first word is, when we are
-    /// right after a number and the amount goes on with another one.
+    /// after a number and the amount goes on with another one.
     fn first_word_of_amount(&self) -> KResult<Option<usize>> {
         let number = match self.out.last() {
-            Some(t) if !self.spaced && matches!(t.tok, Tok::Num(_)) => t.span,
+            Some(t) if matches!(t.tok, Tok::Num(_)) => t.span,
             _ => return Ok(None),
         };
         let mut text = String::new();
@@ -496,9 +523,10 @@ impl<'a> Lexer<'a> {
         if let Some(parts) = crate::units::parts_of(&text) {
             return Ok(Some(parts[0].1.chars().count()));
         }
+        // After a space `h2o` is a word like any other, `時30分` is not.
         let meant = match crate::units::is_no_amount(&text) {
-            Some(meant) => meant,
-            None => return Ok(None),
+            Some(meant) if !self.spaced || !text.is_ascii() => meant,
+            _ => return Ok(None),
         };
         let end = self.off_of(self.i + text.chars().count());
         let start = number.start as usize;
@@ -564,13 +592,23 @@ impl<'a> Lexer<'a> {
         Err(comma_in_number(span, &meant))
     }
 
+    /// The sign of money k characters from here.
+    fn money_sign_at(&self, k: usize) -> Option<&'static str> {
+        let is_here = |sign: &str| {
+            let mut signs = sign.chars().enumerate();
+            signs.all(|(i, c)| self.peek_at(k + i) == Some(c))
+        };
+        MONEY_SIGNS.into_iter().find(|sign| is_here(sign))
+    }
+
     /// Whether a unit that Lang knows comes k characters from here.
     fn unit_at(&self, mut k: usize) -> bool {
         while self.peek_at(k) == Some(' ') {
             k += 1;
         }
-        if self.peek_at(k).is_some_and(is_currency_symbol) {
-            return !self.peek_at(k + 1).is_some_and(|c| c.is_ascii_digit());
+        if let Some(sign) = self.money_sign_at(k) {
+            let next = self.peek_at(k + sign.chars().count());
+            return !next.is_some_and(|c| c.is_ascii_digit());
         }
         let mut word = String::new();
         while let Some(c) = self.peek_at(k).filter(|&c| is_ident_continue(c)) {

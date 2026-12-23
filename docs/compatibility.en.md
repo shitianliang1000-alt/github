@@ -9,7 +9,7 @@ A program that works today should work the same with a newer Lang. This page is 
 None of these changes without the steps below.
 
 - **What programs mean**: what the [specification](spec.en.md) says a program calculates, prints, and stops at.
-- **The words**: the keywords and functions in all seven languages of the [reference](reference.md), the names of units, and the `# lang:` line.
+- **The words**: the keywords and functions in all seven languages of the [reference](reference.md), the names of [units](units.md), and the `# lang:` line. A program and its [translations](spec.en.md#translating) mean the same.
 - **The promise about permissions**: a program can do only what it declares and what is then allowed.
 - **The `lang` command**: the names of its commands and options, and its exit codes (0, 1, 2 and 3).
 - **The use from JavaScript**: the functions [on that page](javascript.en.md) and what they take.

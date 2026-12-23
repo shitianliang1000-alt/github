@@ -45,7 +45,7 @@ let MONEY_WORDS = ["hundred", "thousand", "million", "billion", "trillion"]
 # them.
 fn parse(src, toks, keywords) {
   own = names.defined_in(toks)
-  p = reader(src, split_objects(toks, own, keywords), keywords, own)
+  p = reader(src, split_objects(src, toks, own, keywords), keywords, own)
   tree = program(p)
   return {tree: tree, mistake: p.mistake}
 }
@@ -65,7 +65,7 @@ fn reader(src, toks, keywords, own) {
 
 # The particle を never belongs to a word that the program does not define:
 # 合計を返す reads as 合計 を 返す.
-fn split_objects(toks, own, keywords) {
+fn split_objects(src, toks, own, keywords) {
   if not ("ja" in keywords.languages) {
     return toks
   }
@@ -74,7 +74,7 @@ fn split_objects(toks, own, keywords) {
     v = toks.vals[i]
     start = toks.starts[i]
     spaced = toks.spaced[i]
-    if k != "name" or not contains(v, "を") or has(own, v) {
+    if k != "name" or not contains(v, "を") or has(own, v) or lexer.is_quoted(src, start) {
       lexer.add(out, k, v, start, toks.ends[i], spaced)
     } else {
       for n, piece in split(v, "を") {
@@ -291,7 +291,7 @@ fn name_here(p, wanted) {
   if kind(p) == "kw" {
     wrong_at(p, p.i,
       messages.say("'\{\}' is a keyword and cannot be used as a name", [token_text(p, p.i)]),
-      messages.say("choose a different name"))
+      messages.say("choose a different name, or write \{\}", ["`" + token_text(p, p.i) + "`"]))
   } else {
     unexpected(p, messages.say(wanted))
   }
@@ -387,6 +387,11 @@ fn statement(p) {
   first = p.i
   s = nil
   if kind(p) == "kw" {
+    # test = 3: a keyword where a name is meant
+    if names.sign_at(p.toks, first + 1) in ASSIGNS and
+        not (val(p) in ["true", "false", "nil", "self", "let", "var"]) {
+      name_here(p, "a name")
+    }
     s = keyword_statement(p, val(p))
   } else if is_at(p, "\{") and not map_ahead(p) {
     s = node("block", start_here(p))
@@ -842,7 +847,7 @@ fn particle_here(p) {
     if natural.is_particle(word) {
       return {role: natural.PARTICLES[word], verb: nil}
     }
-  } else if kind(p) == "name" {
+  } else if kind(p) == "name" and not lexer.is_quoted(p.src, p.toks.starts[p.i]) {
     word = val(p)
     if natural.is_particle(word) {
       return {role: natural.PARTICLES[word], verb: nil}
@@ -865,7 +870,8 @@ fn particle_here(p) {
 # together (リストに5, 변수를). The parts go to `items`, as {value} and
 # {role}; anything else goes there whole.
 fn take_apart(p, e, items) {
-  if e.k == "name" and not is_name(p, e.name) and not units.is_known(e.name) {
+  if e.k == "name" and not is_name(p, e.name) and not units.is_known(e.name) and
+      not lexer.is_quoted(p.src, e.start) {
     pieces = natural.split_glued(e.name, p.own)
     if pieces != nil {
       for piece in pieces {
@@ -1394,7 +1400,7 @@ fn value_here(p) {
   }
   if k == "name" {
     advance(p)
-    if v in lexer.MONEY {
+    if lexer.is_money(v) {
       no_number_after(p, v)
       return name_node(v, start, end)
     }
@@ -1405,7 +1411,7 @@ fn value_here(p) {
       e.body = function_body(p)
       return finish(p, e)
     }
-    if contains(v, "の") and not is_name(p, v) {
+    if contains(v, "の") and not is_name(p, v) and not lexer.is_quoted(p.src, start) {
       e = possessive(p, v, start)
       if e != nil {
         return e
@@ -1617,7 +1623,7 @@ fn code_in_text(p, start, end) {
     wrong(p, m.start, m.end, m.message, m.hint)
     return node("nil", start)
   }
-  sub = reader(p.src, split_objects(found.toks, p.own, p.keywords), p.keywords, p.own)
+  sub = reader(p.src, split_objects(p.src, found.toks, p.own, p.keywords), p.keywords, p.own)
   sub.functions = p.functions
   sub.methods = p.methods
   skip_lines(sub)
@@ -1778,7 +1784,8 @@ fn unit_follows(p) {
   }
   word = val(p)
   # 5 と 表示する, 3 に: these are particles, not units.
-  if natural.is_particle(word) or natural.is_helper(word) {
+  if (natural.is_particle(word) or natural.is_helper(word)) and
+      not lexer.is_quoted(p.src, p.toks.starts[p.i]) {
     return false
   }
   if not units.is_known(word) and particle_here(p) != nil {

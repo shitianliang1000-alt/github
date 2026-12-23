@@ -2,6 +2,7 @@
 
 use crate::ast::{ClassDef, FieldDef, FnDef};
 use crate::num::Num;
+use crate::ops::percent_plain;
 use crate::units::{self, Unit};
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -118,6 +119,9 @@ pub struct MapData {
     keys: Vec<Rc<str>>,
     vals: Vec<Value>,
     index: HashMap<Rc<str>, usize>,
+    /// What other names give where there is no such key: 年 and año in the
+    /// map of `now()`, whose key is `year` in a program of any language.
+    others: Option<Rc<Vec<(&'static str, Value)>>>,
 }
 
 impl MapData {
@@ -125,8 +129,24 @@ impl MapData {
         MapData::default()
     }
 
+    /// The map with more names to find things under.
+    pub fn with_other_names(self, others: Vec<(&'static str, Value)>) -> MapData {
+        MapData {
+            others: Some(Rc::new(others)),
+            ..self
+        }
+    }
+
     pub fn get(&self, k: &str) -> Option<&Value> {
-        self.index.get(k).map(|&i| &self.vals[i])
+        match self.index.get(k) {
+            Some(&i) => Some(&self.vals[i]),
+            None => self.other(k),
+        }
+    }
+
+    fn other(&self, k: &str) -> Option<&Value> {
+        let mut others = self.others.as_ref()?.iter();
+        others.find(|(name, _)| *name == k).map(|(_, v)| v)
     }
 
     pub fn set(&mut self, k: Rc<str>, v: Value) {
@@ -159,7 +179,7 @@ impl MapData {
     }
 
     pub fn contains(&self, k: &str) -> bool {
-        self.index.contains_key(k)
+        self.index.contains_key(k) || self.other(k).is_some()
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&Rc<str>, &Value)> {
@@ -385,7 +405,7 @@ pub fn equal(a: &Value, b: &Value) -> bool {
             None => false,
         },
         (Value::Qty(x, u), Value::Num(y)) | (Value::Num(y), Value::Qty(x, u)) if u.is_percent() => {
-            x.mul(&Num::ratio(1, 100)).num_eq(y)
+            percent_plain(x, u).num_eq(y)
         }
         (Value::Qty(x, _), Value::Num(y)) | (Value::Num(y), Value::Qty(x, _)) if y.is_zero() => {
             x.is_zero()
@@ -425,12 +445,8 @@ pub fn compare(a: &Value, b: &Value) -> Option<Ordering> {
     match (a, b) {
         (Value::Num(x), Value::Num(y)) => Some(x.cmp(y)),
         (Value::Qty(x, u), Value::Qty(y, v)) => units::convert(y, v, u).map(|y2| x.cmp(&y2)),
-        (Value::Qty(x, u), Value::Num(y)) if u.is_percent() => {
-            Some(x.mul(&Num::ratio(1, 100)).cmp(y))
-        }
-        (Value::Num(x), Value::Qty(y, u)) if u.is_percent() => {
-            Some(x.cmp(&y.mul(&Num::ratio(1, 100))))
-        }
+        (Value::Qty(x, u), Value::Num(y)) if u.is_percent() => Some(percent_plain(x, u).cmp(y)),
+        (Value::Num(x), Value::Qty(y, u)) if u.is_percent() => Some(x.cmp(&percent_plain(y, u))),
         (Value::Qty(x, _), Value::Num(y)) if y.is_zero() => Some(x.cmp(y)),
         (Value::Num(x), Value::Qty(y, _)) if x.is_zero() => Some(x.cmp(y)),
         (Value::Str(x), Value::Str(y)) => Some(x.cmp(y)),

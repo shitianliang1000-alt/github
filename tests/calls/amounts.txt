@@ -7,6 +7,9 @@
 1時間 30分 → 1.5時間
 1 h 30 min → 1.5 h
 1h30min → 1.5 h
+1 時間30分 → 1.5時間
+3 万5000円 → 3.5万円
+29 円80銭/kWh → 29.8円/kWh
 1h30m → 1.5 h
 5m20s → 5.333333333333… min
 2 days 3 hours -> hours → 51 hours
@@ -49,13 +52,18 @@
 (1時間30) → error[syntax]: unexpected '30' (expected ))
 (5 km 300) → error[syntax]: unexpected '300' (expected ))
 (1時間30分 ^ 2) → error[syntax]: '1時間30分 ^ 2' can be read in two ways
+(1 時間30) → error[syntax]: unexpected '30' (expected ))
+(1 h30) → error[syntax]: unexpected '30' (expected ))
 3 A4 → 3 A4
+3A4 → error[syntax]: '3A4' is not a number
 3 h2o → 3 h2o
 
 # a time of day, a date and an address are no numbers
 12時30分 → error[syntax]: '12時30分' is not a number
 17時30分 - 9時15分 → error[syntax]: '17時30分' is not a number
 2024年1月5日 → error[syntax]: '2024年1月5日' is not a number
+12 時30分 → error[syntax]: '12 時30分' is not a number
+2024 年1月5日 → error[syntax]: '2024 年1月5日' is not a number
 1丁目2番地 → error[syntax]: '1丁目2番地' is not a number
 1から10 → エラー[書き方]: 「1から10」は数として読めません
 5人と3人 → エラー[書き方]: 「5人と3人」は数として読めません

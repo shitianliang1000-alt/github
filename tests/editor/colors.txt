@@ -139,3 +139,52 @@ module shops
 built-in vector
 number 1
 number 2
+
+=== a name in backticks is a name, in a program with that keyword too
+? colors es
+# lang: es
+`si` = 3
+si `si` > 2 { imprimir(`si`, `texto`(1)) }
+---
+comment # lang: es
+number 3
+keyword si
+number 2
+built-in imprimir
+built-in `texto`
+number 1
+
+=== a field or a key is no keyword
+? colors en
+node = {then: 1, for: 2}
+print(node.then, node.for, f(in: 3))
+---
+number 1
+number 2
+built-in print
+number 3
+
+=== kana in a text or a comment do not make it Japanese
+? colors ja
+# 空は名前
+空 = 3
+打印(空, "もし")
+---
+comment # 空は名前
+constant 空
+number 3
+built-in 打印
+constant 空
+text "もし"
+
+=== signs of money
+? colors pt
+print(R$ 5.50, US$5, 5 reais, 2 horas)
+---
+built-in print
+number R$ 5.50
+number US$5
+number 5
+unit reais
+number 2
+unit horas

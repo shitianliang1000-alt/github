@@ -18,69 +18,107 @@ let DIMENSIONS = {
   frequency: {T: -1}, pressure: {M: 1, L: -1, T: -2},
   "electric charge": {A: 1, T: 1}, voltage: {M: 1, L: 2, T: -3, A: -1}
 }
+let LANGUAGES = ["en", "ja", "zh", "ko", "es", "fr", "pt"]
 let BASES = {L: "m", M: "kg", T: "s", I: "bit", "Θ": "K"}
 
-# The units: [dimension, scale, names in all the languages].
+# The units: [dimension, scale, names]. Every name works in every program. The
+# names are the signs that all languages share, then those of each language,
+# in the order of words.LANGUAGES: "h | hour hours | 時間 | …". What means one
+# thing in one language and something else in another is left out: libra,
+# livre, once, pie, mil, billón.
 let MEASURES = [
   # Length (base: metre).
-  ["length", 1, "m meter meters metre metres メートル 米"],
-  ["length", 1000, "km kilometer kilometers kilometre kilometres キロメートル " +
-    "公里 킬로미터"],
-  ["length", 0.01, "cm centimeter centimeters センチ センチメートル 厘米 센티미터"],
-  ["length", 0.001, "mm millimeter millimeters ミリ ミリメートル 毫米 밀리미터"],
-  ["length", 1e-6, "μm µm um micrometer マイクロメートル"],
-  ["length", 1e-9, "nm nanometer ナノメートル"],
-  ["length", 0.0254, "inch inches インチ 英寸 인치"],
-  ["length", 0.3048, "ft foot feet フィート 英尺 피트"],
-  ["length", 0.9144, "yd yard yards ヤード 码 야드"],
-  ["length", 1609.344, "mi mile miles マイル 英里 마일"],
-  ["length", 1852, "nmi 海里"],
-  ["length", 10 / 33, "尺"],
-  ["length", 1 / 33, "寸"],
+  ["length", 1, "m | meter meters metre metres | メートル | 米 | 미터 | " +
+    "metro metros | mètre mètres | metro metros"],
+  ["length", 1000, "km | kilometer kilometers kilometre kilometres | " +
+    "キロメートル | 公里 | 킬로미터 | kilómetro kilómetros | kilomètre " +
+    "kilomètres | quilômetro quilômetros quilómetro quilómetros"],
+  ["length", 0.01, "cm | centimeter centimeters centimetre centimetres | " +
+    "センチ センチメートル | 厘米 | 센티미터 | centímetro centímetros | " +
+    "centimètre centimètres | centímetro centímetros"],
+  ["length", 0.001, "mm | millimeter millimeters millimetre millimetres | " +
+    "ミリ ミリメートル | 毫米 | 밀리미터 | milímetro milímetros | millimètre " +
+    "millimètres | milímetro milímetros"],
+  ["length", 1e-6, "μm µm um | micrometer | マイクロメートル"],
+  ["length", 1e-9, "nm | nanometer | ナノメートル"],
+  ["length", 0.0254, "| inch inches | インチ | 英寸 | 인치 | pulgada " +
+    "pulgadas | pouce pouces | polegada polegadas"],
+  ["length", 0.3048, "ft | foot feet | フィート | 英尺 | 피트 | | pied pieds " +
+    "| pé pés"],
+  ["length", 0.9144, "yd | yard yards | ヤード | 码 | 야드 | yarda yardas | " +
+    "yard yards | jarda jardas"],
+  ["length", 1609.344, "mi | mile miles | マイル | 英里 | 마일 | milla " +
+    "millas | | milha milhas"],
+  ["length", 1852, "nmi | | 海里 | 海里"],
+  ["length", 10 / 33, "| | 尺"],
+  ["length", 1 / 33, "| | 寸"],
   # Area (base: m²).
-  ["area", 1, "平米 平方メートル 平方米 제곱미터"],
-  ["area", 10000, "ha hectare hectares ヘクタール 公顷 헥타르"],
-  ["area", 4046.8564224, "acre acres エーカー 英亩 에이커"],
-  ["area", 400 / 121, "坪 평"],
-  ["area", 1.62, "畳"],
+  ["area", 1, "| | 平米 平方メートル | 平方米 平米 | 제곱미터"],
+  ["area", 10000, "ha | hectare hectares | ヘクタール | 公顷 | 헥타르 | " +
+    "hectárea hectáreas | hectare hectares | hectare hectares"],
+  ["area", 4046.8564224, "| acre acres | エーカー | 英亩 | 에이커 | acre " +
+    "acres | acre acres | acre acres"],
+  ["area", 400 / 121, "| | 坪 | | 평"],
+  ["area", 1.62, "| | 畳"],
   # Volume (base: m³).
-  ["volume", 0.001, "L l liter liters litre litres リットル 公升 리터"],
-  ["volume", 1e-6, "mL ml milliliter milliliters ミリリットル cc 毫升 밀리리터"],
-  ["volume", 1e-4, "dL dl デシリットル"],
+  ["volume", 0.001, "L l | liter liters litre litres | リットル | 公升 | " +
+    "리터 | litro litros | litre litres | litro litros"],
+  ["volume", 1e-6, "mL ml cc | milliliter milliliters millilitre millilitres " +
+    "| ミリリットル | 毫升 | 밀리리터 | mililitro mililitros | millilitre " +
+    "millilitres | mililitro mililitros"],
+  ["volume", 1e-4, "dL dl | | デシリットル"],
   ["volume", 1, "kL kl"],
-  ["volume", 0.003785411784, "gal gallon gallons ガロン 加仑 갤런"],
-  ["volume", 0.0002365882365, "cup cups"],
-  ["volume", 0.00001478676478125, "tbsp tablespoon tablespoons"],
-  ["volume", 0.00000492892159375, "tsp teaspoon teaspoons"],
-  ["volume", 0.0000295735295625, "floz fl_oz"],
-  ["volume", 0.0002, "カップ 컵"],
-  ["volume", 0.000015, "大さじ"],
-  ["volume", 0.000005, "小さじ"],
+  ["volume", 0.003785411784, "gal | gallon gallons | ガロン | 加仑 | 갤런 | " +
+    "galón galones | gallon gallons | galão galões"],
+  ["volume", 0.0002365882365, "| cup cups"],
+  ["volume", 0.00001478676478125, "| tbsp tablespoon tablespoons"],
+  ["volume", 0.00000492892159375, "| tsp teaspoon teaspoons"],
+  ["volume", 0.0000295735295625, "| floz fl_oz"],
+  ["volume", 0.0002, "| | カップ | | 컵"],
+  ["volume", 0.000015, "| | 大さじ"],
+  ["volume", 0.000005, "| | 小さじ"],
   # 1 升 = 2401/1331 L, 1 合 = 1/10 升.
-  ["volume", 2401 / 1331000, "升"],
-  ["volume", 2401 / 13310000, "合"],
+  ["volume", 2401 / 1331000, "| | 升"],
+  ["volume", 2401 / 13310000, "| | 合"],
   # Mass (base: kg).
-  ["mass", 1, "kg kilogram kilograms キログラム 公斤 킬로그램"],
-  ["mass", 0.001, "g gram grams グラム 克 그램"],
-  ["mass", 1e-6, "mg milligram milligrams ミリグラム 毫克 밀리그램"],
-  ["mass", 1e-9, "μg µg ug microgram"],
-  ["mass", 1000, "t tonne tonnes トン 吨 톤"],
-  ["mass", 0.45359237, "lb lbs pound pounds"],
-  ["mass", 0.028349523125, "oz ounce ounces オンス 盎司 온스"],
+  ["mass", 1, "kg | kilogram kilograms kilo kilos | キログラム | 公斤 | " +
+    "킬로그램 | kilogramo kilogramos kilo kilos | kilogramme kilogrammes " +
+    "kilo kilos | quilograma quilogramas quilo quilos"],
+  ["mass", 0.001, "g | gram grams | グラム | 克 | 그램 | gramo gramos | " +
+    "gramme grammes | grama gramas"],
+  ["mass", 1e-6, "mg | milligram milligrams | ミリグラム | 毫克 | 밀리그램 | " +
+    "miligramo miligramos | milligramme milligrammes | miligrama miligramas"],
+  ["mass", 1e-9, "μg µg ug | microgram"],
+  ["mass", 1000, "t | tonne tonnes | トン | 吨 | 톤 | tonelada toneladas | " +
+    "tonne tonnes | tonelada toneladas"],
+  ["mass", 0.45359237, "lb lbs | pound pounds"],
+  ["mass", 0.028349523125, "oz | ounce ounces | オンス | 盎司 | 온스 | onza " +
+    "onzas | | onça onças"],
   # Time (base: second).
-  ["time", 1, "s sec secs second seconds 秒 초"],
-  ["time", 0.001, "ms millisecond milliseconds ミリ秒 毫秒 밀리초"],
-  ["time", 1e-6, "μs µs us microsecond microseconds"],
-  ["time", 1e-9, "ns nanosecond nanoseconds"],
-  ["time", 60, "min mins minute minutes 分 分钟 분"],
-  ["time", 3600, "h hr hrs hour hours 時間 小时 시간"],
-  ["time", 86400, "day days 日 日間 天 일"],
-  ["time", 604800, "week weeks wk 週 週間 周 주"],
-  ["time", 2628000, "month months ヶ月 か月 カ月 ヵ月 月 个月 개월 달"],
-  ["time", 31536000, "year years yr yrs 年 년"],
+  ["time", 1, "s sec secs | second seconds | 秒 | 秒 | 초 | segundo segundos " +
+    "| seconde secondes | segundo segundos"],
+  ["time", 0.001, "ms | millisecond milliseconds | ミリ秒 | 毫秒 | 밀리초 | " +
+    "milisegundo milisegundos | milliseconde millisecondes | milissegundo " +
+    "milissegundos"],
+  ["time", 1e-6, "μs µs us | microsecond microseconds"],
+  ["time", 1e-9, "ns | nanosecond nanoseconds"],
+  ["time", 60, "min mins | minute minutes | 分 | 分钟 分 | 분 | minuto " +
+    "minutos | minute minutes | minuto minutos"],
+  ["time", 3600, "h hr hrs | hour hours | 時間 | 小时 | 시간 | hora horas | " +
+    "heure heures | hora horas"],
+  ["time", 86400, "| day days | 日 日間 | 天 日 | 일 | día días dia dias | " +
+    "jour jours | dia dias"],
+  ["time", 604800, "wk | week weeks | 週 週間 | 周 | 주 | semana semanas | " +
+    "semaine semaines | semana semanas"],
+  ["time", 2628000, "| month months | か月 ヶ月 カ月 ヵ月 月 | 个月 月 | " +
+    "개월 달 | mes meses | mois | mês meses"],
+  ["time", 31536000, "yr yrs | year years | 年 | 年 | 년 | año años | an ans " +
+    "année années | ano anos"],
   # Data (base: bit).
-  ["data size", 1, "bit bits ビット 比特 비트"],
-  ["data size", 8, "B byte bytes バイト 字节 바이트"],
+  ["data size", 1, "| bit bits | ビット | 比特 | 비트 | bit bits | bit bits " +
+    "| bit bits"],
+  ["data size", 8, "B | byte bytes | バイト | 字节 | 바이트 | byte bytes | " +
+    "octet octets | byte bytes"],
   ["data size", 8e3, "kB KB"],
   ["data size", 8e6, "MB"],
   ["data size", 8e9, "GB"],
@@ -98,89 +136,105 @@ let MEASURES = [
   ["data rate", 1e6, "Mbps"],
   ["data rate", 1e9, "Gbps"],
   # Energy (base: joule).
-  ["energy", 1, "J joule joules ジュール 焦耳 줄"],
+  ["energy", 1, "J | joule joules | ジュール | 焦耳 | 줄 | joule joules | " +
+    "joule joules | joule joules"],
   ["energy", 1e3, "kJ"],
   ["energy", 1e6, "MJ"],
-  ["energy", 4.184, "cal calorie calories カロリー 卡 칼로리"],
-  ["energy", 4184, "kcal キロカロリー 千卡 킬로칼로리"],
+  ["energy", 4.184, "cal | calorie calories | カロリー | 卡 | 칼로리"],
+  ["energy", 4184, "kcal | | キロカロリー | 千卡 | 킬로칼로리"],
   ["energy", 3600, "Wh"],
-  ["energy", 3.6e6, "kWh キロワット時 度电 킬로와트시"],
+  ["energy", 3.6e6, "kWh | | キロワット時 | 度电 | 킬로와트시"],
   ["energy", 3.6e9, "MWh"],
   ["energy", 3.6e12, "GWh"],
   # Power (base: watt).
-  ["power", 1, "W watt watts ワット 瓦 와트"],
+  ["power", 1, "W | watt watts | ワット | 瓦 | 와트 | vatio vatios | watt " +
+    "watts | watt watts"],
   ["power", 0.001, "mW"],
-  ["power", 1e3, "kW キロワット 千瓦 킬로와트"],
+  ["power", 1e3, "kW | kilowatt kilowatts | キロワット | 千瓦 | 킬로와트 | " +
+    "kilovatio kilovatios | kilowatt kilowatts | quilowatt quilowatts"],
   ["power", 1e6, "MW"],
   ["power", 1e9, "GW"],
   # Electricity.
-  ["electric current", 1, "A amp amps ampere アンペア 安培 암페어"],
+  ["electric current", 1, "A amp amps | ampere amperes | アンペア | 安培 | " +
+    "암페어 | amperio amperios | ampère ampères | ampere amperes"],
   ["electric current", 0.001, "mA"],
   ["electric charge", 3600, "Ah"],
   ["electric charge", 3.6, "mAh"],
-  ["voltage", 1, "V volt volts ボルト 伏特 볼트"],
+  ["voltage", 1, "V | volt volts | ボルト | 伏特 | 볼트 | voltio voltios | " +
+    "volt volts | volt volts"],
   ["voltage", 0.001, "mV"],
   ["voltage", 1000, "kV"],
   # Speed, frequency, pressure.
   ["speed", 1609344 / 3600000, "mph"],
-  ["speed", 1852 / 3600, "knot knots kn ノット 节 노트"],
-  ["frequency", 1, "Hz hertz ヘルツ 赫兹 헤르츠"],
+  ["speed", 1852 / 3600, "kn | knot knots | ノット | 节 | 노트"],
+  ["frequency", 1, "Hz | hertz | ヘルツ | 赫兹 | 헤르츠 | hertz | hertz | " +
+    "hertz"],
   ["frequency", 1e3, "kHz"],
   ["frequency", 1e6, "MHz"],
   ["frequency", 1e9, "GHz"],
-  ["pressure", 1, "Pa pascal パスカル 帕 파스칼"],
-  ["pressure", 100, "hPa ヘクトパスカル 百帕 헥토파스칼"],
+  ["pressure", 1, "Pa | pascal | パスカル | 帕 | 파스칼 | pascal | pascal | " +
+    "pascal"],
+  ["pressure", 100, "hPa | | ヘクトパスカル | 百帕 | 헥토파스칼"],
   ["pressure", 1000, "kPa"],
   ["pressure", 1e6, "MPa"],
-  ["pressure", 101325, "atm 気圧"],
+  ["pressure", 101325, "atm | | 気圧"],
   ["angle", 1, "° deg"]
 ]
 
 # These start at different places too: K = (value + offset) * scale.
 # [scale, offset, names].
 let TEMPERATURES = [
-  [1, 0, "K kelvin ケルビン"],
-  [1, 273.15, "°C ℃ degC celsius 摂氏 摄氏度 섭씨"],
-  [5 / 9, 459.67, "°F ℉ degF fahrenheit 華氏 华氏度 화씨"]
+  [1, 0, "K | kelvin | ケルビン | | | kelvin | kelvin | kelvin"],
+  [1, 273.15, "°C ℃ degC | celsius | 摂氏 | 摄氏度 | 섭씨"],
+  [5 / 9, 459.67, "°F ℉ degF | fahrenheit | 華氏 | 华氏度 | 화씨"]
 ]
 
 # Parts of a whole: [scale, names]. 3割引 is 30% off.
 let PARTS = [
-  [0.01, "% percent パーセント 百分比 퍼센트"],
-  [0.1, "割"]
+  [0.01, "% | percent | パーセント | 百分比 | 퍼센트"],
+  [0.1, "| | 割"]
 ]
 
 # Each kind of money is a dimension of its own: Lang guesses no rates. 銭 is
 # only for prices such as 29円80銭/kWh.
 let MONEY = [
-  ["JPY", "円 ¥ JPY yen 日元 엔"],
-  ["USD", "$ USD dollar dollars ドル 美元 달러"],
-  ["EUR", "€ EUR euro euros ユーロ 欧元 유로"],
-  ["GBP", "£ GBP 英镑 파운드"],
-  ["CNY", "元 CNY RMB yuan 人民元 人民币 위안"],
-  ["KRW", "₩ KRW won ウォン 韩元 원"],
-  ["INR", "₹ INR rupee rupees ルピー 卢比 루피"]
+  ["JPY", "¥ JPY | yen | 円 | 日元 | 엔 | yen yenes | yen yens | iene ienes"],
+  ["USD", "$ US$ USD | dollar dollars | ドル | 美元 | 달러 | dólar dólares | " +
+    "dollar dollars | dólar dólares"],
+  ["EUR", "€ EUR | euro euros | ユーロ | 欧元 | 유로 | euro euros | euro " +
+    "euros | euro euros"],
+  ["GBP", "£ GBP | | | 英镑 | 파운드"],
+  ["CNY", "CNY RMB | yuan | 元 人民元 | 元 人民币 | 위안 | yuan yuanes | " +
+    "yuan yuans | yuan yuans"],
+  ["KRW", "₩ KRW | won | ウォン | 韩元 | 원 | won wones | won wons | won wons"],
+  ["INR", "₹ INR | rupee rupees | ルピー | 卢比 | 루피"],
+  ["BRL", "R$ BRL | | | | | real reales | | real reais"]
 ]
 let OTHER_MONEY = split(
-  "CHF CAD AUD NZD HKD SGD TWD THB VND PHP IDR MYR BRL MXN SEK NOK " +
+  "CHF CAD AUD NZD HKD SGD TWD THB VND PHP IDR MYR MXN SEK NOK " +
   "DKK ZAR TRY SAR AED PLN CZK HUF ILS EGP NGN KES ARS CLP COP PEN PKR " +
   "BDT LKR RUB UAH"
 )
 
 # Numbers written as words, and words that only say what is counted.
 let NUMBERS = [
-  [1, "個 人 回 本 枚 匹 冊 台 件 杯 箱 袋 着 足 軒 頭 羽 粒 錠 名 点 つ 歳 才 階 番 倍 個目 回目 times " +
-    "pcs pc piece pieces 个 次 位 개 명 번 살"],
-  [12, "dozen ダース 打"],
-  [10, "十"],
-  [100, "百 hundred 백"],
-  [1000, "千 thousand 천"],
-  [10000, "万 萬 만"],
-  [1000000, "million"],
-  [100000000, "億 亿 억"],
-  [1000000000, "billion"],
-  [1000000000000, "兆 trillion"],
-  [10000000000000000, "京"]
+  [1, "pcs pc | piece pieces times | 個 人 回 本 枚 匹 冊 台 件 杯 箱 袋 着 " +
+    "足 軒 頭 羽 粒 錠 名 点 つ 歳 才 階 番 倍 個目 回目 | 个 次 位 人 件 台 " +
+    "本 杯 箱 袋 匹 粒 名 倍 | 개 명 번 살 | pieza piezas unidad unidades " +
+    "vez veces | pièce pièces unité unités fois | peça peças unidade " +
+    "unidades vez vezes"],
+  [12, "| dozen | ダース | 打 | | docena docenas | douzaine douzaines | " +
+    "dúzia dúzias"],
+  [10, "| | 十 | 十"],
+  [100, "| hundred | 百 | 百 | 백"],
+  [1000, "| thousand | 千 | 千 | 천"],
+  [10000, "| | 万 萬 | 万 萬 | 만"],
+  [1000000, "| million | | | | millón millones | million millions | milhão " +
+    "milhões"],
+  [100000000, "| | 億 | 亿 | 억"],
+  [1000000000, "| billion | | | | | milliard milliards | bilhão bilhões"],
+  [1000000000000, "| trillion | 兆 | | | | | trilhão trilhões"],
+  [10000000000000000, "| | 京"]
 ]
 # A word after a number is not its unit when one of these comes next.
 let NOT_BEFORE = ["(", "=", "=>", ":", "+=", "-="]
@@ -189,9 +243,9 @@ let STARTS = "十百千万萬億亿兆京백천만억"
 let POWERS = "¹²³⁴"
 let RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 
-# Every name: {dimension, scale, offset, kind} for a unit, {number} for a
-# number word. Kinds: "measure", "temperature", "part", "money" and "own", for
-# a unit that only this program knows.
+# Every name: {dimension, scale, offset, kind, languages} for a unit,
+# {number, languages} for a number word. Kinds: "measure", "temperature",
+# "part", "money" and "own", for a unit that only this program knows.
 let KNOWN = {}
 
 fn named(base) {
@@ -200,9 +254,18 @@ fn named(base) {
   return dimension
 }
 
+# `languages` of a name says who uses it; nil is everybody.
 fn know(names, meaning) {
-  for name in split(names) {
-    KNOWN[name] = meaning
+  for i, column in split(names, "|") {
+    for name in split(column) {
+      if i == 1 {
+        KNOWN[name] = meaning + {languages: nil}
+      } else if has(KNOWN, name) {
+        push(KNOWN[name].languages, LANGUAGES[i - 1])
+      } else {
+        KNOWN[name] = meaning + {languages: [LANGUAGES[i - 1]]}
+      }
+    }
   }
 }
 
@@ -225,7 +288,7 @@ for row in MONEY + map(OTHER_MONEY, code => [code, code]) {
     dimension: named("¤" + row[1]), scale: 1, offset: 0, kind: "money"
   })
 }
-know("銭", {dimension: named("¤JPY"), scale: 0.01, offset: 0, kind: "money"})
+know("| | 銭", {dimension: named("¤JPY"), scale: 0.01, offset: 0, kind: "money"})
 for row in NUMBERS {
   know(row[2], {number: row[1]})
 }
@@ -384,16 +447,22 @@ fn parts_of(text) {
       break
     }
     number = join(take_while(chars(rest), c => c >= "0" and c <= "9" or c == "."))
+    if number == "" {
+      return nil
+    }
     rest = without(rest, number)
   }
   if len(parts) == 1 {
     return nil
   }
-  # m2 is one word.
+  # m2 is one word, and so is A4.
   last = parts[2]
-  if len(parts) == 2 and last[2] == "" and (last[1] == "2" or last[1] == "3") and
-      not is_own(parts[1][2] + last[1]) {
-    return nil
+  if len(parts) == 2 and last[2] == "" {
+    word = parts[1][2]
+    if last[1] in ["2", "3"] and not is_own(word + last[1]) or
+        len(word) == 1 and word >= "A" and word <= "Z" {
+      return nil
+    }
   }
   return parts
 }
@@ -422,11 +491,10 @@ fn without(text, start) {
   return trim(text[len(start) + 1..len(text)])
 }
 
-# Whether a word right after a number has numbers inside, but is no amount:
-# 時30分 in 12時30分. As a unit it would make 1時30分 of 12時30分 - 11時30分.
-# Words such as x86 and A4 are units like any others. {meant}, where `meant`
-# is a unit that may be meant (時間 for 時) or nil; nil if there is no such
-# mistake.
+# Whether a word after a number has numbers inside, but is no amount: 時30分 in
+# 12時30分. As a unit it would make 1時30分 of 12時30分 - 11時30分. Words such as
+# x86 are units like any others. {meant}, where `meant` is a unit that may be
+# meant (時間 for 時) or nil; nil if there is no such mistake.
 fn no_amount(text) {
   found = []
   rest = text

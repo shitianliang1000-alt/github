@@ -262,6 +262,7 @@ code --install-extension lang.vsix
 
 - [Guide](docs/guide.en.md): numbers, units, text, lists, conditions and `match`, loops, functions, classes, errors, tests, files and permissions, translation, everyday words, `lang fix`
 - [Functions and keywords](docs/reference.md): their names in seven languages, with tested examples
+- [Units](docs/units.md): their signs, and their names in seven languages
 - [What's new](docs/whatsnew.en.md): what each version brings
 - [Specification](docs/spec.en.md): exactly what a program means
 - [Compatibility](docs/compatibility.en.md): what will stay the same, and how anything else may change

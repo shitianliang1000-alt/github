@@ -75,7 +75,7 @@ pub fn split_wo(toks: Vec<Token>, own: &HashSet<String>, kw: &KeywordSet) -> Vec
             out.push(t);
             continue;
         };
-        if w == "を" || !w.contains('を') || own.contains(w) {
+        if w == "を" || !w.contains('を') || own.contains(w) || is_quoted(t.span) {
             out.push(t);
             continue;
         }
@@ -128,6 +128,12 @@ pub fn split_wo(toks: Vec<Token>, own: &HashSet<String>, kw: &KeywordSet) -> Vec
         }
     }
     out
+}
+
+/// Is this a name in backticks (`` `si` ``)? It is never taken apart, nor
+/// read as natural wording.
+fn is_quoted(span: Span) -> bool {
+    crate::diag::snippet(span).is_some_and(|s| s.starts_with(['`', '\u{FF40}']))
 }
 
 fn syntax(span: Span, message: String) -> KError {
@@ -508,11 +514,12 @@ impl<'a> Parser<'a> {
             Tok::Kw(_) => {
                 let sp = self.span();
                 let word = self.source_text(sp).unwrap_or_default();
+                let quoted = format!("`{}`", word);
                 Err(syntax(
                     sp,
                     t!("'{}' is a keyword and cannot be used as a name", word),
                 )
-                .hint(t!("choose a different name")))
+                .hint(t!("choose a different name, or write {}", quoted)))
             }
             _ => Err(self.unexpected(&what())),
         }
@@ -598,6 +605,18 @@ impl<'a> Parser<'a> {
 
     fn statement(&mut self) -> KResult<Stmt> {
         let start = self.span();
+        // test = 3: a keyword where a name is meant.
+        let own = matches!(
+            self.peek(),
+            Tok::Kw(Kw::True | Kw::False | Kw::Nil | Kw::SelfRef | Kw::Let | Kw::Var)
+        );
+        let assigned = matches!(
+            self.peek_at(1),
+            Tok::Assign | Tok::PlusAssign | Tok::MinusAssign | Tok::StarAssign | Tok::SlashAssign
+        );
+        if matches!(self.peek(), Tok::Kw(_)) && assigned && !own {
+            self.ident(|| t!("a name"))?;
+        }
         let kind = match self.peek().clone() {
             Tok::Kw(Kw::Let) | Tok::Kw(Kw::Var) => {
                 let constant = self.at_kw(Kw::Let);
@@ -1103,13 +1122,13 @@ impl<'a> Parser<'a> {
             Tok::Kw(Kw::In) => natural::particle(&self.source_text(t.span)?).map(|r| (r, None)),
             Tok::Ident(w) => {
                 if let Some(r) = natural::particle(w) {
-                    return Some((r, None));
+                    return (!is_quoted(t.span)).then_some((r, None));
                 }
                 if self.is_name(w) || units::is_known(w) {
                     return None;
                 }
                 let (_, role, rest) = natural::leading_particle(w)?;
-                if self.is_callable_word(rest) && self.ends_after(k + 1) {
+                if self.is_callable_word(rest) && self.ends_after(k + 1) && !is_quoted(t.span) {
                     Some((role, Some(rest.to_string())))
                 } else {
                     None
@@ -1132,7 +1151,7 @@ impl<'a> Parser<'a> {
     /// Anything else goes there whole.
     fn push_glued(&self, e: Expr, items: &mut Vec<SentenceItem>) {
         if let ExprKind::Ident(word) = &e.kind {
-            if !self.is_name(word) && !units::is_known(word) {
+            if !self.is_name(word) && !units::is_known(word) && !is_quoted(e.span) {
                 let own = |n: &str| self.own.contains(n);
                 if let Some(pieces) = natural::split_glued(word, &own) {
                     for (a, b, piece) in pieces {
@@ -2065,7 +2084,7 @@ impl<'a> Parser<'a> {
                 self.advance();
                 self.string_literal(pieces, start)
             }
-            Tok::Ident(sign) if sign.chars().all(crate::lexer::is_currency_symbol) => {
+            Tok::Ident(sign) if crate::lexer::MONEY_SIGNS.contains(&sign.as_str()) => {
                 self.advance();
                 Err(self.no_number_after(&sign))
             }
@@ -2074,7 +2093,7 @@ impl<'a> Parser<'a> {
                 if self.at(&Tok::FatArrow) && !self.in_pattern {
                     return self.lambda(start, vec![Rc::from(name.as_str())], vec![None]);
                 }
-                if name.contains('の') && !self.is_name(&name) {
+                if name.contains('の') && !self.is_name(&name) && !is_quoted(start) {
                     if let Some(e) = self.possessive(&name, start) {
                         return Ok(e);
                     }
@@ -2244,6 +2263,7 @@ impl<'a> Parser<'a> {
                         return Err(self.literal_brace(off));
                     }
                     self.info.units.extend(sub.info.units);
+                    self.info.unit_words.extend(sub.info.unit_words);
                     self.info.postfix.extend(sub.info.postfix);
                     self.info.kw_override.extend(sub.info.kw_override);
                     self.info.bodies.extend(sub.info.bodies);
@@ -2280,7 +2300,8 @@ impl<'a> Parser<'a> {
     fn unit_atom(&mut self) -> KResult<(Ratio, Option<(Rc<UnitDef>, i32)>)> {
         let name = match self.peek().clone() {
             Tok::Ident(s) => {
-                self.advance();
+                let place = self.advance().span.start;
+                self.info.unit_words.push(place);
                 s
             }
             Tok::Kw(Kw::In) => {
@@ -2332,7 +2353,8 @@ impl<'a> Parser<'a> {
             Tok::Ident(_) if self.in_pattern && matches!(self.peek_at(1), Tok::FatArrow) => true,
             // 5 と 表示する, 3 に: particles, not units
             Tok::Ident(w)
-                if natural::particle(w).is_some() || natural::HELPERS.contains(&w.as_str()) =>
+                if (natural::particle(w).is_some() || natural::HELPERS.contains(&w.as_str()))
+                    && !is_quoted(self.span()) =>
             {
                 false
             }
@@ -2416,6 +2438,7 @@ impl<'a> Parser<'a> {
         let read = |text: &str| Num::parse_literal(text).filter(|_| text.chars().all(is_plain));
         let here = self.pos;
         let mut parts: Vec<(Num, String)> = Vec::new();
+        let mut places = Vec::new();
         let mut ends = vec![here];
         let mut number = read(first)?;
         loop {
@@ -2425,7 +2448,7 @@ impl<'a> Parser<'a> {
             };
             let last = word.is_empty();
             if !last {
-                self.advance();
+                places.push(self.advance().span.start);
             }
             parts.push((number, word));
             ends.push(self.pos);
@@ -2447,8 +2470,11 @@ impl<'a> Parser<'a> {
             return None;
         }
         self.pos = ends[count];
-        for (_, word) in parts[..count].iter().filter(|(_, w)| !w.is_empty()) {
-            self.note_unit(word);
+        for ((_, word), place) in parts[..count].iter().zip(places) {
+            if !word.is_empty() {
+                self.note_unit(word);
+                self.info.unit_words.push(place);
+            }
         }
         Some((value, unit))
     }
@@ -2478,7 +2504,8 @@ impl<'a> Parser<'a> {
                     if let Resolved::Factor(k) = units::resolve(&w) {
                         f = f.mul(&k);
                     }
-                    self.advance();
+                    let place = self.advance().span.start;
+                    self.info.unit_words.push(place);
                 }
                 Some((f, unit))
             }

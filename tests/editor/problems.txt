@@ -252,3 +252,31 @@ print($-5)
 ---
 1:8-1:9 error syntax: unexpected '-' (expected a number)
   did you mean '-$5'?
+
+=== a text in backticks
+? problems en
+print(`hello there`)
+---
+1:7-1:8 error syntax: unexpected character '`'
+  `…` is a name; texts are written in quotes: "…"
+
+=== a keyword as a name, and how to write it
+? problems es
+# lang: es
+si = 3
+---
+2:1-2:3 error sintaxis: «si» es una palabra clave y no se puede usar como nombre
+  elige otro nombre, o escribe `si`
+
+=== the same in Japanese
+? problems ja
+もし = 3
+表示(もし)
+---
+1:1-1:3 error 書き方: 「もし」 は予約語なので名前には使えません
+  別の名前にするか、`もし` と書いてください
+
+=== units in other languages
+? problems es
+print(2 horas + 30 minutos, 5 manzanas, 3 kilometro)
+---

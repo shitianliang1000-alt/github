@@ -238,24 +238,11 @@ pub fn translate(src: &str, to: &str, page: Lang) -> Outcome {
         }
     };
     match translate::translate(src, file, to) {
-        Ok(t) => {
-            let mut notes = String::new();
-            for (old, new) in &t.renamed {
-                notes.push_str(&format!(
-                    "{}\n",
-                    t!(
-                        "note: renamed '{}' to '{}' (it is a word in the target language)",
-                        old,
-                        new
-                    )
-                ));
-            }
-            Outcome {
-                text: t.text,
-                notes,
-                ok: true,
-            }
-        }
+        Ok(text) => Outcome {
+            text,
+            notes: String::new(),
+            ok: true,
+        },
         Err(e) => Outcome::failed(diag::render(&e)),
     }
 }

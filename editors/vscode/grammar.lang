@@ -56,6 +56,9 @@ let VERB_ENDS = "くぐすつぬふぶむるう"
 let LETTER = "\p\{L}_°℃℉"
 let IN_WORD = "\p\{L}\p\{M}\p\{N}_°℃℉"
 let NAME = "[{LETTER}][{IN_WORD}]*"
+# A name that is a keyword in another language: `si`.
+let QUOTED = "[`｀]{NAME}[`｀]"
+let ANY_NAME = "(?:{NAME}|{QUOTED})"
 let OPEN = "[(（]"
 let DIGIT = "[0-9０-９]"
 let CLOSING = "[」』”’\"')）\\]］]"
@@ -170,10 +173,10 @@ fn language_patterns(w, language) {
   out = []
   # Before the keywords themselves: what a keyword says about the next name.
   if len(k.fn) > 0 {
-    push(out, parts(word(group(k.fn)) + "\s*({NAME})", {
+    push(out, parts(word(group(k.fn)) + "\s*({ANY_NAME})", {
       "1": "storage.type.function.lang", "2": "entity.name.function.lang"
     }))
-    push(out, parts(word(group(k.class)) + "\s*({NAME})", {
+    push(out, parts(word(group(k.class)) + "\s*({ANY_NAME})", {
       "1": "storage.type.class.lang", "2": "entity.name.type.class.lang"
     }))
     push(out, parts(word(group(k.needs)) + "\s*([^\"「『“'‘#＃\s]+)?", {
@@ -256,7 +259,7 @@ fn number_patterns(words) {
   number = "0[xX][0-9A-Fa-f_]+|0[oO][0-7_]+|0[bB][01_]+|{digits}(?:[.．]{digits})?(?:[eE][+-]?[0-9]+)?"
   not_unit = "(?!{one_of(unique(others))}(?![{IN_WORD}]))"
   not_name = "(?!\s*(?:{OPEN}|[:：]|[-+*/]?=(?!=)|⇒))"
-  start = "(?<![{IN_WORD}])([$¥￥€£₩₹]?(?>{number}))"
+  start = "(?<![{IN_WORD}])((?:R[$]|US[$]|[$¥￥€£₩₹])?(?>{number}))"
   return [
     parts("{start}[ \t　]*({not_unit}{unit_text()})(?![{IN_WORD}]){not_name}", {
       "1": "constant.numeric.lang", "2": "keyword.other.unit.lang"
@@ -276,6 +279,10 @@ fn common_patterns(words) {
     conversion: {patterns: [parts("(->|→)\s*({unit_text()})", {
       "1": "keyword.operator.conversion.lang", "2": "keyword.other.unit.lang"
     })]},
+    quoted: {patterns: [
+      one("{QUOTED}(?=\s*{OPEN})", "entity.name.function.lang"),
+      one(QUOTED, "variable.other.lang")
+    ]},
     # The key of a map or the name of an argument, then fields and methods.
     # Keywords can be names here.
     field: {patterns: [
@@ -320,7 +327,7 @@ let TEXTS = [
 # because a pattern cannot tell which languages the program around it uses.
 fn set_patterns(name, languages) {
   out = {}
-  code = ["comment", "text-{name}", "number", "conversion", "field"]
+  code = ["comment", "text-{name}", "number", "conversion", "field", "quoted"]
   code += map(languages, l => "words-" + l)
   code += ["call", "operator"]
   out["code-{name}"] = {patterns: see(code)}
@@ -392,7 +399,8 @@ fn grammar(words) {
     firstLineMatch: "^#!.*\blang\b",
     patterns: map(["es", "fr", "pt"], l => chosen(l)) + [
       # With kana the program is Japanese: 空 is a name, not Chinese for nil.
-      rest_of_program("^(?=.*[ぁ-ヿ])", "ja")
+      # Kana in a text or a comment does not count.
+      rest_of_program("^(?=[^#＃\"「『“'‘]*[ぁ-ヿ])", "ja")
     ] + see(["code-cjk"]),
     repository: repository
   }

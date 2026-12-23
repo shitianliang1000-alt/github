@@ -3,7 +3,8 @@
 # It is forgiving about how people type, above all on Japanese and Chinese
 # keyboards: full-width letters and digits (ｘ＝１２), 、 as a comma, 。 at
 # the end of a statement, × ÷ − ≠ ≤ ≥ → and 〜 for a range all work. Texts
-# are written with "…", '…', 「…」, 『…』, “…” or ‘…’.
+# are written with "…", '…', 「…」, 『…』, “…” or ‘…’. A name in backticks,
+# `si`, is one in every language, also where si is a keyword.
 #
 # The tokens are kept in lists side by side, one place per token:
 #   kinds   "num", "money" ($5), "text", "name", "kw", "op", "nl" (the end
@@ -22,7 +23,13 @@ import "units"
 
 let BOM = 65279
 let QUOTES = {"\"": "\"", "'": "'", "「": "」", "『": "』", "“": "”", "‘": "’"}
-let MONEY = "$¥€£₩₹"
+# What is around a name that would be read in another way without it.
+let QUOTE = "`"
+# The signs of money that stand before a number, by their first character: $5,
+# R$ 5.
+let MONEY = {
+  "$": "$", "¥": "¥", "€": "€", "£": "£", "₩": "₩", "₹": "₹", R: "R$", U: "US$"
+}
 # The spaces that people put between such a sign and the number.
 let GAPS = [" ", from_code_point(0xa0), from_code_point(0x202f), from_code_point(0x3000)]
 # The signs that have a usual one: [the usual sign, how many characters].
@@ -160,7 +167,10 @@ fn put(lx, kind, val) {
 fn token(lx, c) {
   start = lx.i
   lx.start = start
-  if starts_name(c) {
+  money = money_at(lx, 0)
+  if money != nil {
+    amount(lx, money)
+  } else if starts_name(c) {
     most = first_word(lx)
     if lx.mistake != nil {
       return nil
@@ -204,27 +214,46 @@ fn token(lx, c) {
     if lx.mistake == nil {
       put(lx, "text", parts)
     }
-  } else if c in MONEY {
-    lx.i += 1
-    # $ 5 is $5, but in 5 $ the sign belongs to the 5.
-    gap = 0
-    if not after_amount(lx.toks) {
-      while at(lx, gap) in GAPS {
-        gap += 1
-      }
-    }
-    if is_digit(at(lx, gap)) {
-      lx.i += gap
-      digits = number_at(lx)
-      check_commas(lx, digits, true)
-      if lx.mistake == nil {
-        put(lx, "money", [c, digits])
-      }
-    } else {
-      put(lx, "name", c)
-    }
+  } else if c == QUOTE {
+    quoted_name(lx)
   } else {
     sign(lx, c)
+  }
+}
+
+# The sign of money k characters from here, or nil.
+fn money_at(lx, k) {
+  money = get(MONEY, at(lx, k))
+  if money == nil or len(money) == 1 {
+    return money
+  }
+  if all(2..len(money), n => at(lx, k + n - 1) == money[n]) {
+    return money
+  }
+}
+
+fn is_money(word) {
+  return get(MONEY, word[1]) == word
+}
+
+# $5, or the sign alone. $ 5 is $5, but in 5 $ the sign belongs to the 5.
+fn amount(lx, money) {
+  lx.i += len(money)
+  gap = 0
+  if not after_amount(lx.toks) {
+    while at(lx, gap) in GAPS {
+      gap += 1
+    }
+  }
+  if is_digit(at(lx, gap)) {
+    lx.i += gap
+    digits = number_at(lx)
+    check_commas(lx, digits, true)
+    if lx.mistake == nil {
+      put(lx, "money", [money, digits])
+    }
+  } else {
+    put(lx, "name", money)
   }
 }
 
@@ -246,6 +275,25 @@ fn end_line(lx) {
     put(lx, "nl", nil)
   }
   lx.spaced = true
+}
+
+fn quoted_name(lx) {
+  start = lx.i
+  lx.i += 1
+  name = word_at(lx, nil)
+  if at(lx, 0) == QUOTE and name != "" and starts_name(name[1]) {
+    lx.i += 1
+    put(lx, "name", name)
+  } else {
+    wrong(lx, start, start + 1, messages.say("unexpected character '\{\}'", [QUOTE]),
+      messages.say("\{\} is a name; texts are written in quotes: \{\}", ["`…`", "\"…\""]))
+  }
+}
+
+# Whether the name that starts here is in backticks: it is never taken apart,
+# nor read as natural wording.
+fn is_quoted(src, start) {
+  return start < len(src) and usual(src[start + 1]) == QUOTE
 }
 
 # The word at this place, or its first `most` characters.
@@ -273,11 +321,11 @@ fn word_at(lx, most) {
   return usual_text(lx, start)
 }
 
-# 1時間30分, 3万5000円: how long the first word is, right after a number and
-# when the amount goes on with another one. nil when the whole word is one.
+# 1時間30分, 3万5000円: how long the first word is, after a number and when the
+# amount goes on with another one. nil when the whole word is one.
 fn first_word(lx) {
   toks = lx.toks
-  if lx.spaced or len(toks.kinds) == 0 or toks.kinds[-1] != "num" {
+  if len(toks.kinds) == 0 or toks.kinds[-1] != "num" {
     return nil
   }
   text = ""
@@ -297,7 +345,8 @@ fn first_word(lx) {
     return len(parts[1][2])
   }
   found = units.no_amount(text)
-  if found != nil {
+  # After a space h2o is a word like any other, 時30分 is not.
+  if found != nil and not (lx.spaced and units.is_ascii(text)) {
     start = toks.starts[-1]
     written = lx.src[start + 1..lx.i + k]
     hint = messages.say("if it is text, put it in quotes: \{\}", ["\"" + written + "\""])
@@ -371,8 +420,9 @@ fn unit_at(lx, k) {
   while at(lx, k) == " " {
     k += 1
   }
-  if at(lx, k) != "" and at(lx, k) in MONEY {
-    return not is_digit(at(lx, k + 1))
+  money = money_at(lx, k)
+  if money != nil {
+    return not is_digit(at(lx, k + len(money)))
   }
   word = ""
   while at(lx, k) != "" and is_in_name(at(lx, k)) and not is_digit(at(lx, k)) {

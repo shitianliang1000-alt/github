@@ -262,6 +262,7 @@ code --install-extension lang.vsix
 
 - [ガイド](docs/guide.ja.md) — 数・単位・文字列・リスト・条件と場合分け・繰り返し・関数・クラス・エラー・テスト・ファイルと権限・翻訳・自然な書き方・`lang fix`
 - [関数とキーワードの一覧](docs/reference.md) — 7 つの言葉での名前と、動作を確かめた例
+- [単位の一覧](docs/units.md) — 記号と、7 つの言葉での名前
 - [新しいこと](docs/whatsnew.ja.md) — バージョンごとに、できるようになったこと
 - [仕様](docs/spec.ja.md) — プログラムの正確な意味
 - [互換性の方針](docs/compatibility.ja.md) — これからも変えないものと、変えるときの決まり

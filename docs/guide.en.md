@@ -317,7 +317,7 @@ print($12 * rate)
 
 ### Many kinds of units
 
-Lang knows units of length, weight, time, speed, area, volume, temperature, energy, power, data and more, both metric and US. Temperatures convert correctly.
+Lang knows units of length, weight, time, speed, area, volume, temperature, energy, power, data and more, both metric and US. The [list of units](units.md) has them all, with their names in seven languages. Temperatures convert correctly.
 
 ```lang
 print(1 mi -> km)
@@ -331,7 +331,7 @@ print(500 MB * 3 -> GB)
 1.5 GB
 ```
 
-Type `:units` in the REPL to see them all.
+Type `:units` in the REPL to see their signs.
 
 ### Counting things
 
@@ -1074,9 +1074,25 @@ para score en scores {
 }
 ```
 
-The languages are Japanese (`ja`), English (`en`), Chinese (`zh`), Korean (`ko`), Spanish (`es`), French (`fr`) and Portuguese (`pt`). Lang tells Japanese, Chinese, Korean and English programs apart by their letters. A Spanish, French or Portuguese program says which it is in a first line such as `# lang: es`.
+The languages are Japanese (`ja`), English (`en`), Chinese (`zh`), Korean (`ko`), Spanish (`es`), French (`fr`) and Portuguese (`pt`). Lang tells Japanese, Chinese, Korean and English programs apart by the words of their code. A Spanish, French or Portuguese program says which it is in a first line such as `# lang: es`.
 
 One program may mix languages: `print` and `表示` are the same function. `lang help print` explains a function and gives its name in all seven languages.
+
+Sometimes a name of yours is a keyword in the other language. `si` means "if" in Spanish, for example. The translation then writes it in backticks, which say that a name is meant:
+
+```lang file=notes.lang
+si = "the seventh note"
+print(si)
+```
+
+```text
+$ lang translate notes.lang --to es
+# lang: es
+`si` = "the seventh note"
+imprimir(`si`)
+```
+
+You can write backticks yourself, too: `` `test` = 3 `` makes a variable that is called `test`, although that is a keyword.
 
 ## Writing in everyday words
 

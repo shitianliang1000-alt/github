@@ -46,7 +46,7 @@ have to be finished or right for any of these.
 | [`languages.lang`](languages.lang) [`detect.lang`](detect.lang) | which languages a program is written in |
 | [`letters.lang`](letters.lang) [`lexer.lang`](lexer.lang) | from characters to words and signs |
 | [`natural.lang`](natural.lang) | other words for functions, endings of verbs, particles |
-| [`units.lang`](units.lang) | units and number words |
+| [`units.lang`](units.lang) | units and number words ([`make_units.lang`](make_units.lang) writes [the page that lists them](../docs/units.md)) |
 | [`parser.lang`](parser.lang) [`tree.lang`](tree.lang) | from words to the tree of a program |
 | [`check.lang`](check.lang) [`permissions.lang`](permissions.lang) [`spelling.lang`](spelling.lang) [`mend.lang`](mend.lang) | problems, and mending them |
 | [`draft.lang`](draft.lang) [`colors.lang`](colors.lang) [`complete.lang`](complete.lang) [`outlines.lang`](outlines.lang) [`help.lang`](help.lang) [`signature.lang`](signature.lang) [`symbols.lang`](symbols.lang) [`running.lang`](running.lang) | programs that are still being written |

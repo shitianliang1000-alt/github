@@ -29,6 +29,27 @@ orange,98円,12
 ---
 2816円
 ["apple", "grapes"]
+=== prices for each of something, and money that is owed
+needs files.read "."
+plans = read_csv("plans.csv")
+for plan in plans {
+  print(plan.name, plan.rate, plan.base + plan.rate * 120 kWh)
+}
+print(plans[1])
+print(sum(read_csv("account.csv"), row => row.amount))
++++ plans.csv
+name,base,rate,per head
+A,858円,29円80銭/kWh,100円/人
+B,"1,130円",31.5円/kWh,5回/日
++++ account.csv
+date,amount
+2026/12/01,"$1,200.00"
+2026/12/05,-$35.50
+---
+A 29.8円/kWh 4434円
+B 31.5円/kWh 4910円
+{name: "A", base: 858円, rate: 29.8円/kWh, "per head": "100円/人"}
+$1164.50
 === codes stay as they are written, and so does everything in their column
 needs files.read "."
 for row in read_csv("codes.csv") {
@@ -195,6 +216,7 @@ needs files.write "."
 rows = [
   {name: "a,b", price: 1280円, rate: 10%, size: 5 km},
   {name: "\"c\"", price: $5.5, rate: 0.05%, size: 1.5 km},
+  {name: "d", price: -$5, rate: $0.17/kWh, size: 60 km/h},
 ]
 write_csv("out.csv", rows)
 print(read_text("out.csv"))
@@ -203,6 +225,7 @@ print(read_csv("out.csv") == rows)
 name,price,rate,size
 "a,b",1280円,10%,5 km
 """c""",$5.50,0.05%,1.5 km
+d,-$5,$0.17/kWh,60 km/h
 
 true
 === numbers in a file have all their digits

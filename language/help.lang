@@ -12,11 +12,6 @@ import "translate"
 import "units"
 import "words"
 
-# What the fields of a date are called in Japanese.
-let DATE_FIELDS = {
-  year: "年", month: "月", day: "日", hour: "時", minute: "分", second: "秒",
-  weekday: "曜日"
-}
 # The languages by their own names, in the order of words.LANGUAGES.
 let NAMES = ["English", "日本語", "中文", "한국어", "Español", "Français", "Português"]
 
@@ -186,7 +181,7 @@ fn about_function(about, language) {
   }
   if about.example != "" {
     if japanese {
-      line = "例: " + translate.translated(about.example, "ja", DATE_FIELDS)
+      line = "例: " + translate.translated(about.example, "ja", {})
     } else {
       line = "example: " + about.example
     }

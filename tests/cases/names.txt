@@ -336,3 +336,46 @@ zz += print("right side")
 right side
 error[name]: 'zz' is not defined
   line 4
+=== a name in backticks is a name, also when it is a keyword
+`if` = 3
+`for` = [`if`, 4]
+fn `while`(`in`, `let` = 2) {
+  return `in` * `let`
+}
+print(`if`, `for`, `while`(5), `while`(`let`: 3, `in`: 5))
+print("{`if` + 1}", map(`for`, `to` => `to` + 1))
+for `not` in 1..2 {
+  print(`not`)
+}
+---
+3 [3, 4] 10 15
+4 [4, 5]
+1
+2
+=== a word is a keyword only in a program of its language
+si = 3
+para = [si]
+print(si, para)
+---
+3 [3]
+=== the backticks are not a part of the name
+`x` = 1
+print(x)
+x = 2
+print(`x`)
+m = {`a`: 1, b: 2}
+print(m.a, m.`b`, keys(m))
+---
+1
+2
+1 2 ["a", "b"]
+=== a text does not stand in backticks
+print(`hello there`)
+---
+error[syntax]: unexpected character '`'
+  line 1
+=== and neither does nothing
+print(``)
+---
+error[syntax]: unexpected character '`'
+  line 1

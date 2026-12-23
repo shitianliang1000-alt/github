@@ -412,6 +412,13 @@ impl<'d, 'a> Painter<'d, 'a> {
                     still_target = target && matches!(prev.map(|p| &p.tok), Some(Tok::Caret));
                 }
                 Tok::Str(pieces) => self.text(t, pieces, out),
+                // The name of a field or key: node.then, {then: 1}
+                Tok::Kw(_) if prev.is_some_and(|p| p.tok == Tok::Dot) => {
+                    if next.is_some_and(|n| n.tok == Tok::LParen) {
+                        push(Color::Function);
+                    }
+                }
+                Tok::Kw(_) if next.is_some_and(|n| n.tok == Tok::Colon) => {}
                 Tok::Kw(Kw::True | Kw::False | Kw::Nil) => push(Color::Constant),
                 Tok::Kw(Kw::To) => {
                     push(Color::Keyword);
@@ -444,6 +451,15 @@ impl<'d, 'a> Painter<'d, 'a> {
                         }
                     } else {
                         let called = matches!(next.map(|n| &n.tok), Some(Tok::LParen));
+                        if self.draft.src[start..].starts_with(['`', '\u{FF40}']) {
+                            // `si`: a name as it is, never natural wording
+                            if let Some(Some(color)) = self.known(w, called) {
+                                push(color);
+                            }
+                            still_target = false;
+                            target = still_target;
+                            continue;
+                        }
                         for (a, b, color) in self.word(w, called) {
                             out.push(Paint {
                                 start: start + a,
@@ -518,26 +534,30 @@ impl<'d, 'a> Painter<'d, 'a> {
         found
     }
 
+    /// The color of a name of the program's own or of Lang, if it has one;
+    /// None when the word is no such name.
+    fn known(&self, w: &str, called: bool) -> Option<Option<Color>> {
+        let d = self.draft;
+        Some(if d.classes.contains(w) {
+            Some(Color::Class)
+        } else if d.functions.contains(w) {
+            Some(Color::Function)
+        } else if d.own.contains(w) {
+            called.then_some(Color::Function)
+        } else if keywords::builtin_canonical(w).is_some() {
+            Some(Color::Builtin)
+        } else if crate::interp::is_constant_name(w) {
+            Some(Color::Constant)
+        } else {
+            return None;
+        })
+    }
+
     fn word_parts(&self, w: &str, at: usize, called: bool, out: &mut Vec<(usize, usize, Color)>) {
         let d = self.draft;
         let whole = |color| (at, at + w.len(), color);
-        if d.classes.contains(w) {
-            return out.push(whole(Color::Class));
-        }
-        if d.functions.contains(w) {
-            return out.push(whole(Color::Function));
-        }
-        if d.own.contains(w) {
-            if called {
-                out.push(whole(Color::Function));
-            }
-            return;
-        }
-        if keywords::builtin_canonical(w).is_some() {
-            return out.push(whole(Color::Builtin));
-        }
-        if crate::interp::is_constant_name(w) {
-            return out.push(whole(Color::Constant));
+        if let Some(color) = self.known(w, called) {
+            return out.extend(color.map(whole));
         }
         if natural::particle(w).is_some() || natural::HELPERS.contains(&w) {
             return out.push(whole(Color::Keyword));
@@ -994,7 +1014,7 @@ fn outline(kw: Kw, english: &str, select: &str, lang: &'static str) -> Option<Ou
         english.to_string()
     } else {
         let file = diag::add_source("<outline>", english);
-        crate::translate::translate(english, file, lang).ok()?.text
+        crate::translate::translate(english, file, lang).ok()?
     };
     // translate starts Spanish, French and Portuguese with `# lang: xx`:
     // the program the outline goes into says that already, or gets the

@@ -69,12 +69,12 @@ fn reference_examples_work_in_every_language() {
             let t = lang::translate::translate(e.example, file, lang)
                 .unwrap_or_else(|err| panic!("{}\n{}", e.example, diag::render(&err)));
             assert_eq!(
-                run(&t.text),
+                run(&t),
                 e.result,
                 "the example {} in {}:\n{}",
                 e.example,
                 lang,
-                t.text
+                t
             );
         }
     }

@@ -60,6 +60,19 @@ fn expected(example: &Path) -> String {
         .replace("\r\n", "\n")
 }
 
+/// docs/units.md lists every unit, and a program in Lang checks that each is
+/// worth what the page says.
+#[test]
+fn units_are_worth_what_their_page_says() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let page = std::fs::read_to_string(root.join("docs/units.md")).unwrap();
+    for name in lang::units::known_names() {
+        assert!(page.contains(&format!("`{}`", name)), "{} is missing", name);
+    }
+    let out = run_in(root, &["--allow", "tests/units.lang"], None);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+}
+
 #[test]
 fn examples_print_what_they_should() {
     for ex in examples() {
@@ -196,6 +209,8 @@ fn eval_exit_codes_and_usage() {
     let d = examples_dir();
     let out = run_in(&d, &["eval", "1500 W * 3 h -> kWh"], None);
     assert_eq!(text(&out.stdout), "4.5 kWh\n");
+    let out = run_in(&d, &["eval", "-3 m + 5 m"], None);
+    assert_eq!(text(&out.stdout), "2 m\n");
     let out = run_in(&d, &["eval", "0.1 + 0.2 == 0.3"], None);
     assert_eq!(text(&out.stdout), "true\n");
     let out = run_in(&d, &["eval", "exit(4)"], None);
@@ -301,11 +316,14 @@ fn hints_spell_code_like_the_program() {
     let err = text(&run_in(&d, &["mod.lang"], None).stderr);
     assert!(err.contains("7 余り 3"), "{}", err);
 
-    // The date and time come with keys in the program's language.
-    std::fs::write(d.join("now.lang"), "表示(キー一覧(現在時刻())[1])\n").unwrap();
-    assert_eq!(text(&run_in(&d, &["now.lang"], None).stdout), "年\n");
-    std::fs::write(d.join("now_en.lang"), "print(keys(now())[1])\n").unwrap();
-    assert_eq!(text(&run_in(&d, &["now_en.lang"], None).stdout), "year\n");
+    // The parts of the date and time have names in every language.
+    std::fs::write(
+        d.join("now.lang"),
+        "t = 現在時刻()\n表示(t.年 == t.year, t[\"año\"] == t.year, \"曜日\" in t, キー一覧(t)[1])\n",
+    )
+    .unwrap();
+    let out = text(&run_in(&d, &["now.lang"], None).stdout);
+    assert_eq!(out, "true true true year\n");
 }
 
 #[test]

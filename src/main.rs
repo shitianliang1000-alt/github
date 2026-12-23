@@ -198,7 +198,10 @@ fn parse_args(args: Vec<String>) -> Result<(Opts, Vec<String>), String> {
             // After the program's file, other words belong to the program:
             // `lang run sum.lang --verbose` gives it "--verbose".
             _ if program_named(&pos) => pos.push(a),
-            f if f.starts_with('-') && f.len() > 1 && f.parse::<f64>().is_err() => {
+            // -5, -$5 and -(1 + 2) are for `lang eval`.
+            f if f.starts_with("--")
+                || f.starts_with('-') && f[1..].starts_with(|c: char| c.is_ascii_alphabetic()) =>
+            {
                 return Err(t!("unknown option: {}", f));
             }
             _ => pos.push(a),
@@ -310,7 +313,7 @@ fn real_main() -> i32 {
 /// `lang help NAME`: a built-in function or a keyword, in any language.
 /// A Japanese name is answered in Japanese unless a language was chosen.
 pub fn help_topic(name: &str, lang_chosen: bool) -> i32 {
-    let japanese_word = keywords::detect_langs(name).first() == Some(&"ja")
+    let japanese_word = keywords::letter_langs(name).first() == Some(&"ja")
         || keywords::lookup(name, "ja").is_some()
         || keywords::builtin_canonical(name).map(|c| keywords::builtin_in(c, "ja")) == Some(name);
     if japanese_word && !lang_chosen {
@@ -859,7 +862,7 @@ fn fix_cmd(path: &str, opts: &Opts) -> i32 {
     }
     // Natural wording, written the usual way.
     let file = diag::add_source(path, &text);
-    let standard = translate::standardize(&text, file).ok().map(|t| t.text);
+    let standard = translate::standardize(&text, file).ok();
     let natural = standard.as_ref().is_some_and(|s| *s != text);
     if opts.standard && natural {
         if let Some(s) = standard {
@@ -1055,33 +1058,23 @@ fn translate_cmd(path: &str, opts: &Opts) -> i32 {
     };
     diag::set_lang(lang_for_source(opts, &src));
     let file = diag::add_source(path, &src);
-    let t = match translate::translate(&src, file, to) {
-        Ok(t) => t,
+    let text = match translate::translate(&src, file, to) {
+        Ok(text) => text,
         Err(e) => {
             eprint!("{}", diag::render(&e));
             return EXIT_ERROR;
         }
     };
-    for (old, new) in &t.renamed {
-        eprintln!(
-            "{}",
-            t!(
-                "note: renamed '{}' to '{}' (it is a word in the target language)",
-                old,
-                new
-            )
-        );
-    }
     match &opts.output {
         Some(out) => {
-            if let Err(e) = std::fs::write(out, &t.text) {
+            if let Err(e) = std::fs::write(out, &text) {
                 eprintln!("lang: {}", t!("cannot write '{}': {}", out, e));
                 return EXIT_ERROR;
             }
             0
         }
         None => {
-            print!("{}", t.text);
+            print!("{}", text);
             0
         }
     }
