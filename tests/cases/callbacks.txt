@@ -50,10 +50,10 @@ print(sorted([1, "a"]))
 error[type]: cannot order a string and a number
   line 1
 === sum, avg, min and max of a list, of a function's results, or of the arguments
-print(sum([1, 2, 3]), sum([1, 2], x => x * 10), sum(1, 2, 3), sum(1..4), sum([]), sum("a", "b"))
+print(sum([1, 2, 3]), sum([1, 2], x => x * 10), sum(1, 2, 3), sum(1..4), sum([]))
 print(avg([1, 2, 3]), avg(2, 4), min(3, 1, 2), max([1, 5, 2]), max([1, 5, 2], x => -x), min([[2, 1], [1, 5]]))
 ---
-6 30 6 10 0 ab
+6 30 6 10 0
 2 3 1 5 1 [1, 5]
 === the smallest of nothing
 print(min([]))

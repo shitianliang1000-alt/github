@@ -1,6 +1,5 @@
 //! Exact rational numbers: `0.1 + 0.2 == 0.3` really holds.
 
-use super::bigint::BigUint;
 use super::int::Int;
 use std::cmp::Ordering;
 
@@ -261,28 +260,8 @@ impl Ratio {
                 return n as f64 / d as f64;
             }
         }
-        let neg = self.n.is_negative();
-        let nm = self.n.magnitude();
-        let dm = self.d.magnitude();
-        let shift = 64 + dm.bits() as i64 - nm.bits() as i64;
-        let q: BigUint = if shift >= 0 {
-            nm.shl_bits(shift as u64).divrem(&dm).0
-        } else {
-            nm.divrem(&dm.shl_bits((-shift) as u64)).0
-        };
-        let mut f = q.to_f64();
-        // f * 2^-shift, done in steps to avoid intermediate overflow/underflow.
-        let mut s = -shift;
-        while s > 1000 {
-            f *= 2f64.powi(1000);
-            s -= 1000;
-        }
-        while s < -1000 {
-            f *= 2f64.powi(-1000);
-            s += 1000;
-        }
-        f *= 2f64.powi(s as i32);
-        if neg {
+        let f = self.n.magnitude().over(&self.d.magnitude());
+        if self.n.is_negative() {
             -f
         } else {
             f

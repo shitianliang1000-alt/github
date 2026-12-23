@@ -1,0 +1,445 @@
+# What the command says about numbers, units and money that may well mean
+# something else than the person who wrote them had in mind: where it is, and
+# how to write it instead.
+
+=== a number has no comma in it
++++ 買い物.lang
+合計 = 1,500円 + 980円
+表示(合計)
++++ shopping.lang
+price = 1,500
+print(max(1,234.50, 99))
+$ lang 買い物.lang
+エラー[書き方]: 数の中にカンマは書けません
+  --> 買い物.lang:1:6
+  |
+1 | 合計 = 1,500円 + 980円
+  |        ^^^^^
+  = ヒント: 1 つの数なら 1500 と書き、2 つの値ならカンマのあとに空白を入れます
+exit 1
+$ lang shopping.lang
+error[syntax]: a number has no comma in it
+  --> shopping.lang:1:9
+  |
+1 | price = 1,500
+  |         ^^^^^
+  = hint: write 1500 for one number, or a space after the comma for two values
+exit 1
+
+=== a time of day, a date and an address are no amounts
++++ 予定.lang
+開始 = 9時15分
+表示(17時30分 - 開始)
+日付 = 2024年1月5日
+住所 = 1丁目2番地
++++ hours.lang
+print(1時間30分 + 45分)
+$ lang 予定.lang
+エラー[書き方]: 「9時15分」は数として読めません
+  --> 予定.lang:1:6
+  |
+1 | 開始 = 9時15分
+  |        ^^^^^^^
+  = ヒント: もしかして: 時間
+exit 1
+$ lang hours.lang
+2.25時間
+
+=== a percentage comes after what it is of
++++ tax.lang
+price = 1000円
+print(price + 10%, price * 10%, price * 110%)
+print(10% + price)
++++ 税.lang
+値段 = 1000円
+表示(10% + 値段)
+$ lang tax.lang
+1100円 100円 1100円
+error[unit]: units do not match: 10% (plain number) and 1000円 (money (JPY)) cannot be added
+  --> tax.lang:3:7
+  |
+3 | print(10% + price)
+  |       ^^^^^^^^^^^
+  = hint: the percentage comes after the amount: 1000円 + 10%
+exit 1
+$ lang 税.lang
+エラー[単位]: 単位が合いません: 10%（単位なしの数）と 1000円（お金 (JPY)）は足せません
+  --> 税.lang:2:4
+  |
+2 | 表示(10% + 値段)
+  |      ^^^^^^^^^^
+  = ヒント: 割合は、金額や数のあとに書きます: 1000円 + 10%
+exit 1
+
+=== 100% of a number is the number itself
++++ share.lang
+part = 3 / 4
+print(part * 100%)
+print(part -> %)
+$ lang share.lang
+0.75
+75%
+$ lang check share.lang
+warning[unit]: 100% of a number is the number itself
+  --> share.lang:2:7
+  |
+2 | print(part * 100%)
+  |       ^^^^^^^^^^^
+  = hint: to show it as a percentage, write part -> %
+no errors, 1 warning
+$ lang --lang ja check share.lang
+警告[単位]: 100% を掛けても、数は変わりません
+  --> share.lang:2:7
+  |
+2 | print(part * 100%)
+  |       ^^^^^^^^^^^
+  = ヒント: 割合（%）で表すには part -> % と書きます
+エラーなし、警告 1 件
+
+=== two currencies need an exchange rate
++++ travel.lang
+print($5 * 150円/$)
+print($5 + 1000円)
++++ compare.lang
+print($5 > 100円)
+$ lang travel.lang
+750円
+error[unit]: units do not match: $5 (money (USD)) and 1000円 (money (JPY)) cannot be added
+  --> travel.lang:2:7
+  |
+2 | print($5 + 1000円)
+  |       ^^^^^^^^^^^
+  = hint: different currencies: multiply by an exchange rate (e.g. $5 * 150円/$)
+exit 1
+$ lang compare.lang
+error[unit]: cannot compare $5 (money (USD)) with 100円 (money (JPY))
+  --> compare.lang:1:7
+  |
+1 | print($5 > 100円)
+  |       ^^^^^^^^^^
+  = hint: different currencies: multiply by an exchange rate (e.g. $5 * 150円/$)
+exit 1
+
+=== an amount of money and a plain number
++++ add.lang
+print(1000円 + 500)
++++ equal.lang
+price = 1000円
+if price == 1000 {
+  print("that is it")
+}
++++ zero.lang
+price = 0円
+print(price == 0, 0 + 500円)
+$ lang add.lang
+error[unit]: a quantity (1000円) and a plain number cannot be added
+  --> add.lang:1:7
+  |
+1 | print(1000円 + 500)
+  |       ^^^^^^^^^^^^
+  = hint: give the number a unit too (e.g. 500円)
+exit 1
+$ lang equal.lang
+error[unit]: cannot compare a quantity with a plain number: 1000円 and 1000
+  --> equal.lang:2:4
+  |
+2 | if price == 1000 {
+  |    ^^^^^^^^^^^^^
+  = hint: give the number a unit too (e.g. 1000円)
+exit 1
+$ lang zero.lang
+true 500円
+
+=== temperatures on two scales
++++ weather.lang
+print(20°C < 70°F)
+print(20°C - 50°F)
+$ lang weather.lang
+true
+error[unit]: 20°C and 50°F are on different temperature scales
+  --> weather.lang:2:7
+  |
+2 | print(20°C - 50°F)
+  |       ^^^^^^^^^^^
+  = hint: convert one of them first: (50°F -> °C)
+exit 1
+$ lang --lang ja weather.lang
+true
+エラー[単位]: 20°C と 50°F は温度の目盛りが違います
+  --> weather.lang:2:7
+  |
+2 | print(20°C - 50°F)
+  |       ^^^^^^^^^^^
+  = ヒント: 先に片方を変換します: (50°F -> °C)
+exit 1
+
+=== units that are spelled in another way
++++ run.lang
+print(5 KM + 3 km)
++++ length.lang
+print(3 metrs + 1 m)
++++ inches.lang
+print(5 cm -> in)
++++ apples.lang
+print(5 apples + 3 oranges)
+$ lang run.lang
+error[unit]: units do not match: 5 KM (KM) and 3 km (length) cannot be added
+  --> run.lang:1:7
+  |
+1 | print(5 KM + 3 km)
+  |       ^^^^^^^^^^^
+  = hint: did you mean 'km'?
+exit 1
+$ lang check run.lang
+warning[unit]: 'KM' is not a unit that Lang knows
+  --> run.lang:1:7
+  |
+1 | print(5 KM + 3 km)
+  |       ^^^^
+  = hint: did you mean 'km'?
+no errors, 1 warning
+$ lang length.lang
+error[unit]: units do not match: 3 metrs (metrs) and 1 m (length) cannot be added
+  --> length.lang:1:7
+  |
+1 | print(3 metrs + 1 m)
+  |       ^^^^^^^^^^^^^
+  = hint: did you mean 'metre'?
+exit 1
+$ lang inches.lang
+error[syntax]: unexpected 'in' (expected a unit)
+  --> inches.lang:1:15
+  |
+1 | print(5 cm -> in)
+  |               ^^
+  = hint: for inches write inch
+exit 1
+$ lang apples.lang
+error[unit]: units do not match: 5 apples (apples) and 3 oranges (oranges) cannot be added
+  --> apples.lang:1:7
+  |
+1 | print(5 apples + 3 oranges)
+  |       ^^^^^^^^^^^^^^^^^^^^
+  = hint: 'apples' is not a unit that Lang knows, so it goes only with itself
+exit 1
+
+=== a variable is no unit
++++ 割り勘.lang
+人数 = 4
+表示(1000円/人数)
++++ double.lang
+x = 21
+print(2x)
++++ speed.lang
+h = 2
+print(60 km/h)
++++ fruit.lang
+apples = 5 apples
+print(apples + 3 apples)
+$ lang 割り勘.lang
+エラー[単位]: 「人数」はこのプログラムの変数なので、単位にはできません
+  --> 割り勘.lang:2:4
+  |
+2 | 表示(1000円/人数)
+  |      ^^^^^^^^^^^
+  = ヒント: 変数で計算するには 1000円 / 人数 と書きます
+1 件の問題があるため実行しませんでした。
+exit 1
+$ lang double.lang
+error[unit]: 'x' is a variable of this program, so it cannot be a unit
+  --> double.lang:2:7
+  |
+2 | print(2x)
+  |       ^^
+  = hint: to calculate with the variable, write 2 * x
+not run: 1 problem found.
+exit 1
+$ lang speed.lang
+60 km/h
+$ lang check speed.lang
+warning[unit]: 'h' is the unit here, not the variable
+  --> speed.lang:2:7
+  |
+2 | print(60 km/h)
+  |       ^^^^^^^
+  = hint: to calculate with the variable, write 60 km / h
+no errors, 1 warning
+$ lang fruit.lang
+8 apples
+
+=== what could be read in two ways
++++ half.lang
+print(1/2 h)
++++ area.lang
+print(3 m² ^ 2)
++++ power.lang
+n = 2
+print(3 m ^ n)
+$ lang half.lang
+error[syntax]: '1/2 h' can be read in two ways
+  --> half.lang:1:7
+  |
+1 | print(1/2 h)
+  |       ^^^^^
+  = hint: write 1 h / 2 or 1 / (2 h)
+exit 1
+$ lang area.lang
+error[syntax]: '3 m² ^ 2' can be read in two ways
+  --> area.lang:1:7
+  |
+1 | print(3 m² ^ 2)
+  |       ^^^^^^^^
+  = hint: did you mean '(3 m²) ^ 2'?
+exit 1
+$ lang power.lang
+error[syntax]: '3 m ^ n' can be read in two ways
+  --> power.lang:2:7
+  |
+2 | print(3 m ^ n)
+  |       ^^^^^^^
+  = hint: did you mean '(3 m) ^ n'?
+exit 1
+
+=== the minus and the money sign
++++ minus.lang
+print(-$5 + $20, num("$-5"))
+print($-5)
++++ sign.lang
+x = 5
+print($x)
+$ lang minus.lang
+error[syntax]: unexpected '-' (expected a number)
+  --> minus.lang:2:8
+  |
+2 | print($-5)
+  |        ^
+  = hint: did you mean '-$5'?
+exit 1
+$ lang sign.lang
+error[syntax]: unexpected 'x' (expected a number)
+  --> sign.lang:2:8
+  |
+2 | print($x)
+  |        ^
+  = hint: did you mean 'x * $1'?
+exit 1
+
+=== a value that is missing, and a number in a text
++++ prices.csv
+name,price,count
+apple,120,3
+grapes,,1
+pear,98,2
++++ sum.lang
+needs files.read "."
+print(sum(read_csv("prices.csv"), row => row.price))
++++ product.lang
+needs files.read "."
+for row in read_csv("prices.csv") {
+  print(row.name, row.price * row.count)
+}
++++ 合計.lang
+必要 ファイル.読む "."
+商品 = CSV読込("prices.csv")
+表示(合計(商品, 品 => 品.price))
++++ checked.lang
+needs files.read "."
+for row in read_csv("prices.csv") {
+  if row.price != nil {
+    print(row.name, row.price * row.count)
+  } else {
+    print(row.name, "has no price")
+  }
+}
++++ text.lang
+print("120" * 2)
+print("120" - 20)
++++ 文字.lang
+値段 = ["120円", "80円"]
+表示(合計(値段, x => 数値(x)))
+表示(合計(値段))
+$ lang --allow sum.lang
+error[type]: sum needs numbers, but one of the values is nil
+  --> sum.lang:2:7
+  |
+2 | print(sum(read_csv("prices.csv"), row => row.price))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: nil means that there is no value, as in an empty cell of a table; check with x != nil first
+exit 1
+$ lang --allow product.lang
+apple 360
+error[type]: nil and number cannot be multiplied
+  --> product.lang:3:19
+  |
+3 |   print(row.name, row.price * row.count)
+  |                   ^^^^^^^^^^^^^^^^^^^^^
+  = hint: nil means that there is no value, as in an empty cell of a table; check with x != nil first
+exit 1
+$ lang --allow 合計.lang
+エラー[型]: 合計 は数を計算しますが、値の中に nil があります
+  --> 合計.lang:3:4
+  |
+3 | 表示(合計(商品, 品 => 品.price))
+  |      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = ヒント: nil は「値がない」という意味です（表の空のセルなど）。先に x != 無 で確かめます
+exit 1
+$ lang --allow checked.lang
+apple 360
+grapes has no price
+pear 196
+$ lang text.lang
+120120
+error[type]: string and number cannot be subtracted
+  --> text.lang:2:7
+  |
+2 | print("120" - 20)
+  |       ^^^^^^^^^^
+  = hint: "120" is text; num("120") makes a number of it
+exit 1
+$ lang 文字.lang
+200円
+エラー[型]: 合計 は数を計算しますが、値の中に "120円" があります
+  --> 文字.lang:3:4
+  |
+3 | 表示(合計(値段))
+  |      ^^^^^^^^^^
+  = ヒント: "120円" は文字列です。数値("120円") で数にできます
+exit 1
+
+=== a row of a table with a comma too many
++++ prices.csv
+name,price
+apple,120
+grapes,1,280
++++ prices.tsv
+name	price
+apple	120	3
++++ read.lang
+needs files.read "."
+print(read_csv("prices.csv"))
++++ tabs.lang
+needs files.read "."
+print(read_csv("prices.tsv"))
+$ lang --allow read.lang
+error[file]: line 3 of 'prices.csv' has 3 cells, but there are only 2 columns
+  --> read.lang:2:7
+  |
+2 | print(read_csv("prices.csv"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^
+  = hint: a cell that has a comma in it needs quotes: "1,500"
+exit 1
+$ lang --lang ja --allow read.lang
+エラー[ファイル]: 「prices.csv」の 3 行目にはセルが 3 個ありますが、列は 2 個しかありません
+  --> read.lang:2:7
+  |
+2 | print(read_csv("prices.csv"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^
+  = ヒント: カンマを含むセルは引用符で囲みます: "1,500"
+exit 1
+$ lang --allow tabs.lang
+error[file]: line 2 of 'prices.tsv' has 3 cells, but there are only 2 columns
+  --> tabs.lang:2:7
+  |
+2 | print(read_csv("prices.tsv"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^
+exit 1

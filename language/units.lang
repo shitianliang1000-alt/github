@@ -5,6 +5,7 @@
 # is lost when one unit is turned into another.
 
 import "messages"
+import "spelling"
 
 # What each dimension is made of: how many times each base unit is in it. A
 # speed is a length divided by a time.
@@ -149,7 +150,8 @@ let PARTS = [
   [0.1, "割"]
 ]
 
-# Each kind of money is a dimension of its own: Lang guesses no rates.
+# Each kind of money is a dimension of its own: Lang guesses no rates. 銭 is
+# only for prices such as 29円80銭/kWh.
 let MONEY = [
   ["JPY", "円 ¥ JPY yen 日元 엔"],
   ["USD", "$ USD dollar dollars ドル 美元 달러"],
@@ -223,12 +225,67 @@ for row in MONEY + map(OTHER_MONEY, code => [code, code]) {
     dimension: named("¤" + row[1]), scale: 1, offset: 0, kind: "money"
   })
 }
+know("銭", {dimension: named("¤JPY"), scale: 0.01, offset: 0, kind: "money"})
 for row in NUMBERS {
   know(row[2], {number: row[1]})
 }
 
 fn is_known(name) {
   return has(KNOWN, name)
+}
+
+# Whether a word after a number is a unit that only the program knows.
+fn is_own(name) {
+  unit = resolve(name).unit
+  return unit != nil and unit.kind == "own"
+}
+
+# The known unit that a name differs from only by its capital letters: KM is
+# meant as km. nil if there is none.
+fn in_other_case(name) {
+  small = lower(name)
+  return first_of(k => k != name and len(k) == len(name) and lower(k) == small)
+}
+
+# The first known unit by the alphabet for which this is true, or nil.
+fn first_of(fits) {
+  found = nil
+  for name in keys(KNOWN) {
+    if fits(name) and (found == nil or name < found) {
+      found = name
+    }
+  }
+  return found
+}
+
+# The known unit that a name may be a slip for: KM → km, metrs → metre, 時 →
+# 時間; or nil. People rarely get the first letter wrong, and files are not
+# miles.
+fn near(name) {
+  found = nil
+  if not is_ascii(name) {
+    found = first_of(k => len(k) == len(name) + 1 and starts_with(k, name))
+  }
+  if found == nil {
+    found = in_other_case(name)
+  }
+  if found != nil {
+    return found
+  }
+  most = 2
+  if len(name) <= 3 {
+    most = 0
+  } else if len(name) <= 6 {
+    most = 1
+  }
+  found = spelling.closest(name, filter(keys(KNOWN), k => k[1] == name[1]))
+  if found != nil and spelling.distance(name, found) <= most {
+    return found
+  }
+}
+
+fn is_ascii(text) {
+  return all(chars(text), c => code_point(c) < 128)
 }
 
 # --------------------------------------------------------------- one name
@@ -252,6 +309,15 @@ fn resolve(name) {
     r = resolve(name[1..len(name) - 1])
     if r.unit != nil {
       return {number: r.number ^ power, unit: r.unit, power: r.power * power}
+    }
+  }
+  # m2, cm3, s2: powers as people type them
+  if (name[-1] == "2" or name[-1] == "3") and len(name) > 1 {
+    short = name[1..len(name) - 1]
+    known = get(KNOWN, short)
+    if known != nil and has(known, "scale") and
+        (known.dimension == DIMENSIONS.length or short == "s") {
+      return {number: 1, unit: unit_of(short, known), power: num(name[-1])}
     }
   }
   # 万円, 千万円, 3億
@@ -286,6 +352,179 @@ fn scaled(name, number, unit) {
     name: name, dimension: unit.dimension, scale: unit.scale * number,
     offset: unit.offset, kind: unit.kind
   }
+}
+
+# ------------------------------------------------- amounts in several parts
+
+# What follows the first number of an amount that is written in parts, as in
+# 1時間30分 or 3万5000円: [number, word] for every word, where the number is
+# the text of the one before it, "" for the first word. nil if it is no such
+# row of known words. Only the last one may be the program's own: 3万5000票.
+fn parts_of(text) {
+  parts = []
+  number = ""
+  rest = trim(text)
+  while true {
+    word = part_before(rest, " \t0123456789")
+    if word == "" and (len(parts) == 0 or rest != "") {
+      return nil
+    }
+    # 2024年1月5日 is a day, and no 2024 years.
+    if word == "月" and len(parts) > 0 {
+      return nil
+    }
+    if word != "" and is_own(word) {
+      if len(word) < len(rest) or len(parts) == 0 or resolve(parts[-1][2]).unit != nil {
+        return nil
+      }
+    }
+    push(parts, [number, word])
+    rest = without(rest, word)
+    if rest == "" {
+      break
+    }
+    number = join(take_while(chars(rest), c => c >= "0" and c <= "9" or c == "."))
+    rest = without(rest, number)
+  }
+  if len(parts) == 1 {
+    return nil
+  }
+  # m2 is one word.
+  last = parts[2]
+  if len(parts) == 2 and last[2] == "" and (last[1] == "2" or last[1] == "3") and
+      not is_own(parts[1][2] + last[1]) {
+    return nil
+  }
+  return parts
+}
+
+# The start of a text, up to the first character that is among those given.
+fn part_before(text, ends) {
+  return join(take_while(chars(text), c => not (c in ends)))
+}
+
+fn take_while(items, fits) {
+  found = []
+  for item in items {
+    if not fits(item) {
+      break
+    }
+    push(found, item)
+  }
+  return found
+}
+
+# What follows the start of a text, without spaces before it.
+fn without(text, start) {
+  if len(start) == len(text) {
+    return ""
+  }
+  return trim(text[len(start) + 1..len(text)])
+}
+
+# Whether a word right after a number has numbers inside, but is no amount:
+# 時30分 in 12時30分. As a unit it would make 1時30分 of 12時30分 - 11時30分.
+# Words such as x86 and A4 are units like any others. {meant}, where `meant`
+# is a unit that may be meant (時間 for 時) or nil; nil if there is no such
+# mistake.
+fn no_amount(text) {
+  found = []
+  rest = text
+  while rest != "" {
+    word = part_before(rest, " \t.0123456789")
+    if word == "" {
+      rest = rest[2..len(rest)]
+    } else {
+      push(found, word)
+      rest = without(rest, word)
+    }
+  }
+  if len(found) == 0 or found[1] == trim(text) or not is_own(text) or
+      is_ascii(found[1]) and is_own(found[1]) {
+    return nil
+  }
+  for word in found {
+    if is_own(word) {
+      return {meant: near(word)}
+    }
+  }
+  return {meant: nil}
+}
+
+# m next to other units of time is a minute: 1h30m, 5m20s.
+fn as_minute(word, other) {
+  if word == "m" and other != "" {
+    found = resolve(other)
+    if found.unit != nil and found.power == 1 and found.unit.dimension == DIMENSIONS.time {
+      return "min"
+    }
+  }
+  return word
+}
+
+# Whether a number with `next` after it (or with no word) goes on with the
+# amount that ended with `word`: the parts get smaller.
+fn goes_on(word, next) {
+  a = resolve(as_minute(word, next))
+  if next == "" {
+    return a.unit == nil and a.number != 1
+  }
+  b = resolve(as_minute(next, word))
+  if a.unit == nil {
+    return b.number < a.number and
+      (b.unit == nil or not (b.unit.kind in ["part", "temperature"]))
+  }
+  if b.unit == nil or a.power != 1 or b.power != 1 or a.number != 1 or b.number != 1 {
+    return false
+  }
+  return a.unit.kind in ["measure", "money"] and next != "月" and
+    a.unit.dimension == b.unit.dimension and b.unit.scale < a.unit.scale
+}
+
+# The amount that numbers with a word after each, [number, word], add up to:
+# 1時間30分 is 1時間 + 30分, and 3万5000円 is 3万円 + 5000円. {number, terms,
+# count}, where `count` is how many of the parts belong to it; the others do
+# not fit.
+fn amount(parts) {
+  count = 1
+  while count < len(parts) and goes_on(parts[count][2], parts[count + 1][2]) {
+    count += 1
+  }
+  total = 0
+  term = nil
+  for i in 1..count {
+    number = parts[i][1]
+    word = parts[i][2]
+    if word == "" {
+      total += number
+      continue
+    }
+    if i > 1 {
+      word = as_minute(word, parts[i - 1][2])
+    } else if len(parts) > 1 {
+      word = as_minute(word, parts[2][2])
+    }
+    found = resolve(word)
+    number = number * found.number
+    if found.unit != nil {
+      if term == nil {
+        term = [found.unit, found.power]
+      }
+      number = number * found.unit.scale / term[1].scale
+    }
+    total += number
+  }
+  if term == nil {
+    return {number: total, terms: [], count: count}
+  }
+  # 3万5000円 is an amount in 万円, as 3万円 is.
+  first = parts[1][2]
+  if term[2] == 1 and all(chars(first), c => c in STARTS) {
+    number = resolve(first).number
+    unit = scaled(first + term[1].name, number, term[1])
+    return {number: total / number, terms: [[unit, 1]], count: count}
+  }
+  return {number: total, terms: [term], count: count}
 }
 
 # -------------------------------------------------- several units together

@@ -31,7 +31,7 @@ for about in words.FUNCTIONS {
 fn begin(src, page) {
   keywords = languages.keywords_of(src)
   found = lexer.tokenize(src, 0, len(src), keywords)
-  own = main_language(src, found.toks, keywords)
+  own = main_language(src, past_mistakes(src, found, keywords), keywords)
   reader = message_language(src, own)
   if reader == nil {
     reader = page
@@ -49,9 +49,30 @@ fn begin(src, page) {
   return {src: src, keywords: keywords, toks: found.toks, mistake: found.mistake, own: own}
 }
 
+# The tokens that tell which language a program is in: after a mistake it goes
+# on with the next line, so that the message about the mistake is in the
+# program's language too. `found` is what has been read up to the first one.
+fn past_mistakes(src, found, keywords) {
+  toks = found.toks
+  while found.mistake != nil {
+    i = found.start
+    while i < len(src) and src[i + 1] != "\n" {
+      i += 1
+    }
+    if i == len(src) {
+      break
+    }
+    found = lexer.tokenize(src, i + 1, len(src), keywords)
+    more = found.toks
+    for k, kind in more.kinds {
+      lexer.add(toks, kind, more.vals[k], more.starts[k], more.ends[k], more.spaced[k])
+    }
+  }
+  return toks
+}
+
 # The language that most of a program's words are in; nil when it uses none
-# and does not name one. `toks` are its tokens, up to the first mistake: the
-# message about the mistake is then in the program's language too.
+# and does not name one.
 fn main_language(src, toks, keywords) {
   counts = {}
   # Names that several languages use (ordenar is Spanish and Portuguese) wait

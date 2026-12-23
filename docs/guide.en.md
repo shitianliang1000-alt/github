@@ -314,6 +314,7 @@ error[unit]: units do not match: 5 apples (apples) and 3 oranges (oranges) canno
   |
 2 | print(5 apples + 3 oranges)
   |       ^^^^^^^^^^^^^^^^^^^^
+  = hint: 'apples' is not a unit that Lang knows, so it goes only with itself
 ```
 
 ### Taking the unit off

@@ -308,10 +308,19 @@ impl Unit {
 
     /// Format a value in this unit: `5 km`, `300円`, `$12.5`, `-$3`.
     pub fn format_value(&self, v: &Num) -> String {
+        self.format_with(v, &|n| n.to_string())
+    }
+
+    /// The same with a number that other programs can read.
+    pub fn format_for_files(&self, v: &Num) -> String {
+        self.format_with(v, &|n| n.for_files())
+    }
+
+    fn format_with(&self, v: &Num, number: &dyn Fn(&Num) -> String) -> String {
         if let Some((base, value)) = self.unscaled(v) {
-            return base.format_value(&value);
+            return base.format_with(&value, number);
         }
-        let mut s = v.to_string();
+        let mut s = number(v);
         // Money is written with cents: $86.40, not $86.4 (yen and won have
         // no cents, and 3.5万円 is not an amount with cents either).
         if self.terms.len() == 1 && self.terms[0].1 == 1 && self.terms[0].0.kind == Kind::Currency {
@@ -323,7 +332,7 @@ impl Unit {
             let no_cents = scaled
                 || matches!(
                     name,
-                    "円" | "¥" | "￥" | "₩" | "ウォン" | "원" | "JPY" | "KRW" | "yen"
+                    "円" | "¥" | "￥" | "銭" | "₩" | "ウォン" | "원" | "JPY" | "KRW" | "yen"
                 );
             if !no_cents && s.find('.').is_some_and(|d| s.len() - d == 2) {
                 s.push('0');
@@ -457,12 +466,54 @@ pub fn is_known(name: &str) -> bool {
     TABLE.with(|t| t.contains_key(name))
 }
 
+/// Whether a word after a number only says what is counted: 3階, 5人.
+pub fn only_counts(name: &str) -> bool {
+    matches!(lookup(name), Some(Resolved::Factor(f)) if f == Ratio::one())
+}
+
 /// All known unit names (for `:units` in the REPL and documentation).
 pub fn known_names() -> Vec<String> {
     TABLE.with(|t| {
         let mut v: Vec<String> = t.keys().cloned().collect();
         v.sort();
         v
+    })
+}
+
+/// The known unit that a name differs from only by its capital letters:
+/// `KM` → `km`.
+pub fn in_other_case(name: &str) -> Option<String> {
+    let lower = name.to_lowercase();
+    known_names()
+        .into_iter()
+        .find(|k| k != name && k.to_lowercase() == lower)
+}
+
+/// The known unit that a name may be a slip for: `KM` → `km`, `metrs` →
+/// `metre`, `時` → `時間`. People rarely get the first letter wrong, and
+/// `files` are not `miles`.
+pub fn near(name: &str) -> Option<String> {
+    if !name.is_ascii() {
+        let more = name.chars().count() + 1;
+        let known = known_names();
+        let longer = known
+            .iter()
+            .find(|k| k.starts_with(name) && k.chars().count() == more);
+        if longer.is_some() {
+            return longer.cloned();
+        }
+    }
+    let most = match name.chars().count() {
+        0..=3 => 0,
+        4..=6 => 1,
+        _ => 2,
+    };
+    in_other_case(name).or_else(|| {
+        let known = known_names();
+        let first = name.chars().next();
+        let alike = known.iter().filter(|k| k.chars().next() == first);
+        crate::diag::suggest(name, alike.map(String::as_str))
+            .filter(|k| crate::diag::edit_distance(name, k) <= most)
     })
 }
 
@@ -518,6 +569,14 @@ pub fn resolve(name: &str) -> Resolved {
             }
         }
     }
+    // m2, cm3, s2: powers as people type them
+    if let Some(p) = name.chars().last().and_then(|c| c.to_digit(10)) {
+        if let Some(Resolved::Unit(f, d, 1)) = lookup(&name[..name.len() - 1]) {
+            if (p == 2 || p == 3) && (d.dim == Dim::base("L") || &*d.name == "s") {
+                return Resolved::Unit(f, d, p as i32);
+            }
+        }
+    }
     // Number-word prefixes: 万円, 千万円, 3億, 만원
     let mut chars = name.chars();
     if let Some(first) = chars.next() {
@@ -533,6 +592,140 @@ pub fn resolve(name: &str) -> Resolved {
         }
     }
     Resolved::Unit(Ratio::one(), custom(name), 1)
+}
+
+/// Whether a word after a number is a unit that only the program knows.
+pub fn is_custom(name: &str) -> bool {
+    matches!(resolve(name), Resolved::Unit(_, d, _) if d.kind == Kind::Custom)
+}
+
+/// What follows the first number of an amount that is written in parts, as
+/// in `1時間30分` or `3万5000円`: every word, with the number before it (none
+/// for the first word). Nothing if it is no such row of known words. Only
+/// the last one may be the program's own: `3万5000票`.
+pub fn parts_of(text: &str) -> Option<Vec<(String, String)>> {
+    let mut parts = Vec::new();
+    let mut number = String::new();
+    let mut rest = text.trim();
+    loop {
+        let word: &str = &rest[..rest
+            .find(|c: char| c.is_ascii_digit() || c.is_whitespace())
+            .unwrap_or(rest.len())];
+        if word.is_empty() && (parts.is_empty() || !rest.is_empty()) {
+            return None;
+        }
+        // 2024年1月5日 is a day, and no 2024 years.
+        if !parts.is_empty() && word == "月" {
+            return None;
+        }
+        if !word.is_empty() && is_custom(word) {
+            let after: Option<&(String, String)> = parts.last();
+            let counted = after.is_some_and(|(_, w)| matches!(resolve(w), Resolved::Factor(_)));
+            if word.len() < rest.len() || !counted {
+                return None;
+            }
+        }
+        parts.push((std::mem::take(&mut number), word.to_string()));
+        rest = rest[word.len()..].trim_start();
+        if rest.is_empty() {
+            break;
+        }
+        let end = rest
+            .find(|c: char| !c.is_ascii_digit() && c != '.')
+            .unwrap_or(rest.len());
+        number = rest[..end].to_string();
+        rest = rest[end..].trim_start();
+    }
+    let power = |n: &str| n == "2" || n == "3";
+    match parts.as_slice() {
+        [_] => None,
+        // m2 is one word.
+        [(_, a), (n, b)] if b.is_empty() && power(n) && !is_custom(&format!("{}{}", a, n)) => None,
+        _ => Some(parts),
+    }
+}
+
+/// Whether a word right after a number has numbers inside, but is no amount:
+/// `時30分` in `12時30分`. As a unit it would make 1時30分 of 12時30分 -
+/// 11時30分. The value is a unit that may be meant: `時間` for `時`.
+/// Words such as `x86` and `A4` are units like any others.
+pub fn is_no_amount(text: &str) -> Option<Option<String>> {
+    let inside = |c: char| c.is_ascii_digit() || c == '.' || c.is_whitespace();
+    let mut words = text.split(inside).filter(|w| !w.is_empty());
+    let first = words.next().filter(|w| w.len() < text.trim().len())?;
+    if !is_custom(text) || (first.is_ascii() && is_custom(first)) {
+        return None;
+    }
+    let unknown = std::iter::once(first).chain(words).find(|w| is_custom(w));
+    Some(unknown.and_then(near))
+}
+
+/// `m` next to other units of time is a minute: 1h30m, 5m20s.
+fn as_minute<'a>(word: &'a str, other: &str) -> &'a str {
+    match resolve(other) {
+        Resolved::Unit(_, d, 1) if word == "m" && d.dim == Dim::base("T") => "min",
+        _ => word,
+    }
+}
+
+/// Whether a number with `next` after it (or with no word) goes on with the
+/// amount that ended with `word`: the parts get smaller.
+fn goes_on(word: &str, next: &str) -> bool {
+    let (word, next) = (as_minute(word, next), as_minute(next, word));
+    let one = Ratio::one();
+    let smaller = |a: &Ratio, b: &Ratio| a.cmp(b) == std::cmp::Ordering::Less;
+    match (resolve(word), resolve(next)) {
+        (Resolved::Factor(f), _) if next.is_empty() => f != one,
+        (Resolved::Factor(f), Resolved::Factor(g)) => smaller(&g, &f),
+        (Resolved::Factor(f), Resolved::Unit(g, d, _)) => {
+            smaller(&g, &f) && !matches!(d.kind, Kind::Percent | Kind::Temperature)
+        }
+        (Resolved::Unit(f, a, 1), Resolved::Unit(g, b, 1)) => {
+            let plain = f == one && g == one && matches!(a.kind, Kind::Normal | Kind::Currency);
+            plain && next != "月" && a.dim == b.dim && smaller(&b.scale, &a.scale)
+        }
+        _ => false,
+    }
+}
+
+/// The amount that numbers with a word after each add up to: `1時間30分` is
+/// `1時間 + 30分`, and `3万5000円` is `3万円 + 5000円`. How many of the parts
+/// belong to it is the last value; the others do not fit.
+pub fn amount(parts: &[(Num, String)]) -> (Num, Option<(Rc<UnitDef>, i32)>, usize) {
+    let count = 1 + parts
+        .windows(2)
+        .take_while(|two| goes_on(&two[0].1, &two[1].1))
+        .count();
+    let mut total = Num::zero();
+    let mut unit: Option<(Rc<UnitDef>, i32)> = None;
+    for (i, (number, word)) in parts[..count].iter().enumerate() {
+        let other = if i == 0 {
+            parts.get(1)
+        } else {
+            parts.get(i - 1)
+        };
+        let word = other.map_or(word.as_str(), |(_, w)| as_minute(word, w));
+        match resolve(word) {
+            _ if word.is_empty() => total = total.add(number),
+            Resolved::Factor(f) => total = total.add(&number.mul_ratio(&f)),
+            Resolved::Unit(f, def, p) => {
+                let (first, _) = unit.get_or_insert((def.clone(), p));
+                let scale = def.scale.div(&first.scale).unwrap();
+                total = total.add(&number.mul_ratio(&f.mul(&scale)));
+            }
+        }
+    }
+    // 3万5000円 is an amount in 万円, as 3万円 is.
+    let first = &parts[0].1;
+    let is_scale = |c: char| CJK_SCALES.iter().any(|(s, _)| *s == c);
+    if let (Some((def, 1)), Resolved::Factor(f)) = (&unit, resolve(first)) {
+        if first.chars().all(is_scale) {
+            let name = format!("{}{}", first, def.name);
+            let total = total.mul_ratio(&f.recip().unwrap());
+            return (total, Some((scaled(&name, &f, def), 1)), count);
+        }
+    }
+    (total, unit, count)
 }
 
 pub fn custom(name: &str) -> Rc<UnitDef> {
@@ -1107,6 +1300,8 @@ fn build_table() -> HashMap<String, Entry> {
         Ratio::one(),
         c,
     );
+    // 銭 (sen) is only for prices such as 29円80銭/kWh.
+    b.unit(&["銭"], &cur("JPY"), dec("0.01"), c);
     b.unit(
         &["$", "USD", "dollar", "dollars", "ドル", "美元", "달러"],
         &cur("USD"),

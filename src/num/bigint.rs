@@ -313,17 +313,39 @@ impl BigUint {
     }
 
     pub fn to_f64(&self) -> f64 {
-        let bits = self.bits();
-        if bits <= 64 {
-            return self.to_u64().unwrap() as f64;
+        match self.to_u64() {
+            Some(v) => v as f64,
+            None => self.over(&BigUint::from_u64(1)),
         }
-        let shift = bits - 64;
-        let top = self.shr_bits(shift).to_u64().unwrap();
-        let f = top as f64;
-        if shift > 2000 {
-            return f64::INFINITY;
+    }
+
+    /// The approximate number closest to self / d; from the middle, the one
+    /// whose last bit is 0.
+    pub fn over(&self, d: &BigUint) -> f64 {
+        // q = self / d * 2^k has 62 or 63 bits, and its last bit also says
+        // whether anything is left after them.
+        let k = 62 + d.bits() as i64 - self.bits() as i64;
+        let (q, rest) = if k >= 0 {
+            self.shl_bits(k as u64).divrem(d)
+        } else {
+            self.divrem(&d.shl_bits(k.unsigned_abs()))
+        };
+        let mut m = q.to_u64().unwrap() | u64::from(!rest.is_zero());
+        let mut e = -k;
+        let drop = (11 - i64::from(m.leading_zeros())).max(-1074 - e);
+        if drop > 63 {
+            return 0.0;
         }
-        f * 2f64.powi(shift as i32)
+        if drop > 0 {
+            let half = 1u64 << (drop - 1);
+            let rest = m & (2 * half - 1);
+            m >>= drop;
+            m += u64::from(rest > half || (rest == half && m & 1 == 1));
+            e += drop;
+        }
+        // In two steps, for 2^-1074 is no power that powi can make.
+        let half = (e / 2).clamp(-1000, 1000) as i32;
+        m as f64 * 2f64.powi(half) * 2f64.powi((e - i64::from(half)).min(1100) as i32)
     }
 
     pub fn to_decimal(&self) -> String {

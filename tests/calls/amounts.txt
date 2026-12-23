@@ -1,0 +1,85 @@
+# not compiled yet
+# How amounts are written: in several parts, and what is no number at all.
+
+# parts from large to small
+1時間30分 → 1.5時間
+1時間30分15秒 -> 秒 → 5415秒
+1時間 30分 → 1.5時間
+1 h 30 min → 1.5 h
+1h30min → 1.5 h
+1h30m → 1.5 h
+5m20s → 5.333333333333… min
+2 days 3 hours -> hours → 51 hours
+1日2時間 -> 時間 → 26時間
+1年6か月 → 1.5年
+3万5000円 → 3.5万円
+1万2345円 → 12345円
+1億2345万6789円 → 123456789円
+3万5000 → 35000
+2千5百 → 2500
+3万5000人 → 35000
+2 million 500 thousand → 2500000
+100円50銭 → 100.5円
+5 ft 3 inch -> cm → 160.02 cm
+2kg500g → 2.5 kg
+2 dozen 3 eggs → 27 eggs
+3만5000원 → 3.5만원
+2시간30분 → 2.5시간
+2小时30分钟 → 2.5小时
+3万5000元 → 3.5万元
+１時間３０分 → 1.5時間
+
+# they are one value
+1時間30分 + 45分 → 2.25時間
+1時間30分 / 2 → 0.75時間
+1時間30分 * 2 → 3時間
+-1時間30分 → -1.5時間
+10 - 1時間30分 / 1時間 → 8.5
+17時間30分 - 9時間15分 → 8.25時間
+3万5000円/月 * 12月 → 42万円
+29円80銭/kWh * 350 kWh → 10430円
+60km/h * 1時間30分 → 90 km
+[1 h 30 min, 2 h] → [1.5 h, 2 h]
+1時間90分 → 2.5時間
+0時間30分 → 0.5時間
+
+# these are not one amount
+(30分1時間) → error[syntax]: unexpected '1' (expected ))
+(1時間5kg) → error[syntax]: unexpected '5' (expected ))
+(1時間30) → error[syntax]: unexpected '30' (expected ))
+(5 km 300) → error[syntax]: unexpected '300' (expected ))
+(1時間30分 ^ 2) → error[syntax]: '1時間30分 ^ 2' can be read in two ways
+3 A4 → 3 A4
+3 h2o → 3 h2o
+
+# a time of day, a date and an address are no numbers
+12時30分 → error[syntax]: '12時30分' is not a number
+17時30分 - 9時15分 → error[syntax]: '17時30分' is not a number
+2024年1月5日 → error[syntax]: '2024年1月5日' is not a number
+1丁目2番地 → error[syntax]: '1丁目2番地' is not a number
+1から10 → エラー[書き方]: 「1から10」は数として読めません
+5人と3人 → エラー[書き方]: 「5人と3人」は数として読めません
+3h2o → error[syntax]: '3h2o' is not a number
+
+# a number has no comma in it
+1,000円 → error[syntax]: a number has no comma in it
+1,000 → error[syntax]: a number has no comma in it
+[1,000円, 2,000円] → error[syntax]: a number has no comma in it
+[1,500, 2,300] → error[syntax]: a number has no comma in it
+max(1, 1,500) → error[syntax]: a number has no comma in it
+$1,500 → error[syntax]: a number has no comma in it
+1,50 € → error[syntax]: a number has no comma in it
+1,5 km → error[syntax]: a number has no comma in it
+max(1,5%) → error[syntax]: a number has no comma in it
+1,234.5円 → error[syntax]: a number has no comma in it
+1,05 → error[syntax]: a number has no comma in it
+1，000円 → error[syntax]: a number has no comma in it
+"合計 {1,000円}" → error[syntax]: a number has no comma in it
+{a: 1,500} → error[syntax]: a number has no comma in it
+
+# but these are several
+max(10,200) → 200
+[100,200,300] → [100, 200, 300]
+[1,2,3 km] → [1, 2, 3 km]
+max(1,0.5) → 1
+[2024,1,5] → [2024, 1, 5]

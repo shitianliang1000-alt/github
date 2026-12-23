@@ -425,7 +425,10 @@ fn given_values(items, name) {
   return given_items(items, name)
 }
 
-fn total(xs) {
+# The sum of numbers. Texts are not stuck together: 100 + "" + 200 would look
+# like a number.
+fn total(xs, name) {
+  core.rt_want_numbers(xs, name)
   if len(xs) == 0 {
     return 0
   }
@@ -437,7 +440,7 @@ fn total(xs) {
 }
 
 fn sum(items) {
-  return total(given_values(items, named("sum")))
+  return total(given_values(items, named("sum")), named("sum"))
 }
 
 fn avg(items) {
@@ -445,7 +448,7 @@ fn avg(items) {
   if len(xs) == 0 {
     core.fail(said("math"), said("cannot average an empty list"), nil)
   }
-  return total(xs) / len(xs)
+  return total(xs, named("avg")) / len(xs)
 }
 
 fn min(items) {

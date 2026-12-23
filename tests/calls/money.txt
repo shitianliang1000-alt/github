@@ -1,0 +1,127 @@
+# not compiled yet
+# Money. Nothing is rounded unless the program says so, and two currencies
+# never mix without a rate.
+
+100円 + 50円 → 150円
+100円 * 3 → 300円
+3 * 100円 → 300円
+100円 - 200円 → -100円
+-100円 → -100円
+100円 / 20円 → 5
+100円 mod 30円 → 10円
+1万円 + 1円 → 10001円
+1234567円 → 1234567円
+
+# a third of 1000 yen is exactly that, whatever is shown of it
+1000円 / 3 → 333.333333333333…円
+1000円 / 3 * 3 → 1000円
+1000円 / 3 * 3 == 1000円 → true
+1000円 / 3 == 333.333333333333円 → false
+0.1円 + 0.2円 == 0.3円 → true
+$0.1 + $0.2 == $0.3 → true
+
+# rounding: halves go away from 0
+round(1000円 / 3) → 333円
+round(2.5円) → 3円
+round(-2.5円) → -3円
+round(0.5円) → 1円
+floor(2.5円) → 2円
+floor(-2.5円) → -3円
+ceil(2.1円) → 3円
+round(1234円, -2) → 1200円
+round(1250円, -2) → 1300円
+round(-1250円, -2) → -1300円
+floor(1299円, -2) → 1200円
+round($10 / 3, 2) → $3.33
+round($2.675, 2) → $2.68
+round($1.005, 2) → $1.01
+
+# tax: what is rounded, and when, is part of the calculation
+198円 * 8% → 15.84円
+floor(198円 * 8%) → 15円
+floor(198円 + 8%) → 213円
+floor(98円 + 8%) + floor(98円 + 8%) + floor(98円 + 8%) → 315円
+floor((98円 + 98円 + 98円) + 8%) → 317円
+
+# sharing without losing a yen
+floor(1000円 / 3) → 333円
+1000円 - floor(1000円 / 3) * 3 → 1円
+1000円 mod 3 → 1円
+1000円 / 4人 → 250円
+[334円, 333円, 333円].sum() → 1000円
+
+# how it is shown
+$5 → $5
+$5.5 → $5.50
+$5.55 → $5.55
+$5.555 → $5.555
+$10 / 3 → $3.333333333333…
+€1.5 → €1.50
+£1.5 → £1.50
+¥1.5 → ¥1.5
+₩1.5 → ₩1.5
+1.5円 → 1.5円
+$1000000 → $1000000
+1.5万円 → 1.5万円
+12345円 → 12345円
+-$5 → -$5
+$0 → $0
+str(1000円 / 3) → 333.333333333333…円
+"{$5.5}" → $5.50
+format(1234567円) → 1,234,567円
+format(1234567.5円) → 1,234,567.5円
+format(1000円 / 3, 2) → 333.33円
+format(1000円 / 3) → 333.333333333333…円
+
+# a sign for money stands before the number, or the unit after it
+$ 5 → $5
+5 $ → $5
+¥ 1000 + 1円 → ¥1001
+(-$5) → -$5
+$-5 → error[syntax]: unexpected '-' (expected a number)
+[$ 5, 6 $] → [$5, $6]
+
+# two currencies
+$5 + 100円 → error[unit]: units do not match: $5 (money (USD)) and 100円 (money (JPY)) cannot be added
+$5 < 100円 → error[unit]: cannot compare $5 (money (USD)) with 100円 (money (JPY))
+$5 == 500円 → error[unit]: cannot compare $5 (money (USD)) with 500円 (money (JPY))
+100円 -> $ → error[unit]: 100円 (money (JPY)) cannot be converted to $ (money (USD))
+$5 * 150円/$ → 750円
+$5 * 150円/$ + 100円 → 850円
+1000円 / (150円/$) → $6.666666666666…
+
+# money and a plain number; 0 is 0 in any unit
+100円 + 50 → error[unit]: a quantity (100円) and a plain number cannot be added
+100円 > 50 → error[unit]: cannot compare a quantity with a plain number: 100円 and 50
+100円 == 100 → error[unit]: cannot compare a quantity with a plain number: 100円 and 100
+100円 != 100 → error[unit]: cannot compare a quantity with a plain number: 100円 and 100
+100円 + 0 → 100円
+0 + 100円 → 100円
+100円 > 0 → true
+0円 == 0 → true
+100円 == nil → false
+100円 == "100円" → false
+[100円] == [100] → false
+100 in [100円, 200円] → false
+100円 in [100円, 200円] → true
+index_of([100円], 100) → nil
+unique([100円, 100, 100円]) → [100円, 100]
+
+# yen, 円 and ¥ are one; so are 元 and CNY, but not 円 and 元
+100円 == ¥100 → true
+100円 == 100 yen → true
+100 JPY == 100円 → true
+50銭 + 50銭 → 100銭
+100円50銭 → 100.5円
+100元 == 100円 → error[unit]: cannot compare 100元 (money (CNY)) with 100円 (money (JPY))
+$5 == 5 USD → true
+
+# yen times yen is no money
+100円 * 100円 → 10000円²
+100円 / 100円 → 1
+(100円) ^ 2 → 10000円²
+sqrt(100円) → error[unit]: the square root of 100円 has no unit
+value(1000円) → 1000
+unit(1000円) → 円
+unit($5) → $
+type(100円) → quantity

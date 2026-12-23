@@ -231,7 +231,47 @@ es: la llave {{ dentro del texto nunca se cierra con }}
 fr: l'accolade {{ dans le texte n'est jamais fermée par }}
 pt: a chave {{ dentro do texto nunca é fechada com }}
 
+en: a number has no comma in it
+ja: 数の中にカンマは書けません
+zh: 数字里不能写逗号
+ko: 수 안에는 쉼표를 쓸 수 없습니다
+es: un número no lleva comas
+fr: un nombre ne contient pas de virgule
+pt: um número não leva vírgula
+
+en: write {} for one number, or a space after the comma for two values
+ja: 1 つの数なら {} と書き、2 つの値ならカンマのあとに空白を入れます
+zh: 如果是一个数，写成 {}；如果是两个值，在逗号后面加空格
+ko: 수 하나라면 {} 형태로 쓰고, 값이 둘이라면 쉼표 뒤에 빈칸을 넣습니다
+es: escribe {} si es un solo número, o deja un espacio después de la coma si son dos valores
+fr: écrivez {} pour un seul nombre, ou mettez une espace après la virgule pour deux valeurs
+pt: escreva {} se for um só número, ou deixe um espaço depois da vírgula se forem dois valores
+
+en: if it is text, put it in quotes: {}
+ja: 文字として書くなら、引用符で囲みます: {}
+zh: 如果是文字，请加上引号：{}
+ko: 글자라면 따옴표로 묶습니다: {}
+es: si es un texto, ponlo entre comillas: {}
+fr: si c'est du texte, mettez-le entre guillemets : {}
+pt: se for um texto, coloque-o entre aspas: {}
+
 # ── Reading the shape of a program (parser.rs) ──────────────────
+
+en: '{}' can be read in two ways
+ja: 「{}」は 2 通りに読めます
+zh: “{}”有两种读法
+ko: '{}' 표현은 두 가지로 읽을 수 있습니다
+es: «{}» se puede leer de dos maneras
+fr: « {} » peut se lire de deux façons
+pt: “{}” pode ser lido de duas maneiras
+
+en: write {} or {}
+ja: {} か {} と書きます
+zh: 请写成 {} 或 {}
+ko: {} 또는 {} 형태로 씁니다
+es: escribe {} o {}
+fr: écrivez {} ou {}
+pt: escreva {} ou {}
 
 en: '{}' is a keyword and cannot be used as a name
 ja: 「{}」 は予約語なので名前には使えません
@@ -529,14 +569,6 @@ es: una unidad
 fr: une unité
 pt: uma unidade
 
-en: an exponent
-ja: 指数
-zh: 指数
-ko: 지수
-es: un exponente
-fr: un exposant
-pt: um expoente
-
 en: {{ or {}
 ja: {{ または {}
 zh: {{ 或 {}
@@ -576,6 +608,14 @@ ko: 목록
 es: lista
 fr: liste
 pt: lista
+
+en: for inches write {}
+ja: インチは {} と書きます
+zh: 英寸请写成 {}
+ko: 인치는 {} 형태로 씁니다
+es: para pulgadas escribe {}
+fr: pour les pouces, écrivez {}
+pt: para polegadas escreva {}
 
 # ── Checks before a program runs (check.rs) ─────────────────────
 
@@ -722,6 +762,54 @@ ko: 프로그램을 끝낼 수 있음
 es: puede detener el programa
 fr: peut arrêter le programme
 pt: pode encerrar o programa
+
+en: '{}' is not a unit that Lang knows
+ja: 「{}」は Lang が知っている単位ではありません
+zh: “{}”不是 Lang 认识的单位
+ko: '{}' 단위는 Lang이 모르는 단위입니다
+es: «{}» no es una unidad que Lang conozca
+fr: « {} » n'est pas une unité que Lang connaît
+pt: “{}” não é uma unidade que o Lang conheça
+
+en: '{}' is a variable of this program, so it cannot be a unit
+ja: 「{}」はこのプログラムの変数なので、単位にはできません
+zh: “{}”是这个程序的变量，不能当作单位
+ko: '{}' 이름은 이 프로그램의 변수라서 단위로 쓸 수 없습니다
+es: «{}» es una variable de este programa, así que no puede ser una unidad
+fr: « {} » est une variable de ce programme, ce ne peut donc pas être une unité
+pt: “{}” é uma variável deste programa, por isso não pode ser uma unidade
+
+en: '{}' is the unit here, not the variable
+ja: ここの「{}」は変数ではなく、単位です
+zh: 这里的“{}”是单位，不是变量
+ko: 여기서 '{}' 이름은 변수가 아니라 단위입니다
+es: aquí «{}» es la unidad, no la variable
+fr: ici, « {} » est l'unité, pas la variable
+pt: aqui “{}” é a unidade, não a variável
+
+en: to calculate with the variable, write {}
+ja: 変数で計算するには {} と書きます
+zh: 要用这个变量计算，请写 {}
+ko: 변수로 계산하려면 {} 형태로 씁니다
+es: para calcular con la variable, escribe {}
+fr: pour calculer avec la variable, écrivez {}
+pt: para calcular com a variável, escreva {}
+
+en: 100% of a number is the number itself
+ja: 100% を掛けても、数は変わりません
+zh: 乘以 100% 后，数不会改变
+ko: 100%를 곱해도 수는 바뀌지 않습니다
+es: el 100% de un número es el mismo número
+fr: 100% d'un nombre, c'est ce nombre lui-même
+pt: 100% de um número é o próprio número
+
+en: to show it as a percentage, write {} -> %
+ja: 割合（%）で表すには {} -> % と書きます
+zh: 要表示成百分比，请写 {} -> %
+ko: 백분율로 나타내려면 {} -> % 형태로 씁니다
+es: para mostrarlo como porcentaje, escribe {} -> %
+fr: pour l'afficher en pourcentage, écrivez {} -> %
+pt: para mostrá-lo como porcentagem, escreva {} -> %
 
 # ── Running a program (interp.rs) ───────────────────────────────
 
@@ -1103,6 +1191,38 @@ es: monedas distintas: multiplica por un tipo de cambio (p. ej., $5 * 150円/$)
 fr: devises différentes : multipliez par un taux de change (p. ex. $5 * 150円/$)
 pt: moedas diferentes: multiplique por uma taxa de câmbio (ex.: $5 * 150円/$)
 
+en: the percentage comes after the amount: {}
+ja: 割合は、金額や数のあとに書きます: {}
+zh: 百分比写在数额后面：{}
+ko: 백분율은 금액이나 수 뒤에 씁니다: {}
+es: el porcentaje va después de la cantidad: {}
+fr: le pourcentage vient après le montant : {}
+pt: a porcentagem vem depois do valor: {}
+
+en: {} and {} are on different temperature scales
+ja: {} と {} は温度の目盛りが違います
+zh: {} 和 {} 的温标不同
+ko: {}, {} 값은 온도 눈금이 다릅니다
+es: {} y {} están en escalas de temperatura distintas
+fr: {} et {} n'utilisent pas la même échelle de température
+pt: {} e {} estão em escalas de temperatura diferentes
+
+en: convert one of them first: ({})
+ja: 先に片方を変換します: ({})
+zh: 先转换其中一个：({})
+ko: 먼저 한쪽을 변환합니다: ({})
+es: convierte antes una de ellas: ({})
+fr: convertissez d'abord l'une des deux : ({})
+pt: converta uma delas antes: ({})
+
+en: '{}' is not a unit that Lang knows, so it goes only with itself
+ja: 「{}」は Lang が知っている単位ではないので、同じ単位どうしでしか計算できません
+zh: “{}”不是 Lang 认识的单位，所以只能和相同的单位一起计算
+ko: '{}' 단위는 Lang이 모르는 단위여서 같은 단위끼리만 계산할 수 있습니다
+es: «{}» no es una unidad que Lang conozca, así que solo se calcula con ella misma
+fr: « {} » n'est pas une unité que Lang connaît, elle ne se calcule donc qu'avec elle-même
+pt: “{}” não é uma unidade que o Lang conheça, por isso só se calcula com ela mesma
+
 en: give the number a unit too (e.g. {})
 ja: 数にも単位をつけます（例: {}）
 zh: 给这个数也加上单位（例如 {}）
@@ -1262,6 +1382,22 @@ ko: {} 값 안에서는 찾을 수 없습니다 ('{}' 키워드는 리스트, �
 es: no se puede buscar dentro de {} («{}» funciona con listas, diccionarios y textos)
 fr: impossible de chercher dans {} (« {} » fonctionne avec les listes, les dictionnaires et les textes)
 pt: não é possível procurar dentro de {} (“{}” funciona com listas, dicionários e textos)
+
+en: {} is text; {} makes a number of it
+ja: {} は文字列です。{} で数にできます
+zh: {} 是字符串；用 {} 可以变成数
+ko: {} 값은 문자열입니다. {} 형태로 쓰면 숫자가 됩니다
+es: {} es un texto; {} lo convierte en número
+fr: {} est un texte ; {} en fait un nombre
+pt: {} é um texto; {} faz dele um número
+
+en: nil means that there is no value, as in an empty cell of a table; check with x != {} first
+ja: nil は「値がない」という意味です（表の空のセルなど）。先に x != {} で確かめます
+zh: nil 表示没有值，例如表格里的空单元格；请先用 x != {} 检查
+ko: nil 값은 '값이 없음'을 뜻합니다(표의 빈 칸 등). 먼저 x != {} 조건으로 확인합니다
+es: nil significa que no hay valor, como en una celda vacía de una tabla; compruébalo antes con x != {}
+fr: nil signifie qu'il n'y a pas de valeur, comme dans une cellule vide d'un tableau ; vérifiez d'abord avec x != {}
+pt: nil significa que não há valor, como numa célula vazia de uma tabela; verifique antes com x != {}
 
 en: {} and {} cannot be added
 ja: {} と {} は足せません
@@ -1656,6 +1792,30 @@ ko: '{}' 파일: {}
 es: archivo «{}»: {}
 fr: fichier « {} » : {}
 pt: arquivo “{}”: {}
+
+en: {} needs numbers, but one of the values is {}
+ja: {} は数を計算しますが、値の中に {} があります
+zh: {}需要数，但其中有一个值是 {}
+ko: {} 함수는 수를 계산하지만, 값 가운데 {} 값이 있습니다
+es: {} necesita números, pero uno de los valores es {}
+fr: {} a besoin de nombres, mais l'une des valeurs est {}
+pt: {} precisa de números, mas um dos valores é {}
+
+en: line {} of '{}' has {} cells, but there are only {} columns
+ja: 「{1}」の {0} 行目にはセルが {2} 個ありますが、列は {3} 個しかありません
+zh: “{1}”的第 {0} 行有 {2} 个单元格，但只有 {3} 列
+ko: '{1}' 파일의 {0}번째 줄에는 칸이 {2}개 있는데 열은 {3}개뿐입니다
+es: la línea {} de «{}» tiene {} celdas, pero solo hay {} columnas
+fr: la ligne {} de « {} » a {} cellules, mais il n'y a que {} colonnes
+pt: a linha {} de “{}” tem {} células, mas só há {} colunas
+
+en: a cell that has a comma in it needs quotes: {}
+ja: カンマを含むセルは引用符で囲みます: {}
+zh: 含有逗号的单元格要加引号：{}
+ko: 쉼표가 들어 있는 칸은 따옴표로 묶습니다: {}
+es: una celda que lleva una coma va entre comillas: {}
+fr: une cellule qui contient une virgule se met entre guillemets : {}
+pt: uma célula que tem uma vírgula vai entre aspas: {}
 
 en: {} takes {} argument ({} given)
 ja: {} には引数が {} 個必要です（{} 個渡されました）

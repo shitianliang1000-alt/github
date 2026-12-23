@@ -77,11 +77,12 @@ fn compile(main_path, runtime_dir, as_native, trusted, speak) {
 
   main = load(c, main_path, nil)
   c.needs = permissions.declared(main.stmts, main.path, trusted)
-  permissions.check(names.builtins_used(main), c.needs, main.path)
-  if any(c.order, m => uses_part(m, "matrix.") or has(m.words, "@") and not m.runtime) {
+  used = filter(names.builtins_used(main), e => has_built_in(c, e.name))
+  permissions.check(used, c.needs, main.path)
+  if any(c.order, m => uses_part(c, m, "matrix.") or has(m.words, "@") and not m.runtime) {
     load_matrices(c, runtime_dir)
   }
-  if any(c.order, m => uses_part(m, "command.")) {
+  if any(c.order, m => uses_part(c, m, "command.")) {
     load_command(c, runtime_dir)
   }
   tell_files(c)
@@ -270,13 +271,13 @@ fn one_if(yes) {
 # Whether a file of the program has the name of a built-in function that is
 # in this part of the runtime ("matrix.", "command."), which most programs
 # do not need.
-fn uses_part(m, part) {
+fn uses_part(c, m, part) {
   if m.runtime {
     return false
   }
-  for name in keys(m.words) {
-    ways = get(tables.BUILTINS, name)
-    if ways != nil and not has(ways, "value") and starts_with(values(ways)[1], part) {
+  for name in filter(keys(m.words), name => has_built_in(c, name)) {
+    ways = tables.BUILTINS[name]
+    if not has(ways, "value") and starts_with(values(ways)[1], part) {
       if not has(m.bound, name) {
         return true
       }
@@ -384,10 +385,10 @@ fn load(c, path, id) {
     runtime: c.runtime, maker: nil,
     # What names.lang finds: the file's variables, the names it gives a value
     # to and those it uses, all names and operators in its expressions, the
-    # names of the files it imports and where they are used, and whether it
-    # needs to be a value (a map).
-    scope: nil, bound: {}, mentions: [], members: [], words: {}, aliases: {},
-    module_uses: [], as_map: false, as_value: nil,
+    # names in its maps, the names of the files it imports and where they are
+    # used, and whether it needs to be a value (a map).
+    scope: nil, bound: {}, mentions: [], members: [], words: {}, own_keys: {},
+    aliases: {}, module_uses: [], as_map: false, as_value: nil,
     # The same for raw mode, and `floats` for constants with a point. `lanes`
     # is how many numbers a vector has. In an executable a file with vectors
     # is there three times, for processors with short and longer ones: `wider`
@@ -453,10 +454,12 @@ fn report_never_defined(c, m) {
 }
 
 fn is_built_in(c, m, name) {
-  if m.runtime and name in SPOKEN {
-    return true
-  }
-  # Some are only for the lang command.
+  return m.runtime and name in SPOKEN or has_built_in(c, name)
+}
+
+# Whether programs have a built-in function or value of this name. Some are
+# only for the lang command: other programs may call their own things so.
+fn has_built_in(c, name) {
   return has(tables.BUILTINS, name) and (c.trusted
     or get(permissions.FUNCTIONS, name) != permissions.PROGRAMS)
 }
@@ -2496,7 +2499,7 @@ fn get_name(f, name, line, want) {
 
 fn read_name(f, name, ch, i, line, want) {
   if i > len(ch.vars) {
-    if has(tables.BUILTINS, name) {
+    if has_built_in(f.c, name) {
       i64c(f, builtin_object(f.c, name))
     } else if want == "any" {
       i64c(f, MISSING)
@@ -2532,7 +2535,7 @@ fn read_name(f, name, ch, i, line, want) {
   op(f, wasm.ELSE)
   read_name(f, name, ch, i + 1, line, want)
   close(f)
-  if len(ch.vars) == 1 and want != "any" and not has(tables.BUILTINS, name) {
+  if len(ch.vars) == 1 and want != "any" and not has_built_in(f.c, name) {
     mark(f, v)
   }
 }
@@ -3858,7 +3861,7 @@ fn push_args(f, items) {
 fn known_function(f, name) {
   ch = candidates(f, name)
   if len(ch.vars) == 0 {
-    if has(tables.BUILTINS, name) and not has(tables.BUILTINS[name], "value") {
+    if has_built_in(f.c, name) and not has(tables.BUILTINS[name], "value") {
       return {def: nil, ways: ways_of(f.c, name), name: name}
     }
     return nil

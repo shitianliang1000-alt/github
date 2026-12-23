@@ -92,8 +92,10 @@ fn comparison_meant(toks, start) {
 fn check_tree(c) {
   c.names = tree.defined_in(c.tree)
   c.fields = tree.members_of(c.tree, false)
-  # A method obj.save() is the class's own, not the function save.
-  c.members = tree.members_of(c.tree, true)
+  # A method obj.save() is the class's own, not the function save, and
+  # config.env is what the program calls env in its maps. If it is the
+  # function after all, the program stops there for want of permission.
+  c.members = tree.members_of(c.tree, true) + tree.keys_of(c.tree)
   c.modules = map(filter(c.tree, node => node.k == "import"), tree.import_name)
   c.known = known_functions(c)
   c.asked = asked_permissions(c)
@@ -103,6 +105,11 @@ fn check_tree(c) {
   c.reported = {}
   tree.walk(c.tree, node => note_folder(c, node))
   tree.walk(c.tree, node => check_node(c, node))
+  c.places = tree.places_of(c.tree)
+  c.own_units = {}
+  c.unknown_units = {}
+  tree.walk(c.tree, node => note_own_units(c, node))
+  tree.walk(c.tree, node => check_units(c, node))
   for need in c.asked {
     if not has(c.used, need.permission) {
       add_problem(c, "warning", "permission", messages.say(
@@ -255,6 +262,130 @@ fn place_for_needs(src) {
     at = min(at + len(line) + 1, len(src))
   }
   return at
+}
+
+# ------------------------------------------------------------------- units
+
+# Warns about 5 KM, which has nothing to do with km, and about x * 100%, which
+# is x.
+fn check_units(c, node) {
+  k = node.k
+  if k == "bin" and node.op == "*" {
+    if is_everything(node.a) != is_everything(node.b) {
+      x = node.a
+      if is_everything(x) {
+        x = node.b
+      }
+      add_problem(c, "warning", "unit", messages.say("100% of a number is the number itself"),
+        messages.say("to show it as a percentage, write \{\} -> %", [c.src[x.start + 1..x.end]]),
+        node.start, node.end)
+    }
+  } else if (k == "convert" or k == "num") and node.unit != nil {
+    for term in node.unit {
+      check_unit(c, term[1], node)
+    }
+  }
+}
+
+# A name that the program uses for a thing and for its unit:
+# apples = 5 apples.
+fn note_own_units(c, node) {
+  name = nil
+  if node.k == "let" {
+    name = node.name
+  } else if node.k == "assign" and node.target.k == "name" {
+    name = node.target.name
+  }
+  if name != nil and node.value != nil {
+    tree.walk([node.value], part => note_own_unit(c, name, part))
+  }
+}
+
+fn note_own_unit(c, name, node) {
+  if node.k == "num" and node.unit != nil and any(node.unit, term => term[1].name == name) {
+    c.own_units[name] = true
+  }
+}
+
+fn check_unit(c, unit, node) {
+  name = unit.name
+  own = unit.kind == "own"
+  if any(get(c.places, name, []), p => p[1] <= node.start and node.end <= p[2]) {
+    meant = with_the_variable(c.src[node.start + 1..node.end], name)
+    hint = nil
+    if meant.text != nil {
+      hint = messages.say("to calculate with the variable, write \{\}", [meant.text])
+    }
+    if own and (meant.divides or not has(c.own_units, name)) {
+      problem = add_problem(c, "error", "unit",
+        messages.say("'\{\}' is a variable of this program, so it cannot be a unit", [name]),
+        hint, node.start, node.end)
+      if meant.text != nil {
+        push(problem.fixes, {start: node.start, end: node.end, text: meant.text})
+      }
+      return nil
+    }
+    if not own and meant.divides {
+      add_problem(c, "warning", "unit",
+        messages.say("'\{\}' is the unit here, not the variable", [name]),
+        hint, node.start, node.end)
+    }
+  }
+  if not own or len(name) == 1 or has(c.unknown_units, name) {
+    return nil
+  }
+  known = units.in_other_case(name)
+  if known != nil {
+    c.unknown_units[name] = true
+    add_problem(c, "warning", "unit",
+      messages.say("'\{\}' is not a unit that Lang knows", [name]),
+      messages.say("did you mean '\{\}'?", [known]), node.start, node.end)
+  }
+}
+
+# How an amount is written if a name in it is meant to be the variable:
+# 1000円 / 人数 for 1000円/人数, and 2 * x for 2x; and whether the name stands
+# after / or *.
+fn with_the_variable(text, name) {
+  size = len(name)
+  at = 1
+  while at + size - 1 <= len(text) {
+    if text[at..at + size - 1] != name {
+      at += 1
+    } else {
+      rest = text[at..len(text)]
+      amount = text[1..at - 1]
+      sign = "*"
+      if ends_with(amount, "/") {
+        sign = "/"
+      }
+      if sign == "/" or ends_with(amount, "*") or ends_with(amount, "·") {
+        return {divides: true, text: text[1..at - 2] + " " + sign + " " + rest}
+      }
+      amount = trim(amount)
+      if amount != "" and all(chars(amount), c => c >= "0" and c <= "9" or c == "." or c == "_") {
+        return {divides: false, text: amount + " * " + rest}
+      }
+      at += size
+    }
+  }
+  return {divides: false, text: nil}
+}
+
+# 100%, 10割.
+fn is_everything(node) {
+  if node.k == "percent" {
+    return node.a.k == "num" and node.a.unit == nil and value_of(node.a) == 100
+  }
+  if node.k != "num" or node.unit == nil {
+    return false
+  }
+  first = node.unit[1]
+  return first[1].kind == "part" and value_of(node) * first[1].scale == 1
+}
+
+fn value_of(node) {
+  return parser.number_of(node.text) * node.number
 }
 
 # ------------------------------------------------------------------- names

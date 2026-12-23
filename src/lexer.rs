@@ -144,6 +144,19 @@ pub fn is_ident_continue(c: char) -> bool {
     c.is_alphanumeric() || c == '_' || matches!(c, '°' | '℃' | '℉')
 }
 
+/// The mistake of a comma in a number, where `meant` is written without it.
+pub fn comma_in_number(span: Span, meant: &str) -> KError {
+    KError::new(
+        ErrorKind::Syntax,
+        Some(span),
+        t!("a number has no comma in it"),
+    )
+    .hint(t!(
+        "write {} for one number, or a space after the comma for two values",
+        meant
+    ))
+}
+
 struct Lexer<'a> {
     src: &'a str,
     chars: Vec<(usize, char)>,
@@ -165,10 +178,21 @@ pub fn lex(src: &str, file: u32, base: usize, kw: &KeywordSet) -> KResult<Vec<To
     Ok(lx.out)
 }
 
-/// The tokens before the first mistake in `src`: enough to tell which
-/// language a program is written in, even one that does not lex.
-pub fn lex_until_error(src: &str, file: u32, kw: &KeywordSet) -> Vec<Token> {
-    lex_partial(src, file, 0, kw).0
+/// The tokens of `src` to tell which language it is written in: after a
+/// mistake it goes on with the next line.
+pub fn lex_past_errors(src: &str, file: u32, kw: &KeywordSet) -> Vec<Token> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Some(rest) = src.get(at..) {
+        let (toks, failed) = lex_partial(rest, file, at, kw);
+        out.extend(toks);
+        let line_end = failed.and_then(|(_, start)| Some(start + src.get(start..)?.find('\n')?));
+        match line_end {
+            Some(end) => at = end + 1,
+            None => break,
+        }
+    }
+    out
 }
 
 /// The tokens before the first mistake in `src`, and the mistake with the
@@ -308,6 +332,7 @@ impl<'a> Lexer<'a> {
                 }
                 c if c.is_ascii_digit() => {
                     let n = self.number();
+                    self.no_comma(start, &n, false)?;
                     self.push(Tok::Num(n), start);
                 }
                 '"' | '\'' | '「' | '『' | '“' | '‘' => {
@@ -316,8 +341,26 @@ impl<'a> Lexer<'a> {
                 }
                 c if is_currency_symbol(c) => {
                     self.bump();
-                    if self.peek().is_some_and(|d| d.is_ascii_digit()) {
+                    // $ 5 is $5, but in 5 $ the sign belongs to the 5.
+                    let after = matches!(
+                        self.out.last().map(|t| &t.tok),
+                        Some(Tok::Num(_) | Tok::CurNum(..) | Tok::Ident(_) | Tok::Arrow)
+                    );
+                    let mut gap = 0;
+                    while !after
+                        && matches!(
+                            self.peek_at(gap),
+                            Some(' ' | '\u{a0}' | '\u{202f}' | '\u{3000}')
+                        )
+                    {
+                        gap += 1;
+                    }
+                    if self.peek_at(gap).is_some_and(|d| d.is_ascii_digit()) {
+                        for _ in 0..gap {
+                            self.bump();
+                        }
                         let n = self.number();
+                        self.no_comma(start, &n, true)?;
                         self.push(Tok::CurNum(c.to_string(), n), start);
                     } else {
                         self.push(Tok::Ident(c.to_string()), start);
@@ -325,8 +368,9 @@ impl<'a> Lexer<'a> {
                 }
                 c if is_ident_start(c) => {
                     let mut s = String::new();
+                    let length = self.first_word_of_amount()?.unwrap_or(usize::MAX);
                     while let Some(d) = self.peek() {
-                        if is_ident_continue(d) {
+                        if is_ident_continue(d) && s.chars().count() < length {
                             s.push(d);
                             self.bump();
                         } else {
@@ -429,6 +473,114 @@ impl<'a> Lexer<'a> {
             }
         }
         s
+    }
+
+    /// `1時間30分`, `3万5000円`: how long the first word is, when we are
+    /// right after a number and the amount goes on with another one.
+    fn first_word_of_amount(&self) -> KResult<Option<usize>> {
+        let number = match self.out.last() {
+            Some(t) if !self.spaced && matches!(t.tok, Tok::Num(_)) => t.span,
+            _ => return Ok(None),
+        };
+        let mut text = String::new();
+        while let Some(c) = self.peek_at(text.chars().count()) {
+            let k = text.chars().count();
+            let point = c == '.'
+                && text.ends_with(|d: char| d.is_ascii_digit())
+                && self.peek_at(k + 1).is_some_and(|d| d.is_ascii_digit());
+            if !is_ident_continue(c) && !point {
+                break;
+            }
+            text.push(c);
+        }
+        if let Some(parts) = crate::units::parts_of(&text) {
+            return Ok(Some(parts[0].1.chars().count()));
+        }
+        let meant = match crate::units::is_no_amount(&text) {
+            Some(meant) => meant,
+            None => return Ok(None),
+        };
+        let end = self.off_of(self.i + text.chars().count());
+        let start = number.start as usize;
+        let whole = &self.src[start - self.base..end - self.base];
+        let e = KError::new(
+            ErrorKind::Syntax,
+            Some(Span::new(self.file, start, end)),
+            t!("'{}' is not a number", whole),
+        );
+        Err(e.hint(match meant {
+            Some(unit) => t!("did you mean '{}'?", unit),
+            None => t!(
+                "if it is text, put it in quotes: {}",
+                format!("\"{}\"", whole)
+            ),
+        }))
+    }
+
+    /// `1,000円` and `1,50 €`: is that one number or two? Nobody can tell,
+    /// so it is a mistake, and so is `1,000`, for 000 is not a number.
+    fn no_comma(&self, start: usize, first: &str, money: bool) -> KResult<()> {
+        let in_row = matches!(self.out.as_slice(), [.., a, b]
+            if matches!(a.tok, Tok::Num(_)) && matches!(b.tok, Tok::Comma) && !b.spaced)
+            && !self.spaced;
+        if in_row || !first.bytes().all(|b| b.is_ascii_digit()) {
+            return Ok(());
+        }
+        let digits = |mut k: usize| {
+            let mut s = String::new();
+            while let Some(d) = self.peek_at(k).filter(char::is_ascii_digit) {
+                s.push(d);
+                k += 1;
+            }
+            s
+        };
+        let mut k = 0;
+        let mut groups: Vec<String> = Vec::new();
+        while matches!(self.raw_at(k), Some(',' | '，')) && !digits(k + 1).is_empty() {
+            groups.push(digits(k + 1));
+            k += 1 + groups[groups.len() - 1].len();
+        }
+        let thousands = first.len() <= 3 && groups.iter().all(|g| g.len() == 3);
+        let mut meant = first.to_string();
+        if thousands {
+            meant += &groups.concat();
+            if self.peek_at(k) == Some('.') && !digits(k + 1).is_empty() {
+                let places = digits(k + 1);
+                k += 1 + places.len();
+                meant = format!("{}.{}", meant, places);
+            }
+        } else if groups.len() == 1 && self.peek_at(k) != Some('.') {
+            meant = format!("{}.{}", meant, groups[0]);
+        } else {
+            return Ok(());
+        }
+        let zero_first = |g: &String| g.len() > 1 && g.starts_with('0');
+        if groups.is_empty()
+            || !(money || self.unit_at(k) || (first.len() <= 3 && groups.iter().any(zero_first)))
+        {
+            return Ok(());
+        }
+        let span = Span::new(self.file, start, self.off_of(self.i + k));
+        Err(comma_in_number(span, &meant))
+    }
+
+    /// Whether a unit that Lang knows comes k characters from here.
+    fn unit_at(&self, mut k: usize) -> bool {
+        while self.peek_at(k) == Some(' ') {
+            k += 1;
+        }
+        if self.peek_at(k).is_some_and(is_currency_symbol) {
+            return !self.peek_at(k + 1).is_some_and(|c| c.is_ascii_digit());
+        }
+        let mut word = String::new();
+        while let Some(c) = self.peek_at(k).filter(|&c| is_ident_continue(c)) {
+            if c.is_ascii_digit() {
+                break;
+            }
+            word.push(c);
+            k += 1;
+        }
+        self.peek_at(k) == Some('%') || (!word.is_empty() && !crate::units::is_custom(&word))
     }
 
     fn string(&mut self, open: char) -> KResult<Vec<StrPiece>> {

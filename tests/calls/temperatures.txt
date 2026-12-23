@@ -1,0 +1,68 @@
+# not compiled yet
+# Temperatures. 20 °C is a place on a scale, and -> finds the same place on
+# another one.
+
+20 °C -> °F → 68°F
+68 °F -> °C → 20°C
+0 K -> °C → -273.15°C
+20 °C -> K → 293.15 K
+-40 °C -> °F → -40°F
+round(100 °F -> °C, 1) → 37.8°C
+
+# comparing looks at the places
+0 °C == 32 °F → true
+0 °C == 273.15 K → true
+0 °C == 0 K → false
+20 °C < 70 °F → true
+max(20 °C, 50 °F) → 20°C
+sorted([20 °C, 50 °F, 280 K]) → [280 K, 50°F, 20°C]
+
+# 0 without a unit is the 0 of the scale
+0 °C == 0 → true
+-5 °C < 0 → true
+20 °F > 0 → true
+20 °C > 5 → error[unit]: cannot compare a quantity with a plain number: 20°C and 5
+
+# warmer and colder, on one scale
+20 °C + 5 °C → 25°C
+20 °C - 5 °C → 15°C
+30 °C - 20 °C → 10°C
+20 °C + 0 → 20°C
+20 °C * 2 → 40°C
+-(20 °C) → -20°C
+abs(-5 °C) → 5°C
+20 °C / 5 °C → 4
+20 °C mod 7 °C → 6°C
+20 °C + 10% → 22°C
+
+# on two scales it would not be clear what is meant
+20 °C + 9 °F → error[unit]: 20°C and 9°F are on different temperature scales
+20 °C - 68 °F → error[unit]: 20°C and 68°F are on different temperature scales
+20 °C + 5 K → error[unit]: 20°C and 5 K are on different temperature scales
+20 °C / 68 °F → error[unit]: 20°C and 68°F are on different temperature scales
+20 °C mod 5 °F → error[unit]: 20°C and 5°F are on different temperature scales
+(68 °F -> °C) - 15 °C → 5°C
+
+# averages are taken on the scale of the first one
+avg([20 °C, 24 °C]) → 22°C
+avg([20 °C, 68 °F]) → 20°C
+avg([68 °F, 20 °C]) → 68°F
+(20 °C + 22 °C) / 2 → 21°C
+sum([20 °C, 30 °C]) → 50°C
+sum([20 °C, 68 °F]) → error[unit]: 20°C and 68°F are on different temperature scales
+
+# a difference is converted before subtracting
+(30 °C -> °F) - (20 °C -> °F) → 18°F
+(30 °C - 20 °C) -> °F → 50°F
+
+# together with other units degrees are steps
+10 °C/h -> °F/h → 18°F/h
+10 °C/h * 3 h → 30°C
+20 °C / 1 h → 20°C/h
+1 kcal/kg/°C * 2 kg * 30 °C -> kcal → 60 kcal
+
+# and a temperature is no number and no length
+20 °C + 5 → error[unit]: a quantity (20°C) and a plain number cannot be added
+20 °C + 5 km → error[unit]: units do not match: 20°C (temperature) and 5 km (length) cannot be added
+20 °C -> km → error[unit]: 20°C (temperature) cannot be converted to km (length)
+0 -> °C → 0°C

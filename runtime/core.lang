@@ -1174,18 +1174,59 @@ fn fail_kind(t, v) {
 
 # "number and nil cannot be added"
 fn fail_pair(t, a, b) {
-  fail(said("type"), say2(t, kind_name(a), kind_name(b)), 0)
+  hint = no_number(a)
+  if hint == 0 {
+    hint = no_number(b)
+  }
+  fail(said("type"), say2(t, kind_name(a), kind_name(b)), hint)
+}
+
+# What helps when a calculation meets this value, or 0: nil, since a table may
+# have empty cells, or a text with a number in it.
+fn no_number(v) {
+  if v == NIL {
+    return say1(said("nil means that there is no value, as in an empty cell of a table; check with x != \{} first"), word("nil"))
+  }
+  if is_text(v) {
+    if numbers.in_text(v) != MISSING {
+      shown = repr(v)
+      return say2(said("\{} is text; \{} makes a number of it"), shown, say2("\{}(\{})", named("num"), shown))
+    }
+  }
+  return 0
 }
 
 # "argument 1 of upper must be a string (got number)"
 fn fail_arg(i, name, what, v) {
   t = said("argument \{} of \{} must be \{} (got \{})")
-  fail(said("type"), say4(t, int_text(i), name, what, kind_name(v)), 0)
+  hint = 0
+  if v == NIL or equal(what, said("a number")) or equal(what, said("a whole number")) or equal(what, said("an angle or a number")) {
+    hint = no_number(v)
+  }
+  fail(said("type"), say4(t, int_text(i), name, what, kind_name(v)), hint)
 }
 
 # The same, for prelude.lang: i is a Lang number.
 fn rt_bad_arg(i, name, what, v) {
   fail_arg(untag(i), name, what, v)
+}
+
+# sum and avg, for prelude.lang: there must be nothing else than numbers (and
+# matrices) in the list.
+fn rt_want_numbers(xs, name) {
+  if not is_obj(xs, T_LIST) {
+    return NIL
+  }
+  for i in 0..<llen(xs) {
+    v = lget(xs, i)
+    if not is_number(v) {
+      if rt_is_matrix(v) == FALSE {
+        t = said("\{} needs numbers, but one of the values is \{}")
+        fail(said("type"), say2(t, name, repr(v)), no_number(v))
+      }
+    }
+  }
+  return NIL
 }
 
 # "pop takes 1 to 2 arguments (0 given)": `least` and `most` are numbers of the
@@ -2154,7 +2195,7 @@ fn op_neg(a) {
       return matrix.negate(a, 0)
     }
   }
-  fail_kind(said("cannot negate a \{}"), a)
+  fail(said("type"), say1(said("cannot negate a \{}"), kind_name(a)), no_number(a))
 }
 
 # ---------------------------------------------------------------- comparing

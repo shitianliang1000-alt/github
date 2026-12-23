@@ -129,41 +129,98 @@ fn defined_in(tree) {
 }
 
 fn note_names(node, names) {
-  k = node.k
-  if k == "let" {
-    names[node.name] = true
-  } else if k == "assign" {
-    # x += 1 needs an x that is there already.
-    if node.op == nil and node.target.k == "name" {
-      names[node.target.name] = true
-    }
-  } else if k == "fn" or k == "lambda" {
-    if k == "fn" {
-      names[node.name] = true
-    }
-    note_all(names, node.params)
-  } else if k == "for" {
-    names[node.a] = true
-    if node.b != nil {
-      names[node.b] = true
-    }
-  } else if k == "try" {
-    if node.name != nil {
-      names[node.name] = true
-    }
-  } else if k == "import" {
-    names[import_name(node)] = true
-  } else if k == "class" {
-    names[node.name] = true
-    for m in node.methods {
-      note_all(names, m.params)
-    }
+  note_all(names, names_of(node))
+  for f in functions_of(node) {
+    note_all(names, f.params)
   }
 }
 
 fn note_all(names, more) {
   for name in more {
     names[name] = true
+  }
+}
+
+# The names that a statement gives to things, without parameters.
+fn names_of(node) {
+  k = node.k
+  if k == "let" or k == "fn" or k == "class" {
+    return [node.name]
+  }
+  if k == "assign" {
+    # x += 1 needs an x that is there already.
+    if node.op == nil and node.target.k == "name" {
+      return [node.target.name]
+    }
+  } else if k == "for" {
+    return given([node.a, node.b])
+  } else if k == "try" {
+    return given([node.name])
+  } else if k == "import" {
+    return [import_name(node)]
+  }
+  return []
+}
+
+# The functions that a statement or an expression is made of.
+fn functions_of(node) {
+  if node.k == "fn" or node.k == "lambda" {
+    return [node]
+  }
+  if node.k == "class" {
+    return node.methods
+  }
+  return []
+}
+
+# Where each name can be used, as {name: [[start, end], …]}: in a function, or
+# everywhere.
+fn places_of(tree) {
+  places = {}
+  note_places(tree, [0, FAR], places)
+  return places
+}
+
+let FAR = 1000000000000
+
+fn note_places(nodes, place, places) {
+  for node in nodes {
+    note_place(names_of(node), place, places)
+    functions = functions_of(node)
+    if len(functions) == 0 {
+      note_places(parts_of(node), place, places)
+    } else {
+      here = [node.start, node.end]
+      for f in functions {
+        note_place(f.params, here, places)
+        note_places(f.body, here, places)
+      }
+    }
+  }
+}
+
+fn note_place(names, place, places) {
+  for name in names {
+    if not has(places, name) {
+      places[name] = []
+    }
+    push(places[name], place)
+  }
+}
+
+# The names that the program gives to parts of its own maps: env in
+# {env: "test"} and in config.env = "live".
+fn keys_of(tree) {
+  names = {}
+  walk(tree, node => note_keys(node, names))
+  return names
+}
+
+fn note_keys(node, names) {
+  if node.k == "map" {
+    note_all(names, node.keys)
+  } else if node.k == "assign" and node.target.k == "field" {
+    names[node.target.name] = true
   }
 }
 

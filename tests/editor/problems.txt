@@ -151,3 +151,104 @@ while (total !== 5) {
 x = y = 3
 ---
 1:7-1:8 error syntax: unexpected '=' (expected end of line)
+
+=== a number has no comma in it
+? problems en
+price = 1,500
+print([1,000円, 2,000円])
+---
+2:8-2:13 error syntax: a number has no comma in it
+  write 1000 for one number, or a space after the comma for two values
+
+=== a time of day and a date are no amounts, and the message is in Japanese
+? problems en
+開始 = 9時15分
+表示(開始)
+---
+1:6-1:11 error 書き方: 「9時15分」は数として読めません
+  もしかして: 時間
+
+=== a date is text
+? problems en
+print(2024年1月5日)
+---
+1:7-1:16 error syntax: '2024年1月5日' is not a number
+  if it is text, put it in quotes: "2024年1月5日"
+
+=== a variable is no unit
+? problems en
+people = 4
+print(1000円/people)
+x = 2
+print(3x, 2x + 1)
+---
+2:7-2:19 error unit: 'people' is a variable of this program, so it cannot be a unit
+  to calculate with the variable, write 1000円 / people
+  2:7-2:19 becomes "1000円 / people"
+4:7-4:9 error unit: 'x' is a variable of this program, so it cannot be a unit
+  to calculate with the variable, write 3 * x
+  4:7-4:9 becomes "3 * x"
+4:11-4:13 error unit: 'x' is a variable of this program, so it cannot be a unit
+  to calculate with the variable, write 2 * x
+  4:11-4:13 becomes "2 * x"
+
+=== nor the other way round
+? problems en
+h = 2
+print(60 km/h)
+---
+2:7-2:14 warning unit: 'h' is the unit here, not the variable
+  to calculate with the variable, write 60 km / h
+
+=== a unit of the program's own may have the name of the variable for it
+? problems en
+apples = 5 apples
+print(apples + 3 apples)
+---
+
+=== a variable of another function does not count
+? problems en
+fn f() {
+  box = 1
+  return box
+}
+print(f(), 2 box)
+---
+
+=== a unit that Lang knows in other letters
+? problems en
+print(5 KM, 3 Kg -> g)
+---
+1:7-1:11 warning unit: 'KM' is not a unit that Lang knows
+  did you mean 'km'?
+1:13-1:17 warning unit: 'Kg' is not a unit that Lang knows
+  did you mean 'kg'?
+
+=== 100% of a number
+? problems en
+part = 3 / 4
+print(part * 100%)
+---
+2:7-2:18 warning unit: 100% of a number is the number itself
+  to show it as a percentage, write part -> %
+
+=== a fraction before a unit
+? problems en
+print(1/2 h)
+---
+1:7-1:12 error syntax: '1/2 h' can be read in two ways
+  write 1 h / 2 or 1 / (2 h)
+
+=== a power after a unit
+? problems en
+print(3 m² ^ 2)
+---
+1:7-1:15 error syntax: '3 m² ^ 2' can be read in two ways
+  did you mean '(3 m²) ^ 2'?
+
+=== the minus stands before the money sign
+? problems en
+print($-5)
+---
+1:8-1:9 error syntax: unexpected '-' (expected a number)
+  did you mean '-$5'?

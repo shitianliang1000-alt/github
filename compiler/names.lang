@@ -186,10 +186,13 @@ fn uses(c, scope, stmts) {
       } else if t.k == "index" {
         uses_in(c, scope, t.a)
         uses_in(c, scope, t.i)
-      } else if t.a.k == "name" {
-        mention(c, scope, t.a, t.name, true)
       } else {
-        uses_in(c, scope, t.a)
+        scope.m.own_keys[t.name] = true
+        if t.a.k == "name" {
+          mention(c, scope, t.a, t.name, true)
+        } else {
+          uses_in(c, scope, t.a)
+        }
       }
       uses_in(c, scope, s.value)
     } else if k == "fn" {
@@ -236,6 +239,9 @@ fn uses_in(c, scope, e) {
   } else if k == "list" or k == "chain" {
     uses_in_all(c, scope, e.items)
   } else if k == "map" {
+    for name in e.keys {
+      scope.m.own_keys[name] = true
+    }
     uses_in_all(c, scope, e.values)
   } else if k == "neg" or k == "not" {
     uses_in(c, scope, e.a)
@@ -476,7 +482,10 @@ fn never_defined(m) {
 }
 
 # The same with the names of fields and methods, as x.name can be name(x).
-# These places are where a file may use a built-in function.
+# These places are where a file may use a built-in function. A name that the
+# file itself uses in its maps, as in {env: "test"}, is taken for a field: if
+# it is the function after all, the program stops there for want of permission.
 fn builtins_used(m) {
-  return never_defined(m) + filter(m.members, e => not has(m.bound, e.name))
+  return never_defined(m) + filter(m.members,
+    e => not (has(m.bound, e.name) or has(m.own_keys, e.name)))
 }

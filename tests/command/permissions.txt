@@ -585,3 +585,21 @@ error[name]: 'run_program' is never defined
   | ^^^^^^^^^^^
 not run: 1 problem found.
 exit 1
+
+=== a program's own names for what is in its maps
++++ own.lang
+config = {env: "test", ask: "Go on?"}
+print(config.env, config.ask)
+config.env = "live"
+print(config.env)
+print("HOME".env())
+$ lang own.lang
+test Go on?
+live
+error[permission]: this program has no permission to read environment variables
+  --> own.lang:5:7
+  |
+5 | print("HOME".env())
+  |       ^^^^^^^^^^^^
+  = hint: declare it at the top of the file: needs env
+exit 1

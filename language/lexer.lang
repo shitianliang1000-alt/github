@@ -18,10 +18,13 @@
 import "languages"
 import "letters"
 import "messages"
+import "units"
 
 let BOM = 65279
 let QUOTES = {"\"": "\"", "'": "'", "「": "」", "『": "』", "“": "”", "‘": "’"}
 let MONEY = "$¥€£₩₹"
+# The spaces that people put between such a sign and the number.
+let GAPS = [" ", from_code_point(0xa0), from_code_point(0x202f), from_code_point(0x3000)]
 # The signs that have a usual one: [the usual sign, how many characters].
 let SIGNS = {
   "(": "(", ")": ")", "[": "[", "]": "]", "\{": "\{", "\}": "\}", ",": ",",
@@ -158,7 +161,11 @@ fn token(lx, c) {
   start = lx.i
   lx.start = start
   if starts_name(c) {
-    word = word_at(lx)
+    most = first_word(lx)
+    if lx.mistake != nil {
+      return nil
+    }
+    word = word_at(lx, most)
     keyword = get(lx.keywords, word)
     if keyword == nil {
       put(lx, "name", word)
@@ -186,7 +193,11 @@ fn token(lx, c) {
       [languages.named("floor")]
     ))
   } else if is_digit(c) {
-    put(lx, "num", number_at(lx))
+    digits = number_at(lx)
+    check_commas(lx, digits, false)
+    if lx.mistake == nil {
+      put(lx, "num", digits)
+    }
   } else if has(QUOTES, c) {
     # The quote as it is written: ＂ is no quote that ends with ".
     parts = text_at(lx, raw(lx, 0))
@@ -195,15 +206,35 @@ fn token(lx, c) {
     }
   } else if c in MONEY {
     lx.i += 1
-    if is_digit(at(lx, 0)) {
+    # $ 5 is $5, but in 5 $ the sign belongs to the 5.
+    gap = 0
+    if not after_amount(lx.toks) {
+      while at(lx, gap) in GAPS {
+        gap += 1
+      }
+    }
+    if is_digit(at(lx, gap)) {
+      lx.i += gap
       digits = number_at(lx)
-      put(lx, "money", [c, digits])
+      check_commas(lx, digits, true)
+      if lx.mistake == nil {
+        put(lx, "money", [c, digits])
+      }
     } else {
       put(lx, "name", c)
     }
   } else {
     sign(lx, c)
   }
+}
+
+# Whether the last token is one that a sign for money may follow: 5 $, 5万 $,
+# x -> $.
+fn after_amount(toks) {
+  if len(toks.kinds) == 0 {
+    return false
+  }
+  return toks.kinds[-1] in ["num", "money", "name"] or toks.vals[-1] == "->"
 }
 
 # The end of a line ends a statement, but not inside ( ) and [ ], and not
@@ -217,10 +248,15 @@ fn end_line(lx) {
   lx.spaced = true
 }
 
-fn word_at(lx) {
+# The word at this place, or its first `most` characters.
+fn word_at(lx, most) {
   start = lx.i
+  end = lx.end
+  if most != nil {
+    end = start + most
+  }
   plain = true
-  while lx.i < lx.end {
+  while lx.i < end {
     c = raw(lx, 0)
     u = usual(c)
     if not is_in_name(u) {
@@ -235,6 +271,115 @@ fn word_at(lx) {
     return lx.src[start + 1..lx.i]
   }
   return usual_text(lx, start)
+}
+
+# 1時間30分, 3万5000円: how long the first word is, right after a number and
+# when the amount goes on with another one. nil when the whole word is one.
+fn first_word(lx) {
+  toks = lx.toks
+  if lx.spaced or len(toks.kinds) == 0 or toks.kinds[-1] != "num" {
+    return nil
+  }
+  text = ""
+  k = 0
+  c = at(lx, 0)
+  while c != "" and (is_in_name(c) or
+      c == "." and is_digit(at(lx, k - 1)) and is_digit(at(lx, k + 1))) {
+    text += c
+    k += 1
+    c = at(lx, k)
+  }
+  if not any(chars(text), is_digit) {
+    return nil
+  }
+  parts = units.parts_of(text)
+  if parts != nil {
+    return len(parts[1][2])
+  }
+  found = units.no_amount(text)
+  if found != nil {
+    start = toks.starts[-1]
+    written = lx.src[start + 1..lx.i + k]
+    hint = messages.say("if it is text, put it in quotes: \{\}", ["\"" + written + "\""])
+    if found.meant != nil {
+      hint = messages.say("did you mean '\{\}'?", [found.meant])
+    }
+    wrong(lx, start, lx.i + k, messages.say("'\{\}' is not a number", [written]), hint)
+  }
+  return nil
+}
+
+# 1,000円 and 1,50 €: is that one number or two? Nobody can tell, so it is a
+# mistake, and so is 1,000, for 000 is not a number. `first` are the digits
+# before the commas, and `money` is whether a sign for money is before them.
+fn check_commas(lx, first, money) {
+  toks = lx.toks
+  after_comma = not lx.spaced and len(toks.kinds) > 1 and toks.vals[-1] == "," and
+    toks.kinds[-1] == "op" and not toks.spaced[-1] and toks.kinds[-2] == "num"
+  if after_comma or not all(chars(first), is_digit) {
+    return nil
+  }
+  groups = []
+  k = 0
+  while raw(lx, k) != "" and raw(lx, k) in ",，" and is_digit(at(lx, k + 1)) {
+    push(groups, digits_at(lx, k + 1))
+    k += 1 + len(groups[-1])
+  }
+  if len(groups) == 0 {
+    return nil
+  }
+  if len(first) <= 3 and all(groups, g => len(g) == 3) {
+    meant = first + join(groups)
+    places = digits_at(lx, k + 1)
+    if at(lx, k) == "." and places != "" {
+      meant += "." + places
+      k += 1 + len(places)
+    }
+  } else if len(groups) == 1 and at(lx, k) != "." {
+    meant = first + "." + groups[1]
+  } else {
+    return nil
+  }
+  no_number = len(first) <= 3 and any(groups, g => len(g) > 1 and g[1] == "0")
+  if money or no_number or unit_at(lx, k) {
+    m = comma_mistake(meant)
+    wrong(lx, lx.start, lx.i + k, m.message, m.hint)
+  }
+}
+
+# What is wrong with a comma in a number that is `meant` to be this one.
+fn comma_mistake(meant) {
+  return {
+    message: messages.say("a number has no comma in it"),
+    hint: messages.say(
+      "write \{\} for one number, or a space after the comma for two values", [meant]
+    )
+  }
+}
+
+fn digits_at(lx, k) {
+  digits = ""
+  while is_digit(at(lx, k)) {
+    digits += at(lx, k)
+    k += 1
+  }
+  return digits
+}
+
+# Whether a unit that Lang knows comes k characters from here.
+fn unit_at(lx, k) {
+  while at(lx, k) == " " {
+    k += 1
+  }
+  if at(lx, k) != "" and at(lx, k) in MONEY {
+    return not is_digit(at(lx, k + 1))
+  }
+  word = ""
+  while at(lx, k) != "" and is_in_name(at(lx, k)) and not is_digit(at(lx, k)) {
+    word += at(lx, k)
+    k += 1
+  }
+  return at(lx, k) == "%" or word != "" and not units.is_own(word)
 }
 
 # What was read since `start`, in the usual letters and digits.
