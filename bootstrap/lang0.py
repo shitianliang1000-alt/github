@@ -1272,7 +1272,7 @@ def _in(x, c):
     if t is list:
         return any(_eq(x, y) for y in c)
     if t is dict:
-        return type(x) is str and x in c
+        return type(x) in (str, int) and _key(x) in c
     if t is str:
         if type(x) is not str:
             raise LangError("only text can be part of text")

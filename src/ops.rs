@@ -490,6 +490,8 @@ pub fn contains(container: &Value, item: &Value) -> Result<bool, KError> {
         Value::List(l) => Ok(l.borrow().iter().any(|x| equal(x, item))),
         Value::Map(m) => match item {
             Value::Str(k) => Ok(m.borrow().contains(k)),
+            // As in m[2], a number stands for its text.
+            Value::Num(n) => Ok(m.borrow().contains(&n.to_string())),
             _ => Ok(false),
         },
         Value::Str(s) => match item {

@@ -996,7 +996,11 @@ impl Interp {
                         Ok(v)
                     }
                     Value::Map(m) => {
-                        let key = self.arg_str(n, a, 1)?;
+                        let key = match &a[1] {
+                            // As in m[2], a number stands for its text.
+                            Value::Num(k) => k.to_string().into(),
+                            _ => self.arg_str(n, a, 1)?,
+                        };
                         Ok(m.borrow_mut().remove(&key).unwrap_or(Value::Nil))
                     }
                     other => Err(self.wrong(n, 0, &t!("a list or map"), other).into()),

@@ -2339,6 +2339,10 @@ fn op_in(x, c) {
     return truth(text_find(c, x, 0) >= 0)
   }
   if is_map(c) {
+    if is_number(x) {
+      # As in m[2], a number stands for its text.
+      x = show(x)
+    }
     if not is_text(x) {
       return FALSE
     }
@@ -3163,6 +3167,9 @@ fn b_insert(l, i, v) {
 
 fn b_remove(c, k) {
   if is_map(c) {
+    if is_number(k) {
+      k = show(k)
+    }
     v = map_remove(c, want_text(k, 2, named("remove")))
     if v == MISSING {
       return NIL

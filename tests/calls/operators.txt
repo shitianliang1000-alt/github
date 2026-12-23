@@ -200,6 +200,9 @@ nil[1] → error[type]: cannot index a nil with [ ]
 ((a, b) => a in b)("b", "abc") → true
 ((a, b) => a in b)("a", {a: 1}) → true
 ((a, b) => a in b)(1, {a: 1}) → false
+((a, b) => a in b)(1, {"1": 1}) → true
+((a, b) => a in b)(1 / 2, {0.5: 1}) → true
+((a, b) => a in b)([1], {"[1]": 1}) → false
 ((a, b) => a in b)(2, 1..3) → true
 ((a, b) => a in b)("2", 1..3) → false
 ((a, b) => a in b)(1, "1") → error[type]: can only look for a string inside a string (not a number)

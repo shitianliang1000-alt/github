@@ -26,7 +26,9 @@ remove([5, 6, 7], 2) → 6
 remove([5], 2) → error[index]: position 2 is out of range (there is 1 item)
 remove({a: 1}, "a") → 1
 remove({a: 1}, "b") → nil
-remove({"1": 1}, 1) → error[type]: argument 2 of remove must be a string (got number)
+remove({"1": 1}, 1) → 1
+remove({"1": 1}, 2) → nil
+remove({"1": 1}, true) → error[type]: argument 2 of remove must be a string (got bool)
 remove("abc", 1) → error[type]: argument 1 of remove must be a list or map (got string)
 first([5, 6]) → 5
 first([]) → nil
@@ -51,7 +53,10 @@ index_of([5, 6], 6) → 2
 index_of([5, 6], 7) → nil
 index_of(5, 5) → error[type]: argument 1 of index_of must be a list (got number)
 has({a: 1}, "a") → true
-has({"1": 1}, 1) → false
+has({"1": 1}, 1) → true
+has({2.5: 1}, 5 / 2) → true
+has({"1": 1}, "1.0") → false
+has({"1": 1}, true) → false
 has([1, 2], 2) → true
 has(5, 1) → error[type]: cannot look inside a number ('in' works with lists, maps and strings)
 get({a: 1}, "a") → 1
