@@ -91,6 +91,8 @@ fn new_program(runtime_dir, as_native) {
   c = {
     native: as_native,
     modules: {}, order: [], files: [], runtime: true, prelude: nil,
+    # What files are called that are only imported by others, by their paths.
+    ids: {},
     # Whether the program uses matrices, and whether it throws anything.
     matrices: false, throws: false,
     vars: [], count: 0, lambdas: 0,
@@ -291,6 +293,9 @@ fn load(c, path, id) {
     exit(1)
   }
   src = read_text(path)
+  if id == nil {
+    id = get(c.ids, path)
+  }
   if id == nil {
     id = parser.stem_of(path)
     k = 2
@@ -2204,13 +2209,25 @@ fn fn_stmt(f, s) {
   give(f, s.name, false)
 }
 
+# Raw mode: a variable of another file.
+fn raw_elsewhere(f, t, s) {
+  if t.k == "field" and s.op == nil and t.a.k == "name" and has(f.m.links, t.a.name) {
+    other = f.c.modules[f.m.links[t.a.name]]
+    if has(other.vars, t.name) {
+      raw_as(f, s.value, "i")
+      global_set(f, global(f.c, other.vars[t.name]))
+      return nil
+    }
+  }
+  fail("raw mode gives values to names only", f.m.path, s.line)
+}
+
 fn assign(f, s) {
   t = s.target
   if f.raw {
     if t.k != "name" {
-      fail("raw mode gives values to names only", f.m.path, s.line)
-    }
-    if s.op == nil {
+      raw_elsewhere(f, t, s)
+    } else if s.op == nil {
       raw_value(f, t.name, s.value, s.line)
     } else {
       type = raw_type(f, t)

@@ -254,10 +254,11 @@ fn add_type(sb, t) {
 
 fn message(e) {
   frame = errors.FRAME
+  handling = errors.HANDLING
   try {
     return show.text(e)
   } catch x {
-    errors.back_to(frame)
+    errors.back_to(frame, handling)
   }
   return "<exception str() failed>"
 }
@@ -639,11 +640,11 @@ fn add_code(p, line) {
   Z_LINE = -1
   from = load32(p + 8)
   if from > 1 {
-    to = load32(p + 12)
+    end = load32(p + 12)
     A_LINE = shift_right(from, 12) - line
     A_COLUMN = width(A_LINE, positive(column(from) - cut))
-    Z_LINE = shift_right(to, 12) - line
-    Z_COLUMN = width(Z_LINE, positive(column(to) - cut))
+    Z_LINE = shift_right(end, 12) - line
+    Z_COLUMN = width(Z_LINE, positive(column(end) - cut))
     MARKS = 1
   } else if from == 1 {
     MARKS = 0

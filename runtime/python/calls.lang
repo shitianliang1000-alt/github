@@ -29,6 +29,8 @@ import "classes"
 import "dicts"
 import "errors"
 import "kinds"
+import "lists"
+import "loops"
 import "ops"
 import "show"
 import "suggest"
@@ -44,6 +46,9 @@ let COROUTINE = 8
 # arguments that are not given are MISSING.
 let INSIDE = 16
 let IS_BUILTIN = 32
+# A built-in one that is a method: its first argument is the object, and
+# messages do not count it.
+let METHOD = 64
 # How a built-in one speaks of a wrong number of arguments (+100).
 let NONE_AT_ALL = 1
 let EXACTLY_ONE = 2
@@ -51,16 +56,16 @@ let EXPECTED = 3
 let TAKES = 4
 let MISSING_ONE = 5
 
-# Where the attribute accesses of the program are, 40 bytes each, and how
-# many there are.
+# The places in the program where an attribute is used: each has the address
+# of the one before it at +32, and this is the last one.
 var SITES = 0
-var MANY_SITES = 0
 
 fn forget_sites() {
   p = SITES
-  for i in 0..<MANY_SITES {
+  while p != 0 {
     store(p, 0)
-    p += 40
+    store(p + 24, 0)
+    p = load(p + 32)
   }
 }
 
@@ -221,6 +226,22 @@ fn call_with(f, a, p, n, names) {
 }
 
 # f(*args, **named): args is a tuple or a list, and named a dict or 0.
+# f(*v): the values of v go to the list l.
+fn add_star(l, v, f) {
+  if not loops.can_go_through(v) {
+    errors.fail5(kinds.TYPE_ERROR, function_shown(f), " argument after * must be an iterable, not ", types.name_of(v), "", "")
+  }
+  lists.add_all(l, v)
+}
+
+# f(…, **a, name = v)
+fn add_one_named(named, name, v, f) {
+  if dicts.find(named, name, texts.hash(name)) != 0 {
+    errors.fail5(kinds.TYPE_ERROR, function_shown(f), " got multiple values for keyword argument '", name, "'", "")
+  }
+  dicts.set_name(named, name, v)
+}
+
 fn call_all(f, args, named) {
   n = load32(args + 4)
   p = args + 8
@@ -621,7 +642,7 @@ fn fail_builtin(info, n) {
   how = load32(info + 100)
   needed = load32(info + 56)
   most = load32(info + 60)
-  if bit_and(load32(info + 68), INSIDE) != 0 {
+  if bit_and(load32(info + 68), METHOD) != 0 {
     n -= 1
     needed -= 1
     most -= 1
@@ -662,7 +683,7 @@ fn fail_builtin(info, n) {
     errors.type_error(texts.done(sb))
   }
   if how == MISSING_ONE and n < needed {
-    if bit_and(load32(info + 68), INSIDE) != 0 {
+    if bit_and(load32(info + 68), METHOD) != 0 {
       n += 1
     }
     fail_argument(info, n)
@@ -715,7 +736,9 @@ fn call_unbound(f, p, n, names) {
   }
   q = core.alloc(8 * (n + many_names(names)))
   mem_copy(q, p, 8 * (n + many_names(names)))
-  store(q, types.inside(load(p)))
+  if bit_and(load32(load(g + 8) + 68), INSIDE) != 0 {
+    store(q, types.inside(load(p)))
+  }
   return call(g, q, n, names)
 }
 
@@ -744,6 +767,11 @@ fn look(o, site, n) {
   if types.kind(f) != kinds.FUNCTION and types.kind(f) != kinds.BUILTIN {
     return false
   }
+  if load32(f) == kinds.BUILTIN {
+    if bit_and(load32(load(f + 8) + 68), METHOD) == 0 {
+      return false
+    }
+  }
   if k == kinds.INSTANCE {
     if bit_and(load32(t + 4), types.GETS) != 0 or types.has_dict(o) {
       return false
@@ -762,7 +790,95 @@ fn look(o, site, n) {
   store(site, key(o))
   store(site + 8, f)
   store32(site + 24, goal)
+  # The code itself looks at the kind of the object, which says enough
+  # unless there are several types of that kind.
+  if k != kinds.INSTANCE and load(types.OF_KIND + 8 * k) == 0 {
+    k = -1
+  }
+  store32(site + 28, k)
   return true
+}
+
+# Before a method is called with n arguments: MISSING when the site knows its
+# function now, or else what to call.
+fn method(o, site, n) {
+  if key(o) == load(site) {
+    return kinds.MISSING
+  }
+  if look(o, site, n) {
+    return kinds.MISSING
+  }
+  return types.get(o, load(site + 16))
+}
+
+# o.name. For an instance that has the attribute itself the site remembers
+# its shape, and at +8 where the value is.
+fn field(o, site) {
+  name = load(site + 16)
+  if types.kind(o) == kinds.INSTANCE {
+    s = load(o + 8)
+    t = load(s + 8)
+    if bit_and(load32(t + 4), types.GETS + types.CLOSED) == 0 and load(s + 48) == 0 {
+      i = types.slot(s, name)
+      if i >= 0 {
+        d = types.find(t, name)
+        first = false
+        if d != kinds.MISSING {
+          first = types.comes_first(d)
+        }
+        if not first {
+          store(site, s)
+          store(site + 8, 8 * i)
+          return load(load(o + 16) + 8 * i)
+        }
+      }
+    }
+  }
+  return types.get(o, name)
+}
+
+# o.name = v. An attribute that comes new gives the instance another shape:
+# the site has the shape before at +24.
+fn set_field(o, site, v) {
+  name = load(site + 16)
+  if types.kind(o) != kinds.INSTANCE {
+    types.set(o, name, v)
+    return 0
+  }
+  s = load(o + 8)
+  if s == load(site + 24) {
+    offset = load(site + 8)
+    if offset < 8 * load32(o + 4) {
+      store(load(o + 16) + offset, v)
+      store(o + 8, load(site))
+      return 0
+    }
+  }
+  t = load(s + 8)
+  plain = bit_and(load32(t + 4), types.CLOSED) == 0 and load(s + 48) == 0
+  if plain {
+    if types.find(t, "__setattr__") != kinds.MISSING {
+      plain = false
+    }
+    d = types.find(t, name)
+    if d != kinds.MISSING {
+      if types.comes_first(d) {
+        plain = false
+      }
+    }
+  }
+  if not plain or name == "__class__" or name == "__dict__" or load(o + 24) != 0 {
+    types.set(o, name, v)
+    return 0
+  }
+  types.set_own(o, name, v)
+  after = load(o + 8)
+  store(site, after)
+  store(site + 8, 8 * types.slot(after, name))
+  if after == s {
+    s = 0
+  }
+  store(site + 24, s)
 }
 
 fn send0(o, site) {

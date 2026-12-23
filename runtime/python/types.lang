@@ -55,10 +55,10 @@ let GENERIC_TYPE = 64
 let CACHE_SIZE = 1024
 
 # Where the built-in types are (the compiler sets it), and the tables from
-# which they are made: for each type (32 bytes) its name, base, flags, the
+# which they are made: for each type (40 bytes) its name, base, flags, the
 # kind of what instances of classes made from it have inside, the kind of its
-# objects and its module, and for each thing that a type has: the type, the
-# name and the thing.
+# objects, its module and the function that makes one, and for each thing
+# that a type has: the type, the name and the thing.
 var BASE = 0
 var NAMES = 0
 var THINGS = 0
@@ -82,7 +82,7 @@ fn begin() {
   mem_fill(OF_KIND, 0, 8 * kinds.KINDS)
   for i in 0..<kinds.TYPES {
     t = at(i)
-    from = NAMES + 32 * i
+    from = NAMES + 40 * i
     if load(from) == 0 {
       continue
     }
@@ -90,12 +90,13 @@ fn begin() {
     store32(t, kinds.TYPE)
     store32(t + 4, load32(from + 12))
     store(t + 8, load(from))
-    store(t + 80, load(from))
+    store(t + 80, short_name(t))
     module = load(from + 24)
     if module == 0 {
       module = "builtins"
     }
     store(t + 72, module)
+    store(t + 64, load(from + 32))
     store(t + 16, dicts.new())
     store(t + 40, at(kinds.TYPE_TYPE))
     store32(t + 56, load32(from + 16))
@@ -120,10 +121,15 @@ fn begin() {
     store(t + 48, new_shape(t, 0, 0))
   }
   store(OF_KIND + 8 * kinds.VIEW, at(kinds.TEXT_TYPE))
-  NOT_IMPLEMENTED = core.alloc(8)
-  store(NOT_IMPLEMENTED, kinds.NOT_IMPLEMENTED)
-  ELLIPSIS = core.alloc(8)
-  store(ELLIPSIS, kinds.ELLIPSIS)
+  # A program that has them in its text has made them already.
+  if NOT_IMPLEMENTED == 0 {
+    NOT_IMPLEMENTED = core.alloc(8)
+    store(NOT_IMPLEMENTED, kinds.NOT_IMPLEMENTED)
+  }
+  if ELLIPSIS == 0 {
+    ELLIPSIS = core.alloc(8)
+    store(ELLIPSIS, kinds.ELLIPSIS)
+  }
   p = THINGS
   for i in 0..<MANY_THINGS {
     dicts.set_name(load(at(load(p)) + 16), load(p + 8), load(p + 16))
@@ -463,8 +469,18 @@ fn special(v, name) {
 # becomes a method.
 fn bind(d, o, t) {
   k = kind(d)
-  if k == kinds.FUNCTION or k == kinds.BUILTIN {
+  if k == kinds.FUNCTION {
     return bound(d, o)
+  }
+  if k == kinds.BUILTIN {
+    flags = load32(load(d + 8) + 68)
+    if bit_and(flags, calls.INSIDE) != 0 {
+      return bound(d, inside(o))
+    }
+    if bit_and(flags, calls.METHOD) != 0 {
+      return bound(d, o)
+    }
+    return d
   }
   if k == kinds.CLASSMETHOD {
     return bind_class(load(d + 8), t)
@@ -499,6 +515,21 @@ fn bind_class(f, t) {
     }
   }
   return bound(f, t)
+}
+
+# str.upper: a method of a built-in type without an object. t is the type
+# that was asked.
+fn unbound(f, t, name) {
+  mro = load(t + 24)
+  q = mro + 8
+  while bit_and(load32(load(q) + 4), OWN) != 0 or dicts.get_name(load(load(q) + 16), name) != f {
+    q += 8
+  }
+  m = core.alloc(24)
+  store(m, kinds.UNBOUND)
+  store(m + 8, f)
+  store(m + 16, load(q))
+  return m
 }
 
 fn bound(f, o) {
@@ -630,13 +661,14 @@ fn usual_get(o, name, t) {
 fn get_by_method(o, name, t) {
   again = find(t, "__getattr__")
   frame = errors.FRAME
+  handling = errors.HANDLING
   try {
     return calls.call2(find(t, "__getattribute__"), o, name)
   } catch e {
     if again == kinds.MISSING or not errors.is_a(e, kinds.ATTRIBUTE_ERROR) {
       throw e
     }
-    errors.back_to(frame)
+    errors.back_to(frame, handling)
   }
   return calls.call2(again, o, name)
 }
@@ -660,6 +692,11 @@ fn get_of_type(t, name) {
     }
     if k == kinds.STATICMETHOD {
       return load(d + 8)
+    }
+    if k == kinds.BUILTIN {
+      if bit_and(load32(load(d + 8) + 68), calls.METHOD) != 0 {
+        return unbound(d, t, name)
+      }
     }
     if k == kinds.INSTANCE {
       f = find(of(d), "__get__")
@@ -1066,4 +1103,9 @@ fn usual_delete(o, name) {
     return 0
   }
   store(load(o + 16) + 8 * slot(load(o + 8), name), kinds.MISSING)
+}
+
+# The T of `def f[T](x)`.
+fn type_variable(name, stars) {
+  return name
 }

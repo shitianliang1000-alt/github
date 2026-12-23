@@ -73,13 +73,14 @@ fn next(it) {
 fn next_of_instance(it) {
   f = types.special(it, "__next__")
   frame = errors.FRAME
+  handling = errors.HANDLING
   try {
     return ops.call_own0(f, it)
   } catch e {
     if not errors.is_a(e, kinds.STOP_ITERATION) {
       throw e
     }
-    errors.back_to(frame)
+    errors.back_to(frame, handling)
     RESULT = load(errors.record_of(e) + 48)
   }
   return kinds.MISSING
@@ -226,13 +227,14 @@ fn next_by_number(it) {
   f = types.special(v, "__getitem__")
   store(it + 24, i + 1)
   frame = errors.FRAME
+  handling = errors.HANDLING
   try {
     return ops.call_own1(f, v, core.small(i))
   } catch e {
     if not errors.is_a(e, kinds.INDEX_ERROR) and not errors.is_a(e, kinds.STOP_ITERATION) {
       throw e
     }
-    errors.back_to(frame)
+    errors.back_to(frame, handling)
   }
   return kinds.MISSING
 }
@@ -861,6 +863,7 @@ fn resume(g, v, error) {
   store(g + 24, v)
   store(g + 32, error)
   frame = errors.FRAME
+  handling = errors.HANDLING
   old = errors.HANDLING
   try {
     return call_table(load(g + 8), g)
@@ -868,7 +871,7 @@ fn resume(g, v, error) {
     store(g + 16, DONE)
     if errors.is_a(e, kinds.STOP_ITERATION) {
       errors.caught(e, frame + 8)
-      errors.back_to(frame)
+      errors.back_to(frame, handling)
       errors.handle(old)
       n = errors.make(kinds.RUNTIME_ERROR, errors.tuple1(text_raised(g)))
       r = errors.record_of(n)
@@ -937,6 +940,7 @@ fn g_close(g) {
     return kinds.NONE
   }
   frame = errors.FRAME
+  handling = errors.HANDLING
   e = errors.make(kinds.GENERATOR_EXIT, errors.tuple(0))
   r = kinds.MISSING
   try {
@@ -945,7 +949,7 @@ fn g_close(g) {
     if not errors.is_a(x, kinds.GENERATOR_EXIT) and not errors.is_a(x, kinds.STOP_ITERATION) {
       throw x
     }
-    errors.back_to(frame)
+    errors.back_to(frame, handling)
     return kinds.NONE
   }
   if r != kinds.MISSING {
@@ -1002,4 +1006,23 @@ fn sent(g) {
   v = load(g + 24)
   store(g + 24, kinds.NONE)
   return v
+}
+
+# The function of a generator has come to its end.
+fn finish(g, v) {
+  store(g + 16, DONE)
+  RESULT = v
+  return kinds.MISSING
+}
+
+# await v: what is gone through until it has a result.
+fn of_await(v) {
+  if load32(v) == kinds.GENERATOR and bit_and(v, 3) == 0 {
+    return v
+  }
+  f = types.special(v, "__await__")
+  if f == kinds.MISSING {
+    errors.fail_for("object ", v, " can't be used in 'await' expression")
+  }
+  return iter(ops.call_own0(f, v))
 }

@@ -1099,6 +1099,7 @@ fn s_translate(t, table) {
 # o[key], or MISSING if there is none.
 fn item_or(o, key) {
   frame = errors.FRAME
+  handling = errors.HANDLING
   r = kinds.MISSING
   try {
     r = ops.item(o, key)
@@ -1106,7 +1107,7 @@ fn item_or(o, key) {
     if not errors.is_a(e, kinds.LOOKUP_ERROR) {
       throw e
     }
-    errors.back_to(frame)
+    errors.back_to(frame, handling)
     r = kinds.MISSING
   }
   return r

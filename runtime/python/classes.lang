@@ -1249,3 +1249,59 @@ fn is_subclass(c, t) {
   }
   errors.type_error("issubclass() arg 2 must be a class, a tuple of classes, or a union")
 }
+
+# ---------------------------------------------------------------- the statements of a class
+
+# What a name in the statements of a class has, or MISSING. `content` is a
+# dict, unless a metaclass has given something else.
+fn look(content, name) {
+  if load32(content) == kinds.DICT {
+    return dicts.get_name(content, name)
+  }
+  frame = errors.FRAME
+  handling = errors.HANDLING
+  try {
+    return ops.item(content, name)
+  } catch e {
+    if not errors.is_a(e, kinds.KEY_ERROR) {
+      throw e
+    }
+    errors.back_to(frame, handling)
+  }
+  return kinds.MISSING
+}
+
+fn give(content, name, v) {
+  if load32(content) == kinds.DICT {
+    dicts.set_name(content, name, v)
+    return 0
+  }
+  ops.set_item(content, name, v)
+}
+
+# del name
+fn take(content, name) {
+  if look(content, name) == kinds.MISSING {
+    errors.no_name(name)
+  }
+  ops.delete_item(content, name)
+}
+
+# name: type
+fn annotate(content, name, type) {
+  d = look(content, "__annotations__")
+  if d == kinds.MISSING {
+    d = dicts.new()
+    give(content, "__annotations__", d)
+  }
+  ops.set_item(d, name, type)
+}
+
+# Whether instances of a class count as lists, or as dicts, in patterns.
+fn is_sequence(t) {
+  return false
+}
+
+fn is_mapping(t) {
+  return false
+}

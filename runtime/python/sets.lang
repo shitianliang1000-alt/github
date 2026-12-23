@@ -704,3 +704,20 @@ fn s_issubset(s, other) {
 fn s_issuperset(s, other) {
   return core.truth(relation(ops.GE, s, as_set(other)))
 }
+
+# ---------------------------------------------------------------- {a, *b}
+
+fn new_set() {
+  return new(kinds.SET)
+}
+
+fn add(s, v) {
+  s_add(s, v)
+}
+
+fn add_star(s, v) {
+  if not loops.can_go_through(v) {
+    errors.fail_for("Value after * must be an iterable, not ", v, "")
+  }
+  add_all(s, v)
+}

@@ -51,7 +51,9 @@ fn resolve(s, tree, known) {
     # The class whose names with __ in front this is in, and the loop.
     class_name: "", loop: "",
     # The names of attributes that the program changes, and those it reads.
-    sets: {}, reads: {}, futures: {}, stars: []
+    sets: {}, reads: {}, futures: {}, stars: [],
+    # The names that some := gives a value.
+    walrus: {}
   }
   futures(w, tree)
   top = new_scope(w, "module", "<module>", tree)
@@ -294,6 +296,7 @@ fn statement(w, s) {
   } else if k == "try" {
     try_statement(w, s)
   } else if k == "with" {
+    w.scope.code.tries = true
     if s.wait and not w.scope.wait {
       later(w, s, false, "'async with' outside async function")
     }
@@ -372,6 +375,7 @@ fn loop(w, s) {
 }
 
 fn try_statement(w, s) {
+  w.scope.code.tries = true
   body(w, s.body)
   body(w, s.els)
   n = len(s.handlers)
@@ -870,6 +874,7 @@ fn comparison(w, e) {
 
 fn walrus(w, e) {
   scope = w.scope
+  w.walrus[mangled(w, e.l.id)] = true
   if scope.iterating > 0 {
     wrong_node(w, e, "assignment expression cannot be used in a comprehension iterable expression")
   }

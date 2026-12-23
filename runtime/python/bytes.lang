@@ -1274,3 +1274,7 @@ fn v_tobytes(m) {
   b = load(m + 8)
   return of(kinds.BYTES, load(b + 16), load32(b + 4))
 }
+
+fn v_release(v) {
+  return kinds.NONE
+}

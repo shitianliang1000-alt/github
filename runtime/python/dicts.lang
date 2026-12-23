@@ -20,6 +20,7 @@ import "errors"
 import "kinds"
 import "ops"
 import "texts"
+import "types"
 
 let ENTRY = 24
 # A dict with up to so many keys has no index.
@@ -105,6 +106,23 @@ fn find(d, key, h) {
       }
     }
     i = bit_and(i + 1, mask)
+  }
+}
+
+# {**v}
+fn add_mapping(d, v) {
+  if types.kind(types.inside(v)) != kinds.DICT {
+    if types.kind(v) != kinds.INSTANCE {
+      errors.fail_for("'", v, "' object is not a mapping")
+    }
+  }
+  ops.update_dict(d, v)
+}
+
+# A variable for locals(), if it has a value.
+fn set_if_there(d, name, v) {
+  if v != kinds.MISSING {
+    set_name(d, name, v)
   }
 }
 
@@ -461,6 +479,24 @@ fn view(d, kind) {
 
 fn d_keys(d) {
   return view(d, kinds.KEYS)
+}
+
+# d.update(…): args and named are what the call has given.
+fn d_update(d, args, named) {
+  n = load32(args + 4)
+  if n > 1 {
+    sb = core.sb_new()
+    texts.add(sb, "update expected at most 1 argument, got ")
+    core.sb_int(sb, n)
+    errors.type_error(texts.done(sb))
+  }
+  if n == 1 {
+    ops.update_dict(d, load(args + 8))
+  }
+  if count(named) > 0 {
+    add_all(d, named)
+  }
+  return kinds.NONE
 }
 
 fn d_values(d) {

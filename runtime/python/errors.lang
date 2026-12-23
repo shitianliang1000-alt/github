@@ -265,9 +265,10 @@ fn go_on(e, frame) {
 }
 
 # After something was caught in this runtime: the functions that were
-# running when it was raised are over.
-fn back_to(frame) {
+# running when it was raised are over, and what they were dealing with too.
+fn back_to(frame, handling) {
   FRAME = frame
+  HANDLING = handling
 }
 
 fn handle(e) {
@@ -468,4 +469,14 @@ fn type_of_number(n) {
     return kinds.TIMEOUT_ERROR
   }
   return kinds.OS_ERROR
+}
+
+# import of something that there is not
+fn no_module(name) {
+  sb = core.sb_new()
+  texts.add(sb, "No module named ")
+  texts.add(sb, show.repr(name))
+  e = make(kinds.MODULE_NOT_FOUND_ERROR, tuple1(texts.done(sb)))
+  store(record_of(e) + 56, name)
+  raise(e)
 }

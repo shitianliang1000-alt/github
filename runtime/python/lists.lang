@@ -138,6 +138,21 @@ fn add_all(l, v) {
   }
 }
 
+# [*v]
+fn add_star(l, v) {
+  if not loops.can_go_through(v) {
+    errors.fail_for("Value after * must be an iterable, not ", v, "")
+  }
+  add_all(l, v)
+}
+
+# A new list with room for n items, which the code fills.
+fn ready(n) {
+  l = core.list_new(n)
+  store32(l + 4, n)
+  return l
+}
+
 fn to_tuple(v) {
   k = types.kind(v)
   if k == kinds.TUPLE {

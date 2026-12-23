@@ -1016,13 +1016,13 @@ fn hypot(a, b) {
   y = y * scale
   xx = x * x
   yy = y * y
-  low = as_float(math.lost_in(bits(x), bits(x), bits(xx))) + as_float(math.lost_in(bits(y), bits(y), bits(yy)))
+  low = math.lost_in(x, x, xx) + math.lost_in(y, y, yy)
   s = xx + yy
   low = low + (yy - (s - xx))
   h = square_root(s + low)
   # Once more, with the error of the square.
   hh = h * h
-  h = h + ((s - hh) - as_float(math.lost_in(bits(h), bits(h), bits(hh))) + low) / (h + h)
+  h = h + ((s - hh) - math.lost_in(h, h, hh) + low) / (h + h)
   return bits(h / scale)
 }
 

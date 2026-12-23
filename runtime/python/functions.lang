@@ -1259,7 +1259,7 @@ fn min2(a, b) {
 
 fn b_hash(v) {
   h = ops.hash(v)
-  if h >= -core.MAX_SMALL and h <= core.MAX_SMALL {
+  if h >= 0 - core.MAX_SMALL and h <= core.MAX_SMALL {
     return core.small(h)
   }
   return big.finish(big.from_i64(h))
@@ -1287,6 +1287,7 @@ fn b_getattr(o, name, otherwise) {
     return types.get(o, name)
   }
   frame = errors.FRAME
+  handling = errors.HANDLING
   v = kinds.MISSING
   try {
     v = types.get_or(o, name)
@@ -1294,7 +1295,7 @@ fn b_getattr(o, name, otherwise) {
     if not errors.is_a(e, kinds.ATTRIBUTE_ERROR) {
       throw e
     }
-    errors.back_to(frame)
+    errors.back_to(frame, handling)
   }
   if v == kinds.MISSING {
     return otherwise
@@ -1305,6 +1306,7 @@ fn b_getattr(o, name, otherwise) {
 fn b_hasattr(o, name) {
   name = want_name(name)
   frame = errors.FRAME
+  handling = errors.HANDLING
   v = kinds.MISSING
   try {
     v = types.get_or(o, name)
@@ -1312,7 +1314,7 @@ fn b_hasattr(o, name) {
     if not errors.is_a(e, kinds.ATTRIBUTE_ERROR) {
       throw e
     }
-    errors.back_to(frame)
+    errors.back_to(frame, handling)
   }
   return core.truth(v != kinds.MISSING)
 }
@@ -1370,4 +1372,28 @@ fn not_supported(name) {
 # Whether the type c counts as the type t of collections.abc or numbers.
 fn is_like(c, t) {
   return false
+}
+
+# print(a, b, …) without anything else
+fn print_all(values) {
+  if files.is_plain_output() {
+    p = values + 8
+    end = p + 8 * load32(values + 4)
+    while p < end {
+      write_value(load(p))
+      p += 8
+      if p < end {
+        core.out_byte(32)
+      }
+    }
+    core.out_byte(10)
+    end_of_line()
+    return kinds.NONE
+  }
+  return b_print(values, kinds.NONE, kinds.NONE, kinds.NONE, kinds.MISSING)
+}
+
+# dir() without an argument: the names in a dict, sorted.
+fn names_of(d) {
+  return lists.sorted(d, kinds.MISSING, kinds.FALSE)
 }
