@@ -18,6 +18,9 @@ import "types"
 var AT_END = 0
 
 fn begin() {
+  if NATIVE == 0 {
+    host.ready()
+  }
   core.rt_start()
   errors.begin()
   types.begin()

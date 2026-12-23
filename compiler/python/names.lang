@@ -130,7 +130,9 @@ fn new_scope(w, k, name, node) {
     flags: {}, order: [], uses: [], at: {}, binds: {}, defs: {}, drops: {},
     vars: {}, free: [], boxed: [], locals: [], yields: false, awaits: false,
     wait: false, iterating: 0, target: false, needs_class: false,
-    has_class: nil, dynamic: false, class_name: w.class_name, inner: []
+    has_class: nil, dynamic: false, class_name: w.class_name, inner: [],
+    # In a class: the names x of all self.x = … in its functions.
+    statics: {}
   }
   if k == "comp" or k == "class" {
     scope.code = parent.code
@@ -503,6 +505,15 @@ fn target(w, t) {
     expr(w, t.e)
     t.name = mangled(w, t.name)
     w.sets[t.name] = true
+    if t.e.k == "name" and t.e.id == "self" {
+      home = w.scope
+      while home != nil and home.k != "class" {
+        home = home.parent
+      }
+      if home != nil {
+        home.statics[t.name] = true
+      }
+    }
   } else if k == "index" {
     expr(w, t.e)
     subscript(w, t)
@@ -1117,7 +1128,7 @@ fn variable(w, scope, name) {
   }
   w.ids += 1
   v = {
-    k: k, id: w.ids, name: name, scope: scope,
+    k: k, id: "" + w.ids, name: name, scope: scope,
     param: bit_and(get(scope.flags, name, 0), PARAM) != 0, boxed: false,
     binds: get(scope.binds, name, 0), def: get(scope.defs, name),
     dropped: has(scope.drops, name), place: nil, other: nil
@@ -1186,7 +1197,7 @@ fn class_cell(w, scope) {
   if scope.has_class == nil {
     w.ids += 1
     scope.has_class = {
-      k: "cell", id: w.ids, name: "__class__", scope: scope, param: false,
+      k: "cell", id: "" + w.ids, name: "__class__", scope: scope, param: false,
       boxed: true, binds: 1, def: nil, dropped: false, place: nil, other: nil
     }
   }

@@ -297,9 +297,9 @@ fn round_point(b, k) {
     y = x * p
     if y < 4503599627370496.0 {
       m = truncate(y)
-      rest = y - to_float(m)
-      if rest < 0.499 or rest > 0.501 {
-        if rest > 0.5 {
+      part = y - to_float(m)
+      if part < 0.499 or part > 0.501 {
+        if part > 0.5 {
           m += 1
         }
         if k <= 15 and m < 9007199254740992 {
@@ -701,10 +701,10 @@ fn number_from(t, n, e) {
       x = x * 10 + load32(t + 4 * i)
     }
     if e >= 0 and e <= 22 {
-      return bits(to_float(x) * ten_float(e))
+      return bits(to_float(x) * as_float(ten_bits(e)))
     }
     if e < 0 and e >= -22 {
-      return bits(to_float(x) / ten_float(0 - e))
+      return bits(to_float(x) / as_float(ten_bits(0 - e)))
     }
     if e >= 0 {
       return numbers.closest(arith.mul(core.small(x), numbers.ten_to(e)), kinds.ONE)
@@ -721,12 +721,12 @@ fn number_from(t, n, e) {
   return numbers.closest(m, numbers.ten_to(0 - e))
 }
 
-# 10^e, which is exact up to 22.
-fn ten_float(e) {
+# The bits of 10^e, which is exact up to 22.
+fn ten_bits(e) {
   if e <= 18 {
-    return to_float(numbers.plain_ten_to(e))
+    return bits(to_float(numbers.plain_ten_to(e)))
   }
-  return to_float(numbers.plain_ten_to(18)) * to_float(numbers.plain_ten_to(e - 18))
+  return bits(to_float(numbers.plain_ten_to(18)) * to_float(numbers.plain_ten_to(e - 18)))
 }
 
 fn is_word(w) {
@@ -954,6 +954,8 @@ fn b_str(v, encoding, how) {
   if v == kinds.MISSING {
     return ""
   }
+  want_text_for(encoding, "encoding")
+  want_text_for(how, "errors")
   x = types.inside(v)
   if texts.is_text(x) {
     errors.type_error("decoding str is not supported")
@@ -963,6 +965,12 @@ fn b_str(v, encoding, how) {
     errors.fail_for("decoding to str: need a bytes-like object, ", v, " found")
   }
   return bytes.decode(x, encoding, how)
+}
+
+fn want_text_for(v, name) {
+  if v != kinds.MISSING and not texts.is_text(types.inside(v)) {
+    errors.fail5(kinds.TYPE_ERROR, "str() argument '", name, "' must be str, not ", types.name_of(v), "")
+  }
 }
 
 fn b_chr(v) {
@@ -1155,7 +1163,7 @@ var LEFT = 0
 
 fn sum_points(it, start, x) {
   high = as_float(arith.point(start))
-  low = 0.0
+  low = to_float(0)
   while true {
     if core.is_float(x) {
       y = as_float(arith.point(x))
@@ -1181,11 +1189,9 @@ fn sum_points(it, start, x) {
   return core.pack(bits(high))
 }
 
+# The bits of a number without its sign.
 fn size_of(x) {
-  if x < 0.0 {
-    return 0.0 - x
-  }
-  return x
+  return bit_and(bits(x), arith.ALL_BUT_SIGN)
 }
 
 fn b_max(items, key, otherwise) {
@@ -1259,6 +1265,10 @@ fn min2(a, b) {
 
 fn b_hash(v) {
   h = ops.hash(v)
+  if h == texts.hash("") {
+    # Of an empty text or bytes; dicts want a hash that is not 0.
+    return kinds.ZERO
+  }
   if h >= 0 - core.MAX_SMALL and h <= core.MAX_SMALL {
     return core.small(h)
   }

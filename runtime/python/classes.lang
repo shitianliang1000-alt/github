@@ -58,6 +58,9 @@ fn real_bases(bases) {
 # bases.
 fn find_metaclass(bases, named) {
   meta = types.at(kinds.TYPE_TYPE)
+  if load32(bases + 4) > 0 {
+    meta = types.of(load(bases + 8))
+  }
   if named != 0 {
     p = dicts.find(named, "metaclass", texts.hash("metaclass"))
     if p != 0 {
@@ -166,7 +169,7 @@ fn new_type(meta, name, bases, content, named) {
         errors.fail3(kinds.TYPE_ERROR, "duplicate base class ", load(b + 8), "")
       }
     }
-    flags = bit_or(flags, bit_and(f, types.ERROR + types.GETS + types.GENERIC_TYPE))
+    flags = bit_or(flags, bit_and(f, types.ERROR + types.GETS + types.GENERIC_TYPE + types.LIKE_LIST + types.LIKE_DICT))
     if bit_and(f, types.CLOSED) == 0 {
       closed = false
     }
@@ -199,8 +202,11 @@ fn new_type(meta, name, bases, content, named) {
     slots = names_of_slots(slots, content)
     store(t + 88, slots)
     for i in 0..<load32(slots + 4) {
-      if texts.equal(load(slots + 8 + 8 * i), "__dict__") {
+      name_there = load(slots + 8 + 8 * i)
+      if texts.equal(name_there, "__dict__") {
         closed = false
+      } else {
+        dicts.set_name(content, name_there, types.member(t, name_there))
       }
     }
     if closed {
@@ -615,6 +621,13 @@ fn create(t, p, n, names) {
 
 fn new_error(t, p, n, names) {
   args = lists.tuple_of(p, n)
+  if load32(t + 60) == kinds.OS_ERROR and n >= 2 and n <= 5 and bit_and(load32(t + 4), types.OWN) == 0 {
+    # OSError(2, "…") is a FileNotFoundError.
+    k = arith.whole(load(p))
+    if k != kinds.MISSING {
+      t = types.at(errors.type_of_number(ops.plain(k)))
+    }
+  }
   e = types.instance(t)
   errors.prepare(e, args)
   if calls.many_names(names) > 0 {
@@ -1149,7 +1162,10 @@ fn b_staticmethod(f) {
   return m
 }
 
-fn b_object() {
+fn b_object(args, named) {
+  if load32(args + 4) > 0 or dicts.count(named) > 0 {
+    errors.type_error("object() takes no arguments")
+  }
   return types.instance(types.at(kinds.OBJECT_TYPE))
 }
 
@@ -1299,9 +1315,9 @@ fn annotate(content, name, type) {
 
 # Whether instances of a class count as lists, or as dicts, in patterns.
 fn is_sequence(t) {
-  return false
+  return bit_and(load32(t + 4), types.LIKE_LIST) != 0
 }
 
 fn is_mapping(t) {
-  return false
+  return bit_and(load32(t + 4), types.LIKE_DICT) != 0
 }

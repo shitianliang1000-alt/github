@@ -52,6 +52,10 @@ let GETS = 8
 let CLOSED = 32
 # Takes something in brackets, as in list[int].
 let GENERIC_TYPE = 64
+# Is made from collections.abc.Sequence or Mapping: match takes its objects
+# for lists or dicts.
+let LIKE_LIST = 128
+let LIKE_DICT = 256
 let CACHE_SIZE = 1024
 
 # Where the built-in types are (the compiler sets it), and the tables from
@@ -489,6 +493,13 @@ fn bind(d, o, t) {
     return load(d + 8)
   }
   if k == kinds.PROPERTY {
+    if load32(d + 4) != 0 {
+      v = own(o, load(d + 8))
+      if v == kinds.MISSING {
+        fail_no_attribute(o, load(d + 8))
+      }
+      return v
+    }
     return calls.property_get(d, o)
   }
   if k == kinds.INSTANCE {
@@ -544,7 +555,8 @@ fn bound(f, o) {
 fn comes_first(d) {
   k = kind(d)
   if k == kinds.PROPERTY {
-    return true
+    # The one for a name in __slots__ stands behind the value itself.
+    return load32(d + 4) == 0
   }
   if k == kinds.INSTANCE {
     t = of(d)
@@ -636,6 +648,10 @@ fn usual_get(o, name, t) {
     return v
   }
   if d != kinds.MISSING {
+    if kind(d) == kinds.PROPERTY {
+      # A name in __slots__ without a value.
+      return kinds.MISSING
+    }
     return bind(d, o, t)
   }
   if name == "__class__" {
@@ -892,7 +908,7 @@ fn fail_cannot_set(o, name) {
   texts.add(sb, name_of(o))
   texts.add(sb, "' object has no attribute '")
   texts.add(sb, name)
-  if has_slots(of(o)) or kind(o) != kinds.INSTANCE {
+  if bit_and(load32(of(o) + 4), CLOSED) != 0 or kind(o) != kinds.INSTANCE {
     texts.add(sb, "' and no __dict__ for setting new attributes")
   } else {
     texts.add(sb, "'")
@@ -911,8 +927,10 @@ fn usual_set(o, name, v) {
   if d != kinds.MISSING {
     k = kind(d)
     if k == kinds.PROPERTY {
-      calls.property_set(d, o, name, v)
-      return 0
+      if load32(d + 4) == 0 {
+        calls.property_set(d, o, name, v)
+        return 0
+      }
     }
     if k == kinds.INSTANCE {
       f = find(of(d), "__set__")
@@ -949,6 +967,19 @@ fn usual_set(o, name, v) {
     }
   }
   set_own(o, name, v)
+}
+
+# What a class has for a name in its __slots__: a property with 1 at +4, its
+# name at +8 and the class at +16.
+fn member(t, name) {
+  d = core.alloc(40)
+  store32(d, kinds.PROPERTY)
+  store32(d + 4, 1)
+  store(d + 8, name)
+  store(d + 16, t)
+  store(d + 24, 0)
+  store(d + 32, 0)
+  return d
 }
 
 # Whether __slots__ of a type or those that it is made from has this name.
@@ -1007,12 +1038,23 @@ fn set_of_type(t, name, v) {
 }
 
 fn usual_set_of_type(t, name, v) {
-  if name == "__name__" {
-    store(t + 8, v)
-    return 0
-  }
-  if name == "__qualname__" {
-    store(t + 80, v)
+  if name == "__name__" or name == "__qualname__" {
+    if not texts.is_text(v) {
+      sb = core.sb_new()
+      texts.add(sb, "can only assign string to ")
+      texts.add(sb, load(t + 8))
+      texts.add(sb, ".")
+      texts.add(sb, name)
+      texts.add(sb, ", not '")
+      texts.add(sb, name_of(v))
+      texts.add(sb, "'")
+      errors.type_error(texts.done(sb))
+    }
+    if name == "__name__" {
+      store(t + 8, v)
+    } else {
+      store(t + 80, v)
+    }
     return 0
   }
   if name == "__module__" {
@@ -1082,8 +1124,10 @@ fn usual_delete(o, name) {
   if d != kinds.MISSING {
     k = kind(d)
     if k == kinds.PROPERTY {
-      calls.property_delete(d, o, name)
-      return 0
+      if load32(d + 4) == 0 {
+        calls.property_delete(d, o, name)
+        return 0
+      }
     }
     if k == kinds.INSTANCE {
       f = find(of(d), "__delete__")

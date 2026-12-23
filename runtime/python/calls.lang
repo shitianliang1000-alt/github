@@ -442,7 +442,15 @@ fn fail_name(info, name, names, m) {
   known = load(info + 80) + 8
   only = load32(info + 72)
   sb = core.sb_new()
-  texts.add(sb, load(info + 48))
+  shown = load(info + 48)
+  if bit_and(load32(info + 68), IS_BUILTIN) != 0 {
+    m = 0
+    if texts.equal(shown, "sorted") {
+      # That is what does it there.
+      shown = "sort"
+    }
+  }
+  texts.add(sb, shown)
   found = 0
   for i in 0..<m {
     for j in 0..<only {
@@ -663,7 +671,7 @@ fn fail_builtin(info, n) {
   if n < needed {
     number = needed
   }
-  if how == EXPECTED {
+  if how == EXPECTED or texts.equal(load(info + 40), "int") {
     texts.add(sb, load(info + 40))
     texts.add(sb, " expected ")
     if needed != most {

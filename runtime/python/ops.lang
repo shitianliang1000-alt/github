@@ -1467,7 +1467,7 @@ fn contains(x, c) {
     }
   }
   if k == kinds.BYTES or k == kinds.BYTEARRAY {
-    return bytes.contains(c, x)
+    return bytes.contains(x, c)
   }
   if k == kinds.INSTANCE {
     f = own_method(types.of(c), "__contains__")

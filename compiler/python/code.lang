@@ -38,8 +38,8 @@ let MISSING = 6
 let RUNTIME = [
   "arith", "begin", "bytes", "calls", "classes", "codecs", "contexts",
   "dicts", "errors", "fields", "files", "format", "functions", "kinds",
-  "letters", "lists", "loops", "methods", "ops", "sets", "show", "strings",
-  "suggest", "texts", "trace", "types"
+  "letters", "lists", "loops", "methods", "ops", "patterns", "sets", "show",
+  "strings", "suggest", "texts", "trace", "types"
 ]
 # Operators and the functions that do them.
 let OPERATORS = {
@@ -56,10 +56,8 @@ let COMPARE_NUMBER = {"==": 0, "!=": 1, "<": 2, "<=": 3, ">": 4, ">=": 5}
 
 # ---------------------------------------------------------------- the whole program
 
-# The program's bytes: a WebAssembly module, or with as_native an
-# executable. `units` are its files, the main one first: {s, tree, w, name,
-# path, dict, places, …} as `unit` below makes them.
-fn compile(units, runtime_dir, as_native) {
+# What there is before anything of the program is looked at: the runtime.
+fn new_state(units, runtime_dir, as_native) {
   c = gen.new_program(runtime_dir, as_native)
   gen.more_host(c)
   for name in RUNTIME {
@@ -75,6 +73,8 @@ fn compile(units, runtime_dir, as_native) {
     # Whether variables of files may change in ways that nobody sees, and
     # the names of attributes that the program changes.
     dynamic: false, sets: {},
+    # The names of attributes that it reads.
+    reads: {},
     # The functions that make objects of the types that the program names.
     made_by: {}
   }
@@ -90,7 +90,7 @@ fn compile(units, runtime_dir, as_native) {
   c.runtime = false
   gen.tell_files(c)
   g.module = {
-    path: units[1].path, id: "python", file: 0, stmts: [], init: nil, raw: false,
+    path: "", id: "python", file: 0, stmts: [], init: nil, raw: false,
     state: g, imports: [], runtime: false, maker: make, scope: nil,
     bound: {}, mentions: [], words: {}, aliases: {}, module_uses: [],
     as_map: false, as_value: nil, fns: {}, vars: {}, consts: {}, links: {},
@@ -100,7 +100,27 @@ fn compile(units, runtime_dir, as_native) {
   g.types_at = 64
   c.data_base = g.types_at + data.TYPE_SIZE * data.MANY_TYPES
   data.set_global(g, "py.types.BASE", g.types_at)
+  return g
+}
 
+# For tests: makes the code of every function of the runtime, except of
+# those in the list left_out.
+fn try_runtime(runtime_dir, as_native, left_out) {
+  c = new_state([], runtime_dir, as_native).c
+  for name in keys(c.named) {
+    if starts_with(name, "py.") and not (name in left_out) {
+      gen.place_of(c, c.named[name])
+    }
+  }
+  drain(c)
+}
+
+# The program's bytes: a WebAssembly module, or with as_native an
+# executable. `units` are its files, the main one first: {s, tree, w, name,
+# path, dict, places, …} as `unit` below makes them.
+fn compile(units, runtime_dir, as_native) {
+  g = new_state(units, runtime_dir, as_native)
+  c = g.c
   for u in units {
     look_for_changes(g, u)
   }
@@ -147,6 +167,9 @@ fn unit(s, tree, w, name) {
 fn look_for_changes(g, u) {
   for name in keys(u.w.sets) {
     g.sets[name] = true
+  }
+  for name in keys(u.w.reads) {
+    g.reads[name] = true
   }
   if u.w.top.dynamic {
     g.dynamic = true
@@ -686,7 +709,7 @@ fn make_scope(g, fr, scope) {
     }
   }
   f.fp = gen.new_local(f)
-  f.result = gen.new_local(f)
+  no_result(f)
   enter_frame(f, info_of(g, scope))
   if get(scope, "tries", false) {
     f.entry = gen.new_local(f)
@@ -720,6 +743,13 @@ fn make_scope(g, fr, scope) {
   gen.close(f)
   leave_frame(f)
   gen.local_get(f, f.result)
+}
+
+# A function returns None unless it says something else.
+fn no_result(f) {
+  f.result = gen.new_local(f)
+  gen.i64c(f, NONE)
+  gen.local_set(f, f.result)
 }
 
 # Places for the variables of a scope that are not parameters, and for those
@@ -2294,16 +2324,18 @@ fn method_call(f, e) {
     op(f, wasm.NE)
     gen.br_if_to(f, "slow")
     # The shape of an instance (kinds.INSTANCE).
+    gen.open(f, "other", wasm.BLOCK, wasm.NOTHING)
+    gen.local_get(f, kind)
+    i64c(f, 25)
+    op(f, wasm.NE)
+    gen.br_if_to(f, "other")
     give(f, x)
     op(f, wasm.WRAP)
     gen.memory_at(f, wasm.LOAD, 3, 8)
     load_known(f, site)
     op(f, wasm.NE)
-    gen.local_get(f, kind)
-    i64c(f, 25)
-    op(f, wasm.EQ)
-    op(f, wasm.I32_AND)
     gen.br_if_to(f, "slow")
+    gen.close(f)
     i64c(f, MISSING)
     gen.local_set(f, m)
     gen.fast_end(f)
@@ -2820,7 +2852,7 @@ fn keep_iterator(f, e) {
   note(f, e)
   give(f, x)
   rt(f, "loops.iter")
-  it = gen.new_local(f)
+  it = lasting(f)
   gen.local_set(f, it)
   return it
 }
@@ -2832,14 +2864,22 @@ fn comp_loop(f, e, i, it, r) {
   gen.open(f, out, wasm.BLOCK, wasm.NOTHING)
   gen.open(f, again, wasm.LOOP, wasm.NOTHING)
   b = gen.loop_start(f)
+  # A generator that goes on is at its yield in the innermost loop.
+  pending = f.pending
+  here = guard(f, pending)
   next_item(f, part.iter, it, out, part.target)
   for c in part.ifs {
     condition(f, c)
     op(f, wasm.I32_EQZ)
     gen.br_if_to(f, again)
   }
+  inner = 0
   if i < len(e.fors) {
     inner = keep_iterator(f, e.fors[i + 1].iter)
+  }
+  end_guard(f, here)
+  f.pending = pending
+  if i < len(e.fors) {
     comp_loop(f, e, i + 1, inner, r)
   } else if e.k == "dictcomp" {
     x = keep(f, e.key)
@@ -3926,14 +3966,66 @@ fn source_text(f, e) {
 
 fn def_statement(f, d) {
   marks = keep_all(f, d.marks)
-  for p in names.all_params(d.params) {
-    annotation(f, p.ann)
+  wanted = f.g.all_names or has(f.g.reads, "__annotations__")
+  notes = []
+  for p in in_order(d.params) + [{name: "return", ann: d.returns}] {
+    if p.ann != nil {
+      if not wanted {
+        annotation(f, p.ann)
+      } else if has(f.u.w.futures, "annotations") {
+        push(notes, {name: p.name, e: {k: "value", n: data.text(f.g, source_text(f, p.ann))}})
+      } else {
+        push(notes, {name: p.name, e: keep(f, p.ann)})
+      }
+    }
   }
-  annotation(f, d.returns)
   type_names(f, d)
   function_object(f, d.scope, d.params)
+  if len(notes) > 0 {
+    x = gen.temp(f)
+    gen.local_set(f, x)
+    rt(f, "dicts.new")
+    t = gen.temp(f)
+    gen.local_set(f, t)
+    for y in notes {
+      gen.local_get(f, t)
+      i64c(f, data.text(f.g, y.name))
+      give(f, y.e)
+      rt(f, "dicts.set_name")
+      op(f, wasm.DROP)
+    }
+    gen.local_get(f, x)
+    i64c(f, data.text(f.g, "__annotations__"))
+    gen.local_get(f, t)
+    rt(f, "calls.set_function_own")
+    op(f, wasm.DROP)
+    gen.local_get(f, x)
+  }
   decorated(f, d, marks)
   store_var(f, d.v)
+}
+
+# The parameters in the order in which their types are worked out.
+fn in_order(params) {
+  out = []
+  for i, p in params.plain {
+    if i > params.before {
+      push(out, p)
+    }
+  }
+  for i, p in params.plain {
+    if i <= params.before {
+      push(out, p)
+    }
+  }
+  if params.rest != nil {
+    push(out, params.rest)
+  }
+  out += params.named
+  if params.others != nil {
+    push(out, params.others)
+  }
+  return out
 }
 
 # The object on the stack goes through the decorators, the last one first.
@@ -4027,6 +4119,11 @@ fn class_statement(f, s) {
   enter_frame(f, info_of(g, scope))
   in_class(f, "__module__", data.text(g, f.u.name))
   in_class(f, "__qualname__", data.text(g, scope.full))
+  line = s.a.line
+  if len(s.marks) > 0 {
+    line = s.marks[1].a.line
+  }
+  in_class(f, "__firstlineno__", gen.whole_value(g.c, line))
   if s.doc != nil {
     in_class(f, "__doc__", data.text(g, s.doc))
   }
@@ -4041,6 +4138,7 @@ fn class_statement(f, s) {
   dead = f.dead
   body(f, s.body)
   f.dead = dead
+  in_class(f, "__static_attributes__", data.names_tuple(g, keys(scope.statics)))
   gen.undo(f, start)
   leave_frame(f)
   place = f.ns
@@ -4354,6 +4452,7 @@ fn guard(f, pending) {
 fn end_guard(f, here) {
   if here {
     gen.close(f)
+    f.pending = true
   }
 }
 
@@ -4560,6 +4659,7 @@ fn wait_here(f) {
 
 # Here the generator goes on.
 fn come_back(f) {
+  f.pending = false
   i64c(f, 0)
   gen.local_set(f, f.target)
   for i, place in f.saved {
@@ -4628,7 +4728,7 @@ fn make_steps(g, fr, scope) {
   f = new_code(g, fr, scope)
   f.target = gen.new_local(f)
   f.fp = gen.new_local(f)
-  f.result = gen.new_local(f)
+  no_result(f)
   f.entry = gen.new_local(f)
   enter_frame(f, info_of(g, scope))
   gen.global_get(f, gen.global(g.c, "py.errors.HANDLING"))
@@ -4653,15 +4753,26 @@ fn make_steps(g, fr, scope) {
       }
     }
   }
-  # At the start: what the call has put there.
+  given = len(f.saved)
+  others = filter(scope.locals, v => v.k == "local" and not has(f.places, v.id))
+  for v in others {
+    f.places[v.id] = lasting(f)
+  }
+  # At the start: what the call has put there, and nothing in the others.
   gen.local_get(f, f.target)
   op(f, wasm.EQZ)
   gen.open(f, "if", wasm.IF, wasm.NOTHING)
-  for i, place in f.saved {
+  for i in 1..given {
     load_at(f, 0, 56 + 8 * i)
-    gen.local_set(f, place)
+    gen.local_set(f, f.saved[i])
   }
-  give_places(f, scope)
+  for v in others {
+    i64c(f, MISSING)
+    if v.boxed {
+      gen.call_rt(f, "core.cell_new")
+    }
+    gen.local_set(f, f.places[v.id])
+  }
   gen.close(f)
   gen.open(f, "yielded", wasm.BLOCK, wasm.NOTHING)
   gen.open(f, "return", wasm.BLOCK, wasm.NOTHING)

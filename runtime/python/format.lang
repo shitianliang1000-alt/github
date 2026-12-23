@@ -769,7 +769,7 @@ fn b_format_map(t, named) {
 }
 
 fn fill_in(sb, p, end, args, named, depth) {
-  if depth < 0 {
+  if depth <= 0 {
     errors.value_error("Max string recursion exceeded")
   }
   while p < end {

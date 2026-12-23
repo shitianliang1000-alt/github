@@ -162,6 +162,9 @@ fn constant(g, e) {
     return gen.whole_value(g.c, e.v)
   }
   if k == "str" {
+    if contains(e.v, "{{") {
+      names_in(g, e.v)
+    }
     return text(g, e.v)
   }
   if k == "const" {
@@ -399,6 +402,26 @@ fn use_name(g, name) {
         }
       }
       push(g.things, [number, text(g, name), value])
+    }
+  }
+}
+
+# A text like "{0.real}" for format(): the names after a point in it.
+fn names_in(g, s) {
+  parts = split(s, ".")
+  for i in 2..len(parts) {
+    p = parts[i]
+    n = 0
+    for x in chars(p) {
+      if not (x == "_" or x >= "a" and x <= "z" or x >= "A" and x <= "Z" or n > 0 and x >= "0" and x <= "9") {
+        break
+      }
+      n += 1
+    }
+    if n > 0 {
+      if has(library.THINGS, p[1..n]) {
+        use_name(g, p[1..n])
+      }
     }
   }
 }

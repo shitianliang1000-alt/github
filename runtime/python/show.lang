@@ -271,6 +271,12 @@ fn add_rare(sb, v, k) {
     texts.add(sb, "' of '")
     texts.add(sb, load(load(v + 16) + 8))
     texts.add(sb, "' objects>")
+  } else if k == kinds.PROPERTY and load32(v + 4) != 0 {
+    texts.add(sb, "<member '")
+    texts.add(sb, load(v + 8))
+    texts.add(sb, "' of '")
+    texts.add(sb, load(load(v + 16) + 8))
+    texts.add(sb, "' objects>")
   } else if k == kinds.GENERATOR {
     texts.add(sb, "<")
     texts.add(sb, load(loops.type_of(v) + 8))
@@ -801,7 +807,7 @@ fn add_point(sb, b, point) {
 fn add_digits(sb, plain, point) {
   n = MANY
   if not plain {
-    put_digits(sb, 1, n)
+    put_digits(sb, 1, 1)
     if n > 1 {
       core.sb_char(sb, 46)
       put_digits(sb, 2, n)

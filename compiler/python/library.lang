@@ -34,7 +34,7 @@ let GENERIC = 64
 # a class made from it have inside, the kind of its objects (0: they say
 # themselves which type they have), and how one is made.
 let TYPES = [
-  ["object", 0, 32, 0, 0, "classes.b_object n"],
+  ["object", 0, 32, 0, 0, "classes.b_object t *args **named"],
   ["type", 0, 64, 24, 24, "classes.b_type t *args **named"],
   ["int", 0, 32, 6, 6, "functions.b_int t x? / base?"],
   ["bool", 2, 34, 0, 0, "functions.b_bool e x?"],
