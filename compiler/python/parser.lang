@@ -21,11 +21,14 @@
 #   if {c, body, els}   while {c, body, els}
 #   for {target, iter, body, els, wait}   with {items: {e, l}, body, wait}
 #   try {body, handlers: {type, name, body, a, z}, els, fin, star}
-#   def {name, params, body, returns, marks, wait}   class {name, bases,
-#     kws, body, marks}: marks are its decorators
+#   def {name, params, body, returns, marks, wait, types}   class {name,
+#     bases, kws, body, marks, types}: marks are its decorators, types what
+#     is in [T, U] after the name: {name, stars, bound, e}
 #   return {e}   raise {e, from}   assert {e, msg}   del {items}
-#   global nonlocal {names}   import {names}   from {module, up, names}
-#   pass break continue   match {e, cases: {p, guard, body}}   type {name, e}
+#   global nonlocal {names}   import {names}   from {module, up, names}:
+#     {name, id (after as, or nil)}
+#   pass break continue   match {e, cases: {p, guard, body}}   type {name,
+#     e, types}
 # params: {plain: [param], before: how many are before /, rest: param after *
 #   or nil, bare: whether there is a * alone, named: [param], others: param
 #   after ** or nil}; param {name, ann, e (default), a, z}
@@ -705,7 +708,7 @@ fn definition(p, a, marks, wait) {
   body = block(p, "function definition", t)
   return {
     k: "def", a: a, z: last(p), name: name.v, params: params, body: body, returns: returns,
-    marks: marks, wait: wait
+    marks: marks, wait: wait, types: types
   }
 }
 
@@ -729,7 +732,8 @@ fn class_statement(p, marks) {
   }
 }
 
-# [T, *Ts, **P] after a name: the names.
+# [T: int, *Ts, **P = []] after a name: {name, stars, bound, e}, with e the
+# value after =.
 fn type_params(p) {
   names = []
   if p.t.k != "[" {
@@ -740,16 +744,21 @@ fn type_params(p) {
     found(p, p.t, p.t, "Type parameter list cannot be empty")
   }
   while true {
-    if not accept(p, "*") {
-      accept(p, "**")
+    a = p.t
+    stars = 0
+    if accept(p, "*") {
+      stars = 1
+    } else if accept(p, "**") {
+      stars = 2
     }
-    push(names, p.t.v)
+    t = {name: p.t.v, stars: stars, bound: nil, e: nil, a: a, z: p.t}
+    push(names, t)
     need(p, "name")
     if accept(p, ":") {
-      expression(p)
+      t.bound = expression(p)
     }
     if accept(p, "=") {
-      starred(p, expression)
+      t.e = starred(p, expression)
     }
     if not accept(p, ",") or p.t.k == "]" {
       break
@@ -931,10 +940,10 @@ fn simple(p) {
       advance(p)
       name = p.t.v
       advance(p)
-      type_params(p)
+      types = type_params(p)
       need(p, "=")
       e = expression(p)
-      return {k: "type", a: a, z: last(p), name: name, e: e}
+      return {k: "type", a: a, z: last(p), name: name, e: e, types: types}
     }
   }
   if k == "pass" or k == "break" or k == "continue" {
