@@ -51,15 +51,12 @@ pub fn problems(n: usize) -> String {
 pub fn describe_need(n: &Need, base: &Path) -> String {
     match n.kind {
         CapKind::Env => n.kind.describe(),
-        _ => {
-            let p = n.path.as_deref().unwrap_or(".");
-            format!(
-                "{}: {}  ({})",
-                n.kind.describe(),
-                p,
-                caps::normalize(base, Path::new(p)).display()
-            )
-        }
+        _ => format!(
+            "{}: {}  ({})",
+            n.kind.describe(),
+            caps::visible(n.folder_written()),
+            caps::visible(&caps::show_path(&n.folder(base)))
+        ),
     }
 }
 

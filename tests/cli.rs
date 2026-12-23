@@ -628,3 +628,96 @@ fn programs_from_before_the_rename_still_work() {
         text(&out.stderr)
     );
 }
+
+/// Links lead out of a folder too, also those to a file that is not there
+/// yet: writing to it would make that file.
+#[cfg(unix)]
+#[test]
+fn links_do_not_lead_out_of_the_allowed_folders() {
+    use std::os::unix::fs::symlink;
+    let d = scratch("perm_links");
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(d.join("out")).unwrap();
+    std::fs::create_dir_all(d.join("outside")).unwrap();
+    std::fs::write(d.join("outside/s.txt"), "do not read").unwrap();
+    symlink("../outside/s.txt", d.join("out/file")).unwrap();
+    symlink("../outside", d.join("out/folder")).unwrap();
+    symlink("../outside/new.txt", d.join("out/not_there")).unwrap();
+    symlink("../outside/new", d.join("out/no_folder")).unwrap();
+    symlink("loop", d.join("out/loop")).unwrap();
+    symlink("made.txt", d.join("out/inside")).unwrap();
+    let run = |code: &str| {
+        std::fs::write(d.join("a.lang"), code).unwrap();
+        let out = run_in(&d, &["--allow", "--lang", "en", "a.lang"], None);
+        (out.status.code(), text(&out.stdout) + &text(&out.stderr))
+    };
+    for path in ["file", "folder/s.txt", "folder/none.txt"] {
+        let (code, t) = run(&format!(
+            "needs files.read \"out\"\nprint(read_text(\"out/{}\"))\n",
+            path
+        ));
+        assert_eq!(code, Some(1), "{}", path);
+        assert!(t.contains("outside the folders"), "{}: {}", path, t);
+    }
+    for path in ["file", "folder/x", "not_there", "no_folder/x"] {
+        let (code, t) = run(&format!(
+            "needs files.write \"out\"\nwrite_text(\"out/{}\", \"x\")\n",
+            path
+        ));
+        assert_eq!(code, Some(1), "{}", path);
+        assert!(t.contains("outside the folders"), "{}: {}", path, t);
+    }
+    let names: Vec<_> = std::fs::read_dir(d.join("outside"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(names, ["s.txt"]);
+    let (code, _) = run("needs files.write \"out\"\nwrite_text(\"out/loop\", \"x\")\n");
+    assert_eq!(code, Some(1));
+    // A link that stays inside is no problem.
+    let (code, t) = run("needs files.write \"out\"\nwrite_text(\"out/inside\", \"x\")\n");
+    assert_eq!(code, Some(0), "{}", t);
+    assert_eq!(
+        std::fs::read_to_string(d.join("out/made.txt")).unwrap(),
+        "x"
+    );
+
+    // The question names the folder that a link leads to.
+    symlink("outside", d.join("harmless")).unwrap();
+    std::fs::write(
+        d.join("a.lang"),
+        "needs files.read \"harmless\"\nprint(read_text(\"harmless/s.txt\"))\n",
+    )
+    .unwrap();
+    let real = d.join("outside").canonicalize().unwrap();
+    for args in [&["--lang", "en", "a.lang"][..], &["explain", "a.lang"][..]] {
+        let out = run_in(&d, args, None);
+        let t = text(&out.stdout) + &text(&out.stderr);
+        assert!(
+            t.contains(&format!("harmless  ({})", real.display())),
+            "{}",
+            t
+        );
+    }
+}
+
+/// The question cannot be made to look like another one.
+#[test]
+fn hidden_characters_are_shown_in_the_question() {
+    let d = scratch("perm_question");
+    std::fs::write(
+        d.join("a.lang"),
+        "needs files.write \"/\\u{1b}[2K\\r  • read files: ./data\\u{202e}\"\nwrite_text(\"x\", \"\")\n",
+    )
+    .unwrap();
+    for args in [&["--lang", "en", "a.lang"][..], &["explain", "a.lang"][..]] {
+        let out = run_in(&d, args, None);
+        let t = text(&out.stdout) + &text(&out.stderr);
+        assert!(!t.contains('\u{1b}') && !t.contains('\r') && !t.contains('\u{202e}'));
+        assert!(
+            t.contains("write files: /\\u{1b}[2K\\u{d}  • read files: ./data\\u{202e}"),
+            "{}",
+            t
+        );
+    }
+}
