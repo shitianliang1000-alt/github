@@ -4,6 +4,16 @@
 let LANGUAGES = ["en", "ja", "zh", "ko", "es", "fr", "pt"]
 # For no explanations at all.
 let NONE = "none"
+# What people call them, besides their codes.
+let NAMES = {
+  en: ["english", "英語"],
+  ja: ["jp", "japanese", "日本語", "nihongo"],
+  zh: ["cn", "chinese", "中文", "中国語", "汉语", "漢語"],
+  ko: ["kr", "korean", "한국어", "韓国語"],
+  es: ["spanish", "español", "espanol", "スペイン語"],
+  fr: ["french", "français", "francais", "フランス語"],
+  pt: ["portuguese", "português", "portugues", "ポルトガル語"]
+}
 # Common letters that Chinese has and Japanese does not write (any more).
 let CHINESE = [
   "东丝丢两严个为么乐书买亚产亲亿仅从们优伟传伤你侧值做储兰关军农冲况净减创删别剧务动劳",
@@ -16,10 +26,33 @@ let CHINESE = [
   "會樣檔檢權沒發總與號說讀變錢點",
 ]
 
+# The language that a name means, a code or a setting of the system: 日本語,
+# ja, ja_JP.UTF-8. nil when it is none of the seven.
+fn called(name) {
+  name = lower(name)
+  if name == "c" or name == "posix" or starts_with(name, "c.") {
+    return "en"
+  }
+  found = with_name(name)
+  if found == nil and len(name) > 2 {
+    found = with_name(name[1..2])
+  }
+  return found
+}
+
+fn with_name(name) {
+  for language, names in NAMES {
+    if name == language or name in names {
+      return language
+    }
+  }
+  return nil
+}
+
 # The language for messages about a script: `asked` is what the user said
-# with --lang (or nil), `text` the script, and `system` the setting of the
-# system, like ja_JP.UTF-8. People write comments and texts in their own
-# language, so letters that only one language has decide.
+# with --lang (or nil), `text` the script, and `system` the language of the
+# system. People write comments and texts in their own language, so letters
+# that only one language has decide.
 fn language_for(asked, text, system) {
   if asked != nil {
     return asked
@@ -46,20 +79,14 @@ fn language_for(asked, text, system) {
   if hangul {
     return "ko"
   }
-  if system != nil and len(system) >= 2 {
-    short = lower(system[1..2])
-    if short in LANGUAGES and (short != "en" or not han) {
-      return short
-    }
+  if system != "en" or not han {
+    return system
   }
   if chinese {
     return "zh"
   }
-  if han {
-    # Japanese comments may well be without kana: 合計, 消費税.
-    return "ja"
-  }
-  return "en"
+  # Japanese comments may well be without kana: 合計, 消費税.
+  return "ja"
 }
 
 # How many places a character takes on the screen.

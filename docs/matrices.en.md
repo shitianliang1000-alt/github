@@ -20,7 +20,7 @@ build/lang build first.lang first    # on Linux with an x86-64 processor
 On other systems, compile to WebAssembly and run it with Node.js:
 
 ```sh
-node host/run.mjs build/stage3.wasm first.lang first.wasm
+node host/run.mjs --allow build/stage3.wasm first.lang first.wasm
 node host/run.mjs first.wasm
 ```
 

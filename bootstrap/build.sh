@@ -26,12 +26,12 @@ out=${1:-build}
 mkdir -p "$out"
 
 python3 bootstrap/lang0.py compiler/core.lang compiler/core.lang "$out/stage1.wasm"
-node host/run.mjs "$out/stage1.wasm" compiler/core.lang "$out/stage2.wasm"
-node host/run.mjs "$out/stage2.wasm" compiler/core.lang "$out/stage3.wasm"
+node host/run.mjs --allow "$out/stage1.wasm" compiler/core.lang "$out/stage2.wasm"
+node host/run.mjs --allow "$out/stage2.wasm" compiler/core.lang "$out/stage3.wasm"
 cmp "$out/stage1.wasm" "$out/stage2.wasm"
 cmp "$out/stage2.wasm" "$out/stage3.wasm"
 echo "The compiler builds itself to the same $(wc -c < "$out/stage3.wasm" | tr -d ' ') bytes."
-node host/run.mjs "$out/stage3.wasm" compiler/main.lang "$out/lang.wasm"
+node host/run.mjs --allow "$out/stage3.wasm" compiler/main.lang "$out/lang.wasm"
 
 echo "Programs run by lang0 (Python):"
 node tests/run.mjs --with "python3 bootstrap/lang0.py" core
@@ -43,7 +43,7 @@ echo "What Lang tells editors:"
 node tests/language.mjs "$out/stage3.wasm"
 
 if [ "$(uname -s) $(uname -m)" = "Linux x86_64" ]; then
-  node host/run.mjs "$out/stage3.wasm" compiler/core.lang "$out/core"
+  node host/run.mjs --allow "$out/stage3.wasm" compiler/core.lang "$out/core"
   "$out/core" compiler/core.lang "$out/again.wasm"
   "$out/core" compiler/core.lang "$out/again"
   cmp "$out/stage3.wasm" "$out/again.wasm"
@@ -60,6 +60,6 @@ if [ "$(uname -s) $(uname -m)" = "Linux x86_64" ]; then
   node tests/run.mjs --native "$out/lang" --collect matrices
   LANG_THREADS=4 node tests/run.mjs --native "$out/lang" --threads matrices
   echo "Programs written in Lang, Python and C, run at once:"
-  node tests/run.mjs --with "$out/lang" core
+  node tests/run.mjs --with "$out/lang --allow" core
   node tests/scripts.mjs "$out/lang"
 fi

@@ -19,9 +19,9 @@ sh bootstrap/build.sh          # できたものは build/ に入ります
 | 段 | コマンド | できるもの |
 |---|---|---|
 | 1 | `python3 bootstrap/lang0.py compiler/core.lang compiler/core.lang build/stage1.wasm` | lang0 がコンパイラに自分自身をコンパイルさせる |
-| 2 | `node host/run.mjs build/stage1.wasm compiler/core.lang build/stage2.wasm` | WebAssembly になったコンパイラが自分をコンパイルする |
-| 3 | `node host/run.mjs build/stage2.wasm compiler/core.lang build/stage3.wasm` | もう1回 |
-| 4 | `node host/run.mjs build/stage3.wasm compiler/main.lang build/lang.wasm` | `lang` コマンド。[Python と C](../docs/scripts.ja.md) で書いたプログラムも動かします |
+| 2 | `node host/run.mjs --allow build/stage1.wasm compiler/core.lang build/stage2.wasm` | WebAssembly になったコンパイラが自分をコンパイルする |
+| 3 | `node host/run.mjs --allow build/stage2.wasm compiler/core.lang build/stage3.wasm` | もう1回 |
+| 4 | `node host/run.mjs --allow build/stage3.wasm compiler/main.lang build/lang.wasm` | `lang` コマンド。[Python と C](../docs/scripts.ja.md) で書いたプログラムも動かします |
 
 `stage1.wasm`・`stage2.wasm`・`stage3.wasm` は1バイトも違いません。WebAssembly で動くコンパイラは、
 Python が動かしたときとまったく同じことをします。Rust 版の Lang でコンパイラを動かしても同じバイト列に
@@ -54,7 +54,7 @@ node tests/run.mjs --with "target/release/lang --allow"
 ## プログラムをコンパイルする
 
 ```sh
-node host/run.mjs build/stage3.wasm hello.lang hello.wasm
+node host/run.mjs --allow build/stage3.wasm hello.lang hello.wasm
 node host/run.mjs hello.wasm
 ```
 
@@ -77,7 +77,7 @@ build/lang build hello.lang hello
 ほかの OS では、同じコマンドを Node.js で動かします。
 
 ```sh
-node host/run.mjs build/lang.wasm hello.lang
+node host/run.mjs --allow build/lang.wasm hello.lang
 ```
 
 このコマンドは `runtime` フォルダを、自分の隣と1つ外のフォルダで探します。別の場所にあるときは
@@ -201,7 +201,6 @@ OS も同じ方法で足していけます。それまでは、WebAssembly の�
 - クラス、`match`、`try`
 - 7 言語のメッセージと、その下に出るプログラムの行（いまは英語で、ファイル名と行番号つき）
 - 組み込み関数の一部：`input`、日付、乱数、JSON、CSV
-- `needs`：コンパイルしたプログラムは、許可されたことだけをしているかをまだ確かめません
 - メモリを返すこと（実行ファイルは行列のメモリを返しますが、そのほかのためのガーベジコレクタは
   まだありません。コンパイラが自分をコンパイルするときに使うのは 110 MB、実行ファイルにするときは
   210 MB です）

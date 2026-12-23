@@ -18,7 +18,7 @@ that the program itself is written with, or `--lang en` says which one
 (`en` `ja` `zh` `ko` `es` `fr` `pt`, or `none` for no explanations).
 
 For now this works on Linux with an x86-64 processor (`build/lang`), and
-wherever there is Node.js (`node host/run.mjs build/lang.wasm prices.py`).
+wherever there is Node.js (`node host/run.mjs --allow build/lang.wasm prices.py`).
 [`sh bootstrap/build.sh`](../bootstrap/README.md) makes `build/`. The VS
 Code extension and the playground in the browser know only Lang so far.
 

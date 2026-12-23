@@ -10,13 +10,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as crypto from "node:crypto";
-
-const ERRORS = {
-  EPERM: 1, ENOENT: 2, EINTR: 4, EIO: 5, EBADF: 9, EAGAIN: 11, ENOMEM: 12,
-  EACCES: 13, EBUSY: 16, EEXIST: 17, EXDEV: 18, ENOTDIR: 20, EISDIR: 21,
-  EINVAL: 22, EMFILE: 24, ENOTTY: 25, EFBIG: 27, ENOSPC: 28, ESPIPE: 29,
-  EROFS: 30, EPIPE: 32, ENAMETOOLONG: 36, ENOSYS: 38, ENOTEMPTY: 39, ELOOP: 40,
-};
+import { isatty } from "node:tty";
+import { ERRORS } from "./lang.mjs";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -25,7 +20,11 @@ function sleep(ms) {
   if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-export function nodeSystem({ write = null, start = null, folder = null } = {}) {
+//   write    gets what the program writes (nothing: it goes to the screen)
+//   start    runs a module, for call 1005
+//   lead     follows the links in a path, for call 1006
+//   folder   where names of files without a folder are looked for
+export function nodeSystem({ write = null, start = null, lead = null, folder = null } = {}) {
   // Where names of files without a folder are looked for. The program can
   // change it; a thread of Node.js cannot change that of the process.
   let here = path.resolve(folder ?? process.cwd());
@@ -158,9 +157,9 @@ export function nodeSystem({ write = null, start = null, folder = null } = {}) {
     },
     // ioctl: only whether it is a terminal
     16(call) {
-      const { fd } = file(call.number(0));
-      const terminal = fd === 0 ? process.stdin.isTTY : fd === 1 ? process.stdout.isTTY : fd === 2 && process.stderr.isTTY;
-      if (!terminal) throw Object.assign(new Error("no terminal"), { code: "ENOTTY" });
+      if (!isatty(file(call.number(0)).fd)) {
+        throw Object.assign(new Error("no terminal"), { code: "ENOTTY" });
+      }
       return 0;
     },
     // access
@@ -286,6 +285,13 @@ export function nodeSystem({ write = null, start = null, folder = null } = {}) {
       const args = decoder.decode(call.bytes(call.number(2), call.number(3))).split("\0");
       args.pop();
       return start(call.bytes(call.number(0), call.number(1)), call.text(call.number(4)), args);
+    },
+    // Where a folder leads, for the question whether a program may run.
+    1006(call) {
+      if (!lead) return -38;
+      const bytes = encoder.encode(lead(call.text(call.number(0))));
+      if (bytes.length <= call.number(2)) call.put(call.number(1), bytes);
+      return bytes.length;
     },
   };
   return (n, call) => {

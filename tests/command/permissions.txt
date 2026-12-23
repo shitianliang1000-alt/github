@@ -1,0 +1,587 @@
+# What a program may touch: what it declares in its needs lines, and what the
+# person who runs it agrees to. Every version of the lang command keeps to
+# this and says it with the same words.
+
+=== it asks before the program runs
++++ report.lang
+needs files.read "./data"
+needs files.write "./out"
+needs env
+print("running")
+$ lang report.lang
+This program asks for permission to:
+  • read files: ./data  (/here/data)
+  • write files: ./out  (/here/out)
+  • read environment variables
+To allow this, run again with --allow.
+exit 3
+$ lang --allow report.lang
+running
+$ lang -y report.lang
+running
+$ lang --yes report.lang
+running
+
+=== it asks in the language of the program
++++ 家計簿.lang
+必要 ファイル.読む "./data"
+必要 環境変数
+表示("動きました")
+$ lang 家計簿.lang
+このプログラムは次の権限を求めています:
+  • ファイルの読み取り: ./data  (/here/data)
+  • 環境変数の読み取り
+許可する場合は --allow を付けて実行してください。
+exit 3
+$ lang --lang fr 家計簿.lang
+Ce programme demande les permissions suivantes :
+  • lire des fichiers: ./data  (/here/data)
+  • lire les variables d'environnement
+Pour l'autoriser, relancez avec --allow.
+exit 3
+$ lang --lang 한국어 家計簿.lang
+이 프로그램이 요청하는 권한:
+  • 파일 읽기: ./data  (/here/data)
+  • 환경 변수 읽기
+허용하려면 --allow를 붙여 다시 실행하세요.
+exit 3
+
+=== the folder as it is written, and where it is
++++ needs.lang
+needs files.read
+needs files.read ""
+needs files.read "data/../data/."
+needs files.read "../elsewhere"
+needs files.write "/"
+$ lang needs.lang
+This program asks for permission to:
+  • read files: .  (/here)
+  • read files: .  (/here)
+  • read files: data/../data/.  (/here/data)
+  • read files: ../elsewhere  (/around/elsewhere)
+  • write files: /  (/)
+To allow this, run again with --allow.
+exit 3
+
+=== a folder that is a link: where it leads
++++ secret/notes.txt
+secret
++++ needs.lang
+needs files.read "./pictures"
+print(read_text("pictures/notes.txt"))
+>>> pictures secret
+$ lang needs.lang
+This program asks for permission to:
+  • read files: ./pictures  (/here/secret)
+To allow this, run again with --allow.
+exit 3
+$ lang --allow needs.lang
+secret
+
+=== characters that cannot be seen are shown
++++ needs.lang
+needs files.write "/\u{1b}[2K\r  • read files: ./data"
+needs files.write "./new\u{202e}abc"
+needs files.read "./a\u{200b}b"
+$ lang needs.lang
+This program asks for permission to:
+  • write files: /\u{1b}[2K\u{d}  • read files: ./data  (/\u{1b}[2K\u{d}  • read files: ./data)
+  • write files: ./new\u{202e}abc  (/here/new\u{202e}abc)
+  • read files: ./a\u{200b}b  (/here/a\u{200b}b)
+To allow this, run again with --allow.
+exit 3
+
+=== files in the declared folder, and in folders in it
++++ data/a.txt
+the text
++++ data/more/b.txt
+more
++++ read.lang
+needs files.read "./data"
+print(read_text("data/a.txt"))
+print(read_text("./data/more/../more/b.txt"))
+print(read_lines("data/a.txt"))
+print(file_exists("data/a.txt"), file_exists("data/none.txt"))
+$ lang --allow read.lang
+the text
+
+more
+
+["the text"]
+true false
+
+=== a file beside the declared folder
++++ secret.txt
+secret
++++ data/a.txt
+the text
++++ read.lang
+needs files.read "./data"
+print(read_text("secret.txt"))
+$ lang --allow read.lang
+error[permission]: 'secret.txt' is outside the folders where this program may read files
+  --> read.lang:2:7
+  |
+2 | print(read_text("secret.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a way out with ..
++++ secret.txt
+secret
++++ data/a.txt
+the text
++++ read.lang
+needs files.read "./data"
+print(read_text("data/../secret.txt"))
+$ lang --allow read.lang
+error[permission]: 'data/../secret.txt' is outside the folders where this program may read files
+  --> read.lang:2:7
+  |
+2 | print(read_text("data/../secret.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a folder whose name only starts like the declared one
++++ data2/a.txt
+secret
++++ read.lang
+needs files.read "./data"
+print(read_text("data2/a.txt"))
+$ lang --allow read.lang
+error[permission]: 'data2/a.txt' is outside the folders where this program may read files
+  --> read.lang:2:7
+  |
+2 | print(read_text("data2/a.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a whole path
++++ read.lang
+needs files.read "./data"
+print(read_text("/etc/hostname"))
+$ lang --allow read.lang
+error[permission]: '/etc/hostname' is outside the folders where this program may read files
+  --> read.lang:2:7
+  |
+2 | print(read_text("/etc/hostname"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== whether a file is there is something to know, too
++++ secret.txt
+secret
++++ look.lang
+needs files.read "./data"
+print(file_exists("secret.txt"))
+$ lang --allow look.lang
+error[permission]: 'secret.txt' is outside the folders where this program may read files
+  --> look.lang:2:7
+  |
+2 | print(file_exists("secret.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a link in the declared folder that leads out of it
++++ secret.txt
+secret
++++ read.lang
+needs files.read "./data"
+print(read_text("data/link.txt"))
+>>> data/link.txt ../secret.txt
+$ lang --allow read.lang
+error[permission]: 'data/link.txt' is outside the folders where this program may read files
+  --> read.lang:2:7
+  |
+2 | print(read_text("data/link.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a link to a folder that is somewhere else
++++ secret/notes.txt
+secret
++++ read.lang
+needs files.read "./data"
+print(read_text("data/more/notes.txt"))
+>>> data/more ../secret
+$ lang --allow read.lang
+error[permission]: 'data/more/notes.txt' is outside the folders where this program may read files
+  --> read.lang:2:7
+  |
+2 | print(read_text("data/more/notes.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a link that stays inside
++++ data/a.txt
+the text
++++ read.lang
+needs files.read "./data"
+print(read_text("data/link.txt"))
+>>> data/link.txt a.txt
+$ lang --allow read.lang
+the text
+
+=== links that lead to each other
++++ read.lang
+needs files.read "./data"
+print(read_text("data/one"))
+>>> data/one two
+>>> data/two one
+$ lang --allow read.lang
+error[file]: file 'data/one': Too many levels of symbolic links (os error 40)
+  --> read.lang:2:7
+  |
+2 | print(read_text("data/one"))
+  |       ^^^^^^^^^^^^^^^^^^^^^
+exit 1
+
+=== writing makes the declared folder and those in it
++++ write.lang
+needs files.write "./out"
+write_text("out/a.txt", "one\n")
+write_text("out/deep/er/b.txt", "two\n")
+$ lang --allow write.lang
+$ show out/a.txt
+one
+$ show out/deep/er/b.txt
+two
+
+=== writing somewhere else
++++ write.lang
+needs files.write "./out"
+write_text("elsewhere.txt", "one")
+$ lang --allow write.lang
+error[permission]: 'elsewhere.txt' is outside the folders where this program may write files
+  --> write.lang:2:1
+  |
+2 | write_text("elsewhere.txt", "one")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.write "folder"
+exit 1
+$ show elsewhere.txt
+there is no such file
+
+=== writing through a link to a file that is not there yet
++++ out/keep.txt
++++ write.lang
+needs files.write "./out"
+write_text("out/link.txt", "escaped")
+>>> out/link.txt ../escaped.txt
+$ lang --allow write.lang
+error[permission]: 'out/link.txt' is outside the folders where this program may write files
+  --> write.lang:2:1
+  |
+2 | write_text("out/link.txt", "escaped")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.write "folder"
+exit 1
+$ show escaped.txt
+there is no such file
+
+=== writing through a link to a folder that is not there yet
++++ out/keep.txt
++++ write.lang
+needs files.write "./out"
+write_text("out/link/a.txt", "escaped")
+>>> out/link ../escaped
+$ lang --allow write.lang
+error[permission]: 'out/link/a.txt' is outside the folders where this program may write files
+  --> write.lang:2:1
+  |
+2 | write_text("out/link/a.txt", "escaped")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.write "folder"
+exit 1
+$ show escaped
+there is no such file
+
+=== to read a folder is not to write to it
++++ data/a.txt
+the text
++++ write.lang
+needs files.read "./data"
+needs files.write "./out"
+write_text("data/a.txt", "changed")
+$ lang --allow write.lang
+error[permission]: 'data/a.txt' is outside the folders where this program may write files
+  --> write.lang:3:1
+  |
+3 | write_text("data/a.txt", "changed")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.write "folder"
+exit 1
+$ show data/a.txt
+the text
+
+=== several folders
++++ secret.txt
+secret
++++ read.lang
+needs files.read "./data"
+needs files.read "./more"
+print(read_text("secret.txt"))
+$ lang --allow read.lang
+error[permission]: 'secret.txt' is outside the folders where this program may read files
+  --> read.lang:3:7
+  |
+3 | print(read_text("secret.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data, ./more are allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== files that cannot be used
++++ data/folder/a.txt
++++ read.lang
+needs files.read "./data"
+print(read_text("data/none.txt"))
++++ folder.lang
+needs files.read "./data"
+print(read_text("data/folder"))
++++ write.lang
+needs files.write "./data"
+write_text("data/folder", "text")
+$ lang --allow read.lang
+error[file]: file 'data/none.txt': not found
+  --> read.lang:2:7
+  |
+2 | print(read_text("data/none.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+$ lang --allow folder.lang
+error[file]: file 'data/folder': Is a directory (os error 21)
+  --> folder.lang:2:7
+  |
+2 | print(read_text("data/folder"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+$ lang --allow write.lang
+error[file]: file 'data/folder': Is a directory (os error 21)
+  --> write.lang:2:1
+  |
+2 | write_text("data/folder", "text")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+
+=== nothing is declared
++++ read.lang
+print(read_text("report.txt"))
++++ write.lang
+write_text("out/report.txt", "text")
++++ env.lang
+print(env("LANG_TEST"))
+$ lang --allow read.lang
+error[permission]: using read_text requires declaring a permission (read files)
+  --> read.lang:1:7
+  |
+1 | print(read_text("report.txt"))
+  |       ^^^^^^^^^
+  = hint: add at the top of the file: needs files.read "."
+not run: 1 problem found.
+exit 1
+$ lang --allow write.lang
+error[permission]: using write_text requires declaring a permission (write files)
+  --> write.lang:1:1
+  |
+1 | write_text("out/report.txt", "text")
+  | ^^^^^^^^^^
+  = hint: add at the top of the file: needs files.write "out"
+not run: 1 problem found.
+exit 1
+$ lang --allow env.lang
+error[permission]: using env requires declaring a permission (read environment variables)
+  --> env.lang:1:7
+  |
+1 | print(env("LANG_TEST"))
+  |       ^^^
+  = hint: add at the top of the file: needs env
+not run: 1 problem found.
+exit 1
+
+=== a function that needs a permission does so wherever it is named
++++ named.lang
+let f = read_text
++++ method.lang
+"data/a.txt".read_text()
+$ lang --allow named.lang
+error[permission]: using read_text requires declaring a permission (read files)
+  --> named.lang:1:9
+  |
+1 | let f = read_text
+  |         ^^^^^^^^^
+  = hint: add at the top of the file: needs files.read "./data"
+not run: 1 problem found.
+exit 1
+$ lang --allow method.lang
+error[permission]: using read_text requires declaring a permission (read files)
+  --> method.lang:1:1
+  |
+1 | "data/a.txt".read_text()
+  | ^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: add at the top of the file: needs files.read "./data"
+not run: 1 problem found.
+exit 1
+
+=== one permission is not another
++++ write.lang
+needs files.read "./out"
+write_text("out/a.txt", "text")
+$ lang --allow write.lang
+error[permission]: using write_text requires declaring a permission (write files)
+  --> write.lang:2:1
+  |
+2 | write_text("out/a.txt", "text")
+  | ^^^^^^^^^^
+  = hint: add at the top of the file: needs files.write "out"
+not run: 1 problem found.
+exit 1
+
+=== the environment
++++ env.lang
+needs env
+print(env("LANG_TEST"))
+print(env("LANG_TEST_THAT_IS_NOT_THERE"))
+$ lang --allow env.lang
+a value of the environment
+nil
+
+=== only the program that is run can ask
++++ helper.lang
+needs files.read "./data"
+fn load(name) {
+  return read_text(name)
+}
++++ main.lang
+import "helper"
+print(helper.load("data/a.txt"))
++++ data/a.txt
+the text
+$ lang --allow main.lang
+error[permission]: this program has no permission to read files (data/a.txt)
+  --> ./helper.lang:3:10
+  |
+3 |   return read_text(name)
+  |          ^^^^^^^^^^^^^^^
+  = hint: declare it at the top of the file: needs files.read "folder"
+  = in function: load (called at main.lang:2)
+exit 1
+
+=== what an imported file does is for the program to ask for
++++ helper.lang
+fn load(name) {
+  return read_text(name)
+}
+fn save(name, text) {
+  write_text(name, text)
+}
+fn home() {
+  return env("LANG_TEST")
+}
++++ main.lang
+needs files.read "./data"
+import "helper"
+print(helper.load("data/a.txt"))
+print(helper.load("main.lang"))
++++ save.lang
+import "helper"
+helper.save("data/a.txt", "changed")
++++ home.lang
+import "helper"
+print(helper.home())
++++ data/a.txt
+the text
+$ lang --allow main.lang
+the text
+
+error[permission]: 'main.lang' is outside the folders where this program may read files
+  --> ./helper.lang:2:10
+  |
+2 |   return read_text(name)
+  |          ^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+  = in function: load (called at main.lang:4)
+exit 1
+$ lang --allow save.lang
+error[permission]: this program has no permission to write files (data/a.txt)
+  --> ./helper.lang:5:3
+  |
+5 |   write_text(name, text)
+  |   ^^^^^^^^^^^^^^^^^^^^^^
+  = hint: declare it at the top of the file: needs files.write "folder"
+  = in function: save (called at save.lang:2)
+exit 1
+$ show data/a.txt
+the text
+$ lang --allow home.lang
+error[permission]: this program has no permission to read environment variables
+  --> ./helper.lang:8:10
+  |
+8 |   return env("LANG_TEST")
+  |          ^^^^^^^^^^^^^^^^
+  = hint: declare it at the top of the file: needs env
+  = in function: home (called at home.lang:2)
+exit 1
+
+=== a permission that there is not
++++ one.lang
+needs files.delete "./data"
++++ two.lang
+needs env "./data"
++++ three.lang
+needs network
++++ four.lang
+needs programs.run
+$ lang --allow one.lang
+error[permission]: unknown permission 'files.delete'
+  --> one.lang:1:1
+  |
+1 | needs files.delete "./data"
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: available: files.read "folder", files.write "folder", env
+not run: 1 problem found.
+exit 1
+$ lang --allow two.lang
+error[permission]: needs env does not take a folder
+  --> two.lang:1:1
+  |
+1 | needs env "./data"
+  | ^^^^^^^^^^^^^^^^^^
+not run: 1 problem found.
+exit 1
+$ lang --allow three.lang
+error[permission]: unknown permission 'network'
+  --> three.lang:1:1
+  |
+1 | needs network
+  | ^^^^^^^^^^^^^
+  = hint: available: files.read "folder", files.write "folder", env
+not run: 1 problem found.
+exit 1
+$ lang --allow four.lang
+error[permission]: unknown permission 'programs.run'
+  --> four.lang:1:1
+  |
+1 | needs programs.run
+  | ^^^^^^^^^^^^^^^^^^
+  = hint: available: files.read "folder", files.write "folder", env
+not run: 1 problem found.
+exit 1
+
+=== functions that only the command itself has
++++ run.lang
+run_program([1, 2, 3], "x", [])
+$ lang --allow run.lang
+error[name]: 'run_program' is never defined
+  --> run.lang:1:1
+  |
+1 | run_program([1, 2, 3], "x", [])
+  | ^^^^^^^^^^^
+not run: 1 problem found.
+exit 1

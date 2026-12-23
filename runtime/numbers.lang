@@ -288,7 +288,7 @@ fn power_exact(v, n) {
   }
   if v == ZERO {
     if n < 0 {
-      core.fail("math", "division by zero")
+      core.fail(said("math"), said("division by zero"), 0)
     }
     return ZERO
   }
@@ -498,7 +498,7 @@ fn checked(b) {
 }
 
 fn no_result() {
-  core.fail("math", "this calculation has no defined result (e.g. square root of a negative number)")
+  core.fail(said("math"), said("this calculation has no defined result (e.g. square root of a negative number)"), 0)
 }
 
 # The largest whole number that is not above the approximate number, as an
@@ -544,12 +544,12 @@ fn div(a, b) {
   if some_approx(a, b) {
     y = bits_of(b)
     if bit_and(y, ALL_BUT_SIGN) == 0 {
-      core.fail("math", "division by zero")
+      core.fail(said("math"), said("division by zero"), 0)
     }
     return checked(bits(as_float(bits_of(a)) / as_float(y)))
   }
   if b == ZERO {
-    core.fail("math", "division by zero")
+    core.fail(said("math"), said("division by zero"), 0)
   }
   if is_fraction(a) or is_fraction(b) {
     return mul_exact(a, turned(b))
@@ -563,13 +563,13 @@ fn rest_of(a, b) {
     x = bits_of(a)
     y = bits_of(b)
     if bit_and(y, ALL_BUT_SIGN) == 0 {
-      core.fail("math", "division by zero")
+      core.fail(said("math"), said("division by zero"), 0)
     }
     q = floor_bits(bits(as_float(x) / as_float(y)))
     return checked(bits(as_float(x) - as_float(y) * as_float(q)))
   }
   if b == ZERO {
-    core.fail("math", "division by zero")
+    core.fail(said("math"), said("division by zero"), 0)
   }
   q = mul_exact(a, turned(b))
   q = floor_of(above(q), below_line(q))
@@ -618,7 +618,7 @@ fn power(a, b) {
   x = bits_of(a)
   y = bits_of(b)
   if bit_and(x, ALL_BUT_SIGN) == 0 and as_float(y) < to_float(0) {
-    core.fail("math", "division by zero")
+    core.fail(said("math"), said("division by zero"), 0)
   }
   if y == bits(0.5) {
     return checked(bits(square_root(as_float(x))))
@@ -627,7 +627,7 @@ fn power(a, b) {
 }
 
 fn b_sqrt(v) {
-  want(v, "sqrt")
+  want(v, named("sqrt"))
   if core.is_float(v) {
     if as_float(bits_of(v)) < to_float(0) {
       no_result()
@@ -646,7 +646,7 @@ fn b_sqrt(v) {
 
 fn want(v, name) {
   if not core.is_number(v) {
-    core.fail_arg(1, name, "a number", v)
+    core.fail_arg(1, name, said("a number"), v)
   }
 }
 
@@ -772,12 +772,12 @@ fn shortest(b) {
 }
 
 fn b_exact(v) {
-  want(v, "exact")
+  want(v, named("exact"))
   return exact(v)
 }
 
 fn b_approx(v) {
-  want(v, "approx")
+  want(v, named("approx"))
   return core.pack(bits_of(v))
 }
 
@@ -798,7 +798,7 @@ fn as_whole(v) {
 fn rt_whole(v, i, name) {
   n = exact(v)
   if not core.is_whole(n) {
-    core.fail_arg(core.untag(i), name, "a whole number", v)
+    core.fail_arg(core.untag(i), name, said("a whole number"), v)
   }
   return n
 }
@@ -876,35 +876,35 @@ fn b_floor(v) {
   if bit_and(v, 1) == 1 {
     return v
   }
-  want(v, "floor")
+  want(v, named("floor"))
   return round_at(v, 0, DOWN)
 }
 
 fn b_ceil(v) {
-  want(v, "ceil")
+  want(v, named("ceil"))
   return round_at(v, 0, UP)
 }
 
 fn b_round(v) {
-  want(v, "round")
+  want(v, named("round"))
   return round_at(v, 0, NEAR)
 }
 
 fn b_floor_to(v, places) {
-  places = core.want_int(places, 2, "floor")
-  want(v, "floor")
+  places = core.want_int(places, 2, named("floor"))
+  want(v, named("floor"))
   return round_at(v, places, DOWN)
 }
 
 fn b_ceil_to(v, places) {
-  places = core.want_int(places, 2, "ceil")
-  want(v, "ceil")
+  places = core.want_int(places, 2, named("ceil"))
+  want(v, named("ceil"))
   return round_at(v, places, UP)
 }
 
 fn b_round_to(v, places) {
-  places = core.want_int(places, 2, "round")
-  want(v, "round")
+  places = core.want_int(places, 2, named("round"))
+  want(v, named("round"))
   return round_at(v, places, NEAR)
 }
 
@@ -1058,7 +1058,7 @@ fn b_format(v) {
 
 # The same with so many digits after the point.
 fn b_format_to(v, places) {
-  places = core.want_int(places, 2, "format")
+  places = core.want_int(places, 2, named("format"))
   if not core.is_number(v) {
     return core.show(v)
   }
@@ -1125,7 +1125,7 @@ fn grouped(t) {
 # ---------------------------------------------------------------- the functions of math.lang
 
 fn b_exp(v) {
-  want(v, "exp")
+  want(v, named("exp"))
   b = bits_of(v)
   if bit_and(b, ALL_BUT_SIGN) == 0 {
     return ONE
@@ -1138,7 +1138,7 @@ fn b_exp(v) {
 }
 
 fn b_log(v) {
-  want(v, "log")
+  want(v, named("log"))
   want_above_zero(v)
   if not core.is_float(v) {
     if v == ONE {
@@ -1171,9 +1171,9 @@ fn want_above_zero(v) {
 
 # log(x, base): a whole number when x is a whole power of a whole base.
 fn b_log_base(v, base) {
-  want(v, "log")
+  want(v, named("log"))
   if not core.is_number(base) {
-    core.fail_arg(2, "log", "a number", base)
+    core.fail_arg(2, named("log"), said("a number"), base)
   }
   want_above_zero(v)
   want_above_zero(base)
@@ -1204,23 +1204,23 @@ fn b_log_base(v, base) {
 }
 
 fn b_sin(v) {
-  want_angle(v, "sin")
+  want_angle(v, named("sin"))
   return defined(math.sin(bits_of(v)))
 }
 
 fn b_cos(v) {
-  want_angle(v, "cos")
+  want_angle(v, named("cos"))
   return defined(math.cos(bits_of(v)))
 }
 
 fn b_tan(v) {
-  want_angle(v, "tan")
+  want_angle(v, named("tan"))
   return defined(math.tan(bits_of(v)))
 }
 
 fn want_angle(v, name) {
   if not core.is_number(v) {
-    core.fail_arg(1, name, "an angle or a number", v)
+    core.fail_arg(1, name, said("an angle or a number"), v)
   }
 }
 
@@ -1232,13 +1232,13 @@ fn defined(b) {
 }
 
 fn b_asin(v) {
-  want(v, "asin")
+  want(v, named("asin"))
   want_up_to_one(bits_of(v))
   return core.pack(math.asin(bits_of(v)))
 }
 
 fn b_acos(v) {
-  want(v, "acos")
+  want(v, named("acos"))
   want_up_to_one(bits_of(v))
   return core.pack(math.acos(bits_of(v)))
 }
@@ -1250,21 +1250,21 @@ fn want_up_to_one(b) {
 }
 
 fn b_atan(v) {
-  want(v, "atan")
+  want(v, named("atan"))
   return core.pack(math.atan(bits_of(v)))
 }
 
 fn b_atan2(y, x) {
-  want(y, "atan2")
+  want(y, named("atan2"))
   if not core.is_number(x) {
-    core.fail_arg(2, "atan2", "a number", x)
+    core.fail_arg(2, named("atan2"), said("a number"), x)
   }
   return core.pack(math.atan2(bits_of(y), bits_of(x)))
 }
 
 # An angle in degrees as radians.
 fn b_radians(v) {
-  want_angle(v, "radians")
+  want_angle(v, named("radians"))
   return core.pack(bits(as_float(bits_of(v)) * 0.017453292519943295))
 }
 
@@ -1283,7 +1283,7 @@ fn b_num(v) {
     if core.is_number(v) {
       return v
     }
-    core.fail_arg(1, "num", "a string", v)
+    core.fail_arg(1, named("num"), said("a string"), v)
   }
   n = core.tlen(v)
   if n == 1 and core.is_digit(core.tchar(v, 0)) {
@@ -1380,9 +1380,5 @@ fn power_in_text(v, i, n) {
 }
 
 fn no_number(v) {
-  m = core.sb_new()
-  core.sb_char(m, 39)
-  core.sb_text(m, v)
-  core.sb_text(m, "' is not a number")
-  core.fail("type", core.sb_done(m))
+  core.fail(said("type"), core.say1(said("'\{}' is not a number"), v), 0)
 }

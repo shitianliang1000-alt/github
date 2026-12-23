@@ -49,6 +49,7 @@
 # Memory is taken in order and never given back yet.
 
 import "big"
+import "errnos"
 import "numbers"
 
 let NIL = 0
@@ -80,11 +81,13 @@ let MAX_SHIFT = 100000
 let MAX_REPEAT = 100000000
 let TWO_60 = 1152921504606846976
 
-# The compiler sets these: where free memory starts, the names of the
-# program's files (a list), and the file and line running now
-# (file * 2^20 + line).
+# The compiler sets these: where free memory starts; the program's files (a
+# list with three things for each, see show_place); what the program may use
+# (a list with three things for each need, see may); and the place in the
+# program that runs now: file * 2^20 + line.
 var HEAP_START = 0
 var FILES = 0
+var NEEDS = 0
 var LINE = 0
 # The function value being called: a function finds its cells through it.
 var SELF = 0
@@ -371,7 +374,8 @@ fn truth(c) {
   return FALSE + 2 * c
 }
 
-fn kind_name(v) {
+# What type(v) gives: the same in every language.
+fn type_name(v) {
   if is_number(v) {
     return "number"
   }
@@ -393,10 +397,39 @@ fn kind_name(v) {
   }
   if MATRICES == 1 {
     if t == T_MATRIX {
-      return matrix.kind_name(v)
+      return matrix.type_name(v)
     }
   }
   return "function"
+}
+
+# The same for messages, in the reader's language.
+fn kind_name(v) {
+  if is_number(v) {
+    return said("number")
+  }
+  if v == NIL {
+    return said("nil")
+  }
+  if v == TRUE or v == FALSE {
+    return said("bool")
+  }
+  t = load32(v)
+  if t == T_TEXT {
+    return said("string")
+  }
+  if t == T_LIST or t == T_RANGE {
+    return said("list")
+  }
+  if t == T_MAP {
+    return said("map")
+  }
+  if MATRICES == 1 {
+    if t == T_MATRIX {
+      return matrix.kind_name(v)
+    }
+  }
+  return said("function")
 }
 
 # ---------------------------------------------------------------- text
@@ -515,7 +548,7 @@ fn text_repeat(t, k) {
     return ""
   }
   if k > MAX_REPEAT / n {
-    fail("limit", "the string would be too long")
+    fail(said("limit"), said("the string would be too long"), 0)
   }
   r = text_new(n * k)
   mem_repeat(chars_at(r, 0), chars_at(t, 0), 4 * n, k)
@@ -939,19 +972,79 @@ fn interp_done(b) {
 
 # ---------------------------------------------------------------- errors
 
-fn fail(kind, message) {
+# In files of the runtime said("…") is a message in the language of the person
+# who runs the program, named("len") the name of a built-in function and
+# word("in") a keyword, both as the program writes them: gen.lang puts the
+# texts there. In a message {} stands for the next value and {0}, {1} … for a
+# given one; {{ and }} are braces.
+
+# A message with its values, which are texts.
+fn say4(t, a, b, c, d) {
+  given = alloc(32)
+  store(given, a)
+  store(given + 8, b)
+  store(given + 16, c)
+  store(given + 24, d)
+  out = sb_new()
+  n = tlen(t)
+  next = 0
+  i = 0
+  while i < n {
+    ch = tchar(t, i)
+    if ch != 123 and ch != 125 {
+      sb_char(out, ch)
+      i += 1
+    } else if tchar(t, i + 1) == ch {
+      sb_char(out, ch)
+      i += 2
+    } else if tchar(t, i + 1) == 125 {
+      sb_text(out, load(given + 8 * next))
+      next += 1
+      i += 2
+    } else {
+      sb_text(out, load(given + 8 * (tchar(t, i + 1) - 48)))
+      i += 3
+    }
+  }
+  return sb_done(out)
+}
+
+fn say1(t, a) {
+  return say4(t, a, 0, 0, 0)
+}
+
+fn say2(t, a, b) {
+  return say4(t, a, b, 0, 0)
+}
+
+fn say3(t, a, b, c) {
+  return say4(t, a, b, c, 0)
+}
+
+# Whether a number of things takes the singular: French counts zero as one.
+fn is_one(n) {
+  return n == 1 or (n == 0 and ZERO_IS_ONE == 1)
+}
+
+# Something is wrong: shows what, and where in the program, and ends it. `kind`
+# is what kind of error it is, and `hint` what to do about it, or 0.
+fn fail(kind, message, hint) {
   out_flush()
   OUT_FD = 2
-  out_text("error[")
+  out_text(said("error"))
+  out_byte(91)
   out_text(kind)
   out_text("]: ")
   out_text(message)
   out_byte(10)
   if LINE != 0 {
-    out_text("  --> ")
-    out_text(lget(FILES, shift_right(LINE, 20)))
-    out_byte(58)
-    out_int(bit_and(LINE, 1048575))
+    show_place(LINE)
+  }
+  if hint != 0 {
+    out_text("  = ")
+    out_text(said("hint"))
+    out_text(": ")
+    out_text(hint)
     out_byte(10)
   }
   out_flush()
@@ -959,51 +1052,135 @@ fn fail(kind, message) {
   unreachable()
 }
 
-# before, the value, its kind in brackets, after.
-fn fail_value(kind, before, v, after) {
-  m = sb_new()
-  sb_text(m, before)
-  sb_repr(m, v, 0)
-  sb_text(m, " (")
-  sb_text(m, kind_name(v))
-  sb_char(m, 41)
-  sb_text(m, after)
-  fail(kind, sb_done(m))
+# The file and the line of a place (see LINE), and when the program has its
+# text with it, the line itself with a mark under what is meant.
+fn show_place(place) {
+  file = 3 * shift_right(place, 20)
+  k = bit_and(place, 1048575)
+  source = lget(FILES, file + 1)
+  if source == 0 {
+    out_text("  --> ")
+    out_text(lget(FILES, file))
+    out_byte(58)
+    out_int(k)
+    out_byte(10)
+    return 0
+  }
+  at_place = lget(FILES, file + 2) + 8 * k
+  t = utf8_decode(source + 8, load(source), 0)
+  show_source(lget(FILES, file), t, load32(at_place), load32(at_place + 4))
 }
 
-# The same, with the kind of the value only.
-fn fail_value_kind(before, v, after) {
-  m = sb_new()
-  sb_text(m, before)
-  sb_text(m, kind_name(v))
-  sb_text(m, after)
-  fail("type", sb_done(m))
+# `size` characters of the program's text t, from the one after `start` others.
+fn show_source(name, t, start, size) {
+  line = 1
+  from = 0
+  for i in 0..<start {
+    if tchar(t, i) == 10 {
+      line += 1
+      from = i + 1
+    }
+  }
+  until = from
+  while until < tlen(t) and tchar(t, until) != 10 {
+    until += 1
+  }
+  while until > from and tchar(t, until - 1) == 13 {
+    until -= 1
+  }
+  if start > until {
+    start = until
+  }
+  end = start + size
+  if end > until {
+    end = until
+  }
+  # The numbers of the lines are as wide as this one.
+  gutter = tlen(int_text(line))
+  out_many(32, gutter + 1)
+  out_text("--> ")
+  out_text(name)
+  out_byte(58)
+  out_int(line)
+  out_byte(58)
+  out_int(start - from + 1)
+  out_byte(10)
+  out_many(32, gutter)
+  out_text(" |\n")
+  out_int(line)
+  out_text(" | ")
+  for i in from..<until {
+    c = tchar(t, i)
+    if c == 9 {
+      out_many(32, 4)
+    } else {
+      out_char(c)
+    }
+  }
+  out_byte(10)
+  out_many(32, gutter)
+  out_text(" | ")
+  out_many(32, width_of(t, from, start))
+  marks = width_of(t, start, end)
+  if marks == 0 {
+    marks = 1
+  }
+  out_many(94, marks)
+  out_byte(10)
+}
+
+fn out_many(b, n) {
+  repeat n {
+    out_byte(b)
+  }
+}
+
+# How many columns of a terminal the characters of t from i up to before n
+# take: those of East Asia take two.
+fn width_of(t, i, n) {
+  columns = 0
+  while i < n {
+    c = tchar(t, i)
+    columns += 1
+    if c == 9 {
+      columns += 3
+    } else if c >= 4352 and is_wide(c) {
+      columns += 1
+    }
+    i += 1
+  }
+  return columns
+}
+
+fn is_wide(c) {
+  if c < 65040 {
+    return (c <= 4447 or (c >= 11904 and c <= 42191) or (c >= 44032 and c <= 55203)
+      or (c >= 63744 and c <= 64255))
+  }
+  return ((c >= 65072 and c <= 65103) or (c >= 65280 and c <= 65376)
+    or (c >= 65504 and c <= 65510) or (c >= 127744 and c <= 129791)
+    or (c >= 131072 and c <= 262141))
+}
+
+# A message about a value: how it is shown, and its kind.
+fn fail_value(t, v, hint) {
+  fail(said("type"), say2(t, repr(v), kind_name(v)), hint)
+}
+
+# A message about the kind of a value.
+fn fail_kind(t, v) {
+  fail(said("type"), say1(t, kind_name(v)), 0)
 }
 
 # "number and nil cannot be added"
-fn fail_pair(a, b, done) {
-  m = sb_new()
-
-  sb_text(m, kind_name(a))
-  sb_text(m, " and ")
-  sb_text(m, kind_name(b))
-  sb_text(m, done)
-  fail("type", sb_done(m))
+fn fail_pair(t, a, b) {
+  fail(said("type"), say2(t, kind_name(a), kind_name(b)), 0)
 }
 
 # "argument 1 of upper must be a string (got number)"
 fn fail_arg(i, name, what, v) {
-  m = sb_new()
-  sb_text(m, "argument ")
-  sb_int(m, i)
-  sb_text(m, " of ")
-  sb_text(m, name)
-  sb_text(m, " must be ")
-  sb_text(m, what)
-  sb_text(m, " (got ")
-  sb_text(m, kind_name(v))
-  sb_char(m, 41)
-  fail("type", sb_done(m))
+  t = said("argument \{} of \{} must be \{} (got \{})")
+  fail(said("type"), say4(t, int_text(i), name, what, kind_name(v)), 0)
 }
 
 # The same, for prelude.lang: i is a Lang number.
@@ -1011,44 +1188,145 @@ fn rt_bad_arg(i, name, what, v) {
   fail_arg(untag(i), name, what, v)
 }
 
-# "pop takes 1 to 2 arguments (0 given)"
-fn rt_bad_count(name, takes, items) {
-  m = sb_new()
-  sb_text(m, name)
-  sb_text(m, " takes ")
-  sb_text(m, takes)
-  sb_text(m, " (")
-  sb_int(m, llen(items))
-  sb_text(m, " given)")
-  fail("type", sb_done(m))
+# "pop takes 1 to 2 arguments (0 given)": `least` and `most` are numbers of the
+# language, and most is nil when there may be any number more.
+fn rt_bad_count(name, least, most, items) {
+  t = said("\{} takes \{} to \{} arguments (\{} given)")
+  given = int_text(llen(items))
+  if most != NIL and most != least {
+    fail(said("type"), say4(t, name, repr(least), repr(most), given), 0)
+  }
+  if most == NIL {
+    t = said("\{} takes at least \{} arguments (\{} given)")
+    if is_one(untag(least)) {
+      t = said("\{} takes at least \{} argument (\{} given)")
+    }
+  } else {
+    t = said("\{} takes \{} arguments (\{} given)")
+    if is_one(untag(least)) {
+      t = said("\{} takes \{} argument (\{} given)")
+    }
+  }
+  fail(said("type"), say3(t, name, repr(least), given), 0)
 }
 
-fn fail_key(k) {
-  m = sb_new()
-  sb_text(m, "the map has no key '")
-  sb_text(m, k)
-  sb_char(m, 39)
-  fail("name", sb_done(m))
+# The map has no such key.
+fn fail_key(m, k) {
+  fail(said("name"), say1(said("the map has no key '\{}'"), k), hint_for_key(m, k))
 }
 
+# One of its keys that is written almost the same, or else how to ask for a
+# key that may be missing.
+fn hint_for_key(m, k) {
+  near = 0
+  for i in 0..<mcount(m) {
+    near = nearer(k, mkey(m, i), near)
+  }
+  if near != 0 {
+    return say1(said("did you mean '\{}'?"), near)
+  }
+  t = said("use \{}(map, \"key\", default) for keys that may be missing")
+  return say1(t, named("get"))
+}
+
+# The better one of two suggestions for a name, `other` and `best` (0: there is
+# none so far): the one that differs in fewer letters, then the one that is
+# closest in length, then the first one in the order of the alphabet.
+fn nearer(name, other, best) {
+  if text_eq(name, other) {
+    return best
+  }
+  n = tlen(name)
+  most = 3
+  if n <= 2 {
+    # Any other short name is close: only one with a letter of it counts.
+    most = 1
+    if not has_letter_of(name, other) {
+      return best
+    }
+  } else if n <= 5 {
+    most = 2
+  }
+  away = letters_between(name, other)
+  if away > most {
+    return best
+  }
+  if best == 0 {
+    return other
+  }
+  d = away - letters_between(name, best)
+  if d == 0 {
+    d = distance(tlen(other), n) - distance(tlen(best), n)
+  }
+  if d == 0 {
+    d = text_cmp(other, best)
+  }
+  if d < 0 {
+    return other
+  }
+  return best
+}
+
+fn distance(a, b) {
+  if a < b {
+    return b - a
+  }
+  return a - b
+}
+
+fn has_letter_of(name, other) {
+  for i in 0..<tlen(other) {
+    for j in 0..<tlen(name) {
+      if tchar(name, j) == tchar(other, i) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+# How many letters have to be put in, taken away or changed to make one text
+# of the other.
+fn letters_between(a, b) {
+  n = tlen(b)
+  row = alloc(8 * n + 8)
+  for j in 0..n {
+    store(row + 8 * j, j)
+  }
+  for i in 1..tlen(a) {
+    # What was at the place before, in the row above.
+    above = load(row)
+    store(row, i)
+    for j in 1..n {
+      cost = above
+      if tchar(a, i - 1) != tchar(b, j - 1) {
+        cost += 1
+      }
+      above = load(row + 8 * j)
+      cost = least(cost, least(above, load(row + 8 * j - 8)) + 1)
+      store(row + 8 * j, cost)
+    }
+  }
+  return load(row + 8 * n)
+}
 
 fn want_text(v, i, name) {
   if not is_text(v) {
-    fail_arg(i, name, "a string", v)
+    fail_arg(i, name, said("a string"), v)
   }
   return v
 }
 
 fn want_list(v, i, name) {
   if not is_list(v) {
-    fail_arg(i, name, "a list", v)
+    fail_arg(i, name, said("a list"), v)
   }
   return v
 }
 
 fn want_map(v, i, name) {
   if not is_map(v) {
-    fail_arg(i, name, "a map", v)
+    fail_arg(i, name, said("a map"), v)
   }
   return v
 }
@@ -1056,10 +1334,11 @@ fn want_map(v, i, name) {
 # A whole number as a plain one.
 fn want_int(v, i, name) {
   if bit_and(v, 1) == 0 {
-    v = numbers.as_whole(v)
-    if bit_and(v, 1) == 0 {
-      fail_arg(i, name, "a whole number", v)
+    n = numbers.as_whole(v)
+    if bit_and(n, 1) == 0 {
+      fail_arg(i, name, said("a whole number"), v)
     }
+    v = n
   }
   return untag(v)
 }
@@ -1076,14 +1355,14 @@ fn rt_want_list(v, name) {
 
 # The same for functions on the 64 bits of a number.
 fn want_bits(v, i, name) {
-  v = numbers.as_whole(v)
-  if bit_and(v, 1) == 1 {
-    return untag(v)
+  n = numbers.as_whole(v)
+  if bit_and(n, 1) == 1 {
+    return untag(n)
   }
-  if not (is_obj(v, T_BIG) and big.fits(v)) {
-    fail_arg(i, name, "a whole number", v)
+  if not (is_obj(n, T_BIG) and big.fits(n)) {
+    fail_arg(i, name, said("a whole number"), v)
   }
-  return big.plain(v)
+  return big.plain(n)
 }
 
 # ---------------------------------------------------------------- lists
@@ -1256,7 +1535,7 @@ fn map_key(k) {
   if is_number(k) {
     return show(k)
   }
-  fail_value_kind("map keys must be strings (not a ", k, ")")
+  fail_kind(said("map keys must be strings (not a \{})"), k)
 }
 
 # A number from the characters of a text, never 0; the text keeps it.
@@ -1681,7 +1960,7 @@ fn op_add(a, b) {
     }
     return r
   }
-  fail_pair(a, b, " cannot be added")
+  fail_pair(said("\{} and \{} cannot be added"), a, b)
 }
 
 fn op_sub(a, b) {
@@ -1702,7 +1981,7 @@ fn op_sub(a, b) {
       return matrix.subtract(a, b)
     }
   }
-  fail_pair(a, b, " cannot be subtracted")
+  fail_pair(said("\{} and \{} cannot be subtracted"), a, b)
 }
 
 fn op_mul(a, b) {
@@ -1747,14 +2026,14 @@ fn op_mul(a, b) {
     k = want_times(b)
     n = llen(a)
     if n > 0 and k > MAX_REPEAT / n {
-      fail("limit", "the list would be too long")
+      fail(said("limit"), said("the list would be too long"), 0)
     }
     r = list_new(n * k)
     mem_repeat(load(r + 16), load(a + 16), 8 * n, k)
     store32(r + 4, n * k)
     return r
   }
-  fail_pair(a, b, " cannot be multiplied")
+  fail_pair(said("\{} and \{} cannot be multiplied"), a, b)
 }
 
 # How many bits a number has, without its sign.
@@ -1764,15 +2043,12 @@ fn bits_of(x) {
 
 # How many times to repeat a text or a list.
 fn want_times(v) {
-  v = numbers.as_whole(v)
-  if bit_and(v, 1) == 0 or v < 0 {
-    m = sb_new()
-    sb_text(m, "the repeat count must be a whole number ≥ 0 (not ")
-    sb_repr(m, v, 0)
-    sb_char(m, 41)
-    fail("type", sb_done(m))
+  n = numbers.as_whole(v)
+  if bit_and(n, 1) == 0 or n < 0 {
+    t = said("the repeat count must be a whole number ≥ 0 (not \{})")
+    fail(said("type"), say1(t, repr(v)), 0)
   }
-  return untag(v)
+  return untag(n)
 }
 
 fn op_div(a, b) {
@@ -1795,7 +2071,7 @@ fn op_div(a, b) {
       return matrix.divide(a, b)
     }
   }
-  fail_pair(a, b, " cannot be divided")
+  fail_pair(said("\{} and \{} cannot be divided"), a, b)
 }
 
 # The remainder has the sign of the number divided by.
@@ -1804,7 +2080,7 @@ fn op_mod(a, b) {
     x = untag(a)
     y = untag(b)
     if y == 0 {
-      fail("math", "division by zero")
+      fail(said("math"), said("division by zero"), 0)
     }
     r = x mod y
     if r != 0 and (r < 0) != (y < 0) {
@@ -1817,7 +2093,7 @@ fn op_mod(a, b) {
       return numbers.rest_of(a, b)
     }
     if b == 1 {
-      fail("math", "division by zero")
+      fail(said("math"), said("division by zero"), 0)
     }
     big.divide(a, b)
     r = big.REM
@@ -1831,7 +2107,7 @@ fn op_mod(a, b) {
       return matrix.rest_of(a, b)
     }
   }
-  fail_pair(a, b, " cannot be used with mod")
+  fail_pair(said("\{} and \{} cannot be used with mod"), a, b)
 }
 
 fn sign_of(v) {
@@ -1854,7 +2130,7 @@ fn op_pow(a, b) {
         return matrix.power(a, b, 0)
       }
     }
-    fail_pair(a, b, " cannot be raised to a power")
+    fail_pair(said("\{} and \{} cannot be raised to a power"), a, b)
   }
   return numbers.power(a, b)
 }
@@ -1878,10 +2154,7 @@ fn op_neg(a) {
       return matrix.negate(a, 0)
     }
   }
-  m = sb_new()
-  sb_text(m, "cannot negate a ")
-  sb_text(m, kind_name(a))
-  fail("type", sb_done(m))
+  fail_kind(said("cannot negate a \{}"), a)
 }
 
 # ---------------------------------------------------------------- comparing
@@ -1998,12 +2271,7 @@ fn order(a, b) {
 }
 
 fn fail_order(a, b) {
-  m = sb_new()
-  sb_text(m, "cannot order a ")
-  sb_text(m, kind_name(a))
-  sb_text(m, " and a ")
-  sb_text(m, kind_name(b))
-  fail("type", sb_done(m))
+  fail_pair(said("cannot order a \{} and a \{}"), a, b)
 }
 
 fn op_lt(a, b) {
@@ -2066,11 +2334,7 @@ fn op_in(x, c) {
   }
   if is_text(c) {
     if not is_text(x) {
-      m = sb_new()
-      sb_text(m, "can only look for a string inside a string (not a ")
-      sb_text(m, kind_name(x))
-      sb_char(m, 41)
-      fail("type", sb_done(m))
+      fail_kind(said("can only look for a string inside a string (not a \{})"), x)
     }
     return truth(text_find(c, x, 0) >= 0)
   }
@@ -2092,11 +2356,8 @@ fn op_in(x, c) {
       return truth(matrix.contains(c, x))
     }
   }
-  m = sb_new()
-  sb_text(m, "cannot look inside a ")
-  sb_text(m, kind_name(c))
-  sb_text(m, " ('in' works with lists, maps and strings)")
-  fail("type", sb_done(m))
+  t = said("cannot look inside a \{} ('\{}' works with lists, maps and strings)")
+  fail(said("type"), say2(t, kind_name(c), word("in")), 0)
 }
 
 # ---------------------------------------------------------------- conditions and loops
@@ -2109,7 +2370,13 @@ fn op_truth(v) {
   if v == FALSE or v == NIL {
     return 0
   }
-  fail_value("type", "a condition must be true or false, but got ", v, "")
+  fail_truth(v)
+}
+
+fn fail_truth(v) {
+  t = said("use a comparison (e.g. x != 0, \{}(xs) > 0, name != \"\")")
+  hint = say1(t, named("len"))
+  fail_value(said("a condition must be true or false, but got \{} (\{})"), v, hint)
 }
 
 fn op_bool(v) {
@@ -2119,7 +2386,7 @@ fn op_bool(v) {
   if v == NIL {
     return FALSE
   }
-  fail_value("type", "a condition must be true or false, but got ", v, "")
+  fail_truth(v)
 }
 
 fn op_not(v) {
@@ -2130,32 +2397,31 @@ fn op_not(v) {
     return TRUE
   }
 
-  fail_value("type", "a condition must be true or false, but got ", v, "")
+  fail_truth(v)
 }
 
 # How many times repeat goes round, as a plain number.
 fn op_count(v) {
-  v = numbers.as_whole(v)
-  if bit_and(v, 1) == 0 or v < 0 {
-    m = sb_new()
-    sb_text(m, "the repeat count must be a whole number ≥ 0 (got ")
-    sb_repr(m, v, 0)
-    sb_char(m, 41)
-    fail("type", sb_done(m))
+  n = numbers.as_whole(v)
+  if bit_and(n, 1) == 0 or n < 0 {
+    hint = 0
+    if v == TRUE or v == FALSE {
+      example = word("while condition \{ … \}")
+      hint = say1(said("to repeat while a condition holds, write \{}"), example)
+    }
+    t = said("the repeat count must be a whole number ≥ 0 (got \{})")
+    fail(said("type"), say1(t, repr(v)), hint)
   }
-  return untag(v)
+  return untag(n)
 }
 
 fn op_int(v) {
-  v = numbers.as_whole(v)
-  if bit_and(v, 1) == 1 {
-    return v
+  n = numbers.as_whole(v)
+  if bit_and(n, 1) == 1 {
+    return n
   }
-  m = sb_new()
-  sb_text(m, "range ends must be whole numbers (not ")
-  sb_repr(m, v, 0)
-  sb_char(m, 41)
-  fail("type", sb_done(m))
+  t = said("range ends must be whole numbers (not \{})")
+  fail(said("type"), say1(t, repr(v)), 0)
 }
 
 # What a for loop goes through, as a new list.
@@ -2177,12 +2443,11 @@ fn op_iter(v) {
       return matrix.items(v)
     }
   }
-  m = sb_new()
-  sb_text(m, "cannot loop over the ")
-  sb_text(m, kind_name(v))
-  sb_char(m, 32)
-  sb_repr(m, v, 0)
-  fail("type", sb_done(m))
+  if is_number(v) {
+    t = say1(said("cannot loop over the number \{}"), repr(v))
+    fail(said("type"), t, say1(said("write a range such as 1..\{}"), repr(v)))
+  }
+  fail_kind(said("cannot loop over a \{} (use a list, range, map or string)"), v)
 }
 
 # for a, b in v: a key and its value, again and again, for a map; a position
@@ -2241,34 +2506,24 @@ fn position(i, n) {
 }
 
 fn fail_position(i, n) {
-  m = sb_new()
-  i = numbers.as_whole(i)
-  if not is_whole(i) {
-    sb_text(m, "positions must be whole numbers (not ")
-    sb_repr(m, i, 0)
-    sb_char(m, 41)
-    fail("type", sb_done(m))
+  k = numbers.as_whole(i)
+  if not is_whole(k) {
+    t = said("positions must be whole numbers (not \{})")
+    fail(said("type"), say1(t, repr(i)), 0)
   }
-  if i == 1 {
-    fail("index", "positions start at 1 (there is no [0])")
+  if k == 1 {
+    hint = said("the first item is [1] and the last is [-1]")
+    fail(said("index"), said("positions start at 1 (there is no [0])"), hint)
   }
   if n == 0 {
-    sb_text(m, "it is empty, so there is no position ")
-    sb_repr(m, i, 0)
-    fail("index", sb_done(m))
+    t = said("it is empty, so there is no position \{}")
+    fail(said("index"), say1(t, repr(k)), 0)
   }
-
-  sb_text(m, "position ")
-  sb_repr(m, i, 0)
-  sb_text(m, " is out of range (there ")
-  if n == 1 {
-    sb_text(m, "is 1 item)")
-  } else {
-    sb_text(m, "are ")
-    sb_int(m, n)
-    sb_text(m, " items)")
+  t = said("position \{} is out of range (there are \{} items)")
+  if is_one(n) {
+    t = said("position \{} is out of range (there is \{} item)")
   }
-  fail("index", sb_done(m))
+  fail(said("index"), say2(t, repr(k), int_text(n)), 0)
 }
 
 # Where a range takes a part of n things: the start (from 0), and in
@@ -2315,7 +2570,7 @@ fn op_index(c, i) {
     k = map_key(i)
     v = map_get(c, k)
     if v == MISSING {
-      fail_key(k)
+      fail_key(c, k)
     }
     return v
   }
@@ -2334,12 +2589,7 @@ fn op_index(c, i) {
       return matrix.index(c, i)
     }
   }
-  m = sb_new()
-  sb_text(m, "cannot index a ")
-
-  sb_text(m, kind_name(c))
-  sb_text(m, " with [ ]")
-  fail("type", sb_done(m))
+  fail_kind(said("cannot index a \{} with [ ]"), c)
 }
 
 fn op_set_index(c, i, v) {
@@ -2352,7 +2602,9 @@ fn op_set_index(c, i, v) {
     return NIL
   }
   if is_text(c) {
-    fail("type", "strings cannot be changed in place")
+    t = said("make a new string with \{}(s, \"old\", \"new\")")
+    hint = say1(t, named("replace"))
+    fail(said("type"), said("strings cannot be changed in place"), hint)
   }
   if MATRICES == 1 {
     if matrix.is_matrix(c) {
@@ -2360,7 +2612,7 @@ fn op_set_index(c, i, v) {
       return NIL
     }
   }
-  fail_value_kind("cannot assign into a ", c, " with [ ]")
+  fail_kind(said("cannot assign into a \{} with [ ]"), c)
 }
 
 fn op_field(o, name) {
@@ -2398,7 +2650,7 @@ fn op_method(o, name) {
 # function that compiled programs do not have yet.
 fn rt_later(v, name) {
   if v == MISSING {
-    fail_name("compiled programs do not have ", name, " yet")
+    fail_name("compiled programs do not have \{} yet", name)
   }
   return v
 }
@@ -2423,7 +2675,7 @@ fn op_field_place(o, name) {
   }
   p = value_place(o, name)
   if p == 0 {
-    fail_key(name)
+    fail_key(o, name)
   }
   return p
 }
@@ -2436,41 +2688,35 @@ fn rt_callable(v, name) {
   return v
 }
 
-fn fail_name(before, name, after) {
-  m = sb_new()
-  sb_text(m, before)
-  sb_text(m, name)
-  sb_text(m, after)
-  fail("name", sb_done(m))
+fn fail_name(t, name) {
+  fail(said("name"), say1(t, name), 0)
 }
 
 fn rt_no_method(name) {
-  fail_name("there is no function named '", name, "'")
+  fail_name(said("there is no function named '\{}'"), name)
 }
 
 fn rt_undefined(name) {
-  fail_name("'", name, "' is not defined")
+  hint = say1(said("give it a value first (e.g. \{} = 0)"), name)
+  fail(said("name"), say1(said("'\{}' is not defined"), name), hint)
 }
 
 fn rt_constant(name) {
-  fail_name("'", name, "' is a constant (let) and cannot be changed")
+  t = said("'\{}' is a constant (\{}) and cannot be changed")
+  hint = say2(said("declare it with \{} \{} = … to allow changes"), word("var"), name)
+  fail(said("name"), say2(t, name, word("let")), hint)
 }
 
 fn rt_circular(path) {
-  fail_name("circular import (", path, ")")
+  fail_name(said("circular import (\{})"), path)
 }
 
 fn rt_no_field(o, name) {
   if is_map(o) {
-    fail_key(name)
+    fail_key(o, name)
   }
-  m = sb_new()
-  sb_text(m, "a ")
-  sb_text(m, kind_name(o))
-  sb_text(m, " has no field or function named '")
-  sb_text(m, name)
-  sb_char(m, 39)
-  fail("name", sb_done(m))
+  t = said("a \{} has no field or function named '\{}'")
+  fail(said("name"), say2(t, kind_name(o), name), 0)
 }
 
 fn op_set_field(o, name, v) {
@@ -2487,14 +2733,8 @@ fn op_set_field(o, name, v) {
 }
 
 fn fail_set_field(o, name) {
-  m = sb_new()
-  sb_text(m, "only maps have fields to set (.")
-
-  sb_text(m, name)
-  sb_text(m, " on a ")
-  sb_text(m, kind_name(o))
-  sb_char(m, 41)
-  fail("type", sb_done(m))
+  t = said("only maps have fields to set (.\{} on a \{})")
+  fail(said("type"), say2(t, name, kind_name(o)), 0)
 }
 
 # ---------------------------------------------------------------- function values
@@ -2602,7 +2842,7 @@ fn call5(f, a, b, c, d, e) {
 # What is known about f; an error if it is not a function.
 fn info_of(f) {
   if not is_obj(f, T_FUNC) {
-    fail_value("type", "", f, " is not a function and cannot be called")
+    fail_value(said("\{} (\{}) is not a function and cannot be called"), f, 0)
   }
   return load(f + 8)
 }
@@ -2684,12 +2924,9 @@ fn call_named(f, items, names) {
   info = info_of(f)
   if load32(info + 8) == 1 {
     LINE = lget(names, 1)
-    m = sb_new()
-    sb_text(m, load(info + 24))
-    sb_text(m, " does not take arguments by name (")
-    sb_text(m, lget(names, 0))
-    sb_text(m, ": …)")
-    fail("type", sb_done(m))
+    t = said("\{} does not take arguments by name (\{}: …)")
+    hint = said("give them in order, without names")
+    fail(said("type"), say2(t, load(info + 24), lget(names, 0)), hint)
   }
   most = load32(info + 16)
   k = llen(names) / 2
@@ -2714,32 +2951,27 @@ fn call_named(f, items, names) {
     }
     if p == most {
       LINE = lget(names, 2 * i + 1)
-      m = sb_new()
-      sb_text(m, load(info + 32))
-      sb_text(m, " has no parameter named '")
-      sb_text(m, name)
-      sb_char(m, 39)
-      fail("name", sb_done(m))
+      near = 0
+      for j in 0..<most {
+        near = nearer(name, lget(params, j), near)
+      }
+      if near != 0 {
+        near = say1(said("did you mean '\{}'?"), near)
+      }
+      t = said("\{} has no parameter named '\{}'")
+      fail(said("name"), say2(t, load(info + 32), name), near)
     }
     if lget(all, p) != MISSING {
       LINE = lget(names, 2 * i + 1)
-      m = sb_new()
-      sb_char(m, 39)
-      sb_text(m, name)
-      sb_text(m, "' is given twice")
-      fail("type", sb_done(m))
+      fail(said("type"), say1(said("'\{}' is given twice"), name), 0)
     }
     lset(all, p, lget(items, plain + i))
   }
   needed = load32(info + 12)
   for i in 0..<needed {
     if lget(all, i) == MISSING {
-      m = sb_new()
-      sb_text(m, load(info + 32))
-      sb_text(m, " needs a value for '")
-      sb_text(m, lget(params, i))
-      sb_char(m, 39)
-      fail("type", sb_done(m))
+      t = said("\{} needs a value for '\{}'")
+      fail(said("type"), say2(t, load(info + 32), lget(params, i)), 0)
     }
   }
   return call_full(f, info, all)
@@ -2747,24 +2979,19 @@ fn call_named(f, items, names) {
 
 # "f(a, b = 2) takes 1 to 2 arguments (0 given)"
 fn fail_count(info, given) {
+  shown = load(info + 32)
   needed = load32(info + 12)
   most = load32(info + 16)
-  m = sb_new()
-  sb_text(m, load(info + 32))
-  sb_text(m, " takes ")
+  given = int_text(given)
   if needed != most {
-    sb_int(m, needed)
-    sb_text(m, " to ")
+    t = said("\{} takes \{} to \{} arguments (\{} given)")
+    fail(said("type"), say4(t, shown, int_text(needed), int_text(most), given), 0)
   }
-  sb_int(m, most)
-  if most == 1 {
-    sb_text(m, " argument (")
-  } else {
-    sb_text(m, " arguments (")
+  t = said("\{} takes \{} arguments (\{} given)")
+  if is_one(most) {
+    t = said("\{} takes \{} argument (\{} given)")
   }
-  sb_int(m, given)
-  sb_text(m, " given)")
-  fail("type", sb_done(m))
+  fail(said("type"), say3(t, shown, int_text(most), given), 0)
 }
 
 # How map, filter and the like call f: with an item and one thing more (its
@@ -2798,7 +3025,8 @@ fn call_back1(f, a) {
 
 # The host calls this when the calls are nested too deeply for it.
 fn rt_too_deep() {
-  fail("limit", "function calls nested too deeply")
+  hint = said("is there a recursion that never stops? check the stopping condition")
+  fail(said("limit"), "function calls nested too deeply", hint)
 }
 
 # ---------------------------------------------------------------- built-in functions
@@ -2841,7 +3069,7 @@ fn b_len(v) {
       return small(matrix.length(v))
     }
   }
-  fail_arg(1, "len", "a string, list or map", v)
+  fail_arg(1, named("len"), said("a string, list or map"), v)
 }
 
 # Whether v is a matrix or a vector, for prelude.lang.
@@ -2857,7 +3085,7 @@ fn b_str(v) {
 }
 
 fn b_type(v) {
-  return kind_name(v)
+  return type_name(v)
 }
 
 # A full-width sign, letter or digit as the usual one; others as they are.
@@ -2888,16 +3116,16 @@ fn b_push(l, v) {
     }
     return NIL
   }
-  want_list(l, 1, "push")
+  want_list(l, 1, named("push"))
 }
 
 # push(list, a, b, …)
 fn b_push_all(items) {
   n = llen(items)
   if n < 2 {
-    rt_bad_count("push", "at least 2 arguments", items)
+    rt_bad_count(named("push"), small(2), NIL, items)
   }
-  l = want_list(lget(items, 0), 1, "push")
+  l = want_list(lget(items, 0), 1, named("push"))
   for i in 1..<n {
     lpush(l, lget(items, i))
   }
@@ -2905,55 +3133,50 @@ fn b_push_all(items) {
 }
 
 fn b_pop(l) {
-  want_list(l, 1, "pop")
+  want_list(l, 1, named("pop"))
   n = llen(l)
   if n == 0 {
-    fail("index", "cannot pop from an empty list")
+    fail(said("index"), said("cannot pop from an empty list"), 0)
   }
   return ltake(l, n - 1)
 }
 
 fn b_pop_at(l, i) {
-  want_list(l, 1, "pop")
+  want_list(l, 1, named("pop"))
   if llen(l) == 0 {
-    fail("index", "cannot pop from an empty list")
+    fail(said("index"), said("cannot pop from an empty list"), 0)
   }
   return ltake(l, position(i, llen(l)))
 }
 
 fn b_insert(l, i, v) {
-  want_list(l, 1, "insert")
+  want_list(l, 1, named("insert"))
   n = llen(l)
-  k = want_int(i, 2, "insert")
+  k = want_int(i, 2, named("insert"))
   if k >= 1 and k <= n + 1 {
     lput(l, k - 1, v)
     return NIL
   }
-  m = sb_new()
-  sb_text(m, "cannot insert at position ")
-  sb_repr(m, i, 0)
-  sb_text(m, " (1 to ")
-  sb_int(m, n + 1)
-  sb_char(m, 41)
-  fail("index", sb_done(m))
+  t = said("cannot insert at position \{} (1 to \{})")
+  fail(said("index"), say2(t, int_text(k), int_text(n + 1)), 0)
 }
 
 fn b_remove(c, k) {
   if is_map(c) {
-    v = map_remove(c, want_text(k, 2, "remove"))
+    v = map_remove(c, want_text(k, 2, named("remove")))
     if v == MISSING {
       return NIL
     }
     return v
   }
   if not is_list(c) {
-    fail_arg(1, "remove", "a list or map", c)
+    fail_arg(1, named("remove"), said("a list or map"), c)
   }
   return ltake(c, position(k, llen(c)))
 }
 
 fn b_keys(m) {
-  want_map(m, 1, "keys")
+  want_map(m, 1, named("keys"))
   n = mcount(m)
   l = list_new(n)
   for i in 0..<n {
@@ -2963,7 +3186,7 @@ fn b_keys(m) {
 }
 
 fn b_values(m) {
-  want_map(m, 1, "values")
+  want_map(m, 1, named("values"))
   n = mcount(m)
   l = list_new(n)
   for i in 0..<n {
@@ -2981,7 +3204,7 @@ fn b_get_or(c, k, otherwise) {
   if is_map(c) {
     if not is_text(k) {
       if not is_number(k) {
-        fail_arg(2, "get", "a string", k)
+        fail_arg(2, named("get"), said("a string"), k)
       }
       k = show(k)
     }
@@ -2999,7 +3222,7 @@ fn b_get_or(c, k, otherwise) {
   } else if is_obj(c, T_RANGE) {
     n = range_len(c)
   } else {
-    fail_arg(1, "get", "a map or list", c)
+    fail_arg(1, named("get"), said("a map or list"), c)
   }
   if is_obj(k, T_RANGE) or place_of(k, n) >= 0 {
     return op_index(c, k)
@@ -3012,8 +3235,8 @@ fn b_join(l) {
 }
 
 fn b_join_with(l, sep) {
-  l = want_list(as_list(l), 1, "join")
-  want_text(sep, 2, "join")
+  l = want_list(as_list(l), 1, named("join"))
+  want_text(sep, 2, named("join"))
   b = sb_new()
   n = llen(l)
   for i in 0..<n {
@@ -3027,7 +3250,7 @@ fn b_join_with(l, sep) {
 
 # Split at spaces.
 fn b_split(s) {
-  want_text(s, 1, "split")
+  want_text(s, 1, named("split"))
   l = list_new(4)
   n = tlen(s)
   i = 0
@@ -3047,8 +3270,8 @@ fn b_split(s) {
 }
 
 fn b_split_at(s, sep) {
-  want_text(s, 1, "split")
-  want_text(sep, 2, "split")
+  want_text(s, 1, named("split"))
+  want_text(sep, 2, named("split"))
   m = tlen(sep)
   if m == 0 {
     return b_chars(s)
@@ -3071,7 +3294,7 @@ fn b_split_at(s, sep) {
 }
 
 fn b_chars(s) {
-  want_text(s, 1, "chars")
+  want_text(s, 1, named("chars"))
   n = tlen(s)
   l = list_new(n)
   for i in 0..<n {
@@ -3081,20 +3304,19 @@ fn b_chars(s) {
 }
 
 fn b_code_point(s) {
-  want_text(s, 1, "code_point")
+  want_text(s, 1, named("code_point"))
   if tlen(s) != 1 {
-    fail_arg(1, "code_point", "a single character", s)
+    fail_arg(1, named("code_point"), said("a single character"), s)
   }
   return small(tchar(s, 0))
 }
 
 fn b_from_code_point(v) {
-  n = want_int(v, 1, "from_code_point")
+  n = want_int(v, 1, named("from_code_point"))
   if n < 0 or n > 1114111 or (n >= 55296 and n <= 57343) {
-    m = sb_new()
-    sb_repr(m, v, 0)
-    sb_text(m, " is not the number of a character")
-    fail("math", sb_done(m))
+    t = said("\{} is not the number of a character")
+    hint = said("characters are numbered from 0 to 1114111 (0x10FFFF), except 55296 to 57343")
+    fail(said("math"), say1(t, repr(v)), hint)
   }
   return char_text(n)
 }
@@ -3111,7 +3333,7 @@ fn b_index_of(c, x) {
     }
     return small(k + 1)
   }
-  c = want_list(as_list(c), 1, "index_of")
+  c = want_list(as_list(c), 1, named("index_of"))
   n = llen(c)
   for i in 0..<n {
     if equal(x, lget(c, i)) {
@@ -3122,19 +3344,19 @@ fn b_index_of(c, x) {
 }
 
 fn b_starts_with(s, p) {
-  want_text(s, 1, "starts_with")
-  want_text(p, 2, "starts_with")
+  want_text(s, 1, named("starts_with"))
+  want_text(p, 2, named("starts_with"))
   return truth(text_at(s, 0, p))
 }
 
 fn b_ends_with(s, p) {
-  want_text(s, 1, "ends_with")
-  want_text(p, 2, "ends_with")
+  want_text(s, 1, named("ends_with"))
+  want_text(p, 2, named("ends_with"))
   return truth(text_at(s, tlen(s) - tlen(p), p))
 }
 
 fn b_upper(s) {
-  want_text(s, 1, "upper")
+  want_text(s, 1, named("upper"))
   b = sb_new()
   n = tlen(s)
   for i in 0..<n {
@@ -3150,7 +3372,7 @@ fn b_upper(s) {
 }
 
 fn b_lower(s) {
-  want_text(s, 1, "lower")
+  want_text(s, 1, named("lower"))
   n = tlen(s)
   t = text_new(n)
   for i in 0..<n {
@@ -3160,7 +3382,7 @@ fn b_lower(s) {
 }
 
 fn b_trim(s) {
-  want_text(s, 1, "trim")
+  want_text(s, 1, named("trim"))
   n = tlen(s)
   a = 0
   while a < n and is_space(tchar(s, a)) {
@@ -3182,7 +3404,7 @@ fn b_reverse(v) {
     }
     return t
   }
-  v = want_list(as_list(v), 1, "reverse")
+  v = want_list(as_list(v), 1, named("reverse"))
   n = llen(v)
   l = list_new(n)
   i = n - 1
@@ -3194,50 +3416,50 @@ fn b_reverse(v) {
 }
 
 fn b_range(n) {
-  return range_new(3, small(want_int(n, 1, "range")))
+  return range_new(3, small(want_int(n, 1, named("range"))))
 }
 
 fn b_range_from(a, b) {
-  a = small(want_int(a, 1, "range"))
-  return range_new(a, small(want_int(b, 2, "range")))
+  a = small(want_int(a, 1, named("range")))
+  return range_new(a, small(want_int(b, 2, named("range"))))
 }
 
 fn b_bit_and(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return bit_and(a, b)
   }
-  x = want_bits(a, 1, "bit_and")
-  return number(bit_and(x, want_bits(b, 2, "bit_and")))
+  x = want_bits(a, 1, named("bit_and"))
+  return number(bit_and(x, want_bits(b, 2, named("bit_and"))))
 }
 
 fn b_bit_or(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return bit_or(a, b)
   }
-  x = want_bits(a, 1, "bit_or")
-  return number(bit_or(x, want_bits(b, 2, "bit_or")))
+  x = want_bits(a, 1, named("bit_or"))
+  return number(bit_or(x, want_bits(b, 2, named("bit_or"))))
 }
 
 fn b_bit_xor(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return bit_xor(a, b) + 1
   }
-  x = want_bits(a, 1, "bit_xor")
-  return number(bit_xor(x, want_bits(b, 2, "bit_xor")))
+  x = want_bits(a, 1, named("bit_xor"))
+  return number(bit_xor(x, want_bits(b, 2, named("bit_xor"))))
 }
 
 fn b_bit_not(a) {
-  return number(bit_xor(want_bits(a, 1, "bit_not"), -1))
+  return number(bit_xor(want_bits(a, 1, named("bit_not")), -1))
 }
 
 # How far to shift: from 0 to MAX_SHIFT.
 fn want_shift(a, n, name) {
   if not is_number(a) {
-    fail_arg(1, name, "a whole number", a)
+    fail_arg(1, name, said("a whole number"), a)
   }
   k = want_int(n, 2, name)
   if k < 0 {
-    fail_arg(2, name, "a whole number", n)
+    fail_arg(2, name, said("a whole number"), n)
   }
   if k > MAX_SHIFT {
     rt_too_large()
@@ -3246,11 +3468,11 @@ fn want_shift(a, n, name) {
 }
 
 fn rt_too_large() {
-  fail("math", "the number became too large")
+  fail(said("math"), said("the number became too large"), 0)
 }
 
 fn b_shift_left(a, n) {
-  k = want_shift(a, n, "shift_left")
+  k = want_shift(a, n, named("shift_left"))
   if bit_and(a, 1) == 1 and k < 62 {
     x = untag(a)
     r = shift_left(x, k)
@@ -3262,7 +3484,7 @@ fn b_shift_left(a, n) {
 }
 
 fn b_shift_right(a, n) {
-  k = want_shift(a, n, "shift_right")
+  k = want_shift(a, n, named("shift_right"))
   if bit_and(a, 1) == 1 {
     if k > 62 {
       k = 62
@@ -3289,34 +3511,25 @@ fn b_exit0() {
 }
 
 fn b_exit(code) {
-  k = want_int(code, 1, "exit")
+  k = want_int(code, 1, named("exit"))
   out_flush()
   host_exit(k)
   unreachable()
 }
 
 fn b_error(v) {
-  fail("thrown", show(v))
+  fail(said("thrown"), show(v), 0)
 }
 
 # expect, when the condition is not true: its text in the program.
 fn rt_unexpected(source) {
-  m = sb_new()
-  sb_text(m, "expectation failed: ")
-  sb_text(m, source)
-  fail("test", sb_done(m))
+  fail(said("test"), say1(said("expectation failed: \{}"), source), 0)
 }
 
 # The same for a comparison, with both sides.
 fn rt_not_so(source, a, b) {
-  m = sb_new()
-  sb_text(m, "expectation failed: ")
-  sb_text(m, source)
-  sb_text(m, "\n    left:  ")
-  sb_repr(m, a, 0)
-  sb_text(m, "\n    right: ")
-  sb_repr(m, b, 0)
-  fail("test", sb_done(m))
+  t = said("expectation failed: \{}\n    left:  \{}\n    right: \{}")
+  fail(said("test"), say3(t, source, repr(a), repr(b)), 0)
 }
 
 # ---------------------------------------------------------------- files
@@ -3408,28 +3621,97 @@ fn utf8_encode(t) {
   return p
 }
 
-fn fail_file(path, what) {
-  m = sb_new()
-  sb_text(m, "the file '")
-  sb_text(m, path)
-  sb_text(m, "' ")
-  sb_text(m, what)
-  fail("file", sb_done(m))
+# What a program may use is in NEEDS, with three items for each `needs` line:
+# what it is (see USES in compiler/permissions.lang), the folder, and the folder
+# as messages show it.
+let EVERYTHING = 5
+# What the functions for files return when the program did not declare the
+# folder. Other numbers below 0 are errors of the system: minus the number that
+# Linux has for them.
+let NOT_ALLOWED = -10000
+
+# Whether a program declares something: 1 is reading files, 2 writing files and
+# 3 reading the environment.
+fn may(use) {
+  for i in 0..<llen(NEEDS) / 3 {
+    declared = untag(lget(NEEDS, 3 * i))
+    if declared == use or declared == EVERYTHING {
+      return 1
+    }
+  }
+  return 0
+}
+
+# The program does something that it did not declare.
+fn fail_need(use, path) {
+  if use == 3 {
+    t = said("this program has no permission to read environment variables")
+    hint = say1(said("declare it at the top of the file: \{}"), word("needs env"))
+    fail(said("permission"), t, hint)
+  }
+  about = said("read files")
+  line = word("needs files.read")
+  if use == 2 {
+    about = said("write files")
+    line = word("needs files.write")
+  }
+  if may(use) == 0 {
+    t = say2(said("this program has no permission to \{} (\{})"), about, path)
+    hint = said("declare it at the top of the file: \{} \"folder\"")
+    fail(said("permission"), t, say1(hint, line))
+  }
+  folders = sb_new()
+  count = 0
+  for i in 0..<llen(NEEDS) / 3 {
+    if untag(lget(NEEDS, 3 * i)) == use {
+      if count > 0 {
+        sb_text(folders, said(", "))
+      }
+      sb_text(folders, lget(NEEDS, 3 * i + 2))
+      count += 1
+    }
+  }
+  t = say2(said("'\{}' is outside the folders where this program may \{}"), path, about)
+  hint = said("only \{} are allowed; to use another folder, add \{} \"folder\"")
+  if count == 1 {
+    hint = said("only \{} is allowed; to use another folder, add \{} \"folder\"")
+  }
+  fail(said("permission"), t, say2(hint, sb_done(folders), line))
+}
+
+# A file cannot be read (use 1) or written (2).
+fn fail_file(path, error, use) {
+  if error == NOT_ALLOWED {
+    fail_need(use, path)
+  }
+  if error == -2 {
+    why = said("not found")
+  } else if error == -13 or error == -1 {
+    why = said("permission denied")
+  } else {
+    why = say2("\{} (os error \{})", errnos.text(0 - error), int_text(0 - error))
+    for i in 0..<tlen(path) {
+      if tchar(path, i) == 0 {
+        why = "file name contained an unexpected NUL byte"
+      }
+    }
+  }
+  fail(said("file"), say2(said("file '\{}': \{}"), path, why), 0)
 }
 
 # The bytes of a file, in new memory; BYTES says how many.
 fn read_file(path, name) {
   want_text(path, 1, name)
   p = utf8_encode(path)
-  plen = BYTES
-  size = host_file_size(p, plen)
+  n = BYTES
+  size = host_file_size(p, n)
   if size < 0 {
-    fail_file(path, "cannot be read")
+    fail_file(path, size, 1)
   }
   buf = alloc(size + 1)
-  got = host_file_read(p, plen, buf, size)
+  got = host_file_read(p, n, buf, size)
   if got < 0 {
-    fail_file(path, "cannot be read")
+    fail_file(path, got, 1)
   }
   BYTES = got
   return buf
@@ -3438,20 +3720,29 @@ fn read_file(path, name) {
 fn write_file(path, data, n, name) {
   want_text(path, 1, name)
   p = utf8_encode(path)
-  if host_file_write(p, BYTES, data, n) < 0 {
-    fail_file(path, "cannot be written")
+  failed = host_file_write(p, BYTES, data, n)
+  if failed < 0 {
+    fail_file(path, failed, 2)
   }
   return NIL
 }
 
 fn b_read_text(path) {
-  buf = read_file(path, "read_text")
+  return rt_read_text(path, named("read_text"))
+}
+
+# The same for a function with another name.
+fn rt_read_text(path, name) {
+  buf = read_file(path, name)
   return utf8_decode(buf, BYTES, 1)
 }
 
 fn b_read_bytes(path) {
-  buf = read_file(path, "read_bytes")
+  buf = read_file(path, named("read_bytes"))
   n = BYTES
+  if n > MAX_REPEAT {
+    fail(said("limit"), say1(said("file '\{}' is too large to read as a list"), path), 0)
+  }
   l = list_new(n)
   for i in 0..<n {
     lpush(l, small(load8(buf + i)))
@@ -3461,25 +3752,29 @@ fn b_read_bytes(path) {
 
 fn b_write_text(path, v) {
   data = utf8_encode(show(v))
-  return write_file(path, data, BYTES, "write_text")
+  return write_file(path, data, BYTES, named("write_text"))
 }
 
 fn b_write_bytes(path, l) {
-  want_list(l, 2, "write_bytes")
+  want_list(l, 2, named("write_bytes"))
   n = llen(l)
   data = alloc(n + 1)
   for i in 0..<n {
     v = lget(l, i)
     if bit_and(v, 1) == 0 or v < 1 or v > 511 {
-      fail_arg(2, "write_bytes", "a list of numbers from 0 to 255", l)
+      fail_arg(2, named("write_bytes"), said("a list of numbers from 0 to 255"), l)
     }
     store8(data + i, untag(v))
   }
-  return write_file(path, data, n, "write_bytes")
+  return write_file(path, data, n, named("write_bytes"))
 }
 
 fn b_file_exists(path) {
-  want_text(path, 1, "file_exists")
+  want_text(path, 1, named("file_exists"))
   p = utf8_encode(path)
-  return truth(host_file_exists(p, BYTES) == 1)
+  found = host_file_exists(p, BYTES)
+  if found < 0 {
+    fail_file(path, found, 1)
+  }
+  return truth(found)
 }

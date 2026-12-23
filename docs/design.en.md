@@ -68,6 +68,7 @@ needs env
 - Before running, Lang shows the requests and asks whether to allow them. `--allow` allows them in scripts. Without permission the program does not start (exit code 3).
 - Every file access is checked while the program runs. The path is resolved first, including `..` and symbolic links, and must be inside an allowed folder. The check does not depend on how the function is called, so passing `read_text` around under another name does not get past it.
 - `lang check` reports missing declarations before the program runs. The runtime check is the guarantee; the early report is a courtesy.
+- A compiled program has in it what was declared, and is held to it as well. The specification says [who sees to it](spec.en.md#who-keeps-a-program-to-its-permissions) for each way of running a program.
 - There are no network functions at all.
 
 **Why declarations in the program, rather than a sandbox around it?** Because then the permissions can be read. They are written in the program's own language, they show up in a diff, and they are part of what a reviewer approves.
@@ -107,7 +108,7 @@ Every error names its kind, shows the line with the exact place marked, says wha
 
 ## What could come next
 
-- Growing the compiler written in Lang until it does what the Rust version does: units, keywords and messages in seven languages, classes, `match`, `try`, checking `needs`, and giving back memory that is no longer used (a garbage collector). Then it replaces the Rust version.
+- Growing the compiler written in Lang until it does what the Rust version does: units, keywords and messages in seven languages, classes, `match`, `try`, and giving back memory that is no longer used (a garbage collector). Then it replaces the Rust version.
 - Building screens (GUIs) by putting parts together, namespaces, and a standard library.
 - Packages: using what other people wrote, with permissions of its own for each package.
 - A [playground](../web/README.md) that helps you write, with colors, suggestions and mended mistakes, as the [extension for VS Code](../editors/vscode/README.md) already does. It could also read files you pick in the page, only when you allow it, as the `lang` command does.

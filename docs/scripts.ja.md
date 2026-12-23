@@ -16,7 +16,7 @@ Python の、C のプログラムなら gcc の形です。C では、その下�
 （`en` `ja` `zh` `ko` `es` `fr` `pt`、いらないときは `none`）。
 
 いま動くのは、x86-64 の Linux（`build/lang`）と、Node.js のあるところ
-（`node host/run.mjs build/lang.wasm prices.py`）です。`build/` は
+（`node host/run.mjs --allow build/lang.wasm prices.py`）です。`build/` は
 [`sh bootstrap/build.sh`](../bootstrap/README.ja.md) で作ります。VS Code の拡張機能と
 ブラウザのプレイグラウンドは、まだ Lang だけです。
 

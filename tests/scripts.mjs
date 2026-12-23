@@ -313,11 +313,11 @@ function runnerFor(options) {
   };
   const runner = (file, folder, input, more) => {
     const all = args(file, more);
-    if (input) return execute(process.execPath, [join(root, "host/run.mjs"), command, ...all], folder, input);
+    if (input) return execute(process.execPath, [join(root, "host/run.mjs"), "--allow", command, ...all], folder, input);
     return inside({ args: all, folder });
   };
   runner.end = () => Promise.all(workers.map((w) => w.terminate()));
-  runner.command = [process.execPath, join(root, "host/run.mjs"), command];
+  runner.command = [process.execPath, join(root, "host/run.mjs"), "--allow", command];
   return runner;
 }
 

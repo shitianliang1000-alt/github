@@ -8,19 +8,19 @@ import "numbers"
 fn want_items(xs, name) {
   t = type(xs)
   if t != "list" and t != "string" and not core.rt_is_matrix(xs) {
-    core.rt_bad_arg(1, name, "a list", xs)
+    core.rt_bad_arg(1, name, said("a list"), xs)
   }
 }
 
 fn want_number(n, i, name) {
   if type(n) != "number" {
-    core.rt_bad_arg(i, name, "a number", n)
+    core.rt_bad_arg(i, name, said("a number"), n)
   }
 }
 
 fn split_lines(text) {
   if type(text) != "string" {
-    core.rt_bad_arg(1, "split_lines", "a string", text)
+    core.rt_bad_arg(1, named("split_lines"), said("a string"), text)
   }
   lines = split(text, "\n")
   if lines[-1] == "" {
@@ -35,15 +35,15 @@ fn split_lines(text) {
 }
 
 fn read_lines(path) {
-  return split_lines(read_text(path))
+  return split_lines(core.rt_read_text(path, named("read_lines")))
 }
 
 fn replace(text, old, new) {
   if type(text) != "string" {
-    core.rt_bad_arg(1, "replace", "a string", text)
+    core.rt_bad_arg(1, named("replace"), said("a string"), text)
   }
   if type(old) != "string" {
-    core.rt_bad_arg(2, "replace", "a string", old)
+    core.rt_bad_arg(2, named("replace"), said("a string"), old)
   }
   if old == "" {
     return text
@@ -52,7 +52,7 @@ fn replace(text, old, new) {
 }
 
 fn first(xs) {
-  want_items(xs, "first")
+  want_items(xs, named("first"))
   if len(xs) == 0 {
     return nil
   }
@@ -60,7 +60,7 @@ fn first(xs) {
 }
 
 fn last(xs) {
-  want_items(xs, "last")
+  want_items(xs, named("last"))
   if len(xs) == 0 {
     return nil
   }
@@ -68,8 +68,8 @@ fn last(xs) {
 }
 
 fn first_n(xs, n) {
-  want_items(xs, "first")
-  core.rt_want_int(n, 2, "first")
+  want_items(xs, named("first"))
+  core.rt_want_int(n, 2, named("first"))
   if n <= 0 {
     return xs[1..0]
   }
@@ -77,8 +77,8 @@ fn first_n(xs, n) {
 }
 
 fn last_n(xs, n) {
-  want_items(xs, "last")
-  core.rt_want_int(n, 2, "last")
+  want_items(xs, named("last"))
+  core.rt_want_int(n, 2, named("last"))
   if n <= 0 {
     return xs[1..0]
   }
@@ -100,7 +100,7 @@ fn as_list(xs) {
 # ---------------------------------------------------------------- numbers
 
 fn abs(n) {
-  want_number(n, 1, "abs")
+  want_number(n, 1, named("abs"))
   if n < 0 {
     return -n
   }
@@ -108,11 +108,11 @@ fn abs(n) {
 }
 
 fn range_by(a, b, step) {
-  want_number(a, 1, "range")
-  want_number(b, 2, "range")
-  want_number(step, 3, "range")
+  want_number(a, 1, named("range"))
+  want_number(b, 2, named("range"))
+  want_number(step, 3, named("range"))
   if step == 0 {
-    core.fail("type", "the step of range cannot be 0")
+    core.fail(said("type"), core.say1(said("the step of \{} cannot be 0"), named("range")), nil)
   }
   out = []
   while (step > 0 and a <= b) or (step < 0 and a >= b) {
@@ -124,11 +124,11 @@ fn range_by(a, b, step) {
 
 fn gcd(ns) {
   if len(ns) == 0 {
-    core.rt_bad_count("gcd", "at least 1 argument", ns)
+    core.rt_bad_count(named("gcd"), 1, nil, ns)
   }
   out = 0
   for i, n in ns {
-    out = gcd_of(out, abs(numbers.rt_whole(n, i, "gcd")))
+    out = gcd_of(out, abs(numbers.rt_whole(n, i, named("gcd"))))
   }
   return out
 }
@@ -144,11 +144,11 @@ fn gcd_of(a, b) {
 
 fn lcm(ns) {
   if len(ns) == 0 {
-    core.rt_bad_count("lcm", "at least 1 argument", ns)
+    core.rt_bad_count(named("lcm"), 1, nil, ns)
   }
   out = 1
   for i, n in ns {
-    n = numbers.rt_whole(n, i, "lcm")
+    n = numbers.rt_whole(n, i, named("lcm"))
     if n == 0 {
       out = 0
     } else if out != 0 {
@@ -159,9 +159,9 @@ fn lcm(ns) {
 }
 
 fn factorial(n) {
-  core.rt_want_int(n, 1, "factorial")
+  core.rt_want_int(n, 1, named("factorial"))
   if n < 0 {
-    core.fail("math", "this calculation has no defined result (e.g. square root of a negative number)")
+    core.fail(said("math"), said("this calculation has no defined result (e.g. square root of a negative number)"), nil)
   }
   if n > 10000 {
     core.rt_too_large()
@@ -176,26 +176,26 @@ fn factorial(n) {
 # ---------------------------------------------------------------- lists
 
 fn union(xs, ys) {
-  want_two_lists(xs, ys, "union")
+  want_two_lists(xs, ys, named("union"))
   return unique(as_list(xs) + as_list(ys))
 }
 
 fn intersection(xs, ys) {
-  want_two_lists(xs, ys, "intersection")
+  want_two_lists(xs, ys, named("intersection"))
   return filter(unique(xs), x => x in ys)
 }
 
 fn difference(xs, ys) {
-  want_two_lists(xs, ys, "difference")
+  want_two_lists(xs, ys, named("difference"))
   return filter(unique(xs), x => not (x in ys))
 }
 
 fn want_two_lists(xs, ys, name) {
   if type(xs) != "list" {
-    core.rt_bad_arg(1, name, "a list", xs)
+    core.rt_bad_arg(1, name, said("a list"), xs)
   }
   if type(ys) != "list" {
-    core.rt_bad_arg(2, name, "a list", ys)
+    core.rt_bad_arg(2, name, said("a list"), ys)
   }
 }
 
@@ -203,14 +203,14 @@ fn want_two_lists(xs, ys, name) {
 
 fn want_function(f, i, name) {
   if type(f) != "function" {
-    core.rt_bad_arg(i, name, "a function", f)
+    core.rt_bad_arg(i, name, said("a function"), f)
   }
 }
 
 # map and filter give the function each item and its position (from 1), or
 # for a map each value and its key; it gets as many of the two as it takes.
 fn map(xs, f) {
-  want_function(f, 2, "map")
+  want_function(f, 2, named("map"))
   if type(xs) == "map" {
     out = {}
     for key, value in xs {
@@ -218,7 +218,7 @@ fn map(xs, f) {
     }
     return out
   }
-  want_items(xs, "map")
+  want_items(xs, named("map"))
   out = []
   i = 0
   for x in xs {
@@ -229,7 +229,7 @@ fn map(xs, f) {
 }
 
 fn filter(xs, f) {
-  want_function(f, 2, "filter")
+  want_function(f, 2, named("filter"))
   if type(xs) == "map" {
     out = {}
     for key, value in xs {
@@ -239,7 +239,7 @@ fn filter(xs, f) {
     }
     return out
   }
-  want_items(xs, "filter")
+  want_items(xs, named("filter"))
   out = []
   i = 0
   for x in xs {
@@ -252,10 +252,10 @@ fn filter(xs, f) {
 }
 
 fn reduce(xs, f) {
-  want_items(xs, "reduce")
-  want_function(f, 2, "reduce")
+  want_items(xs, named("reduce"))
+  want_function(f, 2, named("reduce"))
   if len(xs) == 0 {
-    core.fail("index", "cannot reduce an empty list without a start value")
+    core.fail(said("index"), said("cannot reduce an empty list without a start value"), nil)
   }
   result = xs[1]
   for i in 2..len(xs) {
@@ -265,8 +265,8 @@ fn reduce(xs, f) {
 }
 
 fn reduce_from(xs, f, start) {
-  want_items(xs, "reduce")
-  want_function(f, 2, "reduce")
+  want_items(xs, named("reduce"))
+  want_function(f, 2, named("reduce"))
   result = start
   for x in xs {
     result = f(result, x)
@@ -275,7 +275,7 @@ fn reduce_from(xs, f, start) {
 }
 
 fn any_true(xs) {
-  want_items(xs, "any")
+  want_items(xs, named("any"))
   for x in xs {
     if x {
       return true
@@ -285,7 +285,7 @@ fn any_true(xs) {
 }
 
 fn all_true(xs) {
-  want_items(xs, "all")
+  want_items(xs, named("all"))
   for x in xs {
     if not x {
       return false
@@ -295,9 +295,9 @@ fn all_true(xs) {
 }
 
 fn any(xs, f) {
-  want_items(xs, "any")
+  want_items(xs, named("any"))
   for x in xs {
-    want_function(f, 2, "any")
+    want_function(f, 2, named("any"))
     if core.call_back1(f, x) {
       return true
     }
@@ -306,9 +306,9 @@ fn any(xs, f) {
 }
 
 fn all(xs, f) {
-  want_items(xs, "all")
+  want_items(xs, named("all"))
   for x in xs {
-    want_function(f, 2, "all")
+    want_function(f, 2, named("all"))
     if not core.call_back1(f, x) {
       return false
     }
@@ -317,7 +317,7 @@ fn all(xs, f) {
 }
 
 fn count(xs) {
-  want_items(xs, "count")
+  want_items(xs, named("count"))
   return len(xs)
 }
 
@@ -329,7 +329,7 @@ fn count_of(xs, what) {
     }
     return len(split(xs, what)) - 1
   }
-  want_items(xs, "count")
+  want_items(xs, named("count"))
   n = 0
   by_function = type(what) == "function"
   for x in xs {
@@ -346,7 +346,7 @@ fn count_of(xs, what) {
 
 # Each different item once, where it is first.
 fn unique(xs) {
-  want_items(xs, "unique")
+  want_items(xs, named("unique"))
   out = []
   # Numbers, texts, true, false and nil are looked up by what they show;
   # lists and maps are compared with every item found so far.
@@ -369,13 +369,13 @@ fn unique(xs) {
 # zip([1, 2], ["a", "b"]) is [[1, "a"], [2, "b"]], as long as the shortest.
 fn zip(lists) {
   if len(lists) < 2 {
-    core.fail("type", "zip takes at least 2 arguments (" + str(len(lists)) + " given)")
+    core.rt_bad_count(named("zip"), 2, nil, lists)
   }
   shortest = nil
   for i, xs in lists {
     t = type(xs)
     if t != "list" and t != "string" and not core.rt_is_matrix(xs) {
-      core.rt_bad_arg(i, "zip", "a list", xs)
+      core.rt_bad_arg(i, named("zip"), said("a list"), xs)
     }
     if shortest == nil or len(xs) < shortest {
       shortest = len(xs)
@@ -398,7 +398,7 @@ fn zip(lists) {
 # or the values themselves: sum(xs), sum(xs, x => x.price), sum(1, 2).
 fn given_list(items, name) {
   if len(items) == 0 {
-    core.fail("type", name + " takes at least 1 argument (0 given)")
+    core.rt_bad_count(name, 1, nil, items)
   }
   return len(items) <= 2 and type(items[1]) == "list"
 }
@@ -437,22 +437,22 @@ fn total(xs) {
 }
 
 fn sum(items) {
-  return total(given_values(items, "sum"))
+  return total(given_values(items, named("sum")))
 }
 
 fn avg(items) {
-  xs = given_values(items, "avg")
+  xs = given_values(items, named("avg"))
   if len(xs) == 0 {
-    core.fail("math", "cannot average an empty list")
+    core.fail(said("math"), said("cannot average an empty list"), nil)
   }
   return total(xs) / len(xs)
 }
 
 fn min(items) {
-  xs = given_items(items, "min")
-  by = given_values(items, "min")
+  xs = given_items(items, named("min"))
+  by = given_values(items, named("min"))
   if len(xs) == 0 {
-    core.fail("index", "cannot take the minimum of an empty list")
+    core.fail(said("index"), said("cannot take the minimum of an empty list"), nil)
   }
   best = 1
   for i in 2..len(xs) {
@@ -464,10 +464,10 @@ fn min(items) {
 }
 
 fn max(items) {
-  xs = given_items(items, "max")
-  by = given_values(items, "max")
+  xs = given_items(items, named("max"))
+  by = given_values(items, named("max"))
   if len(xs) == 0 {
-    core.fail("index", "cannot take the maximum of an empty list")
+    core.fail(said("index"), said("cannot take the maximum of an empty list"), nil)
   }
   best = 1
   for i in 2..len(xs) {
@@ -496,8 +496,8 @@ fn sort_by_two(xs, a, b) {
 }
 
 fn sort_list(xs, options) {
-  core.rt_want_list(xs, "sort")
-  core.rt_take_items(xs, in_order(xs, options, "sort"))
+  core.rt_want_list(xs, named("sort"))
+  core.rt_take_items(xs, in_order(xs, options, named("sort")))
   return nil
 }
 
@@ -517,8 +517,8 @@ fn sorted_list(xs, options) {
   if type(xs) == "map" {
     xs = keys(xs)
   }
-  want_items(xs, "sorted")
-  return in_order(xs, options, "sorted")
+  want_items(xs, named("sorted"))
+  return in_order(xs, options, named("sorted"))
 }
 
 fn in_order(xs, options, name) {
@@ -531,7 +531,7 @@ fn in_order(xs, options, name) {
     } else if kind == "bool" {
       down = a
     } else if kind != "string" {
-      core.rt_bad_arg(i + 1, name, "a function or an order", a)
+      core.rt_bad_arg(i + 1, name, said("a function or an order"), a)
     } else {
       down = largest_first(a)
     }
@@ -550,19 +550,20 @@ fn in_order(xs, options, name) {
   return core.rt_sorted(ys, found, down)
 }
 
-# Whether an order word means the largest first.
-fn largest_first(word) {
-  if word in [
+# Whether the word for an order means the largest first.
+fn largest_first(order) {
+  if order in [
     "desc", "descending", "降順", "大きい順", "降序", "내림차순", "descendente",
     "décroissant", "decroissant", "decrescente"
   ] {
     return true
   }
-  if not (word in [
+  if not (order in [
     "asc", "ascending", "昇順", "小さい順", "升序", "오름차순", "ascendente",
     "croissant", "crescente"
   ]) {
-    core.fail("type", "order must be \"asc\" or \"desc\" (not \"" + word + "\")")
+    t = said("order must be \"\{}\" or \"\{}\" (not \"\{}\")")
+    core.fail(said("type"), core.say3(t, word("asc"), word("desc"), order), nil)
   }
   return false
 }
@@ -570,15 +571,15 @@ fn largest_first(word) {
 # ---------------------------------------------------------------- numbers and text
 
 fn hex(n) {
-  return with_base(n, 16, "0x", "hex")
+  return with_base(n, 16, "0x", named("hex"))
 }
 
 fn oct(n) {
-  return with_base(n, 8, "0o", "oct")
+  return with_base(n, 8, "0o", named("oct"))
 }
 
 fn bin(n) {
-  return with_base(n, 2, "0b", "bin")
+  return with_base(n, 2, "0b", named("bin"))
 }
 
 fn with_base(n, base, prefix, name) {

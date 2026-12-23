@@ -21,9 +21,9 @@ sh bootstrap/build.sh          # puts everything in build/
 | step | command | result |
 |---|---|---|
 | 1 | `python3 bootstrap/lang0.py compiler/core.lang compiler/core.lang build/stage1.wasm` | lang0 runs the compiler on itself |
-| 2 | `node host/run.mjs build/stage1.wasm compiler/core.lang build/stage2.wasm` | the compiler, now WebAssembly, compiles itself |
-| 3 | `node host/run.mjs build/stage2.wasm compiler/core.lang build/stage3.wasm` | once more |
-| 4 | `node host/run.mjs build/stage3.wasm compiler/main.lang build/lang.wasm` | the `lang` command, which also runs programs written in [Python and C](../docs/scripts.en.md) |
+| 2 | `node host/run.mjs --allow build/stage1.wasm compiler/core.lang build/stage2.wasm` | the compiler, now WebAssembly, compiles itself |
+| 3 | `node host/run.mjs --allow build/stage2.wasm compiler/core.lang build/stage3.wasm` | once more |
+| 4 | `node host/run.mjs --allow build/stage3.wasm compiler/main.lang build/lang.wasm` | the `lang` command, which also runs programs written in [Python and C](../docs/scripts.en.md) |
 
 `stage1.wasm`, `stage2.wasm` and `stage3.wasm` are the same bytes. The
 compiler running as WebAssembly does exactly what it did when Python ran
@@ -58,7 +58,7 @@ node tests/run.mjs --with "target/release/lang --allow"
 ## Compiling a program
 
 ```sh
-node host/run.mjs build/stage3.wasm hello.lang hello.wasm
+node host/run.mjs --allow build/stage3.wasm hello.lang hello.wasm
 node host/run.mjs hello.wasm
 ```
 
@@ -82,7 +82,7 @@ millisecond. If the name of the output ends in `.wasm`, it is a module.
 On other systems, the same command is a module that Node.js runs:
 
 ```sh
-node host/run.mjs build/lang.wasm hello.lang
+node host/run.mjs --allow build/lang.wasm hello.lang
 ```
 
 The command looks for the folder `runtime` next to itself and one folder
@@ -229,7 +229,6 @@ order:
 - messages in seven languages, with the line of the program under them
   (now they are in English, with the file and the line)
 - some built-in functions: `input`, dates, random numbers, JSON and CSV
-- `needs`: a compiled program does not yet check what it is allowed to do
 - giving memory back (executables take back matrices, but there is no
   garbage collector for the rest yet; the compiler compiling itself uses
   110 MB, and 210 MB for an executable)

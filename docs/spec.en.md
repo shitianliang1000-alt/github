@@ -718,11 +718,27 @@ A program can calculate, print, read the keyboard, know the time and its argumen
 
 Without a folder, the current one is meant. Folders and the names of files are looked for from the folder in which the `lang` command is called.
 
-- `lang` asks before it runs a program with such lines. `--allow` says yes to all of them. When it cannot ask, or the answer is no, the program does not run.
-- When a program opens a file, `..` and symbolic links are followed first. If the file is not in an allowed folder, that is an error of the kind `permission`, in whatever way the function was called.
+- `lang` asks before it runs a program with such lines. It shows each folder as the program writes it, and in parentheses the place where it really is. Characters that cannot be seen are shown as codes, such as `\u{202e}`. `--allow` says yes to everything. When Lang cannot ask, or the answer is no, the program does not run.
+- When a program uses a file, Lang first finds out which place is meant: it takes `.` and `..` out of the path as it is written, and then follows symbolic links, also those that lead to something that is not there yet. If that place is not in an allowed folder, it is an error of the kind `permission`, in whatever way the function was called. This goes for `file_exists` too: a program cannot find out what there is elsewhere.
+- The allowed folders are followed in the same way. If one is a link, the place that it leads to is allowed; it is the one in parentheses.
 - There are no functions for the network, for starting other programs, or for reaching anything outside in another way.
 
-The playground gives no permissions at all.
+Permissions do not limit how long a program runs or how much memory it takes. A program that may write to a folder can also replace the files in it. Lang looks where a path leads when it opens the file: it does not protect against another program that exchanges folders at that very moment, and a hard link is a file like any other.
+
+### Who keeps a program to its permissions
+
+| how it runs | who sees to it | does Lang ask first? |
+|---|---|---|
+| the `lang` command | the command | yes |
+| the `lang` command made with the [compiler written in Lang](../bootstrap/README.md) | the running program, which has in it what was declared | yes |
+| an executable from `lang build` | the same | no: whoever builds it has said yes |
+| a WebAssembly module, with `node host/run.mjs` | `host/lang.mjs`, by what the module says was declared | yes |
+| a module in [your own JavaScript](javascript.en.md) | the same; besides, it gets only the files that you hand to it | no |
+| the playground, and programs that run inside VS Code | nothing is allowed there | no |
+| a program with `needs` lines, started in VS Code | the `lang` command, in the terminal | yes |
+| programs written in [Python and C](scripts.en.md) | **nobody**: as with python3 and gcc, they can do all that you can | no |
+
+An executable or a module says itself what its program declared. One that you get from somebody else is therefore like any other program from somebody else. Ask for the `.lang` file and run that.
 
 ## Tests
 
@@ -766,7 +782,7 @@ The [compiler that is written in Lang](../bootstrap/README.md) does everything o
 - keywords in other languages than English, the other forms of signs and quotation marks, and everyday wording,
 - the functions `input` `random` `random_int` `choice` `shuffle` `now` `today` `append_text` `read_csv` `write_csv` `list_files` `unit` `value` `sleep` `json_parse` `json_text` `degrees`.
 
-It skips `test` blocks and `needs`: a compiled program can reach what its host lets it reach.
+It skips `test` blocks.
 
 It can also do something that the `lang` command cannot do yet: [matrices and vectors](matrices.en.md), with the operator `@`.
 

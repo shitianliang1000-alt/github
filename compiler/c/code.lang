@@ -24,6 +24,7 @@
 
 import "../gen"
 import "../native"
+import "../permissions"
 import "../wasm"
 import "hints"
 import "library"
@@ -42,6 +43,7 @@ let SIGN = 9223372036854775808
 # that is wrong with the program was said already.
 fn compile(p, s, runtime_dir, as_native) {
   c = gen.new_program(runtime_dir, as_native)
+  c.needs = permissions.everything()
   gen.more_host(c)
   g = {
     c: c, p: p, s: s, dir: runtime_dir, module: nil, sp: nil, files_at: 0,
@@ -74,7 +76,7 @@ fn compile(p, s, runtime_dir, as_native) {
   g.module = {
     path: s.files[1].path, id: "c", file: 0, stmts: [], init: nil, raw: true,
     state: g, imports: [], runtime: false, maker: make, scope: nil,
-    bound: {}, mentions: [], words: {}, aliases: {}, module_uses: [],
+    bound: {}, mentions: [], members: [], words: {}, aliases: {}, module_uses: [],
     as_map: false, as_value: nil, fns: {}, vars: {}, consts: {}, links: {},
     floats: {}, lanes: 2, wider: []
   }

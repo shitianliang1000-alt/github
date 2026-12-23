@@ -2,10 +2,11 @@
 // and what else they ask the system for (system.mjs).
 
 import {
-  chmodSync, existsSync, readFileSync, rmSync, statSync, writeFileSync, writeSync,
+  chmodSync, existsSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync,
+  writeFileSync, writeSync,
 } from "node:fs";
-import { resolve } from "node:path";
-import { run } from "./lang.mjs";
+import { basename, dirname, join, parse, resolve, sep } from "node:path";
+import { isInside, run } from "./lang.mjs";
 import { nodeSystem } from "./system.mjs";
 
 // Shows bytes on the screen (1) or among the errors (2).
@@ -20,22 +21,69 @@ export function show(fd, data) {
   }
 }
 
+// Where a whole path really leads: with the links on the way followed, also
+// when its last parts are not there yet.
+function follow(path, links = 40) {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    // Something of it is not there.
+  }
+  const folder = dirname(path);
+  if (folder === path) return path;
+  let target;
+  try {
+    target = readlinkSync(path);
+  } catch {
+    return join(follow(folder, links), basename(path));
+  }
+  // A link to something that is not there: writing to it would make that.
+  if (links === 0) throw Object.assign(new Error("too many links"), { code: "ELOOP" });
+  return follow(resolve(follow(folder, links), target), links - 1);
+}
+
+// The computer that a path is on when it is another one, as Windows names it:
+// \\server\share. To look at such a path already reaches out to it.
+function elsewhere(path) {
+  const { root } = parse(path);
+  return root.startsWith("\\\\") ? root.toLowerCase() : "";
+}
+
+// Where a folder leads that a program declares, for the question whether it
+// may run.
+export function whereIs(path, folder = ".") {
+  const whole = resolve(folder, path);
+  return elsewhere(whole) === "" ? follow(whole) : whole;
+}
+
 // The files of the disk: a name without a folder is one of `folder`.
 export function disk(folder = ".") {
   const place = (name) => resolve(folder, name);
+  // Where the folders lead that a program declares, from the first time that
+  // it uses a file.
+  const found = new Map();
+  const lead = (path) => found.get(path) ?? found.set(path, follow(path)).get(path);
   return {
-    size(name) {
-      const s = statSync(place(name), { throwIfNoEntry: false });
-      return s?.isFile() ? s.size : -1;
+    // What a program uses is the path that this finds: it has no links in it.
+    within(folders, name) {
+      const path = place(name);
+      const places = folders.map(place);
+      if (!places.some((p) => ["", elsewhere(p)].includes(elsewhere(path)))) return null;
+      const real = follow(path);
+      return places.some((p) => isInside(lead(p), real, sep)) ? real : null;
     },
     read: (name) => readFileSync(place(name)),
     write(name, data) {
+      const path = place(name);
+      // The program declared the folder that it writes to, so it is no
+      // mistake when that is not there yet.
+      if (!existsSync(dirname(path))) mkdirSync(dirname(path), { recursive: true });
       // A program that Linux runs by itself (it starts with 0x7F "ELF"). One
       // that is running cannot be written over, so it gets a new file.
       const program = data[0] === 0x7f && String.fromCharCode(...data.subarray(1, 4)) === "ELF";
-      if (program) rmSync(place(name), { force: true });
-      writeFileSync(place(name), data);
-      if (program) chmodSync(place(name), 0o777 & ~process.umask());
+      if (program) rmSync(path, { force: true });
+      writeFileSync(path, data);
+      if (program) chmodSync(path, 0o777 & ~process.umask());
     },
     exists: (name) => existsSync(place(name)),
   };
@@ -50,6 +98,6 @@ export function runWithNode(module, { args = [], name = "", write = show, byLine
   const world = { write, byLine, files: disk(folder) };
   const start = (bytes, itsName, itsArgs) =>
     run(new WebAssembly.Module(bytes), { ...world, name: itsName, args: itsArgs });
-  world.system = nodeSystem({ write, start, folder });
+  world.system = nodeSystem({ write, start, folder, lead: (path) => whereIs(path, folder) });
   return run(module, { ...world, name, args });
 }

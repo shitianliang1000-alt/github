@@ -32,7 +32,7 @@ mkdirSync(dist, { recursive: true });
 
 // ------------------------------------------------- what is written in Lang
 
-const lang = (...args) => execFileSync(process.execPath, [join(root, "host/run.mjs"), ...args], {
+const lang = (...args) => execFileSync(process.execPath, [join(root, "host/run.mjs"), "--allow", ...args], {
   cwd: root, stdio: "inherit",
 });
 lang(compiler, "language/main.lang", join(dist, "language.wasm"));

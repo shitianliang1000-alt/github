@@ -45,7 +45,7 @@ try {
 
     writeFileSync(join(dir, "hello.lang"), blocks("lang")[0]);
     execFileSync(process.execPath, [
-      join(root, "host/run.mjs"), compiler, join(dir, "hello.lang"), join(dir, "hello.wasm"),
+      join(root, "host/run.mjs"), "--allow", compiler, join(dir, "hello.lang"), join(dir, "hello.wasm"),
     ]);
     const show = `console.log(code, output, decoder.decode(files.contents["out.txt"]));\n`;
     check(`${page}: a compiled program`,

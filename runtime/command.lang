@@ -37,14 +37,17 @@ fn c_size(p) {
 
 # is_file(path): whether it can be read (a folder cannot).
 fn b_is_file(path) {
-  core.want_text(path, 1, "is_file")
+  core.want_text(path, 1, named("is_file"))
   p = core.utf8_encode(path)
   return core.truth(host_file_size(p, core.BYTES) >= 0)
 }
 
 # env(name): a text, or nil.
 fn b_env(name) {
-  core.want_text(name, 1, "env")
+  core.want_text(name, 1, named("env"))
+  if core.may(3) == 0 {
+    core.fail_need(3, 0)
+  }
   ready()
   if NATIVE == 1 {
     p = linux.environment(core.text_join2(name, "="))
@@ -70,7 +73,7 @@ fn b_env(name) {
 
 # complain(text): the text as a line of its own among the errors.
 fn b_complain(t) {
-  core.want_text(t, 1, "complain")
+  core.want_text(t, 1, named("complain"))
   core.out_flush()
   p = core.utf8_encode(t)
   n = core.BYTES
@@ -109,12 +112,65 @@ fn b_working_folder() {
   return core.utf8_decode(p, c_size(p), 0)
 }
 
+# real_folder(path): where a folder really leads, also when it is not there
+# yet.
+fn b_real_folder(path) {
+  core.want_text(path, 1, named("real_folder"))
+  ready()
+  if NATIVE == 1 {
+    p = core.utf8_encode(path)
+    n = linux.real_path(p, core.BYTES)
+    if n < 0 {
+      return path
+    }
+    return core.utf8_decode(linux.PATH, n, 0)
+  }
+  name = c_text(path)
+  size = 1024
+  while true {
+    p = core.alloc(size)
+    n = system(1006, real(name), real(p), size)
+    if n < 0 {
+      return path
+    }
+    if n <= size {
+      return core.utf8_decode(p, n, 0)
+    }
+    size = n
+  }
+}
+
+# ask(text): what somebody answers to the text, or nil when there is nobody
+# to ask: the input or the errors go somewhere else than to a screen.
+fn b_ask(t) {
+  core.want_text(t, 1, named("ask"))
+  core.out_flush()
+  ready()
+  room = core.alloc(1024)
+  if system(16, 0, 21505, real(room)) < 0 or system(16, 2, 21505, real(room)) < 0 {
+    return 0
+  }
+  p = core.utf8_encode(t)
+  host_write(2, p, core.BYTES)
+  n = 0
+  while n < 1000 {
+    if system(0, 0, real(room + n), 1) <= 0 {
+      break
+    }
+    if load8(room + n) == 10 {
+      break
+    }
+    n += 1
+  }
+  return core.utf8_decode(room, n, 0)
+}
+
 # run_program(bytes, name, arguments): goes on as this program, which gets
 # the arguments and is called `name`.
 fn b_run_program(bytes, name, arguments) {
-  core.want_list(bytes, 1, "run_program")
-  core.want_text(name, 2, "run_program")
-  core.want_list(arguments, 3, "run_program")
+  core.want_list(bytes, 1, named("run_program"))
+  core.want_text(name, 2, named("run_program"))
+  core.want_list(arguments, 3, named("run_program"))
   ready()
   n = core.llen(bytes)
   data = core.alloc(n + 1)
@@ -127,7 +183,7 @@ fn b_run_program(bytes, name, arguments) {
     words = core.alloc(8 * many + 24)
     store(words, real(c_text(name)))
     for i in 0..<many {
-      core.want_text(core.lget(arguments, i), 3, "run_program")
+      core.want_text(core.lget(arguments, i), 3, named("run_program"))
       store(words + 8 * i + 8, real(c_text(core.lget(arguments, i))))
     }
     store(words + 8 * many + 8, 0)

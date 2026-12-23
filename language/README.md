@@ -5,7 +5,7 @@
 7つの言葉で書かれたプログラムを読み、入力中にエディタが知りたいことに答えるフォルダです。すべて Lang で書かれていて、[`compiler/`](../compiler) のコンパイラで、エディタ用の WebAssembly にも実行ファイルにもなります。[VS Code 拡張機能](../editors/vscode)がこれを使っています。
 
 ```sh
-node host/run.mjs build/stage3.wasm language/main.lang build/language.wasm
+node host/run.mjs --allow build/stage3.wasm language/main.lang build/language.wasm
 node host/run.mjs build/language.wasm problems ja 0 '表じ("こんにちは")'
 ```
 

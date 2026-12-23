@@ -15,6 +15,7 @@ import "floats"
 import "names"
 import "native"
 import "parser"
+import "permissions"
 import "tables"
 import "wasm"
 
@@ -44,6 +45,8 @@ let AS_LIST = 255
 # Where a new list has its items, and a new map its entries (core.lang).
 let LIST_ITEMS = 24
 let MAP_ENTRIES = 40
+# What stands for a text in files of the runtime (see `spoken`).
+let SPOKEN = ["said", "named", "word"]
 
 fn fail(message, file, line) {
   print("error: " + message)
@@ -53,10 +56,16 @@ fn fail(message, file, line) {
 
 # ---------------------------------------------------------------- the whole program
 
-# The program as a list of bytes: a WebAssembly module, or with `as_native`
-# an executable file.
-fn compile(main_path, runtime_dir, as_native) {
+# Compiles a program: {bytes, needs}. The bytes are a WebAssembly module, or
+# with `as_native` an executable file; the needs are what the program asks
+# for (permissions.lang).
+#   trusted  whether the program can be the lang command itself, and use the
+#            functions that are only for that
+#   speak    how its messages are written (see `spoken`), or nil
+fn compile(main_path, runtime_dir, as_native, trusted, speak) {
   c = new_program(runtime_dir, as_native)
+  c.trusted = trusted
+  c.speak = speak
   c.prelude = load(c, join_path(runtime_dir, "prelude.lang"), "prelude")
   c.runtime = false
   for s in c.prelude.stmts {
@@ -67,6 +76,8 @@ fn compile(main_path, runtime_dir, as_native) {
   }
 
   main = load(c, main_path, nil)
+  c.needs = permissions.declared(main.stmts, main.path, trusted)
+  permissions.check(names.builtins_used(main), c.needs, main.path)
   if any(c.order, m => uses_part(m, "matrix.") or has(m.words, "@") and not m.runtime) {
     load_matrices(c, runtime_dir)
   }
@@ -84,7 +95,7 @@ fn compile(main_path, runtime_dir, as_native) {
   start = add_function(c, "(start)", 0, c.prelude, nil)
   place_of(c, start)
   compile_start(c, start, main)
-  return finish(c, start)
+  return {bytes: finish(c, start), needs: c.needs}
 }
 
 # What the generator knows about a program, with the parts of the runtime
@@ -98,6 +109,9 @@ fn new_program(runtime_dir, as_native) {
     ids: {},
     # Whether the program uses matrices, and whether it throws anything.
     matrices: false, throws: false,
+    # What the program may use (permissions.lang), whether it may be the lang
+    # command, and how its messages are written.
+    needs: [], trusted: false, speak: nil,
     vars: [], count: 0, lambdas: 0,
     # The functions that something uses, those of them that have no code
     # yet, and the runtime's functions by name.
@@ -150,9 +164,32 @@ fn tell_files(c) {
       for copy in [m] + m.wider {
         copy.consts.NATIVE = one_if(c.native)
         copy.consts.MATRICES = one_if(c.matrices)
+        copy.consts.ZERO_IS_ONE = one_if(c.speak != nil and c.speak.zero_is_one)
       }
     }
   }
+}
+
+# In files of the runtime, said("…") is a message in the language of the
+# person who runs the program, named("len") the name of a built-in function
+# and word("in") a keyword, both as the program writes them. The program has
+# just the text: c.speak has a function for each of the three that gives it,
+# and says whether zero things are "one" in the reader's language, as in
+# French. Without c.speak everything is in English.
+fn spoken(f, e) {
+  if len(e.args) != 1 or e.args[1].k != "text" {
+    fail(e.f.name + " takes a text", f.m.path, e.line)
+  }
+  text = e.args[1].v
+  if f.c.speak != nil {
+    give = f.c.speak[e.f.name]
+    text = give(text)
+  }
+  return text_addr(f.c, text)
+}
+
+fn is_spoken(f, e) {
+  return f.m.runtime and e.f.k == "name" and e.f.name in SPOKEN
 }
 
 # Makes the code of everything that the function `start` needs, and returns
@@ -173,14 +210,31 @@ fn finish(c, start) {
   files = []
   for path in c.files {
     push(files, text_addr(c, path))
+    push(files, 0)
+    push(files, 0)
   }
   files_addr = static_list(c, files)
+  needs_addr = needs_list(c)
   c.globals[global(c, "core.HEAP_START") + 1].init = c.data_base + len(c.data)
   c.globals[global(c, "core.FILES") + 1].init = files_addr
+  c.globals[global(c, "core.NEEDS") + 1].init = needs_addr
   if c.native {
     return native.program(c, start)
   }
   return assemble(c, start)
+}
+
+# What the program may use, for the runtime: the number of each use, the
+# folder, and how messages show it.
+fn needs_list(c) {
+  items = []
+  for need in c.needs {
+    folder = permissions.folder_of(need)
+    push(items, 2 * need.use + 1)
+    push(items, text_addr(c, folder))
+    push(items, text_addr(c, permissions.visible(folder)))
+  }
+  return static_list(c, items)
 }
 
 # The code of a function that something uses.
@@ -332,7 +386,7 @@ fn load(c, path, id) {
     # to and those it uses, all names and operators in its expressions, the
     # names of the files it imports and where they are used, and whether it
     # needs to be a value (a map).
-    scope: nil, bound: {}, mentions: [], words: {}, aliases: {},
+    scope: nil, bound: {}, mentions: [], members: [], words: {}, aliases: {},
     module_uses: [], as_map: false, as_value: nil,
     # The same for raw mode, and `floats` for constants with a point. `lanes`
     # is how many numbers a vector has. In an executable a file with vectors
@@ -349,7 +403,7 @@ fn load(c, path, id) {
     }
   } else {
     names.resolve(c, m)
-    report_never_defined(m)
+    report_never_defined(c, m)
   }
   for s in m.imports {
     file = s.path
@@ -383,8 +437,8 @@ fn module_named(c, id) {
   return false
 }
 
-fn report_never_defined(m) {
-  found = names.never_defined(m, tables.BUILTINS)
+fn report_never_defined(c, m) {
+  found = filter(names.never_defined(m), e => not is_built_in(c, m, e.name))
   for e in found {
     if e.name in tables.LATER {
       print("error: compiled programs do not have " + e.name + " yet")
@@ -396,6 +450,15 @@ fn report_never_defined(m) {
   if len(found) > 0 {
     exit(1)
   }
+}
+
+fn is_built_in(c, m, name) {
+  if m.runtime and name in SPOKEN {
+    return true
+  }
+  # Some are only for the lang command.
+  return has(tables.BUILTINS, name) and (c.trusted
+    or get(permissions.FUNCTIONS, name) != permissions.PROGRAMS)
 }
 
 # ---------------------------------------------------------------- a file in raw mode
@@ -1282,35 +1345,30 @@ fn builtin_object(c, name) {
       op(f, wasm.END)
     }
   }
+  shown = text_addr(c, built_in_name(c, name))
   if has(ways, "any") {
     local_get(f, 0)
     call_rt(f, ways.any)
   } else {
-    text_const(f, name)
-    text_const(f, takes(ways))
+    counts = map(keys(ways), k => num(k))
+    i64c(f, shown)
+    i64c(f, 2 * min(counts) + 1)
+    i64c(f, 2 * max(counts) + 1)
     local_get(f, 0)
     call_rt(f, "core.rt_bad_count")
   }
   fr.made = true
-  shown = text_addr(c, name)
   c.builtins[name] = object_data(c, info_data(c, AS_LIST, fr, 1, 0, 0, shown, shown, 0))
   return c.builtins[name]
 }
 
-# How many arguments a built-in function takes, for messages.
-fn takes(ways) {
-  counts = []
-  for k in keys(ways) {
-    push(counts, num(k))
+# What the program calls a built-in function.
+fn built_in_name(c, name) {
+  if c.speak == nil {
+    return name
   }
-  sort(counts)
-  if len(counts) > 1 {
-    return counts[1] + " to " + counts[len(counts)] + " arguments"
-  }
-  if counts[1] == 1 {
-    return "1 argument"
-  }
-  return counts[1] + " arguments"
+  give = c.speak.named
+  return give(name)
 }
 
 # A list whose items are known now (the names of the files).
@@ -1936,7 +1994,7 @@ fn stmt(f, s) {
     op(f, wasm.DROP)
   } else if k == "expect" and not f.raw {
     expect_stmt(f, s)
-  } else if k != "pass" {
+  } else if k != "pass" and k != "needs" {
     fail("the compiler cannot compile '" + k + "' yet", f.m.path, s.line)
   }
   f.used = used
@@ -3864,6 +3922,10 @@ fn match_args(def, n, given) {
 
 fn call_expr(f, e) {
   callee = e.f
+  if is_spoken(f, e) {
+    i64c(f, spoken(f, e))
+    return nil
+  }
   if callee.k == "name" {
     found = known_function(f, callee.name)
     if fits(found, len(e.args), e.names) {
@@ -4244,6 +4306,8 @@ fn raw_expr(f, e) {
     op(f, wasm.EXTEND_U)
   } else if raw_function(f, e) != nil {
     call_raw(f, raw_function(f, e), e.args, e.line, false)
+  } else if k == "call" and is_spoken(f, e) {
+    i64c(f, spoken(f, e))
   } else if k == "call" and e.f.k == "name" {
     raw_call(f, e.f.name, e.args, e.line)
   } else if (k == "method" or k == "field") and e.a.k == "name" and has(f.m.links, e.a.name) {
@@ -4709,11 +4773,12 @@ fn assemble(c, start) {
   # What the host needs to know, as JSON.
   sec = []
   wasm.name(sec, "lang")
+  deep = "false"
   if may_nest(c) {
-    wasm.append(sec, wasm.utf8("\{\"deep\": true\}"))
-  } else {
-    wasm.append(sec, wasm.utf8("\{\"deep\": false\}"))
+    deep = "true"
   }
+  notes = "\"deep\": " + deep + ", \"needs\": " + permissions.as_json(c.needs)
+  wasm.append(sec, wasm.utf8("\{" + notes + "\}"))
   wasm.section(out, 0, sec)
 
   sec = []

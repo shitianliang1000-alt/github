@@ -25,6 +25,7 @@
 
 import "../gen"
 import "../native"
+import "../permissions"
 import "../wasm"
 import "data"
 import "library"
@@ -61,6 +62,7 @@ let COMPARE_NUMBER = {"==": 0, "!=": 1, "<": 2, "<=": 3, ">": 4, ">=": 5}
 # `own` are the names of the modules of Python itself that it needs.
 fn new_state(units, own, runtime_dir, as_native) {
   c = gen.new_program(runtime_dir, as_native)
+  c.needs = permissions.everything()
   gen.more_host(c)
   for name in RUNTIME {
     c.ids[gen.join_path(runtime_dir, "python/" + name + ".lang")] = "py." + name
@@ -116,7 +118,7 @@ fn new_state(units, own, runtime_dir, as_native) {
   g.module = {
     path: "", id: "python", file: 0, stmts: [], init: nil, raw: false,
     state: g, imports: [], runtime: false, maker: make, scope: nil,
-    bound: {}, mentions: [], words: {}, aliases: {}, module_uses: [],
+    bound: {}, mentions: [], members: [], words: {}, aliases: {}, module_uses: [],
     as_map: false, as_value: nil, fns: {}, vars: {}, consts: {}, links: {},
     floats: {}, lanes: 2, wider: []
   }

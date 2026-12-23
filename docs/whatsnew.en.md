@@ -23,7 +23,7 @@ This is the first version. Until it is released, this section can still change.
 - **Seven languages.** Write in English, Japanese, Chinese, Korean, Spanish, French or Portuguese. `lang translate` turns a program into any of the others.
 - **Everyday wording.** `show "hello"` works as well as `print("hello")`, and in Japanese and Korean so does the order of a normal sentence ([more](spec.en.md#everyday-wording)).
 - **What programs are made of.** Text with `{…}` inside, lists, maps, ranges, functions that are values, default and named arguments, classes, `match`, `try … catch … finally`, programs of several files, and more than 100 [functions](reference.md) for numbers, lists, text, dates, CSV and JSON.
-- **Permissions.** `needs file.read "./data"` at the top says what a program will touch. Lang asks you before it runs, and checks every file while it runs. Nothing can reach the network ([more](spec.en.md#permissions)).
+- **Permissions.** `needs files.read "./data"` at the top says what a program will touch. Lang asks you before it runs, and checks every file while it runs. Nothing can reach the network ([more](spec.en.md#permissions)).
 - **Tests.** `test "…" { expect … }` is part of the language ([more](spec.en.md#tests)).
 
 The [specification](spec.en.md) says exactly what a program means, and the page on [compatibility](compatibility.en.md) says what will stay that way.
@@ -46,7 +46,7 @@ Today's `lang` command is written in Rust and runs a program line by line. The c
 - Only its programs have [matrices and vectors](matrices.en.md), for statistics and AI. The same page compares them with NumPy.
 - It runs [programs written in Python and C](scripts.en.md) too, just like that: `lang prices.py`, `lang mean.c`. Errors come in the words of that language, and neither Python nor a C compiler is needed.
 
-It cannot do everything yet: units, classes, `match`, `try` and keywords other than English are [still missing](../bootstrap/README.md#what-the-compiler-does-not-do-yet), and it does not check permissions.
+It cannot do everything yet: units, classes, `match`, `try` and keywords other than English are [still missing](../bootstrap/README.md#what-the-compiler-does-not-do-yet).
 
 ### Good to know
 

@@ -39,17 +39,27 @@ let PROTECT = 10
 let ON_SIGNAL = 13
 let CONTROL = 16
 let ACCESS = 21
-let ADVISE = 28
-let UNLINK = 87
 let YIELD = 24
+let ADVISE = 28
+let WORKING_FOLDER = 79
+let MAKE_FOLDER = 83
+let UNLINK = 87
+let READ_LINK = 89
 let SYSINFO = 99
 let SIGNAL_STACK = 131
 let FUTEX = 202
 let PROCESSORS_OF = 204
 let EXIT = 231
-# Errors: it was interrupted, or the other side is not ready.
+# Errors: there is no such file, it was interrupted, the other side is not
+# ready, there is something already, it is a folder, …
+let NOT_THERE = -2
 let INTERRUPTED = -4
 let NOT_READY = -11
+let IS_THERE = -17
+let IS_FOLDER = -21
+let INVALID = -22
+let TOO_LONG = -36
+let TOO_MANY_LINKS = -40
 
 # Where the system put the program's arguments.
 var ARGUMENTS = 0
@@ -506,73 +516,357 @@ fn write(fd, p, n) {
   return 0
 }
 
-# ---------------------------------------------------------------- files
+# ---------------------------------------------------------------- where a path leads
 
-# A file's name is n bytes at p, and there is room for one more: the system
-# wants a 0 after it.
-fn ended(p, n) {
-  store8(p + n, 0)
-  return real(p)
+# A program may use only files in the folders that it declares (core.NEEDS).
+# So its paths are followed to where they really lead, and what is used is
+# the path that this finds: it has no more links in it.
+
+# What place_of looked at last: PATH is where a path leads, with a 0 after it.
+# REST, twice as long, has at its end what is left of the path to look at, and
+# LINK what the system says about a link.
+var PATH = 0
+var REST = 0
+var LINK = 0
+let LONGEST = 4096
+let MOST_LINKS = 40
+# For each three items of core.NEEDS, where its folder leads: how long the path
+# is and then the path, or 0 as long as nobody asked.
+var FOLDERS = 0
+
+# Follows the path of n bytes at p, from the folder where the program runs,
+# also when its last parts are not there yet. Leaves it in PATH and returns
+# how long it is, or what the error is.
+fn real_path(p, n) {
+  if PATH == 0 {
+    PATH = core.alloc(4 * LONGEST)
+    REST = PATH + LONGEST
+    LINK = REST + 2 * LONGEST
+  }
+  end = REST + 2 * LONGEST
+  m = 0
+  if n == 0 or load8(p) != 47 {
+    m = system(WORKING_FOLDER, real(LINK), LONGEST)
+    if m < 0 {
+      return m
+    }
+    # In place of the 0 after it.
+    store8(LINK + m - 1, 47)
+  }
+  if m + n >= LONGEST {
+    return TOO_LONG
+  }
+  from = end - m - n
+  mem_copy(from, LINK, m)
+  mem_copy(from + m, p, n)
+  # First without looking at the disk: folder/.. is nothing, whatever folder
+  # is.
+  k = walk(from, end, 0)
+  mem_copy(end - k, PATH, k)
+  return walk(end - k, end, 1)
 }
 
-# The size of a file, or -1 if there is no such file.
+# Goes through the parts of the path that is from `from` to before `end`, and
+# puts it together in PATH; with `follow`, links are followed.
+fn walk(from, end, follow) {
+  k = 0
+  links = 0
+  while from < end {
+    # The next part ends before `stop`.
+    stop = from
+    while stop < end and load8(stop) != 47 {
+      stop += 1
+    }
+    size = stop - from
+    if size == 2 and load8(from) == 46 and load8(from + 1) == 46 {
+      # Back to the folder that this one is in.
+      while k > 0 and load8(PATH + k - 1) != 47 {
+        k -= 1
+      }
+      if k > 0 {
+        k -= 1
+      }
+    } else if size > 1 or (size == 1 and load8(from) != 46) {
+      if k + size + 2 > LONGEST {
+        return TOO_LONG
+      }
+      store8(PATH + k, 47)
+      mem_copy(PATH + k + 1, from, size)
+      store8(PATH + k + 1 + size, 0)
+      got = -1
+      if follow == 1 {
+        got = system(READ_LINK, real(PATH), real(LINK), LONGEST)
+      }
+      if got < 0 {
+        # No link, or nothing there.
+        k += size + 1
+      } else {
+        links += 1
+        if links > MOST_LINKS {
+          return TOO_MANY_LINKS
+        }
+        if got == LONGEST or got > stop - REST {
+          return TOO_LONG
+        }
+        # What the link says is next, and then the rest of the path.
+        stop -= got
+        mem_copy(stop, LINK, got)
+        if load8(stop) == 47 {
+          k = 0
+        }
+        stop -= 1
+      }
+    }
+    from = stop + 1
+  }
+  if k == 0 {
+    store8(PATH, 47)
+    k = 1
+  }
+  store8(PATH + k, 0)
+  return k
+}
+
+# Where the file is that the program calls by the n bytes at p, if it may use
+# it like this (1: read it, 2: write it): the address of its path, with a 0
+# after it. Otherwise it is below 0: what the error is.
+fn place_of(p, n, use) {
+  if core.may(use) == 0 {
+    return core.NOT_ALLOWED
+  }
+  for i in 0..<n {
+    if load8(p + i) == 0 {
+      return INVALID
+    }
+  }
+  store8(p + n, 0)
+  count = core.llen(core.NEEDS)
+  for i in 0..<count / 3 {
+    if everywhere(3 * i, use) {
+      return p
+    }
+  }
+  find_folders(count / 3)
+  k = real_path(p, n)
+  if k < 0 {
+    return k
+  }
+  for i in 0..<count / 3 {
+    if core.untag(core.lget(core.NEEDS, 3 * i)) == use {
+      if is_inside(load(FOLDERS + 8 * i), k) {
+        return PATH
+      }
+    }
+  }
+  return core.NOT_ALLOWED
+}
+
+# Whether the need at i lets the program use all files like this: the folder
+# is "/", or it is a program that need not declare anything.
+fn everywhere(i, use) {
+  declared = core.untag(core.lget(core.NEEDS, i))
+  if declared != use {
+    return declared == core.EVERYTHING
+  }
+  folder = core.lget(core.NEEDS, i + 1)
+  return core.tlen(folder) == 1 and core.tchar(folder, 0) == 47
+}
+
+# Finds out where the folders lead that the program declares.
+fn find_folders(count) {
+  if FOLDERS != 0 {
+    return 0
+  }
+  FOLDERS = core.alloc(8 * count)
+  for i in 0..<count {
+    store(FOLDERS + 8 * i, 0)
+    if core.untag(core.lget(core.NEEDS, 3 * i)) <= 2 {
+      p = core.utf8_encode(core.lget(core.NEEDS, 3 * i + 1))
+      k = real_path(p, core.BYTES)
+      if k > 0 {
+        folder = core.alloc(k + 8)
+        store(folder, k)
+        mem_copy(folder + 8, PATH, k)
+        store(FOLDERS + 8 * i, folder)
+      }
+    }
+  }
+}
+
+# Whether PATH, of k bytes, is a folder (see FOLDERS) or something in it.
+fn is_inside(folder, k) {
+  if folder == 0 {
+    return false
+  }
+  n = load(folder)
+  if n > k {
+    return false
+  }
+  for i in 0..<n {
+    if load8(PATH + i) != load8(folder + 8 + i) {
+      return false
+    }
+  }
+  return n == k or n == 1 or load8(PATH + n) == 47
+}
+
+# ---------------------------------------------------------------- files
+
+# These get a file's name, n bytes at p with room for a 0 after them. What
+# they return is below 0 when something is wrong: the system's error, or
+# core.NOT_ALLOWED.
+
+# What is in a file when the system does not know before how long it is.
+var LOADED = 0
+
+# The size of a file.
 fn file_size(p, n) {
-  if system(STAT, ended(p, n), real(ROOM)) < 0 {
-    return -1
+  LOADED = 0
+  place = place_of(p, n, 1)
+  if place < 0 {
+    return place
   }
-  # Only for files, not for folders and so on.
-  if bit_and(load32(ROOM + 24), 61440) != 32768 {
-    return -1
+  failed = system(STAT, real(place), real(ROOM))
+  if failed < 0 {
+    return failed
   }
-  return load(ROOM + 48)
+  kind = bit_and(load32(ROOM + 24), 61440)
+  if kind == 16384 {
+    return IS_FOLDER
+  }
+  if kind == 32768 and load(ROOM + 48) > 0 {
+    return load(ROOM + 48)
+  }
+  # Such a file is made by the system while it is read.
+  file = system(OPEN, real(place), 524288, 0)
+  if file < 0 {
+    return file
+  }
+  room = BIG_PAGE
+  LOADED = core.alloc(room)
+  got = 0
+  k = 1
+  while k > 0 {
+    if got == room {
+      more = core.alloc(2 * room)
+      mem_copy(more, LOADED, got)
+      LOADED = more
+      room = 2 * room
+    }
+    k = read_on(file, LOADED + got, room - got)
+    if k > 0 {
+      got += k
+    }
+  }
+  system(CLOSE, file)
+  if k < 0 {
+    return k
+  }
+  return got
 }
 
 fn file_exists(p, n) {
-  return system(ACCESS, ended(p, n), 0) == 0
+  place = place_of(p, n, 1)
+  if place == core.NOT_ALLOWED {
+    return place
+  }
+  return place > 0 and system(ACCESS, real(place), 0) == 0
 }
 
-fn file_read(p, n, place, size) {
+# Reads some more bytes: returns how many, 0 at the end.
+fn read_on(file, place, size) {
+  while true {
+    k = system(READ, file, real(place), size)
+    if k != INTERRUPTED {
+      return k
+    }
+  }
+}
+
+# Reads a file of which file_size has just said the size.
+fn file_read(p, n, into, size) {
+  if LOADED != 0 {
+    mem_copy(into, LOADED, size)
+    LOADED = 0
+    return size
+  }
+  place = place_of(p, n, 1)
+  if place < 0 {
+    return place
+  }
   # To read, and not for programs that this one starts (524288).
-  fd = system(OPEN, ended(p, n), 524288, 0)
-  if fd < 0 {
-    return -1
+  file = system(OPEN, real(place), 524288, 0)
+  if file < 0 {
+    return file
   }
   got = 0
   k = 1
   while got < size and k > 0 {
-    k = system(READ, fd, real(place + got), size - got)
+    k = read_on(file, into + got, size - got)
     if k > 0 {
       got += k
-    } else if k == INTERRUPTED {
-      k = 1
     }
   }
-  system(CLOSE, fd)
+  system(CLOSE, file)
   if k < 0 {
-    return -1
+    return k
   }
   return got
 }
 
 fn file_write(p, n, data, size) {
-  name = ended(p, n)
+  place = place_of(p, n, 2)
+  if place < 0 {
+    return place
+  }
   # Everyone may read and write it, unless the user says otherwise.
   mode = 438
   if size > 4 and load32(data) == 1179403647 {
     # It is a program: it can be run. A program that is running cannot be
     # written over, so this one gets a new file.
     mode = 511
-    system(UNLINK, name)
+    system(UNLINK, real(place))
   }
   # To write (1), made if there is none (64) and emptied if there is one
   # (512).
-  fd = system(OPEN, name, 524865, mode)
-  if fd < 0 {
-    return -1
+  how = 524865
+  if place == PATH {
+    # The path has no links in it: if there is one now, somebody has just
+    # put it there (131072).
+    how += 131072
   }
-  failed = write(fd, data, size)
-  if system(CLOSE, fd) < 0 or failed < 0 {
-    return -1
+  file = system(OPEN, real(place), how, mode)
+  if file == NOT_THERE {
+    failed = make_folders(place)
+    if failed < 0 {
+      return failed
+    }
+    file = system(OPEN, real(place), how, mode)
+  }
+  if file < 0 {
+    return file
+  }
+  failed = write(file, data, size)
+  k = system(CLOSE, file)
+  if failed < 0 {
+    return failed
+  }
+  return k
+}
+
+# Makes the folders of a path that are not there yet.
+fn make_folders(place) {
+  i = 1
+  while load8(place + i) != 0 {
+    if load8(place + i) == 47 {
+      store8(place + i, 0)
+      failed = system(MAKE_FOLDER, real(place), 511)
+      store8(place + i, 47)
+      if failed < 0 and failed != IS_THERE {
+        return failed
+      }
+    }
+    i += 1
   }
   return 0
 }

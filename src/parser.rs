@@ -2041,7 +2041,14 @@ impl<'a> Parser<'a> {
         while !self.at(&Tok::RBrace) {
             let key: Rc<str> = match self.peek().clone() {
                 Tok::Ident(s) => Rc::from(s.as_str()),
-                Tok::Num(s) => Rc::from(s.as_str()),
+                // As with m[0x10], a number stands for its text: "16".
+                Tok::Num(s) => match Num::parse_literal(&s) {
+                    Some(n) => Rc::from(n.to_string()),
+                    None => {
+                        let message = t!("'{}' is not a valid number", s);
+                        return Err(syntax(self.span(), message));
+                    }
+                },
                 Tok::Str(p) => Rc::from(plain_string(&p).as_str()),
                 Tok::Kw(_) => Rc::from(self.source_text(self.span()).unwrap_or_default().as_str()),
                 _ => return Err(self.unexpected(&t!("a key"))),

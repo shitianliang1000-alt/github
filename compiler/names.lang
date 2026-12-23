@@ -260,6 +260,7 @@ fn uses_in(c, scope, e) {
     # x.name is name(x) when x has no field called name.
     use(scope, e.name, false)
     scope.m.words[e.name] = true
+    push(scope.m.members, e)
     if k == "method" {
       uses_in_all(c, scope, e.args)
     }
@@ -460,15 +461,22 @@ fn every(scope, name) {
   return found
 }
 
-# The names a file uses that it never gives a value to, each once, in order.
-fn never_defined(m, builtins) {
+# The names a file uses that it never gives a value to, each once, in order:
+# the built-in functions, and names that mean nothing.
+fn never_defined(m) {
   found = []
   seen = {}
   for e in m.mentions {
-    if not (has(m.bound, e.name) or has(builtins, e.name) or has(seen, e.name)) {
+    if not (has(m.bound, e.name) or has(seen, e.name)) {
       seen[e.name] = true
       push(found, e)
     }
   }
   return found
+}
+
+# The same with the names of fields and methods, as x.name can be name(x).
+# These places are where a file may use a built-in function.
+fn builtins_used(m) {
+  return never_defined(m) + filter(m.members, e => not has(m.bound, e.name))
 }

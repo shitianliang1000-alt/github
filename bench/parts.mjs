@@ -106,7 +106,7 @@ const row = (cells, first = 22) => (
   console.log(cells.map((c, i) => (i ? String(c).padStart(10) : c.padEnd(first))).join("")));
 
 try {
-  execFileSync(process.execPath, [host, compilerFile, join(here, "../compiler/core.lang"), lang, ...runtime]);
+  execFileSync(process.execPath, [host, "--allow", compilerFile, join(here, "../compiler/core.lang"), lang, ...runtime]);
 
   if (wanted("products")) {
     console.log("a @ b, n × n matrices: billions of additions and multiplications a second");

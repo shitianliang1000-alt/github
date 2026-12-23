@@ -47,7 +47,7 @@ new RegExp(...Object.values(read("language-configuration.json").wordPattern));
 
 const temporary = mkdtempSync(join(tmpdir(), "lang-vscode-"));
 const module = join(temporary, "grammar.wasm");
-const lang = (...args) => execFileSync(process.execPath, [join(root, "host/run.mjs"), ...args], {
+const lang = (...args) => execFileSync(process.execPath, [join(root, "host/run.mjs"), "--allow", ...args], {
   cwd: root, stdio: "inherit",
 });
 const GRAMMAR = "syntaxes/lang.tmLanguage.json";

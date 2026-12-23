@@ -19,7 +19,7 @@ build/lang build first.lang first    # x86-64のLinuxの場合
 ほかのOSでは、WebAssemblyにコンパイルして、Node.jsで動かします。
 
 ```sh
-node host/run.mjs build/stage3.wasm first.lang first.wasm
+node host/run.mjs --allow build/stage3.wasm first.lang first.wasm
 node host/run.mjs first.wasm
 ```
 

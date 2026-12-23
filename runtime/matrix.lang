@@ -63,11 +63,18 @@ fn is_vector(m) {
   return load32(m + 4) == 1
 }
 
-fn kind_name(m) {
+fn type_name(m) {
   if is_vector(m) {
     return "vector"
   }
   return "matrix"
+}
+
+fn kind_name(m) {
+  if is_vector(m) {
+    return said("vector")
+  }
+  return said("matrix")
 }
 
 # How many items it has as a list: rows, or for a vector numbers.
@@ -109,7 +116,7 @@ fn begin() {
 # A new matrix. There may be anything in it.
 fn make(dimensions, rows, columns) {
   if columns > 0 and rows > MOST_NUMBERS / columns {
-    core.fail("limit", "the matrix would be too large")
+    core.fail(said("limit"), said("the matrix would be too large"), 0)
   }
   m = take(HEADER + 8 * rows * columns)
   store32(m + 4, dimensions)
@@ -374,15 +381,12 @@ fn greatest(x, y) {
 
 # The number n of a size, from 0 up, as a plain one.
 fn want_size(v) {
-  v = numbers.as_whole(v)
-  if bit_and(v, 1) == 0 or v < 0 {
-    m = core.sb_new()
-    core.sb_text(m, "the size of a matrix must be a whole number ≥ 0 (not ")
-    core.sb_repr(m, v, 0)
-    core.sb_char(m, 41)
-    core.fail("type", core.sb_done(m))
+  n = numbers.as_whole(v)
+  if bit_and(n, 1) == 0 or n < 0 {
+    t = said("the size of a matrix must be a whole number ≥ 0 (not \{})")
+    core.fail(said("type"), core.say1(t, core.repr(v)), 0)
   }
-  return core.untag(v)
+  return core.untag(n)
 }
 
 # The bits of an item of a matrix.
@@ -391,7 +395,7 @@ fn want_number(v) {
     return bits(core.unpacked(v))
   }
   if not core.is_number(v) {
-    core.fail_value_kind("a matrix holds numbers (not a ", v, ")")
+    core.fail_kind(said("a matrix holds numbers (not a \{})"), v)
   }
   return numbers.bits_of(v)
 }
@@ -418,7 +422,7 @@ fn from_list(l) {
   for i in 0..<n {
     row = core.lget(l, i)
     if not is_row(row) or row_length(row) != columns {
-      core.fail("type", "all rows of a matrix must have the same length")
+      core.fail(said("type"), said("all rows of a matrix must have the same length"), 0)
     }
     put_row(m + HEADER + 8 * columns * i, row)
   }
@@ -472,21 +476,21 @@ fn as_matrix(v) {
 fn want_matrix(v, i, name) {
   m = as_matrix(v)
   if m == 0 {
-    core.fail_arg(i, name, "a matrix or a vector", v)
+    core.fail_arg(i, name, said("a matrix or a vector"), v)
   }
   return m
 }
 
 # matrix(rows): a new one. The numbers of a vector are one row.
 fn b_matrix(v) {
-  m = want_new(v, "matrix", "a list of rows")
+  m = want_new(v, named("matrix"), said("a list of rows"))
   store32(m + 4, 2)
   return m
 }
 
 # vector(items). A matrix gives all its numbers, row by row.
 fn b_vector(v) {
-  m = want_new(v, "vector", "a list of numbers")
+  m = want_new(v, named("vector"), said("a list of numbers"))
   n = count_of(m)
   store32(m + 4, 1)
   store(m + 8, 1)
@@ -575,7 +579,7 @@ fn b_random_matrix(rows, columns) {
 }
 
 fn b_random_from(rows, columns, seed) {
-  SEED = core.want_bits(seed, 3, "random_matrix")
+  SEED = core.want_bits(seed, 3, named("random_matrix"))
   return b_random_matrix(rows, columns)
 }
 
@@ -603,7 +607,7 @@ fn b_normal_matrix(rows, columns) {
 }
 
 fn b_normal_from(rows, columns, seed) {
-  SEED = core.want_bits(seed, 3, "normal_matrix")
+  SEED = core.want_bits(seed, 3, named("normal_matrix"))
   return b_normal_matrix(rows, columns)
 }
 
@@ -706,7 +710,7 @@ fn operate(what, x, y, again) {
   if combine(what, numbers_of(out), a, b, rows, columns) != 0 {
     for i in 0..<count_of(b) {
       if load_float(numbers_of(b) + 8 * i) == to_float(0) {
-        core.fail("math", "division by zero")
+        core.fail(said("math"), said("division by zero"), 0)
       }
     }
     check(out)
@@ -826,37 +830,34 @@ fn check(m) {
 
 fn fail_kinds(what, x, y) {
   if what == vectors.ADD {
-    core.fail_pair(x, y, " cannot be added")
+    core.fail_pair(said("\{} and \{} cannot be added"), x, y)
   }
   if what == vectors.SUBTRACT {
-    core.fail_pair(x, y, " cannot be subtracted")
+    core.fail_pair(said("\{} and \{} cannot be subtracted"), x, y)
   }
   if what == vectors.TIMES {
-    core.fail_pair(x, y, " cannot be multiplied")
+    core.fail_pair(said("\{} and \{} cannot be multiplied"), x, y)
   }
   if what == vectors.DIVIDE {
-    core.fail_pair(x, y, " cannot be divided")
+    core.fail_pair(said("\{} and \{} cannot be divided"), x, y)
   }
-  core.fail_pair(x, y, " cannot be compared")
+  core.fail_pair(said("\{} and \{} cannot be compared"), x, y)
 }
 
 # "the sizes 2 × 3 and 4 × 5 do not fit together"
 fn fail_sizes(a, b) {
-  m = core.sb_new()
-  core.sb_text(m, "the sizes ")
-  sb_size(m, a)
-  core.sb_text(m, " and ")
-  sb_size(m, b)
-  core.sb_text(m, " do not fit together")
-  core.fail("type", core.sb_done(m))
+  t = said("the sizes \{} and \{} do not fit together")
+  core.fail(said("type"), core.say2(t, size_text(a), size_text(b)), 0)
 }
 
-fn sb_size(sb, m) {
+fn size_text(m) {
+  sb = core.sb_new()
   if not is_vector(m) {
     core.sb_int(sb, rows_of(m))
     core.sb_text(sb, " × ")
   }
   core.sb_int(sb, columns_of(m))
+  return core.sb_done(sb)
 }
 
 fn rest_of(x, y) {
@@ -869,9 +870,9 @@ fn with_care(what, x, y, again) {
   b = operand(y, RIGHT)
   if a == 0 or b == 0 {
     if what == vectors.POWER {
-      core.fail_pair(x, y, " cannot be raised to a power")
+      core.fail_pair(said("\{} and \{} cannot be raised to a power"), x, y)
     }
-    core.fail_pair(x, y, " cannot be used with mod")
+    core.fail_pair(said("\{} and \{} cannot be used with mod"), x, y)
   }
   rows = joined(rows_of(a), rows_of(b))
   columns = joined(columns_of(a), columns_of(b))
@@ -1024,15 +1025,15 @@ fn sizes(v) {
 
 # tanh, sigmoid and relu are for single numbers too.
 fn b_tanh(v) {
-  return single(vectors.TANH, v, "tanh")
+  return single(vectors.TANH, v, named("tanh"))
 }
 
 fn b_sigmoid(v) {
-  return single(vectors.SIGMOID, v, "sigmoid")
+  return single(vectors.SIGMOID, v, named("sigmoid"))
 }
 
 fn b_relu(v) {
-  return single(vectors.RELU, v, "relu")
+  return single(vectors.RELU, v, named("relu"))
 }
 
 fn single(what, v, name) {
@@ -1046,7 +1047,7 @@ fn single(what, v, name) {
   }
   m = as_matrix(v)
   if m == 0 {
-    core.fail_arg(1, name, "a number, a vector or a matrix", v)
+    core.fail_arg(1, name, said("a number, a vector or a matrix"), v)
   }
   return apply(what, m, m != v)
 }
@@ -1090,7 +1091,7 @@ fn waves(m, what) {
 # For every row: numbers from 0 to 1 that add up to 1, the larger the larger
 # the number was.
 fn b_softmax(v) {
-  m = want_matrix(v, 1, "softmax")
+  m = want_matrix(v, 1, named("softmax"))
   out = make(load32(m + 4), rows_of(m), columns_of(m))
   n = columns_of(m)
   if n == 0 {
@@ -1134,7 +1135,7 @@ fn sum(m) {
 fn average(m) {
   n = count_of(m)
   if n == 0 {
-    core.fail("math", "cannot average an empty list")
+    core.fail(said("math"), said("cannot average an empty list"), 0)
   }
   s = total(numbers_of(m), n)
   return core.pack(bits(as_float(s) / to_float(n)))
@@ -1142,20 +1143,20 @@ fn average(m) {
 
 fn largest(m) {
   if count_of(m) == 0 {
-    core.fail("index", "cannot take the maximum of an empty list")
+    core.fail(said("index"), said("cannot take the maximum of an empty list"), 0)
   }
   return core.pack(extreme(vectors.LARGER, numbers_of(m), count_of(m)))
 }
 
 fn smallest(m) {
   if count_of(m) == 0 {
-    core.fail("index", "cannot take the minimum of an empty list")
+    core.fail(said("index"), said("cannot take the minimum of an empty list"), 0)
   }
   return core.pack(extreme(vectors.SMALLER, numbers_of(m), count_of(m)))
 }
 
 fn b_row_sums(v) {
-  m = want_matrix(v, 1, "row_sums")
+  m = want_matrix(v, 1, named("row_sums"))
   n = columns_of(m)
   out = make(1, 1, rows_of(m))
   for i in 0..<rows_of(m) {
@@ -1165,7 +1166,7 @@ fn b_row_sums(v) {
 }
 
 fn b_column_sums(v) {
-  m = want_matrix(v, 1, "column_sums")
+  m = want_matrix(v, 1, named("column_sums"))
   n = columns_of(m)
   out = make_zeros(1, 1, n)
   for i in 0..<rows_of(m) {
@@ -1176,10 +1177,10 @@ fn b_column_sums(v) {
 
 # Where the largest number is, from 1; for a matrix, in every row.
 fn b_index_of_max(v) {
-  m = want_matrix(v, 1, "index_of_max")
+  m = want_matrix(v, 1, named("index_of_max"))
   n = columns_of(m)
   if n == 0 {
-    core.fail("index", "cannot take the maximum of an empty list")
+    core.fail(said("index"), said("cannot take the maximum of an empty list"), 0)
   }
   if is_vector(m) {
     return core.small(place_of_max(numbers_of(m), n))
@@ -1205,7 +1206,7 @@ fn place_of_max(p, n) {
 
 # [rows, columns], or [n] for a vector.
 fn b_shape(v) {
-  m = want_matrix(v, 1, "shape")
+  m = want_matrix(v, 1, named("shape"))
   l = core.list_new(2)
   if not is_vector(m) {
     core.lpush(l, core.small(rows_of(m)))
@@ -1215,18 +1216,13 @@ fn b_shape(v) {
 }
 
 fn b_reshape(v, rows, columns) {
-  m = want_matrix(v, 1, "reshape")
+  m = want_matrix(v, 1, named("reshape"))
   rows = want_size(rows)
   columns = want_size(columns)
   if rows * columns != count_of(m) {
-    s = core.sb_new()
-    core.sb_text(s, "a matrix with ")
-    core.sb_int(s, count_of(m))
-    core.sb_text(s, " numbers cannot become one of ")
-    core.sb_int(s, rows)
-    core.sb_text(s, " × ")
-    core.sb_int(s, columns)
-    core.fail("type", core.sb_done(s))
+    t = said("a matrix with \{} numbers cannot become one of \{} × \{}")
+    many = core.int_text(count_of(m))
+    core.fail(said("type"), core.say3(t, many, core.int_text(rows), core.int_text(columns)), 0)
   }
   out = make(2, rows, columns)
   mem_copy(out + HEADER, numbers_of(m), 8 * rows * columns)
@@ -1235,7 +1231,7 @@ fn b_reshape(v, rows, columns) {
 
 # Rows become columns. A vector becomes a matrix with one column.
 fn b_transpose(v) {
-  m = want_matrix(v, 1, "transpose")
+  m = want_matrix(v, 1, named("transpose"))
   rows = rows_of(m)
   columns = columns_of(m)
   out = make(2, columns, rows)
@@ -1265,7 +1261,7 @@ fn b_transpose(v) {
 }
 
 fn b_column(v, j) {
-  m = want_matrix(v, 1, "column")
+  m = want_matrix(v, 1, named("column"))
   k = core.position(j, columns_of(m))
   out = make(1, 1, rows_of(m))
   for i in 0..<rows_of(m) {
@@ -1289,15 +1285,15 @@ let WORTH = 1000000
 fn op_product(x, y, turned) {
   turned = core.untag(turned)
   if bit_and(turned, 1) != 0 {
-    want_matrix(x, 1, "transpose")
+    want_matrix(x, 1, named("transpose"))
   }
   if bit_and(turned, 2) != 0 {
-    want_matrix(y, 1, "transpose")
+    want_matrix(y, 1, named("transpose"))
   }
   a = as_matrix(x)
   b = as_matrix(y)
   if a == 0 or b == 0 {
-    core.fail_pair(x, y, " cannot be multiplied with @")
+    core.fail_pair(said("\{} and \{} cannot be multiplied with @"), x, y)
   }
   # n × m times m × p.
   n = rows_of(a)
@@ -1679,18 +1675,13 @@ fn least(x, y) {
 }
 
 fn fail_product(m, k) {
-  s = core.sb_new()
-  core.sb_text(s, "for @ the left side must have as many columns as the right side has rows (")
-  core.sb_int(s, m)
-  core.sb_text(s, " and ")
-  core.sb_int(s, k)
-  core.sb_char(s, 41)
-  core.fail("type", core.sb_done(s))
+  t = said("for @ the left side must have as many columns as the right side has rows (\{} and \{})")
+  core.fail(said("type"), core.say2(t, core.int_text(m), core.int_text(k)), 0)
 }
 
 fn b_dot(x, y) {
-  a = want_matrix(x, 1, "dot")
-  b = want_matrix(y, 2, "dot")
+  a = want_matrix(x, 1, named("dot"))
+  b = want_matrix(y, 2, named("dot"))
   if count_of(a) != count_of(b) {
     fail_sizes(a, b)
   }
@@ -1786,10 +1777,10 @@ fn set_index(m, i, v) {
   }
   row = as_matrix(v)
   if row == 0 {
-    core.fail_value_kind("a matrix holds numbers (not a ", v, ")")
+    core.fail_kind(said("a matrix holds numbers (not a \{})"), v)
   }
   if count_of(row) != n {
-    core.fail("type", "all rows of a matrix must have the same length")
+    core.fail(said("type"), said("all rows of a matrix must have the same length"), 0)
   }
   mem_copy(numbers_of(m) + 8 * n * k, numbers_of(row), 8 * n)
   return 0

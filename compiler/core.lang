@@ -55,5 +55,6 @@ if output == nil {
   }
   output = output + ".wasm"
 }
-write_bytes(output, gen.compile(input, runtime, not ends_with(output, ".wasm")))
+program = gen.compile(input, runtime, not ends_with(output, ".wasm"), true, nil)
+write_bytes(output, program.bytes)
 

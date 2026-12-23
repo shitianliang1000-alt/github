@@ -39,7 +39,7 @@ cargo run --release -- --allow editors/vscode/grammar.lang
 
 大きな変更は、先に Issue で相談してください。書いたものがむだになりません。
 
-1. 変更したところのテストを足します。[tests/cases](../tests/cases) と [tests/calls](../tests/calls) が「Lang ではこう動く」を決めていて、Rust 版にも、Lang で書かれたコンパイラにも、同じテストを使います。
+1. 変更したところのテストを足します。[tests/cases](../tests/cases) と [tests/calls](../tests/calls) が「Lang ではこう動く」を決めていて、Rust 版にも、Lang で書かれたコンパイラにも、同じテストを使います。`lang` コマンドが画面に出すもの（質問、エラーの場所やヒントまで）は [tests/command](../tests/command) が決めています。
 2. 関係するものを確かめます。
 
    | 変えたところ | 確かめる方法 |
@@ -102,7 +102,7 @@ Every text comes in all seven languages. If you do not know one of them, leave t
 
 For anything large, open an issue first, so that no work is lost.
 
-1. Add tests for what you change. [tests/cases](../tests/cases) and [tests/calls](../tests/calls) say what Lang means; the Rust version and the compiler written in Lang run the same ones.
+1. Add tests for what you change. [tests/cases](../tests/cases) and [tests/calls](../tests/calls) say what Lang means; the Rust version and the compiler written in Lang run the same ones. What the `lang` command shows, down to its questions and the places and hints of errors, is in [tests/command](../tests/command).
 2. Check the parts you touched.
 
    | what you changed | how to check it |

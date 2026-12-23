@@ -64,7 +64,6 @@ function filesOf(contents) {
   };
   return {
     contents,
-    size: (name) => memory.size(known(name)),
     read: (name) => memory.read(known(name)),
     exists: (name) => memory.exists(known(name)),
     write: memory.write,

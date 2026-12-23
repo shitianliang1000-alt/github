@@ -65,14 +65,14 @@ try {
   const ways = [{
     name: "WebAssembly",
     compile: (source, name) => [
-      process.execPath, [host, compilerFile, source, `${name}.wasm`, ...runtime],
+      process.execPath, [host, "--allow", compilerFile, source, `${name}.wasm`, ...runtime],
     ],
     run: (name) => [process.execPath, [host, `${name}.wasm`]],
   }];
   if (native) {
     // The compiler is an executable then, too.
     const lang = join(folder, "lang");
-    timed(process.execPath, [host, compilerFile, compilerSource, lang, ...runtime]);
+    timed(process.execPath, [host, "--allow", compilerFile, compilerSource, lang, ...runtime]);
     ways.unshift({
       name: "executable",
       compile: (source, name) => [lang, [source, name, ...runtime]],

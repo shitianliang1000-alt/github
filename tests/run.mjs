@@ -418,7 +418,7 @@ async function main() {
       }
 
       if (test.want === null && options.write) continue;
-      const waits = test.notYet && !options.command;
+      const waits = test.notYet === true && !options.command;
       if ((test.got === test.want) !== waits) continue;
       bad += 1;
       const at = topic.file ? `${topic.file.slice(root.length + 1)}:${test.line}` : `tests/core/${test.name}`;

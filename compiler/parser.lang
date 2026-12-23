@@ -311,10 +311,26 @@ fn statement(p) {
       return s
     }
     if w == "needs" {
-      while not (kind(p) == "nl" or kind(p) == "eof" or at_op(p, ";")) {
+      # needs files.read "folder"
+      advance(p)
+      s = node("needs", ln)
+      s.what = name(p)
+      while at_op(p, ".") {
+        advance(p)
+        s.what += "." + name(p)
+      }
+      s.folder = nil
+      if kind(p) == "text" {
+        if len(val(p)) > 1 or len(val(p)) == 1 and val(p)[1][1] != "lit" {
+          unexpected(p, "a folder (string)")
+        }
+        s.folder = ""
+        if len(val(p)) == 1 {
+          s.folder = val(p)[1][2]
+        }
         advance(p)
       }
-      return node("pass", ln)
+      return s
     }
     if w == "import" {
       advance(p)

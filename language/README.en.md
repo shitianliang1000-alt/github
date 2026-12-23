@@ -8,7 +8,7 @@ the compiler in [`compiler/`](../compiler), to WebAssembly for editors or to
 an executable. The [VS Code extension](../editors/vscode) uses it.
 
 ```sh
-node host/run.mjs build/stage3.wasm language/main.lang build/language.wasm
+node host/run.mjs --allow build/stage3.wasm language/main.lang build/language.wasm
 node host/run.mjs build/language.wasm problems en 0 'prnt("hello")'
 ```
 

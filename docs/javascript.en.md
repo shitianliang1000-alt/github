@@ -86,6 +86,9 @@ python3 bootstrap/lang0.py compiler/core.lang hello.lang hello.wasm
 Say this is `hello.lang`:
 
 ```lang
+needs files.read "."
+needs files.write "."
+
 for name in args() {
   print("Hello, {name}!")
 }
@@ -113,9 +116,10 @@ const code = run(module, {
 ```
 
 It is the same in Node.js, but for the module:
-`WebAssembly.compile(await readFile("hello.wasm"))`. If the program may read
-and write real files, [host/run.mjs](../host/run.mjs) runs it as it is
-(`node host/run.mjs hello.wasm Hanako`).
+`WebAssembly.compile(await readFile("hello.wasm"))`. For real files there is
+[host/run.mjs](../host/run.mjs), which runs a module as it is. It shows which
+folders the program asks for, and runs it once you add `--allow`:
+`node host/run.mjs --allow hello.wasm Hanako`.
 
 `run` takes the following, and returns the exit code, 0 for success:
 
@@ -123,14 +127,25 @@ and write real files, [host/run.mjs](../host/run.mjs) runs it as it is
 |---|---|
 | `args` | the list of texts that `args()` gives |
 | `write(fd, bytes)` | gets the output; `fd` is 1 for usual output and 2 for error messages, `bytes` is UTF-8 |
-| `files` | `{ size, read, write, exists }`, each given a file's name; `inMemory({name: contents})` makes files that are only in memory, and without it there are no files |
+| `files` | `{ read, write, exists }`, each given a file's name; `inMemory({name: contents})` makes files that are only in memory, and without it there are no files |
 | `byLine` | `true` calls `write` for every line at once, for somebody who is watching; otherwise it gets many lines together, which is faster |
 
 ### Limiting what a program can do
 
-A compiled program does **not yet check** its `needs` (the permissions it
-declares). But all a module can use is what you give to `run`: hand a
-program you do not trust only the files it may see, with `inMemory`.
+All that a module can use is what you give to `run`: hand a program you do not
+trust only the files it may see, with `inMemory`. Of those it gets only the
+ones in the folders that the program declares in its `needs` lines; for
+anything else it gets the same error as with the `lang` command.
+
+- `notes(module).needs` (`notes` is in `lang.mjs` too) is what the program
+  declares, such as `[["files.read", "."]]`, for example to show it to
+  somebody first. It is what the maker of the module says, so look at it
+  before you hand over files that matter.
+- `run` compares folders and names as text. If you give it files of your own
+  where a name can lead somewhere else, through links for example, give it
+  `within(folders, name)` as well: the name to use, or `null` when the file is
+  in none of the folders. [host/node.mjs](../host/node.mjs) does that for the
+  files of the disk.
 
 Run a program that may go on for long in a worker, and stop it from outside:
 
@@ -176,7 +191,16 @@ length.
 | `write(fd, place, length)` | shows output; returns 0 |
 | `exit(code)` | stops the program; must not return |
 | `arg_count()`, `arg_size(i)`, `arg_copy(i, place)` | the number of arguments, the length of number i (from 0), and copying it into memory |
-| `file_size(name, length)` | the size of a file, or -1 if there is none |
-| `file_read(name, length, place, size)` | the number of bytes read, or -1 |
-| `file_write(name, length, place, size)` | 0 if it was written, or -1 |
+| `file_size(name, length)` | the size of a file |
+| `file_read(name, length, place, size)` | the number of bytes read; `size` is what `file_size` said just before |
+| `file_write(name, length, place, size)` | 0 when it is written |
 | `file_exists(name, length)` | 1 if there is one, or 0 |
+
+What the last four return is below 0 when something is wrong: minus the
+number that Linux has for the error (-2 when there is no such file, -13 when
+the system does not allow it), or -10000 when the program does not declare
+the folder. Your functions have to see to that: the custom section `lang` of
+the module says as JSON what the program declares, for example
+`{"deep": false, "needs": [["files.read", "."], ["env"]]}`. (`deep` is
+whether it may call functions many levels deep, so that it needs a large
+stack.)

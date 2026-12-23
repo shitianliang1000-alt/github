@@ -80,6 +80,8 @@ let BUILTINS = {
   own_path: {"0": "command.b_own_path"},
   working_folder: {"0": "command.b_working_folder"},
   is_file: {"1": "command.b_is_file"},
+  real_folder: {"1": "command.b_real_folder"},
+  ask: {"1": "command.b_ask"},
   run_program: {"3": "command.b_run_program"},
   num: {"1": "numbers.b_num"},
   approx: {"1": "numbers.b_approx"},

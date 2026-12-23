@@ -9,20 +9,30 @@
 #
 # Before the file there may be:
 #
-#   --lang ja            the language of explanations: en ja zh ko es fr pt,
-#                        or none for only what Python or gcc says
+#   --allow, -y          the program may do what it asks for in its `needs`
+#                        lines; without this the command asks
+#   --lang ja            the language of messages: en ja zh ko es fr pt, or
+#                        none for only what Python or gcc says
 #   --runtime FOLDER     where the parts are that programs need (runtime/)
+#
+# It ends with the number that the program ends with, or with 1 for mistakes
+# in the program, 2 for a mistake in how the command was used, and 3 when the
+# program may not do what it asks for.
 
 needs files.read "/"
 needs files.write "/"
 needs env
 needs programs.run
 
+import "../language/detect" as detect
+import "../language/languages" as languages
+import "../language/messages" as messages
 import "c/code" as c_code
 import "c/messages" as c_messages
 import "c/parser" as c_parser
 import "c/source" as c_source
 import "gen"
+import "permissions"
 import "python/code" as python_code
 import "python/program" as python_program
 import "python/source" as python_source
@@ -39,8 +49,15 @@ let USAGE = "Lang " + VERSION + "
   lang --version
 
 Options, before FILE:
+  --allow, -y                 let the program do what it asks for (needs)
   --lang LANGUAGE             explain mistakes in: en ja zh ko es fr pt none
   --runtime FOLDER            where the runtime of Lang is"
+
+# What people answer when a program may run, in lower case.
+let YES = [
+  "y", "yes", "ok", "ｙ", "はい", "許可", "是", "好", "예", "네", "s", "sí",
+  "si", "o", "oui", "sim"
+]
 
 # Something is wrong with how the command was used.
 fn wrong(text) {
@@ -48,9 +65,10 @@ fn wrong(text) {
   exit(2)
 }
 
-# What the words after `lang` mean: {todo, file, rest, language, runtime}.
+# What the words after `lang` mean: {todo, file, rest, language, runtime,
+# allow}.
 fn read_words(words) {
-  o = {todo: "run", file: nil, rest: [], language: nil, runtime: nil}
+  o = {todo: "run", file: nil, rest: [], language: nil, runtime: nil, allow: false}
   i = 1
   while i <= len(words) {
     w = words[i]
@@ -67,6 +85,8 @@ fn read_words(words) {
       i += 1
     } else if starts_with(w, "--lang=") {
       o.language = w[8..len(w)]
+    } else if w == "--allow" or w == "-y" or w == "--yes" {
+      o.allow = true
     } else if w == "--version" or w == "-V" {
       print("Lang " + VERSION)
       exit(0)
@@ -88,8 +108,16 @@ fn read_words(words) {
       }
     }
   }
-  if o.language != nil and not (o.language in speak.LANGUAGES or o.language == speak.NONE) {
-    wrong("--lang is one of " + join(speak.LANGUAGES, " ") + " " + speak.NONE)
+  if o.language == nil {
+    asked = env("LANG_MESSAGES")
+    if asked != nil {
+      o.language = speak.called(asked)
+    }
+  } else if o.language != speak.NONE {
+    o.language = speak.called(o.language)
+    if o.language == nil {
+      wrong("--lang is one of " + join(speak.LANGUAGES, " ") + " " + speak.NONE)
+    }
   }
   if o.file == nil {
     print(USAGE)
@@ -137,27 +165,48 @@ fn text_of(path) {
   return read_text(path)
 }
 
+# The language of the system.
+fn system_language() {
+  for name in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
+    setting = env(name)
+    if setting != nil and setting != "" {
+      language = speak.called(setting)
+      if language == nil {
+        return "en"
+      }
+      return language
+    }
+  }
+  return "en"
+}
+
 # ---------------------------------------------------------------- the languages
 
-# The program as bytes: an executable, or a module. Mistakes in it are
-# shown, and the command ends.
+# The program as {bytes, needs}: an executable or a module, and what it asks
+# for. Mistakes in it are shown, and the command ends.
 fn compiled(o, runtime, as_native) {
   text = text_of(o.file)
   # Programs that Unix starts by their first line may have any name.
   first = split(text, "\n")[1]
   if ends_with(o.file, ".py") or starts_with(first, "#!") and contains(first, "python") {
-    return python(o, text, runtime, as_native)
+    return {bytes: python(o, text, runtime, as_native), needs: []}
   }
   if ends_with(o.file, ".c") {
-    return c(o, text, runtime, as_native)
+    return {bytes: c(o, text, runtime, as_native), needs: []}
   }
-  return gen.compile(o.file, runtime, as_native)
+  # Messages speak the language of the person who wrote the program, and show
+  # code the way it is written there.
+  detect.begin(text, system_language())
+  if o.language != nil and o.language != speak.NONE {
+    languages.read_in(o.language)
+  }
+  return gen.compile(o.file, runtime, as_native, false, nil)
 }
 
 fn python(o, text, runtime, as_native) {
   path = full_path(o.file)
   s = python_source.new_state(path, path)
-  s.speak = speak.language_for(o.language, text, env("LANG"))
+  s.speak = speak.language_for(o.language, text, system_language())
   s.tell = complain
   p = python_program.read_program(s, text)
   return python_code.compile(p.units, p.mods, runtime, as_native)
@@ -165,7 +214,7 @@ fn python(o, text, runtime, as_native) {
 
 fn c(o, text, runtime, as_native) {
   s = c_source.new_state(runtime + "/c/include")
-  s.speak = speak.language_for(o.language, text, env("LANG"))
+  s.speak = speak.language_for(o.language, text, system_language())
   s.tell = complain
   p = c_parser.parse(s, c_source.read(s, o.file, text))
   if s.errors > 0 {
@@ -181,6 +230,33 @@ fn c(o, text, runtime, as_native) {
 }
 
 # ---------------------------------------------------------------- what to do
+
+# Asks whether a program may do what it needs, and ends the command if not.
+fn approve(wanted, o) {
+  if len(wanted) == 0 or o.allow {
+    return nil
+  }
+  complain(messages.say("This program asks for permission to:"))
+  for need in wanted {
+    use = permissions.USES[need.use]
+    line = "  • " + messages.say(use.about)
+    if use.folder {
+      folder = permissions.folder_of(need)
+      line += ": " + permissions.visible(folder) + "  (" +
+        permissions.visible(real_folder(folder)) + ")"
+    }
+    complain(line)
+  }
+  answer = ask(messages.say("Allow? [y/N]") + " ")
+  if answer == nil {
+    complain(messages.say("To allow this, run again with --allow."))
+  } else if lower(trim(answer)) in YES {
+    return nil
+  } else {
+    complain(messages.say("Not allowed, so the program was not run."))
+  }
+  exit(3)
+}
 
 # A name for what comes out: the file's without what is after the point.
 fn output_for(file) {
@@ -202,9 +278,11 @@ if o.todo == "build" {
   if len(o.rest) > 0 {
     output = o.rest[1]
   }
-  write_bytes(output, compiled(o, runtime, not ends_with(output, ".wasm")))
+  write_bytes(output, compiled(o, runtime, not ends_with(output, ".wasm")).bytes)
 } else if o.todo == "check" {
   compiled(o, runtime, NATIVE)
 } else {
-  run_program(compiled(o, runtime, NATIVE), o.file, o.rest)
+  program = compiled(o, runtime, NATIVE)
+  approve(program.needs, o)
+  run_program(program.bytes, o.file, o.rest)
 }

@@ -16,15 +16,16 @@ Issues には書かないでください。直す前にみんなに知られて�
 
 Lang は「プログラムは、先頭で宣言して許可されたことしかできない」と約束しています。これが破れるものは、すべてここに入ります。
 
-- `needs` / `必要` で宣言していない、または許可していないファイルや環境変数に、`lang` コマンドで動かしたプログラムが触れる。
+- `needs` / `必要` で宣言していない、または許可していないファイルや環境変数に、`lang` コマンドで動かしたプログラムが触れる。Lang で書かれたコンパイラが作った実行ファイルや、`host/run.mjs` で動かした WebAssembly のモジュールも、同じです。
 - `lang explain` が、プログラムにできることを隠したり、少なく書いたりする。
 - `lang check`、`lang explain`、`lang translate`、VS Code の拡張機能が、プログラムを実行してしまう、またはファイルを書きかえてしまう。
 - プレイグラウンドが、書いたプログラムを外に送る。
 - インストーラーが、チェックサムの合わないものを入れる。
 
-次のものは、いまは約束に入っていません。
+次のものは、約束に入っていません（[だれが権限を守らせるか](../docs/spec.ja.md#権限を守らせるのはだれか)）。
 
-- **Lang で書かれた新しいコンパイラが作ったもの。** 作った WebAssembly や実行ファイルは、まだ `needs` を確かめません（[くわしく](../docs/javascript.ja.md)）。信用できないプログラムは、`lang` コマンドかプレイグラウンドで動かしてください。
+- **人からもらった実行ファイルやモジュール。** 中に書いてある宣言は、作った人が書いたものです。信用できないプログラムは、`.lang` のファイルを `lang` コマンドかプレイグラウンドで動かしてください。
+- **Python と C で書いたプログラム。** python3 や gcc で動かすときと同じで、あなたにできることは何でもできます。
 - 終わらない、またはメモリをたくさん使うだけのプログラム。
 
 ### 直すバージョン
@@ -45,15 +46,16 @@ The program you ran, what `lang --version` says and the kind of computer help us
 
 Lang promises that a program can do only what it declares at the top and what you then allow. Whatever breaks that belongs here:
 
-- A program run with the `lang` command reaches files or environment variables that it did not declare with `needs`, or that were not allowed.
+- A program run with the `lang` command reaches files or environment variables that it did not declare with `needs`, or that were not allowed. So does an executable made by the compiler that is written in Lang, or a WebAssembly module run with `host/run.mjs`.
 - `lang explain` hides or understates what a program can do.
 - `lang check`, `lang explain`, `lang translate` or the VS Code extension runs a program, or changes a file, when it was only asked to read it.
 - The playground sends a program anywhere.
 - An installer installs a download that does not match its checksum.
 
-These are not part of the promise so far:
+These are not part of the promise ([who keeps a program to its permissions](../docs/spec.en.md#who-keeps-a-program-to-its-permissions)):
 
-- **What the new compiler, written in Lang, makes.** Its WebAssembly modules and executables do not check `needs` yet ([more](../docs/javascript.en.md)). Run a program that you do not trust with the `lang` command or in the playground.
+- **An executable or a module that somebody gives you.** What it says it declares was written by whoever made it. If you do not trust a program, run its `.lang` file with the `lang` command or in the playground.
+- **Programs written in Python and C.** As with python3 and gcc, they can do all that you can.
 - A program that only never ends, or uses a lot of memory.
 
 ### Versions that are mended
