@@ -20,6 +20,8 @@ This is the first version. Until it is released, this section can still change.
 
 - **Exact numbers.** `0.1 + 0.2` is `0.3`, `1 / 3 * 3` is `1`, and `2 ^ 100` has all its digits. Only results that cannot be exact, such as `sqrt(2)`, are approximate ([more](spec.en.md#exact-and-approximate-numbers)).
 - **Units, money and percentages.** `1500 W * 3 h` is energy, `5 km + 1 kg` is an error, and `$50 + 10%` is `$55` ([more](spec.en.md#units)).
+- **Mistakes that show.** `$100 == 100`, `$1,500`, a comparison without the unit, a text among the numbers of a sum: none of them quietly means something else. They are errors with a hint. Nothing is rounded unless the program says so ([more](spec.en.md#rounding)).
+- **CSV.** Files from Excel or a bank are read as they are. `"$1,500"` becomes an amount of money, `007` stays text, and an empty cell among numbers is `nil` ([more](spec.en.md#numbers-in-texts-and-files)).
 - **Seven languages.** Write in English, Japanese, Chinese, Korean, Spanish, French or Portuguese. `lang translate` turns a program into any of the others.
 - **Everyday wording.** `show "hello"` works as well as `print("hello")`, and in Japanese and Korean so does the order of a normal sentence ([more](spec.en.md#everyday-wording)).
 - **What programs are made of.** Text with `{…}` inside, lists, maps, ranges, functions that are values, default and named arguments, classes, `match`, `try … catch … finally`, programs of several files, and more than 100 [functions](reference.md) for numbers, lists, text, dates, CSV and JSON.

@@ -144,21 +144,27 @@ print(2 ^ 100)
 
 Whole numbers never overflow, however large they get. Full-width digits, as typed on a Japanese or Chinese keyboard (`１２×３`), work too.
 
+A number has no comma in it: write `1500` or `1_500`. Commas separate values, so `$1,500` is an error, and the message says what to write.
+
 ### Percentages
 
 ```lang
 print($19.80 * 20%)
 print($19.80 - 20%)
 print($10 + 10%)
+print(45 / 60 -> %)
 ```
 
 ```text
 $3.96
 $15.84
 $11
+75%
 ```
 
-`+ 10%` means "10% more" and `- 20%` means "20% off".
+`+ 10%` means "10% more" and `- 20%` means "20% off". Each one is a part of everything before it: `$100 + 10% - 10%` is 10% off $110, so it is $99 and not $100 again.
+
+The percentage comes after the amount. `10% + $100` is an error.
 
 ### Rounding
 
@@ -176,6 +182,19 @@ print(format(1234567))
 1234 1235
 1200
 1,234,567
+```
+
+Lang never rounds on its own. The program says where to round, because that can change what people pay. Rounding the tax down for each item is not the same as rounding it down once for the sum:
+
+```lang
+price = $0.98
+print(floor(price + 8%, 2) * 3)
+print(floor(price * 3 + 8%, 2))
+```
+
+```text
+$3.15
+$3.17
 ```
 
 The second number of `round` is the number of decimal places; a negative one rounds to tens, hundreds and so on. A number exactly halfway is rounded away from zero. In Lang `2.675` really is 2.675, so it rounds to `2.68` (languages that use binary floating point often give `2.67`).
@@ -217,6 +236,22 @@ print(distance / time)
 ```text
 16.878 km/h
 ```
+
+One amount can have several parts, from the largest unit to the smallest:
+
+```lang
+print(1 h 30 min + 45 min)
+print(60 km/h * 1 h 30 min)
+print(5 ft 3 inch -> cm)
+```
+
+```text
+2.25 h
+90 km
+160.02 cm
+```
+
+Times of day and dates are not amounts. Write them as text.
 
 ### Converting
 
@@ -924,7 +959,14 @@ error[permission]: '../secret.txt' is outside the folders where this program may
 
 ### CSV files
 
-`read_csv` reads a CSV file into a list of maps, using the first line as the names. Values such as `$1,500` are read as amounts with units. `write_csv` writes a list of maps to a CSV file.
+`read_csv` reads a CSV file into a list of maps, using the first line as the names. `write_csv` writes a list of maps to a CSV file.
+
+This is how the cells are read:
+
+- `1234` becomes a number, and `$1,500`, `12.50 €` or `25%` a number with its unit.
+- A column in which a code such as `007` starts with 0 stays text as a whole, so no 0 gets lost.
+- An empty cell in a column of numbers is `nil`. Giving such a column to `sum` or `avg` is an error, so it does not go unnoticed. `filter(sales, row => row.sales != nil)` leaves out the rows with an empty cell.
+- A row with more cells than there are names is an error. Usually it has a number with a comma in it that is not in quotes.
 
 Files can be in UTF-8, UTF-16 or Shift_JIS (which Excel in Japan and many Japanese banks use); Lang reads them as they are.
 

@@ -14,6 +14,7 @@ An **error** in this page stops the program with a message, unless the program [
 - [Names](#names)
 - [Expressions](#expressions)
 - [Units](#units)
+- [Numbers in texts and files](#numbers-in-texts-and-files)
 - [Statements](#statements)
 - [Functions](#functions)
 - [Classes](#classes)
@@ -84,7 +85,11 @@ The names of functions work in every program, whatever its language. This page u
 
 `42`, `1_000_000`, `0.5`, `1.5e9`, `2e-3`, and in base 16, 8 and 2 `0xff`, `0o17`, `0b101`. There is a digit on both sides of a point. Every number that is written in a program is exact.
 
-A [unit](#units) can follow a number, with or without a space, and the sign of a currency can stand before it: `5 km`, `300円`, `$2.50`.
+A number has no comma in it, and its decimal sign is always the point. `1,500円`, `1,50 €`, `x = 1,500` and `[1,500, 2,300]` are errors, because a comma separates values and this looks like one. `max(10,200)` and `[100,200,300]` hold several values.
+
+A [unit](#units) can follow a number, with or without a space, and the sign of a currency can stand before it: `5 km`, `300円`, `$2.50`. A minus comes before the sign: `-$5`.
+
+An amount can have several parts, each with a smaller unit of the same kind: `1時間30分`, `1 h 30 min`, `5 ft 3 inch`, `3万5000円`. That is one number, 1.5 hours or 35,000 yen. A time of day (`12時30分`), a date (`2024年1月5日`) and other words with numbers in them are none, and an error. They can be written as texts.
 
 ### Texts
 
@@ -218,16 +223,36 @@ A number is either exact, a whole number or a fraction of any size, or approxima
 
 - `+ - * / mod` with exact numbers give exact results.
 - A result is approximate when a part of the calculation is, and when there is no exact one: roots that do not come out even, `sin`, `log`, `random`, and a power whose exponent is not whole.
+- A fraction becomes approximate when its lower part is longer than about 1000 digits, unless it would become 0 in this way. Otherwise a long calculation would take longer with every step.
+- An approximate result that is too large is `∞` for `+ - *`, and an error for `/` and `^`.
 - `approx(x)` makes a number approximate. `exact(x)` gives the exact number with the shortest decimal that stands for the approximate one.
 
 ```lang
 print(0.1 + 0.2 == 0.3, 1 / 3 * 3 == 1, 2 ^ 100)
-print(sqrt(16) / 3 * 3 == 4, sqrt(2) ^ 2 == 2)
+print(sqrt(16) / 3 * 3 == 4, sqrt(2) ^ 2 == 2, round(sqrt(2) ^ 2, 9) == 2)
+print(1 / 3 == 0.333333333333, 1 / 3)
 ```
 
 ```text
 true true 1267650600228229401496703205376
-true false
+true false true
+false 0.333333333333…
+```
+
+### Rounding
+
+Nothing is rounded on its own. `round(x)` gives the nearest whole number, and `round(x, digits)` the nearest one with so many decimal places. A number that is right in the middle goes away from zero: `2.5` to `3`, and `-2.5` to `-3`. `floor` goes down and `ceil` up, also below zero. With `digits` below 0 they round to tens, hundreds and so on.
+
+A quantity is rounded in its own unit, and a percentage in percent.
+
+```lang
+print(round(2.5), round(-2.5), round(2.4), round(1.005, 2), round(1250, -2))
+print(floor(-2.5), ceil(-2.5), floor(2.999, 2), round(1 / 3, 2) * 3)
+```
+
+```text
+3 -3 2 1.01 1300
+-3 -2 2.99 0.99
 ```
 
 ### How values are shown
@@ -255,7 +280,9 @@ print(["a\nb", nil, 1..3, {x: 1, "x y": 2}])
 
 ### Equal values
 
-`==` compares what values contain, and never fails. Values of different kinds are not equal, with these exceptions: a range is equal to the list of its numbers, a percentage to its number (`50% == 0.5`), and 0 to 0 of any unit.
+`==` compares what values contain. Values of different kinds are not equal, with these exceptions: a range is equal to the list of its numbers, a percentage to its number (`50% == 0.5`), and 0 to 0 of any unit.
+
+Only quantities that cannot be compared are an error, the same as with `<`: `100円 == 100`, `5 km == 1 kg`, `$5 == 500円`. Whoever writes that has forgotten something. Inside lists and maps, and for `in`, `index_of` and `unique`, they are simply not equal.
 
 - Two exact numbers are compared exactly, all others as approximate numbers.
 - Quantities are equal when they are the same amount: `1 km == 1000 m`.
@@ -385,7 +412,7 @@ A condition is `true` or `false`; `nil` counts as `false`. Any other value is an
 
 `a < b < c` means `a < b and b < c`, with `b` worked out once. This goes for all comparisons.
 
-`x in xs` is true when a list has an item equal to `x`, a map has the key `x`, a text contains the text `x`, or `x` is a whole number of the range.
+`x in xs` is true when a list has an item equal to `x`, a map has the key `x`, a text contains the text `x`, or `x` is a whole number of the range. A quantity and a range cannot be compared, which is an error.
 
 ```lang
 age = 15
@@ -455,10 +482,12 @@ Hana Hi, Ken! 2
 
 `match x { … }` gives the result of the first case that fits, or `nil` when none does. The result of a block is its last value. A pattern fits when
 
-- it is a range and `x` lies in it. An end can be left out, and the ends can be any values that can be compared, not only whole numbers. An end without a unit is compared with the number of `x` alone.
+- it is a range and `x` lies in it. An end can be left out, and the ends can be any values that can be compared, not only whole numbers.
 - it is a class and `x` is an object of it or of one of its children.
 - it is a function and gives `true` for `x`. It has to have a name: `n => …` in a `match` is the pattern `n` and its result.
 - it is anything else and equal to `x`.
+
+Values are compared as with `<` and `==`: a quantity and a pattern without a unit are an error, unless the pattern is 0.
 
 `else` or `_` fits everything, and comes last.
 
@@ -480,12 +509,18 @@ nothing a few below zero even odd
 
 ## Units
 
-A quantity is a number with a unit. The [reference](reference.md) and `lang help` say which functions work with them; the known units are those of length, area, volume, mass, time, speed, temperature, energy, power, force, pressure, frequency, electricity, angles, data and money, with their names in seven languages.
+A quantity is a number with a unit. The [reference](reference.md) and `lang help` say which functions work with them; the known units are those of length, area, volume, mass, time, speed, temperature, energy, power, force, pressure, frequency, electricity, angles, data and money. The name of a unit means the same in every program, whatever its language.
 
-- A word after a number that is no known unit is a unit of its own: `3 apples`. It goes only with itself.
-- Units can be combined with `/` and `*` and raised to a power: `60 km/h`, `9.8 m/s^2`, `5 m²`.
-- Number words are part of the number: `3万`, `2 dozen`, `5 million`, `3万円`. Words that only count, such as `3個` in Japanese, leave a plain number.
-- Each currency is a unit of its own kind. Lang knows no exchange rates.
+### Writing them
+
+- Units are combined with `/` and `*` and raised to a power: `60 km/h`, `9.8 m/s^2`, `5 m²`. There is no space around `/` and `*`; with spaces they calculate, so that `60 km / h` divides by a variable `h`.
+- `^` after a unit belongs to the unit, with or without spaces: `3 m ^ 2` are 3 square metres, and `(3 m) ^ 2` are 9.
+- Number words are part of the number: `3万`, `2 dozen`, `5 million`, `3万円`. Words that only count, such as `3 pieces` or `3個`, leave a plain number.
+- Any other word after a number is a unit of its own: `3 apples`. It goes only with itself.
+- A variable is never taken for a unit. `1000円/people` is an error in a program that has a variable `people` there, and the hint says how to write it. Only directly after a number a unit may be called like the variable for it: `apples = 5 apples`.
+- `1/2 h` could be half an hour or one in two hours, and `3 m² ^ 2` could be read in two ways as well. Both are errors. `1 h / 2` and `1 / (2 h)` say what is meant.
+
+### Calculating with them
 
 | | |
 |---|---|
@@ -493,27 +528,158 @@ A quantity is a number with a unit. The [reference](reference.md) and `lang help
 | `a * b`, `a / b` | combine the units; when they cancel out, a plain number is left |
 | `a ^ n` | for a whole `n` |
 | `a -> unit` | the same amount in another unit of the same kind |
-| `x + 10%`, `x - 10%` | 10 percent more or less than `x`, but `10% + 5%` is `15%` |
-| `x * 10%`, `x / 10%` | with the number that the percentage stands for, 0.1. For a plain number or a percentage `x`, the product is shown as a percentage: `5 * 10%` is `50%` |
-| `10% / x` | for a plain number a percentage: `10% / 2` is `5%`. `10% / 5%` is `2` |
 
-0 can be added to any quantity. Other plain numbers cannot, and neither can quantities of another kind: that is an error. With temperatures, `a + b` takes `b` as a difference, and `->` minds the different zeros.
+A plain number does not go with a quantity, and neither do quantities of different kinds: adding, comparing or converting them is an error. Only 0 is the same in every unit. It can be added to any quantity, compared with it and converted, so that a sum can begin with `0`.
 
-Converting is exact. A quantity is shown with a space before a unit that starts with a Latin or Greek letter, and without one otherwise; a currency sign stands before the number. Amounts of money with one decimal place get a second one, except in yen and won: `$5.50`.
+Converting is exact. A quantity is shown with a space before a unit that starts with a Latin or Greek letter, and without one otherwise.
 
 ```lang not-compiled-yet
 print(5 km + 300 m, 90 km / 2 h, 3 m * 4 m, 10 m / 2 m, 1.5 h -> min)
-print(1000円 + 10%, 1000円 * 10%, 25 °C -> °F, 3万円 + 5000円, $5 + $0.5)
-print(3 apples + 2 apples, 12 dozen, 0 + 300円)
+print(1時間30分 + 45分, 60 km/h * 20 min, 3万円 + 5000円, 3 m ^ 2, (3 m) ^ 2)
+print(3 apples + 2 apples, 12 dozen, 0 + 300円, 0 -> km)
 print(5 km + 1 kg)
 ```
 
 ```text
 5.3 km 45 km/h 12 m² 5 90 min
-1100円 100円 77°F 3.5万円 $5.50
-5 apples 144 300円
+2.25時間 20 km 3.5万円 3 m² 9 m²
+5 apples 144 300円 0 km
 error[unit]: units do not match: 5 km (length) and 1 kg (mass) cannot be added
   --> example.lang:4
+```
+
+```lang not-compiled-yet
+people = 4
+print(1000円 / people)
+print(1000円/people)
+```
+
+```text
+error[unit]: 'people' is a variable of this program, so it cannot be a unit
+  --> example.lang:3
+```
+
+### Percentages
+
+`10%` is the number 0.1, shown as a percentage. It means a part of what it is used with:
+
+| | |
+|---|---|
+| `x + 10%`, `x - 10%` | 10 percent more or less than `x`, a number or a quantity |
+| `x * 10%`, `10% * x` | 10 percent of `x`: a value of the same kind as `x` |
+| `10% + 5%`, `10% / 2` | `15%`, `5%` |
+| `10% / 5%`, `1000 / 10%`, `10% ^ 2` | calculate with the numbers: `2`, `10000`, `0.01` |
+| `x -> %` | a number as a percentage: `45 / 60 -> %` is `75%` |
+
+- The percentage comes after the amount: `10% + 1000円` is an error.
+- Each percentage is of what stands before it. `1000円 + 10% - 10%` takes 10 percent off 1100円, and `1000円 + 8% + 2%` is not `1000円 + (8% + 2%)`.
+
+```lang not-compiled-yet
+print(1000円 + 10%, 1000円 - 10%, 1000円 * 10%, 1000 + 1000 * 10%)
+print(1000円 + 10% - 10%, 1000円 + 8% + 2%, 1000円 + (8% + 2%))
+print(10% + 5%, 50% * 10%, 10% * 3, 10% == 0.1, 45 / 60 -> %)
+print(10% + 1000円)
+```
+
+```text
+1100円 900円 100円 1100
+990円 1101.6円 1100円
+15% 5% 0.3 true 75%
+error[unit]: units do not match: 10% (plain number) and 1000円 (money (JPY)) cannot be added
+  --> example.lang:4
+```
+
+### Temperatures
+
+A temperature is a point on its scale: °C, °F or K. `->` gives the same point on another scale, and comparing minds the scales too.
+
+- Two temperatures are added, subtracted and used with `mod` on one scale only, where the second one is a difference. On two scales that is an error, because `20 °C + 9 °F` could be meant in two ways.
+- `30 °C - 20 °C` is `10°C`, which is a point again when it is converted. To get a difference on another scale, convert before subtracting.
+- `avg` takes all values on the scale of the first one.
+- In a unit with `/` or `*`, degrees are differences: `10 °C/h -> °F/h` is `18°F/h`.
+
+```lang not-compiled-yet
+print(20 °C -> °F, 20 °C + 5 °C, 30 °C - 20 °C, 20 °C < 70 °F)
+print((30 °C -> °F) - (20 °C -> °F), avg([20 °C, 68 °F]), 10 °C/h -> °F/h)
+print(20 °C + 9 °F)
+```
+
+```text
+68°F 25°C 10°C true
+18°F 20°C 18°F/h
+error[unit]: 20°C and 9°F are on different temperature scales
+  --> example.lang:3
+```
+
+### Money
+
+Each currency is a unit of its own kind. Lang knows no exchange rates; a program that has one can write `$5 * 150円/$`. The sign of a currency stands before the number: `$5`, `¥1000`. `¥` is always the yen, and `元` the yuan.
+
+**Nothing is rounded on its own.** 8 percent of 98円 are 7.84円, and a third of 1000円 is exactly a third. A program says itself where it [rounds](#rounding), since that decides who pays: tax for each article or for the sum, and who gets the yen that is left over.
+
+```lang not-compiled-yet
+price = 98円
+print(price * 8%, price + 8%, floor(price + 8%))
+print("three times:", floor(price + 8%) * 3, "or for all together:", floor(price * 3 + 8%))
+
+bill = 10000円
+each = floor(bill / 3)
+print("each {each}, and {bill - each * 3} is left")
+print(1000円 / 3, 1000円 / 3 * 3 == 1000円, $5 * 150円/$)
+print($5 + 1000円)
+```
+
+```text
+7.84円 105.84円 105円
+three times: 315円 or for all together: 317円
+each 3333円, and 1円 is left
+333.333333333333…円 true 750円
+error[unit]: units do not match: $5 (money (USD)) and 1000円 (money (JPY)) cannot be added
+  --> example.lang:9
+```
+
+Amounts with one decimal place are shown with a second one, except in yen and won: `$5.50`.
+
+### What units are worth
+
+- A year is 365 days, and a month a twelfth of it: 30.41666… days. Calculations with dates need a calendar and not these.
+- `KB` `MB` `GB` go in steps of 1000, `KiB` `MiB` `GiB` in steps of 1024. `Mbps` counts bits, `MB` bytes.
+- `cup` `tbsp` `tsp` `gal` `floz` are the American ones. カップ is 200 ml, 大さじ 15 ml and 小さじ 5 ml; 坪 畳 尺 寸 升 合 are those used in Japan.
+- `billion` is 10^9 and `trillion` 10^12; `万` is 10^4, `億` 10^8 and `兆` 10^12.
+
+## Numbers in texts and files
+
+`num(text)` reads a number the way people write it: with full-width digits, spaces around it, commas between groups of three digits (`1,234,567.89`), a unit or the sign of a currency that Lang knows, and in several parts (`1時間30分`). For everything else it is an error, also for `1,23`, which is 1.23 in some countries and a slip in others.
+
+`read_csv(path)` reads a table whose cells are separated by commas, semicolons or tabs, whichever its first line has. That line has the names of the columns, and every other one becomes a map.
+
+- A cell is a number when `num` can read it. It stays text when a word that only counts would be lost: `5人`, `3階`.
+- When a cell of a column is a code, the whole column stays text. Codes are digits that begin with 0 (`007`), a `+` with at least 7 digits (a telephone number), and digits with an E between them (`1E5`).
+- An empty cell is an empty text, and in a column with numbers `nil`. So is one that a short row leaves out.
+- A second column of the same name is called `name2`; a column without a name has its number for a name, `"3"`.
+- A row with more cells than the first line is an error. Most often a number with a comma in it needs quotes.
+
+`write_csv(path, rows)` and `json_text(value)` write all digits of a number, or as many as an approximate number needs when it has no end. What they write can be read again; `1 / 3` is then the approximate number 0.3333333333333333. `nil` is an empty cell.
+
+`sum` and `avg` take numbers and quantities only. A text or `nil` among the values is an error, so that nobody misses it.
+
+```lang not-compiled-yet
+needs files.read "."
+needs files.write "."
+write_text("shopping.csv", "code,item,price\n007,apple,120円\n012,grapes,\"1,280円\"\n013,pear,\n")
+rows = read_csv("shopping.csv")
+for row in rows { print(row) }
+print(sum(rows.filter(r => r.price != nil), r => r.price))
+print(sum(rows, r => r.price))
+```
+
+```text
+{code: "007", item: "apple", price: 120円}
+{code: "012", item: "grapes", price: 1280円}
+{code: "013", item: "pear", price: nil}
+1400円
+error[type]: sum needs numbers, but one of the values is nil
+  --> example.lang:7
 ```
 
 ## Statements

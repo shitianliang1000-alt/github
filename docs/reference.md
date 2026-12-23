@@ -82,7 +82,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `len(x)` | 文字数・要素の数 | the number of characters or items | `len("こんにちは")` | `5` |
 | `type(x)` | 値の種類: number, quantity, percent, string, list, map, bool, nil, function | the kind of value: number, quantity, percent, string, list, map, bool, nil, function | `type(3 kg)` | `"quantity"` |
 | `str(x)` | 文字列にします | turns a value into text | `str(0.1 + 0.2)` | `"0.3"` |
-| `num(text)` | 文字列を数にします（"1,500円" "$12.50" "25%" も読めます） | reads a number from text ("1,500", "$12.50" and "25%" work) | `num("1,500円")` | `1500円` |
+| `num(text)` | 文字列を数にします（"1,500円" "$12.50" "25%" "1時間30分" も読めます。数でなければエラーです） | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error) | `num("1,500円")` | `1500円` |
 | `unit(x)` | 単位を文字列で返します | the unit, as text | `unit(31円/kWh)` | `"円/kWh"` |
 | `value(x, unit?)` | 単位を外した数（unit を渡すと、その単位に換算してから） | the number without its unit (converted to unit first, if given) | `value(1.5 km, "m")` | `1500` |
 | `approx(x)` | 近似値（浮動小数点数）にします。速くなりますが誤差が出ます | makes a number approximate (floating point): faster, but it can be slightly off | `approx(1 / 3)` | `0.333333333333` |
@@ -140,8 +140,8 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `map(list, f)` | 各要素に f を使った結果のリスト | applies f to every item | `map([1, 2, 3], x => x * 2)` | `[2, 4, 6]` |
 | `filter(list, f)` | f が真になる要素だけを残します | keeps the items for which f is true | `filter([1, 2, 3, 4], x => x mod 2 == 0)` | `[2, 4]` |
 | `reduce(list, f, start?)` | f(それまでの結果, 要素) で1つにまとめます | combines the items with f(result so far, item) | `reduce([1, 2, 3, 4], (a, b) => a * b)` | `24` |
-| `sum(list, f?)` | 合計（単位つきの値も足せます） | the total (quantities with units work) | `sum([1200円, 800円, 1500円])` | `3500円` |
-| `avg(list, f?)` | 平均 | the average | `avg([80, 90, 100])` | `90` |
+| `sum(list, f?)` | 合計（単位つきの値も足せます。文字列や無が混じっているとエラーです） | the total (quantities with units work; a text or nil among the values is an error) | `sum([1200円, 800円, 1500円])` | `3500円` |
+| `avg(list, f?)` | 平均（合計と同じく、数だけを計算します） | the average (of numbers only, like sum) | `avg([80, 90, 100])` | `90` |
 | `min(list, f?) / min(a, b, …)` | いちばん小さいもの（f を渡すとその値で比べます） | the smallest (compared by f, if given) | `min(3 m, 250 cm)` | `250 cm` |
 | `max(list, f?) / max(a, b, …)` | いちばん大きいもの | the largest | `max(["apple", "fig"], s => len(s))` | `"apple"` |
 | `count(list, x?) / count(text, part)` | 数えます（x に等しいもの、または条件 f に合うもの） | counts the items (equal to x, or for which f is true) | `count("banana", "a")` | `3` |
@@ -204,12 +204,12 @@ Functions marked 🔒 can only be used when the program declares the permission 
 |---|---|---|---|---|
 | `read_text(path)` 🔒`files.read` | ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも） | reads a whole file as text (UTF-8, Shift_JIS or UTF-16) | `read_text("./data/memo.txt")` |  |
 | `read_lines(path)` 🔒`files.read` | ファイルを行のリストとして読みます | reads a file as a list of lines | `read_lines("./data/memo.txt")` |  |
-| `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。Excel や銀行の Shift_JIS の CSV もそのまま読めます | reads CSV as a list of maps keyed by the header row; Shift_JIS files from Excel or a bank work as they are | `read_csv("./data/家計簿.csv")` |  |
+| `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV もそのまま読めます | reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are | `read_csv("./data/家計簿.csv")` |  |
 | `read_bytes(path)` 🔒`files.read` | ファイルをバイト（0〜255 の数）のリストとして読みます | reads a file as a list of bytes (numbers from 0 to 255) | `read_bytes("./data/photo.png")` |  |
 | `write_text(path, text)` 🔒`files.write` | ファイルに書きます（中身を置き換えます） | writes text to a file (replacing what was there) | `write_text("./out/report.txt", "done")` |  |
 | `append_text(path, text)` 🔒`files.write` | ファイルの最後に書き足します | adds text to the end of a file | `append_text("./out/log.txt", "ok\n")` |  |
 | `write_bytes(path, bytes)` 🔒`files.write` | バイト（0〜255 の数）のリストをファイルに書きます（中身を置き換えます） | writes a list of bytes (numbers from 0 to 255) to a file, replacing what was there | `write_bytes("./out/data.bin", [0, 97, 115, 109])` |  |
-| `write_csv(path, rows)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます | writes a list of maps (or lists) as CSV | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |
+| `write_csv(path, rows)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます（無は空のセルになります） | writes a list of maps (or lists) as CSV (nil becomes an empty cell) | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |
 | `file_exists(path)` 🔒`files.read` | ファイルがあるか | whether the file exists | `file_exists("./data/memo.txt")` |  |
 | `list_files(folder?)` 🔒`files.read` | フォルダの中の名前（名前順） | the names in a folder, in order | `list_files("./data")` |  |
 | `env(name)` 🔒`env` | 環境変数の値（なければ nil） | an environment variable (nil if it is not set) | `env("HOME")` |  |

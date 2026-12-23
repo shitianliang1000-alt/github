@@ -154,3 +154,27 @@ unit(60 km/h) → km/h
 str(5 km) → 5 km
 type(5 km) → quantity
 sorted([1 km, 500 m, 2 miles]) → [500 m, 1 km, 2 miles]
+
+# in and match compare like < and ==, so a forgotten unit is noticed
+5 km in 1..10 → error[unit]: cannot compare a quantity with a plain number: 5 km and 10
+5 km in 0..10 → error[unit]: cannot compare a quantity with a plain number: 5 km and 10
+5 km in -3..0 → error[unit]: cannot compare a quantity with a plain number: 5 km and -3
+100% in 1..3 → true
+5 km in [1, 5000 m] → true
+5 km in [1, 5] → false
+match 5 km { ..<10 km => "near", else => "far" } → near
+match 5000 m { ..<10 km => "near", else => "far" } → near
+match 5 km { ..<10 => "near", else => "far" } → error[unit]: cannot compare a quantity with a plain number: 5 km and 10
+match 5000 m { ..<10 => "near", else => "far" } → error[unit]: cannot compare a quantity with a plain number: 5000 m and 10
+match -5 km { 0..10 => "near", else => "far" } → error[unit]: cannot compare a quantity with a plain number: -5 km and 10
+match 5 km { 0.. => "near", else => "far" } → near
+match 0 km { 0 => "here", else => "there" } → here
+match 3万円 { ..<1000円 => "cheap", else => "dear" } → dear
+match 3万円 { ..<1000 => "cheap", else => "dear" } → error[unit]: cannot compare a quantity with a plain number: 3万円 and 1000
+match 100円 { 100 => "a coin", else => "another" } → error[unit]: cannot compare a quantity with a plain number: 100円 and 100
+match 100円 { 100円 => "a coin", else => "another" } → a coin
+match 5 kg { 1 km..2 km => "far", else => "near" } → error[unit]: cannot compare 5 kg (mass) with 1 km (length)
+match "?" { 1..3 => "few", 5 km => "far", else => "a text" } → a text
+match nil { 1..3 => "few", nil => "nothing", else => "a text" } → nothing
+match 50% { 0..<0.3 => "less", 50% => "half", else => "more" } → half
+match 20 °C { ..<50 °F => "cold", 50 °F..<77 °F => "fine", else => "hot" } → fine

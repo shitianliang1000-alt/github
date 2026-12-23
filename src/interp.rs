@@ -15,7 +15,6 @@ use crate::ops;
 use crate::parser::parse_program;
 use crate::value::*;
 use std::cell::RefCell;
-use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -565,29 +564,13 @@ impl Interp {
     /// Does `v` fit the pattern `p`? A range holds the values between its
     /// ends (an open end, `..<15 °C`, holds all on that side), a class its
     /// objects, a function says yes or no itself, and anything else must
-    /// be equal.
+    /// be equal. A missing or a wrong unit is the same mistake as with `<`
+    /// and `==`.
     fn pattern_fits(&mut self, v: &Value, p: &Expr, env: &Env) -> R<bool> {
         if let ExprKind::Range(lo, hi, inclusive) = &p.kind {
             let lo = self.eval(lo, env)?;
             let hi = self.eval(hi, env)?;
-            // `80点` fits `60..100`: a plain end compares the number only.
-            let side = |end: &Value| match (v, end) {
-                (Value::Qty(x, _), Value::Num(_)) => Value::Num(x.clone()),
-                _ => v.clone(),
-            };
-            let above = match lo {
-                Value::Nil => Ok(true),
-                _ => ops::order(&side(&lo), &lo).map(|o| o != Ordering::Less),
-            };
-            let below = match hi {
-                Value::Nil => Ok(true),
-                _ => ops::order(&side(&hi), &hi).map(|o| match o {
-                    Ordering::Less => true,
-                    Ordering::Equal => *inclusive,
-                    Ordering::Greater => false,
-                }),
-            };
-            return Ok(matches!((above, below), (Ok(true), Ok(true))));
+            return ops::lies_between(v, &lo, &hi, *inclusive).at(p.span);
         }
         let pv = self.eval(p, env)?;
         match &pv {
@@ -596,7 +579,7 @@ impl Interp {
                 let r = self.call_value(&pv, vec![v.clone()], p.span)?;
                 ops::truthy(&r).at(p.span)
             }
-            _ => Ok(equal(v, &pv)),
+            _ => ops::same(v, &pv).at(p.span),
         }
     }
 

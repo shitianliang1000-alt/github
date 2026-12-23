@@ -580,10 +580,21 @@ pub fn order(a: &Value, b: &Value) -> Result<Ordering, KError> {
 
 pub fn contains(container: &Value, item: &Value) -> Result<bool, KError> {
     match container {
-        Value::Range(lo, hi) => Ok(match item {
-            Value::Num(n) => n.is_integer() && n.to_i64().is_some_and(|k| *lo <= k && k <= *hi),
-            _ => false,
-        }),
+        Value::Range(lo, hi) => {
+            let number = match item {
+                Value::Num(n) => n.clone(),
+                Value::Qty(n, u) if u.is_percent() => percent_plain(n, u),
+                Value::Qty(n, _) => {
+                    // 5 km in 1..10 is the same mistake as 5 km < 10.
+                    let end = if *hi == 0 { *lo } else { *hi };
+                    order(item, &Value::int(end))?;
+                    n.clone()
+                }
+                _ => return Ok(false),
+            };
+            let whole = number.to_i64().filter(|_| number.is_integer());
+            Ok(whole.is_some_and(|k| *lo <= k && k <= *hi))
+        }
         Value::List(l) => Ok(l.borrow().iter().any(|x| equal(x, item))),
         Value::Map(m) => match item {
             Value::Str(k) => Ok(m.borrow().contains(k)),
@@ -614,11 +625,30 @@ pub fn contains(container: &Value, item: &Value) -> Result<bool, KError> {
 
 /// `==`: numbers and quantities that could not be ordered are a mistake,
 /// a missing or a wrong unit. All other values can be compared.
-fn same(a: &Value, b: &Value) -> Result<bool, KError> {
+pub fn same(a: &Value, b: &Value) -> Result<bool, KError> {
     if is_numeric(a) && is_numeric(b) && compare(a, b).is_none() {
         order(a, b)?;
     }
     Ok(equal(a, b))
+}
+
+/// Whether `v` lies between two ends; one that is nil is open. Values of
+/// another kind than the ends do not, but numbers and quantities that cannot
+/// be compared are a mistake.
+pub fn lies_between(v: &Value, lo: &Value, hi: &Value, with_hi: bool) -> Result<bool, KError> {
+    let side = |end: &Value| match order(v, end) {
+        Err(e) if is_numeric(v) && is_numeric(end) => Err(e),
+        found => Ok(found.ok()),
+    };
+    let above =
+        matches!(lo, Value::Nil) || matches!(side(lo)?, Some(Ordering::Greater | Ordering::Equal));
+    let below = matches!(hi, Value::Nil)
+        || match side(hi)? {
+            Some(Ordering::Less) => true,
+            Some(Ordering::Equal) => with_hi,
+            _ => false,
+        };
+    Ok(above && below)
 }
 
 pub fn compare_op(op: CmpOp, a: &Value, b: &Value) -> Result<bool, KError> {

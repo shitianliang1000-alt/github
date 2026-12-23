@@ -124,8 +124,8 @@ let FUNCTIONS = [
   {
     names: ["num", "数値", "数字", "숫자", "número", "nombre", "número"],
     sig: "num(text)", permission: "",
-    ja: "文字列を数にします（\"1,500円\" \"$12.50\" \"25%\" も読めます）",
-    en: "reads a number from text (\"1,500\", \"$12.50\" and \"25%\" work)",
+    ja: "文字列を数にします（\"1,500円\" \"$12.50\" \"25%\" \"1時間30分\" も読めます。数でなければエラーです）",
+    en: "reads a number from text (\"1,500\", \"$12.50\", \"25%\" and \"1 h 30 min\" work; anything that is no number is an error)",
     example: "num(\"1,500円\")", result: "1500円",
     others: ["number", "to_number", "parse_number"]
   },
@@ -508,16 +508,16 @@ let FUNCTIONS = [
   {
     names: ["sum", "合計", "求和", "합계", "suma", "somme", "soma"],
     sig: "sum(list, f?)", permission: "",
-    ja: "合計（単位つきの値も足せます）",
-    en: "the total (quantities with units work)",
+    ja: "合計（単位つきの値も足せます。文字列や無が混じっているとエラーです）",
+    en: "the total (quantities with units work; a text or nil among the values is an error)",
     example: "sum([1200円, 800円, 1500円])", result: "3500円",
     others: ["total", "総和", "総計", "总和", "總和", "合计", "총합", "sumar", "additionner", "somar"]
   },
   {
     names: ["avg", "平均", "平均值", "평균", "promedio", "moyenne", "média"],
     sig: "avg(list, f?)", permission: "",
-    ja: "平均",
-    en: "the average",
+    ja: "平均（合計と同じく、数だけを計算します）",
+    en: "the average (of numbers only, like sum)",
     example: "avg([80, 90, 100])", result: "90",
     others: ["average", "mean", "平均値", "평균값", "media"]
   },
@@ -820,8 +820,8 @@ let FUNCTIONS = [
   {
     names: ["read_csv", "CSV読込", "读取CSV", "CSV읽기", "leer_csv", "lire_csv", "ler_csv"],
     sig: "read_csv(path)", permission: "files.read",
-    ja: "CSV を読みます（1行目を見出しにした辞書のリスト）。Excel や銀行の Shift_JIS の CSV もそのまま読めます",
-    en: "reads CSV as a list of maps keyed by the header row; Shift_JIS files from Excel or a bank work as they are",
+    ja: "CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV もそのまま読めます",
+    en: "reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are",
     example: "read_csv(\"./data/家計簿.csv\")", result: "",
     others: []
   },
@@ -860,8 +860,8 @@ let FUNCTIONS = [
   {
     names: ["write_csv", "CSV書込", "写入CSV", "CSV쓰기", "escribir_csv", "écrire_csv", "escrever_csv"],
     sig: "write_csv(path, rows)", permission: "files.write",
-    ja: "辞書（またはリスト）のリストを CSV に書きます",
-    en: "writes a list of maps (or lists) as CSV",
+    ja: "辞書（またはリスト）のリストを CSV に書きます（無は空のセルになります）",
+    en: "writes a list of maps (or lists) as CSV (nil becomes an empty cell)",
     example: "write_csv(\"./out/total.csv\", [\{item: \"tea\", price: 300\}])", result: "",
     others: []
   },

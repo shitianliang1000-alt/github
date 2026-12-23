@@ -35,7 +35,7 @@ tot‸
 ---
 2:1-2:4
 name | total | total«»
-builtin | sum | sum(«») | sum(list, f?) | the total (quantities with units work)
+builtin | sum | sum(«») | sum(list, f?) | the total (quantities with units work; a text or nil among the values is an error)
 
 === a function of the program, with its parameters and its comment
 ? complete ja
