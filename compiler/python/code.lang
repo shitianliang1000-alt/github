@@ -1408,6 +1408,7 @@ fn expr(f, e) {
         return nil
       }
     }
+    place_of_super(f, e)
     x = keep(f, e.e)
     get_attribute(f, e, x, e.name)
   } else if k == "known" {
@@ -2490,6 +2491,7 @@ fn call_with_stars(f, e, x) {
 fn method_call(f, e) {
   a = e.f
   n = len(e.args)
+  place_of_super(f, a)
   x = keep(f, a.e)
   site = new_site(f, a.name)
   m = gen.temp(f)
@@ -2879,19 +2881,40 @@ fn print_call(f, e) {
 # super() in a method.
 fn super_call(f, e) {
   note(f, e)
-  cell = get(e.f, "cell")
-  scope = f.s.code
-  plain = []
-  if scope.k == "def" or scope.k == "lambda" {
-    plain = scope.node.params.plain
-  }
-  if cell == nil or cell.k != "cell" or len(plain) == 0 {
+  if not knows_super(f, e) {
     rt(f, "classes.no_super")
     return nil
   }
-  gen.local_get(f, cell_of(f, cell))
-  load_place(f, plain[1].v)
+  gen.local_get(f, cell_of(f, e.f.cell))
+  load_place(f, f.s.code.node.params.plain[1].v)
   rt(f, "classes.super_here")
+}
+
+# Whether super() here has a class and an object to go on with.
+fn knows_super(f, e) {
+  cell = get(e.f, "cell")
+  scope = f.s.code
+  if cell == nil or not (scope.k == "def" or scope.k == "lambda") {
+    return false
+  }
+  return cell.k == "cell" and len(scope.node.params.plain) > 0
+}
+
+# super(…).name is one step in Python: what goes wrong in it is marked as a
+# whole.
+fn place_of_super(f, e) {
+  c = e.e
+  if c.k != "call" or len(get(c, "kws", [])) > 0 or c.f.k != "name" {
+    return nil
+  }
+  v = get(c.f, "v")
+  if v == nil or v.k != "builtin" or v.name != "super" or has_star(c.args) {
+    return nil
+  }
+  n = len(c.args)
+  if n == 2 or n == 0 and knows_super(f, c) {
+    c.place = place_number(f, e)
+  }
 }
 
 # Functions that need to know where they are called.
@@ -4255,12 +4278,23 @@ fn type_names(f, d) {
   }
 }
 
+let TYPE_OF = {
+  int: "int", float: "float", imag: "complex", str: "str", bytes: "bytes",
+  tuple: "tuple", list: "list", set: "set", dict: "dict"
+}
+
 fn class_statement(f, s) {
   g = f.g
   scope = s.scope
   marks = keep_all(f, s.marks)
   type_names(f, s)
   bases = {k: "value", n: data.tuple(g, [])}
+  for b in s.bases {
+    # A mistake, but its type is asked to make the class.
+    if has(TYPE_OF, b.k) {
+      data.use_type(g, TYPE_OF[b.k])
+    }
+  }
   if has_star(s.bases) {
     list_with_stars(f, s, s.bases)
     rt(f, "lists.as_tuple")

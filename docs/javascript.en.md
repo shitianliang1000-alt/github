@@ -77,7 +77,7 @@ The Lang compiler turns a program written in Lang into a WebAssembly module.
 Python 3 is all it needs:
 
 ```sh
-python3 bootstrap/lang0.py compiler/main.lang hello.lang hello.wasm
+python3 bootstrap/lang0.py compiler/core.lang hello.lang hello.wasm
 ```
 
 (The compiler that `sh bootstrap/build.sh` makes does it faster; see

@@ -2,17 +2,31 @@
 # letters are.
 
 let LANGUAGES = ["en", "ja", "zh", "ko", "es", "fr", "pt"]
+# For no explanations at all.
+let NONE = "none"
+# Common letters that Chinese has and Japanese does not write (any more).
+let CHINESE = [
+  "东丝丢两严个为么乐书买亚产亲亿仅从们优伟传伤你侧值做储兰关军农冲况净减创删别剧务动劳",
+  "势华单卖卫历压发变吗吧启员呢响哪园围图圆圣场坏块坚墙壳处备复头夹奖她妈宁它实审宽宾对",
+  "寻导尔层岁岛币师帐带帮并库应废开张弹归录彻很忆怀态怎总戏战户执护报择损换摆无时显术构",
+  "标树样检欢汇沟测满滤热爱环现电码础确离积筛签简类红级纪纸线组细终绍经结给统继绩续网罗",
+  "联节获虑虽补规视览觉计订认讨让训议讯记讲许论设访证评识诉词译试话详语误说请读课谁调谢",
+  "负账货质购贵费资赋赛车转软轻载较辑输边达迁过运还进远连适选递邮释钟钱错键镜长闭问间阅",
+  "队阶际险页项顺须顾预领频题颜额风飞饭馆驱验骤鱼鲜齐龙來們價兩單國圖學實寫對廣從您應數",
+  "會樣檔檢權沒發總與號說讀變錢點",
+]
 
 # The language for messages about a script: `asked` is what the user said
 # with --lang (or nil), `text` the script, and `system` the setting of the
 # system, like ja_JP.UTF-8. People write comments and texts in their own
 # language, so letters that only one language has decide.
 fn language_for(asked, text, system) {
-  if asked != nil and asked in LANGUAGES {
+  if asked != nil {
     return asked
   }
-  han = 0
-  hangul = 0
+  han = false
+  hangul = false
+  chinese = false
   for ch in text {
     c = code_point(ch)
     if c >= 0x3041 {
@@ -20,23 +34,30 @@ fn language_for(asked, text, system) {
         return "ja"
       }
       if c >= 0x4E00 and c <= 0x9FFF {
-        han += 1
+        han = true
+        if not chinese {
+          chinese = any(CHINESE, line => contains(line, ch))
+        }
       } else if c >= 0xAC00 and c <= 0xD7A3 {
-        hangul += 1
+        hangul = true
       }
     }
   }
-  if hangul > 0 {
+  if hangul {
     return "ko"
   }
   if system != nil and len(system) >= 2 {
     short = lower(system[1..2])
-    if short in LANGUAGES and (short != "en" or han == 0) {
+    if short in LANGUAGES and (short != "en" or not han) {
       return short
     }
   }
-  if han > 0 {
+  if chinese {
     return "zh"
+  }
+  if han {
+    # Japanese comments may well be without kana: 合計, 消費税.
+    return "ja"
   }
   return "en"
 }

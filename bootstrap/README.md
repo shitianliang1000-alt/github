@@ -20,9 +20,10 @@ sh bootstrap/build.sh          # puts everything in build/
 
 | step | command | result |
 |---|---|---|
-| 1 | `python3 bootstrap/lang0.py compiler/main.lang compiler/main.lang build/stage1.wasm` | lang0 runs the compiler on itself |
-| 2 | `node host/run.mjs build/stage1.wasm compiler/main.lang build/stage2.wasm` | the compiler, now WebAssembly, compiles itself |
-| 3 | `node host/run.mjs build/stage2.wasm compiler/main.lang build/stage3.wasm` | once more |
+| 1 | `python3 bootstrap/lang0.py compiler/core.lang compiler/core.lang build/stage1.wasm` | lang0 runs the compiler on itself |
+| 2 | `node host/run.mjs build/stage1.wasm compiler/core.lang build/stage2.wasm` | the compiler, now WebAssembly, compiles itself |
+| 3 | `node host/run.mjs build/stage2.wasm compiler/core.lang build/stage3.wasm` | once more |
+| 4 | `node host/run.mjs build/stage3.wasm compiler/main.lang build/lang.wasm` | the `lang` command, which also runs programs written in [Python and C](../docs/scripts.en.md) |
 
 `stage1.wasm`, `stage2.wasm` and `stage3.wasm` are the same bytes. The
 compiler running as WebAssembly does exactly what it did when Python ran
@@ -30,9 +31,10 @@ it. The Rust version of Lang also runs the compiler to the same bytes, so
 three implementations agree on what every part of the compiler means. CI
 checks all of this on every change.
 
-On Linux with an x86-64 processor, the script then makes `build/lang`, the
-compiler as an executable file. It makes itself and `stage3.wasm` again,
-byte for byte, and the tests run a third time with the executables it makes.
+On Linux with an x86-64 processor, the script then makes the compiler as an
+executable file. That one makes itself and `stage3.wasm` again, byte for
+byte. It also makes `build/lang`, the `lang` command as an executable file,
+and the tests run a third time with the executables that this one makes.
 
 The script then runs the tests that say what Lang means, in
 [`tests/`](../tests), with the programs compiled by `stage3.wasm`:
@@ -42,6 +44,7 @@ The script then runs the tests that say what Lang means, in
 | `tests/core` | whole programs in Lang core, which lang0 runs too |
 | `tests/cases` | more than 270 small programs by topic: names, functions, arguments, loops, modules, error lines, matrices, … |
 | `tests/calls` | more than 1000 expressions and what each one gives, or the error it stops with; each is run by itself and inside a function |
+| `tests/scripts` | programs written in Python and C, with what python3 and gcc make of them (`tests/scripts.mjs` runs these) |
 
 `tests/run.mjs` runs them with any version of Lang. CI runs the same tests
 with the Rust version, so a difference between the two shows up at once:
@@ -63,20 +66,27 @@ The module needs nothing but a host that gives it a few functions (writing,
 stopping, the arguments, reading and writing files). `host/run.mjs` is that
 host for Node.js; a browser page can be another one.
 
-When the name of the output does not end in `.wasm`, the compiler makes an
-executable file for Linux on x86-64:
+On Linux with an x86-64 processor, `build/lang` runs a program at once, or
+makes an executable file of it:
 
 ```sh
-build/lang hello.lang hello
+build/lang hello.lang
+build/lang build hello.lang hello
 ./hello
 ```
 
-It needs nothing else: no Node.js, no C library, no linker. The one for
-`print("Hello")` has 32 KB and starts in about a quarter of a millisecond.
+The file needs nothing else: no Node.js, no C library, no linker. The one
+for `print("Hello")` has 32 KB and starts in about a quarter of a
+millisecond. If the name of the output ends in `.wasm`, it is a module.
 
-`compiler/main.lang program.lang [output] [--runtime folder]`: the output
-is `program.wasm` and the runtime folder is `runtime` unless you name
-others.
+On other systems, the same command is a module that Node.js runs:
+
+```sh
+node host/run.mjs build/lang.wasm hello.lang
+```
+
+The command looks for the folder `runtime` next to itself and one folder
+further out; `--runtime folder` names another one.
 
 ## The parts
 
@@ -91,7 +101,9 @@ others.
 | `compiler/floats.lang` | the 64 bits closest to a number such as 0.1 |
 | `compiler/native.lang` | the same instructions into the processor's own, and the executable file around them |
 | `compiler/x64.lang` | how the instructions of an x86-64 processor are written |
-| `compiler/main.lang` | the command line |
+| `compiler/core.lang` | the compiler for programs in Lang by itself, which steps 1 to 3 make |
+| `compiler/main.lang` | the `lang` command |
+| `compiler/python/`, `compiler/c/` | read programs written in Python and C, and make the same kind of code from them |
 | `runtime/core.lang` | memory, text, lists, maps, showing values, errors, files, the built-in functions |
 | `runtime/big.lang` | whole numbers of any size |
 | `runtime/numbers.lang` | fractions and approximate numbers |
@@ -101,8 +113,10 @@ others.
 | `runtime/matrix.lang` | matrices and vectors: making, combining and showing them, taking them back, dividing the work among threads |
 | `runtime/vectors.lang` | the calculations with many numbers at once, for processors that work on 2, 4 or 8 |
 | `runtime/matrices.lang` | `sum`, `max` and others for programs that also give them matrices |
+| `runtime/python/`, `runtime/c/` | the objects, functions and modules of Python, and the library and header files of C |
+| `runtime/command.lang`, `runtime/host.lang` | running a program that was just made, and what modules ask their host for |
 | `host/lang.mjs` | what a module needs from outside, for Node.js and browsers alike |
-| `host/run.mjs` | runs a module with Node.js |
+| `host/run.mjs`, `host/node.mjs`, `host/system.mjs` | run a module with Node.js |
 | `bench/` | programs written in Lang, in Python and with NumPy, to measure the speed |
 | [`language/`](../language) | reads programs in all seven languages and answers editors: colors, mistakes, suggestions, help |
 | [`editors/vscode/`](../editors/vscode) | the VS Code extension, which hands those answers to VS Code |

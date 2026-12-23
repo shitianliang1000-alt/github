@@ -1,57 +1,210 @@
-# The Lang compiler: turns a program into a WebAssembly module, or into a
-# program that Linux runs by itself.
+# The lang command: runs programs written in Lang, Python and C, and makes
+# files out of them that run without it.
 #
-#   lang compiler/main.lang program.lang [program.wasm] [--runtime folder]
-#   lang compiler/main.lang program.lang program [--runtime folder]
+#   lang FILE [arguments]          runs a program: .lang, .py or .c
+#   lang build FILE [OUTPUT]       makes an executable for Linux on x86-64, or
+#                                  a WebAssembly module when OUTPUT ends in
+#                                  .wasm
+#   lang check FILE                only looks for mistakes
 #
-# A module needs a host to run it: host/run.mjs runs it with Node.js. When
-# the name of the output does not end in .wasm, it is an executable file for
-# Linux on x86-64, which needs nothing else. The runtime folder (runtime/
-# unless you say another) holds the parts of Lang that every program needs.
+# Before the file there may be:
+#
+#   --lang ja            the language of explanations: en ja zh ko es fr pt,
+#                        or none for only what Python or gcc says
+#   --runtime FOLDER     where the parts are that programs need (runtime/)
 
 needs files.read "/"
 needs files.write "/"
+needs env
+needs programs.run
 
+import "c/code" as c_code
+import "c/messages" as c_messages
+import "c/parser" as c_parser
+import "c/source" as c_source
 import "gen"
+import "python/code" as python_code
+import "python/program" as python_program
+import "python/source" as python_source
+import "speak"
 
-fn usage() {
-  print("usage: compiler/main.lang program.lang [program.wasm or program] [--runtime folder]")
+let VERSION = "0.1.0"
+
+let USAGE = "Lang " + VERSION + "
+
+  lang FILE [arguments]       run a program: .lang, .py or .c
+  lang build FILE [OUTPUT]    make an executable, or a module if OUTPUT ends
+                              in .wasm
+  lang check FILE             only look for mistakes
+  lang --version
+
+Options, before FILE:
+  --lang LANGUAGE             explain mistakes in: en ja zh ko es fr pt none
+  --runtime FOLDER            where the runtime of Lang is"
+
+# Something is wrong with how the command was used.
+fn wrong(text) {
+  complain("lang: " + text)
   exit(2)
 }
 
-input = nil
-output = nil
-runtime = "runtime"
-words = args()
-i = 1
-while i <= len(words) {
-  w = words[i]
-  if w == "--runtime" {
-    if i == len(words) {
-      usage()
-    }
-    runtime = words[i + 1]
-    i += 2
-  } else {
-    if input == nil {
-      input = w
-    } else if output == nil {
-      output = w
-    } else {
-      usage()
-    }
+# What the words after `lang` mean: {todo, file, rest, language, runtime}.
+fn read_words(words) {
+  o = {todo: "run", file: nil, rest: [], language: nil, runtime: nil}
+  i = 1
+  while i <= len(words) {
+    w = words[i]
     i += 1
+    if w == "--lang" or w == "--runtime" {
+      if i > len(words) {
+        wrong(w + " needs something after it")
+      }
+      if w == "--lang" {
+        o.language = words[i]
+      } else {
+        o.runtime = words[i]
+      }
+      i += 1
+    } else if starts_with(w, "--lang=") {
+      o.language = w[8..len(w)]
+    } else if w == "--version" or w == "-V" {
+      print("Lang " + VERSION)
+      exit(0)
+    } else if w == "--help" or w == "-h" {
+      print(USAGE)
+      exit(0)
+    } else if o.file == nil and i <= len(words) and (w == "run" or w == "build" or w == "check") {
+      # A file with such a name is ./run.
+      o.todo = w
+    } else if starts_with(w, "-") and w != "-" {
+      wrong("there is no option " + w)
+    } else if o.file != nil {
+      push(o.rest, w)
+    } else {
+      o.file = w
+      if o.todo == "run" {
+        # The rest is for the program.
+        break
+      }
+    }
   }
-}
-if input == nil {
-  usage()
-}
-if output == nil {
-  output = input
-  if ends_with(output, ".lang") {
-    output = output[1..len(output) - 5]
+  if o.language != nil and not (o.language in speak.LANGUAGES or o.language == speak.NONE) {
+    wrong("--lang is one of " + join(speak.LANGUAGES, " ") + " " + speak.NONE)
   }
-  output = output + ".wasm"
+  if o.file == nil {
+    print(USAGE)
+    exit(2)
+  }
+  if i <= len(words) {
+    o.rest = words[i..len(words)]
+  }
+  if o.todo == "build" and len(o.rest) > 1 or o.todo == "check" and len(o.rest) > 0 {
+    wrong("what is " + o.rest[len(o.rest)] + " for? See lang --help")
+  }
+  return o
 }
-write_bytes(output, gen.compile(input, runtime, not ends_with(output, ".wasm")))
 
+# Where the runtime is: next to the command, or one folder further out, as
+# in build/lang here.
+fn runtime_folder(asked) {
+  if asked != nil {
+    return asked
+  }
+  home = gen.folder_of(own_path())
+  for place in [home + "/runtime", home + "/../runtime", home + "/../lib/lang/runtime"] {
+    if file_exists(place + "/core.lang") {
+      return gen.tidy_path(place)
+    }
+  }
+  wrong("the runtime of Lang is not next to " + own_path() + ": say where it is with --runtime")
+}
+
+# The whole path of a file.
+fn full_path(path) {
+  if starts_with(path, "/") {
+    return path
+  }
+  return working_folder() + "/" + path
+}
+
+fn text_of(path) {
+  if not is_file(path) {
+    if file_exists(path) {
+      wrong(path + " is a folder")
+    }
+    wrong("there is no file " + path)
+  }
+  return read_text(path)
+}
+
+# ---------------------------------------------------------------- the languages
+
+# The program as bytes: an executable, or a module. Mistakes in it are
+# shown, and the command ends.
+fn compiled(o, runtime, as_native) {
+  text = text_of(o.file)
+  # Programs that Unix starts by their first line may have any name.
+  first = split(text, "\n")[1]
+  if ends_with(o.file, ".py") or starts_with(first, "#!") and contains(first, "python") {
+    return python(o, text, runtime, as_native)
+  }
+  if ends_with(o.file, ".c") {
+    return c(o, text, runtime, as_native)
+  }
+  return gen.compile(o.file, runtime, as_native)
+}
+
+fn python(o, text, runtime, as_native) {
+  path = full_path(o.file)
+  s = python_source.new_state(path, path)
+  s.speak = speak.language_for(o.language, text, env("LANG"))
+  s.tell = complain
+  p = python_program.read_program(s, text)
+  return python_code.compile(p.units, p.mods, runtime, as_native)
+}
+
+fn c(o, text, runtime, as_native) {
+  s = c_source.new_state(runtime + "/c/include")
+  s.speak = speak.language_for(o.language, text, env("LANG"))
+  s.tell = complain
+  p = c_parser.parse(s, c_source.read(s, o.file, text))
+  if s.errors > 0 {
+    c_messages.show(s)
+    exit(1)
+  }
+  bytes = c_code.compile(p, s, runtime, as_native)
+  c_messages.show(s)
+  if bytes == nil {
+    exit(1)
+  }
+  return bytes
+}
+
+# ---------------------------------------------------------------- what to do
+
+# A name for what comes out: the file's without what is after the point.
+fn output_for(file) {
+  for end in [".lang", ".py", ".c"] {
+    if ends_with(file, end) and len(file) > len(end) {
+      return file[1..len(file) - len(end)]
+    }
+  }
+  return file + ".out"
+}
+
+# Whether this command is itself an executable, and not a module.
+let NATIVE = not ends_with(own_path(), ".wasm")
+
+o = read_words(args())
+runtime = runtime_folder(o.runtime)
+if o.todo == "build" {
+  output = output_for(o.file)
+  if len(o.rest) > 0 {
+    output = o.rest[1]
+  }
+  write_bytes(output, compiled(o, runtime, not ends_with(output, ".wasm")))
+} else if o.todo == "check" {
+  compiled(o, runtime, NATIVE)
+} else {
+  run_program(compiled(o, runtime, NATIVE), o.file, o.rest)
+}

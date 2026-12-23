@@ -1,0 +1,150 @@
+# The module math.
+import math
+
+math.sqrt(-1) → ValueError: math domain error
+math.sqrt('a') → TypeError: must be real number, not str
+math.sqrt() → TypeError: math.sqrt() takes exactly one argument (0 given)
+math.sqrt(1,2) → TypeError: math.sqrt() takes exactly one argument (2 given)
+math.sqrt(None) → TypeError: must be real number, not NoneType
+math.floor(2.5) → 2
+math.floor('a') → TypeError: must be real number, not str
+math.floor(float('nan')) → ValueError: cannot convert float NaN to integer
+math.floor(float('inf')) → OverflowError: cannot convert float infinity to integer
+math.ceil(-2.5) → -2
+math.trunc(2.7) → 2
+math.trunc('a') → TypeError: type str doesn't define __trunc__ method
+math.factorial(5) → 120
+math.factorial(-1) → ValueError: factorial() not defined for negative values
+math.factorial(2.0) → TypeError: 'float' object cannot be interpreted as an integer
+math.factorial('a') → TypeError: 'str' object cannot be interpreted as an integer
+math.factorial(25) → 15511210043330985984000000
+math.gcd(12,18) → 6
+math.gcd() → 0
+math.gcd(5) → 5
+math.gcd(1.5,2) → TypeError: 'float' object cannot be interpreted as an integer
+math.gcd(2**70, 6**30) → 1073741824
+math.lcm(4,6) → 12
+math.lcm() → 1
+math.lcm(0, 5) → 0
+math.comb(5,2) → 10
+math.comb(-1,2) → ValueError: n must be a non-negative integer
+math.comb(5,-1) → ValueError: k must be a non-negative integer
+math.comb(5,7) → 0
+math.comb(100,50) → 100891344545564193334812497256
+math.comb(5.5,2) → TypeError: 'float' object cannot be interpreted as an integer
+math.perm(5) → 120
+math.perm(5,2) → 20
+math.perm(5,None) → 120
+math.perm(-5) → ValueError: factorial() not defined for negative values
+math.perm(5,-2) → ValueError: k must be a non-negative integer
+math.isqrt(17) → 4
+math.isqrt(-1) → ValueError: isqrt() argument must be nonnegative
+math.isqrt(2.0) → TypeError: 'float' object cannot be interpreted as an integer
+math.isqrt(10**40) → 100000000000000000000
+math.exp(1000) → OverflowError: math range error
+math.exp(-1000) → 0.0
+math.log(10) → 2.302585092994046
+math.log(0) → ValueError: math domain error
+math.log(-1) → ValueError: math domain error
+math.log(8,2) → 3.0
+math.log(8,1) → ZeroDivisionError: float division by zero
+math.log(8,0) → ValueError: math domain error
+math.log(10**400) → 921.0340371976182
+math.log2(8) → 3.0
+math.log2(0) → ValueError: math domain error
+math.log10(1000) → 3.0
+math.log10(10**400) → 400.0
+math.log1p(-1) → ValueError: math domain error
+math.log1p(-2) → ValueError: math domain error
+math.pow(2,3) → 8.0
+math.pow(-2,0.5) → ValueError: math domain error
+math.pow(0,-1) → ValueError: math domain error
+math.pow(10,400) → OverflowError: math range error
+math.sin(float('inf')) → ValueError: math domain error
+math.cos(1) → 0.5403023058681398
+math.asin(2) → ValueError: math domain error
+math.acos(2) → ValueError: math domain error
+math.atan(1) → 0.7853981633974483
+math.atan2(1,2) → 0.4636476090008061
+math.sinh(1000) → OverflowError: math range error
+math.cosh(1000) → OverflowError: math range error
+math.tanh(1) → 0.7615941559557649
+math.acosh(0.5) → ValueError: math domain error
+math.atanh(1) → ValueError: math domain error
+math.atanh(2) → ValueError: math domain error
+math.hypot(3,4) → 5.0
+math.hypot() → 0.0
+math.hypot(1,2,3) → 3.7416573867739413
+math.dist([1,2],[4,6]) → 5.0
+math.dist([1,2],[4]) → ValueError: both points must have the same number of dimensions
+math.dist(1,2) → TypeError: 'int' object is not iterable
+math.degrees(math.pi) → 180.0
+math.radians(180) → 3.141592653589793
+math.copysign(1,-0.0) → -1.0
+math.fmod(5,3) → 2.0
+math.fmod(5,0) → ValueError: math domain error
+math.fmod(-5,3) → -2.0
+math.remainder(5,3) → -1.0
+math.remainder(5,0) → ValueError: math domain error
+math.modf(2.5) → (0.5, 2.0)
+math.modf(-2.5) → (-0.5, -2.0)
+math.modf(float('inf')) → (0.0, inf)
+math.frexp(8) → (0.5, 4)
+math.ldexp(0.5,3) → 4.0
+math.ldexp(1,5000) → OverflowError: math range error
+math.ldexp(1,2.5) → TypeError: Expected an int as second argument to ldexp.
+math.isnan(1) → False
+math.isnan('a') → TypeError: must be real number, not str
+math.isinf(float('inf')) → True
+math.isfinite(1) → True
+math.isclose(1,1+1e-10) → True
+math.isclose(1,2,rel_tol=0.5) → True
+math.isclose(1,2,abs_tol=1) → True
+math.isclose(1,2,rel_tol=-1) → ValueError: tolerances must be non-negative
+math.isclose(1) → TypeError: isclose() missing required argument 'b' (pos 2)
+math.prod([1,2,3]) → 6
+math.prod([]) → 1
+math.prod([1,2],start=10) → 20
+math.prod([1.5,2]) → 3.0
+math.prod(5) → TypeError: 'int' object is not iterable
+math.fsum([.1]*10) → 1.0
+math.fsum([1e308,1e308,-1e308]) → OverflowError: intermediate overflow in fsum
+math.fsum([float('inf'),-float('inf')]) → ValueError: -inf + inf in fsum
+math.fsum(['a']) → TypeError: must be real number, not str
+math.sumprod([1,2],[3,4]) → 11
+math.sumprod([1,2],[3]) → ValueError: Inputs are not the same length
+math.erfc(1) → 0.15729920705028513
+math.gamma(5) → 24.0
+math.gamma(0) → ValueError: math domain error
+math.gamma(-1) → ValueError: math domain error
+math.gamma(200) → OverflowError: math range error
+math.lgamma(0) → ValueError: math domain error
+math.nextafter(1,2) → 1.0000000000000002
+math.nextafter(1,2,steps=3) → 1.0000000000000007
+math.nextafter(1,2,steps=-3) → ValueError: steps must be a non-negative integer
+math.ulp(1.0) → 2.220446049250313e-16
+math.exp2(3) → 8.0
+math.expm1(1e-5) → 1.0000050000166668e-05
+math.fma(2,3,4) → 10.0
+math.log(x=1) → TypeError: math.log() takes no keyword arguments
+math.floor() → TypeError: math.floor() takes exactly one argument (0 given)
+math.pi, math.e, math.tau, math.inf, math.nan → (3.141592653589793, 2.718281828459045, 6.283185307179586, inf, nan)
+math.sqrt(2**2000) → OverflowError: int too large to convert to float
+math.sqrt(True) → 1.0
+math.exp('1') → TypeError: must be real number, not str
+math.log('a') → TypeError: must be real number, not str
+math.log(2, 'a') → TypeError: must be real number, not str
+math.log(0, 2) → ValueError: math domain error
+math.log10(-5) → ValueError: math domain error
+math.gcd('a') → TypeError: 'str' object cannot be interpreted as an integer
+math.factorial(10**20) → OverflowError: factorial() argument should not exceed 9223372036854775807
+math.atan2(1) → TypeError: atan2 expected 2 arguments, got 1
+math.pow(1) → TypeError: pow expected 2 arguments, got 1
+math.hypot('a') → TypeError: must be real number, not str
+math.dist([1,'a'],[2,3]) → TypeError: must be real number, not str
+math.comb(5) → TypeError: comb expected 2 arguments, got 1
+math.degrees('a') → TypeError: must be real number, not str
+math.isclose('a', 1) → TypeError: must be real number, not str
+math.ldexp('a', 1) → TypeError: must be real number, not str
+math.frexp('a') → TypeError: must be real number, not str
+math.erf('a') → TypeError: must be real number, not str

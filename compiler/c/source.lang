@@ -95,18 +95,18 @@ fn problem(s, kind, loc, id, items, size) {
 
 # Something is wrong at this token.
 fn wrong(s, tok, id, items) {
-  problem(s, "error", tok.loc, id, items, len(tok.v) + quotes_of(tok))
+  problem(s, "error", tok.loc, id, items, width_of(tok))
 }
 
-fn quotes_of(tok) {
+fn width_of(tok) {
   if tok.k == "str" or tok.k == "chr" {
-    return 2
+    return len(tok.v) + 2
   }
-  return 0
+  return len(tok.v)
 }
 
 fn warn(s, tok, id, items) {
-  problem(s, "warning", tok.loc, id, items, len(tok.v) + quotes_of(tok))
+  problem(s, "warning", tok.loc, id, items, width_of(tok))
 }
 
 fn note(s, tok, id, items) {

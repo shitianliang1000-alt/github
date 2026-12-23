@@ -21,7 +21,7 @@ const RUNS = 3;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const host = join(here, "../host/run.mjs");
-const compilerSource = join(here, "../compiler/main.lang");
+const compilerSource = join(here, "../compiler/core.lang");
 const runtime = ["--runtime", join(here, "../runtime")];
 const python = process.env.PYTHON ?? "python3";
 const native = process.platform === "linux" && process.arch === "x64";

@@ -73,6 +73,14 @@ let BUILTINS = {
   read_bytes: {"1": "core.b_read_bytes"},
   write_bytes: {"2": "core.b_write_bytes"},
   file_exists: {"1": "core.b_file_exists"},
+  # A program that uses one of these gets command.lang. Those after env are
+  # only for the lang command itself (compiler/main.lang).
+  env: {"1": "command.b_env"},
+  complain: {"1": "command.b_complain"},
+  own_path: {"0": "command.b_own_path"},
+  working_folder: {"0": "command.b_working_folder"},
+  is_file: {"1": "command.b_is_file"},
+  run_program: {"3": "command.b_run_program"},
   num: {"1": "numbers.b_num"},
   approx: {"1": "numbers.b_approx"},
   exact: {"1": "numbers.b_exact"},
@@ -173,7 +181,7 @@ let EACH_AGAIN = {sqrt: 11, exp: 13, log: 14, tanh: 15, sigmoid: 16, relu: 17}
 # do not have yet.
 let LATER = split(
   "input random random_int choice shuffle now today append_text read_csv " +
-  "write_csv list_files env unit value sleep json_parse json_text degrees"
+  "write_csv list_files unit value sleep json_parse json_text degrees"
 )
 
 # Operators and the runtime functions that do them.

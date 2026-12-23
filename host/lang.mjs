@@ -1,4 +1,4 @@
-// What a program made by the Lang compiler (compiler/main.lang) needs from
+// What a program made by the Lang compiler (compiler/) needs from
 // the outside, for Node.js and for browsers alike.
 //
 //   import { run } from "./lang.mjs";
@@ -44,6 +44,7 @@ export function inMemory(contents = {}) {
 
 // Runs a compiled module and returns the number it stops with.
 //   args   what the program gets from args()
+//   name   what the program is called, or where its file is
 //   write  called with 1 (output) or 2 (errors) and the bytes to show
 //   byLine  whether to write every line at once, for somebody who is
 //          watching; it is faster to collect them
@@ -51,8 +52,13 @@ export function inMemory(contents = {}) {
 //          write may fail with an exception
 //   system  called with the number of what a program written in C or Python
 //          wants, and how to read what it is given: see system.mjs
-export function run(module, { args = [], write, byLine = false, files = inMemory(), system = () => -38 }) {
+export function run(
+  module,
+  { args = [], name = "", write, byLine = false, files = inMemory(), system = () => -38 },
+) {
   const argBytes = args.map((a) => encoder.encode(a));
+  // Argument -1 is its own name.
+  argBytes[-1] = encoder.encode(name);
   let memory;
   const view = () => new Uint8Array(memory.buffer);
   const bytes = (ptr, len) => view().slice(ptr >>> 0, (ptr >>> 0) + (len >>> 0));

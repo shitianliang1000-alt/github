@@ -1,0 +1,118 @@
+// only lang: gcc's programs say nothing here, or go on with wrong values.
+=== division by zero
+#include <stdio.h>
+int half(int n, int d) {
+  return n / d;
+}
+int main(void) {
+  printf("%d\n", half(10, 5));
+  printf("%d\n", half(10, 0));
+  return 0;
+}
+---
+2
+--- errors
+case.c:3:12: runtime error: division by zero
+    3 |   return n / d;
+      |            ^
+--- exit 1
+=== remainder of a division by zero
+int main(void) {
+  int zero = 0;
+  return 7 % zero;
+}
+---
+case.c:3:12: runtime error: division by zero
+    3 |   return 7 % zero;
+      |            ^
+=== an index behind the end of an array
+#include <stdio.h>
+int main(void) {
+  int a[3] = {1, 2, 3};
+  for (int i = 0; i <= 3; i++) {
+    printf("%d\n", a[i]);
+  }
+  return 0;
+}
+---
+1
+2
+3
+--- errors
+case.c:5:21: runtime error: index 3 out of bounds for type 'int[3]'
+    5 |     printf("%d\n", a[i]);
+      |                     ^
+--- exit 1
+=== an index before the start of an array
+int numbers[10];
+int main(void) {
+  int i = -1;
+  numbers[i] = 5;
+  return 0;
+}
+---
+case.c:4:10: runtime error: index -1 out of bounds for type 'int[10]'
+    4 |   numbers[i] = 5;
+      |          ^
+=== an index in an array of arrays
+#include <stdio.h>
+int main(void) {
+  char board[3][4] = {"abc", "def", "ghi"};
+  int row = 2, column = 4;
+  printf("%c\n", board[row][column]);
+  return 0;
+}
+---
+case.c:5:28: runtime error: index 4 out of bounds for type 'char[4]'
+    5 |   printf("%c\n", board[row][column]);
+      |                            ^
+=== the same memory given back twice
+#include <stdlib.h>
+int main(void) {
+  char *p = malloc(10);
+  free(p);
+  free(p);
+  return 0;
+}
+---
+--- errors
+case.c: runtime error: free(): double free detected
+--- exit 134
+=== a function that calls itself without an end
+int depth(int n) {
+  return depth(n + 1) + 1;
+}
+int main(void) {
+  return depth(0);
+}
+---
+--- errors
+case.c: runtime error: stack overflow
+--- exit 139
+=== what was printed before stays
+#include <stdio.h>
+int main(void) {
+  int zero = 0;
+  printf("without a new line");
+  return 1 / zero;
+}
+---
+without a new line
+--- errors
+case.c:5:12: runtime error: division by zero
+    5 |   return 1 / zero;
+      |            ^
+--- exit 1
+=== abort
+#include <stdio.h>
+#include <stdlib.h>
+int main(void) {
+  puts("before");
+  fflush(stdout);
+  abort();
+}
+---
+before
+--- errors
+case.c: runtime error: the program called abort()
+--- exit 134

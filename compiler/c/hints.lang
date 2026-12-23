@@ -2,6 +2,8 @@
 # their own language. Every text is there in the order of ORDER; %1, %2 …
 # are what messages.lang fills in.
 
+import "../speak"
+
 let ORDER = ["en", "ja", "zh", "ko", "es", "fr", "pt"]
 let WORD = {
   en: "help: ", ja: "説明: ", zh: "说明: ", ko: "설명: ", es: "ayuda: ",
@@ -755,6 +757,9 @@ let RUN_HINTS = {
 }
 
 fn at_run(language, id) {
+  if language == speak.NONE {
+    return ""
+  }
   return WORD[language] + RUN_HINTS[id][index_of(ORDER, language)]
 }
 
@@ -775,11 +780,15 @@ let SAME = {
   cast_struct: "no_fit", cast_pointer: "no_fit",
   cast_from_pointer: "no_fit", choice_types: "no_fit",
   not_function_value: "not_function", deref_void: "void_value",
-  size_not_int: "subscript_type", switch_type: "case_constant"
+  size_not_int: "subscript_type", switch_type: "case_constant",
+  overflow_unsigned: "overflow", overflow_plain: "overflow"
 }
 
 # The text for a problem in this language, or nil.
 fn of(language, x) {
+  if language == speak.NONE {
+    return nil
+  }
   id = x.id
   if id == "expected" {
     what = x.items[1]

@@ -267,6 +267,7 @@ code --install-extension lang.vsix
 - [Compatibility](docs/compatibility.en.md): what will stay the same, and how anything else may change
 - [Design](docs/design.en.md): why the language is the way it is
 - [Matrices and vectors](docs/matrices.en.md): statistics and AI calculations (only in compiled programs so far)
+- [Programs in Python and C](docs/scripts.en.md): the `lang` command of the new compiler runs them, with errors in the words of that language
 - [From JavaScript](docs/javascript.en.md): two ways to run Lang from a web page or a Node.js program
 - [Lang in Lang](bootstrap/README.md): how Lang compiles itself, starting from Python and without Rust
 - [examples/](examples): electricity bill, splitting a bill, train fares and season tickets, household budget, recipe, travel budget, a lending library (classes), everyday Japanese wording, and a first program in each of the seven languages

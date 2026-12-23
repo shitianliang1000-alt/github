@@ -764,7 +764,7 @@ The [compiler that is written in Lang](../bootstrap/README.md) does everything o
 - units and percentages,
 - classes, `match` and `try`,
 - keywords in other languages than English, the other forms of signs and quotation marks, and everyday wording,
-- the functions `input` `random` `random_int` `choice` `shuffle` `now` `today` `append_text` `read_csv` `write_csv` `list_files` `env` `unit` `value` `sleep` `json_parse` `json_text` `degrees`.
+- the functions `input` `random` `random_int` `choice` `shuffle` `now` `today` `append_text` `read_csv` `write_csv` `list_files` `unit` `value` `sleep` `json_parse` `json_text` `degrees`.
 
 It skips `test` blocks and `needs`: a compiled program can reach what its host lets it reach.
 

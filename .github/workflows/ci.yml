@@ -102,7 +102,7 @@ jobs:
       - name: The Rust version runs the compiler to the same bytes
         run: |
           cargo build --release
-          target/release/lang --allow compiler/main.lang compiler/main.lang build/stage1-rust.wasm
+          target/release/lang --allow compiler/core.lang compiler/core.lang build/stage1-rust.wasm
           cmp build/stage1.wasm build/stage1-rust.wasm
       - name: The Rust version passes the same tests
         run: node tests/run.mjs --with "target/release/lang --allow"

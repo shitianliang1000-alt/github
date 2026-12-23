@@ -1,0 +1,139 @@
+# How the lang command itself is used. After the files of a test (+++ name)
+# come lines that start with "$ lang", and what each of them shows.
+
+=== a program with arguments
++++ words.py
+import sys
+print(sys.argv[1:], len(sys.argv))
+sys.exit(5)
+$ lang words.py one "--lang" ja
+['one', '--lang', 'ja'] 4
+exit 5
+$ lang run words.py
+[] 1
+exit 5
+
+=== the same in C, and in Lang
++++ words.c
+#include <stdio.h>
+int main(int argc, char **argv) {
+  for (int i = 0; i < argc; i++) puts(argv[i]);
+  return argc;
+}
++++ words.lang
+print(args())
+$ lang words.c 日本 x
+words.c
+日本
+x
+exit 3
+$ lang words.lang 日本 x
+["日本", "x"]
+
+=== an executable, or a module
++++ hello.c
+#include <stdio.h>
+int main(void) { puts("hello"); return 0; }
+$ lang build hello.c
+$ lang build hello.c hello.wasm
+$ lang check hello.c
+$ lang build hello.c a b
+lang: what is b for? See lang --help
+exit 2
+
+=== only looking for mistakes
++++ stop.py
+print("this does not run")
++++ wrong.py
+print("this does not run either")
+if True
+    pass
+$ lang check stop.py
+$ lang check --lang none wrong.py
+  File "wrong.py", line 2
+    if True
+           ^
+SyntaxError: expected ':'
+exit 1
+
+=== a script without an ending in its name
++++ tool
+#!/usr/bin/env python3
+print("a tool", 7 // 2)
+$ lang tool
+a tool 3
+
+=== names that are not there
++++ folder/x.py
+$ lang nothing.py
+lang: there is no file nothing.py
+exit 2
+$ lang folder
+lang: folder is a folder
+exit 2
+$ lang --lang xx folder/x.py
+lang: --lang is one of en ja zh ko es fr pt none
+exit 2
+$ lang --nothing folder/x.py
+lang: there is no option --nothing
+exit 2
+
+=== files next to the program
++++ shop/main.py
+from prices import PRICES
+import shop_tools.text as text
+print(text.shown(PRICES["tea"]))
++++ shop/prices.py
+PRICES = {"tea": 150}
++++ shop/shop_tools/text.py
+def shown(n): return f"{n:,} yen"
++++ shop/main.c
+#include <stdio.h>
+#include "price.h"
+int main(void) { printf("%d\n", TEA); return 0; }
++++ shop/price.h
+#define TEA 150
+$ lang shop/main.py
+150 yen
+$ lang shop/main.c
+150
+
+=== the language of explanations
++++ comment.c
+int main(void) { return x; } // 合計
++++ chinese.c
+int main(void) { return x; } // 计算
++++ korean.c
+int main(void) { return x; } // 합계
+$ lang check comment.c
+comment.c: In function 'main':
+comment.c:1:25: error: 'x' undeclared (first use in this function)
+    1 | int main(void) { return x; } // 合計
+      |                         ^
+      = 説明: 「x」という名前の変数は、まだ宣言されていません。つづりを確かめるか、使う前に「int x;」のように宣言してください
+comment.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
+exit 1
+$ lang check chinese.c
+chinese.c: In function 'main':
+chinese.c:1:25: error: 'x' undeclared (first use in this function)
+    1 | int main(void) { return x; } // 计算
+      |                         ^
+      = 说明: 名字 'x' 还没有声明。请检查拼写，或者在使用之前先声明，例如 int x;
+chinese.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
+exit 1
+$ lang check korean.c
+korean.c: In function 'main':
+korean.c:1:25: error: 'x' undeclared (first use in this function)
+    1 | int main(void) { return x; } // 합계
+      |                         ^
+      = 설명: 'x'라는 이름의 변수가 선언되지 않았습니다. 철자를 확인하거나, 쓰기 전에 int x; 처럼 선언하세요
+korean.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
+exit 1
+$ lang check --lang fr comment.c
+comment.c: In function 'main':
+comment.c:1:25: error: 'x' undeclared (first use in this function)
+    1 | int main(void) { return x; } // 合計
+      |                         ^
+      = aide : 'x' n'est pas déclaré. Vérifiez l'orthographe, ou déclarez-le avant de l'utiliser, par exemple : int x;
+comment.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
+exit 1

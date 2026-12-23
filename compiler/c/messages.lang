@@ -155,6 +155,8 @@ let TEXTS = {
   zero_division: ["division by zero", "div-by-zero"],
   integer_overflow: ["integer overflow in expression of type '%1' results in '%2'", "overflow"],
   overflow: ["overflow in conversion from '%1' to '%2' changes value from '%3' to '%4'", "overflow"],
+  overflow_unsigned: ["unsigned conversion from '%1' to '%2' changes value from '%3' to '%4'", "overflow"],
+  overflow_plain: ["conversion from '%1' to '%2' changes value from '%3' to '%4'", "overflow"],
   compare_pointers: ["comparison of distinct pointer types lacks a cast"],
   compare_int: ["comparison between pointer and integer"],
   choice_types: ["type mismatch in conditional expression"],
@@ -261,6 +263,8 @@ fn show(s) {
   out = []
   inside = nil
   hinted = {}
+  # The place whose line was shown last: it is not shown twice.
+  last = 0
   for i, x in s.problems {
     if x.loc < 4096 {
       continue
@@ -303,7 +307,10 @@ fn show(s) {
         text += " [-W" + entry[2] + "]"
       }
       push(out, at + kind + ": " + text)
-      show_line(out, n, line, column, x)
+      if x.loc != last or get(x, "put") != nil {
+        show_line(out, file, n, line, column, x)
+      }
+      last = x.loc
     }
     if kind != "note" and not has(hinted, x.id) {
       h = hints.of(s.speak, x)
@@ -317,19 +324,16 @@ fn show(s) {
     }
   }
   if len(out) > 0 {
-    s.tell(join(out, "\n") + "\n")
+    tell = s.tell
+    tell(join(out, "\n"))
   }
   s.problems = []
 }
 
-# The line of the program with a mark under it.
-fn show_line(out, n, line, column, x) {
-  number = str(n)
-  while len(number) < 5 {
-    number = " " + number
-  }
-  shown = without_tabs(line)
-  push(out, number + " | " + shown)
+# The line of the program with a mark under it. `x.also` is a place after it
+# that is marked as well.
+fn show_line(out, file, n, line, column, x) {
+  push(out, numbered(n, line))
   start = width(line, column - 1)
   end = column + x.size - 1
   if end > len(line) {
@@ -340,10 +344,39 @@ fn show_line(out, n, line, column, x) {
   if size > 1 {
     mark += repeated("~", size - 1)
   }
+  also = get(x, "also")
+  other = 0
+  if also != nil and file_of(also.loc) == file_of(x.loc) {
+    other = line_of(also.loc)
+  }
+  if other == n {
+    mark = under(mark, line, also)
+  }
   push(out, "      | " + mark)
   if get(x, "put") != nil {
     push(out, "      | " + repeated(" ", start) + x.put)
   }
+  if other > n and other <= len(file.lines) {
+    if other > n + 2 {
+      push(out, "......")
+    } else if other == n + 2 {
+      push(out, numbered(n + 1, file.lines[n + 1]))
+    }
+    push(out, numbered(other, file.lines[other]))
+    mark = under("", file.lines[other], also)
+    push(out, "      | " + mark + repeated(" ", start + 1 - len(mark)))
+  }
+}
+
+fn numbered(n, line) {
+  number = str(n)
+  return repeated(" ", 5 - len(number)) + number + " | " + without_tabs(line)
+}
+
+# The marks, with ~ under a place that comes after them.
+fn under(mark, line, place) {
+  start = width(line, column_of(place.loc) - 1)
+  return mark + repeated(" ", start - len(mark)) + repeated("~", place.size)
 }
 
 fn repeated(text, n) {

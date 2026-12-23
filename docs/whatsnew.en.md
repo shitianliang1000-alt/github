@@ -44,6 +44,7 @@ Today's `lang` command is written in Rust and runs a program line by line. The c
 - It compiles itself. The very first time, a small translator in Python runs it; after that, Python is no longer needed. Each generation comes out the same, byte for byte.
 - Its programs are fast. They took between 2.5 and 21 times less time than the same programs in Python ([the numbers](../README.en.md#speed)).
 - Only its programs have [matrices and vectors](matrices.en.md), for statistics and AI. The same page compares them with NumPy.
+- It runs [programs written in Python and C](scripts.en.md) too, just like that: `lang prices.py`, `lang mean.c`. Errors come in the words of that language, and neither Python nor a C compiler is needed.
 
 It cannot do everything yet: units, classes, `match`, `try` and keywords other than English are [still missing](../bootstrap/README.md#what-the-compiler-does-not-do-yet), and it does not check permissions.
 

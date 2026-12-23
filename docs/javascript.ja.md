@@ -71,7 +71,7 @@ const call = await langEngine(await readFile("lang_web.wasm"));
 Lang で書いたプログラムを、Lang のコンパイラで WebAssembly のモジュールにします。必要なのは Python 3 だけです。
 
 ```sh
-python3 bootstrap/lang0.py compiler/main.lang hello.lang hello.wasm
+python3 bootstrap/lang0.py compiler/core.lang hello.lang hello.wasm
 ```
 
 （`sh bootstrap/build.sh` で作ったコンパイラなら、もっと速く終わります。[Lang を Lang で作る](../bootstrap/README.ja.md)を見てください。）

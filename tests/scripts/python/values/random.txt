@@ -1,0 +1,108 @@
+# The module random.
+import random
+def sh(n):
+    l = list(range(n))
+    random.shuffle(l)
+    return l
+class My(random.Random):
+    def roll(self):
+        return self.randint(1, 6)
+
+random.seed(0); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.8444218515250481, 24, 7758176404715800194, 710317309215200623862088544052)
+random.seed(1); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.13436424411240122, 27, 14089154938208861744, 563939619696045208395865113809)
+random.seed(42); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.6394267984578837, 0, 5073395517033431291, 882565121070403957190206503824)
+random.seed(-5); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.6229016948897019, 23, 14668732198480837564, 938181154984218104806431072222)
+random.seed(1099511627776); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.1036394562812375, 21, 7870384397467216888, 823905036493272277821275759240)
+random.seed(1267650600228229401496703205376); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.7586581712996778, 7, 18079067458748041801, 1086738977437677721202656262308)
+random.seed('abc'); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.7720246314157545, 17, 13088565025789958792, 1105795343020414082324634950856)
+random.seed('日本'); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.7269956030927222, 11, 10466734496975294045, 85105991437159849189134152743)
+random.seed(b'xyz'); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.9371584003394712, 10, 4676168618573876021, 1225977355319888906142685057710)
+random.seed(1.5); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.551763726942059, 8, 10760735429096119363, 1045595309140737219574140739959)
+random.seed(0.0); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.8444218515250481, 24, 7758176404715800194, 710317309215200623862088544052)
+random.seed(-2.25); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.9236205677220981, 7, 233232078204545420, 720606811683021717212971523970)
+random.seed(True); random.random(), random.getrandbits(5), random.getrandbits(64), random.getrandbits(100) → (0.13436424411240122, 27, 14089154938208861744, 563939619696045208395865113809)
+random.seed(7) → None
+[random.randint(1, 6) for _ in range(20)] → [3, 2, 4, 6, 1, 1, 5, 1, 3, 5, 1, 5, 2, 1, 1, 4, 4, 1, 2, 1]
+[random.randrange(10) for _ in range(20)] → [8, 6, 0, 9, 1, 3, 9, 0, 9, 9, 6, 0, 3, 0, 8, 2, 4, 6, 2, 8]
+[random.randrange(5, 50, 7) for _ in range(10)] → [5, 33, 19, 33, 47, 40, 12, 5, 33, 33]
+[random.randrange(50, 5, -7) for _ in range(10)] → [15, 43, 36, 50, 22, 15, 50, 22, 50, 22]
+[random.randrange(10**30) for _ in range(3)] → [687732139828282216837694469599, 579486440684054762405741637758, 432045778090092856485838545361]
+random.choice("abcdef") → 'c'
+random.choice([]) → IndexError: Cannot choose from an empty sequence
+random.choice({1: 2}) → KeyError: 0
+random.choices("abc", k=10) → ['c', 'c', 'a', 'b', 'b', 'c', 'c', 'a', 'c', 'a']
+random.choices([1, 2, 3], weights=[1, 2, 7], k=10) → [3, 3, 2, 3, 1, 3, 3, 3, 3, 3]
+random.choices([1, 2, 3], [0.5, 0.2, 0.3], k=10) → [2, 2, 2, 1, 3, 3, 1, 2, 1, 3]
+random.choices([1, 2, 3], cum_weights=[1, 2, 7], k=10) → [3, 3, 3, 2, 3, 3, 1, 3, 2, 1]
+random.choices([1, 2, 3], weights=[1, 2], k=10) → ValueError: The number of weights does not match the population
+random.choices([1, 2, 3], weights=[0, 0, 0], k=10) → ValueError: Total of weights must be greater than zero
+random.choices([1, 2, 3], 5) → TypeError: The number of choices must be a keyword argument: k=5
+random.choices([1, 2, 3], weights=[1, 1, 1], cum_weights=[1, 2, 7], k=10) → TypeError: Cannot specify both weights and cumulative weights
+random.choices([], k=2) → IndexError: list index out of range
+sh(10) → [8, 1, 9, 0, 5, 6, 7, 3, 2, 4]
+sh(1) → [0]
+random.shuffle((1, 2, 3)) → TypeError: 'tuple' object does not support item assignment
+random.sample(range(100), 5) → [70, 35, 17, 55, 90]
+random.sample(range(10**6), 30) → [435469, 376198, 715887, 927143, 398921, 241960, 158252, 87015, 184777, 158647, 243224, 690504, 244670, 12649, 508520, 871464, 617740, 191200, 275509, 295625, 4292, 152752, 439297, 560559, 387190, 639434, 593851, 334088, 999395, 131587]
+random.sample([1, 2, 3, 4], 4) → [1, 2, 3, 4]
+random.sample("abc", 4) → ValueError: Sample larger than population or is negative
+random.sample({1, 2}, 1) → TypeError: Population must be a sequence.  For dicts or sets, use sorted(d).
+random.sample(["a", "b"], counts=[3, 2], k=4) → ['b', 'b', 'a', 'a']
+random.sample(["a", "b"], counts=[3], k=4) → ValueError: The number of counts does not match the population
+random.uniform(1, 10) → 6.708606091171381
+random.uniform(1.5, -2) → 1.2821326243345934
+random.uniform("a", 1) → TypeError: unsupported operand type(s) for -: 'int' and 'str'
+random.triangular() → 0.18350424496864487
+random.triangular(1, 5, 2) → 1.9138122026897308
+random.triangular(1, 1, 1) → 1
+random.gauss(0, 1) → -0.17619745775629098
+random.gauss(10, 2) → 10.554871993694595
+random.gauss() → 0.5727265336329771
+random.normalvariate(0, 1) → -1.0743394148228018
+random.normalvariate(5, 0.5) → 5.114914926173873
+random.gammavariate(2, 3) → 3.204021289229517
+abs(random.gammavariate(1, 3)) > 0 → True
+random.gammavariate(0.5, 3) → 0.06345645783427706
+random.gammavariate(0, 3) → ValueError: gammavariate: alpha and beta must be > 0.0
+random.betavariate(2, 5) → 0.44293658567850597
+random.paretovariate(3) → 1.1079572726189308
+abs(random.weibullvariate(1, 1.5)) > 0 → True
+abs(random.vonmisesvariate(1, 4)) > 0 → True
+random.vonmisesvariate(1, 0) → 3.319139102937641
+random.binomialvariate(10, 0.3) → 2
+random.binomialvariate(1000, 0.3) → 318
+random.binomialvariate(1, 0.5) → 1
+random.binomialvariate(100, 0.9) → 85
+random.binomialvariate(-1, 0.9) → ValueError: n must be non-negative
+random.binomialvariate(10, 1.9) → ValueError: p must be in the range 0.0 <= p <= 1.0
+random.randbytes(10) → b'6>k\x07&\xa9V\xfd&\x07'
+random.getrandbits(0) → 0
+random.getrandbits(-1) → ValueError: number of bits must be non-negative
+random.getrandbits("a") → TypeError: 'str' object cannot be interpreted as an integer
+random.randint(5, 1) → ValueError: empty range in randrange(5, 2)
+random.randint(1.5, 3) → TypeError: 'float' object cannot be interpreted as an integer
+random.randint(1) → TypeError: Random.randint() missing 1 required positional argument: 'b'
+random.randint(1, 2, 3) → TypeError: Random.randint() takes 3 positional arguments but 4 were given
+random.randrange(0) → ValueError: empty range for randrange()
+random.randrange(5, 1) → ValueError: empty range in randrange(5, 1)
+random.randrange(1, 5, 0) → ValueError: zero step for randrange()
+random.randrange(5, step=2) → TypeError: Missing a non-None stop argument
+random.randrange("a") → TypeError: 'str' object cannot be interpreted as an integer
+random.seed([1]) → TypeError: The only supported seed types are: / None, int, float, str, bytes, and bytearray.
+random.random(1) → TypeError: Random.random() takes no arguments (1 given)
+random.nothing → AttributeError: module 'random' has no attribute 'nothing'
+r = random.Random(5); [r.random(), r.randint(1, 10), r.choice("xyz")] → [0.6229016948897019, 6, 'z']
+r2 = random.Random(5); [r2.random(), r2.randint(1, 10), r2.choice("xyz")] → [0.6229016948897019, 6, 'z']
+st = r.getstate(); (st[0], len(st[1]), st[1][:3], st[1][-1], st[2]) → (3, 625, (800844005, 2707223550, 1310751727), 6, None)
+a = [r.random() for _ in range(3)]; r.setstate(st) → None
+a == [r.random() for _ in range(3)] → True
+m = My(3); [m.roll() for _ in range(10)] → [2, 5, 5, 2, 3, 5, 4, 6, 5, 1]
+m.name = "x"; (m.name, isinstance(m, random.Random), type(m).__mro__[1].__name__) → ('x', True, 'Random')
+random.Random("a").random() → 0.2720295377534757
+type(random.SystemRandom().random()) → <class 'float'>
+1 <= random.SystemRandom().randint(1, 5) <= 5 → True
+random.randint.__name__ → 'randint'
+random.seed(3) → None
+sum(random.random() for _ in range(1000)) → 496.5410335230338
+random.seed() → None
+0 <= random.random() < 1 → True

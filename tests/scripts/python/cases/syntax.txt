@@ -1,0 +1,1857 @@
+=== SyntaxError: Missing parentheses in call to 'print'. Did you mean prin
+print "hello"
+---
+  File "case.py", line 1
+    print "hello"
+    ^^^^^^^^^^^^^
+SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)?
+=== SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '
+if x = 5:
+    pass
+---
+  File "case.py", line 1
+    if x = 5:
+       ^^^^^
+SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+=== SyntaxError: '(' was never closed
+print("a"
+---
+  File "case.py", line 1
+    print("a"
+         ^
+SyntaxError: '(' was never closed
+=== SyntaxError: '(' was never closed (2)
+x = (1, 2
+y = 3
+---
+  File "case.py", line 1
+    x = (1, 2
+        ^
+SyntaxError: '(' was never closed
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma?
+print(a b)
+---
+  File "case.py", line 1
+    print(a b)
+          ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== IndentationError: expected an indented block after 'if' statement on l
+if x:
+print(1)
+---
+  File "case.py", line 2
+    print(1)
+    ^^^^^
+IndentationError: expected an indented block after 'if' statement on line 1
+=== IndentationError: expected an indented block after 'if' statement on l (2)
+if x:
+---
+  File "case.py", line 1
+    if x:
+IndentationError: expected an indented block after 'if' statement on line 1
+=== IndentationError: unexpected indent
+  x = 1
+---
+  File "case.py", line 1
+    x = 1
+IndentationError: unexpected indent
+=== IndentationError: unindent does not match any outer indentation level
+if x:
+    y = 1
+  z = 2
+---
+  File "case.py", line 3
+    z = 2
+         ^
+IndentationError: unindent does not match any outer indentation level
+=== SyntaxError: invalid syntax
+def f(x y):
+    pass
+---
+  File "case.py", line 1
+    def f(x y):
+            ^
+SyntaxError: invalid syntax
+=== SyntaxError: cannot assign to literal here. Maybe you meant '==' inste
+1 = x
+---
+  File "case.py", line 1
+    1 = x
+    ^
+SyntaxError: cannot assign to literal here. Maybe you meant '==' instead of '='?
+=== SyntaxError: cannot assign to function call here. Maybe you meant '=='
+f() = 1
+---
+  File "case.py", line 1
+    f() = 1
+    ^^^
+SyntaxError: cannot assign to function call here. Maybe you meant '==' instead of '='?
+=== SyntaxError: cannot assign to expression here. Maybe you meant '==' in
+x + 1 = 2
+---
+  File "case.py", line 1
+    x + 1 = 2
+    ^^^^^
+SyntaxError: cannot assign to expression here. Maybe you meant '==' instead of '='?
+=== SyntaxError: cannot assign to literal here. Maybe you meant '==' inste (2)
+a, 1 = 5
+---
+  File "case.py", line 1
+    a, 1 = 5
+       ^
+SyntaxError: cannot assign to literal here. Maybe you meant '==' instead of '='?
+=== SyntaxError: cannot assign to literal
+(a, 1) = 5
+---
+  File "case.py", line 1
+    (a, 1) = 5
+        ^
+SyntaxError: cannot assign to literal
+=== SyntaxError: unterminated string literal (detected at line 1)
+x = "abc
+---
+  File "case.py", line 1
+    x = "abc
+        ^
+SyntaxError: unterminated string literal (detected at line 1)
+=== SyntaxError: unterminated triple-quoted string literal (detected at li
+x = """abc
+---
+  File "case.py", line 1
+    x = """abc
+        ^
+SyntaxError: unterminated triple-quoted string literal (detected at line 1)
+=== SyntaxError: invalid syntax (2)
+else:
+    pass
+---
+  File "case.py", line 1
+    else:
+    ^^^^
+SyntaxError: invalid syntax
+=== SyntaxError: expected ':'
+for x in y
+    pass
+---
+  File "case.py", line 1
+    for x in y
+              ^
+SyntaxError: expected ':'
+=== SyntaxError: expected ':' (2)
+while x
+    pass
+---
+  File "case.py", line 1
+    while x
+           ^
+SyntaxError: expected ':'
+=== SyntaxError: expected ':' (3)
+if x
+    pass
+---
+  File "case.py", line 1
+    if x
+        ^
+SyntaxError: expected ':'
+=== SyntaxError: expected ':' (4)
+def f()
+    pass
+---
+  File "case.py", line 1
+    def f()
+           ^
+SyntaxError: expected ':'
+=== SyntaxError: expected ':' (5)
+class A
+    pass
+---
+  File "case.py", line 1
+    class A
+           ^
+SyntaxError: expected ':'
+=== SyntaxError: invalid syntax (3)
+if x print(1)
+---
+  File "case.py", line 1
+    if x print(1)
+         ^^^^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (2)
+f"{a b}"
+---
+  File "case.py", line 1
+    f"{a b}"
+       ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: f-string: expecting '}'
+f"{a"
+---
+  File "case.py", line 1
+    f"{a"
+        ^
+SyntaxError: f-string: expecting '}'
+=== SyntaxError: f-string: valid expression required before '}'
+f"{}"
+---
+  File "case.py", line 1
+    f"{}"
+       ^
+SyntaxError: f-string: valid expression required before '}'
+=== SyntaxError: invalid character '（' (U+FF08)
+print（"a"）
+---
+  File "case.py", line 1
+    print（"a"）
+         ^
+SyntaxError: invalid character '（' (U+FF08)
+=== SyntaxError: invalid non-printable character U+3000
+x　= 1
+---
+  File "case.py", line 1
+    x　= 1
+     ^
+SyntaxError: invalid non-printable character U+3000
+=== SyntaxError: 'return' outside function
+return 5
+---
+  File "case.py", line 1
+    return 5
+    ^^^^^^^^
+SyntaxError: 'return' outside function
+=== SyntaxError: 'break' outside loop
+break
+---
+  File "case.py", line 1
+    break
+    ^^^^^
+SyntaxError: 'break' outside loop
+=== SyntaxError: invalid decimal literal
+x = 5a
+---
+  File "case.py", line 1
+    x = 5a
+        ^
+SyntaxError: invalid decimal literal
+=== SyntaxError: leading zeros in decimal integer literals are not permitt
+x = 08
+---
+  File "case.py", line 1
+    x = 08
+        ^
+SyntaxError: leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers
+=== SyntaxError: invalid syntax (4)
+x++
+---
+  File "case.py", line 1
+    x++
+       ^
+SyntaxError: invalid syntax
+=== SyntaxError: positional argument follows keyword argument
+foo(a=1, 2)
+---
+  File "case.py", line 1
+    foo(a=1, 2)
+              ^
+SyntaxError: positional argument follows keyword argument
+=== SyntaxError: positional argument follows keyword argument unpacking
+foo(**k, 2)
+---
+  File "case.py", line 1
+    foo(**k, 2)
+              ^
+SyntaxError: positional argument follows keyword argument unpacking
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (3)
+[1, 2 3]
+---
+  File "case.py", line 1
+    [1, 2 3]
+        ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: ':' expected after dictionary key
+{1: 2, 3}
+---
+  File "case.py", line 1
+    {1: 2, 3}
+           ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: '[' was never closed
+x = [1, 2
+print(x)
+---
+  File "case.py", line 1
+    x = [1, 2
+        ^
+SyntaxError: '[' was never closed
+=== SyntaxError: expected 'except' or 'finally' block
+try:
+    pass
+x = 1
+---
+  File "case.py", line 3
+    x = 1
+    ^
+SyntaxError: expected 'except' or 'finally' block
+=== SyntaxError: cannot delete function call
+del f()
+---
+  File "case.py", line 1
+    del f()
+        ^^^
+SyntaxError: cannot delete function call
+=== SyntaxError: cannot assign to literal (2)
+for 1 in x: pass
+---
+  File "case.py", line 1
+    for 1 in x: pass
+        ^
+SyntaxError: cannot assign to literal
+=== SyntaxError: invalid syntax (5)
+lambda x: = 5
+---
+  File "case.py", line 1
+    lambda x: = 5
+              ^
+SyntaxError: invalid syntax
+=== SyntaxError: assignment to yield expression not possible
+x = yield = 5
+---
+  File "case.py", line 1
+    x = yield = 5
+        ^^^^^
+SyntaxError: assignment to yield expression not possible
+=== SyntaxError: Did you mean to use 'from ... import ...' instead?
+import a from b
+---
+  File "case.py", line 1
+    import a from b
+    ^^^^^^^^^^^^^^^
+SyntaxError: Did you mean to use 'from ... import ...' instead?
+=== SyntaxError: Expected one or more names after 'import'
+from x import
+---
+  File "case.py", line 1
+    from x import
+                 ^
+SyntaxError: Expected one or more names after 'import'
+=== SyntaxError: invalid syntax (6)
+x = 1 +
+---
+  File "case.py", line 1
+    x = 1 +
+           ^
+SyntaxError: invalid syntax
+=== SyntaxError: expected 'else' after 'if' expression
+x = 1 if 2
+---
+  File "case.py", line 1
+    x = 1 if 2
+        ^^^^^^
+SyntaxError: expected 'else' after 'if' expression
+=== SyntaxError: expected 'else' after 'if' expression (2)
+print(1 if 2)
+---
+  File "case.py", line 1
+    print(1 if 2)
+          ^^^^^^
+SyntaxError: expected 'else' after 'if' expression
+=== SyntaxError: invalid syntax (7)
+a b
+---
+  File "case.py", line 1
+    a b
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: expected ':' (6)
+if a == 1:
+    x = 1
+else if a == 2:
+    x = 2
+---
+  File "case.py", line 3
+    else if a == 2:
+         ^^
+SyntaxError: expected ':'
+=== SyntaxError: unmatched ')'
+x = )
+---
+  File "case.py", line 1
+    x = )
+        ^
+SyntaxError: unmatched ')'
+=== SyntaxError: closing parenthesis ']' does not match opening parenthesi
+x = (1]
+---
+  File "case.py", line 1
+    x = (1]
+          ^
+SyntaxError: closing parenthesis ']' does not match opening parenthesis '('
+=== SyntaxError: invalid syntax (8)
+x = $5
+---
+  File "case.py", line 1
+    x = $5
+        ^
+SyntaxError: invalid syntax
+=== SyntaxError: parameter without a default follows parameter with a defa
+def f(a=1, b):
+    pass
+---
+  File "case.py", line 1
+    def f(a=1, b):
+               ^
+SyntaxError: parameter without a default follows parameter with a default
+=== SyntaxError: Generator expression must be parenthesized
+f(x for x in y, 1)
+---
+  File "case.py", line 1
+    f(x for x in y, 1)
+      ^^^^^^^^^^^^
+SyntaxError: Generator expression must be parenthesized
+=== SyntaxError: invalid syntax (9)
+x: int: 5
+---
+  File "case.py", line 1
+    x: int: 5
+          ^
+SyntaxError: invalid syntax
+=== SyntaxError: only single target (not list) can be annotated
+a.b: int = 5
+(a): int = 3
+[a]: int = 4
+---
+  File "case.py", line 3
+    [a]: int = 4
+    ^^^
+SyntaxError: only single target (not list) can be annotated
+=== SyntaxError: invalid syntax (10)
+x += 1 += 2
+---
+  File "case.py", line 1
+    x += 1 += 2
+           ^^
+SyntaxError: invalid syntax
+=== SyntaxError: 'function call' is an illegal expression for augmented as
+f() += 1
+---
+  File "case.py", line 1
+    f() += 1
+    ^^^
+SyntaxError: 'function call' is an illegal expression for augmented assignment
+=== SyntaxError: cannot assign to None
+None = 1
+---
+  File "case.py", line 1
+    None = 1
+    ^^^^
+SyntaxError: cannot assign to None
+=== SyntaxError: invalid syntax (11)
+def None(): pass
+---
+  File "case.py", line 1
+    def None(): pass
+        ^^^^
+SyntaxError: invalid syntax
+=== IndentationError: expected an indented block after function definition
+class A:
+    def f(self):
+    x = 1
+---
+  File "case.py", line 3
+    x = 1
+    ^
+IndentationError: expected an indented block after function definition on line 2
+=== SyntaxError: unterminated string literal (detected at line 1) (2)
+"a" "b
+---
+  File "case.py", line 1
+    "a" "b
+        ^
+SyntaxError: unterminated string literal (detected at line 1)
+=== SyntaxError: unexpected character after line continuation character
+x = \ 5
+---
+  File "case.py", line 1
+    x = \ 5
+         ^
+SyntaxError: unexpected character after line continuation character
+=== SyntaxError: nonlocal declaration not allowed at module level
+nonlocal x
+---
+  File "case.py", line 1
+    nonlocal x
+    ^^^^^^^^^^
+SyntaxError: nonlocal declaration not allowed at module level
+=== SyntaxError: name 'x' is assigned to before global declaration
+def f():
+    global x
+    x = 1
+    global x
+---
+  File "case.py", line 4
+    global x
+    ^^^^^^^^
+SyntaxError: name 'x' is assigned to before global declaration
+=== SyntaxError: name 'x' is assigned to before global declaration (2)
+def f():
+    x = 1
+    global x
+---
+  File "case.py", line 3
+    global x
+    ^^^^^^^^
+SyntaxError: name 'x' is assigned to before global declaration
+=== SyntaxError: no binding for nonlocal 'zz' found
+def f():
+    nonlocal zz
+---
+  File "case.py", line 2
+    nonlocal zz
+    ^^^^^^^^^^^
+SyntaxError: no binding for nonlocal 'zz' found
+=== SyntaxError: 'yield' outside function
+yield 5
+---
+  File "case.py", line 1
+    yield 5
+    ^^^^^^^
+SyntaxError: 'yield' outside function
+=== SyntaxError: 'await' outside function
+await x
+---
+  File "case.py", line 1
+    await x
+    ^^^^^^^
+SyntaxError: 'await' outside function
+=== SyntaxError: duplicate argument 'a' in function definition
+def f(a, a): pass
+---
+  File "case.py", line 1
+    def f(a, a): pass
+             ^
+SyntaxError: duplicate argument 'a' in function definition
+=== SyntaxError: expected ':' (7)
+with open("x") as f
+    pass
+---
+  File "case.py", line 1
+    with open("x") as f
+                       ^
+SyntaxError: expected ':'
+=== SyntaxError: multiple exception types must be parenthesized
+try:
+    x
+except A, B:
+    pass
+---
+  File "case.py", line 3
+    except A, B:
+           ^^^^
+SyntaxError: multiple exception types must be parenthesized
+=== SyntaxError: default 'except:' must be last
+try:
+    x
+except:
+    y
+except B:
+    z
+---
+  File "case.py", line 3
+    except:
+    ^^^^^^^
+SyntaxError: default 'except:' must be last
+=== SyntaxError: invalid syntax (12)
+x = {a, b: c}
+---
+  File "case.py", line 1
+    x = {a, b: c}
+             ^
+SyntaxError: invalid syntax
+=== SyntaxError: ':' expected after dictionary key (2)
+x = {a: b, **c, d}
+---
+  File "case.py", line 1
+    x = {a: b, **c, d}
+                    ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: 'return' with value in async generator
+async def f():
+    yield 1
+    return 2
+---
+  File "case.py", line 3
+    return 2
+    ^^^^^^^^
+SyntaxError: 'return' with value in async generator
+=== SyntaxError: 'continue' not properly in loop
+continue
+---
+  File "case.py", line 1
+    continue
+    ^^^^^^^^
+SyntaxError: 'continue' not properly in loop
+=== "\d"
+"\d"
+---
+--- errors
+case.py:1: SyntaxWarning: invalid escape sequence '\d'
+  "\d"
+=== SyntaxError: bytes can only contain ASCII literal characters
+b"é"
+---
+  File "case.py", line 1
+    b"é"
+    ^^^^
+SyntaxError: bytes can only contain ASCII literal characters
+=== SyntaxError: invalid syntax (13)
+x = 5 if y else
+---
+  File "case.py", line 1
+    x = 5 if y else
+                   ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (4)
+print("a" b "c")
+---
+  File "case.py", line 1
+    print("a" b "c")
+          ^^^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== IndentationError: expected an indented block after 'case' statement on
+match x:
+    case 1:
+    print(1)
+---
+  File "case.py", line 3
+    print(1)
+    ^^^^^
+IndentationError: expected an indented block after 'case' statement on line 2
+=== SyntaxError: invalid syntax (14)
+x = "a" 5
+---
+  File "case.py", line 1
+    x = "a" 5
+            ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (15)
+not = 5
+---
+  File "case.py", line 1
+    not = 5
+        ^
+SyntaxError: invalid syntax
+=== SyntaxError: expected ':' (8)
+if x == 1
+---
+  File "case.py", line 1
+    if x == 1
+             ^
+SyntaxError: expected ':'
+=== SyntaxError: invalid syntax (16)
+if x == 1 then:
+    pass
+---
+  File "case.py", line 1
+    if x == 1 then:
+              ^^^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (5)
+(a b)
+---
+  File "case.py", line 1
+    (a b)
+     ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: 'in' expected after for-loop variables
+x = [a for b c]
+---
+  File "case.py", line 1
+    x = [a for b c]
+                 ^
+SyntaxError: 'in' expected after for-loop variables
+=== SyntaxError: invalid syntax (17)
+def f(:
+  pass
+---
+  File "case.py", line 1
+    def f(:
+          ^
+SyntaxError: invalid syntax
+=== SyntaxError: '(' was never closed (3)
+foo(a, b
+bar()
+---
+  File "case.py", line 1
+    foo(a, b
+       ^
+SyntaxError: '(' was never closed
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (6)
+x = {"a": 1 "b": 2}
+---
+  File "case.py", line 1
+    x = {"a": 1 "b": 2}
+              ^^^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (7)
+x = {"a" 1}
+---
+  File "case.py", line 1
+    x = {"a" 1}
+         ^^^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: expression expected after dictionary key and ':'
+x = {"a":}
+---
+  File "case.py", line 1
+    x = {"a":}
+            ^
+SyntaxError: expression expected after dictionary key and ':'
+=== IndentationError: unindent does not match any outer indentation level (2)
+while True:
+    print(1)
+   x = 2
+---
+  File "case.py", line 3
+    x = 2
+         ^
+IndentationError: unindent does not match any outer indentation level
+=== IndentationError: unexpected indent (2)
+a = 1
+    b = 2
+---
+  File "case.py", line 2
+    b = 2
+IndentationError: unexpected indent
+=== IndentationError: unexpected indent (3)
+	if x:
+---
+  File "case.py", line 1
+    	if x:
+    ^
+IndentationError: unexpected indent
+=== TabError: inconsistent use of tabs and spaces in indentation
+if x:
+	y = 1
+        z = 2
+---
+  File "case.py", line 3
+    z = 2
+TabError: inconsistent use of tabs and spaces in indentation
+=== SyntaxError: invalid digit '2' in binary literal
+x = 0b12
+---
+  File "case.py", line 1
+    x = 0b12
+           ^
+SyntaxError: invalid digit '2' in binary literal
+=== SyntaxError: invalid hexadecimal literal
+x = 0xg
+---
+  File "case.py", line 1
+    x = 0xg
+         ^
+SyntaxError: invalid hexadecimal literal
+=== SyntaxError: invalid decimal literal (2)
+x = 1__2
+---
+  File "case.py", line 1
+    x = 1__2
+         ^
+SyntaxError: invalid decimal literal
+=== SyntaxError: invalid decimal literal (3)
+x = 1_
+---
+  File "case.py", line 1
+    x = 1_
+         ^
+SyntaxError: invalid decimal literal
+=== SyntaxError: invalid syntax (18)
+x = 1.5.2
+---
+  File "case.py", line 1
+    x = 1.5.2
+           ^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid decimal literal (4)
+x = 1e
+---
+  File "case.py", line 1
+    x = 1e
+        ^
+SyntaxError: invalid decimal literal
+=== SyntaxError: invalid digit '9' in octal literal
+x = 0o9
+---
+  File "case.py", line 1
+    x = 0o9
+          ^
+SyntaxError: invalid digit '9' in octal literal
+=== SyntaxError: invalid decimal literal (5)
+x = 1.a
+---
+  File "case.py", line 1
+    x = 1.a
+         ^
+SyntaxError: invalid decimal literal
+=== SyntaxError: invalid decimal literal (6)
+x = 12abc
+---
+  File "case.py", line 1
+    x = 12abc
+         ^
+SyntaxError: invalid decimal literal
+=== IndentationError: expected an indented block after 'if' statement on l (3)
+if x:
+---
+  File "case.py", line 1
+    if x:
+IndentationError: expected an indented block after 'if' statement on line 1
+=== IndentationError: expected an indented block after 'if' statement on l (4)
+if x:
+---
+  File "case.py", line 1
+    if x:
+IndentationError: expected an indented block after 'if' statement on line 1
+=== IndentationError: expected an indented block after 'if' statement on l (5)
+if x:
+    # c
+---
+  File "case.py", line 2
+    # c
+IndentationError: expected an indented block after 'if' statement on line 1
+=== IndentationError: expected an indented block after 'if' statement on l (6)
+def f():
+    if x:
+---
+  File "case.py", line 2
+    if x:
+IndentationError: expected an indented block after 'if' statement on line 2
+=== IndentationError: expected an indented block after 'if' statement on l (7)
+def f():
+    if x:
+
+    # foo
+---
+  File "case.py", line 4
+    # foo
+IndentationError: expected an indented block after 'if' statement on line 2
+=== IndentationError: expected an indented block after 'if' statement on l (8)
+class A:
+    def f(self):
+        if x:
+        
+---
+  File "case.py", line 4
+    
+IndentationError: expected an indented block after 'if' statement on line 3
+=== IndentationError: expected an indented block after 'else' statement on
+x = 1
+if x:
+    pass
+else:
+---
+  File "case.py", line 4
+    else:
+IndentationError: expected an indented block after 'else' statement on line 4
+=== SyntaxError: expected 'except' or 'finally' block (2)
+try:
+    pass
+---
+  File "case.py", line 2
+    pass
+SyntaxError: expected 'except' or 'finally' block
+=== SyntaxError: invalid syntax (19)
+@foo
+---
+  File "case.py", line 1
+    @foo
+SyntaxError: invalid syntax
+=== SyntaxError: expected 'except' or 'finally' block (3)
+try:
+    pass
+---
+  File "case.py", line 2
+    pass
+SyntaxError: expected 'except' or 'finally' block
+=== SyntaxError: unexpected EOF while parsing
+x = \
+---
+  File "case.py", line 1
+    x = \
+         ^
+SyntaxError: unexpected EOF while parsing
+=== SyntaxError: unexpected EOF while parsing (2)
+x = \
+---
+  File "case.py", line 1
+    x = \
+         ^
+SyntaxError: unexpected EOF while parsing
+=== SyntaxError: unexpected EOF while parsing (3)
+x = 5 \
+\
+---
+  File "case.py", line 2
+    \
+     ^
+SyntaxError: unexpected EOF while parsing
+=== SyntaxError: '{' was never closed
+f"{a
+---
+  File "case.py", line 1
+    f"{a
+      ^
+SyntaxError: '{' was never closed
+=== SyntaxError: '{' was never closed (2)
+f"{a
+---
+  File "case.py", line 1
+    f"{a
+      ^
+SyntaxError: '{' was never closed
+=== SyntaxError: '{' was never closed (3)
+f"{a +
+b
+---
+  File "case.py", line 1
+    f"{a +
+      ^
+SyntaxError: '{' was never closed
+=== SyntaxError: '{' was never closed (4)
+f"""{a
+---
+  File "case.py", line 1
+    f"""{a
+        ^
+SyntaxError: '{' was never closed
+=== SyntaxError: '{' was never closed (5)
+f"""{a
+
+b
+---
+  File "case.py", line 1
+    f"""{a
+        ^
+SyntaxError: '{' was never closed
+=== SyntaxError: unterminated f-string literal (detected at line 1)
+f"{a}
+---
+  File "case.py", line 1
+    f"{a}
+    ^
+SyntaxError: unterminated f-string literal (detected at line 1)
+=== SyntaxError: f-string: newlines are not allowed in format specifiers f
+f"{a:x
+---
+  File "case.py", line 1
+    f"{a:x
+          ^
+SyntaxError: f-string: newlines are not allowed in format specifiers for single quoted f-strings
+=== SyntaxError: f-string: newlines are not allowed in format specifiers f (2)
+f"{a:x
+---
+  File "case.py", line 1
+    f"{a:x
+          ^
+SyntaxError: f-string: newlines are not allowed in format specifiers for single quoted f-strings
+=== SyntaxError: '{' was never closed (6)
+f"{a!r
+---
+  File "case.py", line 1
+    f"{a!r
+      ^
+SyntaxError: '{' was never closed
+=== SyntaxError: closing parenthesis '}' does not match opening parenthesi
+x = f"{a[1}"
+---
+  File "case.py", line 1
+    x = f"{a[1}"
+              ^
+SyntaxError: closing parenthesis '}' does not match opening parenthesis '['
+=== SyntaxError: f-string: unmatched ')'
+x = f"{a)}"
+---
+  File "case.py", line 1
+    x = f"{a)}"
+            ^
+SyntaxError: f-string: unmatched ')'
+=== SyntaxError: invalid syntax (20)
+f"{a["b"]}"
+x y
+---
+  File "case.py", line 2
+    x y
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: f-string: expecting '}', or format specs
+f"{a:{b}"
+---
+  File "case.py", line 1
+    f"{a:{b}"
+            ^
+SyntaxError: f-string: expecting '}', or format specs
+=== NameError: name 'a' is not defined
+f"{a:{b:{c}}}"
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    f"{a:{b:{c}}}"
+       ^
+NameError: name 'a' is not defined
+=== SyntaxError: f-string: invalid conversion character 'x': expected 's',
+f"{a!x}"
+---
+  File "case.py", line 1
+    f"{a!x}"
+         ^
+SyntaxError: f-string: invalid conversion character 'x': expected 's', 'r', or 'a'
+=== SyntaxError: f-string: conversion type must come right after the excla
+f"{a! r}"
+---
+  File "case.py", line 1
+    f"{a! r}"
+        ^^^
+SyntaxError: f-string: conversion type must come right after the exclamation mark
+=== SyntaxError: f-string: missing conversion character
+f"{a!}"
+---
+  File "case.py", line 1
+    f"{a!}"
+         ^
+SyntaxError: f-string: missing conversion character
+=== SyntaxError: f-string: single '}' is not allowed
+f"}"
+---
+  File "case.py", line 1
+    f"}"
+      ^
+SyntaxError: f-string: single '}' is not allowed
+=== SyntaxError: f-string: expecting '}' (2)
+f"{a b"
+---
+  File "case.py", line 1
+    f"{a b"
+         ^
+SyntaxError: f-string: expecting '}'
+=== SyntaxError: f-string: lambda expressions are not allowed without pare
+f"{lambda x: 1}"
+---
+  File "case.py", line 1
+    f"{lambda x: 1}"
+       ^^^^^^^^^
+SyntaxError: f-string: lambda expressions are not allowed without parentheses
+=== SyntaxError: can't use starred expression here
+f"{*a}"
+---
+  File "case.py", line 1
+    f"{*a}"
+       ^^
+SyntaxError: can't use starred expression here
+=== SyntaxError: f-string: expecting '}' (3)
+f"{a = }{b"
+---
+  File "case.py", line 1
+    f"{a = }{b"
+             ^
+SyntaxError: f-string: expecting '}'
+=== SyntaxError: f-string: expecting '}' (4)
+f"{"
+---
+  File "case.py", line 1
+    f"{"
+       ^
+SyntaxError: f-string: expecting '}'
+=== SyntaxError: '{' was never closed (7)
+f"{
+---
+  File "case.py", line 1
+    f"{
+      ^
+SyntaxError: '{' was never closed
+=== NameError: name 'a' is not defined (2)
+f'{a['b']}'
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    f'{a['b']}'
+       ^
+NameError: name 'a' is not defined
+=== SyntaxError: f-string: expecting '}' (5)
+f"{a:{"
+---
+  File "case.py", line 1
+    f"{a:{"
+          ^
+SyntaxError: f-string: expecting '}'
+=== SyntaxError: unexpected character after line continuation character (2)
+f"{a\n}"
+---
+  File "case.py", line 1
+    f"{a\n}"
+         ^
+SyntaxError: unexpected character after line continuation character
+=== SyntaxError: '{' was never closed (8)
+f"{a#}"
+---
+  File "case.py", line 1
+    f"{a#}"
+      ^
+SyntaxError: '{' was never closed
+=== SyntaxError: f-string: expecting '}' (6)
+print(f"{a" + 1)
+---
+  File "case.py", line 1
+    print(f"{a" + 1)
+              ^
+SyntaxError: f-string: expecting '}'
+=== SyntaxError: unterminated f-string literal (detected at line 1) (2)
+print(f"abc)
+---
+  File "case.py", line 1
+    print(f"abc)
+          ^
+SyntaxError: unterminated f-string literal (detected at line 1)
+=== SyntaxError: unterminated triple-quoted f-string literal (detected at
+print(f"""abc)
+---
+  File "case.py", line 1
+    print(f"""abc)
+          ^
+SyntaxError: unterminated triple-quoted f-string literal (detected at line 1)
+=== SyntaxError: f-string: newlines are not allowed in format specifiers f (3)
+f"{a:
+---
+  File "case.py", line 1
+    f"{a:
+         ^
+SyntaxError: f-string: newlines are not allowed in format specifiers for single quoted f-strings
+=== SyntaxError: f-string: newlines are not allowed in format specifiers f (4)
+f"{a:
+}"
+---
+  File "case.py", line 1
+    f"{a:
+         ^
+SyntaxError: f-string: newlines are not allowed in format specifiers for single quoted f-strings
+=== SyntaxError: closing parenthesis '}' does not match opening parenthesi (2)
+f"{(a}"
+---
+  File "case.py", line 1
+    f"{(a}"
+         ^
+SyntaxError: closing parenthesis '}' does not match opening parenthesis '('
+=== SyntaxError: f-string: single '}' is not allowed (2)
+f"{a:x}}"
+---
+  File "case.py", line 1
+    f"{a:x}}"
+           ^
+SyntaxError: f-string: single '}' is not allowed
+=== SyntaxError: f-string: expecting '=', or '!', or ':', or '}'
+f"{a$b}"
+---
+  File "case.py", line 1
+    f"{a$b}"
+        ^
+SyntaxError: f-string: expecting '=', or '!', or ':', or '}'
+=== SyntaxError: invalid syntax (21)
+def f(a, b c = 1): pass
+---
+  File "case.py", line 1
+    def f(a, b c = 1): pass
+               ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (22)
+def f(b c = 1): pass
+---
+  File "case.py", line 1
+    def f(b c = 1): pass
+            ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (23)
+def f(a: x, b c): pass
+---
+  File "case.py", line 1
+    def f(a: x, b c): pass
+                  ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (24)
+def f(a, b c): pass
+---
+  File "case.py", line 1
+    def f(a, b c): pass
+               ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of ' (2)
+x = a{ (d=1)
+---
+  File "case.py", line 1
+    x = a{ (d=1)
+            ^^^
+SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+=== SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of ' (3)
+x = a{ (d=1)}
+---
+  File "case.py", line 1
+    x = a{ (d=1)}
+            ^^^
+SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (8)
+a{ b c }
+---
+  File "case.py", line 1
+    a{ b c }
+       ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: ':' expected after dictionary key (3)
+x = {"a": 1, "b" 2}
+---
+  File "case.py", line 1
+    x = {"a": 1, "b" 2}
+                   ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: ':' expected after dictionary key (4)
+x = {"a": 1, "b" 2, "c": 3}
+---
+  File "case.py", line 1
+    x = {"a": 1, "b" 2, "c": 3}
+                   ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: ':' expected after dictionary key (5)
+x = {"a": 1, b 2, "c": 3}
+---
+  File "case.py", line 1
+    x = {"a": 1, b 2, "c": 3}
+                 ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: invalid syntax (25)
+self.f"{x y(z)
+else:
+  pass
+---
+  File "case.py", line 1
+    self.f"{x y(z)
+         ^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (9)
+if f"{x y(z)
+else:
+  pass
+---
+  File "case.py", line 1
+    if f"{x y(z)
+          ^^^^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: f-string: newlines are not allowed in format specifiers f (5)
+x y f"{x:
+---
+  File "case.py", line 1
+    x y f"{x:
+             ^
+SyntaxError: f-string: newlines are not allowed in format specifiers for single quoted f-strings
+=== SyntaxError: f-string: newlines are not allowed in format specifiers f (6)
+x y f"{x
+:
+---
+  File "case.py", line 2
+    :
+     ^
+SyntaxError: f-string: newlines are not allowed in format specifiers for single quoted f-strings
+=== SyntaxError: arguments cannot follow var-keyword argument
+def f(**a, **b): pass
+---
+  File "case.py", line 1
+    def f(**a, **b): pass
+               ^^
+SyntaxError: arguments cannot follow var-keyword argument
+=== SyntaxError: at least one argument must precede /
+def f(/, a): pass
+---
+  File "case.py", line 1
+    def f(/, a): pass
+          ^
+SyntaxError: at least one argument must precede /
+=== SyntaxError: arguments cannot follow var-keyword argument (2)
+x = lambda **a, b: 1
+---
+  File "case.py", line 1
+    x = lambda **a, b: 1
+                    ^
+SyntaxError: arguments cannot follow var-keyword argument
+=== SyntaxError: parameter without a default follows parameter with a defa (2)
+x = lambda a, a=1, b: 1
+---
+  File "case.py", line 1
+    x = lambda a, a=1, b: 1
+                       ^
+SyntaxError: parameter without a default follows parameter with a default
+=== SyntaxError: invalid syntax (26)
+x y (z=1)
+---
+  File "case.py", line 1
+    x y (z=1)
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (27)
+x y [z=1]
+---
+  File "case.py", line 1
+    x y [z=1]
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of ' (4)
+x {z=1}
+---
+  File "case.py", line 1
+    x {z=1}
+       ^^^
+SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+=== SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of ' (5)
+x {(z=1)}
+---
+  File "case.py", line 1
+    x {(z=1)}
+        ^^^
+SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+=== SyntaxError: invalid syntax (28)
+x 5 (z=1)
+---
+  File "case.py", line 1
+    x 5 (z=1)
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: ':' expected after dictionary key (6)
+x = {**a, b c}
+---
+  File "case.py", line 1
+    x = {**a, b c}
+              ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: ':' expected after dictionary key (7)
+x = {"a": 1, f(b c): 2}
+---
+  File "case.py", line 1
+    x = {"a": 1, f(b c): 2}
+                 ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: ':' expected after dictionary key (8)
+x = {"a": 1, b if c}
+---
+  File "case.py", line 1
+    x = {"a": 1, b if c}
+                 ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (10)
+x = {"a": 1 b, 2: 3}
+---
+  File "case.py", line 1
+    x = {"a": 1 b, 2: 3}
+              ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (11)
+x = {"a": f(1 b), 2: 3}
+---
+  File "case.py", line 1
+    x = {"a": f(1 b), 2: 3}
+                ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: ':' expected after dictionary key (9)
+x = {"a": 1, "b" 2: 3}
+---
+  File "case.py", line 1
+    x = {"a": 1, "b" 2: 3}
+                   ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: ':' expected after dictionary key (10)
+{"a": 1, "b" 2}
+---
+  File "case.py", line 1
+    {"a": 1, "b" 2}
+               ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: ':' expected after dictionary key (11)
+f({"a": 1, "b" 2})
+---
+  File "case.py", line 1
+    f({"a": 1, "b" 2})
+                 ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: ':' expected after dictionary key (12)
+x = {"a": 1, "b" "c" 2}
+---
+  File "case.py", line 1
+    x = {"a": 1, "b" "c" 2}
+                       ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (12)
+x = {a: 1, b: 2 c: 3}
+---
+  File "case.py", line 1
+    x = {a: 1, b: 2 c: 3}
+                  ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: ':' expected after dictionary key (13)
+x = {a: 1, "b" c d}
+---
+  File "case.py", line 1
+    x = {a: 1, "b" c d}
+                 ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: ':' expected after dictionary key (14)
+x = {a: 1, b.c d}
+---
+  File "case.py", line 1
+    x = {a: 1, b.c d}
+                 ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: ':' expected after dictionary key (15)
+x = [{a: 1}, {a: 1, b c}]
+---
+  File "case.py", line 1
+    x = [{a: 1}, {a: 1, b c}]
+                        ^
+SyntaxError: ':' expected after dictionary key
+=== SyntaxError: f-string: valid expression required before '}' (2)
+f"a{} b}"
+---
+  File "case.py", line 1
+    f"a{} b}"
+        ^
+SyntaxError: f-string: valid expression required before '}'
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (13)
+f"{x y} b}"
+---
+  File "case.py", line 1
+    f"{x y} b}"
+       ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: f-string: single '}' is not allowed (3)
+x y f"} b"
+---
+  File "case.py", line 1
+    x y f"} b"
+          ^
+SyntaxError: f-string: single '}' is not allowed
+=== SyntaxError: invalid syntax (29)
+x.f"{x y(z)
+else:
+  pass
+---
+  File "case.py", line 1
+    x.f"{x y(z)
+      ^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (30)
+x.f"{x y
+else:
+  pass
+---
+  File "case.py", line 1
+    x.f"{x y
+      ^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (31)
+x.f"{x:
+else:
+  pass
+---
+  File "case.py", line 1
+    x.f"{x:
+      ^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (32)
+x.f"{x
+:
+  pass
+---
+  File "case.py", line 1
+    x.f"{x
+      ^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (33)
+x.f"{x}} b"
+---
+  File "case.py", line 1
+    x.f"{x}} b"
+      ^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (34)
+x.y z f"{x}} b"
+---
+  File "case.py", line 1
+    x.y z f"{x}} b"
+        ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (14)
+def f(self, b: a[b], c d = 1) -> None:
+  pass
+---
+  File "case.py", line 1
+    def f(self, b: a[b], c d = 1) -> None:
+                         ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (15)
+def f(b: a[b], c d = 1):
+  pass
+---
+  File "case.py", line 1
+    def f(b: a[b], c d = 1):
+                   ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax (35)
+def f(b, c d = 1) -> None:
+  pass
+---
+  File "case.py", line 1
+    def f(b, c d = 1) -> None:
+               ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of ' (6)
+y [z=1]
+---
+  File "case.py", line 1
+    y [z=1]
+       ^^^
+SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+=== SyntaxError: invalid syntax (36)
+x y {z=1}
+---
+  File "case.py", line 1
+    x y {z=1}
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (37)
+x 5 {z=1}
+---
+  File "case.py", line 1
+    x 5 {z=1}
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of ' (7)
+x [z=1] 5
+---
+  File "case.py", line 1
+    x [z=1] 5
+       ^^^
+SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+=== SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of ' (8)
+[z=1] 5
+---
+  File "case.py", line 1
+    [z=1] 5
+     ^^^
+SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+=== SyntaxError: invalid syntax (38)
+x y [a b]
+---
+  File "case.py", line 1
+    x y [a b]
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (39)
+x y [(a b)]
+---
+  File "case.py", line 1
+    x y [(a b)]
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (40)
+x y {a b}
+---
+  File "case.py", line 1
+    x y {a b}
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (41)
+x y z[a b]
+---
+  File "case.py", line 1
+    x y z[a b]
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (16)
+1{ b c }
+---
+  File "case.py", line 1
+    1{ b c }
+       ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (17)
+a.b{ c d }
+---
+  File "case.py", line 1
+    a.b{ c d }
+         ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (18)
+(a { b c })
+---
+  File "case.py", line 1
+    (a { b c })
+         ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (19)
+(1 { b c })
+---
+  File "case.py", line 1
+    (1 { b c })
+         ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (20)
+a [ b c ]
+---
+  File "case.py", line 1
+    a [ b c ]
+        ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (21)
+a.b [ b c ]
+---
+  File "case.py", line 1
+    a.b [ b c ]
+          ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (22)
+a { b c } + 1
+---
+  File "case.py", line 1
+    a { b c } + 1
+        ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax (42)
+a 5
+---
+  File "case.py", line 1
+    a 5
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (43)
+a ~{ b c }
+---
+  File "case.py", line 1
+    a ~{ b c }
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (44)
+a not{ b c }
+---
+  File "case.py", line 1
+    a not{ b c }
+         ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (23)
+a "x" { b c }
+---
+  File "case.py", line 1
+    a "x" { b c }
+            ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (24)
+a [(b c)]
+---
+  File "case.py", line 1
+    a [(b c)]
+        ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (25)
+a {(b c)}
+---
+  File "case.py", line 1
+    a {(b c)}
+        ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (26)
+a {[b c]}
+---
+  File "case.py", line 1
+    a {[b c]}
+        ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (27)
+a {f(b c)}
+---
+  File "case.py", line 1
+    a {f(b c)}
+         ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (28)
+a -{ b c }
+---
+  File "case.py", line 1
+    a -{ b c }
+         ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (29)
+a -{b, c d }
+---
+  File "case.py", line 1
+    a -{b, c d }
+           ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (30)
+a {b, c d }
+---
+  File "case.py", line 1
+    a {b, c d }
+          ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax (45)
+x y {b, c d }
+---
+  File "case.py", line 1
+    x y {b, c d }
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (46)
+x a[1] {b, c d }
+---
+  File "case.py", line 1
+    x a[1] {b, c d }
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (47)
+a {b: 1, 2: c d }
+---
+  File "case.py", line 1
+    a {b: 1, 2: c d }
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (48)
+a {b: c d }
+---
+  File "case.py", line 1
+    a {b: c d }
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (31)
+x = 1{ b c }
+---
+  File "case.py", line 1
+    x = 1{ b c }
+           ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (32)
+return 1{ b c }
+---
+  File "case.py", line 1
+    return 1{ b c }
+              ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (33)
+if 1{ b c }: pass
+---
+  File "case.py", line 1
+    if 1{ b c }: pass
+          ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (34)
+f(1{ b c })
+---
+  File "case.py", line 1
+    f(1{ b c })
+         ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (35)
+1{ b c, d }
+---
+  File "case.py", line 1
+    1{ b c, d }
+       ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (36)
+1{ b, c d, e }
+---
+  File "case.py", line 1
+    1{ b, c d, e }
+          ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax (49)
+1 "a" { b, c d, e }
+---
+  File "case.py", line 1
+    1 "a" { b, c d, e }
+      ^^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax (50)
+1 2 { b, c d, e }
+---
+  File "case.py", line 1
+    1 2 { b, c d, e }
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (37)
+1{ c d: e }
+---
+  File "case.py", line 1
+    1{ c d: e }
+       ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (38)
+{ b c }
+---
+  File "case.py", line 1
+    { b c }
+      ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (39)
+1 [x]{ b c }
+---
+  File "case.py", line 1
+    1 [x]{ b c }
+           ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (40)
+1 + 2 { b c }
+---
+  File "case.py", line 1
+    1 + 2 { b c }
+            ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (41)
+1 if 2 { b c }
+---
+  File "case.py", line 1
+    1 if 2 { b c }
+             ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (42)
+1 { b c for }
+---
+  File "case.py", line 1
+    1 { b c for }
+        ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: expected 'else' after 'if' expression (3)
+1 { b if c }
+---
+  File "case.py", line 1
+    1 { b if c }
+        ^^^^^^
+SyntaxError: expected 'else' after 'if' expression
+=== SyntaxError: invalid syntax (51)
+a 1 { b c }
+---
+  File "case.py", line 1
+    a 1 { b c }
+      ^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (43)
+a not in {b c}
+---
+  File "case.py", line 1
+    a not in {b c}
+              ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+=== SyntaxError: invalid syntax (52)
+1 lambda: {b c}
+---
+  File "case.py", line 1
+    1 lambda: {b c}
+      ^^^^^^
+SyntaxError: invalid syntax
+=== SyntaxError: invalid syntax. Perhaps you forgot a comma? (44)
+1 ({b c})
+---
+  File "case.py", line 1
+    1 ({b c})
+        ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?

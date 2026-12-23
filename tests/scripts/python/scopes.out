@@ -1,0 +1,52 @@
+('changed', 'changed') new global
+call add (1,) []
+call add (1, 2) []
+call add (1,) [('c', 5)]
+11 3 16 add
+[[2, 2], [2, 2], [2, 2]]
+[1, 2, 3] ([1, 2, 3],)
+[2, 2, 2]
+[0, 1, 2]
+(5, 2)
+{'a': 1, 'b': 2, 'c': 3}
+(1, 2, 3, 4) (1, 2, 3, 4)
+TypeError pos() missing 2 required positional arguments: 'b' and 'c'
+TypeError pos() takes 3 positional arguments but 4 were given
+TypeError pos() got some positional-only arguments passed as keyword arguments: 'a, b'
+TypeError pos() missing 1 required keyword-only argument: 'd'
+TypeError pos() got an unexpected keyword argument 'e'
+call add () []
+TypeError add() missing 1 required positional argument: 'a'
+AttributeError 'function' object has no attribute 'x'
+TypeError <lambda>.<locals>.<lambda>() missing 1 required positional argument: 'a'
+TypeError d() missing 1 required positional argument: 'a'
+TypeError d() takes from 1 to 2 positional arguments but 3 were given
+TypeError kw() takes 0 positional arguments but 1 was given
+TypeError d() got multiple values for argument 'a'
+TypeError f() takes 0 positional arguments but 1 was given
+TypeError pos() got multiple values for argument 'c'
+None None f outer.<locals>.C.m
+(0, (1, 2, 7), {'x': 1, 'y': 2})
+(0, (1, 2, 5), {})
+610
+5
+name 'y' is not defined
+7
+name 'y' is not defined
+((1, 2), 3, {'z': 4})
+[1, 'x'] {'a': <class 'int'>, 'b': 'str', 'return': <class 'list'>}
+None True
+generator
+1 2 3
+[1, 2] [1, 2] [1, 2] True
+1 2 3 [4, 5]
+x y
+(1,)
+18
+[11, 9, 4, 1, 2, 3, 4]
+[9, 4, 1, 2, 3]
+n 5
+[1, 1] 1
+3
+True True False True True
+5 [] [] x

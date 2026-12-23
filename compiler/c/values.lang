@@ -124,11 +124,7 @@ fn known_as(e, t) {
         return number(0, t, e.tok)
       }
       # Towards zero.
-      v = floor(abs(x[1]) / x[2])
-      if x[1] < 0 {
-        v = -v
-      }
-      return number(nearest(t, v), t, e.tok)
+      return number(nearest(t, whole_part(x)), t, e.tok)
     }
     if t.k == "int" {
       # Not a number, or infinite.
@@ -411,9 +407,19 @@ fn for_place(p, e, t, where, about) {
     return bad(e.tok)
   }
   if types.is_number(t) and types.is_number(from) {
-    if e.k == "num" and t.k == "int" and types.fit(t, e.v) != e.v and t.rank > 0 {
-      if from.signed or t.size < from.size {
-        overflow_note(p, e, t, at)
+    if t.k == "int" and t.rank > 0 {
+      if e.k == "num" {
+        if types.fit(t, e.v) != e.v {
+          overflow_note(p, e, t, where)
+        }
+      } else if e.k == "fnum" {
+        x = exact(e.b)
+        if x != nil {
+          v = whole_part(x)
+          if nearest(t, v) != v {
+            lost_note(p, e, t, where, "overflow", shown_point(e), nearest(t, v))
+          }
+        }
       }
     }
     return as_type(e, t)
@@ -459,20 +465,97 @@ fn are_chars(a, b) {
   return a.k == "int" and b.k == "int" and a.size == b.size and a.rank == b.rank
 }
 
-fn overflow_note(p, e, t, at) {
-  # Only when something is lost: 0xFFFFFFFF for an int is all right.
-  if e.v >= 0 and e.v < 2 ^ (8 * t.size) and not e.t.signed {
-    return nil
-  }
-  if e.v >= 0 and e.v < 2 ^ (8 * t.size) and t.signed and t.size < 4 and e.t.size == 4 and e.v < 256 {
-    if t.size > 1 {
+# The value of e does not fit in the type t. gcc says so only when the type
+# with as many bits, but the other way with signs, could not have it either:
+# 200 for a char and -1 for an unsigned char are all right.
+fn overflow_note(p, e, t, where) {
+  half = 2 ^ (8 * t.size - 1)
+  id = "overflow"
+  if t.signed {
+    if e.v >= 0 and e.v < 2 * half {
       return nil
     }
+  } else {
+    if e.v >= -half and e.v < half {
+      return nil
+    }
+    id = "overflow_unsigned"
   }
-  if e.v < 0 and not t.signed {
-    return nil
+  if not e.t.signed {
+    id = "overflow_plain"
   }
-  source.warn(p.s, at, "overflow", [types.shown(e.t), types.shown(t), e.v, types.fit(t, e.v)])
+  lost_note(p, e, t, where, id, "" + e.v, types.fit(t, e.v))
+}
+
+fn lost_note(p, e, t, where, id, shown, left) {
+  tok = get(e, "first", e.tok)
+  size = source.width_of(tok)
+  if where == "argument" and has(e, "last") {
+    # On the same line, places are one after the other.
+    if source.line_of(tok.loc) == source.line_of(e.last.loc) {
+      size = e.last.loc + source.width_of(e.last) - tok.loc
+    }
+  }
+  source.problem(p.s, "warning", tok.loc, id, [types.shown(e.t), types.shown(t), shown, left], size)
+}
+
+# n / d without what comes after the point.
+fn whole_part(x) {
+  v = floor(abs(x[1]) / x[2])
+  if x[1] < 0 {
+    return -v
+  }
+  return v
+}
+
+# A number with a point the way gcc shows it: 1.0e+10, with the 17 digits
+# that tell all of them apart (9 for a float), without zeros at the end.
+fn shown_point(e) {
+  x = exact(e.b)
+  if x == nil {
+    return "Inf"
+  }
+  digits = 17
+  if e.t.size == 4 {
+    digits = 9
+  }
+  minus = ""
+  n = abs(x[1])
+  d = x[2]
+  if x[1] < 0 {
+    minus = "-"
+  }
+  if n == 0 {
+    return "0.0"
+  }
+  power = 0
+  while n >= 10 * d {
+    d = d * 10
+    power += 1
+  }
+  while n < d {
+    n = n * 10
+    power -= 1
+  }
+  all = floor(n * 10 ^ (digits - 1) * 2 / d + 1)
+  all = floor(all / 2)
+  if all >= 10 ^ digits {
+    all = floor(all / 10)
+    power += 1
+  }
+  t = "" + all
+  while len(t) > 2 and t[len(t)] == "0" {
+    t = t[1..len(t) - 1]
+  }
+  sign = "+"
+  if power < 0 {
+    sign = "-"
+  }
+  end = ""
+  if e.t.size == 4 {
+    end = "f"
+  }
+  return minus + t[1] + "." + t[2..len(t)] + "e" + sign + abs(power) + end
 }
 
 fn say(p, what, e, t, where, about, at) {
@@ -1184,7 +1267,8 @@ fn member(p, a, name, tok, sign) {
       close = find_close(name.v, member_names(a.t.s))
     }
     if close != nil {
-      source.wrong(p.s, sign, "no_member_like", [types.shown(plain(a.t)), name.v, close])
+      source.wrong(p.s, name, "no_member_like", [types.shown(plain(a.t)), name.v, close])
+      p.s.problems[len(p.s.problems)].put = close
     } else {
       source.wrong(p.s, sign, "no_member", [types.shown(plain(a.t)), name.v])
     }

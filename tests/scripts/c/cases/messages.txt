@@ -1,0 +1,110 @@
+=== a name that was not declared, and names that are like it
+int main(void) {
+  int total = 0, ab = 1;
+  return x + totl + ac + x;
+}
+---
+case.c: In function 'main':
+case.c:3:10: error: 'x' undeclared (first use in this function)
+    3 |   return x + totl + ac + x;
+      |          ^
+case.c:3:10: note: each undeclared identifier is reported only once for each function it appears in
+case.c:3:14: error: 'totl' undeclared (first use in this function); did you mean 'total'?
+    3 |   return x + totl + ac + x;
+      |              ^~~~
+      |              total
+case.c:3:21: error: 'ac' undeclared (first use in this function); did you mean 'ab'?
+    3 |   return x + totl + ac + x;
+      |                     ^~
+      |                     ab
+=== members that do not exist
+struct point { int across; int up; int b; };
+int main(void) {
+  struct point p = { 1, 2, 3 };
+  p.acros = 4;
+  return p.c + p.down;
+}
+---
+case.c: In function 'main':
+case.c:4:5: error: 'struct point' has no member named 'acros'; did you mean 'across'?
+    4 |   p.acros = 4;
+      |     ^~~~~
+      |     across
+case.c:5:11: error: 'struct point' has no member named 'c'
+    5 |   return p.c + p.down;
+      |           ^
+case.c:5:17: error: 'struct point' has no member named 'down'
+    5 |   return p.c + p.down;
+      |                 ^
+=== a semicolon left out
+int f(int a) {
+  if (a > 1) {
+    return a
+  }
+  a++
+
+  return a;
+}
+int g(void) { return 1 }
+int main(void) {
+  int b = 3 // a comment
+
+  // and another
+  return b;
+}
+---
+case.c: In function 'f':
+case.c:3:13: error: expected ';' before '}' token
+    3 |     return a
+      |             ^
+      |             ;
+    4 |   }
+      |   ~          
+case.c:5:6: error: expected ';' before 'return'
+    5 |   a++
+      |      ^
+      |      ;
+    6 | 
+    7 |   return a;
+      |   ~~~~~~
+case.c: In function 'g':
+case.c:9:23: error: expected ';' before '}' token
+    9 | int g(void) { return 1 }
+      |                       ^~
+      |                       ;
+case.c: In function 'main':
+case.c:14:3: error: expected ',' or ';' before 'return'
+   14 |   return b;
+      |   ^~~~~~
+=== numbers that do not fit
+int main(void) {
+  unsigned char a = 300;
+  signed char b = 200;
+  short c = 70000;
+  int d = 5000000000;
+  unsigned char e = -1;
+  return 0;
+}
+---
+--- errors
+case.c: In function 'main':
+case.c:2:21: warning: unsigned conversion from 'int' to 'unsigned char' changes value from '300' to '44' [-Woverflow]
+    2 |   unsigned char a = 300;
+      |                     ^~~
+case.c:4:13: warning: overflow in conversion from 'int' to 'short int' changes value from '70000' to '4464' [-Woverflow]
+    4 |   short c = 70000;
+      |             ^~~~~
+case.c:5:11: warning: overflow in conversion from 'long int' to 'int' changes value from '5000000000' to '705032704' [-Woverflow]
+    5 |   int d = 5000000000;
+      |           ^~~~~~~~~~
+=== a function that is not declared, and one that is defined twice
+int f(void) { return 1; }
+int f(void) { return 2; }
+int main(void) { return f(); }
+---
+case.c:2:5: error: redefinition of 'f'
+    2 | int f(void) { return 2; }
+      |     ^
+case.c:1:5: note: previous definition of 'f' with type 'int(void)'
+    1 | int f(void) { return 1; }
+      |     ^

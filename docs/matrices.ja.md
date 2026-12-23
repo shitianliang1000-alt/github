@@ -12,7 +12,7 @@
 
 ```sh
 sh bootstrap/build.sh                # 最初に1回だけ。PythonとNode.jsが必要です
-build/lang first.lang first          # x86-64のLinuxの場合
+build/lang build first.lang first    # x86-64のLinuxの場合
 ./first
 ```
 

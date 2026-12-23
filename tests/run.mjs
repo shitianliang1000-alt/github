@@ -3,7 +3,8 @@
 //
 //   node tests/run.mjs build/stage3.wasm              programs compiled with
 //                                                     this compiler
-//   node tests/run.mjs --native build/lang            the same as executables
+//   node tests/run.mjs --native build/lang            the same as executables,
+//                                                     with the lang command
 //                                                     (Linux on x86-64)
 //   node tests/run.mjs --with "target/release/lang --allow"
 //                                                     any command that runs a
@@ -284,7 +285,7 @@ async function runAll(tests, options) {
     // The command runs from another folder, so its files need full names.
     const full = (part) => (/[/\\]/.test(part) ? resolve(part) : part);
     const commands = options.native
-      ? [[full(options.native), "main.lang", "main", "--runtime", options.runtime], ["./main"]]
+      ? [[full(options.native), "build", "main.lang", "main", "--runtime", options.runtime], ["./main"]]
       : [[...options.command.split(" ").map(full), "main.lang"]];
     await Promise.all(Array.from({ length: many }, async () => {
       while (next < tests.length) {
@@ -342,7 +343,7 @@ async function checkLines(options) {
   const work = mkdtempSync(join(tmpdir(), "lang-test-"));
   const program = join(work, "main");
   writeFileSync(`${program}.lang`, LINES.replace("WATCHED", "true"));
-  execFileSync(resolve(options.native), [`${program}.lang`, program, "--runtime", options.runtime]);
+  execFileSync(resolve(options.native), ["build", `${program}.lang`, program, "--runtime", options.runtime]);
   const terminal = spawn("script", ["-qec", program, "/dev/null"], { stdio: ["ignore", "pipe", "ignore"] });
   const got = await new Promise((done, fail) => {
     let text = "";
@@ -395,8 +396,7 @@ async function main() {
   }
   if (!options.command && !options.native && !options.compiler) {
     console.error('usage: node tests/run.mjs compiler.wasm [topic …]\n'
-      + '       node tests/run.mjs --native compiler [topic …]\n'
-
+      + '       node tests/run.mjs --native lang [topic …]\n'
       + '       node tests/run.mjs --with "command" [topic …]');
     process.exit(2);
   }

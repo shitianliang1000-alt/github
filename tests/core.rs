@@ -1,5 +1,5 @@
 //! The programs in tests/core show what Lang core does. The Rust version,
-//! lang0 (bootstrap/lang0.py) and programs compiled by compiler/main.lang
+//! lang0 (bootstrap/lang0.py) and programs compiled by compiler/core.lang
 //! must all print what the .out file next to each program says;
 //! bootstrap/build.sh checks the other two.
 

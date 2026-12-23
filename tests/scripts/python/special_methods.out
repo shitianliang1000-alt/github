@@ -1,0 +1,38 @@
+A(7) A(13) A(-3) True True 1 False True [3, 3, 3] foo 8
+A(8) 8 <spec> <x>
+set k 1
+del k
+entered
+no zip
+unsupported operand type(s) for +: 'A' and 'str'
+'<' not supported between instances of 'A' and 'A'
+new M {'flag': 1}
+creating M
+5 by meta 42 meta prop M <class '__main__.Meta'> Meta
+new N {}
+creating N
+6
+['D', 'C1', 'C2', 'B1'] ['D', 'C1', 'C2', 'B1', 'object']
+10 10
+deleted
+property 'r' of 'RO' object has no setter
+name HasDesc d
+unset
+5 {'d': 5} {'d': 5}
+1 False <member 'a' of 'S' objects>
+'S' object has no attribute 'c' and no __dict__ for setting new attributes
+[1, 2, 3, 4] 10 4 [2, 3, 4] True L [1, 2, 3, 4, 5]
+1 zzzz {'a': 1}
+12 6 I True True
+HEY! ab 3 True 1
+(1, 2) 1 3
+default True False True
+9 ['_v', 'dynamic']
+False
+((1, 2), {'x': 3})
+[C1, C2, C3] C5 True False
+sub Sub t
+t [<class '__main__.Sub'>]
+G[<class 'int'>] G[x]
+5 True <class 'int'> <class 'type'>
+inner Outer.Inner

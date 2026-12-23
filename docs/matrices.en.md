@@ -13,7 +13,7 @@ how to compile a program and run it
 
 ```sh
 sh bootstrap/build.sh                # once; needs Python and Node.js
-build/lang first.lang first          # on Linux with an x86-64 processor
+build/lang build first.lang first    # on Linux with an x86-64 processor
 ./first
 ```
 

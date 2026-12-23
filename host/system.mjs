@@ -19,12 +19,22 @@ const ERRORS = {
 };
 
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 function sleep(ms) {
   if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-export function nodeSystem({ write = null } = {}) {
+export function nodeSystem({ write = null, start = null, folder = null } = {}) {
+  // Where names of files without a folder are looked for. The program can
+  // change it; a thread of Node.js cannot change that of the process.
+  let here = path.resolve(folder ?? process.cwd());
+  const place = (call, i) => {
+    const name = call.text(call.number(i));
+    if (name === "") throw Object.assign(new Error("no name"), { code: "ENOENT" });
+    // A / at the end asks for a folder.
+    return path.resolve(here, name) + (/[/\\]$/.test(name) ? path.sep : "");
+  };
   // The files that the program has open. The first three are always there.
   const open = new Map([0, 1, 2].map((fd) => [fd, { fd, at: null }]));
   const file = (n) => {
@@ -103,7 +113,7 @@ export function nodeSystem({ write = null } = {}) {
       if (flags & 128) how |= c.O_EXCL;
       if (flags & 512) how |= c.O_TRUNC;
       if (flags & 1024) how |= c.O_APPEND;
-      const name = call.text(call.number(0));
+      const name = place(call, 0);
       const fd = fs.openSync(name, how, call.number(2) || 0o666);
       const s = fs.fstatSync(fd);
       if (s.isDirectory() && (flags & 3) !== 0) {
@@ -125,11 +135,16 @@ export function nodeSystem({ write = null } = {}) {
     },
     // stat, fstat
     4(call) {
-      call.put(call.number(1), about(fs.statSync(call.text(call.number(0)))));
+      call.put(call.number(1), about(fs.statSync(place(call, 0))));
       return 0;
     },
     5(call) {
       call.put(call.number(1), about(fs.fstatSync(file(call.number(0)).fd)));
+      return 0;
+    },
+    // lstat: a link itself, not what it leads to
+    6(call) {
+      call.put(call.number(1), about(fs.lstatSync(place(call, 0))));
       return 0;
     },
     // lseek
@@ -150,7 +165,7 @@ export function nodeSystem({ write = null } = {}) {
     },
     // access
     21(call) {
-      fs.accessSync(call.text(call.number(0)), call.number(1));
+      fs.accessSync(place(call, 0), call.number(1));
       return 0;
     },
     // nanosleep
@@ -160,35 +175,52 @@ export function nodeSystem({ write = null } = {}) {
       return 0;
     },
     39: () => process.pid,
+    // ftruncate
+    77(call) {
+      fs.ftruncateSync(file(call.number(0)).fd, call.number(1));
+      return 0;
+    },
     // getcwd: how many bytes, with the 0
     79(call) {
-      const name = encoder.encode(process.cwd().replaceAll(path.sep, "/") + "\0");
+      const name = encoder.encode(here.replaceAll(path.sep, "/") + "\0");
       if (name.length > call.number(1)) return -34;
       call.put(call.number(0), name);
       return name.length;
     },
+    // chdir, rename, mkdir, rmdir, unlink, symlink, readlink, chmod
     80(call) {
-      process.chdir(call.text(call.number(0)));
+      const name = place(call, 0);
+      if (!fs.statSync(name).isDirectory()) throw Object.assign(new Error("no folder"), { code: "ENOTDIR" });
+      here = path.resolve(name);
       return 0;
     },
     82(call) {
-      fs.renameSync(call.text(call.number(0)), call.text(call.number(1)));
+      fs.renameSync(place(call, 0), place(call, 1));
       return 0;
     },
     83(call) {
-      fs.mkdirSync(call.text(call.number(0)), call.number(1));
+      fs.mkdirSync(place(call, 0), call.number(1));
       return 0;
     },
     84(call) {
-      fs.rmdirSync(call.text(call.number(0)));
+      fs.rmdirSync(place(call, 0));
       return 0;
     },
     87(call) {
-      fs.unlinkSync(call.text(call.number(0)));
+      fs.unlinkSync(place(call, 0));
       return 0;
     },
+    88(call) {
+      fs.symlinkSync(call.text(call.number(0)), place(call, 1));
+      return 0;
+    },
+    89(call) {
+      const name = encoder.encode(fs.readlinkSync(place(call, 0))).subarray(0, call.number(2));
+      call.put(call.number(1), name);
+      return name.length;
+    },
     90(call) {
-      fs.chmodSync(call.text(call.number(0)), call.number(1));
+      fs.chmodSync(place(call, 0), call.number(1));
       return 0;
     },
     102: () => process.getuid?.() ?? 0,
@@ -247,6 +279,14 @@ export function nodeSystem({ write = null } = {}) {
       return bytes.length;
     },
     1003: (call) => localSeconds(call),
+    // Runs a module: its bytes, its arguments, each with a 0 after it, and
+    // its name. Returns the number that it ends with.
+    1005(call) {
+      if (!start) return -38;
+      const args = decoder.decode(call.bytes(call.number(2), call.number(3))).split("\0");
+      args.pop();
+      return start(call.bytes(call.number(0), call.number(1)), call.text(call.number(4)), args);
+    },
   };
   return (n, call) => {
     const f = calls[n];

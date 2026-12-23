@@ -267,6 +267,7 @@ code --install-extension lang.vsix
 - [互換性の方針](docs/compatibility.ja.md) — これからも変えないものと、変えるときの決まり
 - [設計の考え方](docs/design.ja.md) — なぜこのような言語にしたのか
 - [行列とベクトル](docs/matrices.ja.md) — 統計や AI の計算（いまはコンパイルしたプログラムだけ）
+- [Python と C のプログラムを動かす](docs/scripts.ja.md) — 新しいコンパイラの `lang` コマンドで。エラーもその言語のことばで出ます
 - [JavaScript から使う](docs/javascript.ja.md) — ウェブページや Node.js のプログラムから Lang を動かす 2 つの方法
 - [Lang を Lang で作る](bootstrap/README.ja.md) — Rust を使わず、Python から始めて Lang が自分自身をコンパイルするしくみ
 - [examples/](examples) — 電気代、割り勘、運賃と定期券、家計簿、レシピ、旅行の予算、図書館の貸し出し（クラス）、自然な書き方、7 つの言語それぞれで書いた入門

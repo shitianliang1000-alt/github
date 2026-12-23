@@ -246,7 +246,9 @@ fn need(p, v) {
     source.wrong(p.s, x, "expected", [what, before(p.t)])
     note = p.s.problems[len(p.s.problems)]
     note.put = v
-    note.also = p.t
+    if p.t.k != "eof" {
+      note.also = { loc: p.t.loc, size: source.width_of(p.t) }
+    }
   } else {
     source.wrong(p.s, p.t, "expected", [what, before(p.t)])
   }
@@ -396,17 +398,26 @@ fn type_names(p) {
   return names
 }
 
-# The name closest to one that was mistyped, or nil.
+# The name closest to one that was mistyped, or nil. For a name of one letter
+# every other one would be as close.
 fn close_to(word, names) {
   best = nil
-  least = floor((len(word) + 2) / 3)
-  if least > 3 {
-    least = 3
+  least = 3
+  if len(word) == 1 {
+    return nil
   }
   for name in names {
-    if abs(len(name) - len(word)) <= least and name != word {
-      d = distance(word, name, least)
-      if d <= least {
+    apart = abs(len(name) - len(word))
+    long = max(len(name), len(word))
+    # A third of the letters may be wrong.
+    most = floor((long + 2) / 3)
+    if apart <= 1 {
+      most = max(floor(long / 3), 1)
+    }
+    most = min(most, least)
+    if apart <= most and name != word {
+      d = distance(word, name, most)
+      if d <= most {
         best = name
         least = d - 1
         if least < 1 {
@@ -1338,6 +1349,7 @@ fn declaration_of(p, d) {
     if d.bare and d.storage != "typedef" {
       source.warn(p.s, x.tok, "implicit_int", [x.name])
     }
+    has_value = is(p, "=")
     declare_name(p, d, x)
     first = false
     if not took(p, ",") {
@@ -1348,7 +1360,7 @@ fn declaration_of(p, d) {
     advance(p)
     return nil
   }
-  if first == false and is_word_or_name(p) and x.t.k != "func" and p.last.v != "\}" {
+  if not has_value and x.t.k != "func" {
     source.wrong(p.s, p.t, "expected", ["'=', ',', ';', 'asm' or '__attribute__'", before(p.t)])
   } else if x.t.k == "func" and is_word_or_name(p) {
     need(p, ";")
@@ -2783,7 +2795,13 @@ let CHANGES = {
 }
 
 fn assignment(p) {
+  first = p.t
   a = conditional(p)
+  if a.k == "num" or a.k == "fnum" {
+    # What is known now has forgotten how it was written.
+    a.first = first
+    a.last = p.last
+  }
   if p.t.k == "op" {
     if p.t.v == "=" {
       tok = advance(p)

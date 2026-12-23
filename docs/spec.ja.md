@@ -767,7 +767,7 @@ b.預ける(100)
 - 単位とパーセント
 - クラス、`場合分け`、`試す`
 - 英語以外のキーワード、記号と引用符のほかの書き方、自然な書き方
-- 関数 `input` `random` `random_int` `choice` `shuffle` `now` `today` `append_text` `read_csv` `write_csv` `list_files` `env` `unit` `value` `sleep` `json_parse` `json_text` `degrees`
+- 関数 `input` `random` `random_int` `choice` `shuffle` `now` `today` `append_text` `read_csv` `write_csv` `list_files` `unit` `value` `sleep` `json_parse` `json_text` `degrees`
 
 `test` のブロックと `needs` は読み飛ばします。コンパイルしたプログラムは、動かす側が許すところまで手が届きます。
 

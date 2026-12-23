@@ -18,18 +18,19 @@ sh bootstrap/build.sh          # できたものは build/ に入ります
 
 | 段 | コマンド | できるもの |
 |---|---|---|
-| 1 | `python3 bootstrap/lang0.py compiler/main.lang compiler/main.lang build/stage1.wasm` | lang0 がコンパイラに自分自身をコンパイルさせる |
-| 2 | `node host/run.mjs build/stage1.wasm compiler/main.lang build/stage2.wasm` | WebAssembly になったコンパイラが自分をコンパイルする |
-| 3 | `node host/run.mjs build/stage2.wasm compiler/main.lang build/stage3.wasm` | もう1回 |
+| 1 | `python3 bootstrap/lang0.py compiler/core.lang compiler/core.lang build/stage1.wasm` | lang0 がコンパイラに自分自身をコンパイルさせる |
+| 2 | `node host/run.mjs build/stage1.wasm compiler/core.lang build/stage2.wasm` | WebAssembly になったコンパイラが自分をコンパイルする |
+| 3 | `node host/run.mjs build/stage2.wasm compiler/core.lang build/stage3.wasm` | もう1回 |
+| 4 | `node host/run.mjs build/stage3.wasm compiler/main.lang build/lang.wasm` | `lang` コマンド。[Python と C](../docs/scripts.ja.md) で書いたプログラムも動かします |
 
 `stage1.wasm`・`stage2.wasm`・`stage3.wasm` は1バイトも違いません。WebAssembly で動くコンパイラは、
 Python が動かしたときとまったく同じことをします。Rust 版の Lang でコンパイラを動かしても同じバイト列に
 なるので、3つの実装がコンパイラのどの部分の意味についても一致しています。CI が変更のたびにこれを
 確かめます。
 
-x86-64 プロセッサの Linux では、このあとコンパイラを実行ファイルにした `build/lang` も作ります。
-これが自分自身と `stage3.wasm` を1バイトも違わずに作り直せることを確かめ、これが作る実行ファイルでも
-テストをもう1回動かします。
+x86-64 プロセッサの Linux では、このあとコンパイラを実行ファイルにして、自分自身と `stage3.wasm` を
+1バイトも違わずに作り直せることを確かめます。さらに `lang` コマンドの実行ファイル `build/lang` を作り、
+これが作る実行ファイルでもテストをもう1回動かします。
 
 続けて、Lang の意味を決めているテスト（[`tests/`](../tests)）を、`stage3.wasm` でコンパイルした
 プログラムで動かします。
@@ -39,6 +40,7 @@ x86-64 プロセッサの Linux では、このあとコンパイラを実行フ
 | `tests/core` | Lang core だけで書いた、ひとまとまりのプログラム。lang0 でも動かします |
 | `tests/cases` | 話題ごとの小さなプログラム 270 個あまり（名前、関数、引数、ループ、モジュール、エラーの行、行列など） |
 | `tests/calls` | 式 1000 個あまりと、それぞれの結果（または、止まるときのエラー）。どれも、そのままと関数の中の2通りで動かします |
+| `tests/scripts` | Python と C で書いたプログラムと、python3 と gcc での結果（`tests/scripts.mjs` が動かします） |
 
 `tests/run.mjs` は、どの版の Lang でも動かせます。CI は同じテストを Rust 版でも動かすので、2つに
 違いがあればすぐに分かります。
@@ -60,18 +62,26 @@ node host/run.mjs hello.wasm
 渡してくれるホストだけです。`host/run.mjs` は Node.js 用のホストで、ブラウザのページも別のホストに
 なれます。
 
-出力の名前が `.wasm` で終わらないときは、x86-64 の Linux 用の実行ファイルを作ります。
+x86-64 の Linux では、`build/lang` でそのまま動かすことも、実行ファイルを作ることもできます。
 
 ```sh
-build/lang hello.lang hello
+build/lang hello.lang
+build/lang build hello.lang hello
 ./hello
 ```
 
-ほかには何もいりません。Node.js も C のライブラリもリンカも使いません。`print("Hello")` の
-実行ファイルは 32 KB で、約 0.25 ミリ秒で動き始めます。
+できたファイルには、ほかに何もいりません。Node.js も C のライブラリもリンカも使いません。
+`print("Hello")` の実行ファイルは 32 KB で、約 0.25 ミリ秒で動き始めます。出力の名前が `.wasm` で
+終わるときは、モジュールになります。
 
-使い方は `compiler/main.lang プログラム.lang [出力] [--runtime フォルダ]` です。指定しなければ、
-出力は `プログラム.wasm`、ランタイムのフォルダは `runtime` です。
+ほかの OS では、同じコマンドを Node.js で動かします。
+
+```sh
+node host/run.mjs build/lang.wasm hello.lang
+```
+
+このコマンドは `runtime` フォルダを、自分の隣と1つ外のフォルダで探します。別の場所にあるときは
+`--runtime フォルダ` で指定します。
 
 ## 中身
 
@@ -86,7 +96,9 @@ build/lang hello.lang hello
 | `compiler/floats.lang` | 0.1 のような数にいちばん近い 64 ビット |
 | `compiler/native.lang` | 同じ命令をプロセッサ自身の命令にし、実行ファイルにまとめる |
 | `compiler/x64.lang` | x86-64 プロセッサの命令の書き方 |
-| `compiler/main.lang` | コマンドライン |
+| `compiler/core.lang` | Lang のプログラムだけを扱うコンパイラ。1〜3段目で作るもの |
+| `compiler/main.lang` | `lang` コマンド |
+| `compiler/python/`、`compiler/c/` | Python と C で書いたプログラムを読んで、同じ形のコードにする |
 | `runtime/core.lang` | メモリ、文字列、リスト、辞書、値の表示、エラー、ファイル、組み込み関数 |
 | `runtime/big.lang` | どれだけ大きくてもよい整数 |
 | `runtime/numbers.lang` | 分数と、およその数（近似値） |
@@ -96,8 +108,10 @@ build/lang hello.lang hello
 | `runtime/matrix.lang` | 行列とベクトル：作る、組み合わせる、表示する、メモリを返す、スレッドで分担する |
 | `runtime/vectors.lang` | たくさんの数の計算を、2個・4個・8個ずつ行う部分 |
 | `runtime/matrices.lang` | 行列も使うプログラムのための `sum`、`max` など |
+| `runtime/python/`、`runtime/c/` | Python のオブジェクト・関数・モジュールと、C のライブラリ・ヘッダファイル |
+| `runtime/command.lang`、`runtime/host.lang` | できたばかりのプログラムを動かす部分と、モジュールがホストに頼むこと |
 | `host/lang.mjs` | モジュールが外から必要とするもの（Node.js とブラウザで共通） |
-| `host/run.mjs` | Node.js でモジュールを動かす |
+| `host/run.mjs`、`host/node.mjs`、`host/system.mjs` | Node.js でモジュールを動かす |
 | `bench/` | 速さを測るために、Lang・Python・NumPy で書いたプログラム |
 | [`language/`](../language) | 7つの言葉で書かれたプログラムを読んで、エディタに答える：色分け、まちがい、候補、説明 |
 | [`editors/vscode/`](../editors/vscode) | その答えを VS Code に渡す拡張機能 |

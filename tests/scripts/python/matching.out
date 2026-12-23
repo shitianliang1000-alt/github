@@ -1,0 +1,25 @@
+0 -> zero
+2 -> small
+500 -> big 500
+50 -> int
+hello -> greeting
+x -> str x
+[] -> empty
+[1] -> one 1
+[1, 2] -> two 1 2
+[1, 2, 3] -> many 1 [2, 3]
+{'type': 'point', 'x': 1, 'y': 2} -> point 1 2
+{'k': 1, 'l': 2} -> dict 1 {'l': 2}
+None -> none
+2.5 -> float 2.5
+{1} -> other
+(1, 2) -> two 1 2
+True -> small
+origin
+x axis 3
+y axis 4
+diagonal
+somewhere
+no point
+['red', 'blue', 'pair 5', 'pair 6', 'deep', 'ab', 'minus', 'minus point', 'complex', 'bytes', (1, 2, 3), None]
+going north go..west ('a', ['b', 'c']) bye a..d None None

@@ -67,8 +67,11 @@ fn compile(main_path, runtime_dir, as_native) {
   }
 
   main = load(c, main_path, nil)
-  if any(c.order, uses_matrices) {
+  if any(c.order, m => uses_part(m, "matrix.") or has(m.words, "@") and not m.runtime) {
     load_matrices(c, runtime_dir)
+  }
+  if any(c.order, m => uses_part(m, "command.")) {
+    load_command(c, runtime_dir)
   }
   tell_files(c)
   names.settle(c)
@@ -210,21 +213,36 @@ fn one_if(yes) {
   return 0
 }
 
-# Whether a file of the program has the name of a function for matrices, or
-# the operator @.
-fn uses_matrices(m) {
+# Whether a file of the program has the name of a built-in function that is
+# in this part of the runtime ("matrix.", "command."), which most programs
+# do not need.
+fn uses_part(m, part) {
   if m.runtime {
     return false
   }
   for name in keys(m.words) {
     ways = get(tables.BUILTINS, name)
-    if ways != nil and not has(ways, "value") and starts_with(values(ways)[1], "matrix.") {
+    if ways != nil and not has(ways, "value") and starts_with(values(ways)[1], part) {
       if not has(m.bound, name) {
         return true
       }
     }
   }
-  return has(m.words, "@")
+  return false
+}
+
+# The part that asks the system for more than files and arguments.
+fn load_command(c, dir) {
+  c.runtime = true
+  m = load(c, join_path(dir, "command.lang"), "command")
+  if c.native {
+    m.links.linux = join_path(dir, "linux.lang")
+  } else {
+    m.links.host = join_path(dir, "host.lang")
+    load(c, m.links.host, "host")
+  }
+  c.runtime = false
+  more_host(c)
 }
 
 # The part of the runtime for matrices. The rest of it uses this part only
@@ -354,7 +372,7 @@ fn load(c, path, id) {
 }
 
 fn module_named(c, id) {
-  if not c.runtime and id in ["matrix", "vectors", "matrices"] {
+  if not c.runtime and id in ["matrix", "vectors", "matrices", "command", "host"] {
     return true
   }
   for m in values(c.modules) {

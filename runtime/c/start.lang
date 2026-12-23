@@ -206,9 +206,11 @@ fn out_filled(text, value) {
 
 fn explain(hint) {
   if hint != 0 {
-    core.out_text("      = ")
-    out_string(hint)
-    core.out_byte(10)
+    if load8(hint) != 0 {
+      core.out_text("      = ")
+      out_string(hint)
+      core.out_byte(10)
+    }
   }
 }
 
