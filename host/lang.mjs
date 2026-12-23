@@ -49,16 +49,38 @@ export function inMemory(contents = {}) {
 //          watching; it is faster to collect them
 //   files  {size, read, write, exists}, each given a file's name; read and
 //          write may fail with an exception
-export function run(module, { args = [], write, byLine = false, files = inMemory() }) {
+//   system  called with the number of what a program written in C or Python
+//          wants, and how to read what it is given: see system.mjs
+export function run(module, { args = [], write, byLine = false, files = inMemory(), system = () => -38 }) {
   const argBytes = args.map((a) => encoder.encode(a));
   let memory;
   const view = () => new Uint8Array(memory.buffer);
   const bytes = (ptr, len) => view().slice(ptr >>> 0, (ptr >>> 0) + (len >>> 0));
   const text = (ptr, len) => decoder.decode(bytes(ptr, len));
 
+  // What a call of the system gets: see system.mjs.
+  const callWith = (number) => ({
+    number,
+    bytes,
+    put: (ptr, data) => view().set(data, ptr),
+    text(ptr) {
+      const all = view();
+      return decoder.decode(all.slice(ptr, all.indexOf(0, ptr)));
+    },
+  });
+
   const lang = {
     write(fd, ptr, len) {
-      write(fd, bytes(ptr, len));
+      if (fd > 2) {
+        // A file that the program has opened itself.
+        for (let done = 0; done < len; ) {
+          const n = system(1, callWith((i) => [fd, ptr + done, len - done][i]));
+          if (n <= 0) return -1;
+          done += n;
+        }
+      } else {
+        write(fd, bytes(ptr, len));
+      }
       return 0;
     },
     exit(code) {
@@ -90,6 +112,12 @@ export function run(module, { args = [], write, byLine = false, files = inMemory
       }
     },
     file_exists: (p, n) => (files.exists(text(p, n)) ? 1 : 0),
+    system(n, at) {
+      const given = (i) => Number(new DataView(memory.buffer).getBigInt64((at >>> 0) + 8 * i, true));
+      const result = BigInt(system(n, callWith(given)));
+      new DataView(memory.buffer).setBigInt64(at >>> 0, result, true);
+      return 0;
+    },
   };
 
   const instance = new WebAssembly.Instance(module, { lang });

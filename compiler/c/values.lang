@@ -128,12 +128,101 @@ fn known_as(e, t) {
       if x[1] < 0 {
         v = -v
       }
-      if types.fit(t, v) == v {
-        return number(v, t, e.tok)
+      return number(nearest(t, v), t, e.tok)
+    }
+    if t.k == "int" {
+      # Not a number, or infinite.
+      if bit_and(e.b, 4503599627370495) != 0 {
+        return number(0, t, e.tok)
       }
+      if e.b < 0 {
+        return number(nearest(t, -2 ^ 70), t, e.tok)
+      }
+      return number(nearest(t, 2 ^ 70), t, e.tok)
     }
   }
   return nil
+}
+
+# The number of this type that is closest to n.
+fn nearest(t, n) {
+  least = 0
+  most = 2 ^ (8 * t.size) - 1
+  if t.signed {
+    least = -2 ^ (8 * t.size - 1)
+    most = -least - 1
+  }
+  if t.rank == 0 {
+    return one_if(n != 0)
+  }
+  if n < least {
+    return least
+  }
+  if n > most {
+    return most
+  }
+  return n
+}
+
+# A member with few bits counts as an int when all its values fit there.
+fn few_bits(e) {
+  if e.k == "member" and e.m.bits != nil and e.t.rank >= 3 {
+    if e.m.bits < 32 or e.m.bits == 32 and e.t.signed {
+      return as_type(e, types.INT)
+    }
+    if e.m.bits == 32 {
+      return as_type(e, types.UINT)
+    }
+  }
+  return e
+}
+
+# What + - * / make of two numbers with a point when one of them is not an
+# ordinary number, or the second one is 0: the bits.
+fn special(operator, a, b) {
+  if is_nan(a) {
+    return a
+  }
+  if is_nan(b) {
+    return b
+  }
+  if operator == "-" {
+    return special("+", a, -SIGN + b)
+  }
+  a_minus = a < 0 or a >= SIGN
+  b_minus = b < 0 or b >= SIGN
+  a_size = a mod SIGN
+  b_size = b mod SIGN
+  if operator == "+" {
+    if a_size == INFINITE and b_size == INFINITE and a_minus != b_minus {
+      return NOT_A_NUMBER
+    }
+    if a_size == INFINITE {
+      return a
+    }
+    return b
+  }
+  sign = 0
+  if a_minus != b_minus {
+    sign = -SIGN
+  }
+  if operator == "*" {
+    if a_size == 0 or b_size == 0 {
+      return NOT_A_NUMBER
+    }
+    return INFINITE + sign
+  }
+  if a_size == b_size and (a_size == 0 or a_size == INFINITE) {
+    return NOT_A_NUMBER
+  }
+  if b_size == INFINITE {
+    return sign
+  }
+  return INFINITE + sign
+}
+
+fn is_nan(b) {
+  return b mod SIGN > INFINITE
 }
 
 # e as the type t, without a word about it.
@@ -290,7 +379,7 @@ fn has_const_member(t) {
 
 # What a function without known parameters, or behind the ..., is given.
 fn usual_argument(p, e) {
-  e = value(p, e)
+  e = few_bits(value(p, e))
   if e.t.k == "float" and e.t.size == 4 {
     return as_type(e, types.DOUBLE)
   }
@@ -520,8 +609,8 @@ fn move(p, a, b, minus, tok) {
 }
 
 fn arith(p, operator, a, b, tok) {
-  a = value(p, a)
-  b = value(p, b)
+  a = few_bits(value(p, a))
+  b = few_bits(value(p, b))
   if is_bad(a) or is_bad(b) {
     return bad(tok)
   }
@@ -549,6 +638,9 @@ fn arith(p, operator, a, b, tok) {
     e.a = a
     e.b = b
     e.size = size_node(p, a.t.of, tok)
+    if a.k == "num" and b.k == "num" and e.size.k == "num" and e.size.v > 0 {
+      return number(types.fit(types.LONG, worked_out("/", a.v - b.v, e.size.v)), types.LONG, tok)
+    }
     return e
   }
   if not types.is_number(a.t) or not types.is_number(b.t) {
@@ -613,12 +705,26 @@ fn arith(p, operator, a, b, tok) {
       if n != 0 {
         return point(bits_for(t, n, d), t, tok)
       }
-      if (operator == "+" or operator == "-") and x[1] != 0 {
-        return point(0, t, tok)
-      }
+      return point(zero_of(operator, a.b, b.b), t, tok)
     }
   }
   return two("bin", operator, a, b, t, tok)
+}
+
+# 0 or -0: what comes out when a and b make 0.
+fn zero_of(operator, a, b) {
+  a_minus = a < 0 or a >= SIGN
+  b_minus = b < 0 or b >= SIGN
+  if operator == "+" and a_minus and b_minus or operator == "-" and a_minus and not b_minus {
+    if a mod SIGN == 0 and b mod SIGN == 0 {
+      return -SIGN
+    }
+    return 0
+  }
+  if (operator == "*" or operator == "/") and a_minus != b_minus {
+    return -SIGN
+  }
+  return 0
 }
 
 fn side(operator) {
@@ -639,13 +745,13 @@ fn worked_out(operator, a, b) {
     return a * b
   }
   if operator == "&" {
-    return bit_and(a, b)
+    return bit_and(with_sign(a), with_sign(b))
   }
   if operator == "|" {
-    return bit_or(a, b)
+    return bit_or(with_sign(a), with_sign(b))
   }
   if operator == "^" {
-    return bit_xor(a, b)
+    return bit_xor(with_sign(a), with_sign(b))
   }
   # Towards zero.
   q = floor(abs(a) / abs(b))
@@ -658,9 +764,17 @@ fn worked_out(operator, a, b) {
   return a - q * b
 }
 
+# The same 64 bits as a number that may be below 0.
+fn with_sign(n) {
+  if n >= SIGN {
+    return n - 2 * SIGN
+  }
+  return n
+}
+
 fn compared(p, operator, a, b, tok) {
-  a = value(p, a)
-  b = value(p, b)
+  a = few_bits(value(p, a))
+  b = few_bits(value(p, b))
   if is_bad(a) or is_bad(b) {
     return bad(tok)
   }
@@ -792,7 +906,7 @@ fn not_true(p, a, tok) {
 }
 
 fn negated(p, operator, a, tok) {
-  a = value(p, a)
+  a = few_bits(value(p, a))
   if is_bad(a) {
     return bad(tok)
   }
@@ -836,8 +950,8 @@ fn negated(p, operator, a, tok) {
 # c ? a : b
 fn choice(p, c, a, b, tok) {
   c = truth(p, c)
-  a = value(p, a)
-  b = value(p, b)
+  a = few_bits(value(p, a))
+  b = few_bits(value(p, b))
   if is_bad(c) or is_bad(a) or is_bad(b) {
     return bad(tok)
   }
@@ -1014,11 +1128,17 @@ fn item(p, a, i, tok) {
 
 # An array at the end of a struct may go on after it: \{ int n; char s[1]; }
 fn is_last_member(a) {
-  if a.k != "member" {
+  if a.k != "member" or a.t.count != nil and a.t.count > 1 {
     return false
   }
-  members = a.a.t.s.members
-  return members[len(members)].name == a.name and a.a.t.s.word == "struct" and (a.t.count == nil or a.t.count <= 1)
+  while a.k == "member" {
+    members = a.a.t.s.members
+    if a.a.t.s.word == "struct" and members[len(members)].name != a.m.name {
+      return false
+    }
+    a = a.a
+  }
+  return true
 }
 
 # The way to a member through the structs without a name: a list of

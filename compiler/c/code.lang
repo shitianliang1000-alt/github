@@ -27,6 +27,7 @@ import "../native"
 import "../wasm"
 import "hints"
 import "library"
+import "messages"
 import "source"
 import "types"
 import "values"
@@ -41,16 +42,26 @@ let SIGN = 9223372036854775808
 # that is wrong with the program was said already.
 fn compile(p, s, runtime_dir, as_native) {
   c = gen.new_program(runtime_dir, as_native)
+  gen.more_host(c)
   g = {
     c: c, p: p, s: s, dir: runtime_dir, module: nil, sp: nil, files_at: 0,
     # Where each text of the program is, and those for the runtime.
     texts: {}, words: {}, checks: true
   }
-  gen.load(c, gen.join_path(runtime_dir, "c/start.lang"), "c.start")
-  for name in keys(p.named) {
-    v = p.named[name]
+  start = gen.load(c, gen.join_path(runtime_dir, "c/start.lang"), "c.start")
+  # What it is called there is another file here.
+  if as_native {
+    start.links.linux = gen.join_path(runtime_dir, "linux.lang")
+  } else {
+    gen.load(c, gen.join_path(runtime_dir, "host.lang"), "host")
+    start.links.host = gen.join_path(runtime_dir, "host.lang")
+  }
+  # Those that the program declares, and those that only a __builtin_… names.
+  outside = []
+  for v in values_in(p.named) + values_in(p.hidden.names) {
     if v.k == "fn" and v.external and v.used {
       find_function(g, v)
+      push(outside, v)
     }
   }
   main = get(p.top.names, "main")
@@ -70,14 +81,23 @@ fn compile(p, s, runtime_dir, as_native) {
   g.sp = gen.global(c, "c.start.SP")
   c.globals[g.sp + 1].init = STACK
   c.too_deep = "c.start.too_deep"
+  c.on_fault = "c.start.fault"
   place_objects(g)
   if s.errors > 0 {
     return nil
   }
-  # The table of functions starts with one for NULL.
-  function_place(g, {fr: c.named["c.start.no_function"]}, nil)
+  # The table of functions starts with one for NULL. SIG_IGN is 1: no
+  # function has that place.
+  none = c.named["c.start.no_function"]
+  function_place(g, {fr: none}, nil)
+  push(c.table, none)
   for v in p.functions {
     v.fr = gen.add_function(c, v.name, count_params(v), g.module, v)
+  }
+  for v in outside {
+    if v.single != nil {
+      v.fr = gen.add_function(c, v.name, v.single.nparams, g.module, v)
+    }
   }
   fill_objects(g)
   g.files_at = gen.data_alloc(c, 16 * len(s.files) + 16)
@@ -103,6 +123,19 @@ fn find_function(g, v) {
   c = g.c
   m = gen.load(c, gen.join_path(g.dir, "c/" + file + ".lang"), "c." + file)
   v.fr = get(m.fns, "c_" + v.name)
+  if v.fr == nil and file in ["math", "number"] {
+    # The same function for another kind of number. A long double is a
+    # double here; a float has to be rounded.
+    base = v.name[1..len(v.name) - 1]
+    if v.name == "strtof" or v.name == "strtold" {
+      base = "strtod"
+    }
+    if v.t.of.k == "float" and v.t.of.size == 4 {
+      v.single = get(m.fns, "c_" + base)
+    } else {
+      v.fr = get(m.fns, "c_" + base)
+    }
+  }
 }
 
 fn count_params(v) {
@@ -120,10 +153,29 @@ fn count_params(v) {
 fn make_start(g, start, main) {
   f = gen.new_fn(g.c, start, nil)
   f.g = g
-  gen.call_rt(f, "core.rt_start")
+  note_file(g, main.tok.loc)
+  gen.call_rt(f, "core.rt_memory")
+  op(f, wasm.DROP)
+  gen.call_rt(f, "big.ready")
   op(f, wasm.DROP)
   call_start(f, "begin")
   op(f, wasm.DROP)
+  for v in g.p.functions {
+    if v.runs == "after" {
+      i64c(f, function_place(g, v, v.tok))
+      gen.call(f, g.p.at_exit.fr)
+      op(f, wasm.DROP)
+    }
+  }
+  for v in g.p.functions {
+    if v.runs == "before" {
+      for i in 1..count_params(v) {
+        i64c(f, 0)
+      }
+      gen.call(f, v.fr)
+      op(f, wasm.DROP)
+    }
+  }
   n = count_params(main)
   for i in 1..n {
     if i <= 2 {
@@ -168,7 +220,12 @@ fn place_objects(g) {
       while (g.c.data_base + len(g.c.data)) mod a != 0 {
         gen.data_alloc(g.c, 8)
       }
-      v.addr = gen.data_alloc(g.c, types.size_of(v.t))
+      size = types.size_of(v.t)
+      if v.most > size {
+        # An array without a size at the end of it.
+        size = v.most
+      }
+      v.addr = gen.data_alloc(g.c, size)
     }
   }
 }
@@ -214,11 +271,11 @@ fn fill(g, at, items) {
   c = g.c
   for i in items {
     e = i.e
-    place = at + i.at
+    into = at + i.at
     if e.k == "units" {
       for j in 1..e.count {
         if j <= len(e.units) {
-          gen.data_put(c, place + (j - 1) * e.size, e.units[j], e.size)
+          gen.data_put(c, into + (j - 1) * e.size, e.units[j], e.size)
         }
       }
       continue
@@ -228,29 +285,31 @@ fn fill(g, at, items) {
       continue
     }
     if has(x, "items") {
-      fill(g, place, x.items)
+      fill(g, into, x.items)
     } else if i.m != nil {
       # Only some bits: add them to those that are there.
-      n = bit_and(x.v, shift_left(1, i.m.bits) - 1)
-      n = shift_left(n, i.m.from)
-      k = place - c.data_base + 1
+      n = x.v mod 2 ^ i.m.bits * 2 ^ i.m.from
+      k = into - c.data_base + 1
       while n > 0 {
-        c.data[k] = bit_or(c.data[k], bit_and(n, 255))
-        n = shift_right(n, 8)
+        c.data[k] = bit_or(c.data[k], n mod 256)
+        n = floor(n / 256)
         k += 1
       }
     } else if has(x, "b") {
       if i.t.size == 4 {
-        gen.data_put(c, place, single_bits(x.b), 4)
+        gen.data_put(c, into, single_bits(x.b), 4)
       } else {
-        gen.data_put(c, place, x.b, 8)
+        gen.data_put(c, into, x.b, 8)
       }
     } else {
       n = x.v
       if x.of != nil {
         n += address_of(g, x.of)
       }
-      gen.data_put(c, place, n, i.t.size)
+      if n >= SIGN {
+        n -= 2 * SIGN
+      }
+      gen.data_put(c, into, n, i.t.size)
     }
   }
 }
@@ -315,7 +374,11 @@ fn function_place(g, v, tok) {
 fn missing(g, v, tok) {
   if not v.noted {
     v.noted = true
-    source.wrong(g.s, tok, "no_function", [v.name])
+    id = "no_function"
+    if v.system {
+      id = "not_there"
+    }
+    source.wrong(g.s, tok, id, [v.name])
   }
 }
 
@@ -372,7 +435,7 @@ fn general_words(g) {
   return at
 }
 
-# The text of a file, so that a message can show the line.
+# The name of a file and its lines, so that a message can show one.
 fn note_file(g, loc) {
   n = source.file_of(loc)
   at = g.files_at + 16 * n
@@ -381,17 +444,31 @@ fn note_file(g, loc) {
     g.words[key] = at
     file = g.s.files[n]
     gen.data_put(g.c, at, words_at(g, file.path), 8)
-    gen.data_put(g.c, at + 8, words_at(g, join(file.lines, "\n") + "\n"), 8)
+    lines = join(map(file.lines, messages.without_tabs), "\n") + "\n"
+    gen.data_put(g.c, at + 8, words_at(g, lines), 8)
   }
 }
 
-# Something went wrong here: says so and ends the program. In the text, %
-# stands for the number that is in the variable t.
+# A place in the program the way the runtime wants it: the column counts
+# places on the screen, from 0 on.
+fn shown_place(g, loc) {
+  note_file(g, loc)
+  file = g.s.files[source.file_of(loc)]
+  n = source.line_of(loc)
+  line = ""
+  if n <= len(file.lines) {
+    line = file.lines[n]
+  }
+  column = source.column_of(loc)
+  return loc - column + messages.width(line, column - 1)
+}
+
+# Something went wrong here: says so and ends the program. In the text, the
+# character 1 stands for the number that is in the variable t.
 fn fail_here(f, tok, text, hint, t) {
   rare(f)
   g = f.g
-  note_file(g, tok.loc)
-  i64c(f, tok.loc)
+  i64c(f, shown_place(g, tok.loc))
   i64c(f, words_at(g, text))
   i64c(f, words_at(g, hints.at_run(g.s.speak, hint)))
   if t == nil {
@@ -416,7 +493,24 @@ fn rare(f) {
 # ---------------------------------------------------------------- functions
 
 fn make(c, fr) {
-  function(fr.module.state, fr.def)
+  if fr.def.single != nil {
+    round_result(fr.module.state, fr)
+  } else {
+    define(fr.module.state, fr.def)
+  }
+}
+
+# sinf and the others: what sin says, rounded to 32 bits.
+fn round_result(g, fr) {
+  f = gen.new_fn(g.c, fr, nil)
+  f.g = g
+  for i in 0..<fr.nparams {
+    gen.local_get(f, i)
+  }
+  gen.call(f, fr.def.single)
+  for b in [wasm.BITS_F64, wasm.SINGLE, wasm.DOUBLE, wasm.F64_BITS] {
+    op(f, b)
+  }
 }
 
 fn op(f, b) {
@@ -431,7 +525,7 @@ fn i64c(f, n) {
   wasm.s(f.code, n)
 }
 
-fn function(g, v) {
+fn define(g, v) {
   fr = v.fr
   f = gen.new_fn(g.c, fr, nil)
   f.g = g
@@ -535,7 +629,7 @@ fn use_frame(f) {
 # is known.
 fn prologue(f) {
   v = f.v
-  body = f.code
+  rest = f.code
   f.code = f.fr.before
   if f.base_at != nil {
     gen.global_get(f, f.g.sp)
@@ -568,7 +662,7 @@ fn prologue(f) {
       gen.local_set(f, x.at)
     }
   }
-  f.code = body
+  f.code = rest
 }
 
 # Puts the stack back to what it was before the function.
@@ -636,8 +730,9 @@ fn new_label(f, word) {
 
 # Finds the labels that something goes to, and gives them numbers.
 fn find_labels(f, v) {
-  for l in values_of(v.labels) {
+  for l in values_in(v.labels) {
     l.uses = 0
+    l.id = 0
   }
   for s in v.gotos {
     l = v.labels[s.name]
@@ -652,10 +747,7 @@ fn find_labels(f, v) {
   }
 }
 
-fn values_of(m) {
-  return values_in(m)
-}
-
+# (The file ../values.lang has the name of the built-in function for this.)
 fn values_in(m) {
   found = []
   for name in keys(m) {
@@ -978,7 +1070,17 @@ fn statement(f, s) {
   } else if k == "init" {
     initialize(f, s.v, s.items)
   } else if k == "room" {
-    # An array whose size is found out now.
+    # An array whose size is found out now. Its place starts below the one
+    # before it that is still there, so that a loop does not use up the
+    # stack.
+    if not f.v.takes {
+      if s.below == nil {
+        gen.local_get(f, f.base_at)
+      } else {
+        gen.local_get(f, s.below.at)
+      }
+      gen.global_set(f, f.g.sp)
+    }
     size_value(f, s.v.t)
     take_stack(f)
     gen.local_set(f, s.v.at)
@@ -1238,6 +1340,11 @@ fn initialize(f, v, items) {
   }
   size = types.size_of(v.t)
   if size == nil or size == 0 {
+    for i in items {
+      if i.e.k != "units" {
+        effect(f, i.e)
+      }
+    }
     return nil
   }
   g = f.g
@@ -1643,7 +1750,7 @@ fn check_index(f, e, x, use) {
 
 fn fail_index(f, e, x) {
   t = types.shown(types.without_const(e.a.t))
-  fail_here(f, e.tok, "index % out of bounds for type '" + t + "'", "index", x)
+  fail_here(f, e.tok, "index \u{1} out of bounds for type '" + t + "'", "index", x)
 }
 
 # The number on the stack times the size of an item.
@@ -2165,7 +2272,7 @@ fn cast(f, e) {
   } else if t.k == "struct" or a.t.k == "struct" or is_same_value(a.t, t) {
     expr(f, a)
   } else {
-    if t.k == "int" and a.t.k == "int" and t.rank != 0 {
+    if t.k == "int" and a.t.k == "int" and t.rank != 0 and t.size <= a.t.size {
       low_bits(f, a)
     } else {
       expr(f, a)
@@ -2521,8 +2628,12 @@ fn call(f, e) {
   v = e.v
   t = e.t
   if v != nil and v.external and v.fr != nil and has(library.HERE, v.name) and len(e.args) == 1 {
-    here(f, e, library.HERE[v.name])
-    return nil
+    # A program that looks at errno gets it from the function itself.
+    what = library.HERE[v.name]
+    if what != "root" or not has(g.p.named, "__errno_location") {
+      here(f, e, what)
+      return nil
+    }
   }
   if v != nil and v.fr == nil {
     missing(g, v, e.tok)

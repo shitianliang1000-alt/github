@@ -39,6 +39,7 @@
 # What a name stands for: k is local, object (it has a fixed address), fn,
 # typedef or const (of an enum), with name, t and tok.
 
+import "library"
 import "source"
 import "types"
 import "values"
@@ -53,7 +54,16 @@ fn new_parser(s, t) {
     loops: 0, breaks: 0, switches: [], reported: {}, implicit: {},
     # What the declarations of a block have to do when the program is there,
     # and how to find a name that is close to a wrong one.
-    pending: [], close: close_to
+    pending: [], close: close_to,
+    # The sizes of arrays that are found out where they are declared (nil:
+    # this is no declaration), and how many tokens were read so far.
+    sizes: nil, steps: 0,
+    # For code.lang: how to find a value that is known now, and how much
+    # memory the texts of the program take at most.
+    constant: constant, text_size: 0,
+    # Functions of the library that only __builtin_… names, and atexit for
+    # the functions that run at the end.
+    hidden: {names: {}, tags: {}, labels: {}, up: nil}, at_exit: nil
   }
   open_scope(p)
   p.top = p.scope
@@ -68,12 +78,13 @@ fn new_parser(s, t) {
   tag.done = true
   list = types.new_type("struct", nil, nil)
   list.s = tag
-  declare(p, "__builtin_va_list", new_name("typedef", "__builtin_va_list", types.array(list, 1), t))
+  v = declare(p, "__builtin_va_list", new_name("typedef", "__builtin_va_list", types.array(list, 1), t))
+  p.hidden.names["__builtin_va_list"] = v
   return p
 }
 
 fn put_member(s, name, t, at) {
-  push(s.members, {name: name, t: t, at: at, bits: nil, from: 0, tok: nil})
+  push(s.members, {name: name, t: t, at: at, bits: nil, from: 0, tok: nil, align: nil, packed: false})
 }
 
 # Reads the whole program.
@@ -89,7 +100,7 @@ fn parse(s, t) {
 # ---------------------------------------------------------------- names
 
 fn open_scope(p) {
-  p.scope = {names: {}, tags: {}, up: p.scope}
+  p.scope = {names: {}, tags: {}, labels: {}, up: p.scope, room: nil}
 }
 
 fn close_scope(p) {
@@ -103,10 +114,23 @@ fn new_name(k, name, t, tok) {
     mem: false, place: nil, at: nil, once: false, is_param: false,
     # An object: its values {at, t, e, m}, its address, and whether it is
     # only named here.
+    # Its values can take more room than its type says (`most` bytes), when
+    # its last member is an array without a size.
     items: nil, addr: nil, external: false, static: false, used: false,
+    most: 0,
     # A function: its parameters, body and local variables.
     params: nil, body: nil, locals: nil, labels: nil, gotos: nil, fr: nil,
-    end: nil, moves: false, rest_at: nil, old: false, noted: false
+    end: nil, rest_at: nil, old: false, noted: false,
+    # The labels whose address it takes, and its goto * that need them.
+    taken: nil, jumps: nil,
+    # Whether it runs before main ("before") or at the end ("after").
+    runs: nil,
+    # Whether it takes memory from the stack for variables whose size is not
+    # known yet or with alloca (`takes`), and whether it needs a place there
+    # for values in between.
+    moves: false, takes: false, frame: false,
+    # The library's function whose result this one rounds (sinf: sin).
+    single: nil
   }
 }
 
@@ -152,6 +176,7 @@ fn is_word(p, v) {
 fn advance(p) {
   t = p.t
   p.last = t
+  p.steps += 1
   if t.k != "eof" {
     p.t = t.next
   }
@@ -430,7 +455,7 @@ fn distance(a, b, most) {
 # What comes before the names of a declaration: the type, and words like
 # static. Returns {t, storage, inline, align, tok}.
 fn specifiers(p) {
-  d = {t: nil, storage: "", inline: false, align: nil, tok: p.t, packed: false, bare: false, noreturn: false}
+  d = {t: nil, storage: "", inline: false, align: nil, tok: p.t, packed: false, bare: false, runs: nil}
   # How often each of the words was there that make a type together.
   n = {
     void: 0, char: 0, short: 0, int: 0, long: 0, float: 0, double: 0,
@@ -590,7 +615,7 @@ fn plain_type(p, n, plain, d) {
   return types.INT
 }
 
-# __attribute__((…)): only packed and aligned change something here.
+# __attribute__((…)): most of them only help the compiler.
 fn attributes(p, d) {
   while is_word(p, "__attribute__") {
     advance(p)
@@ -602,14 +627,52 @@ fn attributes(p, d) {
         depth += 1
       } else if is(p, ")") {
         depth -= 1
-      } else if d != nil and p.t.v in ["packed", "__packed__"] {
-        d.packed = true
-      } else if d != nil and p.t.v in ["aligned", "__aligned__"] and p.t.next.v == "(" and p.t.next.next.k == "num" {
-        d.align = source.whole(p.s, p.t.next.next).v
+      } else if depth == 0 and p.t.k == "id" {
+        attribute(p, d, replace(p.t.v, "__", ""))
       }
       advance(p)
     }
     need(p, ")")
+    need(p, ")")
+  }
+}
+
+fn attribute(p, d, name) {
+  if name in ["vector_size", "mode", "alias", "ifunc", "cleanup", "transparent_union", "scalar_storage_order"] {
+    source.fatal(p.s, p.t, "not_yet", ["__attribute__(({name}))"])
+  }
+  if d == nil {
+    return nil
+  }
+  if name == "packed" {
+    d.packed = true
+  } else if name == "aligned" {
+    n = 16
+    if p.t.next.k == "op" and p.t.next.v == "(" {
+      # Its size can be written as any constant.
+      at = p.t
+      advance(p)
+      advance(p)
+      n = whole_constant(p, conditional(p), "align_constant")
+      p.t = at
+      p.last = at
+    }
+    if d.align == nil or d.align < n {
+      d.align = n
+    }
+  } else if name == "constructor" {
+    d.runs = "before"
+  } else if name == "destructor" {
+    d.runs = "after"
+  }
+}
+
+# asm("name") after a declaration: the name for the linker.
+fn linker_name(p) {
+  if is_word(p, "asm") {
+    advance(p)
+    need(p, "(")
+    skip_to_close(p)
     need(p, ")")
   }
 }
@@ -670,7 +733,7 @@ fn struct_type(p) {
       t.s = s
     }
     s.open = true
-    members(p, s, extra)
+    read_members(p, s, extra)
     attributes(p, extra)
     lay_out(s, extra)
     s.done = true
@@ -679,7 +742,7 @@ fn struct_type(p) {
   return t
 }
 
-fn members(p, s, extra) {
+fn read_members(p, s, extra) {
   need(p, "\{")
   seen = {}
   while not is(p, "\}") {
@@ -707,7 +770,7 @@ fn members(p, s, extra) {
     if is(p, ";") {
       if d.t.k == "struct" and d.t.s.tag == "" {
         # Its members count as members of this one.
-        push(s.members, {name: "", t: d.t, at: 0, bits: nil, from: 0, tok: d.tok})
+        push(s.members, {name: "", t: d.t, at: 0, bits: nil, from: 0, tok: d.tok, align: d.align, packed: false})
         for m in d.t.s.members {
           note_member(p, seen, m)
         }
@@ -740,14 +803,18 @@ fn members(p, s, extra) {
           bits = 8 * t.size
         }
       }
-      attributes(p, nil)
+      own = {packed: d.packed, align: d.align, runs: nil}
+      attributes(p, own)
+      if t.vla != nil {
+        source.fatal(p.s, tok, "not_yet", ["an array with a variable size in a struct"])
+      }
       if t.k == "func" {
         source.wrong(p.s, tok, "member_function", [name])
       } else if t.k == "void" or types.is_open(t) and t.k != "array" {
         source.wrong(p.s, tok, "member_open", [name])
         t = types.BAD
       }
-      m = {name: name, t: t, at: 0, bits: bits, from: 0, tok: tok}
+      m = {name: name, t: t, at: 0, bits: bits, from: 0, tok: tok, align: own.align, packed: own.packed}
       note_member(p, seen, m)
       push(s.members, m)
       if not took(p, ",") {
@@ -778,8 +845,11 @@ fn lay_out(s, extra) {
   most = 0
   for m in s.members {
     align = types.align_of(m.t)
-    if extra.packed {
+    if extra.packed or m.packed {
       align = 1
+    }
+    if m.align != nil and m.align > align {
+      align = m.align
     }
     size = types.size_of(m.t)
     if size == nil {
@@ -847,8 +917,10 @@ fn enum_type(p) {
     }
     e = find_tag(p, tag)
     if e == nil {
-      source.wrong(p.s, tok, "enum_unknown", [tag])
-      return types.INT
+      # GNU: it can come later.
+      e = {t: new_enum(p, tag)}
+      e.t.size = nil
+      p.scope.tags[tag] = e
     }
     if has(e, "word") {
       source.wrong(p.s, tok, "wrong_tag", [tag])
@@ -857,10 +929,13 @@ fn enum_type(p) {
     return e.t
   }
   advance(p)
-  t = types.copy(types.UINT)
-  t.name = "enum " + tag
-  if tag == "" {
-    t.name = "enum <anonymous>"
+  t = nil
+  old = get(p.scope.tags, tag)
+  if tag != "" and old != nil and not has(old, "word") and old.t.size == nil {
+    t = old.t
+    t.size = 4
+  } else {
+    t = new_enum(p, tag)
   }
   next = 0
   while not is(p, "\}") {
@@ -898,6 +973,17 @@ fn enum_type(p) {
   attributes(p, nil)
   if tag != "" {
     p.scope.tags[tag] = {t: t}
+  }
+  return t
+}
+
+fn new_enum(p, tag) {
+  t = types.copy(types.UINT)
+  p.count += 1
+  t.id = p.count
+  t.name = "enum " + tag
+  if tag == "" {
+    t.name = "enum <anonymous>"
   }
   return t
 }
@@ -1026,11 +1112,17 @@ fn suffix(p, t, tok) {
           source.wrong(p.s, open, "size_negative", [named(tok)])
           a.count = 1
         }
-      } else if p.fn_now == nil {
+      } else if p.fn_now == nil and p.sizes == nil {
         source.wrong(p.s, tok_or(tok, open), "size_not_constant", [named(tok)])
         a.count = 1
       } else {
         a.vla = values.as_type(values.value(p, n), types.LONG)
+        if p.sizes != nil {
+          # What it is now: the variables in it can change later.
+          h = hidden(p, a.vla)
+          push(p.sizes, h)
+          a.vla = h.get
+        }
       }
     }
     if a.vla == nil and x.t.k == "array" and x.t.vla != nil {
@@ -1074,7 +1166,7 @@ fn tok_or(tok, other) {
 # names, rest, old: only names, whose types come later}.
 fn parameters(p) {
   advance(p)
-  x = {t: [], items: [], rest: false, old: false}
+  x = {t: [], items: [], rest: false, old: false, sizes: []}
   if took(p, ")") {
     x.t = nil
     return x
@@ -1099,6 +1191,8 @@ fn parameters(p) {
     return x
   }
   open_scope(p)
+  sizes = p.sizes
+  p.sizes = x.sizes
   while true {
     if took(p, "...") {
       x.rest = true
@@ -1151,6 +1245,7 @@ fn parameters(p) {
       break
     }
   }
+  p.sizes = sizes
   close_scope(p)
   if not took(p, ")") {
     source.wrong(p.s, p.t, "expected", ["';', ',' or ')'", before(p.t)])
@@ -1173,7 +1268,8 @@ fn outside(p) {
     return nil
   }
   if is_word(p, "asm") {
-    source.fatal(p.s, p.t, "not_yet", ["asm"])
+    asm_statement(p)
+    return nil
   }
   if is_unknown_type(p) {
     unknown_type(p)
@@ -1181,7 +1277,7 @@ fn outside(p) {
     # Read the rest as if it were an int, to find what else is wrong.
     declaration_of(p, {
       t: types.BAD, storage: "", inline: false, align: nil, tok: p.t,
-      packed: false, bare: false, noreturn: false
+      packed: false, bare: false, runs: nil
     })
     return nil
   }
@@ -1213,7 +1309,17 @@ fn declaration_of(p, d) {
       source.wrong(p.s, p.t, "expected", ["';', identifier or '('", before(p.t)])
       return nil
     }
+    if p.fn_now != nil {
+      p.sizes = []
+    }
     x = declarator(p, d.t, true)
+    if p.sizes != nil {
+      for h in p.sizes {
+        push(p.pending, {k: "expr", tok: h.set.tok, e: h.set})
+      }
+    }
+    p.sizes = nil
+    linker_name(p)
     attributes(p, d)
     if x.tok == nil {
       recover(p)
@@ -1268,14 +1374,14 @@ fn declare_name(p, d, x) {
       again(p, x.tok, old, t)
     }
     declare(p, x.name, new_name("typedef", x.name, t, x.tok))
-    if t.k == "array" and t.vla != nil {
-      source.fatal(p.s, x.tok, "not_yet", ["typedef of an array with a variable size"])
-    }
     return nil
   }
   if t.k == "func" {
     v = named_function(p, x.tok, t, d.storage == "static")
     p.scope.names[x.name] = v
+    if d.runs != nil {
+      v.runs = d.runs
+    }
     if is(p, "=") {
       source.wrong(p.s, x.tok, "function_value", [x.name])
       advance(p)
@@ -1412,6 +1518,7 @@ fn declare_object(p, d, x) {
     y = initial(p, v.t)
     v.t = y.t
     v.items = y.items
+    v.most = y.most
     for i in y.items {
       check_constant(p, i)
     }
@@ -1483,6 +1590,13 @@ fn define_function(p, d, x) {
   if p.fn_now != nil {
     source.fatal(p.s, x.tok, "not_yet", ["a function inside a function"])
   }
+  if d.runs != nil {
+    v.runs = d.runs
+  }
+  if v.runs == "after" {
+    p.at_exit = library_function(p, "atexit")
+    p.at_exit.used = true
+  }
   p.top.names[x.name] = v
   p.fn_now = v
   p.s.inside = x.name
@@ -1490,10 +1604,19 @@ fn define_function(p, d, x) {
   v.locals = []
   v.labels = {}
   v.gotos = []
+  v.taken = []
+  v.jumps = []
   v.params = []
+  # What comes before its body: sizes of arrays, and parameters that the
+  # caller gave as a larger type.
+  before_it = []
   open_scope(p)
   if x.params.old {
     # The types of the parameters come before the body.
+    for item in x.params.items {
+      item.v = declare(p, item.name, new_name("local", item.name, item.t, item.tok))
+    }
+    p.sizes = x.params.sizes
     while is_type(p) {
       e = specifiers(p)
       while true {
@@ -1503,7 +1626,10 @@ fn define_function(p, d, x) {
             item.t = y.t
             if y.t.k == "array" {
               item.t = types.pointer(y.t.of)
+            } else if y.t.k == "func" {
+              item.t = types.pointer(y.t)
             }
+            item.v.t = item.t
           }
         }
         if not took(p, ",") {
@@ -1512,6 +1638,8 @@ fn define_function(p, d, x) {
       }
       need(p, ";")
     }
+    p.sizes = nil
+    p.scope.names = {}
   }
   if x.t.of.k == "struct" and x.t.of.s.size == nil {
     source.wrong(p.s, x.tok, "result_open", [])
@@ -1534,12 +1662,28 @@ fn define_function(p, d, x) {
         y.t = types.BAD
       }
     }
-    y.is_param = true
-    push(v.params, y)
     push(v.locals, y)
+    if x.params.old and (y.t.k == "int" and y.t.rank < 3 or y.t.k == "float" and y.t.size == 4) {
+      t = types.promoted(y.t)
+      if y.t.k == "float" {
+        t = types.DOUBLE
+      }
+      given = new_name("local", "", t, item.tok)
+      given.is_param = true
+      push(v.params, given)
+      push(v.locals, given)
+      push(before_it, {k: "expr", tok: item.tok, e: values.two("set", "=", local_node(y), values.as_type(local_node(given), y.t), y.t, item.tok)})
+    } else {
+      y.is_param = true
+      push(v.params, y)
+    }
     if item.name != "" {
       declare(p, item.name, y)
     }
+  }
+  for h in x.params.sizes {
+    push(v.locals, h.v)
+    push(before_it, {k: "expr", tok: h.set.tok, e: h.set})
   }
   if not is(p, "\{") {
     expected(p, "declaration specifiers")
@@ -1552,17 +1696,60 @@ fn define_function(p, d, x) {
     declare(p, "__FUNCTION__", text)
     declare(p, "__PRETTY_FUNCTION__", text)
     v.body = block_here(p)
+    if len(before_it) > 0 {
+      v.body.stmts = before_it + v.body.stmts
+    }
   }
   v.end = p.last
+  for j in v.jumps {
+    if len(v.taken) > 0 {
+      push(j.block.stmts, jump_to_taken(p, j, 1, len(v.taken)))
+    }
+  }
   for g in v.gotos {
     if not has(v.labels, g.name) {
-      source.wrong(p.s, g.tok, "label_unknown", [g.name])
+      source.wrong(p.s, g.tok, "label_unknown", [g.tok.v])
+    }
+  }
+  for name in v.taken {
+    if not has(v.labels, name) {
+      source.wrong(p.s, v.tok, "label_unknown", [name])
     }
   }
   close_scope(p)
   push(p.functions, v)
   p.fn_now = nil
   p.s.inside = nil
+}
+
+# goto *e: the address of a label is its number among those of the function
+# whose address is taken.
+fn jump_to_taken(p, j, a, z) {
+  if a == z {
+    s = new_statement("goto", j.tok)
+    s.name = p.fn_now.taken[a]
+    push(p.fn_now.gotos, s)
+    return s
+  }
+  m = floor((a + z) / 2)
+  s = new_statement("if", j.tok)
+  number = values.as_type(j.get, types.ULONG)
+  s.c = values.compared(p, "<=", number, values.number(m, types.ULONG, j.tok), j.tok)
+  s.a = jump_to_taken(p, j, a, m)
+  s.b = jump_to_taken(p, j, m + 1, z)
+  return s
+}
+
+# The name of a label: __label__ makes one that belongs to its block.
+fn label_name(p, name) {
+  scope = p.scope
+  while scope != nil {
+    if has(scope.labels, name) {
+      return scope.labels[name]
+    }
+    scope = scope.up
+  }
+  return name
 }
 
 # A local variable.
@@ -1584,7 +1771,14 @@ fn declare_local(p, d, x) {
   if t.vla != nil {
     # Its room is made when the program is here.
     p.fn_now.moves = true
-    push(p.pending, {k: "room", v: v, tok: x.tok})
+    below = nil
+    scope = p.scope
+    while scope != nil and below == nil {
+      below = scope.room
+      scope = scope.up
+    }
+    push(p.pending, {k: "room", v: v, below: below, tok: x.tok})
+    p.scope.room = v
     if is(p, "=") {
       source.wrong(p.s, x.tok, "variable_initial", [])
       advance(p)
@@ -1650,7 +1844,7 @@ fn initial(p, t) {
       t = types.array(t.of, types.round_up(x.most, n) / n)
     }
   }
-  return {t: t, items: x.items}
+  return {t: t, items: x.items, most: x.most}
 }
 
 fn is_char(t) {
@@ -1695,6 +1889,7 @@ fn set_text(x, t, at) {
   tok = p.t
   s = text_units(p)
   size = t.of.size
+  p.text_size += (len(s.units) + 2) * size
   if s.size != size and s.size != 1 or size == 4 and s.size == 1 {
     source.wrong(p.s, tok, "wide_text", [])
     return nil
@@ -1776,7 +1971,7 @@ fn set_items(x, t, at, braces) {
       advance(p)
     }
     first = false
-    if braces and (is(p, "[") or is(p, ".")) {
+    if braces and (is(p, "[") or is(p, ".") or is_old_designator(p)) {
       i = designated(x, t, at, members)
       continue
     }
@@ -1813,6 +2008,12 @@ fn set_items(x, t, at, braces) {
 fn is_designator_after(p) {
   n = p.t.next
   return is(p, ",") and n.k == "op" and (n.v == "." or n.v == "[")
+}
+
+# GNU: \{ x: 1, y: 2 } for \{ .x = 1, .y = 2 }.
+fn is_old_designator(p) {
+  n = p.t.next
+  return is_name(p) and n.k == "op" and n.v == ":"
 }
 
 fn is_full(t, members, i) {
@@ -1947,7 +2148,8 @@ fn designated(x, t, at, members) {
   more = 0
   step = 0
   m = nil
-  while is(p, "[") or is(p, ".") {
+  is_old = is_old_designator(p)
+  while is(p, "[") or is(p, ".") or is_old and level == 0 {
     level += 1
     if is(p, "[") {
       tok = advance(p)
@@ -1978,7 +2180,7 @@ fn designated(x, t, at, members) {
       }
       m = nil
     } else {
-      advance(p)
+      took(p, ".")
       name = p.t
       if not is_name(p) {
         expected(p, "identifier")
@@ -2012,7 +2214,11 @@ fn designated(x, t, at, members) {
       }
     }
   }
-  need(p, "=")
+  if is_old {
+    advance(p)
+  } else {
+    need(p, "=")
+  }
   n = len(x.items)
   set_value(x, t, at, m)
   added = x.items[n + 1..len(x.items)]
@@ -2047,6 +2253,15 @@ fn skip_value(p) {
 fn block_here(p) {
   open_scope(p)
   b = {k: "block", stmts: [], tok: advance(p), label: false}
+  while took_word(p, "__label__") {
+    while is_name(p) {
+      p.count += 1
+      p.scope.labels[p.t.v] = "{p.t.v} {p.count}"
+      advance(p)
+      took(p, ",")
+    }
+    need(p, ";")
+  }
   while not is(p, "\}") {
     if p.t.k == "eof" {
       source.wrong(p.s, p.last, "expected_end", [])
@@ -2054,7 +2269,7 @@ fn block_here(p) {
       close_scope(p)
       source.stop(p.s)
     }
-    here = p.t
+    here = p.steps
     s = statement(p, true)
     if s != nil {
       push(b.stmts, s)
@@ -2063,7 +2278,7 @@ fn block_here(p) {
       push(b.stmts, p.pending[1])
       p.pending = p.pending[2..len(p.pending)]
     }
-    if p.t.loc == here.loc and p.t.k != "eof" and not is(p, "\}") {
+    if p.steps == here and p.t.k != "eof" and not is(p, "\}") {
       # Something that no statement starts with.
       advance(p)
     }
@@ -2152,11 +2367,22 @@ fn statement(p, in_block) {
     }
     if w == "goto" {
       advance(p)
-      if is(p, "*") {
-        source.fatal(p.s, p.t, "not_yet", ["goto *"])
+      if took(p, "*") {
+        e = values.value(p, expression(p))
+        end_statement(p)
+        if e.k == "bad" {
+          return nil
+        }
+        v = hidden(p, e)
+        b = {k: "block", stmts: [{k: "expr", tok: t, e: v.set}], tok: t, label: false}
+        push(p.fn_now.jumps, {block: b, get: v.get, tok: t})
+        return b
       }
       s = new_statement("goto", t)
       s.name = p.t.v
+      if p.t.k == "id" {
+        s.name = label_name(p, p.t.v)
+      }
       s.tok = p.t
       if not is_name(p) {
         expected(p, "identifier")
@@ -2173,7 +2399,7 @@ fn statement(p, in_block) {
       return statement(p, in_block)
     }
     if w == "asm" {
-      source.fatal(p.s, t, "not_yet", ["asm"])
+      return asm_statement(p)
     }
     if w == "_Static_assert" {
       static_assert(p)
@@ -2210,6 +2436,77 @@ fn statement(p, in_block) {
   return s
 }
 
+# asm("" : outputs : inputs : what else changes): there is no assembler
+# here, but an empty text only tells the compiler what it must not assume.
+fn asm_statement(p) {
+  tok = advance(p)
+  while p.t.k == "kw" and p.t.v in ["volatile", "inline", "goto"] {
+    advance(p)
+  }
+  need(p, "(")
+  text = ""
+  while p.t.k == "str" {
+    text += advance(p).v
+  }
+  if trim(replace(replace(text, "\\n", ""), "\\t", "")) != "" {
+    source.fatal(p.s, tok, "not_yet", ["asm"])
+  }
+  b = {k: "block", stmts: [], tok: tok, label: false}
+  if took(p, ":") {
+    into = asm_operands(p)
+    sets = []
+    if took(p, ":") {
+      for x in asm_operands(p) {
+        found = false
+        # "0" (y): the first output starts as y; [name] as well.
+        for i, o in into {
+          if x.how == str(i - 1) or o.name != "" and x.how == "[" + o.name + "]" {
+            v = hidden(p, values.value(p, x.e))
+            push(b.stmts, {k: "expr", tok: tok, e: v.set})
+            push(sets, {k: "expr", tok: tok, e: values.assigned(p, o.e, v.get, tok)})
+            o.set = true
+            found = true
+          }
+        }
+        if not found {
+          push(b.stmts, {k: "expr", tok: tok, e: values.value(p, x.e)})
+        }
+      }
+    }
+    for o in into {
+      if not o.set and o.e.k == "deref" {
+        push(b.stmts, {k: "expr", tok: tok, e: o.e.a})
+      }
+    }
+    for s in sets {
+      push(b.stmts, s)
+    }
+  }
+  skip_to_close(p)
+  need(p, ")")
+  end_statement(p)
+  return b
+}
+
+fn asm_operands(p) {
+  found = []
+  while is(p, "[") or p.t.k == "str" {
+    name = ""
+    if took(p, "[") {
+      name = advance(p).v
+      need(p, "]")
+    }
+    how = replace(replace(advance(p).v, "=", ""), "&", "")
+    need(p, "(")
+    push(found, {name: name, how: how, e: expression(p), set: false})
+    need(p, ")")
+    if not took(p, ",") {
+      break
+    }
+  }
+  return found
+}
+
 fn is_type_after(p) {
   return starts_type(p, p.t.next)
 }
@@ -2224,7 +2521,7 @@ fn declaration(p) {
     advance(p)
     d = {
       t: types.BAD, storage: "", inline: false, align: nil, tok: p.t,
-      packed: false, bare: false, noreturn: false
+      packed: false, bare: false, runs: nil
     }
   } else {
     d = specifiers(p)
@@ -2267,6 +2564,17 @@ fn body_of(p) {
   p.pending = []
   open_scope(p)
   s = statement(p, false)
+  if s != nil and (s.k == "label" or s.k == "case") {
+    # A label belongs to the statement after it.
+    b = {k: "block", stmts: [s], tok: s.tok}
+    while s != nil and (s.k == "label" or s.k == "case") {
+      s = statement(p, false)
+      if s != nil {
+        push(b.stmts, s)
+      }
+    }
+    s = b
+  }
   close_scope(p)
   p.pending = pending
   return s
@@ -2410,12 +2718,12 @@ fn label_statement(p) {
   s = new_statement("label", advance(p))
   advance(p)
   attributes(p, nil)
-  s.name = s.tok.v
+  s.name = label_name(p, s.tok.v)
   s.label = true
   labels = p.fn_now.labels
   if has(labels, s.name) {
-    source.wrong(p.s, s.tok, "label_twice", [s.name])
-    source.note(p.s, labels[s.name].tok, "label_first", [s.name])
+    source.wrong(p.s, s.tok, "label_twice", [s.tok.v])
+    source.note(p.s, labels[s.name].tok, "label_first", [s.tok.v])
   }
   labels[s.name] = s
   return s
@@ -2513,11 +2821,19 @@ fn conditional(p) {
 fn hidden(p, e) {
   t = types.without_const(e.t)
   v = new_name("local", "", t, e.tok)
-  push(p.fn_now.locals, v)
-  x = values.node("local", t, e.tok)
+  if p.fn_now != nil {
+    push(p.fn_now.locals, v)
+  }
+  x = local_node(v)
+  return {v: v, get: x, set: values.two("set", "=", x, e, t, e.tok)}
+}
+
+# The value of a local variable.
+fn local_node(v) {
+  x = values.node("local", v.t, v.tok)
   x.v = v
   x.lv = true
-  return {v: v, get: x, set: values.two("set", "=", x, e, t, e.tok)}
+  return x
 }
 
 # How strongly the operators bind.
@@ -2619,8 +2935,22 @@ fn unary(p) {
       }
       return values.stepped(p, cast_or_unary(p), by, false, t)
     }
-    if w == "&&" {
-      source.fatal(p.s, t, "not_yet", ["&&label"])
+    if w == "&&" and p.t.next.k == "id" and p.fn_now != nil {
+      advance(p)
+      name = label_name(p, p.t.v)
+      advance(p)
+      taken = p.fn_now.taken
+      at = 0
+      for i, x in taken {
+        if x == name {
+          at = i
+        }
+      }
+      if at == 0 {
+        push(taken, name)
+        at = len(taken)
+      }
+      return values.number(at, types.VOIDS, t)
     }
   } else if t.k == "kw" {
     if t.v == "sizeof" or t.v == "_Alignof" {
@@ -2843,6 +3173,7 @@ fn text_object(p, units, size, tok) {
   } else if size == 2 {
     of = types.USHORT
   }
+  p.text_size += (len(units) + 2) * size
   t = types.array(of, len(units) + 1)
   e = values.node("str", t, tok)
   e.units = units
@@ -2935,14 +3266,10 @@ fn known_names(p) {
 
 # A function that nobody declared.
 fn implicit(p, t) {
-  file = nil
-  if p.library != nil {
-    file = get(p.library, t.v)
-  }
+  file = library.header_of(t.v)
   if file != nil {
     source.warn(p.s, t, "implicit_function", [t.v])
     source.note(p.s, t, "include_for", [t.v, file])
-    read_header = p.include
     read_header(p, file)
     v = get(p.top.names, t.v)
     if v != nil {
@@ -2967,6 +3294,24 @@ fn implicit(p, t) {
   p.implicit[t.v] = true
   p.top.names[t.v] = v
   return v
+}
+
+# Reads a header that the program should have included.
+fn read_header(p, file) {
+  at = p.t
+  last = p.last
+  scope = p.scope
+  now = p.fn_now
+  p.t = source.header(p.s, file)
+  p.scope = p.top
+  p.fn_now = nil
+  while p.t.k != "eof" {
+    outside(p)
+  }
+  p.t = at
+  p.last = last
+  p.scope = scope
+  p.fn_now = now
 }
 
 # ({ … }): the value of its last expression.
@@ -3058,6 +3403,11 @@ fn call(p, f, tok) {
       return values.bad(tok)
     }
   }
+  if f.k == "fn" and f.v.external and f.v.name == "alloca" and len(args) == 1 {
+    # Without <alloca.h>, which makes it __builtin_alloca.
+    f.v.used = false
+    return take_room(p, args[1], tok)
+  }
   t = f.t
   if t.k == "ptr" {
     t = t.of
@@ -3117,6 +3467,9 @@ fn call(p, f, tok) {
   }
   if f.k == "fn" and has(FORMATS, name) and (f.v.external or f.v.system) {
     check_format(p, FORMATS[name], e)
+  }
+  if p.fn_now != nil and (t.rest or e.t.k == "struct" or any(e.args, a => a.t.k == "struct")) {
+    p.fn_now.frame = true
   }
   if e.t.k == "struct" {
     if e.t.s.size == nil {
@@ -3226,17 +3579,20 @@ fn built_in(p, t) {
     need(p, "(")
     e = assignment(p)
     need(p, ",")
-    assignment(p)
+    b = assignment(p)
     need(p, ")")
-    return values.as_type(values.value(p, e), types.LONG)
+    e = values.as_type(values.value(p, e), types.LONG)
+    if b.k == "num" or b.k == "bad" or e.k == "bad" {
+      return e
+    }
+    v = hidden(p, e)
+    both = values.two("comma", ",", v.set, values.value(p, b), types.VOID, t)
+    return values.two("comma", ",", both, v.get, types.LONG, t)
   }
   if name == "alloca" {
     need(p, "(")
-    e = values.one("room", values.as_type(values.value(p, assignment(p)), types.LONG), types.VOIDS, t)
+    e = take_room(p, assignment(p), t)
     need(p, ")")
-    if p.fn_now != nil {
-      p.fn_now.moves = true
-    }
     return e
   }
   if name == "unreachable" or name == "trap" {
@@ -3244,7 +3600,227 @@ fn built_in(p, t) {
     need(p, ")")
     return values.node("never", types.VOID, t)
   }
-  return nil
+  if name == "types_compatible_p" {
+    need(p, "(")
+    a = types.without_const(type_name(p))
+    need(p, ",")
+    b = types.without_const(type_name(p))
+    need(p, ")")
+    return values.number(values.one_if(types.same(a, b)), types.INT, t)
+  }
+  if name == "constant_p" {
+    need(p, "(")
+    e = values.value(p, assignment(p))
+    need(p, ")")
+    known = e.k == "num" or e.k == "fnum" or e.k == "decay" and e.a.k == "str"
+    return values.number(values.one_if(known), types.INT, t)
+  }
+  if name == "choose_expr" {
+    need(p, "(")
+    c = whole_constant(p, assignment(p), "not_constant")
+    need(p, ",")
+    a = assignment(p)
+    need(p, ",")
+    b = assignment(p)
+    need(p, ")")
+    if c != 0 {
+      return a
+    }
+    return b
+  }
+  if name == "prefetch" {
+    e = values.number(0, types.INT, t)
+    for i, a in or_none(arguments(p)) {
+      if i == 1 {
+        e = a
+      }
+    }
+    return values.cast(p, e, types.VOID, t)
+  }
+  if name == "assume_aligned" or name == "expect_with_probability" {
+    e = values.bad(t)
+    for i, a in or_none(arguments(p)) {
+      if i == 1 {
+        e = a
+      }
+    }
+    if name == "assume_aligned" {
+      return values.as_type(values.value(p, e), types.VOIDS)
+    }
+    return values.as_type(values.value(p, e), types.LONG)
+  }
+  if name == "object_size" or name == "dynamic_object_size" {
+    need(p, "(")
+    assignment(p)
+    need(p, ",")
+    kind = whole_constant(p, assignment(p), "not_constant")
+    need(p, ")")
+    if kind >= 2 {
+      return values.number(0, types.ULONG, t)
+    }
+    return values.number(types.fit(types.ULONG, -1), types.ULONG, t)
+  }
+  if name == "frame_address" {
+    arguments(p)
+    if p.fn_now != nil {
+      p.fn_now.moves = true
+    }
+    return values.one("room", values.number(0, types.LONG, t), types.VOIDS, t)
+  }
+  if name == "classify_type" {
+    need(p, "(")
+    e = values.value(p, assignment(p))
+    need(p, ")")
+    kinds = {int: 1, ptr: 5, float: 8, struct: 12}
+    return values.number(get(kinds, e.t.k, 0), types.INT, t)
+  }
+  if ends_with(name, "_overflow") or ends_with(name, "_overflow_p") {
+    return overflow(p, name, t)
+  }
+  other = get(OTHER_NAMES, name, name)
+  v = library_function(p, other)
+  if v == nil {
+    if is(p, "(") {
+      source.fatal(p.s, t, "not_yet", [t.v])
+    }
+    return nil
+  }
+  v.used = true
+  e = values.node("fn", v.t, t)
+  e.v = v
+  return e
+}
+
+# alloca(size): from the stack, until the function ends.
+fn take_room(p, size, tok) {
+  if p.fn_now != nil {
+    p.fn_now.moves = true
+    p.fn_now.takes = true
+  }
+  return values.one("room", values.as_type(values.value(p, size), types.LONG), types.VOIDS, tok)
+}
+
+# What the library calls some of gcc's functions.
+let OTHER_NAMES = {
+  isnan: "__isnan", isnanf: "__isnan", isnanl: "__isnan", isinf: "__isinf",
+  isinff: "__isinf", isinfl: "__isinf", isinf_sign: "__isinf",
+  isfinite: "__isfinite", finite: "__isfinite", finitef: "__isfinite",
+  finitel: "__isfinite", signbit: "__signbit", signbitf: "__signbit",
+  signbitl: "__signbit", clz: "__clz", clzl: "__clzl", clzll: "__clzll",
+  ctz: "__ctz", ctzl: "__ctzl", ctzll: "__ctzll", clrsb: "__clrsb",
+  clrsbl: "__clrsbl", clrsbll: "__clrsbll", popcount: "__popcount",
+  popcountl: "__popcountl", popcountll: "__popcountll", parity: "__parity",
+  parityl: "__parityl", parityll: "__parityll", bswap16: "__bswap16",
+  bswap32: "__bswap32", bswap64: "__bswap64"
+}
+
+fn or_none(items) {
+  if items == nil {
+    return []
+  }
+  return items
+}
+
+# A function of the library that the program may not have declared, or nil.
+fn library_function(p, name) {
+  v = get(p.named, name)
+  if v != nil and v.k == "fn" {
+    return v
+  }
+  if has(p.hidden.names, name) {
+    return p.hidden.names[name]
+  }
+  x = library.find(name)
+  if x == nil {
+    return nil
+  }
+  # The names of its header are not the program's.
+  keep = {
+    t: p.t, last: p.last, scope: p.scope, top: p.top, now: p.fn_now,
+    named: p.named
+  }
+  p.t = source.apart(p.s, x[2])
+  p.scope = p.hidden
+  p.top = p.hidden
+  p.fn_now = nil
+  p.named = {}
+  while p.t.k != "eof" {
+    outside(p)
+  }
+  p.t = keep.t
+  p.last = keep.last
+  p.scope = keep.scope
+  p.top = keep.top
+  p.fn_now = keep.now
+  p.named = keep.named
+  return get(p.hidden.names, name)
+}
+
+# A call of a function of the library.
+fn call_library(p, name, args, tok) {
+  v = library_function(p, name)
+  v.used = true
+  e = values.node("call", v.t.of, tok)
+  e.v = v
+  e.f = nil
+  e.fixed = len(args)
+  e.args = []
+  for i, a in args {
+    push(e.args, values.as_type(a, v.t.params[i]))
+  }
+  return e
+}
+
+# __builtin_add_overflow(a, b, &c), and __builtin_sadd_overflow and so on
+# for one kind of number: c = a + b; whether it did not fit.
+fn overflow(p, name, tok) {
+  args = arguments(p)
+  if args == nil or len(args) != 3 {
+    return values.bad(tok)
+  }
+  a = values.value(p, args[1])
+  b = values.value(p, args[2])
+  c = values.value(p, args[3])
+  if a.k == "bad" or b.k == "bad" or c.k == "bad" {
+    return values.bad(tok)
+  }
+  word = split(name, "_")[1]
+  if len(word) > 3 {
+    t = types.INT
+    if ends_with(word, "l") and word[2..len(word)] != "mul" {
+      t = types.LONG
+    }
+    if word[1] == "u" {
+      t = types.UINT
+      if ends_with(word, "l") and word[2..len(word)] != "mul" {
+        t = types.ULONG
+      }
+    }
+    a = values.for_place(p, a, t, "argument", {n: 1, name: tok.v, tok: nil})
+    b = values.for_place(p, b, t, "argument", {n: 2, name: tok.v, tok: nil})
+  }
+  into = c.t
+  if not ends_with(name, "_p") {
+    if c.t.k != "ptr" {
+      source.wrong(p.s, tok, "not_constant", [])
+      return values.bad(tok)
+    }
+    into = c.t.of
+  }
+  if a.t.k != "int" or b.t.k != "int" or into.k != "int" {
+    source.fatal(p.s, tok, "not_yet", [tok.v])
+  }
+  what = 0
+  if contains(word, "sub") {
+    what = 1
+  } else if contains(word, "mul") {
+    what = 2
+  }
+  what += 4 * values.one_if(a.t.signed) + 8 * values.one_if(b.t.signed) + 16 * values.one_if(into.signed) + 32 * into.size
+  if ends_with(name, "_p") {
+    c = values.number(0, types.VOIDS, tok)
+  }
+  return call_library(p, "__overflow", [values.number(what, types.INT, tok), a, b, c], tok)
 }
 
 # A va_list is an array with one struct: its address.
@@ -3378,16 +3954,7 @@ fn constant(e) {
       if z.k == "fnum" {
         return {b: z.b, of: nil}
       }
-      if e.op == "/" {
-        # Something divided by 0.
-        if x.b == 0 {
-          return {b: values.NOT_A_NUMBER, of: nil}
-        }
-        if x.b < 0 {
-          return {b: values.INFINITE - values.SIGN, of: nil}
-        }
-        return {b: values.INFINITE, of: nil}
-      }
+      return {b: values.special(e.op, x.b, y.b), of: nil}
     }
   }
   if k == "bin" and e.t.k == "int" {

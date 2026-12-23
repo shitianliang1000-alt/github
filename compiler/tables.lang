@@ -9,6 +9,11 @@ let HOST = [
   ["file_exists", 2]
 ]
 
+# For programs in C and Python there is one more, for everything else: the
+# number of what the program wants, and where it is in memory (see
+# runtime/host.lang).
+let MORE_HOST = [["system", 2]]
+
 # The built-in functions: for each number of arguments, the runtime
 # function that does it ("any": all the arguments, as one list).
 let BUILTINS = {

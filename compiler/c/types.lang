@@ -14,6 +14,7 @@
 #           whether more can follow
 #   s       a struct: {tag, word, members, size, align, done, loc}
 #   const   whether it cannot be changed
+#   id      for an enum: which one
 #
 # A member of a struct is {name, t, at, bits, from, loc}: `at` is its place in
 # bytes, and one with only some bits has `bits` of them, from bit `from` on.
@@ -21,7 +22,8 @@
 fn new_type(k, name, size) {
   return {
     k: k, name: name, size: size, signed: true, rank: 0, of: nil, count: nil,
-    vla: nil, params: nil, rest: false, s: nil, const: false, names: nil
+    vla: nil, params: nil, rest: false, s: nil, const: false, names: nil,
+    id: nil
   }
 }
 
@@ -168,7 +170,17 @@ fn same(a, b) {
     return false
   }
   if a.k == "int" or a.k == "float" {
-    return a.name == b.name
+    if a.id == b.id {
+      return a.name == b.name
+    }
+    if a.id != nil and b.id != nil {
+      return false
+    }
+    # An enum is worth as much as the type that its numbers need.
+    if a.id != nil {
+      return enum_base(a) == b.name
+    }
+    return a.name == enum_base(b)
   }
   if a.k == "ptr" {
     return same(a.of, b.of)
@@ -198,12 +210,25 @@ fn same(a, b) {
   return true
 }
 
+fn enum_base(t) {
+  if t.size == 8 {
+    return LONG.name
+  }
+  if t.signed {
+    return INT.name
+  }
+  return UINT.name
+}
+
 # What small whole numbers become before something is worked out with them.
 fn promoted(t) {
   if t.k == "int" and t.rank < 3 {
     return INT
   }
-  if t.k == "int" and starts_with(t.name, "enum") {
+  if t.k == "int" and t.id != nil {
+    if t.size == 8 {
+      return LONG
+    }
     if t.signed {
       return INT
     }

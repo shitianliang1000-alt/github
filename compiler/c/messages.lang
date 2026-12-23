@@ -66,7 +66,6 @@ let TEXTS = {
   member_function: ["field '%1' declared as a function"],
   member_open: ["field '%1' has incomplete type"],
   member_twice: ["duplicate member '%1'"],
-  enum_unknown: ["enum '%1' is not defined yet"],
   enum_constant: ["enumerator value for '%1' is not an integer constant"],
   align_constant: ["requested alignment is not an integer constant"],
   # Declarations.
@@ -210,6 +209,10 @@ let TEXTS = {
   no_fit_argument: ["incompatible type for argument %1 of '%2'"],
   but_argument: ["expected '%1' but argument is of type '%2'"],
   # Calls.
+  no_main: ["undefined reference to 'main'"],
+  no_function: ["undefined reference to '%1'"],
+  no_object: ["undefined reference to '%1'"],
+  not_there: ["Lang does not have the function '%1' yet"],
   args_few: ["too few arguments to function '%1'"],
   args_many: ["too many arguments to function '%1'"],
   not_function: ["called object '%1' is not a function or function pointer"],

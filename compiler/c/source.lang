@@ -43,7 +43,7 @@ let KEYWORDS = {
   __typeof__: "typeof", __typeof: "typeof", __asm__: "asm", __asm: "asm",
   __alignof__: "_Alignof", __alignof: "_Alignof",
   __attribute: "__attribute__", __thread: "_Thread_local",
-  __complex__: "_Complex"
+  __complex__: "_Complex", __complex: "_Complex", __label__: "__label__"
 }
 # The operators of three and two characters.
 let LONG_OPS = {
@@ -56,7 +56,7 @@ let OPS = "()[]\{},;:?~+-*/%<>=!&|^.#"
 
 fn new_state(system_dir) {
   return {
-    files: [], macros: {}, problems: [], system: system_dir, once: {},
+    files: [], macros: {}, problems: [], system: system_dir, once: {}, kept: {},
     # How many errors there are, the includes that this is inside of, and
     # the #if that are open.
     errors: 0, depth: 0, open: [], counter: 0, included: {},
@@ -335,6 +335,34 @@ fn read(s, path, text) {
   if len(s.open) > 0 {
     wrong(s, s.open[len(s.open)].tok, "unterminated", [s.open[len(s.open)].tok.v])
   }
+  return with_words(t)
+}
+
+# The tokens of a standard header that the program did not include.
+fn header(s, name) {
+  path = s.system + "/" + name
+  s.included[name] = true
+  return with_words(expand_all(s, tokens(s, path, read_text(path), true)))
+}
+
+# The tokens of a standard header read by itself: nothing that the program
+# has defined or included counts there, and the other way round.
+fn apart(s, name) {
+  keep = {macros: s.macros, included: s.included, once: s.once}
+  s.macros = {}
+  s.included = {}
+  s.once = {}
+  define_built_in(s)
+  path = s.system + "/" + name
+  t = with_words(expand_all(s, tokens(s, path, read_text(path), true)))
+  s.macros = keep.macros
+  s.included = keep.included
+  s.once = keep.once
+  return t
+}
+
+# Tells the words of the language from other names.
+fn with_words(t) {
   x = t
   while x.k != "eof" {
     if x.k == "id" and has(KEYWORDS, x.v) {
@@ -350,19 +378,172 @@ fn define_built_in(s) {
   for name in ["__LINE__", "__FILE__", "__COUNTER__"] {
     s.macros[name] = {name: name, body: nil, params: nil, rest: nil, is: name}
   }
-  known = {
-    __STDC__: "1", __STDC_VERSION__: "201710L", __STDC_HOSTED__: "1",
-    __x86_64__: "1", __LP64__: "1", __linux__: "1", __unix__: "1",
-    __LANG__: "1", __CHAR_BIT__: "8", __DATE__: "\"Jan  1 2026\"",
-    __TIME__: "\"00:00:00\"", __func__: nil
+}
+
+# The names that every program finds defined, as gcc has them. Each one is
+# defined when the program names it.
+let KNOWN = {
+  __STDC__: " 1", __STDC_VERSION__: " 201710L", __STDC_HOSTED__: " 1",
+  __STDC_UTF_16__: " 1", __STDC_UTF_32__: " 1",
+  __STDC_NO_ATOMICS__: " 1", __STDC_NO_THREADS__: " 1",
+  __STDC_NO_COMPLEX__: " 1",
+  __LANG__: " 1", __GNUC__: " 13", __GNUC_MINOR__: " 3",
+  __GNUC_PATCHLEVEL__: " 0", __GNUC_STDC_INLINE__: " 1",
+  __VERSION__: " \"13.3.0\"",
+  __DATE__: " \"Jan  1 2026\"", __TIME__: " \"00:00:00\"",
+  __x86_64__: " 1", __x86_64: " 1", __amd64__: " 1", __amd64: " 1",
+  __LP64__: " 1", _LP64: " 1", __linux__: " 1", __linux: " 1", linux: " 1",
+  __unix__: " 1", __unix: " 1", unix: " 1", __gnu_linux__: " 1",
+  __ELF__: " 1",
+  __ORDER_LITTLE_ENDIAN__: " 1234", __ORDER_BIG_ENDIAN__: " 4321",
+  __ORDER_PDP_ENDIAN__: " 3412", __BYTE_ORDER__: " 1234",
+  __FLOAT_WORD_ORDER__: " 1234", __BIGGEST_ALIGNMENT__: " 16",
+  __CHAR_BIT__: " 8", __SCHAR_MAX__: " 0x7f", __SHRT_MAX__: " 0x7fff",
+  __INT_MAX__: " 0x7fffffff", __LONG_MAX__: " 0x7fffffffffffffffL",
+  __LONG_LONG_MAX__: " 0x7fffffffffffffffLL", __WCHAR_MAX__: " 0x7fffffff",
+  __WCHAR_MIN__: " (-0x7fffffff - 1)", __WINT_MAX__: " 0xffffffffU",
+  __WINT_MIN__: " 0U", __PTRDIFF_MAX__: " 0x7fffffffffffffffL",
+  __SIZE_MAX__: " 0xffffffffffffffffUL",
+  __INTMAX_MAX__: " 0x7fffffffffffffffL",
+  __UINTMAX_MAX__: " 0xffffffffffffffffUL",
+  __INTPTR_MAX__: " 0x7fffffffffffffffL",
+  __UINTPTR_MAX__: " 0xffffffffffffffffUL",
+  __INT8_MAX__: " 0x7f", __INT16_MAX__: " 0x7fff",
+  __INT32_MAX__: " 0x7fffffff", __INT64_MAX__: " 0x7fffffffffffffffL",
+  __UINT8_MAX__: " 0xff", __UINT16_MAX__: " 0xffff",
+  __UINT32_MAX__: " 0xffffffffU", __UINT64_MAX__: " 0xffffffffffffffffUL",
+  __SCHAR_WIDTH__: " 8", __SHRT_WIDTH__: " 16", __INT_WIDTH__: " 32",
+  __LONG_WIDTH__: " 64", __LONG_LONG_WIDTH__: " 64", __SIZE_WIDTH__: " 64",
+  __PTRDIFF_WIDTH__: " 64", __INTPTR_WIDTH__: " 64", __INTMAX_WIDTH__: " 64",
+  __WCHAR_WIDTH__: " 32",
+  __SIZEOF_SHORT__: " 2", __SIZEOF_INT__: " 4", __SIZEOF_LONG__: " 8",
+  __SIZEOF_LONG_LONG__: " 8", __SIZEOF_POINTER__: " 8",
+  __SIZEOF_SIZE_T__: " 8", __SIZEOF_PTRDIFF_T__: " 8",
+  __SIZEOF_WCHAR_T__: " 4", __SIZEOF_WINT_T__: " 4", __SIZEOF_FLOAT__: " 4",
+  __SIZEOF_DOUBLE__: " 8", __SIZEOF_LONG_DOUBLE__: " 16",
+  __SIZE_TYPE__: " long unsigned int", __PTRDIFF_TYPE__: " long int",
+  __WCHAR_TYPE__: " int", __WINT_TYPE__: " unsigned int",
+  __CHAR16_TYPE__: " short unsigned int", __CHAR32_TYPE__: " unsigned int",
+  __INTMAX_TYPE__: " long int", __UINTMAX_TYPE__: " long unsigned int",
+  __INTPTR_TYPE__: " long int", __UINTPTR_TYPE__: " long unsigned int",
+  __INT8_TYPE__: " signed char", __INT16_TYPE__: " short int",
+  __INT32_TYPE__: " int", __INT64_TYPE__: " long int",
+  __UINT8_TYPE__: " unsigned char", __UINT16_TYPE__: " short unsigned int",
+  __UINT32_TYPE__: " unsigned int", __UINT64_TYPE__: " long unsigned int",
+  __INT_LEAST8_TYPE__: " signed char", __INT_LEAST16_TYPE__: " short int",
+  __INT_LEAST32_TYPE__: " int", __INT_LEAST64_TYPE__: " long int",
+  __UINT_LEAST8_TYPE__: " unsigned char",
+  __UINT_LEAST16_TYPE__: " short unsigned int",
+  __UINT_LEAST32_TYPE__: " unsigned int",
+  __UINT_LEAST64_TYPE__: " long unsigned int",
+  __INT_FAST8_TYPE__: " signed char", __INT_FAST16_TYPE__: " long int",
+  __INT_FAST32_TYPE__: " long int", __INT_FAST64_TYPE__: " long int",
+  __UINT_FAST8_TYPE__: " unsigned char",
+  __UINT_FAST16_TYPE__: " long unsigned int",
+  __UINT_FAST32_TYPE__: " long unsigned int",
+  __UINT_FAST64_TYPE__: " long unsigned int",
+  __INT8_C: "(c) c", __INT16_C: "(c) c", __INT32_C: "(c) c",
+  __INT64_C: "(c) c ## L", __UINT8_C: "(c) c", __UINT16_C: "(c) c",
+  __UINT32_C: "(c) c ## U", __UINT64_C: "(c) c ## UL",
+  __INTMAX_C: "(c) c ## L", __UINTMAX_C: "(c) c ## UL",
+  __FLT_RADIX__: " 2", __FLT_EVAL_METHOD__: " 0", __DECIMAL_DIG__: " 17",
+  __FLT_MANT_DIG__: " 24", __FLT_DIG__: " 6", __FLT_DECIMAL_DIG__: " 9",
+  __FLT_MIN_EXP__: " (-125)", __FLT_MAX_EXP__: " 128",
+  __FLT_MIN_10_EXP__: " (-37)", __FLT_MAX_10_EXP__: " 38",
+  __FLT_MAX__: " 3.40282346638528859811704183484516925e+38F",
+  __FLT_MIN__: " 1.17549435082228750796873653722224568e-38F",
+  __FLT_EPSILON__: " 1.19209289550781250000000000000000000e-7F",
+  __FLT_DENORM_MIN__: " 1.40129846432481707092372958328991613e-45F",
+  __FLT_HAS_DENORM__: " 1", __FLT_HAS_INFINITY__: " 1",
+  __FLT_HAS_QUIET_NAN__: " 1",
+  __DBL_MANT_DIG__: " 53", __DBL_DIG__: " 15", __DBL_DECIMAL_DIG__: " 17",
+  __DBL_MIN_EXP__: " (-1021)", __DBL_MAX_EXP__: " 1024",
+  __DBL_MIN_10_EXP__: " (-307)", __DBL_MAX_10_EXP__: " 308",
+  __DBL_MAX__: " 1.79769313486231570814527423731704357e+308",
+  __DBL_MIN__: " 2.22507385850720138309023271733240406e-308",
+  __DBL_EPSILON__: " 2.22044604925031308084726333618164062e-16",
+  __DBL_DENORM_MIN__: " 4.94065645841246544176568792868221372e-324",
+  __DBL_HAS_DENORM__: " 1", __DBL_HAS_INFINITY__: " 1",
+  __DBL_HAS_QUIET_NAN__: " 1",
+  __LDBL_MANT_DIG__: " 53", __LDBL_DIG__: " 15",
+  __LDBL_DECIMAL_DIG__: " 17", __LDBL_MIN_EXP__: " (-1021)",
+  __LDBL_MAX_EXP__: " 1024", __LDBL_MIN_10_EXP__: " (-307)",
+  __LDBL_MAX_10_EXP__: " 308",
+  __LDBL_MAX__: " 1.79769313486231570814527423731704357e+308L",
+  __LDBL_MIN__: " 2.22507385850720138309023271733240406e-308L",
+  __LDBL_EPSILON__: " 2.22044604925031308084726333618164062e-16L",
+  __LDBL_DENORM_MIN__: " 4.94065645841246544176568792868221372e-324L",
+  __LDBL_HAS_DENORM__: " 1", __LDBL_HAS_INFINITY__: " 1",
+  __LDBL_HAS_QUIET_NAN__: " 1",
+  __builtin_isless: "(x, y) ((x) < (y))",
+  __builtin_islessequal: "(x, y) ((x) <= (y))",
+  __builtin_isgreater: "(x, y) ((x) > (y))",
+  __builtin_isgreaterequal: "(x, y) ((x) >= (y))",
+  __builtin_islessgreater: "(x, y) (\{ __typeof__(x) __x = (x); __typeof__(y) __y = (y); __x < __y || __x > __y; })",
+  __builtin_isunordered: "(x, y) (\{ __typeof__(x) __x = (x); __typeof__(y) __y = (y); __x != __x || __y != __y; })",
+  __fp_kind: "(x) (sizeof(x) == 4 ? __builtin___fpclassifyf(x) : __builtin___fpclassify(x))",
+  __builtin_isnormal: "(x) (__fp_kind(x) == 4)",
+  __builtin_fpclassify: "(n, i, m, s, z, x) (\{ int __k = __fp_kind(x); __k == 0 ? (n) : __k == 1 ? (i) : __k == 4 ? (m) : __k == 3 ? (s) : (z); })"
+}
+
+# __sync_fetch_and_add and __atomic_add_fetch: programs here have one
+# thread, so nothing can come between.
+let CHANGED = {add: "+", sub: "-", or: "|", and: "&", xor: "^", nand: "&"}
+let ATOMIC = {
+  __sync_synchronize: "() ((void)0)",
+  __sync_lock_test_and_set: "(p, v) (\{ __typeof__(p) __p = (p); __typeof__(*__p) __o = *__p; *__p = (v); __o; })",
+  __sync_lock_release: "(p) ((void)(*(p) = 0))",
+  __sync_bool_compare_and_swap: "(p, o, n) (\{ __typeof__(p) __p = (p); __typeof__(*__p) __o = (o), __n = (n); _Bool __is = *__p == __o; if (__is) *__p = __n; __is; })",
+  __sync_val_compare_and_swap: "(p, o, n) (\{ __typeof__(p) __p = (p); __typeof__(*__p) __o = (o), __n = (n), __was = *__p; if (__was == __o) *__p = __n; __was; })",
+  __atomic_load_n: "(p, m) (*(p))",
+  __atomic_store_n: "(p, v, m) ((void)(*(p) = (v)))",
+  __atomic_exchange_n: "(p, v, m) (\{ __typeof__(p) __p = (p); __typeof__(*__p) __o = *__p; *__p = (v); __o; })",
+  __atomic_compare_exchange_n: "(p, e, n, w, a, b) (\{ __typeof__(p) __p = (p); __typeof__(p) __e = (__typeof__(p))(e); __typeof__(*__p) __n = (n); _Bool __is = *__p == *__e; if (__is) *__p = __n; else *__e = *__p; __is; })",
+  __atomic_load: "(p, r, m) ((void)(*(r) = *(p)))",
+  __atomic_store: "(p, v, m) ((void)(*(p) = *(v)))",
+  __atomic_exchange: "(p, v, r, m) (\{ __typeof__(p) __p = (p); __typeof__(*__p) __o = *__p; *__p = *(v); *(r) = __o; (void)0; })",
+  __atomic_compare_exchange: "(p, e, n, w, a, b) __atomic_compare_exchange_n(p, e, *(n), w, a, b)",
+  __atomic_test_and_set: "(p, m) (\{ char *__p = (char *)(p); _Bool __o = *__p; *__p = 1; __o; })",
+  __atomic_clear: "(p, m) ((void)(*(char *)(p) = 0))",
+  __atomic_thread_fence: "(m) ((void)0)",
+  __atomic_signal_fence: "(m) ((void)0)",
+  __atomic_always_lock_free: "(n, p) ((n) <= 8)",
+  __atomic_is_lock_free: "(n, p) ((n) <= 8)",
+  __ATOMIC_RELAXED: " 0", __ATOMIC_CONSUME: " 1", __ATOMIC_ACQUIRE: " 2",
+  __ATOMIC_RELEASE: " 3", __ATOMIC_ACQ_REL: " 4", __ATOMIC_SEQ_CST: " 5"
+}
+
+# What a name stands for that begins with __sync_ or __atomic_, or nil.
+fn atomic(name) {
+  if has(ATOMIC, name) {
+    return ATOMIC[name]
   }
-  for name, value in known {
-    if value != nil {
-      s.macros[name] = {
-        name: name, body: lex(s, value, 0), params: nil, rest: nil, is: nil
-      }
-    }
+  words = split(name, "_")
+  n = len(words)
+  if n < 5 or n > 6 {
+    return nil
   }
+  # The new value or the one before?
+  last = "__o"
+  operator = words[n]
+  params = "(p, v)"
+  if words[3] == "atomic" {
+    params = "(p, v, m)"
+  }
+  if words[n] == "fetch" {
+    last = "*__p"
+    operator = words[4]
+  } else if words[4] != "fetch" {
+    return nil
+  }
+  if not has(CHANGED, operator) {
+    return nil
+  }
+  value = "__o {CHANGED[operator]} (v)"
+  if operator == "nand" {
+    value = "~({value})"
+  }
+  return params + " (\{ __typeof__(p) __p = (p); __typeof__(*__p) __o = *__p; *__p = {value}; {last}; })"
 }
 
 fn is_op(t, v) {
@@ -519,16 +700,36 @@ fn directive(s, start, t) {
     return s.rest
   }
   if name == "pragma" {
-    if is_id(t.next, "once") {
+    x = t.next
+    if is_id(x, "once") {
       s.once[s.files[file_of(t.loc)].path] = true
+    } else if (is_id(x, "push_macro") or is_id(x, "pop_macro")) and is_op(x.next, "(") and x.next.next.k == "str" {
+      keep_macro(s, x.next.next.v, x.v == "push_macro")
     }
-    return skip_rest(t.next)
+    return skip_rest(x)
   }
   if name == "line" or t.k == "num" {
     return skip_rest(t)
   }
   wrong(s, t, "directive", [name])
   return skip_rest(t)
+}
+
+# #pragma push_macro("name") keeps what a macro stands for, and pop_macro
+# brings it back.
+fn keep_macro(s, name, keep) {
+  if not has(s.kept, name) {
+    s.kept[name] = []
+  }
+  if keep {
+    m = nil
+    if has_macro(s, name) {
+      m = s.macros[name]
+    }
+    push(s.kept[name], m)
+  } else if len(s.kept[name]) > 0 {
+    s.macros[name] = pop(s.kept[name])
+  }
 }
 
 fn skip_rest(t) {
@@ -652,11 +853,27 @@ fn folder_of(path) {
 # ---------------------------------------------------------------- macros
 
 fn has_macro(s, name) {
-  return get(s.macros, name) != nil
+  if has(s.macros, name) {
+    return s.macros[name] != nil
+  }
+  if name[1] != "_" and not has(KNOWN, name) {
+    return false
+  }
+  text = get(KNOWN, name)
+  if text == nil and (starts_with(name, "__sync_") or starts_with(name, "__atomic_") or starts_with(name, "__ATOMIC_")) {
+    text = atomic(name)
+  }
+  if text == nil {
+    return false
+  }
+  t = lex(s, name + text, 0)
+  t.bol = false
+  define(s, t)
+  return true
 }
 
 fn remove_macro(s, name) {
-  if has(s.macros, name) {
+  if has(s.macros, name) or has(KNOWN, name) {
     s.macros[name] = nil
   }
 }

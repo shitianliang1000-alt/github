@@ -9,6 +9,7 @@ import {
 import { isatty } from "node:tty";
 import { isMainThread, Worker, workerData } from "node:worker_threads";
 import { notes, run } from "./lang.mjs";
+import { nodeSystem } from "./system.mjs";
 
 // Room for calls inside calls, for programs that may need much of it.
 const DEEP_STACK_MB = 256;
@@ -48,7 +49,7 @@ const disk = {
   exists: (name) => existsSync(name),
 };
 
-const world = { args, write, byLine: isatty(1), files: disk };
+const world = { args, write, byLine: isatty(1), files: disk, system: nodeSystem({ write }) };
 
 if (isMainThread) {
   const module = new WebAssembly.Module(readFileSync(file));

@@ -190,7 +190,7 @@ function shown(out, err, code) {
 const decoder = new TextDecoder();
 const compilers = new Map();
 const runtimeFiles = {};
-for (const f of readdirSync(join(root, "runtime"))) {
+for (const f of readdirSync(join(root, "runtime")).filter((f) => f.endsWith(".lang"))) {
   runtimeFiles[`runtime/${f}`] = readFileSync(join(root, "runtime", f));
 }
 

@@ -38,7 +38,7 @@ const lang = (...args) => execFileSync(process.execPath, [join(root, "host/run.m
 lang(compiler, "language/main.lang", join(dist, "language.wasm"));
 cpSync(compiler, join(dist, "compiler.wasm"));
 const runtime = {};
-for (const name of readdirSync(join(root, "runtime"))) {
+for (const name of readdirSync(join(root, "runtime")).filter((f) => f.endsWith(".lang"))) {
   runtime[`runtime/${name}`] = readFileSync(join(root, "runtime", name), "utf8");
 }
 writeFileSync(join(dist, "runtime.json"), JSON.stringify(runtime));

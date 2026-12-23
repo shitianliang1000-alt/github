@@ -97,11 +97,20 @@ fn new_program(runtime_dir, as_native) {
     # The functions that something uses, those of them that have no code
     # yet, and the runtime's functions by name.
     funcs: [], waiting: [], named: {}, n_imports: len(tables.HOST),
+    # What the module asks its host for, as in tables.HOST.
+    host: tables.HOST,
     globals: [], global_index: {}, types: {}, type_list: [],
     data: [], texts: {}, table: [], builtins: {},
     # The numbers with a point in the data, exact ones for programs and
     # those of raw mode.
-    fractions: {}, floats: {}
+    fractions: {}, floats: {},
+    # Where the data starts in memory. `fixed` is more of it, somewhere
+    # else, that nothing may change: {at, bytes}, or nil. (Both `at` and
+    # data_base start a page then.)
+    data_base: DATA_BASE, fixed: nil,
+    # The runtime's functions for when calls are nested too deeply, and for
+    # when an executable does something invalid.
+    too_deep: "core.rt_too_deep", on_fault: "linux.fault"
   }
   if as_native {
     c.n_imports = 0
@@ -115,6 +124,18 @@ fn new_program(runtime_dir, as_native) {
     load(c, join_path(runtime_dir, "linux.lang"), "linux")
   }
   return c
+}
+
+# For a program in another language, which asks the host for more. Before
+# anything has a place in the module.
+fn more_host(c) {
+  if not c.native {
+    c.host = tables.HOST + tables.MORE_HOST
+    c.n_imports = len(c.host)
+    for h in tables.MORE_HOST {
+      type_of(c, "i", h[2])
+    }
+  }
 }
 
 # What the files of the runtime ask about the program.
@@ -132,9 +153,9 @@ fn tell_files(c) {
 # Makes the code of everything that the function `start` needs, and returns
 # the program's bytes.
 fn finish(c, start) {
-  place_of(c, runtime_function(c, "core.rt_too_deep"))
+  place_of(c, runtime_function(c, c.too_deep))
   if c.native {
-    for name in ["linux.start", "linux.finish", "linux.fault"] {
+    for name in ["linux.start", "linux.finish", c.on_fault] {
       place_of(c, runtime_function(c, name))
     }
   } else {
@@ -149,10 +170,10 @@ fn finish(c, start) {
     push(files, text_addr(c, path))
   }
   files_addr = static_list(c, files)
-  c.globals[global(c, "core.HEAP_START") + 1].init = DATA_BASE + len(c.data)
+  c.globals[global(c, "core.HEAP_START") + 1].init = c.data_base + len(c.data)
   c.globals[global(c, "core.FILES") + 1].init = files_addr
   if c.native {
-    return native.program(c, start, DATA_BASE)
+    return native.program(c, start)
   }
   return assemble(c, start)
 }
@@ -232,6 +253,23 @@ fn join_path(dir, file) {
   return dir + "/" + file
 }
 
+# A path without "folder/../", so that a file has only one.
+fn tidy_path(path) {
+  if not contains(path, "/../") {
+    return path
+  }
+  parts = []
+  for part in split(path, "/") {
+    n = len(parts)
+    if part == ".." and n > 0 and not (parts[n] in ["", ".", ".."]) {
+      pop(parts)
+    } else {
+      push(parts, part)
+    }
+  }
+  return join(parts, "/")
+}
+
 fn folder_of(path) {
   i = len(path)
   while i >= 1 {
@@ -301,6 +339,7 @@ fn load(c, path, id) {
       print("  --> " + path + ":" + s.line)
       exit(1)
     }
+    child = tidy_path(child)
     s.module = child
     m.links[s.alias] = child
     load(c, child, nil)
@@ -1009,7 +1048,7 @@ fn type_of(c, kind, n) {
 # ---------------------------------------------------------------- data in memory
 
 fn data_alloc(c, size) {
-  addr = DATA_BASE + len(c.data)
+  addr = c.data_base + len(c.data)
   size = bit_and(size + 7, -8)
   repeat size {
     push(c.data, 0)
@@ -1018,7 +1057,7 @@ fn data_alloc(c, size) {
 }
 
 fn data_put(c, addr, n, size) {
-  i = addr - DATA_BASE + 1
+  i = addr - c.data_base + 1
   repeat size {
     c.data[i] = bit_and(n, 255)
     n = shift_right(n, 8)
@@ -4275,6 +4314,20 @@ fn raw_call(f, name, items, line) {
     i64c(f, 0)
     return nil
   }
+  if name == "real" {
+    # The host uses the same addresses.
+    raw_args(f, items)
+    return nil
+  }
+  if name == "system" {
+    # What an executable asks the system for: see host.lang.
+    raw_args(f, items)
+    for i in n + 1..7 {
+      i64c(f, 0)
+    }
+    call_rt(f, "host.call")
+    return nil
+  }
   if name == "place_in_table" {
     # The number of a function for call_table.
     target = f.m.fns[items[1].name]
@@ -4284,8 +4337,8 @@ fn raw_call(f, name, items, line) {
     return nil
   }
   if starts_with(name, "host_") {
-    for i in 1..len(tables.HOST) {
-      h = tables.HOST[i]
+    for i in 1..len(f.c.host) {
+      h = f.c.host[i]
       if "host_" + h[1] == name {
         if n != h[2] {
           fail(name + " takes " + h[2] + " arguments", f.m.path, line)
@@ -4512,8 +4565,8 @@ fn assemble(c, start) {
   wasm.section(out, 1, sec)
 
   sec = []
-  wasm.u(sec, len(tables.HOST))
-  for h in tables.HOST {
+  wasm.u(sec, len(c.host))
+  for h in c.host {
     wasm.name(sec, "lang")
     wasm.name(sec, h[1])
     push(sec, 0)
@@ -4532,7 +4585,7 @@ fn assemble(c, start) {
   wasm.u(sec, len(c.table))
   wasm.section(out, 4, sec)
 
-  pages = shift_right(DATA_BASE + len(c.data), 16) + 17
+  pages = shift_right(c.data_base + len(c.data), 16) + 17
 
   sec = [1, 0]
   wasm.u(sec, pages)
@@ -4564,7 +4617,7 @@ fn assemble(c, start) {
   wasm.u(sec, start.index)
   wasm.name(sec, "too_deep")
   push(sec, 0)
-  wasm.u(sec, runtime_function(c, "core.rt_too_deep").index)
+  wasm.u(sec, runtime_function(c, c.too_deep).index)
   wasm.name(sec, "by_line")
   push(sec, 0)
   wasm.u(sec, runtime_function(c, "core.rt_by_line").index)
@@ -4591,19 +4644,28 @@ fn assemble(c, start) {
   }
   wasm.section(out, 10, sec)
 
-  sec = [1, 0, 65]
-  wasm.s(sec, DATA_BASE)
-  push(sec, wasm.END)
-  wasm.u(sec, len(c.data))
-  wasm.append(sec, c.data)
+  parts = [{at: c.data_base, bytes: c.data}]
+  if c.fixed != nil {
+    push(parts, c.fixed)
+  }
+  sec = []
+  wasm.u(sec, len(parts))
+  for part in parts {
+    push(sec, 0)
+    push(sec, 65)
+    wasm.s(sec, part.at)
+    push(sec, wasm.END)
+    wasm.u(sec, len(part.bytes))
+    wasm.append(sec, part.bytes)
+  }
   wasm.section(out, 11, sec)
 
   # The names of the functions, for stack traces.
   labels = []
-  wasm.u(labels, len(c.funcs) + len(tables.HOST))
-  for i in 1..len(tables.HOST) {
+  wasm.u(labels, len(c.funcs) + len(c.host))
+  for i in 1..len(c.host) {
     wasm.u(labels, i - 1)
-    wasm.name(labels, "host_" + tables.HOST[i][1])
+    wasm.name(labels, "host_" + c.host[i][1])
   }
   for fr in c.funcs {
     wasm.u(labels, fr.index)

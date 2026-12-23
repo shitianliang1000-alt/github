@@ -614,6 +614,150 @@ let HINTS = {
   ]
 }
 
+# These belong to the list above; they are found last, when the parts of the
+# program are put together.
+let AT_END = {
+  no_main: [
+    "every program in C starts with a function called main: int main(void) \{ … \}",
+    "Cのプログラムは main という名前の関数から始まります。「int main(void) \{ … \}」を書いてください",
+    "C 程序从名为 main 的函数开始。请写 int main(void) \{ … \}",
+    "C 프로그램은 main이라는 함수에서 시작합니다. int main(void) \{ … \}를 쓰세요",
+    "todo programa en C empieza por una función llamada main: int main(void) \{ … \}",
+    "tout programme en C commence par une fonction nommée main : int main(void) \{ … \}",
+    "todo programa em C começa por uma função chamada main: int main(void) \{ … \}"
+  ],
+  no_function: [
+    "'%1' is declared, but it is not written anywhere. Check the spelling, or write the function",
+    "「%1」は宣言されていますが、中身がどこにもありません。つづりを確かめるか、中身を書いてください",
+    "'%1' 只有声明，没有定义。请检查拼写，或者写出它的内容",
+    "'%1'는 선언만 있고 내용이 어디에도 없습니다. 철자를 확인하거나 내용을 쓰세요",
+    "'%1' está declarada, pero no está escrita en ninguna parte. Revisa la ortografía o escríbela",
+    "'%1' est déclarée, mais n'est écrite nulle part. Vérifiez l'orthographe, ou écrivez-la",
+    "'%1' está declarada, mas não está escrita em lado nenhum. Verifique a ortografia ou escreva-a"
+  ],
+  not_there: [
+    "this function of the standard library is still missing here. gcc or clang can run the program",
+    "標準ライブラリのこの関数には、Langはまだ対応していません。gcc や clang なら動かせます",
+    "Lang 还不支持标准库的这个函数。可以用 gcc 或 clang 运行这个程序",
+    "Lang은 표준 라이브러리의 이 함수를 아직 지원하지 않습니다. gcc나 clang으로는 실행할 수 있습니다",
+    "Lang todavía no tiene esta función de la biblioteca estándar. gcc o clang pueden ejecutar el programa",
+    "Lang n'a pas encore cette fonction de la bibliothèque standard. gcc ou clang peuvent exécuter le programme",
+    "o Lang ainda não tem esta função da biblioteca padrão. O gcc ou o clang podem executar o programa"
+  ]
+}
+
+# What a program can do wrong when it runs. The first ones can happen
+# anywhere: runtime/c/start.lang knows them by their place in this list.
+let AT_RUN = [
+  "deep", "crash", "arithmetic", "abort", "null", "free_twice", "free_wrong",
+  "assert"
+]
+let RUN_HINTS = {
+  deep: [
+    "too many function calls are inside each other, or the local variables need more memory than there is. Does the recursion have an end?",
+    "関数の呼び出しが深くなりすぎたか、ローカル変数が大きすぎます。自分自身を呼ぶ関数（再帰）に、終わる条件があるか確かめてください",
+    "函数调用嵌套得太深，或者局部变量占用的内存太多。请检查递归是否有结束条件",
+    "함수 호출이 너무 깊어졌거나 지역 변수가 너무 큽니다. 재귀에 끝나는 조건이 있는지 확인하세요",
+    "hay demasiadas llamadas a funciones una dentro de otra, o las variables locales ocupan demasiada memoria. ¿Tiene fin la recursión?",
+    "trop d'appels de fonctions sont imbriqués, ou les variables locales prennent trop de mémoire. La récursion a-t-elle une fin ?",
+    "há demasiadas chamadas de funções umas dentro das outras, ou as variáveis locais ocupam memória demais. A recursão tem fim?"
+  ],
+  crash: [
+    "the program used memory that is not its own: a pointer without a valid address, memory after free(), a place outside of an array, or a text of the program that was changed",
+    "使ってはいけないメモリーに触れました。値を入れていないポインター、free() したあとのメモリー、配列の外、書き換えられない文字列（\"…\"）などが原因です",
+    "程序访问了不属于它的内存：没有有效地址的指针、free() 之后的内存、数组以外的位置，或者修改了不能修改的字符串",
+    "프로그램이 쓰면 안 되는 메모리를 건드렸습니다. 올바른 주소가 없는 포인터, free() 한 뒤의 메모리, 배열 바깥, 바꿀 수 없는 문자열(\"…\") 등이 원인입니다",
+    "el programa usó memoria que no es suya: un puntero sin dirección válida, memoria después de free(), un lugar fuera de un array o un texto del programa que no se puede cambiar",
+    "le programme a utilisé de la mémoire qui n'est pas à lui : un pointeur sans adresse valide, de la mémoire après free(), une place hors d'un tableau, ou un texte du programme qu'on ne peut pas modifier",
+    "o programa usou memória que não é sua: um ponteiro sem endereço válido, memória depois de free(), um lugar fora de um vetor ou um texto do programa que não se pode alterar"
+  ],
+  arithmetic: [
+    "a whole number was divided by 0, or the result does not fit",
+    "整数を 0 で割ったか、答えが型の範囲に入りません",
+    "整数除以了 0，或者结果超出了范围",
+    "정수를 0으로 나누었거나 결과가 범위를 넘었습니다",
+    "se dividió un entero entre 0, o el resultado no cabe",
+    "un entier a été divisé par 0, ou le résultat ne tient pas",
+    "um inteiro foi dividido por 0, ou o resultado não cabe"
+  ],
+  abort: [
+    "the program ended itself with abort()",
+    "プログラムが abort() で自分から止まりました",
+    "程序用 abort() 自己结束了",
+    "프로그램이 abort()로 스스로 멈췄습니다",
+    "el programa terminó por sí mismo con abort()",
+    "le programme s'est arrêté lui-même avec abort()",
+    "o programa terminou-se a si mesmo com abort()"
+  ],
+  null: [
+    "the pointer is NULL: it points to nothing. Check it before you use it, for example: if (p != NULL)",
+    "ポインターが NULL で、どこも指していません。使う前に「if (p != NULL)」のように確かめるか、正しい場所を指すようにしてください",
+    "指针是 NULL，没有指向任何东西。使用之前请先检查，例如 if (p != NULL)",
+    "포인터가 NULL이라서 아무것도 가리키지 않습니다. 쓰기 전에 if (p != NULL) 처럼 확인하세요",
+    "el puntero es NULL: no apunta a nada. Compruébalo antes de usarlo, por ejemplo: if (p != NULL)",
+    "le pointeur est NULL : il ne pointe sur rien. Vérifiez-le avant de l'utiliser, par exemple : if (p != NULL)",
+    "o ponteiro é NULL: não aponta para nada. Verifique-o antes de o usar, por exemplo: if (p != NULL)"
+  ],
+  free_twice: [
+    "this memory was given back with free() already. After free(p), write p = NULL;",
+    "このメモリーは、すでに free() で返しています。free(p) のあとに「p = NULL;」と書いておくと防げます",
+    "这块内存已经用 free() 释放过了。在 free(p) 之后写上 p = NULL;",
+    "이 메모리는 이미 free()로 돌려주었습니다. free(p) 다음에 p = NULL; 이라고 쓰면 막을 수 있습니다",
+    "esta memoria ya se devolvió con free(). Después de free(p), escribe p = NULL;",
+    "cette mémoire a déjà été rendue avec free(). Après free(p), écrivez p = NULL;",
+    "esta memória já foi devolvida com free(). Depois de free(p), escreva p = NULL;"
+  ],
+  free_wrong: [
+    "only an address that malloc(), calloc() or realloc() returned can be given back, or something was written outside of its memory",
+    "free() に渡せるのは malloc()・calloc()・realloc() が返したアドレスだけです。確保した範囲の外に書きこんだときも、こうなります",
+    "只有 malloc()、calloc()、realloc() 返回的地址才能释放；在分配的范围以外写入时也会这样",
+    "malloc(), calloc(), realloc()가 돌려준 주소만 free()에 넘길 수 있습니다. 확보한 범위 밖에 썼을 때도 이렇게 됩니다",
+    "solo se puede devolver una dirección que dieron malloc(), calloc() o realloc(); también pasa si se escribió fuera de esa memoria",
+    "on ne peut rendre qu'une adresse donnée par malloc(), calloc() ou realloc() ; cela arrive aussi quand on a écrit hors de cette mémoire",
+    "só se pode devolver um endereço dado por malloc(), calloc() ou realloc(); também acontece se algo foi escrito fora dessa memória"
+  ],
+  assert: [
+    "the condition in assert( … ) is not true",
+    "assert( … ) に書いた条件が成り立っていません",
+    "assert( … ) 里的条件不成立",
+    "assert( … )에 쓴 조건이 성립하지 않습니다",
+    "la condición de assert( … ) no se cumple",
+    "la condition de assert( … ) n'est pas vraie",
+    "a condição de assert( … ) não é verdadeira"
+  ],
+  zero: [
+    "a whole number cannot be divided by 0. Check the number first, for example: if (b != 0)",
+    "整数を 0 で割ることはできません。割る前に「if (b != 0)」のように確かめてください",
+    "整数不能除以 0。请先检查除数，例如 if (b != 0)",
+    "정수를 0으로 나눌 수 없습니다. 나누기 전에 if (b != 0) 처럼 확인하세요",
+    "un entero no se puede dividir entre 0. Compruébalo antes, por ejemplo: if (b != 0)",
+    "on ne peut pas diviser un entier par 0. Vérifiez d'abord, par exemple : if (b != 0)",
+    "um inteiro não pode ser dividido por 0. Verifique antes, por exemplo: if (b != 0)"
+  ],
+  index: [
+    "the array does not have this place. The first one is 0, and the last one is the size - 1",
+    "配列のその番号の場所はありません。番号は 0 から始まり、最後は「大きさ − 1」です",
+    "数组没有这个位置。下标从 0 开始，最后一个是大小 - 1",
+    "배열에 그 번호의 자리가 없습니다. 번호는 0부터 시작하고, 마지막은 크기 - 1입니다",
+    "el array no tiene ese lugar. El primero es 0 y el último es el tamaño - 1",
+    "le tableau n'a pas cette place. La première est 0, et la dernière la taille - 1",
+    "o vetor não tem esse lugar. O primeiro é 0 e o último é o tamanho - 1"
+  ],
+  never: [
+    "the program came to a place that it said it would never reach",
+    "決して来ないはずだと書かれている場所に来ました",
+    "程序到达了声明为不可能到达的地方",
+    "절대 오지 않는다고 적힌 곳에 왔습니다",
+    "el programa llegó a un lugar al que dijo que nunca llegaría",
+    "le programme est arrivé à un endroit qu'il disait ne jamais atteindre",
+    "o programa chegou a um lugar a que disse que nunca chegaria"
+  ]
+}
+
+fn at_run(language, id) {
+  return WORD[language] + RUN_HINTS[id][index_of(ORDER, language)]
+}
+
 # Problems that share a text.
 let SAME = {
   implicit_like: "undeclared_like", undeclared_here: "undeclared",
@@ -627,6 +771,7 @@ let SAME = {
   excess_struct: "excess", excess_scalar: "excess", excess_union: "excess",
   text_long: "excess", implicit_int: "implicit_result",
   invalid_initializer: "no_fit", initializer_array: "no_fit",
+  no_object: "no_function",
   cast_struct: "no_fit", cast_pointer: "no_fit",
   cast_from_pointer: "no_fit", choice_types: "no_fit",
   not_function_value: "not_function", deref_void: "void_value",
@@ -664,7 +809,7 @@ fn of(language, x) {
     }
   }
   id = get(SAME, id, id)
-  texts = get(HINTS, id)
+  texts = get(HINTS, id, get(AT_END, id))
   if texts == nil {
     return nil
   }

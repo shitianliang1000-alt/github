@@ -3618,15 +3618,14 @@ fn comes_next(part, i, label) {
 let CODE_AT = 4194304
 let DATA_AT = 268435456
 let PAGE = 4096
-# The file starts with a header and a description of three parts.
-let HEADERS = 64 + 3 * 56
+# The file starts with a header and room to describe five parts.
+let HEADERS = 64 + 5 * 56
 # After that comes the code that the system starts, and the one it runs
 # when the program does something invalid.
 let ON_FAULT_AT = HEADERS + 32
 
-# The whole program as an executable file. `heap` is where free memory
-# starts.
-fn program(c, start, data) {
+# The whole program as an executable file.
+fn program(c, start) {
   layout = {
     globals: DATA_AT, table: DATA_AT + 8 * len(c.globals), memory: 0,
     on_fault: CODE_AT + ON_FAULT_AT
@@ -3634,6 +3633,9 @@ fn program(c, start, data) {
   # Address 0 of the program's memory comes after its variables and the
   # table of its functions.
   layout.memory = bit_and(layout.table + 8 * len(c.table) + 63, -64)
+  if c.fixed != nil {
+    layout.memory = bit_and(layout.memory + PAGE - 1, -PAGE)
+  }
 
   out = []
   repeat HEADERS {
@@ -3659,24 +3661,52 @@ fn program(c, start, data) {
       d = shift_right(d, 8)
     }
   }
-  code_size = len(out)
-  while len(out) mod PAGE != 0 {
-    push(out, 0)
-  }
-
-  data_at = len(out)
+  parts = [{at: 0, address: CODE_AT, size: len(out), room: len(out), use: 5}]
+  fill_page(out)
+  part = {at: len(out), address: DATA_AT, size: 0, room: 0, use: 6}
+  push(parts, part)
   for g in c.globals {
     x64.le64(out, g.init)
   }
   for fr in c.table {
     x64.le64(out, CODE_AT + fr.at)
   }
-  while len(out) - data_at < layout.memory - DATA_AT + data {
-    push(out, 0)
+  if c.fixed == nil {
+    while len(out) - part.at < layout.memory - DATA_AT + c.data_base {
+      push(out, 0)
+    }
+  } else {
+    # The memory up to the part that nothing may change is empty: the
+    # system makes it.
+    part.size = len(out) - part.at
+    part.room = layout.memory - DATA_AT + c.fixed.at
+    push(parts, whole_pages(out, layout.memory + c.fixed.at, c.fixed.bytes, 4))
+    fill_page(out)
+    part = {at: len(out), address: layout.memory + c.data_base, size: 0, room: 0, use: 6}
+    push(parts, part)
   }
   wasm.append(out, c.data)
-  headers(out, code_size, data_at)
+  size = len(out) - part.at
+  part.size = size
+  part.room = size
+  headers(out, parts)
   return out
+}
+
+fn fill_page(out) {
+  while len(out) mod PAGE != 0 {
+    push(out, 0)
+  }
+}
+
+# These bytes from the start of a page on, and zeros up to the end of the
+# last one.
+fn whole_pages(out, address, bytes, use) {
+  fill_page(out)
+  at = len(out)
+  wasm.append(out, bytes)
+  fill_page(out)
+  return {at: at, address: address, size: len(out) - at, room: len(out) - at, use: use}
 }
 
 # The code that the system starts: it calls linux.start, which returns the
@@ -3695,7 +3725,7 @@ fn start_code(out, calls, c, start) {
   # the address that the program wanted to use is 16 bytes after that.
   x64.load(out, x64.ARG_1, x64.place(x64.RSI, -1, 0, 16))
   x64.move(out, x64.ARG_1 + 1, x64.RDI)
-  call_from(out, calls, c.named["linux.fault"])
+  call_from(out, calls, c.named[c.on_fault])
   x64.never(out)
 }
 
@@ -3706,8 +3736,9 @@ fn call_from(out, calls, fr) {
 }
 
 # The start of the file: what kind it is, and its parts: the code, the
-# data, and a note that nothing on the stack is code.
-fn headers(out, code_size, data_at) {
+# data, and a note that nothing on the stack is code. Each part is `size`
+# bytes from `at` on in the file, and has `room` in memory.
+fn headers(out, parts) {
   h = [0x7F, 0x45, 0x4C, 0x46, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   # An executable for x86-64.
   wasm.append(h, [2, 0, 62, 0])
@@ -3716,23 +3747,24 @@ fn headers(out, code_size, data_at) {
   x64.le64(h, 64)
   x64.le64(h, 0)
   x64.le32(h, 0)
-  wasm.append(h, [64, 0, 56, 0, 3, 0, 64, 0, 0, 0, 0, 0])
-  part_header(h, 1, 5, 0, CODE_AT, code_size, PAGE)
-  part_header(h, 1, 6, data_at, DATA_AT, len(out) - data_at, PAGE)
-  part_header(h, 0x6474E551, 6, 0, 0, 0, 16)
+  wasm.append(h, [64, 0, 56, 0, 1 + len(parts), 0, 64, 0, 0, 0, 0, 0])
+  for part in parts {
+    part_header(h, 1, part, PAGE)
+  }
+  part_header(h, 0x6474E551, {at: 0, address: 0, size: 0, room: 0, use: 6}, 16)
   for i, b in h {
     out[i] = b
   }
 }
 
 # `use`: 4 to read, 2 to write and 1 to run, added up.
-fn part_header(h, kind, use, at, address, size, step_size) {
+fn part_header(h, kind, part, step_size) {
   x64.le32(h, kind)
-  x64.le32(h, use)
-  x64.le64(h, at)
-  x64.le64(h, address)
-  x64.le64(h, address)
-  x64.le64(h, size)
-  x64.le64(h, size)
+  x64.le32(h, part.use)
+  x64.le64(h, part.at)
+  x64.le64(h, part.address)
+  x64.le64(h, part.address)
+  x64.le64(h, part.size)
+  x64.le64(h, part.room)
   x64.le64(h, step_size)
 }
