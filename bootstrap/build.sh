@@ -40,7 +40,7 @@ node tests/run.mjs "$out/lang.wasm"
 echo "Programs written in Python and C:"
 node tests/scripts.mjs "$out/lang.wasm"
 echo "What the lang command shows:"
-node tests/command.mjs --no-callers "$out/lang.wasm" permissions translate
+node tests/command.mjs --no-callers "$out/lang.wasm" encodings input permissions translate
 echo "What Lang tells editors:"
 node tests/language.mjs "$out/stage3.wasm"
 
@@ -64,5 +64,5 @@ if [ "$(uname -s) $(uname -m)" = "Linux x86_64" ]; then
   echo "Programs written in Lang, Python and C, run at once:"
   node tests/run.mjs --with "$out/lang --allow" core
   node tests/scripts.mjs "$out/lang"
-  node tests/command.mjs --no-callers "$out/lang" permissions translate
+  node tests/command.mjs --no-callers "$out/lang" encodings input permissions translate
 fi

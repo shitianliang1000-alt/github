@@ -1,0 +1,112 @@
+# Text files that are not UTF-8: Excel in Japan and many banks write
+# Shift_JIS, and what Excel calls Unicode text is UTF-16.
+
+=== a table in Shift_JIS
+needs files.read "."
+needs files.write "."
+write_bytes("t.csv", [147, 250, 149, 116, 44, 139, 224, 138, 122, 44, 131, 129, 131, 130, 13, 10, 50, 48, 50, 54, 45, 49, 50, 45, 48, 49, 44, 34, 49, 44, 53, 48, 48, 137, 126, 34, 44, 182, 204, 170, 32, 135, 64, 13, 10])
+print(read_csv("t.csv"))
+print(read_lines("t.csv"))
+---
+[{日付: "2026-12-01", 金額: 1500円, メモ: "ｶﾌｪ ①"}]
+["日付,金額,メモ", "2026-12-01,\"1,500円\",ｶﾌｪ ①"]
+=== the same in UTF-8 with a mark, and in UTF-16 both ways
+needs files.read "."
+needs files.write "."
+write_bytes("a.csv", [239, 187, 191] + [230, 156, 136, 44, 229, 134, 134])
+write_bytes("b.csv", [255, 254] + [8, 103, 44, 0, 134, 81, 61, 216, 0, 222])
+write_bytes("c.csv", [254, 255] + [103, 8, 0, 44, 81, 134, 216, 61, 222, 0])
+for f in ["a.csv", "b.csv", "c.csv"] { print(read_text(f), len(read_text(f))) }
+---
+月,円 3
+月,円😀 4
+月,円😀 4
+=== every character of Shift_JIS
+needs files.read "."
+needs files.write "."
+bytes = []
+for pairs in [
+  24252..24359, 24371..24378, 24387..24393, 24405..24419, 24427..24434,
+  24439..24439, 24455..24464, 24472..24497, 24504..24529, 24534..24616,
+  24628..24713, 24722..24745, 24754..24777, 24816..24848, 24864..24896,
+  24910..24941, 25380..25409, 25411..25433, 25442..25471, 25662..28626,
+  28670..30079, 42112..44091, 44556..44915, 44918..44931, 45120..47387
+] {
+  for pair in pairs {
+    second = pair mod 188 + 64
+    if second > 126 { second += 1 }
+    push(bytes, floor(pair / 188))
+    push(bytes, second)
+  }
+}
+for half_width in 161..223 { push(bytes, half_width) }
+write_bytes("all.txt", bytes)
+text = read_text("all.txt")
+sum_of_all = 0
+for i, ch in text { sum_of_all = (sum_of_all * 31 + code_point(ch)) mod 1000000007 }
+print(len(text), sum_of_all, text[1..12], text[1400..1420], text[-3..-1])
+---
+9667 290866086 　、。，．・：；？！゛゜ 孤己庫弧戸故枯湖狐糊袴股胡菰虎誇跨鈷雇顧鼓 ﾝﾞﾟ
+=== characters that people have made themselves
+needs files.read "."
+needs files.write "."
+write_bytes("t.txt", [240, 64, 240, 126, 240, 128, 249, 252])
+print(map(chars(read_text("t.txt")), code_point))
+---
+[57344, 57406, 57407, 59223]
+=== half of a character
+needs files.read "."
+needs files.write "."
+write_bytes("t.txt", [147, 250, 149])
+read_text("t.txt")
+---
+error[file]: file 't.txt' cannot be read as text
+  line 4
+=== two bytes that are no character
+needs files.read "."
+needs files.write "."
+write_bytes("t.txt", [133, 64])
+read_lines("t.txt")
+---
+error[file]: file 't.txt' cannot be read as text
+  line 4
+=== bytes that no text has
+needs files.read "."
+needs files.write "."
+write_bytes("t.csv", [97, 255, 10])
+read_csv("t.csv")
+---
+error[file]: file 't.csv' cannot be read as text
+  line 4
+=== a mark of UTF-8, and then something else
+needs files.read "."
+needs files.write "."
+write_bytes("t.txt", [239, 187, 191, 147, 250])
+read_text("t.txt")
+---
+error[file]: file 't.txt' cannot be read as text
+  line 4
+=== half a character of UTF-16
+needs files.read "."
+needs files.write "."
+write_bytes("t.txt", [255, 254, 97])
+read_text("t.txt")
+---
+error[file]: file 't.txt' cannot be read as text
+  line 4
+=== the first half of a pair without the second
+needs files.read "."
+needs files.write "."
+write_bytes("t.txt", [255, 254, 61, 216, 97, 0])
+read_text("t.txt")
+---
+error[file]: file 't.txt' cannot be read as text
+  line 4
+=== what is written is UTF-8
+needs files.read "."
+needs files.write "."
+write_bytes("t.txt", [137, 126])
+write_text("u.txt", read_text("t.txt"))
+print(read_bytes("u.txt"))
+---
+[229, 134, 134]

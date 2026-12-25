@@ -1,0 +1,18 @@
+# compiled only
+# What the version of Lang that is written in Rust does in another way.
+
+=== a code may be written with wide digits
+needs files.read "."
+needs files.write "."
+write_text("t.csv", "番号,数\n００７,１２\n5,3\n")
+print(read_csv("t.csv"))
+write_text("t.csv", "電話\n＋８１３１２３４５６７８\n")
+print(read_csv("t.csv"))
+---
+[{番号: "００７", 数: 12}, {番号: "5", 数: 3}]
+[{電話: "＋８１３１２３４５６７８"}]
+=== where the escape is that JSON does not have
+json_parse("\"a\\x\"")
+---
+error[type]: invalid JSON (near character 4): invalid escape
+  line 1

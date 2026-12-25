@@ -24,6 +24,7 @@
 //   $ lang --allow program.lang
 //   error[permission]: …
 //   exit 1
+//   $ lang ask.lang < answers.txt         (what somebody types is in a file)
 //   $ show out/new.txt                    (what is in a file now)
 //   there is no such file
 //
@@ -101,13 +102,15 @@ function testsOf(file) {
   return tests;
 }
 
-function execute(args, folder) {
+function execute(args, folder, typed) {
   const [first, ...rest] = [...start, ...args];
   return new Promise((done) => {
     const child = execFile(first, rest, { cwd: folder, env, timeout: 60000 }, (e, out, err) => {
       done({ out, err, code: e ? e.code ?? e.signal : 0 });
     });
-    child.stdin.end();
+    // The program may end before it has read everything.
+    child.stdin.on("error", () => {});
+    child.stdin.end(typed);
   });
 }
 
@@ -140,7 +143,10 @@ async function runTest(test) {
       if (what === "show") {
         got = show(args[0], folder);
       } else {
-        const { out, err, code } = await execute(args, folder);
+        const from = args.indexOf("<");
+        const typed = from < 0 ? "" : readFileSync(join(folder, args[from + 1]));
+        const said = from < 0 ? args : args.slice(0, from);
+        const { out, err, code } = await execute(said, folder, typed);
         got = `${out}${err}${code ? `exit ${code}\n` : ""}`
           .replaceAll(folder, "/here").replaceAll(dirname(folder), "/around");
       }

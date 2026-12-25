@@ -29,8 +29,10 @@ let EVERYTHING = 5
 
 # The built-in functions that need one of them.
 let FUNCTIONS = {
-  read_text: READ, read_lines: READ, read_bytes: READ, file_exists: READ,
-  write_text: WRITE, write_bytes: WRITE, env: ENVIRONMENT,
+  read_text: READ, read_lines: READ, read_bytes: READ, read_csv: READ,
+  file_exists: READ, list_files: READ, text_or_nil: READ,
+  write_text: WRITE, append_text: WRITE, write_bytes: WRITE, write_csv: WRITE,
+  env: ENVIRONMENT,
   complain: PROGRAMS, own_path: PROGRAMS, working_folder: PROGRAMS,
   is_file: PROGRAMS, real_folder: PROGRAMS, ask: PROGRAMS, run_program: PROGRAMS
 }

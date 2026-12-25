@@ -38,8 +38,8 @@ x86-64 プロセッサの Linux では、このあとコンパイラを実行フ
 | フォルダ | 中身 |
 |---|---|
 | `tests/core` | Lang core だけで書いた、ひとまとまりのプログラム。lang0 でも動かします |
-| `tests/cases` | 話題ごとの小さなプログラム 270 個あまり（名前、関数、引数、ループ、モジュール、エラーの行、行列など） |
-| `tests/calls` | 式 1000 個あまりと、それぞれの結果（または、止まるときのエラー）。どれも、そのままと関数の中の2通りで動かします |
+| `tests/cases` | 話題ごとの小さなプログラム 450 個あまり（名前、関数、引数、ループ、モジュール、エラーの行、CSV、行列など） |
+| `tests/calls` | 式 1600 個あまりと、それぞれの結果（または、止まるときのエラー）。どれも、そのままと関数の中の2通りで動かします |
 | `tests/scripts` | Python と C で書いたプログラムと、python3 と gcc での結果（`tests/scripts.mjs` が動かします） |
 
 `tests/run.mjs` は、どの版の Lang でも動かせます。CI は同じテストを Rust 版でも動かすので、2つに
@@ -71,7 +71,7 @@ build/lang build hello.lang hello
 ```
 
 できたファイルには、ほかに何もいりません。Node.js も C のライブラリもリンカも使いません。
-`print("Hello")` の実行ファイルは 32 KB で、約 0.25 ミリ秒で動き始めます。出力の名前が `.wasm` で
+`print("Hello")` の実行ファイルは 38 KB で、約 0.25 ミリ秒で動き始めます。出力の名前が `.wasm` で
 終わるときは、モジュールになります。
 
 ほかの OS では、同じコマンドを Node.js で動かします。
@@ -109,6 +109,10 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `runtime/linux.lang` | 実行ファイルが Linux に頼むこと：メモリ、スタック、出力、ファイル、スレッド |
 | `runtime/prelude.lang` | 普通の Lang で書いた組み込み関数（`sort`、`map`、`num` など） |
 | `runtime/units.lang`、`runtime/amounts.lang` | どんな単位があるかと、お金・重さ・時間・パーセントの計算 |
+| `runtime/encodings.lang` | UTF-8・UTF-16・Shift_JIS のファイルを文字列にする |
+| `runtime/csv.lang`、`runtime/json.lang` | 表と JSON の読み書き |
+| `runtime/calendar.lang`、`runtime/dates.lang` | その土地の時刻と、日付の各部分の 7 つの言語での名前 |
+| `runtime/world.lang` | 動いている間に外から来るもの：打ち込まれた行、乱数、待つこと、フォルダーの中の名前 |
 | `runtime/matrix.lang` | 行列とベクトル：作る、組み合わせる、表示する、メモリを返す、スレッドで分担する |
 | `runtime/vectors.lang` | たくさんの数の計算を、2個・4個・8個ずつ行う部分 |
 | `runtime/matrices.lang` | 行列も使うプログラムのための `sum`、`max` など |
@@ -120,7 +124,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | [`language/`](../language) | 7つの言葉で書かれたプログラムを読んで、エディタに答える：色分け、まちがい、候補、説明 |
 | [`editors/vscode/`](../editors/vscode) | その答えを VS Code に渡す拡張機能 |
 
-ランタイムのファイルは、`prelude.lang`・`units.lang`・`amounts.lang`・`matrices.lang` のほかは `# raw` で
+ランタイムのファイルは、`prelude.lang`・`units.lang`・`amounts.lang`・`dates.lang`・`matrices.lang` のほかは `# raw` で
 始まります。raw モードでは、どの値もただの 64 ビットの数で、`+ - * / mod` と比較は機械の命令そのもの、
 `load` と `store` でメモリを読み書きします。こうしてランタイムも Lang で書いてあり、下に C も Rust もアセンブリもありません。
 `# raw vectors` のファイルでは、小数点のある数と、それを並べたベクトルも使えます。
@@ -198,10 +202,8 @@ OS も同じ方法で足していけます。それまでは、WebAssembly の�
 
 次のことには、まだ Rust 版の Lang が必要です。だいたいこの順で足していきます。
 
-- 組み込み関数の一部：`input`、日付、乱数、JSON、CSV
 - `lang test`・`check`・`explain`・`translate`・`fix`・`eval` と、対話モード
 - エラーが起きた関数の名前（`= 関数の中: …`）
-- Shift_JIS や UTF-16 で保存されたプログラムとファイル
 - メモリを返すこと（実行ファイルは行列のメモリを返しますが、そのほかのためのガーベジコレクタは
   まだありません。コンパイラが自分をコンパイルするときに使うのは 110 MB、実行ファイルにするときは
   210 MB です）

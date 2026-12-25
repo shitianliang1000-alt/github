@@ -58,24 +58,96 @@ export function isInside(folder, path, separator = "/") {
     || path.startsWith(folder.endsWith(separator) ? folder : folder + separator);
 }
 
-// Files that are only in memory: {name: bytes or text}.
+const failed = (code) => Object.assign(new Error(code), { code });
+
+// Files that are only in memory: {name: bytes or text}. The names say which
+// folders there are.
 export function inMemory(contents = {}) {
   const keyOf = (name) =>
     (Object.hasOwn(contents, name) ? name : Object.keys(contents).find((key) => tidy(key) === tidy(name)));
+  const read = (name) => {
+    const key = keyOf(name);
+    if (key === undefined) return null;
+    const data = contents[key];
+    return typeof data === "string" ? encoder.encode(data) : data;
+  };
+  const write = (name, data) => {
+    contents[keyOf(name) ?? name] = data;
+  };
   return {
     contents,
-    read(name) {
-      const key = keyOf(name);
-      if (key === undefined) return null;
-      const data = contents[key];
-      return typeof data === "string" ? encoder.encode(data) : data;
-    },
-    write(name, data) {
-      contents[keyOf(name) ?? name] = data;
+    read,
+    write,
+    append(name, data) {
+      const before = read(name) ?? new Uint8Array();
+      const all = new Uint8Array(before.length + data.length);
+      all.set(before);
+      all.set(data, before.length);
+      write(name, all);
     },
     exists: (name) => keyOf(name) !== undefined,
+    names(name) {
+      const folder = tidy(name);
+      if (keyOf(name) !== undefined) throw failed("ENOTDIR");
+      const inside = Object.keys(contents).map(tidy).filter((key) => isInside(folder, key));
+      if (inside.length === 0 && folder !== "/") throw failed("ENOENT");
+      const start = folder === "/" ? 1 : folder.length + 1;
+      return [...new Set(inside.map((key) => key.slice(start).split("/")[0]))];
+    },
   };
 }
+
+// How many seconds the local time is ahead of UTC at a moment, and the name
+// of the zone then (with a 0 at its end).
+export function localSeconds(call) {
+  const date = new Date(call.number(0) * 1000);
+  const name = new Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
+    .formatToParts(date)
+    .find((p) => p.type === "timeZoneName").value;
+  call.put(call.number(1), encoder.encode(`${name.slice(0, call.number(2) - 1)}\0`));
+  return -date.getTimezoneOffset() * 60;
+}
+
+// What a program in a web page can ask the system for: what somebody typed
+// before it began, the time, and random bytes. It never waits, because the
+// page would stand still.
+//   input  the lines for input(). They are shown as if they were typed then
+//   write  shows them (see `run`)
+export function pageSystem({ input = [], write = () => {} } = {}) {
+  const lines = [...input];
+  let typed = new Uint8Array();
+  const calls = {
+    0(call) {
+      if (typed.length === 0 && lines.length > 0) {
+        typed = encoder.encode(`${lines.shift()}\n`);
+        write(1, typed);
+      }
+      const part = typed.subarray(0, call.number(2));
+      typed = typed.subarray(part.length);
+      call.put(call.number(1), part);
+      return part.length;
+    },
+    35: () => 0,
+    228(call) {
+      const ms = call.number(0) === 0 ? Date.now() : performance.now();
+      const at = new DataView(new ArrayBuffer(16));
+      at.setBigInt64(0, BigInt(Math.floor(ms / 1000)), true);
+      at.setBigInt64(8, BigInt(Math.floor((ms % 1000) * 1e6)), true);
+      call.put(call.number(1), new Uint8Array(at.buffer));
+      return 0;
+    },
+    318(call) {
+      call.put(call.number(0), crypto.getRandomValues(new Uint8Array(call.number(1))));
+      return call.number(1);
+    },
+    1003: localSeconds,
+  };
+  return (n, call) => (Object.hasOwn(calls, n) ? calls[n](call) : -ERRORS.ENOSYS);
+}
+
+// The calls of the system that every program may make, whatever it declares:
+// to wait, the time, random bytes and the time zone.
+const FOR_ALL = [35, 228, 318, 1003];
 
 // Runs a compiled module and returns the number it stops with.
 //   args   what the program gets from args()
@@ -83,18 +155,23 @@ export function inMemory(contents = {}) {
 //   write  called with 1 (output) or 2 (errors) and the bytes to show
 //   byLine  whether to write every line at once, for somebody who is
 //          watching; it is faster to collect them
-//   files  {read, write, exists}, each given a file's name; read gives bytes,
-//          or null when there is no such file, and read and write may fail with
-//          an exception. A program gets only files in the folders that it
-//          declares. When names can mean something else than their text says,
-//          because of links or because there is more than one disk, there is
-//          also within(folders, name): the name to use for the file, or null
-//          when it is not in one of the folders.
-//   system  called with the number of what a program written in C or Python
-//          wants, and how to read what it is given: see system.mjs
+//   files  {read, write, append, exists, names}, each given a file's name; read
+//          gives bytes, or null when there is no such file, names gives the
+//          names in a folder, and all may fail with an exception. A program
+//          gets only files in the folders that it declares. When names can
+//          mean something else than their text says, because of links or
+//          because there is more than one disk, there is also
+//          within(folders, name): the name to use for the file, or null when
+//          it is not in one of the folders.
+//   input  for a web page: the lines that input() gets, one after the other
+//   system  called with the number of what the program wants besides, and how
+//          to read what it is given: see system.mjs
 export function run(
   module,
-  { args = [], name = "", write, byLine = false, files = inMemory(), system = () => -38 },
+  {
+    args = [], name = "", write, byLine = false, files = inMemory(), input = [],
+    system = pageSystem({ input, write }),
+  },
 ) {
   const argBytes = args.map((a) => encoder.encode(a));
   // Argument -1 is its own name.
@@ -127,9 +204,28 @@ export function run(
     }
   };
   // Asks the system for something: `given` gives the arguments. 1000 is a
-  // variable of the environment.
-  const ask = (n, given) =>
-    (everything || (n === 1000 && declares("env")) ? system(n, callWith(given)) : NOT_ALLOWED);
+  // variable of the environment, and 0 reads: from 0 what somebody types.
+  const ask = (n, given) => {
+    if (n === 1007) {
+      // The names in a folder, each with a 0 after it. Returns how many bytes
+      // that is; there may be too little room for them.
+      return withFile("files.read", given(0), given(1), (folder) => {
+        const found = encoder.encode(files.names(folder).map((one) => `${one}\0`).join(""));
+        if (found.length <= given(3)) view().set(found, given(2));
+        return found.length;
+      });
+    }
+    if (n === 1008) {
+      // To write at the end of a file.
+      return withFile("files.write", given(0), given(1), (file) => {
+        files.append(file, bytes(given(2), given(3)));
+        return 0;
+      });
+    }
+    const may = everything || FOR_ALL.includes(n)
+      || (n === 0 && given(0) === 0) || (n === 1000 && declares("env"));
+    return may ? system(n, callWith(given)) : NOT_ALLOWED;
+  };
   // The bytes of the file that the program asked the size of, and wants next.
   let loaded = null;
 

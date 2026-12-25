@@ -35,6 +35,13 @@ fn show(p, name, text) {
   }
 }
 
+# Ends the command because a file is no text.
+fn no_text(name) {
+  complain("lang: " + messages.say(
+    "'\{}' cannot be read as text (save it as UTF-8, Shift_JIS or UTF-16)", [name]))
+  exit(1)
+}
+
 # The line of the text that has `start` characters before it.
 fn shown_line(text, start) {
   end = start

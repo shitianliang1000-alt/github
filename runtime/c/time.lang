@@ -1,17 +1,12 @@
 # raw
-# The functions of time.h. Days are counted from January 1, 1970.
+# The functions of time.h; ../calendar.lang knows the days and the time zones.
 
+import "../calendar"
 import "../core"
 import "ends"
 import "start"
 import "text"
 
-let DAY = 86400
-
-# struct tm: ten numbers of 32 bits (seconds, minutes, hours, day, month,
-# year, day of the week, day of the year, summer time), then at +40 how many
-# seconds the clock is ahead, and at +48 the name of the zone.
-let TM_SIZE = 56
 var ANSWER = 0
 var SHOWN = 0
 var UTC = 0
@@ -67,80 +62,30 @@ fn c_nanosleep(t, rest) {
 }
 
 fn c_tzset() {
-  read_zone()
+  if NATIVE == 1 {
+    calendar.read_zone(ends.c_getenv(start.c_text("TZ")))
+  }
 }
 
-# ---------------------------------------------------------------- days
-
-fn is_leap(year) {
-  if year mod 4 != 0 {
-    return 0
+# Finds the local time at a moment: AHEAD, IS_SUMMER and ZONE of the calendar.
+fn local_offset(t) {
+  name = 0
+  if NATIVE == 1 {
+    name = ends.c_getenv(start.c_text("TZ"))
   }
-  return year mod 100 != 0 or year mod 400 == 0
-}
-
-# The number of the day; the month counts from 0.
-fn day_number(year, month, day) {
-  year += core.floor_div(month, 12)
-  month -= 12 * core.floor_div(month, 12)
-  # Years that begin in March have their extra day at the end.
-  month -= 2
-  if month < 0 {
-    month += 12
-    year -= 1
-  }
-  era = core.floor_div(year, 400)
-  y = year - 400 * era
-  of_year = (153 * month + 2) / 5
-  return era * 146097 + 365 * y + y / 4 - y / 100 + of_year + day - 1 - 719468
-}
-
-# Fills in the parts of a moment; `ahead` is what the clock there adds.
-fn split_time(t, ahead, is_summer, zone, into) {
-  t += ahead
-  days = core.floor_div(t, DAY)
-  rest = t - DAY * days
-  store32(into, rest mod 60)
-  store32(into + 4, rest / 60 mod 60)
-  store32(into + 8, rest / 3600)
-  weekday = (days + 4) mod 7
-  if weekday < 0 {
-    weekday += 7
-  }
-  n = days + 719468
-  era = core.floor_div(n, 146097)
-  n -= era * 146097
-  y = (n - n / 1460 + n / 36524 - n / 146096) / 365
-  n -= 365 * y + y / 4 - y / 100
-  m = (5 * n + 2) / 153
-  day = n - (153 * m + 2) / 5 + 1
-  year = y + 400 * era
-  month = m + 2
-  if month > 11 {
-    month -= 12
-    year += 1
-  }
-  store32(into + 12, day)
-  store32(into + 16, month)
-  store32(into + 20, year - 1900)
-  store32(into + 24, weekday)
-  store32(into + 28, days - day_number(year, 0, 1))
-  store32(into + 32, is_summer)
-  store(into + 40, ahead)
-  store(into + 48, zone)
-  return into
+  calendar.local_offset(t, name)
 }
 
 fn c_gmtime_r(t, into) {
   if UTC == 0 {
     UTC = start.c_text("GMT")
   }
-  return split_time(load(t), 0, 0, UTC, into)
+  return calendar.split_time(load(t), 0, 0, UTC, into)
 }
 
 fn answer() {
   if ANSWER == 0 {
-    ANSWER = core.alloc(TM_SIZE)
+    ANSWER = core.alloc(calendar.TM_SIZE)
   }
   return ANSWER
 }
@@ -151,7 +96,7 @@ fn c_gmtime(t) {
 
 fn c_localtime_r(t, into) {
   local_offset(load(t))
-  return split_time(load(t), AHEAD, IS_SUMMER, ZONE, into)
+  return calendar.split_time(load(t), calendar.AHEAD, calendar.IS_SUMMER, calendar.ZONE, into)
 }
 
 fn c_localtime(t) {
@@ -159,13 +104,13 @@ fn c_localtime(t) {
 }
 
 fn tm_seconds(p) {
-  days = day_number(extend32(load32(p + 20)) + 1900, extend32(load32(p + 16)), extend32(load32(p + 12)))
-  return days * DAY + extend32(load32(p + 8)) * 3600 + extend32(load32(p + 4)) * 60 + extend32(load32(p))
+  days = calendar.day_number(extend32(load32(p + 20)) + 1900, extend32(load32(p + 16)), extend32(load32(p + 12)))
+  return days * calendar.DAY + extend32(load32(p + 8)) * 3600 + extend32(load32(p + 4)) * 60 + extend32(load32(p))
 }
 
 fn c_timegm(p) {
   t = tm_seconds(p)
-  split_time(t, 0, 0, load(p + 48), p)
+  calendar.split_time(t, 0, 0, load(p + 48), p)
   return t
 }
 
@@ -173,318 +118,12 @@ fn c_mktime(p) {
   want = tm_seconds(p)
   # The offset at a moment close by, and then at the moment itself.
   local_offset(want)
-  t = want - AHEAD
+  t = want - calendar.AHEAD
   local_offset(t)
-  t = want - AHEAD
+  t = want - calendar.AHEAD
   local_offset(t)
-  split_time(t, AHEAD, IS_SUMMER, ZONE, p)
+  calendar.split_time(t, calendar.AHEAD, calendar.IS_SUMMER, calendar.ZONE, p)
   return t
-}
-
-# ---------------------------------------------------------------- the local time
-
-# What `local_offset` finds: how many seconds the clock is ahead, whether it
-# is summer time, and the name of the zone.
-var AHEAD = 0
-var IS_SUMMER = 0
-var ZONE = 0
-# The file about the zone (as Linux keeps them), 0 for none, or -1.
-var RULES = 0
-var RULES_SIZE = 0
-var KNOWN = 0
-# TZ as it was set when that file was read.
-var ZONE_NAME = 0
-
-# A number of the file, whose highest byte comes first.
-fn number_at(p, n) {
-  v = 0
-  for i in 0..<n {
-    v = shift_left(v, 8) + load8(p + i)
-  }
-  return v
-}
-
-fn read_zone() {
-  if NATIVE == 1 {
-    name = ends.c_getenv(start.c_text("TZ"))
-    if KNOWN == 1 and name == ZONE_NAME {
-      return 0
-    }
-    KNOWN = 1
-    ZONE_NAME = name
-    RULES = 0
-    path = start.c_text("/etc/localtime")
-    if name != 0 {
-      if load8(name) == 58 {
-        name += 1
-      }
-      if load8(name) == 0 {
-        return 0
-      }
-      if load8(name) == 47 {
-        path = name
-      } else {
-        path = core.alloc(text.c_strlen(name) + 32)
-        text.c_strcpy(path, start.c_text("/usr/share/zoneinfo/"))
-        text.c_strcat(path, name)
-      }
-    }
-    fd = system(2, real(path), 0, 0)
-    if fd < 0 {
-      if name != 0 {
-        plain_rule(name)
-      }
-      return 0
-    }
-    room = core.alloc(65536)
-    size = system(0, fd, real(room), 65536)
-    system(3, fd)
-    # "TZif", version 2 or later.
-    if size > 44 and load32(room) == 1718180436 and load8(room + 4) >= 50 {
-      RULES = room
-      RULES_SIZE = size
-    }
-  }
-}
-
-var PLAIN = 0
-var PLAIN_AHEAD = 0
-
-# JST-9, or EST5EDT (without the summer time).
-fn plain_rule(p) {
-  PLAIN = 0
-  n = 0
-  while below(bit_or(load8(p + n), 32) - 97, 26) {
-    n += 1
-  }
-  sign = 1
-  q = p + n
-  if load8(q) == 45 {
-    sign = -1
-    q += 1
-  } else if load8(q) == 43 {
-    q += 1
-  }
-  hours = 0
-  while below(load8(q) - 48, 10) {
-    hours = 10 * hours + load8(q) - 48
-    q += 1
-  }
-  minutes = 0
-  if load8(q) == 58 {
-    q += 1
-    while below(load8(q) - 48, 10) {
-      minutes = 10 * minutes + load8(q) - 48
-      q += 1
-    }
-  }
-  if n < 3 {
-    return 0
-  }
-  PLAIN = core.alloc(n + 1)
-  mem_copy(PLAIN, p, n)
-  store8(PLAIN + n, 0)
-  PLAIN_AHEAD = 0 - sign * (3600 * hours + 60 * minutes)
-}
-
-fn local_offset(t) {
-  if NATIVE == 0 {
-    if ZONE == 0 {
-      ZONE = core.alloc(64)
-    }
-    AHEAD = system(1003, t, ZONE, 64)
-    IS_SUMMER = 0
-    return 0
-  }
-  if NATIVE == 1 {
-    read_zone()
-    AHEAD = 0
-    IS_SUMMER = 0
-    if UTC == 0 {
-      UTC = start.c_text("GMT")
-    }
-    ZONE = start.c_text("UTC")
-    if RULES == 0 {
-      if PLAIN != 0 and ZONE_NAME != 0 {
-        AHEAD = PLAIN_AHEAD
-        ZONE = PLAIN
-      }
-      return 0
-    }
-    # The second part of the file has times of 64 bits.
-    h = RULES
-    h += 44 + part_size(h, 4)
-    count = number_at(h + 32, 4)
-    kinds = number_at(h + 36, 4)
-    times = h + 44
-    which = times + 8 * count
-    about = which + count
-    names = about + 6 * kinds
-    # The last change before t.
-    low = 0
-    high = count
-    while low < high {
-      middle = (low + high) / 2
-      if number_at(times + 8 * middle, 8) <= t {
-        low = middle + 1
-      } else {
-        high = middle
-      }
-    }
-    kind = 0
-    if low > 0 {
-      kind = load8(which + low - 1)
-      if low == count {
-        # After the last change, a rule says how it goes on.
-        if later_rule(h + 44 + part_size(h, 8), t) {
-          return 0
-        }
-      }
-    }
-    p = about + 6 * kind
-    AHEAD = extend32(number_at(p, 4))
-    IS_SUMMER = load8(p + 4)
-    ZONE = names + load8(p + 5)
-  }
-}
-
-# The size of a part of the file, whose times have so many bytes.
-fn part_size(h, size) {
-  count = number_at(h + 32, 4)
-  return count * (size + 1) + 6 * number_at(h + 36, 4) + number_at(h + 40, 4) + (size + 4) * number_at(h + 28, 4) + number_at(h + 24, 4) + number_at(h + 20, 4)
-}
-
-# ---- rules such as CET-1CEST,M3.5.0,M10.5.0/3
-
-var AT = 0
-
-fn rule_name() {
-  p = AT
-  if load8(AT) == 60 {
-    p += 1
-    while load8(AT) != 62 {
-      AT += 1
-    }
-    n = AT - p
-    AT += 1
-  } else {
-    while below(bit_or(load8(AT), 32) - 97, 26) {
-      AT += 1
-    }
-    n = AT - p
-  }
-  name = core.alloc(n + 1)
-  mem_copy(name, p, n)
-  store8(name + n, 0)
-  return name
-}
-
-fn rule_number() {
-  n = 0
-  while below(load8(AT) - 48, 10) {
-    n = 10 * n + load8(AT) - 48
-    AT += 1
-  }
-  return n
-}
-
-# 2, -9 or 5:30 as seconds.
-fn rule_time() {
-  sign = 1
-  if load8(AT) == 45 {
-    sign = -1
-    AT += 1
-  } else if load8(AT) == 43 {
-    AT += 1
-  }
-  n = 3600 * rule_number()
-  if load8(AT) == 58 {
-    AT += 1
-    n += 60 * rule_number()
-    if load8(AT) == 58 {
-      AT += 1
-      n += rule_number()
-    }
-  }
-  return sign * n
-}
-
-# The moment of ,M3.5.0/2 in this year, in the time of the clock.
-fn rule_moment(year) {
-  AT += 1
-  days = 0
-  if load8(AT) == 77 {
-    AT += 1
-    month = rule_number() - 1
-    AT += 1
-    week = rule_number()
-    AT += 1
-    weekday = rule_number()
-    first = day_number(year, month, 1)
-    skip = (weekday - (first + 4) mod 7 + 7) mod 7
-    days = first + skip + 7 * (week - 1)
-    if days >= day_number(year, month + 1, 1) {
-      days -= 7
-    }
-  } else {
-    fixed = 0
-    if load8(AT) == 74 {
-      AT += 1
-      fixed = 1
-    }
-    n = rule_number()
-    days = day_number(year, 0, 1) + n - fixed
-    if fixed == 1 and is_leap(year) and n >= 60 {
-      days += 1
-    }
-  }
-  time_there = 7200
-  if load8(AT) == 47 {
-    AT += 1
-    time_there = rule_time()
-  }
-  return days * DAY + time_there
-}
-
-fn later_rule(p, t) {
-  # It stands between two line ends.
-  if p >= RULES + RULES_SIZE or load8(p) != 10 or load8(p + 1) == 10 {
-    return 0
-  }
-  AT = p + 1
-  name = rule_name()
-  ahead = 0 - rule_time()
-  ZONE = name
-  AHEAD = ahead
-  IS_SUMMER = 0
-  if load8(AT) == 10 {
-    return 1
-  }
-  summer_name = rule_name()
-  summer = ahead + 3600
-  if load8(AT) != 44 and load8(AT) != 10 {
-    summer = 0 - rule_time()
-  }
-  if load8(AT) != 44 {
-    return 1
-  }
-  # The year of t there.
-  into = core.alloc(TM_SIZE)
-  split_time(t, ahead, 0, 0, into)
-  year = extend32(load32(into + 20)) + 1900
-  start_at = rule_moment(year) - ahead
-  end_at = rule_moment(year) - summer
-  if start_at < end_at {
-    is_on = t >= start_at and t < end_at
-  } else {
-    is_on = t >= start_at or t < end_at
-  }
-  if is_on {
-    ZONE = summer_name
-    AHEAD = summer
-    IS_SUMMER = 1
-  }
-  return 1
 }
 
 # ---------------------------------------------------------------- shown as text
@@ -646,7 +285,7 @@ fn c_ctime(t) {
 }
 
 fn c_ctime_r(t, into) {
-  about = core.alloc(TM_SIZE)
+  about = core.alloc(calendar.TM_SIZE)
   c_localtime_r(t, about)
   c_asctime_r(about, into)
   core.give_back(about)
@@ -663,9 +302,9 @@ fn iso_week(t) {
   day = load32(t + 28) + 3 - (load32(t + 24) + 6) mod 7
   if day < 0 {
     year -= 1
-    day += 365 + is_leap(year)
-  } else if day >= 365 + is_leap(year) {
-    day -= 365 + is_leap(year)
+    day += 365 + calendar.is_leap(year)
+  } else if day >= 365 + calendar.is_leap(year) {
+    day -= 365 + calendar.is_leap(year)
     year += 1
   }
   WEEK_YEAR = year
@@ -818,8 +457,8 @@ fn one_part(b, t, digits, space) {
     put(32)
     one_part(112, t, 2, 48)
   } else if b == 115 {
-    about = core.alloc(TM_SIZE)
-    mem_copy(about, t, TM_SIZE)
+    about = core.alloc(calendar.TM_SIZE)
+    mem_copy(about, t, calendar.TM_SIZE)
     n = c_mktime(about)
     put_number(n, 1, 48)
   } else if b == 122 {

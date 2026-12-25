@@ -50,7 +50,10 @@ fn new_reader(asked, system, whole) {
 # program has it with it. The first file is the program itself: its language is
 # that of all messages.
 fn read(s, path) {
-  text = read_text(path)
+  text = text_or_nil(path)
+  if text == nil {
+    problems.no_text(path)
+  }
   s.texts[path] = text
   imported = s.writer != nil
   asked = s.asked

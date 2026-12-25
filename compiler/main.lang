@@ -36,6 +36,7 @@ import "c/parser" as c_parser
 import "c/source" as c_source
 import "gen"
 import "permissions"
+import "problems"
 import "python/code" as python_code
 import "python/program" as python_program
 import "python/source" as python_source
@@ -181,7 +182,11 @@ fn text_of(path) {
     }
     wrong("there is no file " + path)
   }
-  return read_text(path)
+  text = text_or_nil(path)
+  if text == nil {
+    problems.no_text(path)
+  }
+  return text
 }
 
 # The language of the system.
@@ -252,7 +257,7 @@ fn c(o, text, runtime, as_native) {
 # The text of a file that a translated program imports, or nil.
 fn text_if_there(file) {
   if is_file(file) {
-    return read_text(file)
+    return text_or_nil(file)
   }
 }
 

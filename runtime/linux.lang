@@ -49,6 +49,7 @@ let SYSINFO = 99
 let SIGNAL_STACK = 131
 let FUTEX = 202
 let PROCESSORS_OF = 204
+let LIST_NAMES = 217
 let EXIT = 231
 # Errors: there is no such file, it was interrupted, the other side is not
 # ready, there is something already, it is a folder, …
@@ -815,21 +816,31 @@ fn file_read(p, n, into, size) {
 }
 
 fn file_write(p, n, data, size) {
+  # Emptied if there is one.
+  return write_to(p, n, data, size, 512)
+}
+
+# The same at the end of the file, after what it has already.
+fn file_append(p, n, data, size) {
+  return write_to(p, n, data, size, 1024)
+}
+
+fn write_to(p, n, data, size, where) {
   place = place_of(p, n, 2)
   if place < 0 {
     return place
   }
   # Everyone may read and write it, unless the user says otherwise.
   mode = 438
-  if size > 4 and load32(data) == 1179403647 {
+  if where == 512 and size > 4 and load32(data) == 1179403647 {
     # It is a program: it can be run. A program that is running cannot be
     # written over, so this one gets a new file.
     mode = 511
     system(UNLINK, real(place))
   }
-  # To write (1), made if there is none (64) and emptied if there is one
-  # (512).
-  how = 524865
+  # To write (1), made if there is none (64), and not for programs that this
+  # one starts (524288).
+  how = 524353 + where
   if place == PATH {
     # The path has no links in it: if there is one now, somebody has just
     # put it there (131072).
@@ -852,6 +863,37 @@ fn file_write(p, n, data, size) {
     return failed
   }
   return k
+}
+
+# Adds the names of what is in a folder to a list, as texts.
+fn names_in(p, n, list) {
+  place = place_of(p, n, 1)
+  if place < 0 {
+    return place
+  }
+  # To read, only a folder (65536), and not for programs that this one starts.
+  file = system(OPEN, real(place), 589824, 0)
+  if file < 0 {
+    return file
+  }
+  room = core.alloc(BIG_PAGE)
+  got = 1
+  while got > 0 {
+    got = system(LIST_NAMES, file, real(room), BIG_PAGE)
+    at = 0
+    while at < got {
+      # The size of this entry is at +16, and the name from +19.
+      name = room + at + 19
+      size = core.c_size(name)
+      is_dots = load8(name) == 46 and (size == 1 or size == 2 and load8(name + 1) == 46)
+      if not is_dots {
+        core.lpush(list, core.utf8_decode(name, size, 0))
+      }
+      at += load16(room + at + 16)
+    }
+  }
+  system(CLOSE, file)
+  return got
 }
 
 # Makes the folders of a path that are not there yet.

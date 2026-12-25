@@ -664,11 +664,13 @@ Amounts with one decimal place are shown with a second one: `$5.50`. Yen, won, d
 - A second column of the same name is called `name2`; a column without a name has its number for a name, `"3"`.
 - A row with more cells than the first line is an error. Most often a number with a comma in it needs quotes.
 
-`write_csv(path, rows)` and `json_text(value)` write all digits of a number, or as many as an approximate number needs when it has no end. What they write can be read again; `1 / 3` is then the approximate number 0.3333333333333333. `nil` is an empty cell.
+`write_csv(path, rows)` and `json_text(value)` write all digits of a number, or as many as an approximate number needs when it has no end. What they write can be read again; `1 / 3` is then the approximate number 0.3333333333333333. `nil` is an empty cell. In JSON an amount is a text and an object a map of its fields; a function cannot be written.
+
+`json_parse(text)` reads only what the standard of JSON allows: texts and keys stand in double quotes, there is no comma after the last item, and a number is not written `01`, `.5` or `5.`. `null` becomes `nil`. The last value counts when a key is there twice.
 
 `sum` and `avg` take numbers and quantities only. A text or `nil` among the values is an error, so that nobody misses it.
 
-```lang not-compiled-yet
+```lang
 needs files.read "."
 needs files.write "."
 write_text("shopping.csv", "code,item,price\n007,apple,120円\n012,grapes,\"1,280円\"\n013,pear,\n")
@@ -971,11 +973,7 @@ Beyond them, the error is of the kind `limit` or `math`. The playground also sto
 
 ## What compiled programs cannot do yet
 
-The [compiler that is written in Lang](../bootstrap/README.md) does everything on this page except for these. It stops with a message when a program uses them:
-
-- the functions `input` `random` `random_int` `choice` `shuffle` `now` `today` `append_text` `read_csv` `write_csv` `list_files` `sleep` `json_parse` `json_text`.
-
-It skips `test` blocks.
+The [compiler that is written in Lang](../bootstrap/README.md) does everything on this page, except that it skips `test` blocks.
 
 It can also do something that the `lang` command cannot do yet: [matrices and vectors](matrices.en.md), with the operator `@`.
 

@@ -557,6 +557,15 @@ fn distance(a, b) {
 
 # An amount as a text: 5 km, 300円, -$3, $5.50.
 fn show(v) {
+  return as_text(v, false)
+}
+
+# The same with all digits, as other programs read it (numbers.lang).
+fn for_files(v) {
+  return as_text(v, true)
+}
+
+fn as_text(v, all_digits) {
   u = core.rt_unit_of(v)
   x = core.rt_number_of(v)
   if u.plain != nil and (abs(x) < 1 or x * 10 != floor(x * 10)) {
@@ -565,6 +574,9 @@ fn show(v) {
     u = u.plain
   }
   text = str(x)
+  if all_digits {
+    text = numbers.rt_for_files(x)
+  }
   if u.cents and len(text) > 2 and text[-2] == "." {
     text += "0"
   }
@@ -681,6 +693,11 @@ fn degrees(v) {
     x = in_degrees(v, named("degrees"))
   }
   return core.rt_amount(x, unit_for("° 1"))
+}
+
+# How many seconds an amount of time has, or nil for any other amount.
+fn in_seconds(v) {
+  return turned(core.rt_number_of(v), core.rt_unit_of(v), unit_for("s 1"))
 }
 
 # value(1.5 km, "m") is 1500.

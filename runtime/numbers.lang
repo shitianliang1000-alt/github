@@ -777,25 +777,33 @@ fn shortest(b) {
   if b == 0 {
     return ZERO
   }
+  q = shortest_digits(b)
+  return decimal(core.small(q), PLACES)
+}
+
+# Its digits as a plain whole number, for the bits of a number above 0; the
+# decimal is this times a power of 10, which is PLACES.
+var PLACES = 0
+
+fn shortest_digits(b) {
   # Any decimal with up to 15 digits can be told from the others, and 17
   # digits are always enough.
   for n in 15..16 {
     q = digits(b, n, 1)
-    k = POWER - n + 1
-    r = decimal(core.small(q), k)
-    if bits_of(r) == b {
-      return r
+    PLACES = POWER - n + 1
+    if bits_of(decimal(core.small(q), PLACES)) == b {
+      return q
     }
     if bit_and(b, TWO_52 - 1) == 0 {
       # The numbers below a power of 2 are closer together than those above.
-      r = decimal(core.small(q + 1), k)
-      if bits_of(r) == b {
-        return r
+      if bits_of(decimal(core.small(q + 1), PLACES)) == b {
+        return q + 1
       }
     }
   }
   q = digits(b, 17, 1)
-  return decimal(core.small(q), POWER - 16)
+  PLACES = POWER - 16
+  return q
 }
 
 fn b_exact(v) {
@@ -1085,6 +1093,56 @@ fn sb_whole(sb, v, n) {
     size -= 1
   }
   core.sb_chars(sb, core.chars_at(t, 0), size)
+}
+
+# A number the way other programs read it, for files: all its digits, if it
+# ends after at most 30 of them, or else as many as an approximate number
+# needs to be read again as the same one.
+fn rt_for_files(v) {
+  if core.is_whole(v) {
+    return core.show(v)
+  }
+  if core.is_obj(v, T_FRACTION) {
+    if quotient_of_all(ten_to(MOST_SHOWN), below_line(v)) {
+      return core.show(v)
+    }
+  }
+  b = bits_of(v)
+  if b == 0 or not is_finite(b) {
+    return core.show(v)
+  }
+  sb = core.sb_new()
+  if b < 0 {
+    core.sb_char(sb, 45)
+  }
+  q = shortest_digits(bit_and(b, ALL_BUT_SIGN))
+  k = PLACES
+  while q mod 10 == 0 {
+    q = q / 10
+    k += 1
+  }
+  if k >= 0 {
+    core.sb_int(sb, q)
+    sb_zeros(sb, k)
+    return core.sb_done(sb)
+  }
+  p = 1
+  n = 0
+  while n <= 18 and q >= p {
+    p = p * 10
+    n += 1
+  }
+  if n + k <= 0 {
+    core.sb_text(sb, "0.")
+    sb_zeros(sb, 0 - k - n)
+    sb_digits(sb, q, n)
+  } else {
+    p = plain_ten_to(0 - k)
+    core.sb_int(sb, q / p)
+    core.sb_char(sb, 46)
+    sb_digits(sb, q, 0 - k)
+  }
+  return core.sb_done(sb)
 }
 
 # format(x): with a comma between each three digits before the point.
@@ -1532,4 +1590,21 @@ fn power_in_text(v, i, n) {
     i += 1
   }
   return sign * found
+}
+
+# ---------------------------------------------------------------- chance
+
+# Splitmix64: 64 bits that look like chance, for a number that goes on by
+# SEED_STEP each time.
+let SEED_STEP = -7046029254386353131
+
+fn scrambled(z) {
+  z = bit_xor(z, shift_right_u(z, 30)) * -4658895280553007687
+  z = bit_xor(z, shift_right_u(z, 27)) * -7723592293110705685
+  return bit_xor(z, shift_right_u(z, 31))
+}
+
+# The bits of a number from 0 up, less than 1, for such 64 bits.
+fn part_of_one(z) {
+  return bits(to_float(shift_right_u(z, 11)) * 1.1102230246251565e-16)
 }

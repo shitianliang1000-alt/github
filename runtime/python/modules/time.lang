@@ -3,6 +3,7 @@
 
 import "../../c/start" as cstart
 import "../../c/time" as ctime
+import "../../calendar"
 import "../../core"
 import "../arith"
 import "../../big"
@@ -170,7 +171,7 @@ fn out_of_range() {
 
 fn gmtime(v) {
   t = moment(v)
-  return from_c(ctime.split_time(t, 0, 0, cstart.c_text("GMT"), core.alloc(ctime.TM_SIZE)))
+  return from_c(calendar.split_time(t, 0, 0, cstart.c_text("GMT"), core.alloc(calendar.TM_SIZE)))
 }
 
 fn localtime(v) {
@@ -179,7 +180,7 @@ fn localtime(v) {
 
 fn local_parts(t) {
   ctime.local_offset(t)
-  return ctime.split_time(t, ctime.AHEAD, ctime.IS_SUMMER, ctime.ZONE, core.alloc(ctime.TM_SIZE))
+  return calendar.split_time(t, calendar.AHEAD, calendar.IS_SUMMER, calendar.ZONE, core.alloc(calendar.TM_SIZE))
 }
 
 # The other way round: `name` is the function that wants it.
@@ -191,7 +192,7 @@ fn to_c(v, name) {
   if load32(x + 4) != 9 {
     errors.fail3(kinds.TYPE_ERROR, name, "(): illegal time tuple argument", "")
   }
-  p = core.alloc(ctime.TM_SIZE)
+  p = core.alloc(calendar.TM_SIZE)
   store32(p + 20, part(x, 0) - 1900)
   store32(p + 16, part(x, 1) - 1)
   store32(p + 12, part(x, 2))
@@ -211,8 +212,8 @@ fn to_c(v, name) {
     }
   } else {
     ctime.local_offset(0)
-    store(p + 40, ctime.AHEAD)
-    store(p + 48, ctime.ZONE)
+    store(p + 40, calendar.AHEAD)
+    store(p + 48, calendar.ZONE)
   }
   return p
 }
@@ -397,12 +398,12 @@ fn zone(which) {
   now = core.floor_div(clock(0), BILLION)
   p = local_parts(now)
   year = load32_s(p + 20) + 1900
-  t = ctime.day_number(year, 0, 15) * 86400
+  t = calendar.day_number(year, 0, 15) * 86400
   if which == 1 {
-    t = ctime.day_number(year, 6, 15) * 86400
+    t = calendar.day_number(year, 6, 15) * 86400
   }
   ctime.local_offset(t)
-  return ctime.AHEAD
+  return calendar.AHEAD
 }
 
 fn timezone() {
@@ -429,9 +430,9 @@ fn daylight() {
 
 fn tzname() {
   a = zone(0)
-  first = c_name(ctime.ZONE)
+  first = c_name(calendar.ZONE)
   b = zone(1)
-  second = c_name(ctime.ZONE)
+  second = c_name(calendar.ZONE)
   if b < a {
     return errors.tuple2(second, first)
   }

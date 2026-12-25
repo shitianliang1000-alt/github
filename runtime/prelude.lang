@@ -34,10 +34,6 @@ fn split_lines(text) {
   return lines
 }
 
-fn read_lines(path) {
-  return split_lines(core.rt_read_text(path, named("read_lines")))
-}
-
 fn replace(text, old, new) {
   if type(text) != "string" {
     core.rt_bad_arg(1, named("replace"), said("a string"), text)

@@ -2,8 +2,8 @@
 // and what else they ask the system for (system.mjs).
 
 import {
-  chmodSync, existsSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync,
-  writeFileSync, writeSync,
+  appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync,
+  realpathSync, rmSync, writeFileSync, writeSync,
 } from "node:fs";
 import { basename, dirname, join, parse, resolve, sep } from "node:path";
 import { isInside, run } from "./lang.mjs";
@@ -63,6 +63,11 @@ export function disk(folder = ".") {
   // it uses a file.
   const found = new Map();
   const lead = (path) => found.get(path) ?? found.set(path, follow(path)).get(path);
+  // The program declared the folder that it writes to, so it is no mistake
+  // when that is not there yet.
+  const makeFolder = (path) => {
+    if (!existsSync(dirname(path))) mkdirSync(dirname(path), { recursive: true });
+  };
   return {
     // What a program uses is the path that this finds: it has no links in it.
     within(folders, name) {
@@ -75,9 +80,7 @@ export function disk(folder = ".") {
     read: (name) => readFileSync(place(name)),
     write(name, data) {
       const path = place(name);
-      // The program declared the folder that it writes to, so it is no
-      // mistake when that is not there yet.
-      if (!existsSync(dirname(path))) mkdirSync(dirname(path), { recursive: true });
+      makeFolder(path);
       // A program that Linux runs by itself (it starts with 0x7F "ELF"). One
       // that is running cannot be written over, so it gets a new file.
       const program = data[0] === 0x7f && String.fromCharCode(...data.subarray(1, 4)) === "ELF";
@@ -85,7 +88,12 @@ export function disk(folder = ".") {
       writeFileSync(path, data);
       if (program) chmodSync(path, 0o777 & ~process.umask());
     },
+    append(name, data) {
+      makeFolder(place(name));
+      appendFileSync(place(name), data);
+    },
     exists: (name) => existsSync(place(name)),
+    names: (name) => readdirSync(place(name)),
   };
 }
 

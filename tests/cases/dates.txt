@@ -1,4 +1,4 @@
-# not compiled yet
+# What time it is.
 
 === the parts of a date have names in every language
 t = now()
@@ -14,3 +14,29 @@ kanji = ["日", "月", "火", "水", "木", "金", "土"]
 print(index_of(days, t.weekday) == index_of(kanji, t.曜日))
 ---
 true
+=== the time
+t = now()
+print(len(today()), today() == t.text[1..10], t.text[11] == " ", len(t.text))
+print(t.year > 2025, t.month in 1..12, t.day in 1..31, t.hour in 0..23, t.minute in 0..59, t.second in 0..60)
+t.year = 5
+print(t.year, "year" in t, t.minuto == t.minute)
+print(t.nope)
+---
+10 true true 19
+true true true true true true
+5 true true
+error[name]: the map has no key 'nope'
+  line 6
+=== a name that no language has
+t = now()
+print(t["nope"])
+---
+error[name]: the map has no key 'nope'
+  line 2
+=== equal maps
+t = now()
+u = {}
+for k, v in t { u[k] = v }
+print(t == u, get(t, "nope", 3), has(t, "jahr"))
+---
+true 3 false

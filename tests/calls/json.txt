@@ -1,4 +1,3 @@
-# not compiled yet
 # Numbers in JSON, which other programs read.
 
 # all the digits, or as many as an approximate number has

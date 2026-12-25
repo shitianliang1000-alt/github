@@ -4,6 +4,7 @@
 # are tried first.
 
 import "../../c/time" as ctime
+import "../../calendar"
 import "../../core"
 import "../errors"
 import "../functions"
@@ -389,8 +390,8 @@ fn zone_name(f, i) {
   # The zone of this computer.
   ctime.local_offset(0)
   n = 0
-  while load8(ctime.ZONE + n) != 0 {
-    if small(load8(ctime.ZONE + n)) != small(c_at(TEXT, i + n)) {
+  while load8(calendar.ZONE + n) != 0 {
+    if small(load8(calendar.ZONE + n)) != small(c_at(TEXT, i + n)) {
       return false
     }
     n += 1
@@ -509,7 +510,7 @@ fn finish() {
   }
   if YDAY == NOT_GIVEN and WEEKDAY != NOT_GIVEN {
     if WEEK != NOT_GIVEN {
-      first = weekday_of(ctime.day_number(YEAR, 0, 1))
+      first = weekday_of(calendar.day_number(YEAR, 0, 1))
       day = WEEKDAY
       if WEEK_FROM == 85 {
         # Weeks from Sunday on.
@@ -524,31 +525,31 @@ fn finish() {
       }
     } else if ISO_YEAR != NOT_GIVEN {
       # The fourth of January is always in the first week.
-      n = ctime.day_number(ISO_YEAR, 0, 4)
+      n = calendar.day_number(ISO_YEAR, 0, 4)
       n = n - weekday_of(n) + 7 * (ISO_WEEK - 1) + WEEKDAY
-      if ISO_WEEK < 1 or ISO_WEEK == 53 and ctime.day_number(ISO_YEAR + 1, 0, 4) - weekday_of(ctime.day_number(ISO_YEAR + 1, 0, 4)) <= n {
+      if ISO_WEEK < 1 or ISO_WEEK == 53 and calendar.day_number(ISO_YEAR + 1, 0, 4) - weekday_of(calendar.day_number(ISO_YEAR + 1, 0, 4)) <= n {
         sb = core.sb_new()
         texts.add(sb, "Invalid week: ")
         core.sb_int(sb, ISO_WEEK)
         errors.value_error(texts.done(sb))
       }
       YEAR = ISO_YEAR
-      YDAY = n - ctime.day_number(YEAR, 0, 1) + 1
-      if YDAY > 365 + ctime.is_leap(YEAR) {
-        YDAY -= 365 + ctime.is_leap(YEAR)
+      YDAY = n - calendar.day_number(YEAR, 0, 1) + 1
+      if YDAY > 365 + calendar.is_leap(YEAR) {
+        YDAY -= 365 + calendar.is_leap(YEAR)
         YEAR += 1
       }
     }
     if YDAY != NOT_GIVEN and YDAY <= 0 {
       YEAR -= 1
-      YDAY += 365 + ctime.is_leap(YEAR)
+      YDAY += 365 + calendar.is_leap(YEAR)
     }
   }
   if YDAY == NOT_GIVEN {
     if DAY > days_in(YEAR, MONTH) {
       errors.value_error("day is out of range for month")
     }
-    YDAY = ctime.day_number(YEAR, MONTH - 1, DAY) - ctime.day_number(YEAR, 0, 1) + 1
+    YDAY = calendar.day_number(YEAR, MONTH - 1, DAY) - calendar.day_number(YEAR, 0, 1) + 1
   } else {
     MONTH = 1
     DAY = YDAY
@@ -562,7 +563,7 @@ fn finish() {
     }
   }
   if WEEKDAY == NOT_GIVEN {
-    WEEKDAY = weekday_of(ctime.day_number(YEAR, MONTH - 1, DAY))
+    WEEKDAY = weekday_of(calendar.day_number(YEAR, MONTH - 1, DAY))
   }
   if no_year {
     YEAR = 1900
@@ -580,7 +581,7 @@ fn weekday_of(n) {
 
 fn days_in(year, month) {
   if month == 2 {
-    return 28 + ctime.is_leap(year)
+    return 28 + calendar.is_leap(year)
   }
   if month == 4 or month == 6 or month == 9 or month == 11 {
     return 30

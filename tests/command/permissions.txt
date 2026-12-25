@@ -370,6 +370,108 @@ error[file]: file 'data/folder': Is a directory (os error 21)
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 exit 1
 
+=== the names in a folder, also through links
++++ data/a.txt
++++ data/more/b.txt
++++ secret/c.txt
++++ list.lang
+needs files.read "./data"
+print(list_files("data"))
+print(list_files("./data/more/.."))
+print(list_files("data/link"))
+print(list_files("data/out"))
+>>> data/link more
+>>> data/out ../secret
+$ lang --allow list.lang
+["a.txt", "link", "more", "out"]
+["a.txt", "link", "more", "out"]
+["b.txt"]
+error[permission]: 'data/out' is outside the folders where this program may read files
+  --> list.lang:5:7
+  |
+5 | print(list_files("data/out"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== the folder of the program is not in the declared one
++++ data/a.txt
++++ list.lang
+needs files.read "./data"
+print(list_files())
+$ lang --allow list.lang
+error[permission]: '.' is outside the folders where this program may read files
+  --> list.lang:2:7
+  |
+2 | print(list_files())
+  |       ^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== adding to a file makes the declared folder, too
++++ log.lang
+needs files.write "./out"
+append_text("out/deep/log.txt", "one\n")
+append_text("out/deep/log.txt", "two\n")
+$ lang --allow log.lang
+$ lang --allow log.lang
+$ show out/deep/log.txt
+one
+two
+one
+two
+
+=== adding through a link that leads out of it
++++ notes.txt
+mine
++++ log.lang
+needs files.write "./out"
+append_text("out/log.txt", "more\n")
+>>> out/log.txt ../notes.txt
+$ lang --allow log.lang
+error[permission]: 'out/log.txt' is outside the folders where this program may write files
+  --> log.lang:2:1
+  |
+2 | append_text("out/log.txt", "more\n")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.write "folder"
+exit 1
+$ show notes.txt
+mine
+
+=== tables need the same permissions
++++ data/t.csv
+a,b
+1,2
++++ table.lang
+needs files.read "./data"
+print(read_csv("data/t.csv"))
+write_csv("data/t.csv", [])
++++ other.lang
+needs files.write "./data"
+write_csv("data/new.csv", [{a: 1}])
+print(read_csv("data/new.csv"))
+$ lang --allow table.lang
+error[permission]: using write_csv requires declaring a permission (write files)
+  --> table.lang:3:1
+  |
+3 | write_csv("data/t.csv", [])
+  | ^^^^^^^^^
+  = hint: add at the top of the file: needs files.write "data"
+not run: 1 problem found.
+exit 1
+$ lang --allow other.lang
+error[permission]: using read_csv requires declaring a permission (read files)
+  --> other.lang:3:7
+  |
+3 | print(read_csv("data/new.csv"))
+  |       ^^^^^^^^
+  = hint: add at the top of the file: needs files.read "data"
+not run: 1 problem found.
+exit 1
+$ show data
+t.csv
+
 === nothing is declared
 +++ read.lang
 print(read_text("report.txt"))

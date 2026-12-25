@@ -60,10 +60,22 @@ let MAP_ENTRIES = 40
 let LENGTHS = 65536
 # What stands for a text in files of the runtime (see `spoken`).
 let SPOKEN = ["said", "named", "word"]
-# The parts of the runtime that are loaded after the program's own files.
-let LATE_PARTS = [
-  "matrix", "vectors", "matrices", "units", "amounts", "command", "host"
-]
+# The parts of the runtime that only some programs need: the files of each,
+# those first that others import. tables.BUILTINS says which functions are in
+# which part.
+let PARTS = {
+  matrix: ["matrix", "vectors", "matrices"],
+  amounts: ["units", "amounts"],
+  encodings: ["encodings"],
+  command: ["encodings", "command"],
+  world: ["calendar", "encodings", "world"],
+  dates: ["calendar", "encodings", "world", "dates"],
+  json: ["json"],
+  csv: ["encodings", "csv"]
+}
+# They are loaded after the program's own files, like this one, which asks the
+# host for more.
+let HOST_FILE = "host"
 
 fn fail(message, file, line) {
   print("error: " + message)
@@ -121,15 +133,7 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
     used = filter(names.builtins_used(main), e => has_built_in(c, e.name))
     permissions.check(used, c.needs, main.path)
   }
-  if any(c.order, m => uses_part(c, m, "matrix.") or has(m.words, "@") and not m.runtime) {
-    load_matrices(c, runtime_dir)
-  }
-  if any(c.order, m => uses_units(c, m)) {
-    load_amounts(c, runtime_dir)
-  }
-  if any(c.order, m => uses_part(c, m, "command.")) {
-    load_command(c, runtime_dir)
-  }
+  load_parts(c, runtime_dir)
   c.has_classes = any(c.order, m => any(m.stmts, s => s.k == "class"))
   tell_files(c)
   names.settle(c)
@@ -158,6 +162,9 @@ fn new_program(runtime_dir, as_native) {
     # Whether the program uses matrices and numbers with units, and whether it
     # throws anything, and catches errors.
     matrices: false, amounts: false, throws: false, catches: false,
+    # The files of the runtime that have statements to run at the start:
+    # tables of names, for example.
+    starts: [],
     # The classes of the program, and by name what is a member of one
     # (classes.lang).
     classes: [], members: {}, has_classes: false,
@@ -357,78 +364,77 @@ fn one_if(yes) {
   return 0
 }
 
-# Whether a file of the program has the name of a built-in function that is
-# in this part of the runtime ("matrix.", "command."), which most programs
-# do not need.
-fn uses_part(c, m, part) {
-  if m.runtime {
-    return false
+# Loads the parts of the runtime that the program uses.
+fn load_parts(c, dir) {
+  used = parts_used(c)
+  c.matrices = has(used, "matrix")
+  c.amounts = has(used, "amounts")
+  path_of = id => join_path(dir, id + ".lang")
+  links = {}
+  c.runtime = true
+  for part, ids in PARTS {
+    if has(used, part) {
+      for id in ids {
+        m = load(c, path_of(id), id)
+        links[id] = path_of(id)
+      }
+      # The last one starts those that it imports.
+      if not m.raw and any(m.stmts, s => not (s.k in ["fn", "import"])) {
+        push(c.starts, m.id)
+      }
+    }
   }
-  for name, counts in m.words {
-    if has_built_in(c, english(m, name)) {
-      ways = tables.BUILTINS[english(m, name)]
-      here = count => count != "value" and starts_with(ways[count], part)
-      if any(keys(ways), here) {
-        # value(x) needs less than value(x, "km").
-        if any(keys(counts), given => not has(ways, given) or here(given)) {
-          return true
+  if c.native {
+    links.linux = path_of("linux")
+  } else if has(used, "command") or has(used, "world") or has(used, "dates") {
+    load(c, path_of(HOST_FILE), HOST_FILE)
+    more_host(c)
+  }
+  c.runtime = false
+  # The files in raw mode use these only where they have asked whether the
+  # program has them: AMOUNTS == 1.
+  for m in c.order {
+    if m.raw {
+      for id, path in links {
+        m.links[id] = path
+      }
+    }
+  }
+}
+
+# The parts that have the built-in functions of the program's files, as the
+# keys of a map.
+fn parts_used(c) {
+  used = {}
+  for m in c.order {
+    if not m.runtime {
+      if m.amounts {
+        used.amounts = true
+      }
+      if has(m.words, "@") {
+        used.matrix = true
+      }
+      for name, counts in m.words {
+        word = english(m, name)
+        if has_built_in(c, word) {
+          ways = tables.BUILTINS[word]
+          # value(x) needs less than value(x, "km"). Other uses of the name
+          # may be any of them.
+          every_way = any(keys(counts), count => not has(ways, count))
+          for count, place in ways {
+            if count != "value" and (every_way or has(counts, count)) {
+              used[split(place, ".")[1]] = true
+            }
+          }
+          if c.front != nil and word in ["num", "read_csv"] {
+            # What they read may have a unit. The compiler itself needs none.
+            used.amounts = true
+          }
         }
       }
     }
   }
-  return false
-}
-
-# The part that asks the system for more than files and arguments.
-fn load_command(c, dir) {
-  c.runtime = true
-  m = load(c, join_path(dir, "command.lang"), "command")
-  if c.native {
-    m.links.linux = join_path(dir, "linux.lang")
-  } else {
-    m.links.host = join_path(dir, "host.lang")
-    load(c, m.links.host, "host")
-  }
-  c.runtime = false
-  more_host(c)
-}
-
-# The part of the runtime for matrices. The rest of it uses this part only
-# where it asks for MATRICES == 1.
-fn load_matrices(c, dir) {
-  c.matrices = true
-  c.runtime = true
-  for id in ["matrix", "vectors", "matrices"] {
-    load(c, join_path(dir, id + ".lang"), id)
-  }
-  c.runtime = false
-  c.modules[join_path(dir, "core.lang")].links.matrix = join_path(dir, "matrix.lang")
-}
-
-# Whether a file of the program has numbers with units, or uses something that
-# may give some. num does only for programs that a front end has read: the
-# compiler itself needs no units.
-fn uses_units(c, m) {
-  if m.runtime {
-    return false
-  }
-  if m.amounts or uses_part(c, m, "amounts.") {
-    return true
-  }
-  return c.front != nil and any(keys(m.words), name => english(m, name) == "num")
-}
-
-# The part of the runtime for numbers with units: AMOUNTS == 1.
-fn load_amounts(c, dir) {
-  c.amounts = true
-  c.runtime = true
-  for id in ["units", "amounts"] {
-    load(c, join_path(dir, id + ".lang"), id)
-  }
-  c.runtime = false
-  for id in ["core", "numbers"] {
-    c.modules[join_path(dir, id + ".lang")].links.amounts = join_path(dir, "amounts.lang")
-  }
+  return used
 }
 
 # The built-in function that a name in this file stands for when nothing in
@@ -570,7 +576,7 @@ fn load(c, path, id) {
 }
 
 fn module_named(c, id) {
-  if not c.runtime and id in LATE_PARTS {
+  if not c.runtime and (id == HOST_FILE or any(values(PARTS), ids => id in ids)) {
     return true
   }
   for m in values(c.modules) {
@@ -584,9 +590,6 @@ fn module_named(c, id) {
 fn report_never_defined(c, m) {
   found = filter(names.never_defined(m), e => not is_built_in(c, m, e.name))
   for e in found {
-    if english(m, e.name) in tables.LATER {
-      refuse(c, m, e.line, nil, "compiled programs do not have \{} yet", [e.name])
-    }
     if c.front != nil and not m.runtime {
       refuse(c, m, e.line, "name", "'\{}' is never defined", [e.name])
     }
@@ -1869,10 +1872,12 @@ fn compile_start(c, fr, main) {
   f = new_fn(c, fr, nil)
   call_rt(f, "core.rt_start")
   op(f, wasm.DROP)
-  if c.amounts {
-    # The tables of units, and then the units of the program.
-    call(f, c.named["amounts.(init)"])
+  for id in c.starts {
+    call(f, c.named[id + ".(init)"])
     op(f, wasm.DROP)
+  }
+  if c.amounts {
+    # The units that the program has numbers with.
     call_rt(f, "core.rt_name_units")
     op(f, wasm.DROP)
   }
@@ -4719,12 +4724,7 @@ fn field_method(f, e) {
 
 # The field called name, which must be there: no function has that name.
 fn field_only(f, e, name) {
-  if english(f.m, e.name) in tables.LATER {
-    expr(f, e.a)
-    try_field(f, e)
-    text_const(f, e.name)
-    rt(f, "core.rt_later", e.line)
-  } else if has(f.c.members, e.name) {
+  if has(f.c.members, e.name) {
     x = keep(f, e.a)
     expr(f, x)
     try_field(f, e)
@@ -5134,6 +5134,8 @@ fn raw_expr(f, e) {
     } else {
       fail(e.a.name + " has no " + e.name, f.m.path, e.line)
     }
+  } else if k == "text" {
+    text_const(f, e.v)
   } else {
     fail("raw mode cannot compile '" + k + "'", f.m.path, e.line)
   }

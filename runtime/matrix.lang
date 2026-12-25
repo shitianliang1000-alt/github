@@ -554,18 +554,10 @@ fn b_identity(n) {
 # in every run, so that a program always gives the same results.
 var SEED = 0
 
-# Splitmix64: 64 bits that look like chance.
-fn next_random() {
-  SEED += -7046029254386353131
-  z = SEED
-  z = bit_xor(z, shift_right_u(z, 30)) * -4658895280553007687
-  z = bit_xor(z, shift_right_u(z, 27)) * -7723592293110705685
-  return bit_xor(z, shift_right_u(z, 31))
-}
-
 # The bits of a number from 0 up, less than 1.
 fn random_bits() {
-  return bits(to_float(shift_right_u(next_random(), 11)) * 1.1102230246251565e-16)
+  SEED += numbers.SEED_STEP
+  return numbers.part_of_one(numbers.scrambled(SEED))
 }
 
 # Numbers from 0 to 1.

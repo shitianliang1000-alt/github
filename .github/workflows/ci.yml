@@ -107,5 +107,5 @@ jobs:
       - name: The Rust version passes the same tests
         run: |
           node tests/run.mjs --with "target/release/lang --allow"
-          node tests/command.mjs target/release/lang
+          node tests/command.mjs target/release/lang input numbers permissions translate
 

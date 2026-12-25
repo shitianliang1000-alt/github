@@ -1,6 +1,6 @@
-// What programs written in C and Python ask the system for, with Node.js: the
-// calls of Linux that runtime/c and runtime/python use, with the same
-// numbers. An executable asks Linux itself.
+// What programs ask the system for, with Node.js: the calls of Linux that the
+// runtime uses, with the same numbers. An executable asks Linux itself. Most
+// are only for programs written in C and Python (see `ask` in lang.mjs).
 //
 // Each function gets `call`: number(i) is what the program gave as its i-th
 // argument, bytes(ptr, n) and put(ptr, bytes) read and write its memory, and
@@ -11,7 +11,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as crypto from "node:crypto";
 import { isatty } from "node:tty";
-import { ERRORS } from "./lang.mjs";
+import { ERRORS, localSeconds } from "./lang.mjs";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -277,7 +277,7 @@ export function nodeSystem({ write = null, start = null, lead = null, folder = n
       if (bytes.length <= call.number(2)) call.put(call.number(1), bytes);
       return bytes.length;
     },
-    1003: (call) => localSeconds(call),
+    1003: localSeconds,
     // Runs a module: its bytes, its arguments, each with a 0 after it, and
     // its name. Returns the number that it ends with.
     1005(call) {
@@ -304,15 +304,4 @@ export function nodeSystem({ write = null, start = null, lead = null, folder = n
       throw e;
     }
   };
-}
-
-// How many seconds the local time is ahead of UTC at a moment, and the name
-// of the zone then (with a 0 at its end).
-export function localSeconds(call) {
-  const date = new Date(call.number(0) * 1000);
-  const name = new Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
-    .formatToParts(date)
-    .find((p) => p.type === "timeZoneName").value;
-  call.put(call.number(1), encoder.encode(name.slice(0, call.number(2) - 1) + "\0"));
-  return -date.getTimezoneOffset() * 60;
 }

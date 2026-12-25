@@ -269,6 +269,12 @@ fn is_known(name) {
   return known(name) != nil
 }
 
+# Whether a word after a number only says what is counted: 3階, 5人.
+fn only_counts(name) {
+  meaning = known(name)
+  return meaning != nil and get(meaning, "number") == 1
+}
+
 fn look_up(name) {
   # The names stand between spaces.
   if name == "|" or contains(name, " ") {

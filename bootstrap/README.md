@@ -42,8 +42,8 @@ The script then runs the tests that say what Lang means, in
 | folder | what it holds |
 |---|---|
 | `tests/core` | whole programs in Lang core, which lang0 runs too |
-| `tests/cases` | more than 270 small programs by topic: names, functions, arguments, loops, modules, error lines, matrices, … |
-| `tests/calls` | more than 1000 expressions and what each one gives, or the error it stops with; each is run by itself and inside a function |
+| `tests/cases` | more than 450 small programs by topic: names, functions, arguments, loops, modules, error lines, CSV, matrices, … |
+| `tests/calls` | more than 1600 expressions and what each one gives, or the error it stops with; each is run by itself and inside a function |
 | `tests/scripts` | programs written in Python and C, with what python3 and gcc make of them (`tests/scripts.mjs` runs these) |
 
 `tests/run.mjs` runs them with any version of Lang. CI runs the same tests
@@ -76,7 +76,7 @@ build/lang build hello.lang hello
 ```
 
 The file needs nothing else: no Node.js, no C library, no linker. The one
-for `print("Hello")` has 32 KB and starts in about a quarter of a
+for `print("Hello")` has 38 KB and starts in about a quarter of a
 millisecond. If the name of the output ends in `.wasm`, it is a module.
 
 On other systems, the same command is a module that Node.js runs:
@@ -114,6 +114,10 @@ further out; `--runtime folder` names another one.
 | `runtime/linux.lang` | what an executable asks Linux for: memory, a stack, writing, files, threads |
 | `runtime/prelude.lang` | the built-in functions written in ordinary Lang (`sort`, `map`, `num`, …) |
 | `runtime/units.lang`, `runtime/amounts.lang` | which units there are, and calculating with money, weights, times and percentages |
+| `runtime/encodings.lang` | files in UTF-8, UTF-16 and Shift_JIS as text |
+| `runtime/csv.lang`, `runtime/json.lang` | reading and writing tables and JSON |
+| `runtime/calendar.lang`, `runtime/dates.lang` | the local time, and the parts of a date with their names in seven languages |
+| `runtime/world.lang` | what comes from outside while a program runs: typed lines, chance, waiting, the names in a folder |
 | `runtime/matrix.lang` | matrices and vectors: making, combining and showing them, taking them back, dividing the work among threads |
 | `runtime/vectors.lang` | the calculations with many numbers at once, for processors that work on 2, 4 or 8 |
 | `runtime/matrices.lang` | `sum`, `max` and others for programs that also give them matrices |
@@ -126,9 +130,9 @@ further out; `--runtime folder` names another one.
 | [`editors/vscode/`](../editors/vscode) | the VS Code extension, which hands those answers to VS Code |
 
 The files of the runtime start with `# raw`, but for `prelude.lang`,
-`units.lang`, `amounts.lang` and `matrices.lang`. In raw mode every value is a plain 64-bit number,
-`+ - * / mod` and the comparisons are the machine's own, and `load` and
-`store` read and write memory. That is how the runtime is written in Lang
+`units.lang`, `amounts.lang`, `dates.lang` and `matrices.lang`. In raw mode
+every value is a plain 64-bit number, `+ - * / mod` and the comparisons are
+the machine's own, and `load` and `store` read and write memory. That is how the runtime is written in Lang
 too, with no C, Rust or assembly underneath. In `# raw vectors` there are
 also numbers with a point, and vectors of them.
 
@@ -224,11 +228,9 @@ they run the WebAssembly module.
 These still need the Rust version of Lang. They will be added in about this
 order:
 
-- some built-in functions: `input`, dates, random numbers, JSON and CSV
 - `lang test`, `check`, `explain`, `translate`, `fix` and `eval`, and the
   interactive mode
 - the names of the functions in which an error happened (`= in function: …`)
-- programs and files that are saved in Shift_JIS or UTF-16
 - giving memory back (executables take back matrices, but there is no
   garbage collector for the rest yet; the compiler compiling itself uses
   110 MB, and 210 MB for an executable)

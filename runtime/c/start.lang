@@ -44,9 +44,6 @@ let MOST_ENDS = 256
 fn begin() {
   ERRNO = core.alloc(8)
   store(ERRNO, 0)
-  if NATIVE == 0 {
-    host.ready()
-  }
   if NATIVE == 1 {
     # Nobody can read or write what a NULL points to.
     system(10, real(0), 4096, 0)

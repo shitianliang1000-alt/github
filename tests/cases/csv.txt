@@ -1,4 +1,3 @@
-# not compiled yet
 # Tables in CSV files: which cells are numbers, what the columns are called,
 # and what is written into a file.
 
@@ -256,3 +255,167 @@ a,b,c
 2,,true
 
 [{a: 1, b: "", c: ""}, {a: 2, b: "", c: "true"}]
+=== a table with nothing in it
+needs files.read "."
+needs files.write "."
+write_text("e.csv", "")
+print(read_csv("e.csv"))
+write_text("e.csv", "\n\n\n")
+print(read_csv("e.csv"))
+write_text("e.csv", "a,b\n")
+print(read_csv("e.csv"))
+write_text("e.csv", "a,b")
+print(read_csv("e.csv"))
+---
+[]
+[]
+[]
+[]
+=== odd tables
+needs files.read "."
+needs files.write "."
+write_text("t.csv", "a,b\r\n1,2\r\n\r\n3,\r\n")
+print(read_csv("t.csv"))
+write_text("t.csv", from_code_point(65279) + "a;b\n\"x;y\";\"1;5\"\n")
+print(read_csv("t.csv"))
+write_text("t.csv", "a,b\n1,2,")
+print(read_csv("t.csv"))
+write_text("t.csv", "\"a\",\"\"\n\"\",\"\"\n\"\"\n")
+print(read_csv("t.csv"))
+write_text("t.csv", "a\n \n  x  \n 5 \n")
+print(read_csv("t.csv"))
+write_text("t.csv", "a,a,a2,a\n1,2,3,4\n")
+print(read_csv("t.csv"))
+write_text("t.csv", ",,\n1,2,3\n")
+print(read_csv("t.csv"))
+write_text("t.csv", "a\tb,c\n1\t2,3\n")
+print(read_csv("t.csv"))
+write_text("t.csv", "a,b\n1\"2\"3,4\n")
+print(read_csv("t.csv"))
+---
+[{a: 1, b: 2}, {a: 3, b: nil}]
+[{a: "x;y", b: "1;5"}]
+[{a: 1, b: 2}]
+[{a: "", "2": ""}, {a: "", "2": ""}]
+[{a: nil}, {a: "  x  "}, {a: 5}]
+[{a: 1, a3: 2, a2: 3, a4: 4}]
+[{"1": 1, "2": 2, "3": 3}]
+[{"a\tb": "1\t2", c: 3}]
+[{a: 123, b: 4}]
+=== cells that are no numbers
+needs files.read "."
+needs files.write "."
+for cell in ["12 pcs", "3 times", "1/2", "0x10", "1_000", "1 000", "12:30", "5 people", "1.5.2", "--5", "5-", "5e", "e5", "1e5", "+123456", "+1234567", "00", "0", "0.0", "-0", "-05", ".5", "5.", "1,234", "５", "½", "5 km/h", "km", "$", "$5", "5$", "5 $", "10 %", "一", "三百円", "3 dozen", "2 thousand", "1.5 million", "20°C", "20 ℃", "1h30m", "1時間30分", "5cm3", "5 m²", "inf", "NaN", "1e400", "= 5", "5 apples", "5a", "ab 5", "#5", "(5)", "5;6"] {
+  write_text("c.csv", "x\n" + json_text(cell) + "\n")
+  v = read_csv("c.csv")[1].x
+  print(cell, "→", type(v), v)
+}
+---
+12 pcs → string 12 pcs
+3 times → string 3 times
+1/2 → string 1/2
+0x10 → string 0x10
+1_000 → number 1000
+1 000 → string 1 000
+12:30 → string 12:30
+5 people → string 5 people
+1.5.2 → string 1.5.2
+--5 → string --5
+5- → string 5-
+5e → string 5e
+e5 → string e5
+1e5 → string 1e5
++123456 → number 123456
++1234567 → string +1234567
+00 → string 00
+0 → number 0
+0.0 → number 0
+-0 → number 0
+-05 → number -5
+.5 → number 0.5
+5. → number 5
+1,234 → number 1234
+５ → number 5
+½ → string ½
+5 km/h → quantity 5 km/h
+km → string km
+$ → string $
+$5 → quantity $5
+5$ → quantity $5
+5 $ → quantity $5
+10 % → percent 10%
+一 → string 一
+三百円 → string 三百円
+3 dozen → number 36
+2 thousand → number 2000
+1.5 million → number 1500000
+20°C → quantity 20°C
+20 ℃ → quantity 20℃
+1h30m → quantity 1.5 h
+1時間30分 → quantity 1.5時間
+5cm3 → quantity 5 cm³
+5 m² → quantity 5 m²
+inf → string inf
+NaN → string NaN
+1e400 → string 1e400
+= 5 → string = 5
+5 apples → string 5 apples
+5a → string 5a
+ab 5 → string ab 5
+#5 → string #5
+(5) → string (5)
+5;6 → string 5;6
+=== codes and texts in one column
+needs files.read "."
+needs files.write "."
+write_text("t.csv", "code\n 007 \n5\n\nabc \n")
+print(read_csv("t.csv"))
+write_text("t.csv", "code,n\n5,\n1E5,2\n7 , 3 \n")
+print(read_csv("t.csv"))
+---
+[{code: "007"}, {code: "5"}, {code: "abc"}]
+[{code: "5", n: nil}, {code: "1E5", n: 2}, {code: "7", n: 3}]
+=== writing rows of every kind
+needs files.read "."
+needs files.write "."
+write_csv("w.csv", [])
+print(read_text("w.csv") == "")
+write_csv("w.csv", [1, "a b", " a", "a,b", "\"", nil, true, [1, 2], 1..3, {a: 1}])
+print(read_text("w.csv"))
+write_csv("w.csv", [{}, {}])
+print(json_text(read_text("w.csv")))
+write_csv("w.csv", [{名前: "é"}])
+print(json_text(read_text("w.csv")), len(read_bytes("w.csv")))
+---
+true
+1
+a b
+" a"
+"a,b"
+""""
+
+true
+1,2
+1,2,3
+{a: 1}
+
+"\r\n\r\n\r\n"
+"名前\r\né\r\n" 15
+=== rows are a list
+needs files.write "."
+write_csv("w.csv", {a: 1})
+---
+error[type]: argument 2 of write_csv must be a list (got map)
+  line 2
+=== a table that is not there
+needs files.read "."
+read_csv("nope.csv")
+---
+error[file]: file 'nope.csv': not found
+  line 2
+=== a table that is not allowed
+needs files.read "data"
+read_csv("nope.csv")
+---
+error[permission]: 'nope.csv' is outside the folders where this program may read files
+  line 2

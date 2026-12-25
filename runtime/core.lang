@@ -26,7 +26,8 @@
 #             are (a key and a value, 8 bytes each, in the order they were
 #             added), +24 the index (4 bytes a slot: an entry's number + 1,
 #             or 0), +32 how many slots (a power of 2). A map with few keys
-#             has no index: +32 is 0.
+#             has no index: +32 is 0. +12 is another map that is asked for
+#             keys that this one does not have, or 0.
 #   function  +4 how many variables of the functions around it it has with
 #             it, +8 the address of what is known about it (below), +16 those
 #             variables (cells, 8 bytes each)
@@ -1664,7 +1665,14 @@ fn map_new() {
   store32(m, T_MAP)
   store32(m + 4, 0)
   store32(m + 8, 0)
+  store32(m + 12, 0)
   store(m + 32, 0)
+  return m
+}
+
+# Gives a map more names: when it has no such key, `others` is asked for it.
+fn rt_more_names(m, others) {
+  store32(m + 12, others)
   return m
 }
 
@@ -1675,6 +1683,7 @@ fn map_of(entries, n) {
   store32(m, T_MAP)
   store32(m + 4, n)
   store32(m + 8, n)
+  store32(m + 12, 0)
   store(m + 16, m + 40)
   store(m + 32, 0)
   mem_copy(m + 40, entries, 16 * n)
@@ -1792,6 +1801,9 @@ fn value_place(m, key) {
   }
   e = map_find(m, key)
   if e < 0 {
+    if load32(m + 12) != 0 {
+      return value_place(load32(m + 12), key)
+    }
     return 0
   }
   return load(m + 16) + 16 * e + 8
@@ -1800,6 +1812,9 @@ fn value_place(m, key) {
 fn map_get(m, key) {
   e = map_find(m, key)
   if e < 0 {
+    if load32(m + 12) != 0 {
+      return map_get(load32(m + 12), key)
+    }
     return MISSING
   }
   return mvalue(m, e)
@@ -2861,7 +2876,7 @@ fn op_in(x, c) {
     if not is_text(x) {
       return FALSE
     }
-    return truth(map_find(c, x) >= 0)
+    return truth(map_get(c, x) != MISSING)
   }
   if is_obj(c, T_RANGE) {
     if AMOUNTS == 1 {
@@ -3171,15 +3186,6 @@ fn op_method(o, name) {
   return op_method_there(op_field_try(o, name), o, name)
 }
 
-# v is the field of a value called name, or MISSING, when name is a built-in
-# function that compiled programs do not have yet.
-fn rt_later(v, name) {
-  if v == MISSING {
-    fail_name("compiled programs do not have \{} yet", name)
-  }
-  return v
-}
-
 # v is the field of o called name, or MISSING: then it is what the function f
 # makes of o. f is what the name means here, or MISSING.
 fn op_field_or(v, o, name, f) {
@@ -3420,6 +3426,16 @@ fn fail_member(k, message, name, only_fields) {
 }
 
 # Name(field: value, …)
+# The fields of an object as a map.
+fn object_fields(o) {
+  k = load(o + 8)
+  m = map_new()
+  for i in 0..<load(k + 16) {
+    map_set(m, lget(load(k + 24), i), load(o + 16 + 8 * i))
+  }
+  return m
+}
+
 fn sb_object(b, o, depth) {
   k = load(o + 8)
   sb_text(b, load(k))
@@ -4279,10 +4295,14 @@ fn rt_not_so(source, a, b) {
 
 # ---------------------------------------------------------------- files
 
+# Whether there were bytes that are not UTF-8.
+var WRONG_BYTES = 0
+
 # The characters of n bytes of UTF-8 at p. A byte that is not part of
-# UTF-8 stands for U+FFFD; with skip_mark, a byte order mark at the start is
-# left out.
+# UTF-8 stands for U+FFFD, and WRONG_BYTES is 1 then; with skip_mark, a byte
+# order mark at the start is left out.
 fn utf8_decode(p, n, skip_mark) {
+  WRONG_BYTES = 0
   t = text_new(n)
   i = 0
   k = 0
@@ -4325,6 +4345,7 @@ fn utf8_decode(p, n, skip_mark) {
       if used == 0 {
         c = 65533
         used = 1
+        WRONG_BYTES = 1
       }
     }
     tset(t, k, c)
@@ -4364,6 +4385,24 @@ fn utf8_encode(t) {
   }
   BYTES = k
   return p
+}
+
+# The same with a 0 after them, as the system wants it.
+fn c_text(t) {
+  p = utf8_encode(t)
+  q = alloc(BYTES + 1)
+  mem_copy(q, p, BYTES)
+  store8(q + BYTES, 0)
+  return q
+}
+
+# How many bytes there are before the 0.
+fn c_size(p) {
+  n = 0
+  while load8(p + n) != 0 {
+    n += 1
+  }
+  return n
 }
 
 # What a program may use is in NEEDS, with three items for each `needs` line:
@@ -4470,16 +4509,6 @@ fn write_file(path, data, n, name) {
     fail_file(path, failed, 2)
   }
   return NIL
-}
-
-fn b_read_text(path) {
-  return rt_read_text(path, named("read_text"))
-}
-
-# The same for a function with another name.
-fn rt_read_text(path, name) {
-  buf = read_file(path, name)
-  return utf8_decode(buf, BYTES, 1)
 }
 
 fn b_read_bytes(path) {
