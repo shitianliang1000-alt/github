@@ -18,7 +18,8 @@
 // people can read them. With --write, answers that are missing are filled
 // in, to be read through before they are kept.
 //
-// After that come checks of the tables: language/words.lang is what
+// Then the examples and the tests are translated into all seven languages:
+// none may change what it means. After that come checks of the tables: language/words.lang is what
 // language/make_words.lang writes, and docs/units.md what
 // language/make_units.lang writes, the letters are those of Unicode, and the
 // examples have no problems.
@@ -166,6 +167,39 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
   if (write) {
     writeFileSync(path, [head, ...done].join("=== ").trimEnd() + "\n");
   }
+}
+
+// ------------------------------------------------- translating
+
+{
+  // A translation into any of the seven languages means what the program does
+  // (tests/meaning.lang). The programs are the examples and the tests.
+  const more = {};
+  const paths = [];
+  const read = (file) => readFileSync(join(root, file), "utf8");
+  for (const folder of ["examples", "tests/core"]) {
+    for (const name of readdirSync(join(root, folder)).sort()) {
+      if (name.endsWith(".lang")) paths.push(`${folder}/${name}`);
+    }
+  }
+  for (const file of readdirSync(join(root, "tests/cases")).sort()) {
+    read(`tests/cases/${file}`).split(/^=== /m).slice(1).forEach((part, n) => {
+      const body = part.slice(part.indexOf("\n") + 1).split(/^---$/m)[0];
+      const [main, ...others] = body.split(/^\+\+\+ /m);
+      const at = `cases/${file.replace(".txt", "")}/${n}`;
+      more[`${at}/main.lang`] = main;
+      for (const other of others) {
+        const end = other.indexOf("\n");
+        more[`${at}/${other.slice(0, end).trim()}`] = other.slice(end + 1);
+      }
+      paths.push(`${at}/main.lang`);
+    });
+  }
+  const out = start(compile("tests/meaning.lang"), paths, filesWith(more));
+  const last = out.trimEnd().split("\n").at(-1);
+  console.log(last);
+  check("translating keeps the meaning", !out.startsWith("FAIL") && !out.includes("\nFAIL"),
+    out.slice(0, 2000));
 }
 
 // ------------------------------------------------------- the tables

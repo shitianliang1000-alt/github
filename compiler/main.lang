@@ -6,6 +6,8 @@
 #                                  a WebAssembly module when OUTPUT ends in
 #                                  .wasm
 #   lang check FILE                only looks for mistakes
+#   lang translate FILE --to CODE  writes a .lang program in another language:
+#                                  en ja zh ko es fr pt (-o FILE saves it)
 #
 # Before the file there may be:
 #
@@ -27,6 +29,7 @@ needs programs.run
 import "../language/detect" as detect
 import "../language/languages" as languages
 import "../language/messages" as messages
+import "../language/rewrite" as rewrite
 import "c/code" as c_code
 import "c/messages" as c_messages
 import "c/parser" as c_parser
@@ -46,6 +49,8 @@ let USAGE = "Lang " + VERSION + "
   lang build FILE [OUTPUT]    make an executable, or a module if OUTPUT ends
                               in .wasm
   lang check FILE             only look for mistakes
+  lang translate FILE --to CODE [-o FILE]
+                              write it in another language: en ja zh ko es fr pt
   lang --version
 
 Options, before FILE:
@@ -68,7 +73,10 @@ fn wrong(text) {
 # What the words after `lang` mean: {todo, file, rest, language, runtime,
 # allow}.
 fn read_words(words) {
-  o = {todo: "run", file: nil, rest: [], language: nil, runtime: nil, allow: false}
+  o = {
+    todo: "run", file: nil, rest: [], language: nil, runtime: nil, allow: false,
+    to: nil, out: nil
+  }
   i = 1
   while i <= len(words) {
     w = words[i]
@@ -83,6 +91,16 @@ fn read_words(words) {
         o.runtime = words[i]
       }
       i += 1
+    } else if o.todo == "translate" and (w == "--to" or w == "-o") {
+      if i > len(words) {
+        wrong(w + " needs something after it")
+      }
+      if w == "--to" {
+        o.to = words[i]
+      } else {
+        o.out = words[i]
+      }
+      i += 1
     } else if starts_with(w, "--lang=") {
       o.language = w[8..len(w)]
     } else if w == "--allow" or w == "-y" or w == "--yes" {
@@ -93,7 +111,7 @@ fn read_words(words) {
     } else if w == "--help" or w == "-h" {
       print(USAGE)
       exit(0)
-    } else if o.file == nil and i <= len(words) and (w == "run" or w == "build" or w == "check") {
+    } else if o.file == nil and i <= len(words) and (w == "run" or w == "build" or w == "check" or w == "translate") {
       # A file with such a name is ./run.
       o.todo = w
     } else if starts_with(w, "-") and w != "-" {
@@ -229,6 +247,52 @@ fn c(o, text, runtime, as_native) {
   return bytes
 }
 
+# ---------------------------------------------------------------- translating
+
+# The text of a file that a translated program imports, or nil.
+fn text_if_there(file) {
+  if is_file(file) {
+    return read_text(file)
+  }
+}
+
+# The line and the column of a place in a text, both from 1.
+fn place_in(text, at) {
+  lines = split(text[1..at], "\n")
+  return str(len(lines)) + ":" + str(len(lines[-1]) + 1)
+}
+
+fn translate(o) {
+  if not (o.to in languages.words.LANGUAGES) {
+    wrong("--to is one of " + join(languages.words.LANGUAGES, " "))
+  }
+  text = text_of(o.file)
+  detect.begin(text, system_language())
+  if o.language != nil and o.language != speak.NONE {
+    languages.read_in(o.language)
+  }
+  folder = ""
+  pieces = split(o.file, "/")
+  if len(pieces) > 1 {
+    folder = join(pieces[1..len(pieces) - 1], "/") + "/"
+  }
+  result = rewrite.translate(text, o.to, text_if_there, folder)
+  if result.mistake != nil {
+    m = result.mistake
+    complain(messages.say("error") + "[" + messages.say("syntax") + "]: " + m.message)
+    complain("  --> " + o.file + ":" + place_in(text, m.start))
+    if m.hint != nil {
+      complain("  = " + messages.say("hint") + ": " + m.hint)
+    }
+    exit(1)
+  }
+  if o.out == nil {
+    print(result.text)
+  } else {
+    write_text(o.out, result.text)
+  }
+}
+
 # ---------------------------------------------------------------- what to do
 
 # Asks whether a program may do what it needs, and ends the command if not.
@@ -272,6 +336,10 @@ fn output_for(file) {
 let NATIVE = not ends_with(own_path(), ".wasm")
 
 o = read_words(args())
+if o.todo == "translate" {
+  translate(o)
+  exit(0)
+}
 runtime = runtime_folder(o.runtime)
 if o.todo == "build" {
   output = output_for(o.file)

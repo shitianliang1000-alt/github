@@ -40,14 +40,33 @@ let COMPARES = ["==", "!=", "<", "<=", ">", ">="]
 # $2.5 million: words after an amount of money.
 let MONEY_WORDS = ["hundred", "thousand", "million", "billion", "trillion"]
 
-# The tree of a program: {tree, mistake}, where `mistake` is nil or
-# {message, hint, start, end}. `toks` are its tokens (see lexer.lang), all of
-# them.
+# The tree of a program: {tree, mistake, info}, where `mistake` is nil or
+# {message, hint, start, end}, and `info` notes how things were written (see
+# new_info). `toks` are its tokens (see lexer.lang), all of them.
 fn parse(src, toks, keywords) {
   own = names.defined_in(toks)
   p = reader(src, split_objects(src, toks, own, keywords), keywords, own)
   tree = program(p)
-  return {tree: tree, mistake: p.mistake}
+  return {tree: tree, mistake: p.mistake, info: p.info}
+}
+
+# What a translation needs besides the tree, by where things start:
+#   postfix      {kw, at, remove}: a keyword that came last (点 >= 60 なら), to
+#                be put at `at`, and the words to take out, [start, end]
+#   overrides    a keyword that means another one here (繰り返す … の間)
+#   bodies       where the { of an `if`, `while`, `repeat` or `for` is that
+#                starts with its keyword
+#   returns      where the value of a `return value` ends
+#   units        the words that are read as units or number words
+#   sentences    {start, end, verb, args}: a call written as a sentence
+#   commands     [end of the name, start and end of the arguments] of a call
+#                without parentheses
+#   possessives  {start, end, left, member}: 人の名前
+fn new_info() {
+  return {
+    postfix: [], overrides: {}, bodies: {}, returns: {}, units: {},
+    sentences: [], commands: [], possessives: []
+  }
 }
 
 # What the parser knows as it reads. `i` is the token it is at; `own` has the
@@ -59,7 +78,7 @@ fn reader(src, toks, keywords, own) {
   return {
     src: src, toks: toks, i: 1, last: len(toks.kinds), keywords: keywords,
     own: own, functions: 0, methods: 0, loops: 0, blocks: 0,
-    patterns: false, mistake: nil
+    patterns: false, mistake: nil, info: new_info()
   }
 }
 
@@ -432,6 +451,7 @@ fn keyword_statement(p, keyword) {
     s.value = nil
     if not at_end(p) {
       s.value = expression(p)
+      p.info.returns[p.toks.starts[first]] = p.toks.ends[before(p)]
     }
   } else if keyword == "if" {
     advance(p)
@@ -440,6 +460,7 @@ fn keyword_statement(p, keyword) {
     advance(p)
     s.cond = expression(p)
     eat_kw(p, "の間")
+    p.info.bodies[p.toks.starts[first]] = start_here(p)
     s.body = loop_block(p)
   } else if keyword == "repeat" {
     advance(p)
@@ -449,6 +470,9 @@ fn keyword_statement(p, keyword) {
       if eat_kw(p, "の間") {
         s.k = "while"
         s.cond = s.count
+        p.info.overrides[p.toks.starts[first]] = "while"
+      } else {
+        p.info.bodies[p.toks.starts[first]] = start_here(p)
       }
     }
     s.body = loop_block(p)
@@ -515,8 +539,11 @@ fn check_at_top(p, first, message) {
 
 # After if: the condition, the block and what follows.
 fn if_rest(p, s) {
+  keyword = p.toks.starts[before(p)]
   s.cond = expression(p)
-  eat_kw(p, "then")
+  if not eat_kw(p, "then") {
+    p.info.bodies[keyword] = start_here(p)
+  }
   s.then = block(p)
   s.els = else_part(p)
 }
@@ -538,27 +565,41 @@ fn else_part(p) {
     return block(p)
   }
   # でなければ 点数 >= 60 なら { … }
+  cond_start = start_here(p)
   s.cond = expression(p)
+  then_start = start_here(p)
+  then_end = p.toks.ends[p.i]
   if not eat_kw(p, "then") {
     unexpected(p, messages.say("\{\{ or \{\}", [languages.spelled("then")]))
   }
+  push(p.info.postfix, {kw: "if", at: cond_start, remove: [[then_start, then_end]]})
   s.then = block(p)
   s.els = else_part(p)
   return [finish(p, s)]
 }
 
 fn for_rest(p, s) {
+  keyword = p.toks.starts[before(p)]
   s.a = name_here(p, "a loop variable")
   s.b = nil
   if eat(p, ",") {
     s.b = name_here(p, "a second loop variable")
   }
-  eat_kw(p, "を")
+  remove = []
+  if is_kw(p, "を") {
+    push(remove, [start_here(p), p.toks.ends[p.i]])
+    advance(p)
+  }
   if eat_kw(p, "in") {
     s.iter = expression(p)
+    p.info.bodies[keyword] = start_here(p)
   } else {
     # それぞれ x を リスト から { … }
+    iter_start = start_here(p)
     s.iter = expression(p)
+    in_span = [start_here(p), p.toks.ends[p.i]]
+    push(remove, in_span)
+    push(p.info.postfix, {kw: "in", at: iter_start, remove: remove})
     if not eat_kw(p, "in") {
       unexpected(p, languages.spelled("in"), messages.say("for example: \{\}",
         [languages.for_example(messages.say("items"))]))
@@ -763,21 +804,32 @@ fn expression_statement(p) {
     s.value = sentence_or(p, expression(p))
     return s
   }
-  if eat_kw(p, "then") {
+  if is_kw(p, "then") {
+    note_postfix(p, "if", e, 1)
+    advance(p)
     s = node("if", e.start)
     s.cond = e
     s.then = block(p)
     s.els = else_part(p)
     return s
   }
-  if eat_kw(p, "の間") {
-    eat_kw(p, "repeat")
+  if is_kw(p, "の間") {
+    words = 1
+    if kw_at(p, 1, "repeat") {
+      words = 2
+    }
+    note_postfix(p, "while", e, words)
+    repeat words {
+      advance(p)
+    }
     s = node("while", e.start)
     s.cond = e
     s.body = loop_block(p)
     return s
   }
-  if eat_kw(p, "repeat") {
+  if is_kw(p, "repeat") {
+    note_postfix(p, "repeat", e, 1)
+    advance(p)
     s = node("repeat", e.start)
     s.count = e
     s.body = loop_block(p)
@@ -785,6 +837,7 @@ fn expression_statement(p) {
   }
   if is_kw(p, "を") and kw_at(p, 1, "throw") {
     # 「エラー」を 投げる
+    note_postfix(p, "throw", e, 2)
     advance(p)
     advance(p)
     s = node("throw", e.start)
@@ -801,6 +854,11 @@ fn expression_statement(p) {
     s.e = command(p, e)
   } else if is_kw(p, "を") or is_kw(p, "return") {
     # 合計 を 返す
+    words = 1
+    if is_kw(p, "を") and kw_at(p, 1, "return") {
+      words = 2
+    }
+    note_postfix(p, "return", e, words)
     eat_kw(p, "を")
     if not eat_kw(p, "return") {
       unexpected(p, languages.spelled("return"))
@@ -810,6 +868,16 @@ fn expression_statement(p) {
     s.value = e
   }
   return s
+}
+
+# The next `count` tokens end a statement that `keyword` should start.
+fn note_postfix(p, keyword, e, count) {
+  remove = []
+  for k in 0..<count {
+    i = min(p.i + k, p.last)
+    push(remove, [p.toks.starts[i], p.toks.ends[i]])
+  }
+  push(p.info.postfix, {kw: keyword, at: e.start, remove: remove})
 }
 
 # --------------------------------------------- natural wording (natural.lang)
@@ -1006,7 +1074,12 @@ fn call_of(p, first, items, verb) {
     }
   }
   e = {k: "call", f: verb, args: args, start: first.start, end: 0}
-  return finish(p, e)
+  finish(p, e)
+  push(p.info.sentences, {
+    start: e.start, end: e.end, verb: {start: verb.start, end: verb.end},
+    args: map(args, a => {start: a.start, end: a.end})
+  })
+  return e
 }
 
 # Whether the next token can start the argument of a call that is written
@@ -1027,6 +1100,7 @@ fn value_follows(p) {
 
 fn command(p, f) {
   e = {k: "call", f: f, args: [], start: f.start, end: f.end}
+  first = start_here(p)
   while true {
     if kind(p) == "name" and sign_at(p, 1, ":") {
       push(e.args, named_value(p, false))
@@ -1034,7 +1108,9 @@ fn command(p, f) {
       push(e.args, expression(p))
     }
     if not eat(p, ",") {
-      return finish(p, e)
+      finish(p, e)
+      push(p.info.commands, [f.end, first, e.end])
+      return e
     }
     skip_lines(p)
   }
@@ -1067,6 +1143,11 @@ fn possessive(p, word, start) {
     if i < len(cuts) {
       end = cuts[i + 1]
     }
+    whole = {start: start, end: start + end}
+    push(p.info.possessives, {
+      start: whole.start, end: whole.end, left: {start: e.start, end: e.end},
+      member: {start: start + cut + 1, end: start + end}
+    })
     e = {k: "field", a: e, name: word[cut + 2..end], start: start, end: start + end}
   }
   return e
@@ -1273,7 +1354,12 @@ fn with_parts(p) {
       advance(p)
       c.k = "field"
       c.a = e
+      member = {start: start_here(p), end: p.toks.ends[p.i]}
       c.name = name_here(p, "a name")
+      push(p.info.possessives, {
+        start: e.start, end: member.end, left: {start: e.start, end: e.end},
+        member: member
+      })
     } else if eat(p, "%") {
       # In other languages 7 % 3 is a remainder: it must not become 7%.
       if p.toks.spaced[p.i] and (kind(p) == "num" or kind(p) == "name" or is_at(p, "(")) {
@@ -1624,6 +1710,7 @@ fn code_in_text(p, start, end) {
     return node("nil", start)
   }
   sub = reader(p.src, split_objects(p.src, found.toks, p.own, p.keywords), p.keywords, p.own)
+  sub.info = p.info
   sub.functions = p.functions
   sub.methods = p.methods
   skip_lines(sub)
@@ -1673,6 +1760,7 @@ fn number_here(p, text, sign, start, end) {
   } else if sign != nil {
     total.terms = [[units.resolve(sign).unit, 1]]
     while kind(p) == "name" and val(p) in MONEY_WORDS {
+      p.info.units[start_here(p)] = true
       total.number = total.number * units.resolve(val(p)).number
       advance(p)
     }
@@ -1703,15 +1791,19 @@ fn number_here(p, text, sign, start, end) {
 fn amount_in_parts(p, first) {
   here = p.i
   parts = []
+  places = []
   # Where each part ends.
   ends = []
   text = first
   while is_plain(text) {
     word = ""
+    place = nil
     if unit_follows(p) {
       word = val(p)
+      place = start_here(p)
       advance(p)
     }
+    push(places, place)
     push(parts, [number_of(text), word])
     push(ends, p.i)
     if word == "" or kind(p) != "num" or
@@ -1724,6 +1816,11 @@ fn amount_in_parts(p, first) {
   if len(parts) > 1 {
     found = units.amount(parts)
     if found.count > 1 {
+      for i in 1..found.count {
+        if places[i] != nil {
+          p.info.units[places[i]] = true
+        }
+      }
       p.i = ends[found.count]
       return {number: found.number, terms: found.terms}
     }
@@ -1807,6 +1904,7 @@ fn unit_here(p) {
     return one
   }
   name = val(p)
+  p.info.units[start_here(p)] = true
   advance(p)
   found = units.resolve(name)
   power = 1

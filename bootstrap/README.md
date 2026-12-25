@@ -221,7 +221,7 @@ These still need the Rust version of Lang. They will be added in about this
 order:
 
 - keywords in languages other than English (`lang translate file.lang --to en`
-  turns them into English first), quotation marks other than `"` and `'`, and
+  of this `lang` turns them into English first), quotation marks other than `"` and `'`, and
   full-width signs
 - calls without parentheses and other everyday wording
 - units and money

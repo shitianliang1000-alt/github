@@ -39,6 +39,7 @@ echo "Compiled programs:"
 node tests/run.mjs "$out/stage3.wasm"
 echo "Programs written in Python and C:"
 node tests/scripts.mjs "$out/lang.wasm"
+node tests/command.mjs "$out/lang.wasm" translate
 echo "What Lang tells editors:"
 node tests/language.mjs "$out/stage3.wasm"
 
