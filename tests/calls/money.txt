@@ -1,4 +1,3 @@
-# not compiled yet
 # Money. Nothing is rounded unless the program says so, and two currencies
 # never mix without a rate.
 

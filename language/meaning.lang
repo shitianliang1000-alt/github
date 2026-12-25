@@ -9,7 +9,7 @@ import "natural"
 import "parser"
 import "permissions"
 import "tree"
-import "units"
+import "../runtime/units"
 
 fn of(src) {
   c = detect.begin(src, "en")

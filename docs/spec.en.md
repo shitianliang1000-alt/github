@@ -494,7 +494,7 @@ Values are compared as with `<` and `==`: a quantity and a pattern without a uni
 
 `else` or `_` fits everything, and comes last.
 
-```lang not-compiled-yet
+```lang
 fn even(n) => n mod 2 == 0
 fn kind(x) => match x {
   0 => "nothing"
@@ -538,7 +538,7 @@ A plain number does not go with a quantity, and neither do quantities of differe
 
 Converting is exact. A quantity is shown with a space before a unit that starts with a Latin or Greek letter, and without one otherwise.
 
-```lang not-compiled-yet
+```lang
 print(5 km + 300 m, 90 km / 2 h, 3 m * 4 m, 10 m / 2 m, 1.5 h -> min)
 print(1時間30分 + 45分, 60 km/h * 20 min, 3万円 + 5000円, 3 m ^ 2, (3 m) ^ 2)
 print(3 apples + 2 apples, 12 dozen, 0 + 300円, 0 -> km)
@@ -579,7 +579,7 @@ error[unit]: 'people' is a variable of this program, so it cannot be a unit
 - The percentage comes after the amount: `10% + 1000円` is an error.
 - Each percentage is of what stands before it. `1000円 + 10% - 10%` takes 10 percent off 1100円, and `1000円 + 8% + 2%` is not `1000円 + (8% + 2%)`.
 
-```lang not-compiled-yet
+```lang
 print(1000円 + 10%, 1000円 - 10%, 1000円 * 10%, 1000 + 1000 * 10%)
 print(1000円 + 10% - 10%, 1000円 + 8% + 2%, 1000円 + (8% + 2%))
 print(10% + 5%, 50% * 10%, 10% * 3, 10% == 0.1, 45 / 60 -> %)
@@ -603,7 +603,7 @@ A temperature is a point on its scale: °C, °F or K. `->` gives the same point 
 - `avg` takes all values on the scale of the first one.
 - In a unit with `/` or `*`, degrees are differences: `10 °C/h -> °F/h` is `18°F/h`.
 
-```lang not-compiled-yet
+```lang
 print(20 °C -> °F, 20 °C + 5 °C, 30 °C - 20 °C, 20 °C < 70 °F)
 print((30 °C -> °F) - (20 °C -> °F), avg([20 °C, 68 °F]), 10 °C/h -> °F/h)
 print(20 °C + 9 °F)
@@ -622,7 +622,7 @@ Each currency is a unit of its own kind. Lang knows no exchange rates; a program
 
 **Nothing is rounded on its own.** 8 percent of 98円 are 7.84円, and a third of 1000円 is exactly a third. A program says itself where it [rounds](#rounding), since that decides who pays: tax for each article or for the sum, and who gets the yen that is left over.
 
-```lang not-compiled-yet
+```lang
 price = 98円
 print(price * 8%, price + 8%, floor(price + 8%))
 print("three times:", floor(price + 8%) * 3, "or for all together:", floor(price * 3 + 8%))
@@ -753,7 +753,7 @@ error[type]: price(amount, count = 1, off = amount * count >= 1000) takes 1 to 3
   --> example.lang:6
 ```
 
-A function that is given to a built-in function gets only as many arguments as it takes. `map` and `filter` give the item and its position, or for a map the value and its key; `reduce` gives the result so far and the item; `sort`, `sorted`, `min`, `max`, `sum`, `avg`, `count`, `any` and `all` give the item. `sort` and `sorted` keep the order of items that are equal.
+A function that is given to a built-in function gets only as many arguments as it takes. `map` and `filter` give the item and its position, or for a map the value and its key; `reduce` gives the result so far and the item; `sort`, `sorted`, `min`, `max`, `sum`, `avg`, `count`, `any` and `all` give the item. A class or a built-in function gets the item only. `sort` and `sorted` keep the order of items that are equal.
 
 ```lang
 print(map(["a", "b"], (x, i) => "{i}{x}"), filter({a: 1, b: 2}, (v, k) => k == "b"))
@@ -769,11 +769,11 @@ What each built-in function does is in the [reference](reference.md).
 
 ## Classes
 
-`class Name { … }` makes a class: a list of fields, and methods. Calling the class makes an object. Its arguments are the values of the fields, in order or by name; a field with a default can be left out. If there is a method `init`, it is then called without arguments. A field after `let` cannot be changed later.
+`class Name { … }` makes a class: a list of fields, and methods. Calling the class makes an object. Its arguments are the values of the fields, in order or by name; a field with a default can be left out. If there is a method `init`, it is then called without arguments. A field after `let` cannot be changed later. Classes are there before the first line runs, so a program can use them above the place where they are written.
 
-In a method, `self` is the object. The class `Child(Parent)` has the fields and methods of the parent first. What it defines again replaces the parent's: a field keeps its place and gets the new default. `Parent.method(self, …)` calls the parent's method.
+In a method, `self` is the object. The class `Child(Parent)` has the fields and methods of the parent first. `Parent` is the name of a class, of this file or of another one (`shapes.Square`). What the child defines again replaces the parent's: a field keeps its place and gets the new default. `Parent.method(self, …)`, with the name of the class, calls the parent's method.
 
-```lang not-compiled-yet
+```lang
 class Account {
   owner
   balance = 0
@@ -806,7 +806,7 @@ Account(owner: "Ann", balance: 55) Bob: 110 Savings
 
 `exit(code)` ends the program and cannot be caught, but `finally` blocks still run.
 
-```lang not-compiled-yet
+```lang
 fn read(text) {
   try {
     return num(text)
@@ -973,9 +973,7 @@ Beyond them, the error is of the kind `limit` or `math`. The playground also sto
 
 The [compiler that is written in Lang](../bootstrap/README.md) does everything on this page except for these. It stops with a message when a program uses them:
 
-- units and percentages,
-- classes, `match` and `try`,
-- the functions `input` `random` `random_int` `choice` `shuffle` `now` `today` `append_text` `read_csv` `write_csv` `list_files` `unit` `value` `sleep` `json_parse` `json_text` `degrees`.
+- the functions `input` `random` `random_int` `choice` `shuffle` `now` `today` `append_text` `read_csv` `write_csv` `list_files` `sleep` `json_parse` `json_text`.
 
 It skips `test` blocks.
 

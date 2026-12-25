@@ -3,8 +3,8 @@
 #
 #   lang language/make_units.lang
 #
-# The names come from the tables in language/units.lang.
-import "units"
+# The names come from the tables in runtime/units.lang.
+import "../runtime/units"
 
 needs files.write "./docs"
 
@@ -33,8 +33,8 @@ let TITLES = "| English | 日本語 | 中文 | 한국어 | Español | Français 
 let INTRODUCTION = [
   "# 単位 / Units",
   "",
-  "<!-- language/make_units.lang が language/units.lang から作ります。直接編集せず、`lang language/make_units.lang` で作り直してください。 -->",
-  "<!-- Written by language/make_units.lang from language/units.lang: do not edit by hand; run `lang language/make_units.lang`. -->",
+  "<!-- language/make_units.lang が runtime/units.lang から作ります。直接編集せず、`lang language/make_units.lang` で作り直してください。 -->",
+  "<!-- Written by language/make_units.lang from runtime/units.lang: do not edit by hand; run `lang language/make_units.lang`. -->",
   "",
   "数のすぐ後に書ける単位の一覧です。どの名前も、どの言語のプログラムでも使えて、同じ意味になります。ここに無い言葉は、そのプログラムだけの単位になります（`3 りんご`）。規則は[仕様](spec.ja.md#単位)にあります。",
   "",
@@ -122,7 +122,7 @@ rows = [rows[1], row("0.01 JPY", "| | 銭")] + rows[2..len(rows)]
 lines += heading("お金", "Money") + table("通貨 / Currency", rows)
 lines += [
   "",
-  "ほかに / Also: " + join(map(units.OTHER_MONEY, m => "`{m}`"), " "),
+  "ほかに / Also: " + join(map(split(units.OTHER_MONEY), m => "`{m}`"), " "),
   "",
   "通貨どうしは換算しません（為替レートは変わるからです）。レートを知っているプログラムは `$5 * 150円/$` のように書けます。",
   "",

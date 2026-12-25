@@ -95,6 +95,7 @@ further out; `--runtime folder` names another one.
 | `compiler/lexer.lang` | text into tokens |
 | `compiler/parser.lang` | tokens into a syntax tree (maps such as `{k: "if", cond: …}`) |
 | `compiler/names.lang` | which variable each name means, and which variables functions share |
+| `compiler/classes.lang` | what is in each class: its fields, its methods, and those of its parent |
 | `compiler/tables.lang` | the built-in functions, the operators, and what a host gives a program |
 | `compiler/gen.lang` | the syntax tree into WebAssembly instructions, and the module around them |
 | `compiler/wasm.lang` | how numbers, names and sections are written in a WebAssembly file |
@@ -112,6 +113,7 @@ further out; `--runtime folder` names another one.
 | `runtime/math.lang` | powers, logarithms and angles |
 | `runtime/linux.lang` | what an executable asks Linux for: memory, a stack, writing, files, threads |
 | `runtime/prelude.lang` | the built-in functions written in ordinary Lang (`sort`, `map`, `num`, …) |
+| `runtime/units.lang`, `runtime/amounts.lang` | which units there are, and calculating with money, weights, times and percentages |
 | `runtime/matrix.lang` | matrices and vectors: making, combining and showing them, taking them back, dividing the work among threads |
 | `runtime/vectors.lang` | the calculations with many numbers at once, for processors that work on 2, 4 or 8 |
 | `runtime/matrices.lang` | `sum`, `max` and others for programs that also give them matrices |
@@ -123,8 +125,8 @@ further out; `--runtime folder` names another one.
 | [`language/`](../language) | reads programs in all seven languages and answers editors: colors, mistakes, suggestions, help |
 | [`editors/vscode/`](../editors/vscode) | the VS Code extension, which hands those answers to VS Code |
 
-The files of the runtime start with `# raw`, but for `prelude.lang` and
-`matrices.lang`. In raw mode every value is a plain 64-bit number,
+The files of the runtime start with `# raw`, but for `prelude.lang`,
+`units.lang`, `amounts.lang` and `matrices.lang`. In raw mode every value is a plain 64-bit number,
 `+ - * / mod` and the comparisons are the machine's own, and `load` and
 `store` read and write memory. That is how the runtime is written in Lang
 too, with no C, Rust or assembly underneath. In `# raw vectors` there are
@@ -222,15 +224,11 @@ they run the WebAssembly module.
 These still need the Rust version of Lang. They will be added in about this
 order:
 
-- keywords in languages other than English (`lang translate file.lang --to en`
-  of this `lang` turns them into English first), quotation marks other than `"` and `'`, and
-  full-width signs
-- calls without parentheses and other everyday wording
-- units and money
-- classes, `match` and `try`
-- messages in seven languages, with the line of the program under them
-  (now they are in English, with the file and the line)
 - some built-in functions: `input`, dates, random numbers, JSON and CSV
+- `lang test`, `check`, `explain`, `translate`, `fix` and `eval`, and the
+  interactive mode
+- the names of the functions in which an error happened (`= in function: …`)
+- programs and files that are saved in Shift_JIS or UTF-16
 - giving memory back (executables take back matrices, but there is no
   garbage collector for the rest yet; the compiler compiling itself uses
   110 MB, and 210 MB for an executable)

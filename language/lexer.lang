@@ -19,7 +19,8 @@
 import "languages"
 import "letters"
 import "messages"
-import "units"
+import "spelling"
+import "../runtime/units"
 
 let BOM = 65279
 let QUOTES = {"\"": "\"", "'": "'", "「": "」", "『": "』", "“": "”", "‘": "’"}
@@ -350,8 +351,12 @@ fn first_word(lx) {
     start = toks.starts[-1]
     written = lx.src[start + 1..lx.i + k]
     hint = messages.say("if it is text, put it in quotes: \{\}", ["\"" + written + "\""])
-    if found.meant != nil {
-      hint = messages.say("did you mean '\{\}'?", [found.meant])
+    meant = nil
+    if found != "" {
+      meant = units.near(found, spelling.closest, spelling.distance)
+    }
+    if meant != nil {
+      hint = messages.say("did you mean '\{\}'?", [meant])
     }
     wrong(lx, start, lx.i + k, messages.say("'\{\}' is not a number", [written]), hint)
   }

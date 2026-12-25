@@ -123,6 +123,11 @@ let BUILTINS = {
   union: {"2": "prelude.union"},
   intersection: {"2": "prelude.intersection"},
   difference: {"2": "prelude.difference"},
+  # A program that uses one of the functions in `amounts` gets the part of the
+  # runtime for numbers with units.
+  unit: {"1": "core.b_unit"},
+  value: {"1": "core.b_value", "2": "amounts.value_in"},
+  degrees: {"1": "amounts.degrees"},
   # A program that uses one of these, or @, gets the part of the runtime for
   # matrices.
   matrix: {"1": "matrix.b_matrix"},
@@ -183,7 +188,7 @@ let EACH_AGAIN = {sqrt: 11, exp: 13, log: 14, tanh: 15, sigmoid: 16, relu: 17}
 # do not have yet.
 let LATER = split(
   "input random random_int choice shuffle now today append_text read_csv " +
-  "write_csv list_files unit value sleep json_parse json_text degrees"
+  "write_csv list_files sleep json_parse json_text"
 )
 
 # Operators and the runtime functions that do them.

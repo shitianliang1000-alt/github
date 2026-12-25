@@ -1,7 +1,7 @@
 # 単位 / Units
 
-<!-- language/make_units.lang が language/units.lang から作ります。直接編集せず、`lang language/make_units.lang` で作り直してください。 -->
-<!-- Written by language/make_units.lang from language/units.lang: do not edit by hand; run `lang language/make_units.lang`. -->
+<!-- language/make_units.lang が runtime/units.lang から作ります。直接編集せず、`lang language/make_units.lang` で作り直してください。 -->
+<!-- Written by language/make_units.lang from runtime/units.lang: do not edit by hand; run `lang language/make_units.lang`. -->
 
 数のすぐ後に書ける単位の一覧です。どの名前も、どの言語のプログラムでも使えて、同じ意味になります。ここに無い言葉は、そのプログラムだけの単位になります（`3 りんご`）。規則は[仕様](spec.ja.md#単位)にあります。
 

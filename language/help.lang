@@ -9,7 +9,7 @@ import "messages"
 import "permissions"
 import "natural"
 import "translate"
-import "units"
+import "../runtime/units"
 import "words"
 
 # The languages by their own names, in the order of words.LANGUAGES.
@@ -106,7 +106,7 @@ fn about_unit(name) {
       messages.say("a unit of this program's own: it adds only to itself")
   }
   dimension = units.raised(found.unit.dimension, found.power)
-  return name + ": " + messages.say("a unit of \{\}", [units.described(dimension)])
+  return name + ": " + messages.say("a unit of \{\}", [units.described(dimension, messages.say)])
 }
 
 # One of the program's own names.

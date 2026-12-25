@@ -122,3 +122,21 @@ ko: @에서는 왼쪽의 열 수와 오른쪽의 행 수가 같아야 합니다 
 es: con @, la izquierda debe tener tantas columnas como filas la derecha ({} y {})
 fr: avec @, la gauche doit avoir autant de colonnes que la droite a de lignes ({} et {})
 pt: com @, a esquerda deve ter tantas colunas quantas linhas tem a direita ({} e {})
+
+# ── Classes (compiler/classes.lang) ─────────────────────────────
+
+en: the parent of a class has to be the name of a class
+ja: 親クラスには、クラスの名前を書きます
+zh: 父类必须写成一个类的名称
+ko: 부모 클래스에는 클래스의 이름을 써야 합니다
+es: la clase padre debe ser el nombre de una clase
+fr: la classe parente doit être le nom d'une classe
+pt: a classe pai deve ser o nome de uma classe
+
+en: a class cannot come from itself ({})
+ja: クラスは自分自身の子にはなれません（{}）
+zh: 类不能继承自己（{}）
+ko: 클래스는 자기 자신의 자식이 될 수 없습니다 ({})
+es: una clase no puede venir de sí misma ({})
+fr: une classe ne peut pas venir d'elle-même ({})
+pt: uma classe não pode vir de si mesma ({})

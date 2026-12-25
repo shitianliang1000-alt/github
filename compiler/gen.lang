@@ -11,6 +11,7 @@
 # there can also be a number with a point, and with "# raw vectors" as the
 # first line a few of those side by side (see raw_type).
 
+import "classes"
 import "floats"
 import "names"
 import "native"
@@ -30,6 +31,15 @@ let T_FUNC = 4
 let T_BIG = 6
 let T_FRACTION = 8
 let T_MATRIX = 10
+let T_AMOUNT = 11
+# What the runtime notes about a function value, apart from ordinary ones.
+let A_BUILT_IN = 1
+let A_METHOD = 2
+let A_CLASS = 4
+# Where the values of an object's fields start, and in a class the table of
+# what the numbers of members mean.
+let FIELDS = 16
+let CLASS_MEMBERS = 40
 # The whole numbers kept as 2n + 1; larger ones are big numbers in memory.
 let MAX_SMALL = 4611686018427387903
 let MIN_SMALL = -MAX_SMALL - 1
@@ -50,6 +60,10 @@ let MAP_ENTRIES = 40
 let LENGTHS = 65536
 # What stands for a text in files of the runtime (see `spoken`).
 let SPOKEN = ["said", "named", "word"]
+# The parts of the runtime that are loaded after the program's own files.
+let LATE_PARTS = [
+  "matrix", "vectors", "matrices", "units", "amounts", "command", "host"
+]
 
 fn fail(message, file, line) {
   print("error: " + message)
@@ -110,11 +124,16 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
   if any(c.order, m => uses_part(c, m, "matrix.") or has(m.words, "@") and not m.runtime) {
     load_matrices(c, runtime_dir)
   }
+  if any(c.order, m => uses_units(c, m)) {
+    load_amounts(c, runtime_dir)
+  }
   if any(c.order, m => uses_part(c, m, "command.")) {
     load_command(c, runtime_dir)
   }
+  c.has_classes = any(c.order, m => any(m.stmts, s => s.k == "class"))
   tell_files(c)
   names.settle(c)
+  classes.settle(c, refuse)
   for m in c.order {
     m.init = add_function(c, m.id + ".(init)", 0, m, nil)
     if not m.raw {
@@ -136,8 +155,12 @@ fn new_program(runtime_dir, as_native) {
     modules: {}, order: [], files: [], runtime: true, prelude: nil,
     # What files are called that are only imported by others, by their paths.
     ids: {},
-    # Whether the program uses matrices, and whether it throws anything.
-    matrices: false, throws: false,
+    # Whether the program uses matrices and numbers with units, and whether it
+    # throws anything, and catches errors.
+    matrices: false, amounts: false, throws: false, catches: false,
+    # The classes of the program, and by name what is a member of one
+    # (classes.lang).
+    classes: [], members: {}, has_classes: false,
     # What the program may use (permissions.lang), whether it may be the lang
     # command, and what reads its files (see `compile`).
     needs: [], trusted: false, front: nil,
@@ -152,6 +175,9 @@ fn new_program(runtime_dir, as_native) {
     # The numbers with a point in the data, exact ones for programs and
     # those of raw mode.
     fractions: {}, floats: {},
+    # The numbers with a unit that are written in the program, and a list with
+    # two things for each: where it is, and the text that names its unit.
+    written: {}, units: [],
     # Where the data starts in memory. `fixed` is more of it, somewhere
     # else, that nothing may change: {at, bytes}, or nil. (Both `at` and
     # data_base start a page then.)
@@ -193,6 +219,9 @@ fn tell_files(c) {
       for copy in [m] + m.wider {
         copy.consts.NATIVE = one_if(c.native)
         copy.consts.MATRICES = one_if(c.matrices)
+        copy.consts.AMOUNTS = one_if(c.amounts)
+        copy.consts.CATCHES = one_if(c.catches)
+        copy.consts.CLASSES = one_if(c.has_classes)
         copy.consts.ZERO_IS_ONE = one_if(c.front != nil and c.front.zero_is_one)
       }
     }
@@ -250,6 +279,7 @@ fn finish(c, start) {
   }
   files_addr = static_list(c, files)
   needs_addr = needs_list(c)
+  c.globals[global(c, "core.WRITTEN") + 1].init = static_list(c, c.units)
   c.globals[global(c, "core.HEAP_START") + 1].init = c.data_base + len(c.data)
   c.globals[global(c, "core.FILES") + 1].init = files_addr
   c.globals[global(c, "core.NEEDS") + 1].init = needs_addr
@@ -334,11 +364,15 @@ fn uses_part(c, m, part) {
   if m.runtime {
     return false
   }
-  for name in filter(keys(m.words), name => has_built_in(c, english(m, name))) {
-    ways = tables.BUILTINS[english(m, name)]
-    if not has(ways, "value") and starts_with(values(ways)[1], part) {
-      if not has(m.bound, name) {
-        return true
+  for name, counts in m.words {
+    if has_built_in(c, english(m, name)) {
+      ways = tables.BUILTINS[english(m, name)]
+      here = count => count != "value" and starts_with(ways[count], part)
+      if any(keys(ways), here) {
+        # value(x) needs less than value(x, "km").
+        if any(keys(counts), given => not has(ways, given) or here(given)) {
+          return true
+        }
       }
     }
   }
@@ -369,6 +403,32 @@ fn load_matrices(c, dir) {
   }
   c.runtime = false
   c.modules[join_path(dir, "core.lang")].links.matrix = join_path(dir, "matrix.lang")
+}
+
+# Whether a file of the program has numbers with units, or uses something that
+# may give some. num does only for programs that a front end has read: the
+# compiler itself needs no units.
+fn uses_units(c, m) {
+  if m.runtime {
+    return false
+  }
+  if m.amounts or uses_part(c, m, "amounts.") {
+    return true
+  }
+  return c.front != nil and any(keys(m.words), name => english(m, name) == "num")
+}
+
+# The part of the runtime for numbers with units: AMOUNTS == 1.
+fn load_amounts(c, dir) {
+  c.amounts = true
+  c.runtime = true
+  for id in ["units", "amounts"] {
+    load(c, join_path(dir, id + ".lang"), id)
+  }
+  c.runtime = false
+  for id in ["core", "numbers"] {
+    c.modules[join_path(dir, id + ".lang")].links.amounts = join_path(dir, "amounts.lang")
+  }
 }
 
 # The built-in function that a name in this file stands for when nothing in
@@ -468,7 +528,9 @@ fn load(c, path, id) {
     # What the names of built-in functions in it mean (see `english`), and for
     # a program that has its text with it that text, and the places in it that
     # the code notes, each with its number.
-    called: {}, text: nil, places: {}
+    called: {}, text: nil, places: {},
+    # Whether numbers with units are written in it.
+    amounts: false
   }
   c.modules[path] = m
   if front == nil {
@@ -508,7 +570,7 @@ fn load(c, path, id) {
 }
 
 fn module_named(c, id) {
-  if not c.runtime and id in ["matrix", "vectors", "matrices", "command", "host"] {
+  if not c.runtime and id in LATE_PARTS {
     return true
   }
   for m in values(c.modules) {
@@ -1298,6 +1360,27 @@ fn fraction_addr(c, n, d) {
   return c.fractions[key]
 }
 
+# A number with a unit: +4 1 for a percentage, +8 the number, +16 the unit. The
+# program works out what its units are when it starts (core.rt_name_units).
+fn amount_addr(c, e) {
+  number = e.number
+  if number.k == "int" {
+    value = whole_value(c, number.v)
+  } else {
+    value = fraction_addr(c, number.n, number.d)
+  }
+  key = value + " " + e.unit
+  if not has(c.written, key) {
+    addr = data_alloc(c, 24)
+    data_put(c, addr, T_AMOUNT, 4)
+    data_put(c, addr + 8, value, 8)
+    push(c.units, addr)
+    push(c.units, text_addr(c, e.unit))
+    c.written[key] = addr
+  }
+  return c.written[key]
+}
+
 # A whole number as a Lang value.
 fn whole_value(c, n) {
   if n >= MIN_SMALL and n <= MAX_SMALL {
@@ -1341,17 +1424,28 @@ fn fn_info(c, fr) {
     entry = list_entry(c, fr)
     direct = AS_LIST
   }
-  fr.info = info_data(c, direct, entry, 0, def.needed, n, name, text_addr(c, shown), static_list(c, params))
+  what = 0
+  if get(def, "k") == "class" {
+    what = A_CLASS
+  } else if len(def.params) > 0 and def.params[1] == names.SELF {
+    what = A_METHOD
+  }
+  fr.info = info_data(c, direct, entry, what, def.needed, n, name, text_addr(c, shown), static_list(c, params))
+  if what == A_CLASS {
+    data_put(c, fr.info + 20, def.least, 4)
+    data_put(c, fr.info + 48, class_data(c, def), 8)
+  }
   return fr.info
 }
 
-fn info_data(c, direct, entry, is_builtin, needed, most, name, shown, params) {
-  addr = data_alloc(c, 48)
+fn info_data(c, direct, entry, what, needed, most, name, shown, params) {
+  addr = data_alloc(c, 56)
   data_put(c, addr, direct, 4)
   data_put(c, addr + 4, len(c.table), 4)
-  data_put(c, addr + 8, is_builtin, 4)
+  data_put(c, addr + 8, what, 4)
   data_put(c, addr + 12, needed, 4)
   data_put(c, addr + 16, most, 4)
+  data_put(c, addr + 20, needed, 4)
   data_put(c, addr + 24, name, 8)
   data_put(c, addr + 32, shown, 8)
   data_put(c, addr + 40, params, 8)
@@ -1445,7 +1539,7 @@ fn builtin_object(c, name) {
     call_rt(f, "core.rt_bad_count")
   }
   fr.made = true
-  c.builtins[name] = object_data(c, info_data(c, AS_LIST, fr, 1, 0, 0, shown, shown, 0))
+  c.builtins[name] = object_data(c, info_data(c, AS_LIST, fr, A_BUILT_IN, 0, 0, shown, shown, 0))
   return c.builtins[name]
 }
 
@@ -1488,6 +1582,8 @@ fn new_fn(c, fr, scope) {
     # Places for values in between: those in use, and one used only for a
     # moment.
     temps: [], used: 0, spare: nil,
+    # The parts of try before a `finally` that this code is in (see try_stmt).
+    leaving: [],
     # Raw mode: what the variables stand for (a place, or in a function put
     # where it is called, its arguments), and how deep in such functions
     # this is.
@@ -1558,6 +1654,16 @@ fn give_places(c, m) {
 
 fn add_def(c, m, outer, d) {
   d.fr = add_function(c, outer + "." + d.name, len(d.params), m, d)
+  if get(d, "k") == "class" {
+    for x in d.fields {
+      if x.value != nil {
+        add_def(c, m, d.fr.name, x.value)
+      }
+    }
+    for x in d.methods {
+      add_def(c, m, d.fr.name, x)
+    }
+  }
 }
 
 # The code of a file's own statements.
@@ -1659,6 +1765,10 @@ fn give_bases(scope) {
 
 fn compile_function(c, fr) {
   def = fr.def
+  if get(def, "k") == "class" {
+    compile_class(c, fr)
+    return nil
+  }
   f = new_fn(c, fr, def.scope)
   begin(f, def)
   body_tail(f, def.body)
@@ -1759,8 +1869,25 @@ fn compile_start(c, fr, main) {
   f = new_fn(c, fr, nil)
   call_rt(f, "core.rt_start")
   op(f, wasm.DROP)
+  if c.amounts {
+    # The tables of units, and then the units of the program.
+    call(f, c.named["amounts.(init)"])
+    op(f, wasm.DROP)
+    call_rt(f, "core.rt_name_units")
+    op(f, wasm.DROP)
+  }
+  if c.catches {
+    # An error goes up to here when nothing in the program catches it.
+    open(f, "try", wasm.TRY, wasm.NOTHING)
+  }
   call(f, main.init)
   op(f, wasm.DROP)
+  if c.catches {
+    start_catch(f)
+    call_rt(f, "core.rt_uncaught")
+    op(f, wasm.DROP)
+    close(f)
+  }
   call_rt(f, "core.rt_finish")
   fr.made = true
 }
@@ -1991,7 +2118,8 @@ fn place_number(m, line) {
 
 # Calls a runtime function for the expression that starts at this line.
 fn rt(f, name, line) {
-  if not has(tables.SAFE, name) {
+  # In a program with units, 5 km == 3 is a mistake too.
+  if not has(tables.SAFE, name) or f.c.amounts and starts_with(name, "core.op_") {
     at(f, line)
   }
   call_rt(f, name)
@@ -2061,8 +2189,7 @@ fn stmt(f, s) {
   } else if k == "for" {
     for_loop(f, s)
   } else if k == "break" or k == "continue" {
-    br_to(f, k, s.line)
-    f.dead = true
+    leave_to(f, k, s.line)
   } else if k == "return" {
     if s.value == nil {
       i64c(f, NIL)
@@ -2071,11 +2198,10 @@ fn stmt(f, s) {
     } else {
       expr(f, s.value)
     }
-    op(f, wasm.RETURN)
-    f.dead = true
+    give_back(f)
   } else if k == "import" {
     import_stmt(f, s)
-  } else if k == "fn" {
+  } else if k == "fn" or k == "class" {
     fn_stmt(f, s)
   } else if k == "throw" and f.raw {
     raw_as(f, s.value, "i")
@@ -2088,6 +2214,8 @@ fn stmt(f, s) {
     block(f, s.handler)
     close(f)
     f.dead = false
+  } else if k == "try" {
+    try_stmt(f, s)
   } else if k == "throw" and not f.raw {
     expr(f, s.value)
     rt(f, "core.b_error", s.line)
@@ -2131,6 +2259,272 @@ fn expect_stmt(f, s) {
   close(f)
 }
 
+# ---------------------------------------------------------------- try
+
+# How the program may leave the part of a try before `finally`: something was
+# thrown, or return, break or continue.
+let THROWN = 1
+let WAYS_OUT = {return: 2, break: 3, continue: 4}
+
+# try, catch and finally. What a program throws is a record that the runtime
+# makes (core.new_error). Whichever way the program leaves what is before
+# `finally`, it notes that and goes on with `finally`, and then on its way.
+fn try_stmt(f, s) {
+  if s.finally == nil {
+    try_catch(f, s)
+    return nil
+  }
+  t = {how: temp(f), value: temp(f), at: len(f.frames) + 1, used: {}}
+  start = len(f.trail)
+  dead = f.dead
+  i64c(f, 0)
+  local_set(f, t.how)
+  open(f, "finally", wasm.BLOCK, wasm.NOTHING)
+  push(f.leaving, t)
+  open(f, "try", wasm.TRY, wasm.NOTHING)
+  if s.handler == nil {
+    block(f, s.body)
+  } else {
+    try_catch(f, s)
+  }
+  before = {dead: f.dead, ids: undo(f, start)}
+  start_catch(f)
+  local_set(f, t.value)
+  i64c(f, THROWN)
+  local_set(f, t.how)
+  close(f)
+  pop(f.leaving)
+  close(f)
+  f.dead = dead
+  f.now = 0
+  block(f, s.finally)
+  if not f.dead {
+    local_get(f, t.how)
+    i64c(f, THROWN)
+    op(f, wasm.EQ)
+    open(f, "if", wasm.IF, wasm.NOTHING)
+    local_get(f, t.value)
+    throw_it(f)
+    close(f)
+    for way in keys(t.used) {
+      local_get(f, t.how)
+      i64c(f, WAYS_OUT[way])
+      op(f, wasm.EQ)
+      open(f, "if", wasm.IF, wasm.NOTHING)
+      if way == "return" {
+        local_get(f, t.value)
+        give_back(f)
+      } else {
+        leave_to(f, way, s.line)
+      }
+      close(f)
+    }
+    f.dead = before.dead
+  }
+  learn(f, before.ids)
+}
+
+# try and catch only. exit(…) is thrown as well, but not caught.
+fn try_catch(f, s) {
+  start = len(f.trail)
+  dead = f.dead
+  open(f, "try", wasm.TRY, wasm.NOTHING)
+  block(f, s.body)
+  a = {dead: f.dead, now: f.now, ids: undo(f, start)}
+  start_catch(f)
+  f.dead = dead
+  f.now = 0
+  thrown = temp(f)
+  local_set(f, thrown)
+  local_get(f, thrown)
+  call_rt(f, "core.rt_is_end")
+  op(f, wasm.WRAP)
+  open(f, "if", wasm.IF, wasm.NOTHING)
+  local_get(f, thrown)
+  throw_it(f)
+  f.dead = dead
+  close(f)
+  local_get(f, thrown)
+  call_rt(f, "core.rt_caught")
+  if s.name == nil {
+    op(f, wasm.DROP)
+  } else {
+    give(f, s.name, false)
+  }
+  block(f, s.handler)
+  b = {dead: f.dead, now: f.now, ids: undo(f, start)}
+  close(f)
+  after_ways(f, [a, b])
+}
+
+# After code of which only one part runs: what surely has a value then is what
+# all of them found out but those that never get here.
+fn after_ways(f, ways) {
+  left = filter(ways, w => not w.dead)
+  f.dead = len(left) == 0
+  if f.dead {
+    f.now = 0
+    return nil
+  }
+  known = left[1].ids
+  f.now = left[1].now
+  for w in left[2..len(left)] {
+    here = {}
+    for id in w.ids {
+      here[id] = true
+    }
+    known = filter(known, id => has(here, id))
+    if w.now != f.now {
+      f.now = 0
+    }
+  }
+  learn(f, known)
+}
+
+# The function ends with the value on the stack.
+fn give_back(f) {
+  if len(f.leaving) == 0 {
+    op(f, wasm.RETURN)
+  } else {
+    local_set(f, f.leaving[-1].value)
+    go_by_finally(f, "return")
+  }
+  f.dead = true
+}
+
+# break and continue.
+fn leave_to(f, kind, line) {
+  loop = len(f.frames)
+  while loop > 0 and f.frames[loop] != kind {
+    loop -= 1
+  }
+  if len(f.leaving) > 0 and loop < f.leaving[-1].at {
+    go_by_finally(f, kind)
+  } else {
+    br_to(f, kind, line)
+  }
+  f.dead = true
+}
+
+fn go_by_finally(f, way) {
+  t = f.leaving[-1]
+  t.used[way] = true
+  i64c(f, WAYS_OUT[way])
+  local_set(f, t.how)
+  br_to(f, "finally", 0)
+}
+
+# ---------------------------------------------------------------- match
+
+# The value of the first case that has a pattern that fits.
+fn match_expr(f, e) {
+  x = keep(f, e.a)
+  ways = []
+  open(f, "match", wasm.BLOCK, wasm.I64)
+  for arm in e.arms {
+    n = len(arm.patterns)
+    start = len(f.trail)
+    dead = f.dead
+    if n == 0 {
+      # else
+      value_of(f, arm.body)
+      push(ways, {dead: f.dead, now: f.now, ids: undo(f, start)})
+      f.dead = dead
+      break
+    }
+    open(f, "case", wasm.BLOCK, wasm.NOTHING)
+    if n > 1 {
+      open(f, "fits", wasm.BLOCK, wasm.NOTHING)
+      for p in arm.patterns[1..n - 1] {
+        fits_pattern(f, x, p)
+        br_if_to(f, "fits")
+      }
+    }
+    fits_pattern(f, x, arm.patterns[n])
+    op(f, wasm.I32_EQZ)
+    br_if_to(f, "case")
+    now = f.now
+    if n > 1 {
+      close(f)
+      f.now = 0
+    }
+    value_of(f, arm.body)
+    br_to(f, "match", 0)
+    push(ways, {dead: f.dead, now: f.now, ids: undo(f, start)})
+    f.dead = dead
+    f.now = now
+    close(f)
+  }
+  if len(e.arms) == 0 or len(e.arms[-1].patterns) > 0 {
+    i64c(f, NIL)
+    push(ways, {dead: f.dead, now: f.now, ids: []})
+  }
+  close(f)
+  after_ways(f, ways)
+}
+
+# Leaves a 32-bit 1 if x fits the pattern p, or 0.
+fn fits_pattern(f, x, p) {
+  if p.k == "range" {
+    expr(f, x)
+    expr(f, p.a)
+    expr(f, p.b)
+    expr(f, {k: "bool", line: p.line, v: p.inclusive})
+    rt(f, "core.op_between", p.line)
+  } else {
+    p = simple(f, p)
+    if p.k in ["int", "num", "amount", "text", "bool", "nil"] {
+      compare(f, "==", x, p, p.line)
+      return nil
+    }
+    p = keep(f, p)
+    push_args(f, [x, p])
+    rt(f, "core.op_fits", p.line)
+  }
+  i64c(f, TRUE)
+  op(f, wasm.EQ)
+}
+
+# The value of a case: that of its last statement.
+fn value_of(f, stmts) {
+  n = len(stmts)
+  if n == 0 {
+    i64c(f, NIL)
+    return nil
+  }
+  for i in 1..n - 1 {
+    stmt(f, stmts[i])
+  }
+  s = stmts[n]
+  if s.k == "expr" {
+    expr(f, s.e)
+  } else if s.k == "if" {
+    cond(f, s.cond)
+    start = len(f.trail)
+    now = f.now
+    dead = f.dead
+    open(f, "if", wasm.IF, wasm.I64)
+    value_of(f, s.then)
+    a = {dead: f.dead, now: f.now, ids: undo(f, start)}
+    f.dead = dead
+    f.now = now
+    op(f, wasm.ELSE)
+    if s.els == nil {
+      i64c(f, NIL)
+    } else {
+      value_of(f, s.els)
+    }
+    b = {dead: f.dead, now: f.now, ids: undo(f, start)}
+    close(f)
+    after_ways(f, [a, b])
+  } else {
+    stmt(f, s)
+    i64c(f, NIL)
+  }
+}
+
+# ---------------------------------------------------------------- if and else
+
 # if and else; `tail` when it is the last statement of a function, whose
 # value the function returns.
 fn if_stmt(f, s, tail) {
@@ -2161,25 +2555,7 @@ fn if_stmt(f, s, tail) {
   }
   b = {dead: f.dead, now: f.now, ids: undo(f, start)}
   close(f)
-  # What is known after it: what both parts found out, or one when the other
-  # never gets here.
-  f.dead = a.dead and b.dead
-  if a.dead {
-    learn(f, b.ids)
-    f.now = b.now
-  } else if b.dead {
-    learn(f, a.ids)
-    f.now = a.now
-  } else {
-    first_part = {}
-    for id in a.ids {
-      first_part[id] = true
-    }
-    learn(f, filter(b.ids, id => has(first_part, id)))
-    if a.now != b.now {
-      f.now = 0
-    }
-  }
+  after_ways(f, [a, b])
 }
 
 fn part(f, stmts, tail) {
@@ -2435,11 +2811,23 @@ fn assign(f, s) {
     set_in(f, a, i, v, t.line)
   } else {
     # a.name = value
+    own_field = field_of_self(f, t)
     if s.op == nil {
       expr(f, t.a)
+      if own_field != nil and not own_field.constant {
+        op(f, wasm.WRAP)
+        expr(f, s.value)
+        memory_at(f, wasm.STORE, 3, FIELDS + 8 * (own_field.at - 1))
+        return nil
+      }
       text_const(f, t.name)
       expr(f, s.value)
-      rt(f, "core.op_set_field", t.line)
+      if has(f.c.members, t.name) {
+        i64c(f, f.c.members[t.name].number)
+        rt(f, "core.op_set_member", t.line)
+      } else {
+        rt(f, "core.op_set_field", t.line)
+      }
       op(f, wasm.DROP)
       return nil
     }
@@ -2447,8 +2835,18 @@ fn assign(f, s) {
     a = keep(f, t.a)
     v = keep(f, s.value)
     expr(f, a)
-    text_const(f, t.name)
-    rt(f, "core.op_field_place", t.line)
+    if own_field != nil and not own_field.constant {
+      i64c(f, FIELDS + 8 * (own_field.at - 1))
+      op(f, wasm.ADD)
+    } else {
+      text_const(f, t.name)
+      if has(f.c.members, t.name) {
+        i64c(f, f.c.members[t.name].number)
+        rt(f, "core.op_member_place", t.line)
+      } else {
+        rt(f, "core.op_field_place", t.line)
+      }
+    }
     place = temp(f)
     local_set(f, place)
     old = temp(f)
@@ -2976,6 +3374,8 @@ fn expr_with(f, e) {
     } else {
       i64c(f, fraction_addr(f.c, e.n, e.d))
     }
+  } else if k == "amount" {
+    i64c(f, amount_addr(f.c, e))
   } else if f.raw {
     raw_expr(f, e)
   } else if k == "call" {
@@ -3023,11 +3423,21 @@ fn expr_with(f, e) {
     truth_of(f, e.a, FALSE, TRUE)
   } else if k == "neg" {
     known = simple(f, e)
-    if known.k == "int" or known.k == "num" {
+    if known.k in ["int", "num", "amount"] {
       expr(f, known)
     } else {
       negative(f, keep(f, e.a), reusable(f, e.a, nil), e.line)
     }
+  } else if k == "convert" {
+    # The unit is that of an amount: 1 km for x -> km.
+    expr(f, e.a)
+    expr(f, {k: "amount", line: e.line, number: {k: "int", v: 1}, unit: e.unit})
+    rt(f, "amounts.convert", e.line)
+  } else if k == "match" {
+    match_expr(f, e)
+  } else if k == "percent" {
+    expr(f, e.a)
+    rt(f, "amounts.percent", e.line)
   } else if k == "interp" {
     interp(f, e)
   } else if k == "list" {
@@ -3062,7 +3472,7 @@ fn bool_const(f, v) {
 # value.
 fn keep(f, e) {
   e = simple(f, e)
-  if e.k in ["held", "int", "num", "text", "bool", "nil"] {
+  if e.k in ["held", "int", "num", "amount", "text", "bool", "nil"] {
     return e
   }
   place = own_place(f, e)
@@ -3088,7 +3498,7 @@ fn own_place(f, e) {
   if v == nil or v.scope != f.scope.id or v.boxed or len(v.defs) > 0 {
     return nil
   }
-  if f.early or v.dropped or not is_sure(f, v) {
+  if f.early or v.dropped or has(f.scope.midway, e.name) or not is_sure(f, v) {
     return nil
   }
   return get(f.places, v.id)
@@ -3115,12 +3525,7 @@ fn simple(f, e) {
       }
     }
   } else if k == "neg" {
-    a = simple(f, e.a)
-    if a.k == "int" {
-      value = {k: "int", v: -a.v}
-    } else if a.k == "num" {
-      value = {k: "num", n: -a.n, d: a.d}
-    }
+    value = less_than_none(simple(f, e.a))
   } else if k == "bin" {
     a = simple(f, e.a)
     if a.k == "int" {
@@ -3136,7 +3541,24 @@ fn simple(f, e) {
   if value.k == "num" {
     return {k: "num", line: e.line, n: value.n, d: value.d}
   }
+  if value.k == "amount" {
+    return {k: "amount", line: e.line, number: value.number, unit: value.unit}
+  }
   return {k: value.k, line: e.line, v: get(value, "v")}
+}
+
+# -x for a number x that is known now, or nil.
+fn less_than_none(x) {
+  if x.k == "int" {
+    return {k: "int", v: -x.v}
+  }
+  if x.k == "num" {
+    return {k: "num", n: -x.n, d: x.d}
+  }
+  if x.k == "amount" {
+    return {k: "amount", number: less_than_none(x.number), unit: x.unit}
+  }
+  return nil
 }
 
 fn worked_out(operator, a, b) {
@@ -3708,7 +4130,7 @@ fn negative(f, x, again, line) {
 # x < y and so on: leaves a 32-bit 1 (true) or 0 (false).
 fn compare(f, operator, x, y, line) {
   if operator == "==" or operator == "!=" {
-    same(f, x, y)
+    same(f, x, y, line)
     if operator == "!=" {
       op(f, wasm.I32_EQZ)
     }
@@ -3739,7 +4161,7 @@ fn is_plain(e) {
 
 # x == y. nil, true and false are only equal to themselves, and a small
 # number is not equal to any other one.
-fn same(f, x, y) {
+fn same(f, x, y, line) {
   if only_itself(x) or only_itself(y) {
     expr(f, x)
     expr(f, y)
@@ -3761,8 +4183,15 @@ fn same(f, x, y) {
   }
   expr(f, x)
   expr(f, y)
-  call_rt(f, "core.equal")
-  op(f, wasm.WRAP)
+  if f.c.amounts {
+    # 5 km == 3 is a mistake.
+    rt(f, "core.op_eq", line)
+    i64c(f, TRUE)
+    op(f, wasm.EQ)
+  } else {
+    call_rt(f, "core.equal")
+    op(f, wasm.WRAP)
+  }
   close(f)
 }
 
@@ -4212,8 +4641,16 @@ fn method(f, e) {
   target = file_here(f, e.a)
   if target != nil {
     call_member(f, target, e)
-    return nil
+  } else if has(f.c.members, e.name) {
+    member_method(f, e, f.c.members[e.name])
+  } else {
+    field_method(f, e)
   }
+}
+
+# The same when no class has a method called name, or x is known to have
+# none.
+fn field_method(f, e) {
   name = names.function_meant(e)
   found = known_function(f, name)
   if found == nil and len(candidates(f, name).vars) == 0 {
@@ -4230,8 +4667,7 @@ fn method(f, e) {
       return nil
     }
     expr(f, x)
-    text_const(f, e.name)
-    call_rt(f, "core.op_field_try")
+    try_field(f, e)
     local_set(f, fn_place)
     items = keep_all(f, e.args)
     local_get(f, fn_place)
@@ -4254,8 +4690,7 @@ fn method(f, e) {
   call_rt(f, "core.list_new")
   local_set(f, items_place)
   expr(f, x)
-  text_const(f, e.name)
-  call_rt(f, "core.op_field_try")
+  try_field(f, e)
   local_tee(f, fn_place)
   i64c(f, MISSING)
   op(f, wasm.EQ)
@@ -4284,14 +4719,34 @@ fn method(f, e) {
 
 # The field called name, which must be there: no function has that name.
 fn field_only(f, e, name) {
-  expr(f, e.a)
-  text_const(f, e.name)
   if english(f.m, e.name) in tables.LATER {
-    call_rt(f, "core.op_field_try")
+    expr(f, e.a)
+    try_field(f, e)
     text_const(f, e.name)
     rt(f, "core.rt_later", e.line)
+  } else if has(f.c.members, e.name) {
+    x = keep(f, e.a)
+    expr(f, x)
+    try_field(f, e)
+    expr(f, x)
+    text_const(f, e.name)
+    rt(f, name + "_there", e.line)
   } else {
+    expr(f, e.a)
+    text_const(f, e.name)
     rt(f, name, e.line)
+  }
+}
+
+# The field of the value on the stack that has the name of e, or MISSING. An
+# object may have a method of that name, which gives the value then.
+fn try_field(f, e) {
+  text_const(f, e.name)
+  if has(f.c.members, e.name) {
+    i64c(f, f.c.members[e.name].number)
+    rt(f, "core.op_member_try", e.line)
+  } else {
+    call_rt(f, "core.op_field_try")
   }
 }
 
@@ -4339,6 +4794,18 @@ fn field(f, e) {
     load_var(f, target.scope.names[e.name])
     return nil
   }
+  of = class_of(f, e.a)
+  if of != nil {
+    x = classes.sure_member(of, e.name)
+    if x != nil and x.method == nil {
+      own_value(f, e.a, x)
+      return nil
+    }
+    if x != nil {
+      call_method(f, x.method, [e.a], [], e.line)
+      return nil
+    }
+  }
   name = names.function_meant(e)
   found = known_function(f, name)
   if found == nil and len(candidates(f, name).vars) == 0 {
@@ -4352,8 +4819,7 @@ fn field(f, e) {
       return nil
     }
     expr(f, x)
-    text_const(f, e.name)
-    call_rt(f, "core.op_field_try")
+    try_field(f, e)
     place = temp(f)
     local_tee(f, place)
     i64c(f, MISSING)
@@ -4368,10 +4834,245 @@ fn field(f, e) {
     join_ways(f, b)
     return nil
   }
-  expr(f, e.a)
+  x = keep(f, e.a)
+  expr(f, x)
+  try_field(f, e)
+  expr(f, x)
   text_const(f, e.name)
   get_name(f, name, e.line, "any")
   rt(f, "core.op_field_or", e.line)
+}
+
+# ---------------------------------------------------------------- classes
+
+# What the program knows about a class as it runs: see core.lang.
+fn class_data(c, s) {
+  if get(s, "data") != nil {
+    return s.data
+  }
+  s.data = data_alloc(c, CLASS_MEMBERS + 4 * (len(c.members) + 1))
+  data_put(c, s.data, text_addr(c, s.name), 8)
+  if s.up != nil {
+    data_put(c, s.data + 8, class_data(c, s.up), 8)
+  }
+  data_put(c, s.data + 16, len(s.all), 8)
+  # The fields come first, in their order, as in every object.
+  called = s.params + filter(keys(s.members), name => s.members[name].method != nil)
+  data_put(c, s.data + 24, static_list(c, map(called, name => text_addr(c, name))), 8)
+  if s.text != nil {
+    data_put(c, s.data + 32, fn_object(c, s.text.fr), 8)
+  }
+  for name, x in s.members {
+    means = 8 * (x.at - 1) + 1
+    if x.method != nil {
+      means = fn_object(c, x.method.fr) + 2
+    } else if x.constant {
+      means += 2
+    }
+    data_put(c, s.data + CLASS_MEMBERS + 4 * c.members[name].number, means, 4)
+  }
+  return s.data
+}
+
+# The function that a class is: it makes an object of the values it gets.
+fn compile_class(c, fr) {
+  s = fr.def
+  f = new_fn(c, fr, s.scope)
+  for i, x in s.all {
+    if x.value == nil and i > s.needed {
+      # A field before it has a default value.
+      local_get(f, i - 1)
+      i64c(f, MISSING)
+      op(f, wasm.EQ)
+      open(f, "if", wasm.IF, wasm.NOTHING)
+      text_const(f, fr_shown(c, fr))
+      text_const(f, x.name)
+      call_rt(f, "core.rt_needs_value")
+      op(f, wasm.DROP)
+      close(f)
+    }
+  }
+  for i, x in s.all {
+    if x.value != nil {
+      local_get(f, i - 1)
+      i64c(f, MISSING)
+      op(f, wasm.EQ)
+      open(f, "if", wasm.IF, wasm.NOTHING)
+      call(f, x.value.fr)
+      local_set(f, i - 1)
+      close(f)
+    }
+  }
+  made = new_local(f)
+  i64c(f, class_data(c, s))
+  i64c(f, FIELDS + 8 * len(s.all))
+  call_rt(f, "core.object_new")
+  local_set(f, made)
+  for i, x in s.all {
+    local_get(f, made)
+    op(f, wasm.WRAP)
+    local_get(f, i - 1)
+    memory_at(f, wasm.STORE, 3, FIELDS + 8 * (i - 1))
+  }
+  if s.init != nil {
+    if match_args(s.init, 1, []) != nil {
+      local_get(f, made)
+      repeat len(s.init.params) - 1 {
+        i64c(f, MISSING)
+      }
+      call(f, s.init.fr)
+    } else {
+      i64c(f, fn_object(c, s.init.fr))
+      local_get(f, made)
+      call_rt(f, "core.call1")
+    }
+    op(f, wasm.DROP)
+  }
+  local_get(f, made)
+}
+
+# How messages show a function: "f(a, b = 2)".
+fn fr_shown(c, fr) {
+  return short_name(fr.name) + "(" + join(fr.def.shown, ", ") + ")"
+}
+
+# The class whose method e is the object of, when e is `self`. Otherwise nil.
+fn class_of(f, e) {
+  if e.k != "name" or e.name != names.SELF {
+    return nil
+  }
+  return candidates(f, e.name).vars[1].of
+}
+
+# The field that t, `self.name`, means, if it is at the same place in every
+# object that has this method. Otherwise nil.
+fn field_of_self(f, t) {
+  of = class_of(f, t.a)
+  if of == nil {
+    return nil
+  }
+  x = classes.sure_member(of, t.name)
+  if x == nil or x.method != nil {
+    return nil
+  }
+  return x
+}
+
+fn own_value(f, e, x) {
+  expr(f, e)
+  op(f, wasm.WRAP)
+  memory_at(f, wasm.LOAD, 3, FIELDS + 8 * (x.at - 1))
+}
+
+# Calls a method: items[1] is the object.
+fn call_method(f, def, items, given, line) {
+  if match_args(def, len(items), given) != nil {
+    direct_call(f, def, items, given, line)
+  } else {
+    # It stops there with a message.
+    i64c(f, fn_object(f.c, def.fr))
+    call_value(f, items, given, line)
+  }
+}
+
+# x.name(…) when classes of the program have a member called name, which is
+# what `known` says (classes.lang).
+fn member_method(f, e, known) {
+  of = class_of(f, e.a)
+  if of != nil {
+    x = classes.sure_member(of, e.name)
+    if x != nil and x.method != nil {
+      call_method(f, x.method, [e.a] + e.args, e.names, e.line)
+      return nil
+    }
+    if x != nil {
+      own_value(f, e.a, x)
+      call_value(f, e.args, e.names, e.line)
+      return nil
+    }
+  }
+  named_class = class_meant(f, e.a)
+  if named_class != nil and has(named_class.members, e.name) {
+    def = named_class.members[e.name].method
+    if def != nil {
+      method_of_class(f, named_class, def, e)
+      return nil
+    }
+  }
+  if len(known.methods) == 0 {
+    field_method(f, e)
+    return nil
+  }
+  x = keep(f, e.a)
+  place = temp(f)
+  expr(f, x)
+  text_const(f, e.name)
+  i64c(f, known.number)
+  rt(f, "core.rt_method_of", e.line)
+  local_set(f, place)
+  items = keep_all(f, e.args)
+  local_get(f, place)
+  i64c(f, 0)
+  op(f, wasm.NE)
+  open(f, "if", wasm.IF, wasm.I64)
+  b = split_ways(f)
+  if len(known.methods) == 1 {
+    call_method(f, known.methods[1], [x] + items, e.names, e.line)
+  } else {
+    local_get(f, place)
+    call_value(f, [x] + items, e.names, e.line)
+  }
+  op(f, wasm.ELSE)
+  next_way(f, b)
+  other = {k: "method", line: e.line, a: x, name: e.name, args: items, names: e.names}
+  if has(e, "means") {
+    other.means = e.means
+  }
+  field_method(f, other)
+  close(f)
+  join_ways(f, b)
+}
+
+# The class that an expression always means, or nil.
+fn class_meant(f, e) {
+  if e.k == "name" {
+    found = known_function(f, e.name)
+    if found != nil and found.def != nil and get(found.def, "k") == "class" {
+      return found.def
+    }
+  } else if e.k == "field" {
+    target = file_here(f, e.a)
+    if target != nil and not target.raw {
+      return classes.of_variable(get(target.scope.names, e.name))
+    }
+  }
+  return nil
+}
+
+# Parent.method(self, …): that class's method, for an object of the class.
+fn method_of_class(f, s, def, e) {
+  items = e.args
+  of = nil
+  if len(items) > len(e.names) {
+    of = class_of(f, items[1])
+  }
+  if of == nil or not classes.comes_from(of, s) {
+    items = keep_all(f, items)
+    if len(items) > len(e.names) {
+      expr(f, items[1])
+    } else {
+      i64c(f, NIL)
+    }
+    i64c(f, class_data(f.c, s))
+    text_const(f, e.name)
+    rt(f, "core.rt_want_object", e.line)
+    op(f, wasm.DROP)
+    if len(items) == len(e.names) {
+      i64c(f, NIL)
+      return nil
+    }
+  }
+  call_method(f, def, items, e.names, e.line)
 }
 
 # ---------------------------------------------------------------- expressions in raw mode
@@ -4413,6 +5114,14 @@ fn raw_expr(f, e) {
     i64c(f, spoken(f, e))
   } else if k == "call" and e.f.k == "name" {
     raw_call(f, e.f.name, e.args, e.line)
+  } else if k == "method" and linked(f, e.a) != nil and not linked(f, e.a).raw {
+    # A function of a part of the runtime that is written in ordinary Lang.
+    raw_args(f, e.args)
+    fr = runtime_function(f.c, linked(f, e.a).id + "." + e.name)
+    if len(e.args) != fr.nparams {
+      fail(fr.name + " takes " + fr.nparams + " arguments", f.m.path, e.line)
+    }
+    call(f, fr)
   } else if (k == "method" or k == "field") and e.a.k == "name" and has(f.m.links, e.a.name) {
     # The variable or constant of another raw file.
     target = f.c.modules[f.m.links[e.a.name]]
@@ -4428,6 +5137,14 @@ fn raw_expr(f, e) {
   } else {
     fail("raw mode cannot compile '" + k + "'", f.m.path, e.line)
   }
+}
+
+# The file that an expression stands for in raw mode, or nil.
+fn linked(f, e) {
+  if e.k == "name" and has(f.m.links, e.name) {
+    return f.c.modules[f.m.links[e.name]]
+  }
+  return nil
 }
 
 # The function of a raw file, this one or another, that e calls, or nil.

@@ -100,7 +100,9 @@ fn as_list(xs) {
 # ---------------------------------------------------------------- numbers
 
 fn abs(n) {
-  want_number(n, 1, named("abs"))
+  if not core.rt_is_amount(n) {
+    want_number(n, 1, named("abs"))
+  }
   if n < 0 {
     return -n
   }
@@ -201,8 +203,13 @@ fn want_two_lists(xs, ys, name) {
 
 # ---------------------------------------------------------------- functions given a function
 
+# A class is a function that makes objects.
+fn is_function(f) {
+  return type(f) in ["function", "class"]
+}
+
 fn want_function(f, i, name) {
-  if type(f) != "function" {
+  if not is_function(f) {
     core.rt_bad_arg(i, name, said("a function"), f)
   }
 }
@@ -331,7 +338,7 @@ fn count_of(xs, what) {
   }
   want_items(xs, named("count"))
   n = 0
-  by_function = type(what) == "function"
+  by_function = is_function(what)
   for x in xs {
     if by_function {
       if core.call_back1(what, x) {
@@ -448,7 +455,7 @@ fn avg(items) {
   if len(xs) == 0 {
     core.fail(said("math"), said("cannot average an empty list"), nil)
   }
-  return total(xs, named("avg")) / len(xs)
+  return total(core.rt_on_one_scale(xs), named("avg")) / len(xs)
 }
 
 fn min(items) {
@@ -529,7 +536,7 @@ fn in_order(xs, options, name) {
   down = false
   for i, a in options {
     kind = type(a)
-    if kind == "function" {
+    if is_function(a) {
       by = a
     } else if kind == "bool" {
       down = a

@@ -643,6 +643,11 @@ fn power(a, b) {
 }
 
 fn b_sqrt(v) {
+  if AMOUNTS == 1 {
+    if has_unit(v) {
+      return amounts.root(v)
+    }
+  }
   want(v, named("sqrt"))
   if core.is_float(v) {
     if as_float(bits_of(v)) < to_float(0) {
@@ -658,6 +663,12 @@ fn b_sqrt(v) {
     }
   }
   return checked(bits(square_root(as_float(bits_of(v)))))
+}
+
+# Whether v is a number with a unit. Programs without units leave out what is
+# only for those.
+fn has_unit(v) {
+  return core.is_amount(v)
 }
 
 fn want(v, name) {
@@ -788,11 +799,21 @@ fn shortest(b) {
 }
 
 fn b_exact(v) {
+  if AMOUNTS == 1 {
+    if has_unit(v) {
+      return core.rt_like(v, exact(core.rt_number_of(v)))
+    }
+  }
   want(v, named("exact"))
   return exact(v)
 }
 
 fn b_approx(v) {
+  if AMOUNTS == 1 {
+    if has_unit(v) {
+      return core.rt_like(v, b_approx(core.rt_number_of(v)))
+    }
+  }
   want(v, named("approx"))
   return core.pack(bits_of(v))
 }
@@ -892,36 +913,38 @@ fn b_floor(v) {
   if bit_and(v, 1) == 1 {
     return v
   }
-  want(v, named("floor"))
-  return round_at(v, 0, DOWN)
+  return round_any(v, 0, DOWN, named("floor"))
 }
 
 fn b_ceil(v) {
-  want(v, named("ceil"))
-  return round_at(v, 0, UP)
+  return round_any(v, 0, UP, named("ceil"))
 }
 
 fn b_round(v) {
-  want(v, named("round"))
-  return round_at(v, 0, NEAR)
+  return round_any(v, 0, NEAR, named("round"))
 }
 
 fn b_floor_to(v, places) {
-  places = core.want_int(places, 2, named("floor"))
-  want(v, named("floor"))
-  return round_at(v, places, DOWN)
+  return round_any(v, core.want_int(places, 2, named("floor")), DOWN, named("floor"))
 }
 
 fn b_ceil_to(v, places) {
-  places = core.want_int(places, 2, named("ceil"))
-  want(v, named("ceil"))
-  return round_at(v, places, UP)
+  return round_any(v, core.want_int(places, 2, named("ceil")), UP, named("ceil"))
 }
 
 fn b_round_to(v, places) {
-  places = core.want_int(places, 2, named("round"))
-  want(v, named("round"))
-  return round_at(v, places, NEAR)
+  return round_any(v, core.want_int(places, 2, named("round")), NEAR, named("round"))
+}
+
+# The same for a value that may be no number; an amount keeps its unit.
+fn round_any(v, places, how, name) {
+  if AMOUNTS == 1 {
+    if has_unit(v) {
+      return core.rt_like(v, round_at(core.rt_number_of(v), places, how))
+    }
+  }
+  want(v, name)
+  return round_at(v, places, how)
 }
 
 # ---------------------------------------------------------------- showing them
@@ -1066,6 +1089,11 @@ fn sb_whole(sb, v, n) {
 
 # format(x): with a comma between each three digits before the point.
 fn b_format(v) {
+  if AMOUNTS == 1 {
+    if has_unit(v) {
+      return amounts.formatted(v)
+    }
+  }
   if not core.is_number(v) {
     return core.show(v)
   }
@@ -1074,6 +1102,11 @@ fn b_format(v) {
 
 # The same with so many digits after the point.
 fn b_format_to(v, places) {
+  if AMOUNTS == 1 {
+    if has_unit(v) {
+      return amounts.formatted_to(v, places)
+    }
+  }
   places = core.want_int(places, 2, named("format"))
   if not core.is_number(v) {
     return core.show(v)
@@ -1220,16 +1253,31 @@ fn b_log_base(v, base) {
 }
 
 fn b_sin(v) {
+  if AMOUNTS == 1 {
+    if has_unit(v) {
+      return amounts.sine(v)
+    }
+  }
   want_angle(v, named("sin"))
   return defined(math.sin(bits_of(v)))
 }
 
 fn b_cos(v) {
+  if AMOUNTS == 1 {
+    if has_unit(v) {
+      return amounts.cosine(v)
+    }
+  }
   want_angle(v, named("cos"))
   return defined(math.cos(bits_of(v)))
 }
 
 fn b_tan(v) {
+  if AMOUNTS == 1 {
+    if has_unit(v) {
+      return amounts.tangent(v)
+    }
+  }
   want_angle(v, named("tan"))
   return defined(math.tan(bits_of(v)))
 }
@@ -1280,6 +1328,11 @@ fn b_atan2(y, x) {
 
 # An angle in degrees as radians.
 fn b_radians(v) {
+  if AMOUNTS == 1 {
+    if has_unit(v) {
+      return b_radians(amounts.in_degrees(v, named("radians")))
+    }
+  }
   want_angle(v, named("radians"))
   return core.pack(bits(as_float(bits_of(v)) * 0.017453292519943295))
 }
@@ -1298,19 +1351,83 @@ fn b_num(v) {
     return ZERO
   }
   if not core.is_text(v) {
-    if core.is_number(v) {
+    if core.is_number(v) or core.rt_is_amount(v) == core.TRUE {
       return v
     }
     core.fail_arg(1, named("num"), said("a string"), v)
   }
-  r = in_text(v)
-  if r == core.MISSING {
+  r = rt_in_text(v)
+  if r == core.NIL {
     core.fail(said("type"), core.say1(said("'\{}' is not a number"), v), 0)
   }
   return r
 }
 
-# The same for a text only, or MISSING when it shows no number.
+# The number or the amount that a text shows, or nil.
+fn rt_in_text(v) {
+  r = in_text(v)
+  if r != core.MISSING {
+    return r
+  }
+  if AMOUNTS == 1 {
+    return amounts.in_text(v)
+  }
+  return core.NIL
+}
+
+# The plain number that a text shows, or nil, for amounts.lang.
+fn rt_plain(v) {
+  r = in_text(v)
+  if r == core.MISSING {
+    return core.NIL
+  }
+  return r
+}
+
+# How many characters the number at the start of a text takes: 5 in 1,500円.
+# `signed` is whether it may have a minus.
+fn rt_size_in(v, signed) {
+  n = core.tlen(v)
+  i = 0
+  if signed == core.TRUE and n > 0 and core.tchar(v, 0) == 45 {
+    i = 1
+  }
+  found = 0
+  point = 0
+  while i < n {
+    c = core.tchar(v, i)
+    if core.is_digit(c) {
+      found = 1
+    } else if c == 46 and point == 0 {
+      point = 1
+    } else if (c == 101 or c == 69) and found == 1 and digit_after(v, i) > 0 {
+      i = digit_after(v, i)
+    } else if not ((c == 44 or c == 95) and found == 1 and point == 0) {
+      return core.small(found * i)
+    }
+    i += 1
+  }
+  return core.small(found * i)
+}
+
+# Where the first digit is that comes after the e at i, maybe with a sign
+# between them, or 0.
+fn digit_after(v, i) {
+  n = core.tlen(v)
+  if i + 1 < n and (core.tchar(v, i + 1) == 45 or core.tchar(v, i + 1) == 43) {
+    i += 1
+  }
+  if i + 1 < n and core.is_digit(core.tchar(v, i + 1)) {
+    return i + 1
+  }
+  return 0
+}
+
+fn rt_is_exact(v) {
+  return core.truth(not core.is_float(v))
+}
+
+# The plain number that a text shows, or MISSING.
 fn in_text(v) {
   n = core.tlen(v)
   if n == 1 and core.is_digit(core.tchar(v, 0)) {

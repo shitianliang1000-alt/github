@@ -53,7 +53,7 @@ fn is_one_matrix(items) {
 }
 
 fn is_pair(items) {
-  if len(items) != 2 or type(items[2]) == "function" {
+  if len(items) != 2 or prelude.is_function(items[2]) {
     return false
   }
   return core.rt_is_matrix(items[1]) or core.rt_is_matrix(items[2])

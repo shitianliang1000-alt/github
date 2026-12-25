@@ -496,8 +496,8 @@ fn scan(s) {
         if tries > s.most_tries {
           s.most_tries = tries
         }
-        if len(stack) > 0 or a != wasm.NOTHING {
-          fail(s, "values are in between where it catches something")
+        if a != wasm.NOTHING {
+          fail(s, "a block that catches something leaves a value")
         }
       }
       a = {type: a, end: 0, els: 0, after: false}
@@ -3305,8 +3305,18 @@ fn record_place(s, f, offset) {
 }
 
 fn start_try(s, info) {
+  settle(s, info.end)
   out = s.code
   f = new_frame(s, wasm.TRY, info)
+  f.base = len(s.stack)
+  # Who throws something does not leave the registers as they were.
+  f.kept = []
+  for i, e in s.stack {
+    if e.k == REG {
+      x64.store(out, slot_at(s, i - 1), e.r)
+      push(f.kept, {r: e.r, place: slot_at(s, i - 1)})
+    }
+  }
   f.record = s.records
   for g in s.frames {
     if g.op == wasm.TRY {
@@ -3354,9 +3364,12 @@ fn start_catch(s) {
     go_to(s, f.back)
     f.back = nil
   }
-  cut(s.stack, 0)
+  cut(s.stack, f.base)
   f.active = false
   seldom(s, f.handler)
+  for b in f.kept {
+    x64.load(s.code, b.r, b.place)
+  }
   s.dead = false
   push(s.stack, {k: REG, r: x64.RAX})
   count_busy(s)

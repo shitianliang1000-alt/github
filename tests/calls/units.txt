@@ -1,4 +1,3 @@
-# not compiled yet
 # Units: of the same kind they are converted, of different kinds they do not
 # mix.
 

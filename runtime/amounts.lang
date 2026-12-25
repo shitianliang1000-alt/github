@@ -1,0 +1,847 @@
+# Numbers with a unit: 5 km, 3万円, 20 °C, 10%. units.lang knows the units;
+# this file calculates with amounts, compares them and shows them. Only
+# programs that use units have it: where core.lang asks for AMOUNTS == 1, the
+# compiler leaves out what is only for them.
+#
+# An amount is its number and its unit (see core.lang). Units that are equal
+# are one and the same map:
+#
+#   terms              what it is made of (see units.lang): km/h is km to the
+#                      power of 1 and h to the power of -1
+#   key                the same as a text: "km 1 h -1"
+#   dimension, scale   of all of it
+#   part               whether it is a percentage, such as 10% or 3割
+#   on_scale           whether it is a temperature: a place on a scale
+#   shown              how it is written: "km/h"
+#   money              the money of a price or an amount of money, or nil
+#   sign, rest         $ and /kWh of $0.17/kWh; "" for a unit that has no
+#                      sign to go before the number
+#   cents              whether there are two digits after the point: $5.50
+#   tight              whether there is no space before it: 5円
+#   plain              for 万円 the unit 円, or nil
+#   rates, products, quotients, powers
+#                      what was worked out with it, by the keys of the others
+
+import "core"
+import "numbers"
+import "units"
+
+# The units that the program has used so far, by their keys.
+let UNITS = {}
+# The signs of money that go before the number.
+let SIGNS = ["$", "¥", "€", "£", "₩", "₹", "R$", "US$"]
+# The money that has no cents, or none that anybody uses.
+let NO_CENTS = ["¤JPY", "¤KRW", "¤VND", "¤CLP"]
+# How many degrees one radian is.
+let DEGREES = 57.29577951308232
+let LARGEST_POWER = 64
+
+# ------------------------------------------------------------------ units
+
+fn unit_of(terms) {
+  key = join(map(terms, term => term[1].name + " " + term[2]), " ")
+  if not has(UNITS, key) {
+    UNITS[key] = new_unit(key, terms)
+  }
+  return UNITS[key]
+}
+
+# The unit of a key: this is how the compiler writes the units of a program.
+fn unit_for(key) {
+  if has(UNITS, key) {
+    return UNITS[key]
+  }
+  words = split(key, " ")
+  terms = []
+  for i in range(1, len(words), 2) {
+    power = num(words[i + 1])
+    for term in units.meant(words[i], 1).terms {
+      push(terms, [term[1], term[2] * power])
+    }
+  }
+  return unit_of(terms)
+}
+
+fn new_unit(key, terms) {
+  u = {
+    key: key, terms: terms, dimension: units.dimension_of(terms),
+    scale: units.scale_of(terms), part: false, on_scale: false,
+    shown: written(terms), money: nil, sign: "", rest: "", cents: false,
+    tight: false, plain: nil, rates: {}, products: {}, quotients: {},
+    powers: {}
+  }
+  above = filter(terms, term => term[2] > 0)
+  if len(terms) == 1 and terms[1][2] == 1 {
+    only = terms[1][1]
+    u.part = only.kind == "part"
+    u.on_scale = only.kind == "temperature"
+    u.plain = plain_unit(only.name)
+  }
+  if len(above) == 1 and above[1][2] == 1 and above[1][1].kind == "money" {
+    money = above[1][1]
+    u.money = money
+    u.cents = u.plain == nil and not (keys(money.dimension)[1] in NO_CENTS)
+    if money.name in SIGNS {
+      u.sign = money.name
+      u.rest = after(u.shown, len(money.name))
+    }
+  }
+  if len(above) > 0 {
+    u.tight = core.rt_is_tight(above[1][1].name)
+  }
+  return u
+}
+
+# 円 for 万円, or nil for a unit that does not start with such a word.
+fn plain_unit(name) {
+  rest = name
+  while rest != "" and rest[1] in units.STARTS {
+    rest = after(rest, 1)
+  }
+  if rest == "" or len(rest) == len(name) {
+    return nil
+  }
+  return unit_of(units.meant(rest, 1).terms)
+}
+
+# A text without its first n characters.
+fn after(text, n) {
+  if len(text) <= n {
+    return ""
+  }
+  return text[n + 1..len(text)]
+}
+
+# km/h, m², $·kg/(m·s), 1/h
+fn written(terms) {
+  above = []
+  below = []
+  for term in terms {
+    power = abs(term[2])
+    name = term[1].name
+    if power > 1 {
+      name += units.superscript(power)
+    }
+    if term[2] > 0 {
+      push(above, name)
+    } else {
+      push(below, name)
+    }
+  }
+  if len(above) == 0 {
+    above = ["1"]
+  }
+  if len(below) == 0 {
+    return join(above, "·")
+  } else if len(below) == 1 {
+    return join(above, "·") + "/" + below[1]
+  }
+  return join(above, "·") + "/(" + join(below, "·") + ")"
+}
+
+# The number x in one unit as a number in another one; nil if they measure
+# different things.
+fn turned(x, from, target) {
+  if from.key == target.key {
+    return x
+  }
+  if from.on_scale and target.on_scale {
+    a = from.terms[1][1]
+    b = target.terms[1][1]
+    return (x + a.offset) * a.scale * (1 / b.scale) - b.offset
+  }
+  if not has(from.rates, target.key) {
+    rate = nil
+    if from.dimension == target.dimension {
+      rate = from.scale / target.scale
+    }
+    from.rates[target.key] = rate
+  }
+  if from.rates[target.key] == nil {
+    return nil
+  }
+  return x * from.rates[target.key]
+}
+
+# x of a unit; a plain number when nothing is left of the unit.
+fn amount_of(x, terms) {
+  if len(terms) == 0 {
+    return x
+  }
+  return core.rt_amount(x, unit_of(terms))
+}
+
+# ------------------------------------------------------------- arithmetic
+
+# At least one of a and b is an amount, here and below. What core.rt_number_of
+# gives is nil for a value that is no number at all.
+fn add(a, b) {
+  return together(a, b, 1)
+}
+
+fn subtract(a, b) {
+  return together(a, b, -1)
+}
+
+fn together(a, b, sign) {
+  u = core.rt_unit_of(a)
+  v = core.rt_unit_of(b)
+  x = core.rt_number_of(a)
+  y = core.rt_number_of(b)
+  if x == nil or y == nil {
+    if sign > 0 {
+      core.fail_pair(said("\{} and \{} cannot be added"), a, b)
+    }
+    core.fail_pair(said("\{} and \{} cannot be subtracted"), a, b)
+  }
+  if v != nil and v.part and (u == nil or not u.part) {
+    # 1000円 + 10% is 1100円.
+    return core.rt_like(a, x * (1 + sign * (y * v.scale)))
+  }
+  if u != nil and v != nil {
+    want_one_scale(a, u, b, v)
+    z = turned(y, v, u)
+    if z == nil {
+      fail_units(a, u, b, v, sign)
+    }
+    return core.rt_like(a, x + sign * z)
+  }
+  # 0 is 0 in any unit.
+  if v == nil {
+    if y == 0 {
+      return a
+    }
+    fail_plain(a, u, a, b, sign)
+  }
+  if x == 0 {
+    return core.rt_like(b, sign * y)
+  }
+  fail_plain(b, v, a, b, sign)
+}
+
+fn multiply(a, b) {
+  u = core.rt_unit_of(a)
+  v = core.rt_unit_of(b)
+  x = core.rt_number_of(a)
+  y = core.rt_number_of(b)
+  if x == nil or y == nil {
+    core.fail_pair(said("\{} and \{} cannot be multiplied"), a, b)
+  }
+  # 10% of something is the same kind of thing.
+  if u != nil and u.part {
+    return core.rt_like(b, y * (x * u.scale))
+  }
+  if v != nil and v.part {
+    return core.rt_like(a, x * (y * v.scale))
+  }
+  if v == nil {
+    return core.rt_like(a, x * y)
+  }
+  if u == nil {
+    return core.rt_like(b, x * y)
+  }
+  if not has(u.products, v.key) {
+    u.products[v.key] = units.combine(u.terms, v.terms, 1)
+  }
+  all = u.products[v.key]
+  return amount_of(x * y * all.number, all.terms)
+}
+
+fn divide(a, b) {
+  u = core.rt_unit_of(a)
+  v = core.rt_unit_of(b)
+  x = core.rt_number_of(a)
+  y = core.rt_number_of(b)
+  if x == nil or y == nil {
+    core.fail_pair(said("\{} and \{} cannot be divided"), a, b)
+  }
+  if v == nil {
+    return core.rt_like(a, x / y)
+  }
+  share = u != nil and u.part
+  if share {
+    x = x * u.scale
+  }
+  if v.part {
+    y = y * v.scale
+    if share {
+      return x / y
+    }
+    return core.rt_like(a, x / y)
+  }
+  if u == nil or share {
+    return amount_of(x / y, to_the(v, -1))
+  }
+  want_one_scale(a, u, b, v)
+  if not has(u.quotients, v.key) {
+    u.quotients[v.key] = units.combine(u.terms, v.terms, -1)
+  }
+  all = u.quotients[v.key]
+  return amount_of(x / y * all.number, all.terms)
+}
+
+fn rest_of(a, b) {
+  u = core.rt_unit_of(a)
+  v = core.rt_unit_of(b)
+  x = core.rt_number_of(a)
+  y = core.rt_number_of(b)
+  if u == nil or y == nil {
+    core.fail_pair(said("\{} and \{} cannot be used with mod"), a, b)
+  }
+  if v != nil {
+    want_one_scale(a, u, b, v)
+    y = turned(y, v, u)
+    if y == nil {
+      fail_units(a, u, b, v, 0)
+    }
+  }
+  return core.rt_like(a, x mod y)
+}
+
+fn to_power(a, b) {
+  if core.rt_is_amount(b) {
+    core.fail(said("unit"), said("an exponent (right of ^) cannot have a unit"), nil)
+  }
+  u = core.rt_unit_of(a)
+  x = core.rt_number_of(a)
+  if type(b) != "number" {
+    core.fail_pair(said("\{} and \{} cannot be raised to a power"), a, b)
+  }
+  if u.part {
+    return (x * u.scale) ^ b
+  }
+  if b != floor(b) or abs(b) > LARGEST_POWER {
+    core.fail(said("unit"),
+      said("a quantity can only be raised to a whole-number power (e.g. (3 m)^2)"), nil)
+  }
+  return amount_of(x ^ b, to_the(u, b))
+}
+
+# The terms of a unit to a power.
+fn to_the(u, power) {
+  if not has(u.powers, power) {
+    raised = map(u.terms, term => [term[1], term[2] * power])
+    u.powers[power] = filter(raised, term => term[2] != 0)
+  }
+  return u.powers[power]
+}
+
+# v -> unit, where `sample` is 1 of the unit.
+fn convert(v, sample) {
+  target = core.rt_unit_of(sample)
+  x = core.rt_number_of(v)
+  if x == nil {
+    core.fail_kind(said("a \{} cannot be converted to a unit"), v)
+  }
+  u = core.rt_unit_of(v)
+  from = u
+  if u == nil {
+    from = unit_of([])
+  }
+  y = turned(x, from, target)
+  if y == nil and u == nil and x == 0 {
+    # A sum that has nothing in it is 0 km too.
+    y = x
+  }
+  if y == nil {
+    if u == nil {
+      hint = core.say2(
+        said("give the number a unit first (e.g. 5 km -> m); to attach a unit write \{} * 1\{}"),
+        str(x), trim(attached(target, "")))
+    } else {
+      hint = why(u, target)
+    }
+    t = said("\{} (\{}) cannot be converted to \{} (\{})")
+    core.fail(said("unit"),
+      core.say4(t, str(v), measures(from), target.shown, measures(target)), hint)
+  }
+  return core.rt_amount(y, target)
+}
+
+# x% for a number that is worked out: (1 + 2)%.
+fn percent(x) {
+  if type(x) != "number" {
+    t = said("% can only follow a number (not a \{})")
+    hint = core.say1(said("for the remainder write 10 \{} 3"), word("mod"))
+    core.fail(said("type"), core.say1(t, core.kind_name(x)), hint)
+  }
+  return core.rt_amount(x, unit_for("% 1"))
+}
+
+# 20 °C + 68 °F: is 68 °F a temperature, or how much warmer it gets?
+fn want_one_scale(a, u, b, v) {
+  if not (u.on_scale and v.on_scale) or u.terms[1][1].offset == v.terms[1][1].offset {
+    return nil
+  }
+  shown = str(b)
+  t = said("\{} and \{} are on different temperature scales")
+  hint = core.say1(said("convert one of them first: (\{})"), shown + " -> " + u.shown)
+  core.fail(said("unit"), core.say2(t, str(a), shown), hint)
+}
+
+# --------------------------------------------------------------- comparing
+
+# -1, 0 or 1 when a is less than, equal to or more than b, and nil when they
+# cannot be compared: a unit is missing or wrong.
+fn compared(a, b) {
+  u = core.rt_unit_of(a)
+  v = core.rt_unit_of(b)
+  x = core.rt_number_of(a)
+  y = core.rt_number_of(b)
+  if u != nil and v != nil {
+    y = turned(y, v, u)
+  } else if u != nil and u.part {
+    x = x * u.scale
+  } else if v != nil and v.part {
+    y = y * v.scale
+  } else if x != 0 and u == nil or y != 0 and v == nil {
+    return nil
+  }
+  if y == nil {
+    return nil
+  } else if x < y {
+    return -1
+  } else if x > y {
+    return 1
+  }
+  return 0
+}
+
+# The number of x, for x in 1..10, where `end` is one of the ends.
+fn in_range(x, end) {
+  u = core.rt_unit_of(x)
+  if u.part {
+    return core.rt_number_of(x) * u.scale
+  }
+  if compared(x, end) == nil {
+    fail_compare(x, end)
+  }
+  return core.rt_number_of(x)
+}
+
+# Two numbers, at least one of them with a unit, that cannot be compared.
+fn fail_compare(a, b) {
+  u = core.rt_unit_of(a)
+  v = core.rt_unit_of(b)
+  if u != nil and v != nil {
+    t = said("cannot compare \{} (\{}) with \{} (\{})")
+    core.fail(said("unit"),
+      core.say4(t, str(a), measures(u), str(b), measures(v)), why(u, v))
+  }
+  t = said("cannot compare a quantity with a plain number: \{} and \{}")
+  if u == nil {
+    core.fail(said("unit"), core.say2(t, str(a), str(b)), with_unit(v, a))
+  }
+  core.fail(said("unit"), core.say2(t, str(a), str(b)), with_unit(u, b))
+}
+
+# --------------------------------------------------------------- mistakes
+
+# A unit in words: "length", "money (USD)".
+fn measures(u) {
+  return units.described(u.dimension, in_words)
+}
+
+# The name of a dimension in the language of the person who runs the program.
+fn in_words(name, values) {
+  if len(values) > 0 {
+    return core.say1(said("money (\{})"), values[1])
+  }
+  names = {
+    "plain number": said("plain number"),
+    length: said("length"),
+    area: said("area"),
+    volume: said("volume"),
+    mass: said("mass"),
+    time: said("time"),
+    temperature: said("temperature"),
+    speed: said("speed"),
+    energy: said("energy"),
+    power: said("power"),
+    "electric current": said("electric current"),
+    "electric charge": said("electric charge"),
+    voltage: said("voltage"),
+    frequency: said("frequency"),
+    pressure: said("pressure"),
+    "data size": said("data size"),
+    "data rate": said("data rate"),
+    angle: said("angle")
+  }
+  return names[name]
+}
+
+# a + b, a - b (`sign` is -1) or a mod b (0) with units that do not match.
+fn fail_units(a, u, b, v, sign) {
+  if sign > 0 {
+    t = said("units do not match: \{} (\{}) and \{} (\{}) cannot be added")
+  } else if sign < 0 {
+    t = said("units do not match: \{} (\{}) and \{} (\{}) cannot be subtracted")
+  } else {
+    t = said("units do not match: \{} (\{}) and \{} (\{}) cannot be used with mod")
+  }
+  hint = why(u, v)
+  if u.part and sign != 0 {
+    hint = percentage_last(a, b, sign)
+  }
+  core.fail(said("unit"), core.say4(t, str(a), measures(u), str(b), measures(v)), hint)
+}
+
+# The amount q of the unit u and a plain number, which are a and b.
+fn fail_plain(q, u, a, b, sign) {
+  if sign > 0 {
+    t = said("a quantity (\{}) and a plain number cannot be added")
+  } else {
+    t = said("a quantity (\{}) and a plain number cannot be subtracted")
+  }
+  if core.rt_is_amount(a) and u.part {
+    hint = percentage_last(a, b, sign)
+  } else if core.rt_is_amount(a) {
+    hint = with_unit(u, b)
+  } else {
+    hint = with_unit(u, a)
+  }
+  core.fail(said("unit"), core.say1(t, str(q)), hint)
+}
+
+fn with_unit(u, x) {
+  return core.say1(said("give the number a unit too (e.g. \{})"), str(core.rt_amount(x, u)))
+}
+
+# 10% + 1000: 10 percent more than what?
+fn percentage_last(p, x, sign) {
+  between = " + "
+  if sign < 0 {
+    between = " - "
+  }
+  return core.say1(said("the percentage comes after the amount: \{}"), str(x) + between + str(p))
+}
+
+# Why two units do not go together, when that is not plain to see: one of them
+# is no unit that Lang knows, or they are two currencies. Or nil.
+fn why(u, v) {
+  for term in u.terms + v.terms {
+    if term[1].kind == "own" {
+      name = term[1].name
+      known = units.near(name, closest, distance)
+      if known != nil {
+        return core.say1(said("did you mean '\{}'?"), known)
+      }
+      return core.say1(
+        said("'\{}' is not a unit that Lang knows, so it goes only with itself"), name)
+    }
+  }
+  if has_money(u) and has_money(v) {
+    return said("different currencies: multiply by an exchange rate (e.g. $5 * 150円/$)")
+  }
+}
+
+fn has_money(u) {
+  return any(u.terms, term => term[1].kind == "money")
+}
+
+# The name that is most like this one, or nil.
+fn closest(name, names) {
+  best = nil
+  for other in names {
+    best = core.nearer(name, other, best)
+  }
+  return best
+}
+
+# How many letters differ between two names.
+fn distance(a, b) {
+  return core.rt_letters_between(a, b)
+}
+
+# ---------------------------------------------------------------- showing
+
+# An amount as a text: 5 km, 300円, -$3, $5.50.
+fn show(v) {
+  u = core.rt_unit_of(v)
+  x = core.rt_number_of(v)
+  if u.plain != nil and (abs(x) < 1 or x * 10 != floor(x * 10)) {
+    # 0.75万円 is hard to read: 7500円.
+    x = turned(x, u, u.plain)
+    u = u.plain
+  }
+  text = str(x)
+  if u.cents and len(text) > 2 and text[-2] == "." {
+    text += "0"
+  }
+  return attached(u, text)
+}
+
+# The text of a number with its unit.
+fn attached(u, text) {
+  if u.sign != "" {
+    if starts_with(text, "-") {
+      return "-" + u.sign + after(text, 1) + u.rest
+    }
+    return u.sign + text + u.rest
+  } else if u.tight {
+    return text + u.shown
+  }
+  return text + " " + u.shown
+}
+
+# What messages call the kind of an amount.
+fn kind(v) {
+  u = core.rt_unit_of(v)
+  if u.part {
+    return said("percent")
+  }
+  return said("quantity") + " (" + u.shown + ")"
+}
+
+fn formatted(v) {
+  return attached(core.rt_unit_of(v), format(core.rt_number_of(v)))
+}
+
+fn formatted_to(v, places) {
+  return attached(core.rt_unit_of(v), format(core.rt_number_of(v), places))
+}
+
+# -------------------------------------------------------- built-in functions
+
+fn root(v) {
+  u = core.rt_unit_of(v)
+  x = core.rt_number_of(v)
+  if u.part {
+    return sqrt(x * u.scale)
+  }
+  if any(u.terms, term => term[2] mod 2 != 0) {
+    core.fail(said("unit"), core.say1(said("the square root of \{} has no unit"), str(v)), nil)
+  }
+  return amount_of(sqrt(x), map(u.terms, term => [term[1], term[2] / 2]))
+}
+
+# An angle in degrees, for the function called `name`.
+fn in_degrees(v, name) {
+  if core.rt_is_amount(v) {
+    x = turned(core.rt_number_of(v), core.rt_unit_of(v), unit_for("° 1"))
+    if x != nil {
+      return x
+    }
+  } else if type(v) == "number" {
+    return v
+  }
+  core.rt_bad_arg(1, name, said("an angle or a number"), v)
+}
+
+# The exact result for an angle that has a simple one: sin(30°) is 1/2.
+# `results` has it for some whole numbers of degrees.
+fn simple_result(x, results) {
+  if numbers.rt_is_exact(x) and x == floor(x) {
+    return get(results, str(x mod 360))
+  }
+}
+
+fn sine(v) {
+  x = in_degrees(v, named("sin"))
+  known = simple_result(x, {
+    "0": 0, "180": 0, "30": 1/2, "150": 1/2, "90": 1, "210": -1/2, "330": -1/2,
+    "270": -1
+  })
+  if known == nil {
+    return sin(radians(x))
+  }
+  return known
+}
+
+fn cosine(v) {
+  x = in_degrees(v, named("cos"))
+  known = simple_result(x, {
+    "0": 1, "60": 1/2, "300": 1/2, "90": 0, "270": 0, "120": -1/2, "240": -1/2,
+    "180": -1
+  })
+  if known == nil {
+    return cos(radians(x))
+  }
+  return known
+}
+
+fn tangent(v) {
+  x = in_degrees(v, named("tan"))
+  known = simple_result(x, {
+    "0": 0, "180": 0, "45": 1, "225": 1, "135": -1, "315": -1, "90": "none",
+    "270": "none"
+  })
+  if known == nil {
+    return tan(radians(x))
+  } else if known == "none" {
+    numbers.no_result()
+  }
+  return known
+}
+
+fn degrees(v) {
+  if type(v) == "number" {
+    x = approx(v) * DEGREES
+  } else {
+    x = in_degrees(v, named("degrees"))
+  }
+  return core.rt_amount(x, unit_for("° 1"))
+}
+
+# value(1.5 km, "m") is 1500.
+fn value_in(v, text) {
+  if type(text) != "string" {
+    core.rt_bad_arg(2, named("value"), said("a string"), text)
+  }
+  found = in_units(trim(text))
+  if found == nil or found.number != 1 or len(found.terms) == 0 {
+    core.fail(said("type"), core.say1(said("'\{}' is not a unit"), text), nil)
+  }
+  return value(convert(v, core.rt_amount(1, unit_of(found.terms))))
+}
+
+# Temperatures of several scales as those of the first one, for their average.
+fn on_one_scale(xs) {
+  if len(xs) == 0 or not core.rt_is_amount(xs[1]) {
+    return xs
+  }
+  u = core.rt_unit_of(xs[1])
+  if not u.on_scale {
+    return xs
+  }
+  same = []
+  for x in xs {
+    if core.rt_is_amount(x) and core.rt_unit_of(x).on_scale {
+      x = convert(x, xs[1])
+    }
+    push(same, x)
+  }
+  return same
+}
+
+# ---------------------------------------------------------------- in texts
+
+# The amount that a text shows, such as 5 km, $5.50 or 1時間30分; nil for
+# every other text. Only units that all programs know count.
+fn in_text(text) {
+  text = trim(core.rt_usual(text))
+  if starts_with(text, "-") {
+    # The minus of -1時間30分 and -$5 is for the whole amount.
+    found = without_minus(after(text, 1))
+    if found == nil or found < 0 {
+      return nil
+    }
+    return -found
+  } else if starts_with(text, "+") {
+    return without_minus(after(text, 1))
+  }
+  return without_minus(text)
+}
+
+fn without_minus(text) {
+  sign = ""
+  for one in SIGNS {
+    if starts_with(text, one) {
+      sign = one
+      text = trim(after(text, len(one)))
+      break
+    }
+  }
+  size = numbers.rt_size_in(text, sign != "")
+  if size == 0 {
+    return nil
+  }
+  x = numbers.rt_plain(text[1..size])
+  if x == nil {
+    return nil
+  }
+  rest = trim(after(text, size))
+  if sign != "" {
+    if rest != "" and not starts_with(rest, "/") {
+      return nil
+    }
+    rest = sign + rest
+  }
+  if rest == "" {
+    return x
+  }
+  if sign == "" {
+    parts = units.parts_of(in_first(rest))
+  } else {
+    parts = nil
+  }
+  if parts != nil {
+    return in_parts(x, parts, after(rest, len(in_first(rest))))
+  }
+  found = in_units(rest)
+  if found == nil or any(found.terms, term => term[1].kind == "own") {
+    return nil
+  }
+  return amount_of(x * found.number, found.terms)
+}
+
+# 1時間30分, 3万5000円 and 29円80銭/kWh: x is the first number, `parts` the
+# words and the other numbers (see units.lang), and `rest` what follows.
+fn in_parts(x, parts, rest) {
+  counted = [[x, parts[1][2]]]
+  for part in parts[2..len(parts)] {
+    y = numbers.rt_plain(part[1])
+    if y == nil {
+      return nil
+    }
+    push(counted, [y, part[2]])
+  }
+  all = units.amount(counted)
+  if all.count < len(counted) {
+    return nil
+  }
+  if rest == "" {
+    return amount_of(all.number, all.terms)
+  }
+  more = in_units("1" + rest)
+  if more == nil or any(more.terms, term => term[1].kind == "own") {
+    return nil
+  }
+  both = units.combine(all.terms, more.terms, 1)
+  return amount_of(all.number * more.number * both.number, both.terms)
+}
+
+# The part of a unit before the first / or *.
+fn in_first(text) {
+  return units.part_before(text, "/*·^")
+}
+
+# A unit in a text, such as km/h, 円/kWh or m/s^2, as a program would mean it:
+# {number, terms} (see units.meant), or nil if it is none. After a 1 only the
+# rest of a unit follows: 1/kWh.
+fn in_units(text) {
+  total = {number: 1, terms: []}
+  if starts_with(text, "1/") {
+    text = after(text, 1)
+  } else {
+    text = "*" + text
+  }
+  while text != "" {
+    sign = 1
+    if text[1] == "/" {
+      sign = -1
+    } else if not (text[1] in "*·") {
+      return nil
+    }
+    text = after(text, 1)
+    name = in_first(text)
+    if not core.rt_is_unit_name(name) {
+      return nil
+    }
+    text = after(text, len(name))
+    power = 1
+    if starts_with(text, "^") {
+      digits = units.part_before(after(text, 1), "/*·")
+      text = after(text, len(digits) + 1)
+      power = numbers.rt_plain(digits)
+      if power == nil or power != floor(power) or abs(power) > LARGEST_POWER {
+        return nil
+      }
+    }
+    found = units.meant(name, power)
+    all = units.combine(total.terms, found.terms, sign)
+    total.number = total.number * found.number ^ sign * all.number
+    total.terms = all.terms
+  }
+  return total
+}

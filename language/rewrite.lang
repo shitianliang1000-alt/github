@@ -23,7 +23,7 @@ import "natural"
 import "parser"
 import "permissions"
 import "tree"
-import "units"
+import "../runtime/units"
 
 # Pi in each language, in the order of words.LANGUAGES.
 let PI = ["pi", "円周率", "圆周率", "원주율", "pi", "pi", "pi"]

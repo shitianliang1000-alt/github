@@ -16,6 +16,7 @@ import "../language/messages"
 import "../language/parser" as syntax
 import "../language/permissions" as permissions
 import "../language/tree"
+import "names"
 import "problems"
 
 # A place is this times the number of characters before something, and how many
@@ -75,7 +76,7 @@ fn read(s, path) {
     exit(1)
   }
   u = {
-    text: text, whole: s.whole, names: c.names, called: {}, read_as: {},
+    text: text, whole: s.whole, names: c.names, called: {}, read_as: {}, matches: [],
     # For the number of a line: where each starts, and the one found last.
     starts: line_starts(text), line: 1
   }
@@ -229,7 +230,20 @@ fn statements_or_nil(u, nodes) {
   return statements(u, nodes)
 }
 
+# `matches` are the match expressions in it: their cases have statements that
+# belong to the same function.
 fn statement(u, s) {
+  around = u.matches
+  u.matches = []
+  made = read_statement(u, s)
+  if len(u.matches) > 0 {
+    made.matches = u.matches
+  }
+  u.matches = around
+  return made
+}
+
+fn read_statement(u, s) {
   k = s.k
   line = at(u, s)
   if k == "expr" {
@@ -287,11 +301,21 @@ fn statement(u, s) {
   if k == "block" {
     return {k: "if", line: line, cond: yes(line), then: statements(u, s.body), els: nil}
   }
+  if k == "try" {
+    return {
+      k: k, line: line, body: statements(u, s.body), name: s.name,
+      handler: statements_or_nil(u, s.handler),
+      finally: statements_or_nil(u, s.finally)
+    }
+  }
+  if k == "class" {
+    return class_parts(u, s, line)
+  }
   if k == "test" {
     # Only `lang test` runs it.
     return {k: "pass", line: line}
   }
-  # break and continue; gen.lang does not know the others yet.
+  # break and continue.
   return {k: k, line: line}
 }
 
@@ -302,8 +326,14 @@ fn yes(line) {
 # The parameters and the body of a function: `needed` is how many must be
 # given, and `shown` how messages show each of them.
 fn function_parts(u, s, made) {
+  around = u.matches
+  u.matches = []
   made.params = s.params
   made.defaults = map(s.defaults, d => expression_or_nil(u, d))
+  if len(u.matches) > 0 {
+    made.matches = u.matches
+  }
+  u.matches = around
   made.needed = len(filter(s.defaults, d => d == nil))
   made.shown = []
   for i, name in s.params {
@@ -316,6 +346,51 @@ fn function_parts(u, s, made) {
   }
   made.body = statements(u, s.body)
   return made
+}
+
+# See classes.lang. The value of a field that is not given is worked out by a
+# function without parameters.
+fn class_parts(u, s, line) {
+  made = {
+    k: "class", line: line, name: s.name, parent: expression_or_nil(u, s.parent),
+    fields: [], methods: []
+  }
+  for x in s.fields {
+    field = {name: x.name, constant: x.constant, line: at(u, x), value: nil, shown: x.name}
+    if x.value != nil {
+      field.value = value_function(u, x)
+      field.shown = x.name + " = " + text_of(u, x.value)
+    }
+    push(made.fields, field)
+  }
+  for x in s.methods {
+    d = function_parts(u, x, {k: "fn", line: at(u, x), name: x.name, role: nil})
+    d.params = [names.SELF] + d.params
+    d.defaults = [nil] + d.defaults
+    d.needed += 1
+    if x.name in tree.INIT {
+      d.role = "init"
+    } else if languages.canonical(x.name) == "str" {
+      d.role = "str"
+    }
+    push(made.methods, d)
+  }
+  return made
+}
+
+fn value_function(u, x) {
+  around = u.matches
+  u.matches = []
+  e = expression(u, x.value)
+  s = {k: "expr", line: e.line, e: e}
+  if len(u.matches) > 0 {
+    s.matches = u.matches
+  }
+  u.matches = around
+  return {
+    k: "fn", line: e.line, name: x.name, params: [], defaults: [], needed: 0,
+    shown: [], body: [s]
+  }
 }
 
 # ---------------------------------------------------------------- expressions
@@ -345,6 +420,9 @@ fn expression(u, e) {
   }
   if k == "nil" {
     return {k: k, line: line}
+  }
+  if k == "self" {
+    return {k: "name", line: line, name: names.SELF}
   }
   if k == "call" {
     f = expression(u, e.f)
@@ -382,6 +460,16 @@ fn expression(u, e) {
   if k == "neg" or k == "not" {
     return {k: k, line: line, a: expression(u, e.a)}
   }
+  if k == "convert" {
+    return {k: k, line: line, a: expression(u, e.a), unit: unit_key(e.unit)}
+  }
+  if k == "percent" {
+    a = expression(u, e.a)
+    if a.k == "int" or a.k == "num" {
+      return {k: "amount", line: line, number: a, unit: "% 1"}
+    }
+    return {k: k, line: line, a: a}
+  }
   if k == "interp" {
     return {k: k, line: line, parts: map(e.parts, part => piece(u, part))}
   }
@@ -398,8 +486,29 @@ fn expression(u, e) {
   if k == "lambda" {
     return function_parts(u, e, {k: k, line: line})
   }
+  if k == "match" {
+    a = expression(u, e.a)
+    arms = map(e.arms, arm => {
+      patterns: map(arm.patterns, p => pattern(u, p)), body: statements(u, arm.body)
+    })
+    made = {k: k, line: line, a: a, arms: arms}
+    push(u.matches, made)
+    return made
+  }
   # gen.lang does not know the others yet.
   return {k: k, line: line}
+}
+
+# A pattern of match. An end that a range does not have is nil: ..<15
+fn pattern(u, p) {
+  if p.k != "range" {
+    return expression(u, p)
+  }
+  line = at(u, p)
+  ends = map([p.a, p.b], e => {
+    if e == nil { {k: "nil", line: line} } else { expression(u, e) }
+  })
+  return {k: "range", line: line, a: ends[1], b: ends[2], inclusive: p.op == ".."}
 }
 
 # A piece of a text: {lit} or {code}.
@@ -424,16 +533,23 @@ fn with_arguments(u, args, made) {
   return made
 }
 
-# A whole number, or n / d in lowest terms.
+# A whole number, or n / d in lowest terms; with a unit, an amount of it.
 fn number(e, line) {
   if e.unit != nil {
-    return {k: "amount", line: line}
+    plain = number({text: e.text, number: e.number, unit: nil}, line)
+    return {k: "amount", line: line, number: plain, unit: unit_key(e.unit)}
   }
   parts = fraction_of(syntax.number_of(e.text) * e.number)
   if parts[2] == 1 {
     return {k: "int", line: line, v: parts[1]}
   }
   return {k: "num", line: line, n: parts[1], d: parts[2]}
+}
+
+# A unit as a text (see `unit_for` in ../runtime/amounts.lang): the name and
+# the power of each unit in it, "km 1 h -1".
+fn unit_key(terms) {
+  return join(map(terms, term => term[1].name + " " + term[2]), " ")
 }
 
 # [n, d] of an exact number.

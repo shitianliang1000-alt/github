@@ -38,13 +38,31 @@
 #   matrix    see matrix.lang. Most programs have none: where this file asks
 #             for MATRICES == 1, the compiler leaves out what is only for
 #             programs with matrices.
+#   error     what a program throws that catches errors (CATCHES == 1): +8 its
+#             kind, or 0 for exit(code), +16 the message, or 0, +24 the hint,
+#             or 0, +32 the LINE, +40 the value that was thrown, or MISSING
+#   object    what a class makes: +8 the class, from +16 the values of its
+#             fields. CLASSES == 1 is for programs that have classes.
+#   amount    a number with a unit: +4 1 if it is a percentage, +8 the number,
+#             +16 the unit (see amounts.lang). AMOUNTS == 1 is for programs
+#             that use units.
 #
 # What is known about a function is made by the compiler: +0 how many
 # arguments it is given one by one (255: it gets them all as one list), +4
-# its place in the table, +8 1 if it is built in, +12 how many arguments it
-# needs, +16 how many it can take, +24 its name (or 0), +32 how messages
-# show it: f(a, b = 2), +40 the names of its parameters (a list). A parameter
-# that is not given is MISSING, and the function gives it its default value.
+# its place in the table, +8 1 if it is built in, 2 for a method and 4 for a
+# class, +12 how many arguments it needs, +16 how many it can take, +24 its
+# name (or 0), +32 how messages show it: f(a, b = 2), +40 the names of its
+# parameters (a list). A parameter that is not given is MISSING, and the
+# function gives it its default value. The first parameter of a method is the
+# object. For a class, whose parameters are its fields: +20 how many have no
+# default value (+12 is how many of them come first), and +48 the class.
+#
+# A class: +0 its name, +8 the class it is made from, or 0, +16 how many
+# fields it has, +24 the names of its fields and then of its methods (a list),
+# +32 the method that says how to show an object, or 0, and from +40, 4 bytes
+# for each number that gen.lang gave to the name of a member of any class: 0
+# when this class has none, 8i + 1 for its field i (from 0), 8i + 3 when that
+# is constant, and for a method the function + 2.
 #
 # Memory is taken in order and never given back yet.
 
@@ -67,6 +85,9 @@ let T_CELL = 7
 let T_FRACTION = 8
 let T_FLOAT = 9
 let T_MATRIX = 10
+let T_AMOUNT = 11
+let T_ERROR = 12
+let T_OBJECT = 13
 
 let MAX_SMALL = 4611686018427387903
 let MIN_SMALL = -4611686018427387904
@@ -89,6 +110,9 @@ var HEAP_START = 0
 var FILES = 0
 var NEEDS = 0
 var LINE = 0
+# The amounts that are written in the program (a list with two things for each:
+# where it is, and the key of its unit).
+var WRITTEN = 0
 # The function value being called: a function finds its cells through it.
 var SELF = 0
 # In executables, where the program goes when something is thrown (see
@@ -400,6 +424,22 @@ fn type_name(v) {
       return matrix.type_name(v)
     }
   }
+  if AMOUNTS == 1 {
+    if t == T_AMOUNT {
+      if load32(v + 4) == 1 {
+        return "percent"
+      }
+      return "quantity"
+    }
+  }
+  if CLASSES == 1 {
+    if t == T_OBJECT {
+      return load(load(v + 8))
+    }
+    if t == T_FUNC and class_of(v) != 0 {
+      return "class"
+    }
+  }
   return "function"
 }
 
@@ -427,6 +467,19 @@ fn kind_name(v) {
   if MATRICES == 1 {
     if t == T_MATRIX {
       return matrix.kind_name(v)
+    }
+  }
+  if AMOUNTS == 1 {
+    if t == T_AMOUNT {
+      return amounts.kind(v)
+    }
+  }
+  if CLASSES == 1 {
+    if t == T_OBJECT {
+      return load(load(v + 8))
+    }
+    if t == T_FUNC and class_of(v) != 0 {
+      return said("class")
     }
   }
   return said("function")
@@ -810,10 +863,24 @@ fn sb_int(b, n) {
 
 # How print shows a value: text as it is, anything else as in a list.
 fn show(v) {
+  v = own_words(v)
   if is_text(v) {
     return v
   }
   return repr(v)
+}
+
+# What is shown for v: what its method `str` gives, for an object that has one.
+fn own_words(v) {
+  if CLASSES == 1 {
+    if is_obj(v, T_OBJECT) {
+      method = load(load(v + 8) + 32)
+      if method != 0 {
+        return call1(method, v)
+      }
+    }
+  }
+  return v
 }
 
 fn repr(v) {
@@ -826,6 +893,7 @@ fn repr(v) {
 }
 
 fn sb_show(b, v) {
+  v = own_words(v)
   if is_text(v) {
     sb_text(b, v)
   } else {
@@ -897,21 +965,36 @@ fn sb_repr(b, v, depth) {
   } else if t == T_FRACTION {
     numbers.show_fraction(b, v)
   } else if t == T_FUNC {
-    name = load(load(v + 8) + 24)
-    if name == 0 {
-      sb_text(b, "<fn>")
+    what = load32(load(v + 8) + 8)
+    sb_char(b, 60)
+    if what == A_BUILT_IN {
+      sb_text(b, said("builtin"))
+    } else if what == A_CLASS {
+      sb_text(b, word("class"))
     } else {
-      if load32(load(v + 8) + 8) == 1 {
-        sb_text(b, "<builtin ")
-      } else {
-        sb_text(b, "<fn ")
-      }
-      sb_text(b, name)
-      sb_char(b, 62)
+      sb_text(b, said("fn"))
     }
-  } else if MATRICES == 1 {
-    if t == T_MATRIX {
-      matrix.sb_matrix(b, v)
+    name = load(load(v + 8) + 24)
+    if name != 0 {
+      sb_char(b, 32)
+      sb_text(b, name)
+    }
+    sb_char(b, 62)
+  } else {
+    if CLASSES == 1 {
+      if t == T_OBJECT {
+        sb_object(b, v, depth)
+      }
+    }
+    if MATRICES == 1 {
+      if t == T_MATRIX {
+        matrix.sb_matrix(b, v)
+      }
+    }
+    if AMOUNTS == 1 {
+      if t == T_AMOUNT {
+        sb_text(b, amounts.show(v))
+      }
     }
   }
   return 0
@@ -1026,9 +1109,63 @@ fn is_one(n) {
   return n == 1 or (n == 0 and ZERO_IS_ONE == 1)
 }
 
-# Something is wrong: shows what, and where in the program, and ends it. `kind`
-# is what kind of error it is, and `hint` what to do about it, or 0.
+# Something is wrong: `kind` is what kind of error it is, and `hint` what to do
+# about it, or 0. The program ends, unless it catches the error.
 fn fail(kind, message, hint) {
+  if CATCHES == 1 {
+    throw new_error(kind, message, hint, MISSING)
+  }
+  show_error(kind, message, hint)
+  host_exit(1)
+  unreachable()
+}
+
+fn new_error(kind, message, hint, value) {
+  e = alloc(48)
+  store32(e, T_ERROR)
+  store(e + 8, kind)
+  store(e + 16, message)
+  store(e + 24, hint)
+  store(e + 32, LINE)
+  store(e + 40, value)
+  return e
+}
+
+# Whether e is what exit(code) throws, 1 or 0: nothing catches that.
+fn rt_is_end(e) {
+  if load(e + 8) == 0 {
+    return 1
+  }
+  return 0
+}
+
+# What catch gets: the value that was thrown, or the message of a mistake.
+fn rt_caught(e) {
+  if load(e + 40) != MISSING {
+    return load(e + 40)
+  }
+  return load(e + 16)
+}
+
+# Nothing in the program caught e.
+fn rt_uncaught(e) {
+  if load(e + 8) == 0 {
+    out_flush()
+    host_exit(untag(load(e + 40)))
+    unreachable()
+  }
+  LINE = load(e + 32)
+  message = load(e + 16)
+  if message == 0 {
+    message = show(load(e + 40))
+  }
+  show_error(load(e + 8), message, load(e + 24))
+  host_exit(1)
+  unreachable()
+}
+
+# Shows what is wrong, and where in the program.
+fn show_error(kind, message, hint) {
   out_flush()
   OUT_FD = 2
   out_text(said("error"))
@@ -1048,8 +1185,7 @@ fn fail(kind, message, hint) {
     out_byte(10)
   }
   out_flush()
-  host_exit(1)
-  unreachable()
+  return 0
 }
 
 # The file and the line of a place (see LINE), and when the program has its
@@ -1188,7 +1324,7 @@ fn no_number(v) {
     return say1(said("nil means that there is no value, as in an empty cell of a table; check with x != \{} first"), word("nil"))
   }
   if is_text(v) {
-    if numbers.in_text(v) != MISSING {
+    if numbers.rt_in_text(v) != NIL {
       shown = repr(v)
       return say2(said("\{} is text; \{} makes a number of it"), shown, say2("\{}(\{})", named("num"), shown))
     }
@@ -1220,7 +1356,7 @@ fn rt_want_numbers(xs, name) {
   for i in 0..<llen(xs) {
     v = lget(xs, i)
     if not is_number(v) {
-      if rt_is_matrix(v) == FALSE {
+      if rt_is_matrix(v) == FALSE and rt_is_amount(v) == FALSE {
         t = said("\{} needs numbers, but one of the values is \{}")
         fail(said("type"), say2(t, name, repr(v)), no_number(v))
       }
@@ -1975,6 +2111,14 @@ fn op_add(a, b) {
       return matrix.add(a, b)
     }
   }
+  if AMOUNTS == 1 {
+    if same_unit(a, b) {
+      return rt_like(a, op_add(load(a + 8), load(b + 8)))
+    }
+    if is_amount(a) or is_amount(b) {
+      return amounts.add(a, b)
+    }
+  }
   a = as_list(a)
   b = as_list(b)
   if is_list(a) and is_list(b) {
@@ -2022,6 +2166,14 @@ fn op_sub(a, b) {
       return matrix.subtract(a, b)
     }
   }
+  if AMOUNTS == 1 {
+    if same_unit(a, b) {
+      return rt_like(a, op_sub(load(a + 8), load(b + 8)))
+    }
+    if is_amount(a) or is_amount(b) {
+      return amounts.subtract(a, b)
+    }
+  }
   fail_pair(said("\{} and \{} cannot be subtracted"), a, b)
 }
 
@@ -2054,6 +2206,14 @@ fn op_mul(a, b) {
   if MATRICES == 1 {
     if matrix.one_of(a, b) {
       return matrix.multiply(a, b)
+    }
+  }
+  if AMOUNTS == 1 {
+    if is_amount(a) or is_amount(b) {
+      if is_number(b) and load32(a + 4) == 0 {
+        return rt_like(a, op_mul(load(a + 8), b))
+      }
+      return amounts.multiply(a, b)
     }
   }
   if is_text(a) and is_number(b) {
@@ -2112,6 +2272,14 @@ fn op_div(a, b) {
       return matrix.divide(a, b)
     }
   }
+  if AMOUNTS == 1 {
+    if same_unit(a, b) {
+      return op_div(load(a + 8), load(b + 8))
+    }
+    if is_amount(a) or is_amount(b) {
+      return amounts.divide(a, b)
+    }
+  }
   fail_pair(said("\{} and \{} cannot be divided"), a, b)
 }
 
@@ -2148,6 +2316,11 @@ fn op_mod(a, b) {
       return matrix.rest_of(a, b)
     }
   }
+  if AMOUNTS == 1 {
+    if is_amount(a) or is_amount(b) {
+      return amounts.rest_of(a, b)
+    }
+  }
   fail_pair(said("\{} and \{} cannot be used with mod"), a, b)
 }
 
@@ -2169,6 +2342,11 @@ fn op_pow(a, b) {
     if MATRICES == 1 {
       if matrix.one_of(a, b) {
         return matrix.power(a, b, 0)
+      }
+    }
+    if AMOUNTS == 1 {
+      if is_amount(a) or is_amount(b) {
+        return amounts.to_power(a, b)
       }
     }
     fail_pair(said("\{} and \{} cannot be raised to a power"), a, b)
@@ -2195,10 +2373,215 @@ fn op_neg(a) {
       return matrix.negate(a, 0)
     }
   }
+  if AMOUNTS == 1 {
+    if is_amount(a) {
+      return rt_like(a, op_neg(load(a + 8)))
+    }
+  }
   fail(said("type"), say1(said("cannot negate a \{}"), kind_name(a)), no_number(a))
 }
 
+# ---------------------------------------------------------------- amounts
+
+# Only programs that use units have any: see amounts.lang, which works with
+# the units themselves.
+
+fn is_amount(v) {
+  return is_obj(v, T_AMOUNT)
+}
+
+fn rt_is_amount(v) {
+  if AMOUNTS == 1 {
+    return truth(is_amount(v))
+  }
+  return FALSE
+}
+
+# x of this unit.
+fn rt_amount(x, unit) {
+  v = alloc(24)
+  store32(v, T_AMOUNT)
+  store32(v + 4, is_part(unit))
+  store(v + 8, x)
+  store(v + 16, unit)
+  return v
+}
+
+fn is_part(unit) {
+  if map_get(unit, "part") == TRUE {
+    return 1
+  }
+  return 0
+}
+
+# The number x in the unit of v, or x itself when v is a plain number.
+fn rt_like(v, x) {
+  if not is_amount(v) {
+    return x
+  }
+  r = alloc(24)
+  store(r, load(v))
+  store(r + 8, x)
+  store(r + 16, load(v + 16))
+  return r
+}
+
+# The unit of an amount, and nil for anything else.
+fn rt_unit_of(v) {
+  if is_amount(v) {
+    return load(v + 16)
+  }
+  return NIL
+}
+
+# The number of an amount, or the number that v is; nil for anything else.
+fn rt_number_of(v) {
+  if is_amount(v) {
+    return load(v + 8)
+  }
+  if is_number(v) {
+    return v
+  }
+  return NIL
+}
+
+fn same_unit(a, b) {
+  return is_amount(a) and is_amount(b) and load(a + 16) == load(b + 16)
+}
+
+fn b_value(v) {
+  x = rt_number_of(v)
+  if x == NIL {
+    fail_arg(1, named("value"), said("a number"), v)
+  }
+  return x
+}
+
+fn b_unit(v) {
+  if is_amount(v) {
+    return map_get(load(v + 16), "shown")
+  }
+  if not is_number(v) {
+    fail_arg(1, named("unit"), said("a number"), v)
+  }
+  return ""
+}
+
+# Whether both are numbers and at least one of them has a unit.
+fn with_units(a, b) {
+  return (is_amount(a) or is_amount(b)) and rt_number_of(a) != NIL and rt_number_of(b) != NIL
+}
+
+# For two such numbers: -1, 0 or 1 as a Lang value, or nil when they cannot be
+# compared.
+fn order_of(a, b) {
+  if same_unit(a, b) {
+    return small(order(load(a + 8), load(b + 8)))
+  }
+  return amounts.compared(a, b)
+}
+
+# Before a == b: a unit that is missing or wrong is a mistake there too.
+fn want_comparable(a, b) {
+  if with_units(a, b) and order_of(a, b) == NIL {
+    amounts.fail_compare(a, b)
+  }
+}
+
+# Gives the amounts that are written in the program their units.
+fn rt_name_units() {
+  n = llen(WRITTEN)
+  i = 0
+  while i < n {
+    v = lget(WRITTEN, i)
+    unit = amounts.unit_for(lget(WRITTEN, i + 1))
+    store32(v + 4, is_part(unit))
+    store(v + 16, unit)
+    i += 2
+  }
+  return NIL
+}
+
+# For amounts.lang: whether a unit is written without a space before it.
+fn rt_is_tight(name) {
+  c = tchar(name, 0)
+  return truth(c == 37 or c == 176 or c == 8240 or c == 8451 or c == 8457
+    or c >= 12352 and c <= 12543 or c >= 13312 and c <= 40959
+    or c >= 44032 and c <= 55215 or c >= 63744 and c <= 64255)
+}
+
+# Whether a word can be the name of a unit: letters, digits after the first
+# one, and signs such as those of money and of degrees.
+fn rt_is_unit_name(t) {
+  n = tlen(t)
+  if n == 0 {
+    return FALSE
+  }
+  for i in 0..<n {
+    c = tchar(t, i)
+    if not (is_letter(c) or is_unit_sign(c) or i > 0 and (is_digit(c) or c == 95)) {
+      return FALSE
+    }
+  }
+  return TRUE
+}
+
+# % $ ° ¥ £ €  ₩ ₹ ℃ ℉ and the small digits of m².
+fn is_unit_sign(c) {
+  return (c == 37 or c == 36 or c == 176 or c == 165 or c == 163 or c == 8364
+    or c == 8361 or c == 8377 or c == 8451 or c == 8457 or c == 178 or c == 179
+    or c == 185 or c >= 8304 and c <= 8313)
+}
+
+# Temperatures of several scales as those of the first one, for avg.
+fn rt_on_one_scale(xs) {
+  if AMOUNTS == 1 {
+    return amounts.on_one_scale(xs)
+  }
+  return xs
+}
+
+fn rt_letters_between(a, b) {
+  return small(letters_between(a, b))
+}
+
+# A text with the usual signs, letters and digits in place of full-width ones.
+fn rt_usual(t) {
+  n = tlen(t)
+  r = text_new(n)
+  for i in 0..<n {
+    c = tchar(t, i)
+    if c == 160 or c == 12288 {
+      c = 32
+    } else if c == 215 {
+      c = 42
+    } else if c == 247 {
+      c = 47
+    } else if c == 65509 {
+      c = 165
+    } else {
+      c = usual_char(c)
+    }
+    tset(r, i, c)
+  }
+  return r
+}
+
 # ---------------------------------------------------------------- comparing
+
+# Whether two objects have the same class and the same values.
+fn same_object(a, b) {
+  if load(a + 8) != load(b + 8) {
+    return false
+  }
+  n = load(load(a + 8) + 16)
+  for i in 0..<n {
+    if not equal(load(a + 16 + 8 * i), load(b + 16 + 8 * i)) {
+      return false
+    }
+  }
+  return true
+}
 
 fn equal(a, b) {
   if a == b {
@@ -2206,6 +2589,11 @@ fn equal(a, b) {
   }
   if bit_and(bit_and(a, b), 1) == 1 {
     return false
+  }
+  if AMOUNTS == 1 {
+    if is_amount(a) or is_amount(b) {
+      return with_units(a, b) and order_of(a, b) == small(0)
+    }
   }
   if bit_and(bit_or(a, b), 3) != 0 {
     # At least one is no address.
@@ -2215,6 +2603,11 @@ fn equal(a, b) {
   if MATRICES == 1 {
     if matrix.one_of(a, b) {
       return matrix.equal(a, b)
+    }
+  }
+  if CLASSES == 1 {
+    if t == T_OBJECT {
+      return is_obj(b, T_OBJECT) and same_object(a, b)
     }
   }
   if t != load32(b) {
@@ -2287,6 +2680,15 @@ fn order(a, b) {
       fail_order(a, b)
     }
   }
+  if AMOUNTS == 1 {
+    if with_units(a, b) {
+      c = order_of(a, b)
+      if c == NIL {
+        amounts.fail_compare(a, b)
+      }
+      return untag(c)
+    }
+  }
   a = as_list(a)
   b = as_list(b)
   if is_list(a) and is_list(b) {
@@ -2309,6 +2711,72 @@ fn order(a, b) {
     return 1
   }
   fail_order(a, b)
+}
+
+# Whether v lies between two ends, for a pattern of match: nil stands for an
+# end that is open. A value of another kind than the ends does not, but a unit
+# that is missing or wrong is a mistake.
+fn op_between(v, low, high, inclusive) {
+  fits = true
+  if low != NIL {
+    fits = can_order(v, low, true) and order(v, low) >= 0
+  }
+  if high != NIL {
+    if can_order(v, high, true) {
+      c = order(v, high)
+      fits = fits and (c < 0 or c == 0 and inclusive == TRUE)
+    } else {
+      fits = false
+    }
+  }
+  return truth(fits)
+}
+
+# Whether a and b can be ordered. `alone`: a unit that does not fit is left
+# for `order` to complain about; inside lists it only means no.
+fn can_order(a, b, alone) {
+  if is_number(a) and is_number(b) or is_text(a) and is_text(b) {
+    return true
+  }
+  if (a == TRUE or a == FALSE) and (b == TRUE or b == FALSE) {
+    return true
+  }
+  if AMOUNTS == 1 {
+    if with_units(a, b) {
+      return alone or order_of(a, b) != NIL
+    }
+  }
+  a = as_list(a)
+  b = as_list(b)
+  if not is_list(a) or not is_list(b) {
+    return false
+  }
+  i = 0
+  while i < llen(a) and i < llen(b) {
+    if not can_order(lget(a, i), lget(b, i), false) {
+      return false
+    }
+    if order(lget(a, i), lget(b, i)) != 0 {
+      return true
+    }
+    i += 1
+  }
+  return true
+}
+
+# Whether v fits a pattern that has to be worked out: a class wants one of its
+# objects, a function says yes or no itself, and anything else has to be equal.
+fn op_fits(v, pattern) {
+  if is_obj(pattern, T_FUNC) {
+    if CLASSES == 1 {
+      k = class_of(pattern)
+      if k != 0 {
+        return truth(is_made_from(v, k))
+      }
+    }
+    return truth(op_truth(call1(pattern, v)))
+  }
+  return op_eq(v, pattern)
 }
 
 fn fail_order(a, b) {
@@ -2356,10 +2824,16 @@ fn op_ge(a, b) {
 }
 
 fn op_eq(a, b) {
+  if AMOUNTS == 1 {
+    want_comparable(a, b)
+  }
   return truth(equal(a, b))
 }
 
 fn op_ne(a, b) {
+  if AMOUNTS == 1 {
+    want_comparable(a, b)
+  }
   return truth(not equal(a, b))
 }
 
@@ -2390,6 +2864,16 @@ fn op_in(x, c) {
     return truth(map_find(c, x) >= 0)
   }
   if is_obj(c, T_RANGE) {
+    if AMOUNTS == 1 {
+      if is_amount(x) {
+        # 5 km in 1..10 is the same mistake as 5 km < 10.
+        end = load(c + 16)
+        if end == small(0) {
+          end = load(c + 8)
+        }
+        x = amounts.in_range(x, end)
+      }
+    }
     x = numbers.as_whole(x)
     if bit_and(x, 1) == 0 {
       return FALSE
@@ -2684,11 +3168,7 @@ fn op_field_try(o, name) {
 # The function in o's field called name, for o.name(…) when no function of
 # that name could be meant.
 fn op_method(o, name) {
-  v = op_field_try(o, name)
-  if v == MISSING {
-    rt_no_method(name)
-  }
-  return v
+  return op_method_there(op_field_try(o, name), o, name)
 }
 
 # v is the field of a value called name, or MISSING, when name is a built-in
@@ -2700,10 +3180,9 @@ fn rt_later(v, name) {
   return v
 }
 
-# The field, or else what the function f makes of o. f is what the name
-# means here, or MISSING.
-fn op_field_or(o, name, f) {
-  v = op_field_try(o, name)
+# v is the field of o called name, or MISSING: then it is what the function f
+# makes of o. f is what the name means here, or MISSING.
+fn op_field_or(v, o, name, f) {
   if v != MISSING {
     return v
   }
@@ -2760,6 +3239,11 @@ fn rt_no_field(o, name) {
   if is_map(o) {
     fail_key(o, name)
   }
+  if CLASSES == 1 {
+    if is_obj(o, T_OBJECT) {
+      fail_member(load(o + 8), said("\{} has no field or method named '\{}'"), name, false)
+    }
+  }
   t = said("a \{} has no field or function named '\{}'")
   fail(said("name"), say2(t, kind_name(o), name), 0)
 }
@@ -2778,11 +3262,185 @@ fn op_set_field(o, name, v) {
 }
 
 fn fail_set_field(o, name) {
+  if CLASSES == 1 {
+    if is_obj(o, T_OBJECT) {
+      fail_member(load(o + 8), said("\{} has no field named '\{}'"), name, true)
+    }
+  }
   t = said("only maps have fields to set (.\{} on a \{})")
   fail(said("type"), say2(t, name, kind_name(o)), 0)
 }
 
+# ---------------------------------------------------------------- objects
+
+# The class that a function value is, or 0.
+fn class_of(f) {
+  info = load(f + 8)
+  if load32(info + 8) != A_CLASS {
+    return 0
+  }
+  return load(info + 48)
+}
+
+# An object, which gets the values of its fields from the program.
+fn object_new(class_here, size) {
+  o = alloc(size)
+  store32(o, T_OBJECT)
+  store32(o + 4, 0)
+  store(o + 8, class_here)
+  return o
+}
+
+# What the class of the object o says about the member with this number.
+fn member(o, number) {
+  return load32(load(o + 8) + 40 + 4 * number)
+}
+
+# The value of o's field called name, or what its method of that name gives
+# without arguments, or MISSING. `number` is the one of the name.
+fn op_member_try(o, name, number) {
+  if not is_obj(o, T_OBJECT) {
+    return op_field_try(o, name)
+  }
+  m = member(o, number)
+  if bit_and(m, 1) == 1 {
+    return load(o + 16 + bit_and(m, -8))
+  }
+  if m != 0 {
+    return call1(m - 2, o)
+  }
+  return MISSING
+}
+
+# The same, when v is what that gave and nothing else can be meant.
+fn op_field_there(v, o, name) {
+  if v == MISSING {
+    rt_no_field(o, name)
+  }
+  return v
+}
+
+fn op_method_there(v, o, name) {
+  if v == MISSING {
+    if is_obj(o, T_OBJECT) {
+      rt_no_field(o, name)
+    }
+    rt_no_method(name)
+  }
+  return v
+}
+
+# The method of o with this number, or 0. Only with the name of a class,
+# Parent.method(o), the program can say whose method it wants.
+fn rt_method_of(o, name, number) {
+  if is_obj(o, T_OBJECT) {
+    m = member(o, number)
+    if bit_and(m, 3) == 2 {
+      return m - 2
+    }
+  } else if is_obj(o, T_FUNC) {
+    k = class_of(o)
+    if k != 0 {
+      if bit_and(load32(k + 40 + 4 * number), 3) == 2 {
+        fail_method(k, name)
+      }
+    }
+  }
+  return 0
+}
+
+fn op_set_member(o, name, v, number) {
+  if not is_obj(o, T_OBJECT) {
+    return op_set_field(o, name, v)
+  }
+  store(op_member_place(o, name, number), v)
+  return NIL
+}
+
+# The address of the value of o's field called name, which is given another
+# one.
+fn op_member_place(o, name, number) {
+  if not is_obj(o, T_OBJECT) {
+    return op_field_place(o, name)
+  }
+  m = member(o, number)
+  if bit_and(m, 3) == 3 {
+    rt_constant(name)
+  }
+  if bit_and(m, 3) != 1 {
+    fail_set_field(o, name)
+  }
+  return o + 16 + m - 1
+}
+
+# Parent.method(o, …) needs an object of that class.
+fn rt_want_object(o, wanted, name) {
+  if not is_made_from(o, wanted) {
+    fail_method(wanted, name)
+  }
+  return NIL
+}
+
+# Whether v is an object of the class `wanted`, or of one made from it.
+fn is_made_from(v, wanted) {
+  if not is_obj(v, T_OBJECT) {
+    return false
+  }
+  k = load(v + 8)
+  while k != 0 and k != wanted {
+    k = load(k + 8)
+  }
+  return k != 0
+}
+
+fn fail_method(k, name) {
+  t = said("\{}.\{} is a method: call it on an object of the class \{}")
+  fail(said("type"), say3(t, load(k), name, load(k)), 0)
+}
+
+fn rt_needs_value(shown, name) {
+  fail(said("type"), say2(said("\{} needs a value for '\{}'"), shown, name), 0)
+}
+
+# A name that is no field (`only_fields`) or no member of the class k.
+fn fail_member(k, message, name, only_fields) {
+  names = load(k + 24)
+  n = llen(names)
+  if only_fields {
+    n = load(k + 16)
+  }
+  near = 0
+  for i in 0..<n {
+    near = nearer(name, lget(names, i), near)
+  }
+  if near != 0 {
+    near = say1(said("did you mean '\{}'?"), near)
+  }
+  fail(said("name"), say2(message, load(k), name), near)
+}
+
+# Name(field: value, …)
+fn sb_object(b, o, depth) {
+  k = load(o + 8)
+  sb_text(b, load(k))
+  sb_char(b, 40)
+  for i in 0..<load(k + 16) {
+    if i > 0 {
+      sb_text(b, ", ")
+    }
+    sb_text(b, lget(load(k + 24), i))
+    sb_text(b, ": ")
+    sb_repr(b, load(o + 16 + 8 * i), depth + 1)
+  }
+  sb_char(b, 41)
+}
+
 # ---------------------------------------------------------------- function values
+
+# What a function value is (+8 of what is known about it).
+let A_BUILT_IN = 1
+let A_METHOD = 2
+let A_CLASS = 4
 
 fn cell_new(v) {
   c = alloc(16)
@@ -2896,8 +3554,8 @@ fn info_of(f) {
 fn call_list(f, items) {
   info = info_of(f)
   n = llen(items)
-  if load32(info + 8) == 0 and (n < load32(info + 12) or n > load32(info + 16)) {
-    fail_count(info, n)
+  if load32(info + 8) != A_BUILT_IN and (n < load32(info + 12) or n > load32(info + 16)) {
+    fail_count(info, n, items)
   }
   return call_full(f, info, items)
 }
@@ -2967,7 +3625,8 @@ fn call_more(t, n, items) {
 # ones, its name and the line where it is.
 fn call_named(f, items, names) {
   info = info_of(f)
-  if load32(info + 8) == 1 {
+  what = load32(info + 8)
+  if what == A_BUILT_IN {
     LINE = lget(names, 1)
     t = said("\{} does not take arguments by name (\{}: …)")
     hint = said("give them in order, without names")
@@ -2977,7 +3636,7 @@ fn call_named(f, items, names) {
   k = llen(names) / 2
   plain = llen(items) - k
   if plain > most {
-    fail_count(info, plain)
+    fail_count(info, plain, items)
   }
   all = list_new(most)
   for i in 0..<most {
@@ -2996,15 +3655,20 @@ fn call_named(f, items, names) {
     }
     if p == most {
       LINE = lget(names, 2 * i + 1)
+      if what == A_CLASS {
+        fail_member(load(info + 48), said("\{} has no field named '\{}'"), name, true)
+      }
       near = 0
       for j in 0..<most {
-        near = nearer(name, lget(params, j), near)
+        if j > 0 or what != A_METHOD {
+          near = nearer(name, lget(params, j), near)
+        }
       }
       if near != 0 {
         near = say1(said("did you mean '\{}'?"), near)
       }
       t = said("\{} has no parameter named '\{}'")
-      fail(said("name"), say2(t, load(info + 32), name), near)
+      fail(said("name"), say2(t, shown_call(info, items), name), near)
     }
     if lget(all, p) != MISSING {
       LINE = lget(names, 2 * i + 1)
@@ -3015,18 +3679,41 @@ fn call_named(f, items, names) {
   needed = load32(info + 12)
   for i in 0..<needed {
     if lget(all, i) == MISSING {
-      t = said("\{} needs a value for '\{}'")
-      fail(said("type"), say2(t, load(info + 32), lget(params, i)), 0)
+      rt_needs_value(shown_call(info, items), lget(params, i))
     }
   }
   return call_full(f, info, all)
 }
 
-# "f(a, b = 2) takes 1 to 2 arguments (0 given)"
-fn fail_count(info, given) {
+# How messages show a function that gets these arguments: for a method, with
+# the class of the object.
+fn shown_call(info, items) {
   shown = load(info + 32)
+  if load32(info + 8) != A_METHOD {
+    return shown
+  }
+  b = sb_new()
+  sb_text(b, load(load(lget(items, 0) + 8)))
+  sb_char(b, 46)
+  sb_text(b, shown)
+  return sb_done(b)
+}
+
+# "f(a, b = 2) takes 1 to 2 arguments (0 given)"
+fn fail_count(info, given, items) {
+  shown = shown_call(info, items)
   needed = load32(info + 12)
   most = load32(info + 16)
+  if given < needed and needed != load32(info + 20) {
+    rt_needs_value(shown, lget(load(info + 40), given))
+  }
+  needed = load32(info + 20)
+  if load32(info + 8) == A_METHOD {
+    # Nobody counts the object.
+    needed -= 1
+    most -= 1
+    given -= 1
+  }
   given = int_text(given)
   if needed != most {
     t = said("\{} takes \{} to \{} arguments (\{} given)")
@@ -3041,7 +3728,7 @@ fn fail_count(info, given) {
 
 # How map, filter and the like call f: with an item and one thing more (its
 # position, or its key), of which f gets as many as it takes. A built-in
-# function gets the item only.
+# function and a class get the item only.
 fn call_back(f, a, b) {
   if takes_directly(f, 1) {
     line = LINE
@@ -3050,7 +3737,7 @@ fn call_back(f, a, b) {
     return r
   }
   info = info_of(f)
-  if load32(info + 8) == 1 or load32(info + 16) == 1 {
+  if load32(info + 8) != 0 or load32(info + 16) == 1 {
     return call1(f, a)
   }
   if load32(info + 16) == 0 {
@@ -3070,8 +3757,11 @@ fn call_back1(f, a) {
 
 # The host calls this when the calls are nested too deeply for it.
 fn rt_too_deep() {
+  # Nothing in the program can catch this one.
   hint = said("is there a recursion that never stops? check the stopping condition")
-  fail(said("limit"), "function calls nested too deeply", hint)
+  show_error(said("limit"), "function calls nested too deeply", hint)
+  host_exit(1)
+  unreachable()
 }
 
 # ---------------------------------------------------------------- built-in functions
@@ -3082,7 +3772,7 @@ fn b_print(items) {
     if i > 0 {
       out_byte(32)
     }
-    v = lget(items, i)
+    v = own_words(lget(items, i))
     if is_text(v) {
       out_text(v)
     } else {
@@ -3560,12 +4250,19 @@ fn b_exit0() {
 
 fn b_exit(code) {
   k = want_int(code, 1, named("exit"))
+  if CATCHES == 1 {
+    # Each `finally` still runs.
+    throw new_error(0, 0, 0, small(k))
+  }
   out_flush()
   host_exit(k)
   unreachable()
 }
 
 fn b_error(v) {
+  if CATCHES == 1 {
+    throw new_error(said("thrown"), 0, 0, v)
+  }
   fail(said("thrown"), show(v), 0)
 }
 

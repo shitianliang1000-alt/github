@@ -21,7 +21,7 @@ import "natural"
 import "outlines"
 import "symbols"
 import "translate"
-import "units"
+import "../runtime/units"
 import "words"
 
 # The list is not longer than this.
@@ -227,8 +227,8 @@ fn best(found) {
 fn offer_units(s) {
   # With nothing typed yet, only the shortest ones.
   many = s.typed == "" and not s.for_unit
-  for name, unit in units.KNOWN {
-    foreign = unit.languages != nil and not (s.language in unit.languages)
+  for name, theirs in units.every_name() {
+    foreign = theirs != nil and not (s.language in theirs)
     offer(s, name, "unit", [], foreign or many and len(name) > 1, 0, {})
   }
 }

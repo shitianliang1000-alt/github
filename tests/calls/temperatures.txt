@@ -1,4 +1,3 @@
-# not compiled yet
 # Temperatures. 20 °C is a place on a scale, and -> finds the same place on
 # another one.
 

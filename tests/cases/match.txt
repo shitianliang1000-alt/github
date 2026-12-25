@@ -1,0 +1,181 @@
+# match: the value of the first case that has a pattern that fits.
+=== values, several in one case, and else
+fn kind(day) {
+  match day {
+    "Sat", "Sun" => "weekend"
+    else => "weekday"
+  }
+}
+print(kind("Sun"), kind("Mon"))
+print(match 3 { 1 => "one", 2 => "two" })
+print(match nil { false => "no", nil => "nothing" })
+print(match [1, 2] { [2, 1] => "a", [1, 2] => "b" }, match {a: 1} { {a: 1} => "same" })
+x = 2
+print(match x { 1 + 1 => "two", else => "other" }, match -x { -2 => "minus two" })
+---
+weekend weekday
+nil
+nothing
+b same
+two minus two
+=== ranges, open at either end
+for n in [-5, 0, 9.99, 10, 11, "10", nil, true] {
+  print(n, match n { ..<0 => "below", 0..<10 => "small", 10 => "ten", 11.. => "large", else => "?" })
+}
+print(match "melon" { "a".."k" => "early", "l".."z" => "late" })
+print(match [1, 5] { [1, 2]..[1, 9] => "between", else => "not" })
+print(match true { false..true => "a truth" })
+low = 3
+print(match 4 { low..low + 2 => "near", else => "far" })
+---
+-5 below
+0 small
+9.99 small
+10 ten
+11 large
+10 ?
+nil ?
+true ?
+late
+between
+a truth
+near
+=== a case may be a list of steps
+fn describe(n) {
+  match n {
+    0 => {
+      print("zero it is")
+      "nothing"
+    }
+    1..3 => {
+      word = "few"
+      if n == 1 { word = "one" }
+      word + "!"
+    }
+    else => {
+      if n < 0 { "less than nothing" } else if n > 100 { "a crowd" }
+    }
+  }
+}
+for n in [0, 1, 2, -1, 5, 500] {
+  print(describe(n))
+}
+---
+zero it is
+nothing
+one!
+few!
+less than nothing
+nil
+a crowd
+=== a function as a pattern says yes or no
+fn even(n) => n mod 2 == 0
+for n in [3, 4] {
+  match n {
+    even => print(n, "is even")
+    else => print(n, "is odd")
+  }
+}
+print(match 7 { x => x > 5 => "large", else => "small" })
+print(match "" { is_empty => "empty", else => "full" })
+---
+error[syntax]: unexpected '=>' (expected end of line)
+  line 8
+=== the function says neither yes nor no
+match 3 {
+  x => x + 1 => print("fits")
+}
+---
+error[syntax]: unexpected '=>' (expected end of line)
+  line 2
+=== the subject is worked out once, and patterns only until one fits
+fn say(x) {
+  print("asked for", x)
+  x
+}
+print(match say(2) { say(1) => "a", say(2) => "b", say(3) => "c" })
+---
+asked for 2
+asked for 1
+asked for 2
+b
+=== return, break and continue in a case
+fn sign(n) {
+  for x in [n] {
+    text = "sign: " + match x {
+      0 => return "none"
+      ..<0 => "minus"
+      else => "plus"
+    }
+  }
+  text
+}
+print(sign(0), sign(-3), sign(8))
+for i in 1..6 {
+  print(i, match i {
+    2 => continue
+    5 => break
+    else => i * i
+  })
+}
+total = 0
+for i in 1..10 {
+  total += match i mod 3 { 0 => continue, 1 => i, else => -1 }
+}
+print(total)
+---
+none sign: minus sign: plus
+1 1
+3 9
+4 16
+19
+=== a variable changes in a case while the rest is worked out
+x = 1
+print(x + match x { 1 => { x = 10; x }, else => 0 }, x)
+fn f() {
+  y = 5
+  z = y * match y { 5 => { y += 1; y }, else => 1 }
+  [y, z]
+}
+print(f())
+---
+11 10
+[6, 30]
+=== match inside match, and in a text
+fn cell(row, column) {
+  match row {
+    1 => match column { 1 => "a", else => "b" }
+    else => "{match column { 1 => "c", else => "d" }}{row}"
+  }
+}
+print(cell(1, 1), cell(1, 2), cell(2, 1), cell(3, 2))
+---
+a b c2 d3
+=== a function made in a case
+fns = map([1, 2, 3], n => match n {
+  2 => {
+    twice = n * 2
+    x => x + twice
+  }
+  else => x => x
+})
+print(map(fns, f => f(10)))
+---
+[10, 14, 10]
+=== only some cases give a value to a name
+fn pick(n) {
+  match n {
+    1 => { found = "one" }
+    2 => { found = "two" }
+  }
+  found
+}
+print(pick(1), pick(2))
+---
+one two
+=== nothing fits
+print(match 5 { 1 => "one" })
+print(type(match 5 { }))
+---
+nil
+nil

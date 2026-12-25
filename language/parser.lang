@@ -29,7 +29,7 @@ import "lexer"
 import "messages"
 import "names"
 import "natural"
-import "units"
+import "../runtime/units"
 
 # A larger power of a unit is a mistake.
 let LARGEST_POWER = 2147483647
@@ -1736,7 +1736,7 @@ fn code_in_text(p, start, end) {
 
 # A number is {text, number, unit}: its value is that of the text, times
 # `number`, which stands for number words and units that became others, in the
-# unit (see units.lang; nil without one).
+# unit (see ../runtime/units.lang; nil without one).
 fn number_node(text, start, end) {
   return {k: "num", text: text, number: 1, unit: nil, start: start, end: end}
 }
@@ -1891,10 +1891,10 @@ fn unit_follows(p) {
   return not (kind_at(p, 1) == "op" and val_at(p, 1) in units.NOT_BEFORE)
 }
 
-# One unit and maybe ^n: {number, unit, power}, where `unit` is nil for a
-# number word.
+# One unit and maybe ^n: {number, terms} (see units.meant), without terms for
+# a number word.
 fn unit_here(p) {
-  one = {number: 1, unit: nil, power: 1}
+  one = {number: 1, terms: []}
   if kind(p) != "name" {
     hint = nil
     if is_kw(p, "in") {
@@ -1929,30 +1929,19 @@ fn unit_here(p) {
     }
     power = sign * num(text)
   }
-  if found.unit == nil {
-    return {number: units.to_power(found.number, power), unit: nil, power: 1}
-  }
-  if found.number != 1 and found.power * power == 1 and found.unit.kind != "temperature" {
-    # 万円 stays a unit of its own.
-    return {number: 1, unit: units.scaled(name, found.number, found.unit), power: 1}
-  }
-  return {
-    number: units.to_power(found.number, power), unit: found.unit,
-    power: found.power * power
-  }
+  return units.meant(name, power)
 }
 
-fn add_unit(total, found, power) {
-  if power > 0 {
+# The unit `total` times the one that was found, or divided by it.
+fn add_unit(total, found, sign) {
+  if sign > 0 {
     total.number = total.number * found.number
   } else {
     total.number = total.number / found.number
   }
-  if found.unit != nil {
-    all = units.combine(total.terms, found.unit, found.power * power)
-    total.number = total.number * all.number
-    total.terms = all.terms
-  }
+  all = units.combine(total.terms, found.terms, sign)
+  total.number = total.number * all.number
+  total.terms = all.terms
 }
 
 # After ->: the unit to convert to.

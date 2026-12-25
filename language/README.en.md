@@ -46,7 +46,7 @@ have to be finished or right for any of these.
 | [`languages.lang`](languages.lang) [`detect.lang`](detect.lang) | which languages a program is written in |
 | [`letters.lang`](letters.lang) [`lexer.lang`](lexer.lang) | from characters to words and signs |
 | [`natural.lang`](natural.lang) | other words for functions, endings of verbs, particles |
-| [`units.lang`](units.lang) | units and number words ([`make_units.lang`](make_units.lang) writes [the page that lists them](../docs/units.md)) |
+| [`../runtime/units.lang`](../runtime/units.lang) | units and number words ([`make_units.lang`](make_units.lang) writes [the page that lists them](../docs/units.md)) |
 | [`parser.lang`](parser.lang) [`tree.lang`](tree.lang) | from words to the tree of a program |
 | [`rewrite.lang`](rewrite.lang) | `lang translate`: a program in another language |
 | [`meaning.lang`](meaning.lang) | what a program means, to check that translating keeps it |

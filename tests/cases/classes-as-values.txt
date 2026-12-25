@@ -1,0 +1,36 @@
+# compiled only
+# Classes that are given to functions, used early, and thrown.
+=== a class is a function like others
+class P { x, y = 0 }
+print(map([1, 2], P), map(["a"], x => P(x, 1)))
+make = P
+print(make(3), make(y: 1, x: 2), make == P)
+print(sorted([P(3), P(1)], p => p.x))
+---
+[P(x: 1, y: 0), P(x: 2, y: 0)] [P(x: "a", y: 1)]
+P(x: 3, y: 0) P(x: 2, y: 1) true
+[P(x: 1, y: 0), P(x: 3, y: 0)]
+=== classes can be used before they are defined
+print(B(4).f())
+class B(A) { }
+class A {
+  x
+  fn f() => self.x + 1
+}
+---
+5
+=== an object is thrown
+class Trouble {
+  code
+  fn str() => "trouble {self.code}"
+}
+try {
+  throw Trouble(7)
+} catch e {
+  print(e.code, e)
+}
+throw Trouble(8)
+---
+7 trouble 7
+error[thrown]: trouble 8
+  line 10

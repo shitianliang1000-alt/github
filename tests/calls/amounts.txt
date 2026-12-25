@@ -1,4 +1,3 @@
-# not compiled yet
 # How amounts are written: in several parts, and what is no number at all.
 
 # parts from large to small

@@ -14,7 +14,7 @@ import "languages"
 import "lexer"
 import "names"
 import "natural"
-import "units"
+import "../runtime/units"
 
 # The colors of a program in order: [start, end, color].
 fn paint(d) {

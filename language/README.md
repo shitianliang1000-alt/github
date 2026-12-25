@@ -38,7 +38,7 @@ node host/run.mjs build/language.wasm problems ja 0 '表じ("こんにちは")'
 | [`languages.lang`](languages.lang) [`detect.lang`](detect.lang) | どの言語で書かれたプログラムか |
 | [`letters.lang`](letters.lang) [`lexer.lang`](lexer.lang) | 文字から単語と記号へ |
 | [`natural.lang`](natural.lang) | 関数のほかの言い方、動詞の活用、助詞 |
-| [`units.lang`](units.lang) | 単位と「万」「億」などの数の言葉（[`make_units.lang`](make_units.lang) が[一覧のページ](../docs/units.md)を作ります） |
+| [`../runtime/units.lang`](../runtime/units.lang) | 単位と「万」「億」などの数の言葉（[`make_units.lang`](make_units.lang) が[一覧のページ](../docs/units.md)を作ります） |
 | [`parser.lang`](parser.lang) [`tree.lang`](tree.lang) | 単語からプログラムの木へ |
 | [`rewrite.lang`](rewrite.lang) | `lang translate`：プログラムをほかの言語に訳す |
 | [`meaning.lang`](meaning.lang) | プログラムの意味（訳しても変わらないことを確かめるため） |

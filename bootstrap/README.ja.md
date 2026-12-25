@@ -90,6 +90,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `compiler/lexer.lang` | 文字列を字句（トークン）に分ける |
 | `compiler/parser.lang` | 字句を構文木（`{k: "if", cond: …}` のような辞書）にする |
 | `compiler/names.lang` | それぞれの名前がどの変数を指すか、どの変数を関数どうしで共有するか |
+| `compiler/classes.lang` | それぞれのクラスの中身：項目、メソッド、親から受け継ぐもの |
 | `compiler/tables.lang` | 組み込み関数、演算子、ホストがプログラムに渡すもの |
 | `compiler/gen.lang` | 構文木を WebAssembly の命令にし、モジュールにまとめる |
 | `compiler/wasm.lang` | WebAssembly ファイルでの数・名前・セクションの書き方 |
@@ -107,6 +108,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `runtime/math.lang` | べき乗、対数、角度の計算 |
 | `runtime/linux.lang` | 実行ファイルが Linux に頼むこと：メモリ、スタック、出力、ファイル、スレッド |
 | `runtime/prelude.lang` | 普通の Lang で書いた組み込み関数（`sort`、`map`、`num` など） |
+| `runtime/units.lang`、`runtime/amounts.lang` | どんな単位があるかと、お金・重さ・時間・パーセントの計算 |
 | `runtime/matrix.lang` | 行列とベクトル：作る、組み合わせる、表示する、メモリを返す、スレッドで分担する |
 | `runtime/vectors.lang` | たくさんの数の計算を、2個・4個・8個ずつ行う部分 |
 | `runtime/matrices.lang` | 行列も使うプログラムのための `sum`、`max` など |
@@ -118,9 +120,9 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | [`language/`](../language) | 7つの言葉で書かれたプログラムを読んで、エディタに答える：色分け、まちがい、候補、説明 |
 | [`editors/vscode/`](../editors/vscode) | その答えを VS Code に渡す拡張機能 |
 
-`prelude.lang` と `matrices.lang` のほかのランタイムのファイルは、`# raw` で始まります。raw モードでは、
-どの値もただの 64 ビットの数で、`+ - * / mod` と比較は機械の命令そのもの、`load` と `store` でメモリを
-読み書きします。こうしてランタイムも Lang で書いてあり、下に C も Rust もアセンブリもありません。
+ランタイムのファイルは、`prelude.lang`・`units.lang`・`amounts.lang`・`matrices.lang` のほかは `# raw` で
+始まります。raw モードでは、どの値もただの 64 ビットの数で、`+ - * / mod` と比較は機械の命令そのもの、
+`load` と `store` でメモリを読み書きします。こうしてランタイムも Lang で書いてあり、下に C も Rust もアセンブリもありません。
 `# raw vectors` のファイルでは、小数点のある数と、それを並べたベクトルも使えます。
 
 コンパイルしたプログラムでは、どの値も1つの 64 ビットの数です。整数 `n` は `2n + 1` なので必ず奇数、
@@ -196,13 +198,10 @@ OS も同じ方法で足していけます。それまでは、WebAssembly の�
 
 次のことには、まだ Rust 版の Lang が必要です。だいたいこの順で足していきます。
 
-- 英語以外のキーワード（この `lang` の `lang translate file.lang --to en` で先に英語にできます）、
-  `"` と `'` 以外の引用符、全角の記号
-- かっこのない呼び出しなど、自然な書き方
-- 単位とお金
-- クラス、`match`、`try`
-- 7 言語のメッセージと、その下に出るプログラムの行（いまは英語で、ファイル名と行番号つき）
 - 組み込み関数の一部：`input`、日付、乱数、JSON、CSV
+- `lang test`・`check`・`explain`・`translate`・`fix`・`eval` と、対話モード
+- エラーが起きた関数の名前（`= 関数の中: …`）
+- Shift_JIS や UTF-16 で保存されたプログラムとファイル
 - メモリを返すこと（実行ファイルは行列のメモリを返しますが、そのほかのためのガーベジコレクタは
   まだありません。コンパイラが自分をコンパイルするときに使うのは 110 MB、実行ファイルにするときは
   210 MB です）

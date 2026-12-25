@@ -1,0 +1,428 @@
+# Classes: fields, methods, and classes made from others.
+=== fields and methods
+class Account {
+  owner
+  balance = 0
+  fn deposit(amount) {
+    self.balance += amount
+    self
+  }
+  fn half() => self.balance / 2
+}
+a = Account("Ann")
+a.deposit(50).deposit(5)
+print(a.owner, a.balance, a.half(), a.half)
+a.balance = 7
+a.balance += 1
+a.balance *= 2
+print(a, Account(owner: "Bob", balance: 3), Account("Cy", balance: 1))
+---
+Ann 55 27.5 27.5
+Account(owner: "Ann", balance: 16) Account(owner: "Bob", balance: 3) Account(owner: "Cy", balance: 1)
+=== how classes and objects are shown
+class P { x, y = [1] }
+print(P, type(P), type(P(1)), [P], P(1), [P(2, "a")], {p: P(nil)}, "{P(3)}", str(P(4)))
+---
+<class P> class P [<class P>] P(x: 1, y: [1]) [P(x: 2, y: "a")] {p: P(x: nil, y: [1])} P(x: 3, y: [1]) P(x: 4, y: [1])
+=== the same class and the same values
+class P { x, y = 0 }
+class Q { x, y = 0 }
+p = P(1)
+print(p == P(1), p == P(1, 2), p != P(2), p == Q(1), p == {x: 1, y: 0}, P == P, P == Q)
+print(p in [P(1)], P([1, 2]) == P([1, 2]), match p { P(1) => "same", else => "other" })
+---
+true false true false false true false
+true true same
+=== a class as a pattern takes its objects, and those of its children
+class Animal { name }
+class Dog(Animal) { }
+class Stone { }
+for x in [Animal("a"), Dog("b"), Stone(), 5, nil] {
+  print(match x { Dog => "a dog", Animal => "an animal", else => "something else" })
+}
+---
+an animal
+a dog
+something else
+something else
+something else
+=== a class made from another
+class Account {
+  owner
+  balance = 0
+  fn deposit(amount) {
+    self.balance += amount
+    self
+  }
+}
+class Savings(Account) {
+  rate = 2
+  fn deposit(amount) { Account.deposit(self, amount + self.rate) }
+  fn str() => "{self.owner}: {self.balance}"
+}
+b = Savings("Bob", rate: 10)
+b.deposit(100)
+print(b, type(b), [b], "{b}!", str(b), join([b, 1], " "))
+print(Savings("C", 1, 2) == Account("C", 1))
+---
+Bob: 110 Savings [Savings(owner: "Bob", balance: 110, rate: 10)] Bob: 110! Bob: 110 Bob: 110 1
+false
+=== methods find the one of the object's own class
+class A {
+  x = 1
+  fn show() => "A{self.x}"
+  fn both() => self.show() + "/" + self.show
+  fn str() => "<{self.x}>"
+}
+class B(A) {
+  x = 2
+  y = [1]
+  fn show() => "B" + A.show(self)
+}
+class C(B) {
+  let x = 5
+  fn str() { nil }
+}
+print(A().both(), B().both(), C().both(), A(), B(3), C(), B(y: 0).y)
+---
+A1/A1 BA2/BA2 BA5/BA5 <1> <3> nil 0
+=== default values are worked out for each object, in the file
+size = 3
+fn next() {
+  size += 1
+  size
+}
+class Box { items = [], n = next(), size = "own" }
+a = Box()
+b = Box()
+push(a.items, 1)
+print(a, b, Box(n: 0), size)
+---
+Box(items: [1], n: 4, size: "own") Box(items: [], n: 5, size: "own") Box(items: [], n: 0, size: "own") 5
+=== a field without a default after one that has it
+class E { a, b = 2, c }
+print(E(1, c: 5), E(c: 1, a: 2), E(1, 2, 3))
+try { E(1) } catch e { print(e) }
+try { E() } catch e { print(e) }
+try { E(b: 1) } catch e { print(e) }
+try { E(1, 2, 3, 4) } catch e { print(e) }
+---
+E(a: 1, b: 2, c: 5) E(a: 2, b: 2, c: 1) E(a: 1, b: 2, c: 3)
+E(a, b = 2, c) needs a value for 'c'
+E(a, b = 2, c) needs a value for 'a'
+E(a, b = 2, c) needs a value for 'a'
+E(a, b = 2, c) takes 2 to 3 arguments (4 given)
+=== init runs for each new object
+class Counter {
+  n = 0
+  fn init() {
+    self.n = 7
+    self.more()
+  }
+  fn more() { self.n += 1 }
+}
+class Fast(Counter) { fn more() { self.n += 100 } }
+class Own(Counter) { fn init() { self.n = -1 } }
+print(Counter(), Fast(), Counter(5), Own())
+---
+Counter(n: 8) Fast(n: 107) Counter(n: 8) Own(n: -1)
+=== init with a parameter
+class A {
+  fn init(x) { x }
+}
+A()
+---
+error[type]: A.init(x) takes 1 argument (0 given)
+  line 4
+=== fields that are functions
+class D {
+  f
+  fn go() => self.f(3)
+  fn set(n) {
+    self.f = x => x * n
+    self
+  }
+}
+d = D(x => x + 1)
+print(d.go(), d.f(5), d.set(10).go(), d.f)
+---
+4 6 30 <fn>
+=== a method with the name of a built-in function, and functions of the file
+class Pile {
+  items = [], n = 0
+  fn add(x) {
+    push(self.items, x)
+    self.n += 1
+    self
+  }
+  fn len() => self.n
+  fn total() => sum(self.items)
+}
+p = Pile().add(1).add(2)
+print(p.len(), p.len, p.total, p.items.len, [1].len(), "abc".len)
+fn twice(p) => p.n * 2
+print(p.twice, p.twice())
+p.items[1] = 50
+p.items[1] += 1
+p.n += 10
+print(p)
+---
+2 2 3 2 1 3
+4 4
+Pile(items: [51, 2], n: 12)
+=== objects in objects
+class Node {
+  value, next = nil
+  fn sum() {
+    if self.next == nil { self.value } else { self.value + self.next.sum() }
+  }
+}
+n = Node(1, Node(2, Node(3)))
+print(n.sum(), Node(1, Node(2)))
+n.next.next.value = 10
+n.next.value += 5
+print(n.sum(), n.next.next.next)
+---
+6 Node(value: 1, next: Node(value: 2, next: nil))
+18 nil
+=== maps and objects at the same place
+class M {
+  v
+  fn get() => self.v
+}
+xs = [M(1), {v: 2, get: () => 7}, M(3)]
+print(map(xs, x => x.v), map(xs, x => x.get()))
+xs[1].v += 4
+xs[2].v += 4
+print(xs[1], xs[2].v)
+try { print("text".v) } catch e { print(e) }
+try {
+  x = nil
+  print(x.v)
+} catch e { print(e) }
+try {
+  x = 5
+  x.v = 1
+} catch e { print(e) }
+---
+[1, 2, 3] [1, 7, 3]
+M(v: 5) 6
+a string has no field or function named 'v'
+a nil has no field or function named 'v'
+only maps have fields to set (.v on a number)
+=== self in functions inside methods
+class M {
+  v
+  fn deep() {
+    f = () => () => self.twice() + self.v
+    f()()
+  }
+  fn twice() => self.v * 2
+  fn change() { map([1, 2, 3], n => { self.v += n; self.v }) }
+}
+m = M(5)
+print(m.deep(), m.change(), m)
+---
+15 [6, 8, 11] M(v: 11)
+=== methods with default values and names
+class T {
+  n = 1
+  fn add(a, b = self.n, c = a + b) => [a, b, c, self.n]
+}
+class U(T) { n = 5 }
+t = T()
+print(t.add(1), t.add(1, 2), t.add(c: 0, a: 4), U().add(1, c: 3))
+for x in [T(2), U()] {
+  print(x.add(b: 1, a: 9))
+}
+---
+error[syntax]: 'self' can only be used inside a method of a class
+  line 3
+=== two classes that have a method of the same name
+class Square {
+  side
+  fn area() => self.side ^ 2
+}
+class Rect {
+  a, b
+  fn area(k = 1) => self.a * self.b * k
+}
+for s in [Square(3), Rect(2, 5)] {
+  print(s.area(), s.area)
+}
+print(sum(map([Square(3), Rect(2, 5)], s => s.area())))
+---
+9 9
+10 10
+19
+=== a constant field
+class A {
+  let id
+  fn change() { self.id = 0 }
+}
+a = A(1)
+try { a.id = 2 } catch e { print(e) }
+try { a.id += 2 } catch e { print(e) }
+try { a.change() } catch e { print(e) }
+print(a)
+---
+'id' is a constant (let) and cannot be changed
+'id' is a constant (let) and cannot be changed
+'id' is a constant (let) and cannot be changed
+A(id: 1)
+=== a field that is constant in a child
+class A {
+  x = 1
+  fn change() {
+    self.x = 2
+    self
+  }
+}
+class B(A) { let x = 5 }
+print(A().change())
+print(B().change())
+---
+A(x: 2)
+error[name]: 'x' is a constant (let) and cannot be changed
+  line 4
+=== mistakes with fields and methods
+class Account {
+  owner
+  balance = 0
+  fn deposit(amount) { self.balance += amount }
+}
+a = Account("Ann")
+try { a.nope = 1 } catch e { print(e) }
+try { a.nope += 1 } catch e { print(e) }
+try { a.nope } catch e { print(e) }
+try { a.nope() } catch e { print(e) }
+try { a.depositt(1) } catch e { print(e) }
+try { a.deposit() } catch e { print(e) }
+try { a.deposit(1, 2) } catch e { print(e) }
+try { a.deposit(amunt: 2) } catch e { print(e) }
+try { a.deposit(1, amount: 2) } catch e { print(e) }
+try { a.deposit = 1 } catch e { print(e) }
+try { a.owner(1) } catch e { print(e) }
+try { Account.deposit(a, 2); print(a.balance) } catch e { print(e) }
+try { Account.deposit(5, 2) } catch e { print(e) }
+try { Account.deposit() } catch e { print(e) }
+try { Account.deposit(a) } catch e { print(e) }
+try { Account.deposit } catch e { print(e) }
+try { Account.owner } catch e { print(e) }
+try { Account.nope(1) } catch e { print(e) }
+try { Account.balance = 2 } catch e { print(e) }
+---
+Account has no field named 'nope'
+Account has no field named 'nope'
+Account has no field or method named 'nope'
+Account has no field or method named 'nope'
+Account has no field or method named 'depositt'
+Account.deposit(amount) takes 1 argument (0 given)
+Account.deposit(amount) takes 1 argument (2 given)
+Account.deposit(amount) has no parameter named 'amunt'
+'amount' is given twice
+Account has no field named 'deposit'
+"Ann" (string) is not a function and cannot be called
+2
+Account.deposit is a method: call it on an object of the class Account
+Account.deposit is a method: call it on an object of the class Account
+Account.deposit(amount) takes 1 argument (0 given)
+a class has no field or function named 'deposit'
+a class has no field or function named 'owner'
+there is no function named 'nope'
+only maps have fields to set (.balance on a class)
+=== mistakes when an object is made
+class Account { owner, balance = 0 }
+try { Account() } catch e { print(e) }
+try { Account(1, 2, 3) } catch e { print(e) }
+try { Account(balance: 3) } catch e { print(e) }
+try { Account("a", ownr: 3) } catch e { print(e) }
+try { Account("a", owner: 3) } catch e { print(e) }
+make = Account
+try { make() } catch e { print(e) }
+try { make(ownr: 3) } catch e { print(e) }
+class One { x }
+One()
+---
+Account(owner, balance = 0) takes 1 to 2 arguments (0 given)
+Account(owner, balance = 0) takes 1 to 2 arguments (3 given)
+Account(owner, balance = 0) needs a value for 'owner'
+Account has no field named 'ownr'
+'owner' is given twice
+Account(owner, balance = 0) takes 1 to 2 arguments (0 given)
+Account has no field named 'ownr'
+error[type]: One(x) takes 1 argument (0 given)
+  line 11
+=== the hint names a field that is almost the same
+class Account { owner, balance = 0 }
+Account("a", balanse: 3)
+---
+error[name]: Account has no field named 'balanse'
+  line 2
+=== the message names the object's own class
+class A { fn f(x) => x }
+class B(A) { }
+B().f()
+---
+error[type]: B.f(x) takes 1 argument (0 given)
+  line 3
+=== what cannot be done with objects
+class A { x = 1 }
+a = A()
+b = A(2)
+try { print(a < b) } catch e { print(e) }
+try { print(a + b) } catch e { print(e) }
+try { print(-a) } catch e { print(e) }
+try { print(len(a)) } catch e { print(e) }
+try { print(keys(a)) } catch e { print(e) }
+try { print(a["x"]) } catch e { print(e) }
+try { print("x" in a) } catch e { print(e) }
+try { for i in a { print(i) } } catch e { print(e) }
+try { a() } catch e { print(e) }
+try { print(sort([a, b])) } catch e { print(e) }
+if a { print("yes") }
+---
+cannot order a A and a A
+A and A cannot be added
+cannot negate a A
+argument 1 of len must be a string, list or map (got A)
+argument 1 of keys must be a map (got A)
+cannot index a A with [ ]
+cannot look inside a A ('in' works with lists, maps and strings)
+cannot loop over a A (use a list, range, map or string)
+A(x: 1) (A) is not a function and cannot be called
+cannot order a A and a A
+error[type]: a condition must be true or false, but got A(x: 1) (A)
+  line 14
+=== a child cannot have a method with the name of a field
+class A { x }
+class B(A) { fn x() { 1 } }
+---
+error[name]: 'x' is already defined in this class
+  line 2
+=== a child cannot have a field with the name of a method
+class A { fn x() { 1 } }
+class B(A) { x }
+---
+error[name]: 'x' is already defined in this class
+  line 2
+=== classes of another file
+import "shapes"
+class Cube(shapes.Square) {
+  fn area() => 6 * shapes.Square.area(self)
+}
+s = shapes.Square(3)
+print(s, s.area(), Cube(2).area(), Cube(2), s.double().side, shapes.unit())
+s.side = 5
+print(match s { shapes.Square => "square", else => "?" }, s)
++++ shapes.lang
+class Square {
+  side = one()
+  fn area() => self.side ^ 2
+  fn double() { Square(self.side * 2) }
+}
+fn one() { 1 }
+fn unit() { Square() }
+---
+Square(side: 3) 9 24 Cube(side: 2) 6 Square(side: 1)
+square Square(side: 5)

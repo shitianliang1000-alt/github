@@ -1,0 +1,20 @@
+# not compiled yet
+# Numbers in JSON, which other programs read.
+
+# all the digits, or as many as an approximate number has
+json_text(1/8) → 0.125
+json_text(0.1) → 0.1
+json_text(1/3) → 0.3333333333333333
+json_text(2/3) → 0.6666666666666666
+json_text(-1/3) → -0.3333333333333333
+json_text(1000000 / 7) → 142857.14285714287
+json_text(10 ^ 20) → 100000000000000000000
+json_text(1/2^30) → 0.000000000931322574615478515625
+json_text(1/2^31) → 0.0000000004656612873077393
+json_text(sqrt(2)) → 1.4142135623730951
+json_text(approx(0.1) + approx(0.2)) → 0.30000000000000004
+json_text([1/3, 0.1, nil, true, "a"]) → [0.3333333333333333,0.1,null,true,"a"]
+json_text({a: 1000円, b: 10%, c: 5 km, d: 1000円 / 3}) → {"a":"1000円","b":"10%","c":"5 km","d":"333.3333333333333円"}
+json_parse("0.1") + json_parse("0.2") == 0.3 → true
+json_parse("[1, 2.50, 1e3]") → [1, 2.5, 1000]
+json_parse(json_text(1/3)) == 1/3 → false

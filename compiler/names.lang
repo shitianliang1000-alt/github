@@ -10,19 +10,25 @@
 # mean. gen.lang makes the code that picks one of them, and looks while the
 # program runs only where that cannot be known before.
 
+# What the object that a method belongs to is called, its first parameter: no
+# name in a program looks like this.
+let SELF = "(self)"
+
 # The variables of one function, or of a file.
 #   names     its own, by name
 #   captured  those of the functions around it that this one, or a function
 #             inside it, uses
 #   refs      whether it, or a function inside it, uses a function defined
 #             outside it
+#   midway    the names that may get a new value in the middle of an
+#             expression, in a case of match; `inside`: this is one
 #   entry     (gen.lang) the variables that surely have a value whenever a
 #             function defined here runs
 fn new_scope(c, parent, m, file) {
   c.count += 1
   return {
     id: c.count, parent: parent, m: m, file: file, names: {}, captured: {},
-    refs: false, entry: nil, entry_at: 0
+    refs: false, entry: nil, entry_at: 0, inside: false, midway: {}
   }
 }
 
@@ -40,6 +46,7 @@ fn new_scope(c, parent, m, file) {
 #   flagged   it may be a constant (let) or not: that is noted as it runs
 #   dropped   never used, as the name always means a variable further out
 #   checked   the program looks whether it has a value
+#   of        the class whose method this is the object of
 fn own(c, scope, name) {
   if has(scope.names, name) {
     return scope.names[name]
@@ -50,7 +57,7 @@ fn own(c, scope, name) {
     declared: false, lets: false, others: false, changed: false, defs: [],
     imports: [], certain: false, boxed: false, shared: false, value: nil,
     fixed: false, flagged: false, dropped: false, checked: false, place: nil,
-    flag: nil
+    flag: nil, of: nil
   }
   scope.names[name] = v
   push(c.vars, v)
@@ -80,6 +87,9 @@ fn collect(c, scope, stmts, top) {
   for s in stmts {
     k = s.k
     v = nil
+    if has(s, "matches") {
+      collect_cases(c, scope, s.matches)
+    }
     if k == "let" {
       v = own(c, scope, s.name)
       v.declared = true
@@ -93,11 +103,16 @@ fn collect(c, scope, stmts, top) {
         v.others = true
       }
     } else if k == "assign" {
-      if s.target.k == "name" and s.op == nil {
-        v = own(c, scope, s.target.name)
-        v.others = true
+      if s.target.k == "name" {
+        if s.op == nil {
+          v = own(c, scope, s.target.name)
+          v.others = true
+        }
+        if scope.inside {
+          scope.midway[s.target.name] = true
+        }
       }
-    } else if k == "fn" {
+    } else if k == "fn" or k == "class" {
       v = own(c, scope, s.name)
       v.declared = true
       push(v.defs, s)
@@ -121,11 +136,35 @@ fn collect(c, scope, stmts, top) {
       }
     } else if k == "while" or k == "repeat" {
       collect(c, scope, s.body, false)
+    } else if k == "try" {
+      c.catches = true
+      collect(c, scope, s.body, false)
+      if s.handler != nil {
+        if s.name != nil {
+          loop_name(c, scope, s.name)
+        }
+        collect(c, scope, s.handler, false)
+      }
+      if get(s, "finally") != nil {
+        collect(c, scope, s.finally, false)
+      }
     }
     if top and v != nil {
       v.certain = true
     }
   }
+}
+
+# The cases of match are statements in the middle of an expression.
+fn collect_cases(c, scope, matches) {
+  around = scope.inside
+  scope.inside = true
+  for e in matches {
+    for arm in e.arms {
+      collect(c, scope, arm.body, false)
+    }
+  }
+  scope.inside = around
 }
 
 # The number, text, true, false or nil that an expression is, or nil when it
@@ -137,7 +176,10 @@ fn literal(e) {
   if e.k == "neg" and e.a.k == "num" {
     return {k: "num", line: e.line, n: -e.a.n, d: e.a.d}
   }
-  if e.k in ["int", "num", "text", "bool", "nil"] {
+  if e.k == "neg" and e.a.k == "amount" {
+    return {k: "amount", line: e.line, number: literal({k: "neg", line: e.line, a: e.a.number}), unit: e.a.unit}
+  }
+  if e.k in ["int", "num", "amount", "text", "bool", "nil"] {
     return e
   }
   return nil
@@ -162,6 +204,9 @@ fn function_scope(c, parent, def) {
     v.declared = true
     v.others = true
     push(params, v)
+  }
+  if has(def, "matches") {
+    collect_cases(c, scope, def.matches)
   }
   collect(c, scope, def.body, true)
   # The value a parameter has when it is not given can use the parameters
@@ -203,6 +248,8 @@ fn uses(c, scope, stmts) {
       uses_in(c, scope, s.value)
     } else if k == "fn" {
       function_scope(c, scope, s)
+    } else if k == "class" {
+      class_scopes(c, scope, s)
     } else if k == "return" {
       if s.value != nil {
         uses_in(c, scope, s.value)
@@ -222,7 +269,36 @@ fn uses(c, scope, stmts) {
     } else if k == "for" {
       uses_in(c, scope, s.iter)
       uses(c, scope, s.body)
+    } else if k == "try" {
+      uses(c, scope, s.body)
+      if s.handler != nil {
+        uses(c, scope, s.handler)
+      }
+      if get(s, "finally") != nil {
+        uses(c, scope, s.finally)
+      }
     }
+  }
+}
+
+# The scopes of a class: its methods, and what works out the value of a field
+# that is not given, are functions of the file. The class itself has no
+# variables.
+fn class_scopes(c, scope, s) {
+  s.scope = new_scope(c, scope, scope.m, false)
+  if s.parent != nil {
+    uses_in(c, scope, s.parent)
+  }
+  for x in s.fields {
+    scope.m.own_keys[x.name] = true
+    if x.value != nil {
+      function_scope(c, scope, x.value)
+    }
+  }
+  for d in s.methods {
+    scope.m.own_keys[d.name] = true
+    function_scope(c, scope, d)
+    d.scope.names[SELF].of = s
   }
 }
 
@@ -251,14 +327,24 @@ fn uses_in(c, scope, e) {
     uses_in_all(c, scope, e.values)
   } else if k == "neg" or k == "not" {
     uses_in(c, scope, e.a)
+  } else if k == "convert" or k == "percent" {
+    scope.m.amounts = true
+    uses_in(c, scope, e.a)
+  } else if k == "amount" {
+    scope.m.amounts = true
   } else if k in ["and", "or", "bin", "cmp", "range"] {
     if k == "bin" {
-      scope.m.words[e.op] = true
+      scope.m.words[e.op] = {}
     }
     uses_in(c, scope, e.a)
     uses_in(c, scope, e.b)
   } else if k == "call" {
-    uses_in(c, scope, e.f)
+    if e.f.k == "name" {
+      push_mention(c, scope, e.f, nil, false)
+      note_word(scope, e.f.name, len(e.args))
+    } else {
+      uses_in(c, scope, e.f)
+    }
     uses_in_all(c, scope, e.args)
   } else if k == "index" {
     uses_in(c, scope, e.a)
@@ -271,22 +357,52 @@ fn uses_in(c, scope, e) {
     }
     # x.name is name(x) when x has no field called name.
     use(scope, function_meant(e), false)
-    scope.m.words[function_meant(e)] = true
     push(scope.m.members, e)
     if k == "method" {
+      note_word(scope, function_meant(e), len(e.args) + 1)
       uses_in_all(c, scope, e.args)
+    } else {
+      note_word(scope, function_meant(e), 1)
     }
   } else if k == "lambda" {
     function_scope(c, scope, e)
+  } else if k == "match" {
+    uses_in(c, scope, e.a)
+    for arm in e.arms {
+      uses_in_all(c, scope, arm.patterns)
+      uses(c, scope, arm.body)
+    }
   }
 }
 
 # A name whose value is read. `member` is the m of name.m, or nil; `set` is
 # whether name.m is given a value.
 fn mention(c, scope, e, member, set) {
+  push_mention(c, scope, e, member, set)
+  note_word(scope, e.name, "any")
+}
+
+# Notes that a name is called with so many arguments, or used in another way
+# ("any"), where it may mean the built-in function: nothing with that name
+# surely has a value there.
+fn note_word(scope, name, given) {
+  s = scope
+  while s != nil {
+    if has(s.names, name) and (s.names[name].param or s.names[name].certain) {
+      return nil
+    }
+    s = s.parent
+  }
+  words = scope.m.words
+  if not has(words, name) {
+    words[name] = {}
+  }
+  words[name][str(given)] = true
+}
+
+fn push_mention(c, scope, e, member, set) {
   m = scope.m
   push(m.mentions, e)
-  m.words[e.name] = true
   if has(m.aliases, e.name) {
     push(m.module_uses, {scope: scope, name: e.name, member: member, set: set})
   }

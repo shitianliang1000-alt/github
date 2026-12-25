@@ -16,7 +16,7 @@ import "parser"
 import "permissions"
 import "spelling"
 import "tree"
-import "units"
+import "../runtime/units"
 import "words"
 
 # The names for matrices that no other word is mistaken for.
