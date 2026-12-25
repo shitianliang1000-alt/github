@@ -1,0 +1,124 @@
+# More of Lang's messages in every language, written like those in
+# ../src/messages.txt: those that only the Lang made in Lang shows.
+
+# ── Matrices (runtime/matrix.lang) ──────────────────────────────
+
+en: vector
+ja: ベクトル
+zh: 向量
+ko: 벡터
+es: vector
+fr: vecteur
+pt: vetor
+
+en: matrix
+ja: 行列
+zh: 矩阵
+ko: 행렬
+es: matriz
+fr: matrice
+pt: matriz
+
+en: the matrix would be too large
+ja: 行列が大きくなりすぎます
+zh: 矩阵会变得太大
+ko: 행렬이 너무 커집니다
+es: la matriz sería demasiado grande
+fr: la matrice serait trop grande
+pt: a matriz ficaria grande demais
+
+en: the size of a matrix must be a whole number ≥ 0 (not {})
+ja: 行列の大きさは 0 以上の整数にします（{} は使えません）
+zh: 矩阵的大小必须是 ≥ 0 的整数（不能是 {}）
+ko: 행렬의 크기는 0 이상의 정수여야 합니다 ({} 값은 쓸 수 없습니다)
+es: el tamaño de una matriz debe ser un entero ≥ 0 (no {})
+fr: la taille d'une matrice doit être un entier ≥ 0 (pas {})
+pt: o tamanho de uma matriz deve ser um inteiro ≥ 0 (não {})
+
+en: a matrix holds numbers (not a {})
+ja: 行列に入れられるのは数だけです（{} は入れられません）
+zh: 矩阵里只能放数字（不能放{}）
+ko: 행렬에는 숫자만 넣을 수 있습니다 ({} 값은 넣을 수 없습니다)
+es: una matriz contiene números (no puede contener: {})
+fr: une matrice contient des nombres (pas : {})
+pt: uma matriz contém números (não pode conter: {})
+
+en: all rows of a matrix must have the same length
+ja: 行列のどの行も同じ長さにします
+zh: 矩阵的每一行长度必须相同
+ko: 행렬의 모든 행은 길이가 같아야 합니다
+es: todas las filas de una matriz deben tener la misma longitud
+fr: toutes les lignes d'une matrice doivent avoir la même longueur
+pt: todas as linhas de uma matriz devem ter o mesmo comprimento
+
+en: a matrix or a vector
+ja: 行列かベクトル
+zh: 矩阵或向量
+ko: 행렬이나 벡터
+es: una matriz o un vector
+fr: une matrice ou un vecteur
+pt: uma matriz ou um vetor
+
+en: a number, a vector or a matrix
+ja: 数かベクトルか行列
+zh: 数字、向量或矩阵
+ko: 숫자나 벡터나 행렬
+es: un número, un vector o una matriz
+fr: un nombre, un vecteur ou une matrice
+pt: um número, um vetor ou uma matriz
+
+en: a list of rows
+ja: 行のリスト
+zh: 由各行组成的列表
+ko: 행의 리스트
+es: una lista de filas
+fr: une liste de lignes
+pt: uma lista de linhas
+
+en: a list of numbers
+ja: 数のリスト
+zh: 由数字组成的列表
+ko: 숫자의 리스트
+es: una lista de números
+fr: une liste de nombres
+pt: uma lista de números
+
+en: {} and {} cannot be compared
+ja: {} と {} は比べられません
+zh: {}和{}不能比较
+ko: {}, {} 값은 비교할 수 없습니다
+es: no se pueden comparar {} y {}
+fr: impossible de comparer {} et {}
+pt: não é possível comparar {} e {}
+
+en: the sizes {} and {} do not fit together
+ja: 大きさが合いません: {} と {}
+zh: 大小不匹配：{} 和 {}
+ko: 크기가 맞지 않습니다: {}, {}
+es: los tamaños no encajan: {} y {}
+fr: les tailles ne vont pas ensemble : {} et {}
+pt: os tamanhos não combinam: {} e {}
+
+en: a matrix with {} numbers cannot become one of {} × {}
+ja: 数が {} 個の行列は、{} × {} の形にできません
+zh: 有 {} 个数的矩阵不能变成 {} × {} 的形状
+ko: 숫자가 {}개인 행렬은 {} × {} 모양으로 바꿀 수 없습니다
+es: una matriz con {} números no puede convertirse en una de {} × {}
+fr: une matrice de {} nombres ne peut pas devenir une matrice de {} × {}
+pt: uma matriz com {} números não pode virar uma de {} × {}
+
+en: {} and {} cannot be multiplied with @
+ja: {} と {} は @ で掛けられません
+zh: {}和{}不能用 @ 相乘
+ko: {}, {} 값은 @로 곱할 수 없습니다
+es: no se pueden multiplicar {} y {} con @
+fr: impossible de multiplier {} et {} avec @
+pt: não é possível multiplicar {} e {} com @
+
+en: for @ the left side must have as many columns as the right side has rows ({} and {})
+ja: @ では、左の列の数と右の行の数を同じにします（左は {} 列、右は {} 行）
+zh: 用 @ 时，左边的列数必须等于右边的行数（左边 {} 列，右边 {} 行）
+ko: @에서는 왼쪽의 열 수와 오른쪽의 행 수가 같아야 합니다 (왼쪽 {}열, 오른쪽 {}행)
+es: con @, la izquierda debe tener tantas columnas como filas la derecha ({} y {})
+fr: avec @, la gauche doit avoir autant de colonnes que la droite a de lignes ({} et {})
+pt: com @, a esquerda deve ter tantas colunas quantas linhas tem a direita ({} e {})

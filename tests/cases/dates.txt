@@ -1,0 +1,16 @@
+# not compiled yet
+
+=== the parts of a date have names in every language
+t = now()
+print(t.年 == t.year, t["año"] == t.year, t.heure == t.hour, "월" in t, has(t, "mes"))
+print(keys(t))
+---
+true true true true true
+["year", "month", "day", "hour", "minute", "second", "weekday", "text"]
+=== the name that asks for the day tells the language of the answer
+t = now()
+days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+kanji = ["日", "月", "火", "水", "木", "金", "土"]
+print(index_of(days, t.weekday) == index_of(kanji, t.曜日))
+---
+true

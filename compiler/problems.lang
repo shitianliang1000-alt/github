@@ -1,0 +1,77 @@
+# Shows what is wrong with a program before it runs, the way it is shown when
+# something goes wrong while it runs (see show_source in ../runtime/core.lang):
+#
+#   error[name]: 'lenn' is never defined
+#     --> words.lang:1:7
+#     |
+#   1 | print(lenn("abc"))
+#     |       ^^^^
+#     = hint: did you mean 'len'?
+
+import "../language/messages"
+import "speak"
+
+# `p` is a problem as language/check.lang describes it, and `text` the program
+# in the file of this name.
+fn show(p, name, text) {
+  head = messages.say(p.level)
+  if p.kind != nil {
+    head += "[" + p.kind + "]"
+  }
+  complain(head + ": " + p.message)
+  before = split(text[1..p.start], "\n")
+  line = shown_line(text, p.start - len(before[-1]))
+  number = str(len(before))
+  gap = repeated(" ", len(number))
+  column = min(len(before[-1]), len(line))
+  marked = line[column + 1..min(column + p.end - p.start, len(line))]
+  complain(gap + " --> " + name + ":" + number + ":" + str(len(before[-1]) + 1))
+  complain(gap + " |")
+  complain(number + " | " + replace(line, "\t", "    "))
+  complain(gap + " | " + repeated(" ", width(line[1..column])) +
+    repeated("^", max(width(marked), 1)))
+  if p.hint != nil {
+    complain("  = " + messages.say("hint") + ": " + p.hint)
+  }
+}
+
+# The line of the text that has `start` characters before it.
+fn shown_line(text, start) {
+  end = start
+  while end < len(text) and text[end + 1] != "\n" {
+    end += 1
+  }
+  while end > start and text[end] == "\r" {
+    end -= 1
+  }
+  return text[start + 1..end]
+}
+
+fn repeated(text, times) {
+  if times < 1 {
+    return ""
+  }
+  return text * times
+}
+
+# How many columns of a terminal a text takes. A tab is shown as four spaces.
+fn width(text) {
+  columns = 0
+  for ch in text {
+    if ch == "\t" {
+      columns += 4
+    } else {
+      columns += speak.width_of(code_point(ch))
+    }
+  }
+  return columns
+}
+
+# After the problems of a program that is not run because of them.
+fn not_run(count) {
+  if messages.is_one(count) {
+    complain(messages.say("not run: \{\} problem found.", [count]))
+  } else {
+    complain(messages.say("not run: \{\} problems found.", [count]))
+  }
+}

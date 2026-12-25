@@ -1,6 +1,6 @@
 # The words of Lang in its seven languages, and its messages. Written by
-# language/make_words.lang from docs/reference.md and src/messages.txt. Do
-# not edit it here.
+# language/make_words.lang from docs/reference.md, src/messages.txt and
+# language/messages.txt. Do not edit it here.
 
 # The languages, in the order the tables have them.
 let LANGUAGES = ["en", "ja", "zh", "ko", "es", "fr", "pt"]
@@ -1310,5 +1310,20 @@ let MESSAGES = {
   "\{\} is not the number of a character": ["\{\} は文字の番号ではありません", "\{\} 不是字符的码点", "\{\}은(는) 글자의 번호가 아닙니다", "\{\} no es el número de ningún carácter", "\{\} n'est le numéro d'aucun caractère", "\{\} não é o número de nenhum caractere"],
   "characters are numbered from 0 to 1114111 (0x10FFFF), except 55296 to 57343": ["文字の番号は 0 から 1114111（0x10FFFF）までです（55296〜57343 を除きます）", "字符的码点从 0 到 1114111（0x10FFFF），不包括 55296 到 57343", "글자의 번호는 0부터 1114111(0x10FFFF)까지입니다(55296~57343은 제외)", "los caracteres van numerados del 0 al 1114111 (0x10FFFF), salvo del 55296 al 57343", "les caractères sont numérotés de 0 à 1114111 (0x10FFFF), sauf de 55296 à 57343", "os caracteres são numerados de 0 a 1114111 (0x10FFFF), exceto de 55296 a 57343"],
   "file '\{\}' is too large to read as a list": ["ファイル '\{\}' は大きすぎて、リストとして読めません", "文件 '\{\}' 太大，无法读成列表", "파일 '\{\}'은(는) 너무 커서 리스트로 읽을 수 없습니다", "el archivo '\{\}' es demasiado grande para leerlo como lista", "le fichier '\{\}' est trop grand pour être lu comme une liste", "o arquivo '\{\}' é grande demais para ser lido como lista"],
-  "a list of numbers from 0 to 255": ["0〜255 の数のリスト", "由 0 到 255 的数组成的列表", "0~255 숫자의 리스트", "una lista de números del 0 al 255", "une liste de nombres de 0 à 255", "uma lista de números de 0 a 255"]
+  "a list of numbers from 0 to 255": ["0〜255 の数のリスト", "由 0 到 255 的数组成的列表", "0~255 숫자의 리스트", "una lista de números del 0 al 255", "une liste de nombres de 0 à 255", "uma lista de números de 0 a 255"],
+  "vector": ["ベクトル", "向量", "벡터", "vector", "vecteur", "vetor"],
+  "matrix": ["行列", "矩阵", "행렬", "matriz", "matrice", "matriz"],
+  "the matrix would be too large": ["行列が大きくなりすぎます", "矩阵会变得太大", "행렬이 너무 커집니다", "la matriz sería demasiado grande", "la matrice serait trop grande", "a matriz ficaria grande demais"],
+  "the size of a matrix must be a whole number ≥ 0 (not \{\})": ["行列の大きさは 0 以上の整数にします（\{\} は使えません）", "矩阵的大小必须是 ≥ 0 的整数（不能是 \{\}）", "행렬의 크기는 0 이상의 정수여야 합니다 (\{\} 값은 쓸 수 없습니다)", "el tamaño de una matriz debe ser un entero ≥ 0 (no \{\})", "la taille d'une matrice doit être un entier ≥ 0 (pas \{\})", "o tamanho de uma matriz deve ser um inteiro ≥ 0 (não \{\})"],
+  "a matrix holds numbers (not a \{\})": ["行列に入れられるのは数だけです（\{\} は入れられません）", "矩阵里只能放数字（不能放\{\}）", "행렬에는 숫자만 넣을 수 있습니다 (\{\} 값은 넣을 수 없습니다)", "una matriz contiene números (no puede contener: \{\})", "une matrice contient des nombres (pas : \{\})", "uma matriz contém números (não pode conter: \{\})"],
+  "all rows of a matrix must have the same length": ["行列のどの行も同じ長さにします", "矩阵的每一行长度必须相同", "행렬의 모든 행은 길이가 같아야 합니다", "todas las filas de una matriz deben tener la misma longitud", "toutes les lignes d'une matrice doivent avoir la même longueur", "todas as linhas de uma matriz devem ter o mesmo comprimento"],
+  "a matrix or a vector": ["行列かベクトル", "矩阵或向量", "행렬이나 벡터", "una matriz o un vector", "une matrice ou un vecteur", "uma matriz ou um vetor"],
+  "a number, a vector or a matrix": ["数かベクトルか行列", "数字、向量或矩阵", "숫자나 벡터나 행렬", "un número, un vector o una matriz", "un nombre, un vecteur ou une matrice", "um número, um vetor ou uma matriz"],
+  "a list of rows": ["行のリスト", "由各行组成的列表", "행의 리스트", "una lista de filas", "une liste de lignes", "uma lista de linhas"],
+  "a list of numbers": ["数のリスト", "由数字组成的列表", "숫자의 리스트", "una lista de números", "une liste de nombres", "uma lista de números"],
+  "\{\} and \{\} cannot be compared": ["\{\} と \{\} は比べられません", "\{\}和\{\}不能比较", "\{\}, \{\} 값은 비교할 수 없습니다", "no se pueden comparar \{\} y \{\}", "impossible de comparer \{\} et \{\}", "não é possível comparar \{\} e \{\}"],
+  "the sizes \{\} and \{\} do not fit together": ["大きさが合いません: \{\} と \{\}", "大小不匹配：\{\} 和 \{\}", "크기가 맞지 않습니다: \{\}, \{\}", "los tamaños no encajan: \{\} y \{\}", "les tailles ne vont pas ensemble : \{\} et \{\}", "os tamanhos não combinam: \{\} e \{\}"],
+  "a matrix with \{\} numbers cannot become one of \{\} × \{\}": ["数が \{\} 個の行列は、\{\} × \{\} の形にできません", "有 \{\} 个数的矩阵不能变成 \{\} × \{\} 的形状", "숫자가 \{\}개인 행렬은 \{\} × \{\} 모양으로 바꿀 수 없습니다", "una matriz con \{\} números no puede convertirse en una de \{\} × \{\}", "une matrice de \{\} nombres ne peut pas devenir une matrice de \{\} × \{\}", "uma matriz com \{\} números não pode virar uma de \{\} × \{\}"],
+  "\{\} and \{\} cannot be multiplied with @": ["\{\} と \{\} は @ で掛けられません", "\{\}和\{\}不能用 @ 相乘", "\{\}, \{\} 값은 @로 곱할 수 없습니다", "no se pueden multiplicar \{\} y \{\} con @", "impossible de multiplier \{\} et \{\} avec @", "não é possível multiplicar \{\} e \{\} com @"],
+  "for @ the left side must have as many columns as the right side has rows (\{\} and \{\})": ["@ では、左の列の数と右の行の数を同じにします（左は \{\} 列、右は \{\} 行）", "用 @ 时，左边的列数必须等于右边的行数（左边 \{\} 列，右边 \{\} 行）", "@에서는 왼쪽의 열 수와 오른쪽의 행 수가 같아야 합니다 (왼쪽 \{\}열, 오른쪽 \{\}행)", "con @, la izquierda debe tener tantas columnas como filas la derecha (\{\} y \{\})", "avec @, la gauche doit avoir autant de colonnes que la droite a de lignes (\{\} et \{\})", "com @, a esquerda deve ter tantas colunas quantas linhas tem a direita (\{\} e \{\})"]
 }

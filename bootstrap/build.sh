@@ -12,7 +12,7 @@
 # The three must be the same bytes. Then stage3.wasm makes the lang command
 # (compiler/main.lang), which runs programs written in Lang, Python and C:
 # lang.wasm. tests/run.mjs runs the tests that say what Lang means: all of
-# them compiled with stage3.wasm, and tests/core with lang0 too.
+# them compiled with lang.wasm, and tests/core with lang0 too.
 # tests/scripts.mjs runs the programs in Python and C. tests/language.mjs
 # tests language/, the part of Lang that answers editors.
 #
@@ -36,10 +36,11 @@ node host/run.mjs --allow "$out/stage3.wasm" compiler/main.lang "$out/lang.wasm"
 echo "Programs run by lang0 (Python):"
 node tests/run.mjs --with "python3 bootstrap/lang0.py" core
 echo "Compiled programs:"
-node tests/run.mjs "$out/stage3.wasm"
+node tests/run.mjs "$out/lang.wasm"
 echo "Programs written in Python and C:"
 node tests/scripts.mjs "$out/lang.wasm"
-node tests/command.mjs "$out/lang.wasm" translate
+echo "What the lang command shows:"
+node tests/command.mjs --no-callers "$out/lang.wasm" permissions translate
 echo "What Lang tells editors:"
 node tests/language.mjs "$out/stage3.wasm"
 
@@ -63,4 +64,5 @@ if [ "$(uname -s) $(uname -m)" = "Linux x86_64" ]; then
   echo "Programs written in Lang, Python and C, run at once:"
   node tests/run.mjs --with "$out/lang --allow" core
   node tests/scripts.mjs "$out/lang"
+  node tests/command.mjs --no-callers "$out/lang" permissions translate
 fi

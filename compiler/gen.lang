@@ -45,6 +45,9 @@ let AS_LIST = 255
 # Where a new list has its items, and a new map its entries (core.lang).
 let LIST_ITEMS = 24
 let MAP_ENTRIES = 40
+# A place in a text is this times where it starts, and how long it is (see
+# `at` in reader.lang).
+let LENGTHS = 65536
 # What stands for a text in files of the runtime (see `spoken`).
 let SPOKEN = ["said", "named", "word"]
 
@@ -54,6 +57,27 @@ fn fail(message, file, line) {
   exit(1)
 }
 
+# The same about something in a file of the program: `kind` is the kind of
+# mistake, or nil, and the values stand for the \{} of the message.
+fn refuse(c, m, line, kind, message, values) {
+  if c.front != nil and not m.runtime {
+    tell = c.front.refuse
+    tell(m.path, line, kind, message, values)
+    exit(1)
+  }
+  parts = split(message, "\{}")
+  message = parts[1]
+  for i, v in values {
+    message += v + parts[i + 1]
+  }
+  if kind != nil {
+    print("error[" + kind + "]: " + message)
+    print("  --> " + m.path + ":" + line)
+    exit(1)
+  }
+  fail(message, m.path, line)
+}
+
 # ---------------------------------------------------------------- the whole program
 
 # Compiles a program: {bytes, needs}. The bytes are a WebAssembly module, or
@@ -61,11 +85,13 @@ fn fail(message, file, line) {
 # for (permissions.lang).
 #   trusted  whether the program can be the lang command itself, and use the
 #            functions that are only for that
-#   speak    how its messages are written (see `spoken`), or nil
-fn compile(main_path, runtime_dir, as_native, trusted, speak) {
+#   front    what reads its files, looks for mistakes in them, and knows how
+#            messages are written (reader.lang). nil for programs in the
+#            simple English that parser.lang reads.
+fn compile(main_path, runtime_dir, as_native, trusted, front) {
   c = new_program(runtime_dir, as_native)
   c.trusted = trusted
-  c.speak = speak
+  c.front = front
   c.prelude = load(c, join_path(runtime_dir, "prelude.lang"), "prelude")
   c.runtime = false
   for s in c.prelude.stmts {
@@ -77,8 +103,10 @@ fn compile(main_path, runtime_dir, as_native, trusted, speak) {
 
   main = load(c, main_path, nil)
   c.needs = permissions.declared(main.stmts, main.path, trusted)
-  used = filter(names.builtins_used(main), e => has_built_in(c, e.name))
-  permissions.check(used, c.needs, main.path)
+  if front == nil {
+    used = filter(names.builtins_used(main), e => has_built_in(c, e.name))
+    permissions.check(used, c.needs, main.path)
+  }
   if any(c.order, m => uses_part(c, m, "matrix.") or has(m.words, "@") and not m.runtime) {
     load_matrices(c, runtime_dir)
   }
@@ -111,8 +139,8 @@ fn new_program(runtime_dir, as_native) {
     # Whether the program uses matrices, and whether it throws anything.
     matrices: false, throws: false,
     # What the program may use (permissions.lang), whether it may be the lang
-    # command, and how its messages are written.
-    needs: [], trusted: false, speak: nil,
+    # command, and what reads its files (see `compile`).
+    needs: [], trusted: false, front: nil,
     vars: [], count: 0, lambdas: 0,
     # The functions that something uses, those of them that have no code
     # yet, and the runtime's functions by name.
@@ -165,7 +193,7 @@ fn tell_files(c) {
       for copy in [m] + m.wider {
         copy.consts.NATIVE = one_if(c.native)
         copy.consts.MATRICES = one_if(c.matrices)
-        copy.consts.ZERO_IS_ONE = one_if(c.speak != nil and c.speak.zero_is_one)
+        copy.consts.ZERO_IS_ONE = one_if(c.front != nil and c.front.zero_is_one)
       }
     }
   }
@@ -174,17 +202,17 @@ fn tell_files(c) {
 # In files of the runtime, said("…") is a message in the language of the
 # person who runs the program, named("len") the name of a built-in function
 # and word("in") a keyword, both as the program writes them. The program has
-# just the text: c.speak has a function for each of the three that gives it,
+# just the text: c.front has a function for each of the three that gives it,
 # and says whether zero things are "one" in the reader's language, as in
-# French. Without c.speak everything is in English.
+# French. Without c.front everything is in English.
 fn spoken(f, e) {
   if len(e.args) != 1 or e.args[1].k != "text" {
     fail(e.f.name + " takes a text", f.m.path, e.line)
   }
   text = e.args[1].v
-  if f.c.speak != nil {
-    give = f.c.speak[e.f.name]
-    text = give(text)
+  if f.c.front != nil {
+    in_words = f.c.front[e.f.name]
+    text = in_words(text)
   }
   return text_addr(f.c, text)
 }
@@ -207,12 +235,18 @@ fn finish(c, start) {
   while len(c.waiting) > 0 {
     make_code(c, pop(c.waiting))
   }
-  # Where the heap starts, and the names of the files for messages.
+  # Where the heap starts, and the files for messages.
   files = []
   for path in c.files {
     push(files, text_addr(c, path))
-    push(files, 0)
-    push(files, 0)
+    m = get(c.modules, path)
+    if m == nil or m.text == nil {
+      push(files, 0)
+      push(files, 0)
+    } else {
+      push(files, source_data(c, m.text))
+      push(files, places_data(c, m.places))
+    }
   }
   files_addr = static_list(c, files)
   needs_addr = needs_list(c)
@@ -223,6 +257,31 @@ fn finish(c, start) {
     return native.program(c, start)
   }
   return assemble(c, start)
+}
+
+# The text of a file, for show_place in ../runtime/core.lang: how many bytes
+# it has in UTF-8, and those.
+fn source_data(c, text) {
+  source = wasm.utf8(text)
+  addr = data_alloc(c, len(source) + 8)
+  data_put(c, addr, len(source), 8)
+  before = addr + 8 - c.data_base
+  for i, b in source {
+    c.data[before + i] = b
+  }
+  return addr
+}
+
+# The places of a file that its code notes (see place_number): for each, the
+# characters before it and how many it has.
+fn places_data(c, places) {
+  addr = data_alloc(c, 8 * len(places) + 8)
+  for key, k in places {
+    place = num(key)
+    data_put(c, addr + 8 * k, floor(place / LENGTHS), 4)
+    data_put(c, addr + 8 * k + 4, place mod LENGTHS, 4)
+  }
+  return addr
 }
 
 # What the program may use, for the runtime: the number of each use, the
@@ -275,8 +334,8 @@ fn uses_part(c, m, part) {
   if m.runtime {
     return false
   }
-  for name in filter(keys(m.words), name => has_built_in(c, name)) {
-    ways = tables.BUILTINS[name]
+  for name in filter(keys(m.words), name => has_built_in(c, english(m, name))) {
+    ways = tables.BUILTINS[english(m, name)]
     if not has(ways, "value") and starts_with(values(ways)[1], part) {
       if not has(m.bound, name) {
         return true
@@ -310,6 +369,12 @@ fn load_matrices(c, dir) {
   }
   c.runtime = false
   c.modules[join_path(dir, "core.lang")].links.matrix = join_path(dir, "matrix.lang")
+}
+
+# The built-in function that a name in this file stands for when nothing in
+# the program has the name: 表示 and 見せる are print.
+fn english(m, name) {
+  return get(m.called, name, name)
 }
 
 # The ways to call a built-in function: for each number of arguments, the
@@ -365,7 +430,13 @@ fn load(c, path, id) {
     print("error: cannot find " + path)
     exit(1)
   }
-  src = read_text(path)
+  # The runtime is written in the simple English that parser.lang reads.
+  front = c.front
+  src = ""
+  if c.runtime or front == nil {
+    front = nil
+    src = read_text(path)
+  }
   if id == nil {
     id = get(c.ids, path)
   }
@@ -393,10 +464,22 @@ fn load(c, path, id) {
     # is how many numbers a vector has. In an executable a file with vectors
     # is there three times, for processors with short and longer ones: `wider`
     # has the other two.
-    fns: {}, vars: {}, consts: {}, links: {}, floats: {}, lanes: 2, wider: []
+    fns: {}, vars: {}, consts: {}, links: {}, floats: {}, lanes: 2, wider: [],
+    # What the names of built-in functions in it mean (see `english`), and for
+    # a program that has its text with it that text, and the places in it that
+    # the code notes, each with its number.
+    called: {}, text: nil, places: {}
   }
   c.modules[path] = m
-  m.stmts = parser.parse(src, path)
+  if front == nil {
+    m.stmts = parser.parse(src, path)
+  } else {
+    read = front.read
+    found = read(path)
+    m.stmts = found.stmts
+    m.called = found.called
+    m.text = found.text
+  }
   if m.raw {
     load_raw(c, m)
     if c.native and starts_with(src, "# raw vectors") {
@@ -413,9 +496,7 @@ fn load(c, path, id) {
     }
     child = join_path(folder_of(path), file)
     if not file_exists(child) {
-      print("error[file]: cannot import '" + child + "': there is no such file")
-      print("  --> " + path + ":" + s.line)
-      exit(1)
+      refuse(c, m, s.line, "file", "cannot import '\{}': \{}", [child, "No such file or directory"])
     }
     child = tidy_path(child)
     s.module = child
@@ -441,11 +522,13 @@ fn module_named(c, id) {
 fn report_never_defined(c, m) {
   found = filter(names.never_defined(m), e => not is_built_in(c, m, e.name))
   for e in found {
-    if e.name in tables.LATER {
-      print("error: compiled programs do not have " + e.name + " yet")
-    } else {
-      print("error[name]: '" + e.name + "' is never defined")
+    if english(m, e.name) in tables.LATER {
+      refuse(c, m, e.line, nil, "compiled programs do not have \{} yet", [e.name])
     }
+    if c.front != nil and not m.runtime {
+      refuse(c, m, e.line, "name", "'\{}' is never defined", [e.name])
+    }
+    print("error[name]: '" + e.name + "' is never defined")
     print("  --> " + m.path + ":" + e.line)
   }
   if len(found) > 0 {
@@ -454,7 +537,7 @@ fn report_never_defined(c, m) {
 }
 
 fn is_built_in(c, m, name) {
-  return m.runtime and name in SPOKEN or has_built_in(c, name)
+  return m.runtime and name in SPOKEN or has_built_in(c, english(m, name))
 }
 
 # Whether programs have a built-in function or value of this name. Some are
@@ -472,7 +555,8 @@ fn load_wider(c, m) {
     w = {
       path: m.path, id: m.id + lanes, file: m.file, stmts: m.stmts, init: nil,
       raw: true, state: nil, imports: [], runtime: true, maker: nil, scope: nil,
-      as_map: false, as_value: nil, fns: {}, vars: {}, consts: {},
+      as_map: false, as_value: nil, called: {}, text: nil, places: {},
+      fns: {}, vars: {}, consts: {},
       # The files that it imports are the same ones.
       links: m.links, floats: {}, lanes: lanes, wider: []
     }
@@ -1367,11 +1451,11 @@ fn builtin_object(c, name) {
 
 # What the program calls a built-in function.
 fn built_in_name(c, name) {
-  if c.speak == nil {
+  if c.front == nil {
     return name
   }
-  give = c.speak.named
-  return give(name)
+  named = c.front.named
+  return named(name)
 }
 
 # A list whose items are known now (the names of the files).
@@ -1886,10 +1970,23 @@ fn memory_at(f, opcode, align, offset) {
 # Notes the line that the program is at, for the message if it stops there.
 fn at(f, line) {
   if f.now != line and not f.quiet {
-    i64c(f, f.m.file * 1048576 + line)
+    i64c(f, place_number(f.m, line))
     global_set(f, global(f.c, "core.LINE"))
     f.now = line
   }
+}
+
+# What the runtime knows a line of a file by: the number of the file and that
+# of the line. In a program that has its text with it `line` is a place (see
+# `at` in reader.lang), and what is noted is which one of the file's it is.
+fn place_number(m, line) {
+  if m.text != nil {
+    if not has(m.places, line) {
+      m.places[line] = len(m.places) + 1
+    }
+    line = m.places[line]
+  }
+  return m.file * 1048576 + line
 }
 
 # Calls a runtime function for the expression that starts at this line.
@@ -1998,7 +2095,7 @@ fn stmt(f, s) {
   } else if k == "expect" and not f.raw {
     expect_stmt(f, s)
   } else if k != "pass" and k != "needs" {
-    fail("the compiler cannot compile '" + k + "' yet", f.m.path, s.line)
+    refuse(f.c, f.m, s.line, nil, "the compiler cannot compile '\{}' yet", [k])
   }
   f.used = used
 }
@@ -2499,8 +2596,8 @@ fn get_name(f, name, line, want) {
 
 fn read_name(f, name, ch, i, line, want) {
   if i > len(ch.vars) {
-    if has_built_in(f.c, name) {
-      i64c(f, builtin_object(f.c, name))
+    if has_built_in(f.c, english(f.m, name)) {
+      i64c(f, builtin_object(f.c, english(f.m, name)))
     } else if want == "any" {
       i64c(f, MISSING)
     } else {
@@ -2535,7 +2632,7 @@ fn read_name(f, name, ch, i, line, want) {
   op(f, wasm.ELSE)
   read_name(f, name, ch, i + 1, line, want)
   close(f)
-  if len(ch.vars) == 1 and want != "any" and not has_built_in(f.c, name) {
+  if len(ch.vars) == 1 and want != "any" and not has_built_in(f.c, english(f.m, name)) {
     mark(f, v)
   }
 }
@@ -2942,7 +3039,7 @@ fn expr_with(f, e) {
   } else if k == "lambda" {
     lambda(f, e)
   } else {
-    fail("the compiler cannot compile '" + k + "' yet", f.m.path, e.line)
+    refuse(f.c, f.m, e.line, nil, "the compiler cannot compile '\{}' yet", [k])
   }
 }
 
@@ -3244,7 +3341,7 @@ fn is_new(f, e) {
   if e == nil {
     return false
   }
-  if e.k == "call" and e.f.k == "name" and e.f.name in tables.MAKE_NEW {
+  if e.k == "call" and e.f.k == "name" and english(f.m, e.f.name) in tables.MAKE_NEW {
     return is_builtin(f, e.f.name)
   }
   return e.k == "bin" or e.k == "neg"
@@ -3263,8 +3360,8 @@ fn product_of(f, e) {
   turned = 0
   items = []
   for i, x in [e.a, e.b] {
-    if x.k == "call" and x.f.k == "name" and x.f.name == "transpose" {
-      if len(x.args) == 1 and len(x.names) == 0 and is_builtin(f, "transpose") {
+    if x.k == "call" and x.f.k == "name" and english(f.m, x.f.name) == "transpose" {
+      if len(x.args) == 1 and len(x.names) == 0 and is_builtin(f, x.f.name) {
         turned += i
         x = x.args[1]
       }
@@ -3861,6 +3958,7 @@ fn push_args(f, items) {
 fn known_function(f, name) {
   ch = candidates(f, name)
   if len(ch.vars) == 0 {
+    name = english(f.m, name)
     if has_built_in(f.c, name) and not has(tables.BUILTINS[name], "value") {
       return {def: nil, ways: ways_of(f.c, name), name: name}
     }
@@ -4103,7 +4201,7 @@ fn given_names(f, given) {
   found = []
   for g in given {
     push(found, text_addr(f.c, g.name))
-    push(found, f.m.file * 1048576 + g.line)
+    push(found, place_number(f.m, g.line))
   }
   i64c(f, static_list(f.c, found))
 }
@@ -4116,8 +4214,9 @@ fn method(f, e) {
     call_member(f, target, e)
     return nil
   }
-  found = known_function(f, e.name)
-  if found == nil and len(candidates(f, e.name).vars) == 0 {
+  name = names.function_meant(e)
+  found = known_function(f, name)
+  if found == nil and len(candidates(f, name).vars) == 0 {
     # Only a field can be meant.
     field_only(f, e, "core.op_method")
     call_value(f, e.args, e.names, e.line)
@@ -4162,7 +4261,7 @@ fn method(f, e) {
   op(f, wasm.EQ)
   open(f, "if", wasm.IF, wasm.NOTHING)
   b = split_ways(f)
-  get_name(f, e.name, e.line, "any")
+  get_name(f, name, e.line, "any")
   text_const(f, e.name)
   rt(f, "core.rt_callable", e.line)
   local_set(f, fn_place)
@@ -4187,7 +4286,7 @@ fn method(f, e) {
 fn field_only(f, e, name) {
   expr(f, e.a)
   text_const(f, e.name)
-  if e.name in tables.LATER {
+  if english(f.m, e.name) in tables.LATER {
     call_rt(f, "core.op_field_try")
     text_const(f, e.name)
     rt(f, "core.rt_later", e.line)
@@ -4240,8 +4339,9 @@ fn field(f, e) {
     load_var(f, target.scope.names[e.name])
     return nil
   }
-  found = known_function(f, e.name)
-  if found == nil and len(candidates(f, e.name).vars) == 0 {
+  name = names.function_meant(e)
+  found = known_function(f, name)
+  if found == nil and len(candidates(f, name).vars) == 0 {
     field_only(f, e, "core.op_field")
     return nil
   }
@@ -4270,7 +4370,7 @@ fn field(f, e) {
   }
   expr(f, e.a)
   text_const(f, e.name)
-  get_name(f, e.name, e.line, "any")
+  get_name(f, name, e.line, "any")
   rt(f, "core.op_field_or", e.line)
 }
 

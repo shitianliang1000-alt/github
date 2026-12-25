@@ -43,7 +43,7 @@
 
 ```bash
 node tests/run.mjs --with "target/release/lang --allow"
-node tests/run.mjs build/stage3.wasm
+node tests/run.mjs build/lang.wasm
 ```
 
 上はいまの `lang` コマンド（Rust で書かれたもの）、下は Lang で書かれた新しいコンパイラです。変更のたびに CI が両方を動かします。仕様の中の例も、同じように確かめています。

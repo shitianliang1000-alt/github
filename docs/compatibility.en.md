@@ -43,7 +43,7 @@ What Lang means is written down not only in words but in tests. [tests/cases](..
 
 ```bash
 node tests/run.mjs --with "target/release/lang --allow"
-node tests/run.mjs build/stage3.wasm
+node tests/run.mjs build/lang.wasm
 ```
 
 The first is today's `lang` command, written in Rust; the second is the new compiler, written in Lang. CI runs both for every change. The examples in the specification are checked the same way.

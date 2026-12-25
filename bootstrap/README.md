@@ -37,7 +37,7 @@ byte. It also makes `build/lang`, the `lang` command as an executable file,
 and the tests run a third time with the executables that this one makes.
 
 The script then runs the tests that say what Lang means, in
-[`tests/`](../tests), with the programs compiled by `stage3.wasm`:
+[`tests/`](../tests), with the programs compiled by `lang.wasm`:
 
 | folder | what it holds |
 |---|---|
@@ -50,7 +50,7 @@ The script then runs the tests that say what Lang means, in
 with the Rust version, so a difference between the two shows up at once:
 
 ```sh
-node tests/run.mjs build/stage3.wasm
+node tests/run.mjs build/lang.wasm
 node tests/run.mjs --native build/lang
 node tests/run.mjs --with "target/release/lang --allow"
 ```
@@ -58,7 +58,7 @@ node tests/run.mjs --with "target/release/lang --allow"
 ## Compiling a program
 
 ```sh
-node host/run.mjs --allow build/stage3.wasm hello.lang hello.wasm
+node host/run.mjs --allow build/lang.wasm build hello.lang hello.wasm
 node host/run.mjs hello.wasm
 ```
 
@@ -101,8 +101,10 @@ further out; `--runtime folder` names another one.
 | `compiler/floats.lang` | the 64 bits closest to a number such as 0.1 |
 | `compiler/native.lang` | the same instructions into the processor's own, and the executable file around them |
 | `compiler/x64.lang` | how the instructions of an x86-64 processor are written |
-| `compiler/core.lang` | the compiler for programs in Lang by itself, which steps 1 to 3 make |
+| `compiler/core.lang` | the compiler by itself, for programs in the simple English that it is written in; steps 1 to 3 make it |
 | `compiler/main.lang` | the `lang` command |
+| `compiler/reader.lang` | reads programs in any of the seven languages with the help of `language/`, for the `lang` command |
+| `compiler/problems.lang` | shows mistakes with the line that they are in |
 | `compiler/python/`, `compiler/c/` | read programs written in Python and C, and make the same kind of code from them |
 | `runtime/core.lang` | memory, text, lists, maps, showing values, errors, files, the built-in functions |
 | `runtime/big.lang` | whole numbers of any size |

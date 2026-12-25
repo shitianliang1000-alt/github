@@ -58,6 +58,12 @@ fn own(c, scope, name) {
   return v
 }
 
+# The function that x.name means when x has no field of that name: the name,
+# or what the file's reader found (`means`), as in x.挨拶する for 挨拶.
+fn function_meant(e) {
+  return get(e, "means", e.name)
+}
+
 # Finds the variables of a file and of all the functions in it.
 fn resolve(c, m) {
   m.scope = new_scope(c, nil, m, true)
@@ -264,8 +270,8 @@ fn uses_in(c, scope, e) {
       uses_in(c, scope, e.a)
     }
     # x.name is name(x) when x has no field called name.
-    use(scope, e.name, false)
-    scope.m.words[e.name] = true
+    use(scope, function_meant(e), false)
+    scope.m.words[function_meant(e)] = true
     push(scope.m.members, e)
     if k == "method" {
       uses_in_all(c, scope, e.args)

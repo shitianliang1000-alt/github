@@ -32,7 +32,7 @@ x86-64 プロセッサの Linux では、このあとコンパイラを実行フ
 1バイトも違わずに作り直せることを確かめます。さらに `lang` コマンドの実行ファイル `build/lang` を作り、
 これが作る実行ファイルでもテストをもう1回動かします。
 
-続けて、Lang の意味を決めているテスト（[`tests/`](../tests)）を、`stage3.wasm` でコンパイルした
+続けて、Lang の意味を決めているテスト（[`tests/`](../tests)）を、`lang.wasm` でコンパイルした
 プログラムで動かします。
 
 | フォルダ | 中身 |
@@ -46,7 +46,7 @@ x86-64 プロセッサの Linux では、このあとコンパイラを実行フ
 違いがあればすぐに分かります。
 
 ```sh
-node tests/run.mjs build/stage3.wasm
+node tests/run.mjs build/lang.wasm
 node tests/run.mjs --native build/lang
 node tests/run.mjs --with "target/release/lang --allow"
 ```
@@ -54,7 +54,7 @@ node tests/run.mjs --with "target/release/lang --allow"
 ## プログラムをコンパイルする
 
 ```sh
-node host/run.mjs --allow build/stage3.wasm hello.lang hello.wasm
+node host/run.mjs --allow build/lang.wasm build hello.lang hello.wasm
 node host/run.mjs hello.wasm
 ```
 
@@ -96,8 +96,10 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `compiler/floats.lang` | 0.1 のような数にいちばん近い 64 ビット |
 | `compiler/native.lang` | 同じ命令をプロセッサ自身の命令にし、実行ファイルにまとめる |
 | `compiler/x64.lang` | x86-64 プロセッサの命令の書き方 |
-| `compiler/core.lang` | Lang のプログラムだけを扱うコンパイラ。1〜3段目で作るもの |
+| `compiler/core.lang` | コンパイラだけを取り出したもの。読めるのは、コンパイラ自身を書くのに使っている、やさしい英語のプログラムです。1〜3段目で作ります |
 | `compiler/main.lang` | `lang` コマンド |
+| `compiler/reader.lang` | `lang` コマンドのために、7つの言葉で書かれたプログラムを `language/` で読む |
+| `compiler/problems.lang` | まちがいを、その行といっしょに見せる |
 | `compiler/python/`、`compiler/c/` | Python と C で書いたプログラムを読んで、同じ形のコードにする |
 | `runtime/core.lang` | メモリ、文字列、リスト、辞書、値の表示、エラー、ファイル、組み込み関数 |
 | `runtime/big.lang` | どれだけ大きくてもよい整数 |

@@ -39,6 +39,7 @@ import "permissions"
 import "python/code" as python_code
 import "python/program" as python_program
 import "python/source" as python_source
+import "reader"
 import "speak"
 
 let VERSION = "0.1.0"
@@ -212,13 +213,12 @@ fn compiled(o, runtime, as_native) {
   if ends_with(o.file, ".c") {
     return {bytes: c(o, text, runtime, as_native), needs: []}
   }
-  # Messages speak the language of the person who wrote the program, and show
-  # code the way it is written there.
-  detect.begin(text, system_language())
-  if o.language != nil and o.language != speak.NONE {
-    languages.read_in(o.language)
+  asked = o.language
+  if asked == speak.NONE {
+    asked = nil
   }
-  return gen.compile(o.file, runtime, as_native, false, nil)
+  front = reader.new_reader(asked, system_language(), o.todo != "build")
+  return gen.compile(o.file, runtime, as_native, false, front)
 }
 
 fn python(o, text, runtime, as_native) {

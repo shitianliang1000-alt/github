@@ -553,7 +553,7 @@ error[unit]: units do not match: 5 km (length) and 1 kg (mass) cannot be added
   --> example.lang:4
 ```
 
-```lang not-compiled-yet
+```lang
 people = 4
 print(1000円 / people)
 print(1000円/people)
@@ -858,7 +858,7 @@ These forms are other ways to write what is described above. They mean exactly t
 
 A name that the program defines always comes first, before all of this.
 
-```lang not-compiled-yet
+```lang
 fruit = ["apple"]
 add fruit, "orange"
 show "I have", fruit.length, "kinds of fruit"
@@ -881,7 +881,7 @@ Keywords, names of built-in functions and names of permissions are translated, a
 
 Below is the Spanish translation of `si = 3` and `if si > 2 { print(si) }`.
 
-```lang not-compiled-yet
+```lang
 # lang: es
 `si` = 3
 si `si` > 2 { imprimir(`si`) }
@@ -975,11 +975,10 @@ The [compiler that is written in Lang](../bootstrap/README.md) does everything o
 
 - units and percentages,
 - classes, `match` and `try`,
-- keywords in other languages than English, the other forms of signs and quotation marks, and everyday wording,
 - the functions `input` `random` `random_int` `choice` `shuffle` `now` `today` `append_text` `read_csv` `write_csv` `list_files` `unit` `value` `sleep` `json_parse` `json_text` `degrees`.
 
 It skips `test` blocks.
 
 It can also do something that the `lang` command cannot do yet: [matrices and vectors](matrices.en.md), with the operator `@`.
 
-Its messages are in English, and a few of them are worded differently. How deep calls can go depends on the computer.
+How deep calls can go depends on the computer.

@@ -1,4 +1,3 @@
-# not compiled yet
 # What a program means does not depend on its language: which of its words are
 # keywords, how a name is written that is a keyword elsewhere, and what
 # translating leaves as it is.
@@ -78,20 +77,6 @@ print(長さ("abc"), longitud("abc"), len("abc"))
 表示(`値を`, 値を)
 ---
 3 3
-=== the parts of a date have names in every language
-t = now()
-print(t.年 == t.year, t["año"] == t.year, t.heure == t.hour, "월" in t, has(t, "mes"))
-print(keys(t))
----
-true true true true true
-["year", "month", "day", "hour", "minute", "second", "weekday", "text"]
-=== the name that asks for the day tells the language of the answer
-t = now()
-days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-kanji = ["日", "月", "火", "水", "木", "金", "土"]
-print(index_of(days, t.weekday) == index_of(kanji, t.曜日))
----
-true
 === what a program shows is the same in every language
 print(nil, true, type(1), type([]), type("a"))
 表示(無, 真, 型(1), 型([]), 型("a"))

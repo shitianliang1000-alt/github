@@ -27,12 +27,16 @@ for about in words.FUNCTIONS {
 # Reads the tokens of a program and sets the languages of messages about it,
 # for a reader of `page` when the program does not tell which language its
 # reader knows: {src, keywords, toks, mistake, own}, where `own` is the
-# program's language, or nil.
-fn begin(src, page) {
+# program's language, or nil. Messages are in `asked` when that is given,
+# whatever the program tells.
+fn begin(src, page, asked = nil) {
   keywords = keywords_of(src)
   found = lexer.tokenize(src, 0, len(src), keywords)
   own = main_language(src, past_mistakes(src, found, len(src), keywords), keywords)
-  reader = message_language(src, own)
+  reader = asked
+  if reader == nil {
+    reader = message_language(src, own)
+  }
   if reader == nil {
     reader = page
   }

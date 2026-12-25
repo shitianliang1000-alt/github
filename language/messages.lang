@@ -7,14 +7,17 @@ import "words"
 # value and {0}, {1} … for a given one, so that a translation can put
 # them in another order; {{ and }} are braces.
 fn say(text, values = []) {
+  return fill(template(text), values)
+}
+
+# The same without the values.
+fn template(text) {
   k = languages.place(languages.NOW.reader)
-  if k > 1 {
-    others = get(words.MESSAGES, text)
-    if others != nil {
-      text = others[k - 1]
-    }
+  others = get(words.MESSAGES, text)
+  if k == 1 or others == nil {
+    return text
   }
-  return fill(text, values)
+  return others[k - 1]
 }
 
 fn fill(text, values) {

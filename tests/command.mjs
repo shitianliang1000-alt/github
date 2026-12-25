@@ -10,11 +10,10 @@
 //
 // After that, names of files in tests/command to run only those.
 //
-//   --lines    the command does not know columns yet, nor the functions that
-//              an error happened in: of the places of errors only the file
-//              and the line are compared
-//   --write    fills in what the command shows, to be read through before it
-//              is kept
+//   --no-callers  the command does not tell yet in which functions an error
+//                 happened: the lines that do are left out
+//   --write       fills in what the command shows, to be read through before
+//                 it is kept
 //
 // A test is a folder with files, and command lines with what they show:
 //
@@ -42,10 +41,10 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const words = process.argv.slice(2);
-const options = { lines: words.includes("--lines"), write: words.includes("--write") };
-const [command, ...topics] = words.filter((w) => w !== "--lines" && w !== "--write");
+const options = { callers: !words.includes("--no-callers"), write: words.includes("--write") };
+const [command, ...topics] = words.filter((w) => w !== "--no-callers" && w !== "--write");
 if (!command) {
-  console.error("usage: node tests/command.mjs [--lines] [--write] COMMAND [file …]");
+  console.error("usage: node tests/command.mjs [--no-callers] [--write] COMMAND [file …]");
   process.exit(2);
 }
 
@@ -153,12 +152,12 @@ async function runTest(test) {
   }
 }
 
-// What a version of the command shows that does not know columns (--lines).
-function onlyLines(text) {
-  return text
-    .filter((l) => !/^ *\d* \|/.test(l) && !/^ += in function: /.test(l) && !/^not run: /.test(l))
-    .map((l) => l.replace(/^ *--> (?:\.\/)?(.*?:\d+)(:\d+)?$/, "  --> $1").replace(/^ += /, "  = "));
+// What the command shows without the functions that an error happened in.
+function withoutCallers(text) {
+  return text.filter((l) => !/^ += in function: /.test(l)).map((l) => l.replace(/^( *--> )\.\//, "$1"));
 }
+
+const compared = (call) => [call.text, call.got].map((t) => (options.callers ? t : withoutCallers(t)));
 
 function difference(want, got) {
   const part = (lines) => lines.map((l) => `      ${l}`).join("\n");
@@ -188,7 +187,7 @@ for (const name of names) {
   }
   for (const test of tests) {
     const wrong = test.calls.filter((call) => {
-      const [want, got] = [call.text, call.got].map((t) => (options.lines ? onlyLines(t) : t));
+      const [want, got] = compared(call);
       return want.join("\n") !== got.join("\n");
     });
     if (wrong.length === 0) {
@@ -198,8 +197,7 @@ for (const name of names) {
     failed += 1;
     console.log(`FAIL ${test.name}`);
     for (const call of wrong) {
-      const [want, got] = [call.text, call.got].map((t) => (options.lines ? onlyLines(t) : t));
-      console.log(`  ${call.line}\n${difference(want, got)}`);
+      console.log(`  ${call.line}\n${difference(...compared(call))}`);
     }
   }
 }

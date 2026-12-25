@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Runs the tests that say what Lang means, with any version of Lang.
 //
-//   node tests/run.mjs build/stage3.wasm              programs compiled with
-//                                                     this compiler
+//   node tests/run.mjs build/lang.wasm                programs that this
+//                                                     lang command makes
+//                                                     modules of
 //   node tests/run.mjs --native build/lang            the same as executables,
 //                                                     with the lang command
 //                                                     (Linux on x86-64)
@@ -199,6 +200,8 @@ function shown(out, err, code) {
 }
 
 const decoder = new TextDecoder();
+// What to tell the command so that it makes a module.
+const BUILD = ["build", "main.lang", "main.wasm", "--runtime", "runtime"];
 const compilers = new Map();
 const runtimeFiles = {};
 for (const f of readdirSync(join(root, "runtime")).filter((f) => f.endsWith(".lang"))) {
@@ -219,9 +222,7 @@ function compileAndRun(compilerFile, sources) {
   };
   const files = inMemory({ ...runtimeFiles, ...sources });
   const compiling = collect();
-  const failed = run(compilers.get(compilerFile), {
-    args: ["main.lang", "main.wasm"], write: compiling.write, files,
-  });
+  const failed = run(compilers.get(compilerFile), { args: BUILD, write: compiling.write, files });
   if (failed) return shown("", compiling.texts[1] + compiling.texts[2], failed);
   const program = new WebAssembly.Module(files.contents["main.wasm"]);
   const running = collect();
@@ -339,8 +340,8 @@ async function checkLines(options) {
   if (options.compiler) {
     const written = (byLine) => {
       const files = inMemory({ ...runtimeFiles, "main.lang": LINES.replace("WATCHED", "false") });
-      const args = ["main.lang", "main.wasm"];
-      run(new WebAssembly.Module(readFileSync(options.compiler)), { args, write() {}, files });
+      const command = new WebAssembly.Module(readFileSync(options.compiler));
+      run(command, { args: BUILD, write() {}, files });
       const pieces = [];
       const write = (_, data) => pieces.push(decoder.decode(data));
       run(new WebAssembly.Module(files.contents["main.wasm"]), { byLine, write });
@@ -405,7 +406,7 @@ async function main() {
     else only.push(arg);
   }
   if (!options.command && !options.native && !options.compiler) {
-    console.error('usage: node tests/run.mjs compiler.wasm [topic …]\n'
+    console.error('usage: node tests/run.mjs lang.wasm [topic …]\n'
       + '       node tests/run.mjs --native lang [topic …]\n'
       + '       node tests/run.mjs --with "command" [topic …]');
     process.exit(2);

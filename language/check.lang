@@ -2,9 +2,10 @@
 # and functions that need a permission it does not ask for. Most problems come
 # with the change that mends them.
 #
-# A problem is {level, kind, message, hint, start, end, fixes}, where `level`
-# is "error" or "warning" and each fix {start, end, text}: the text to write
-# in place of what is there. All fixes of a problem go together.
+# A problem is {level, about, kind, message, hint, start, end, fixes}, where
+# `level` is "error" or "warning", `about` the kind of the problem and `kind`
+# the same as its reader calls it. Each fix is {start, end, text}: the text to
+# write in place of what is there. All fixes of a problem go together.
 
 import "detect"
 import "languages"
@@ -26,7 +27,15 @@ let MATRIX_FUNCTIONS = filter(
 # The problems of a program, for a reader of `page` when the program itself
 # does not tell which language its reader knows.
 fn problems_of(src, page) {
-  c = detect.begin(src, page)
+  c = look_at(src, page)
+  return c.problems + c.warnings
+}
+
+# Reads a program and looks for its problems: {tree, problems, warnings, names,
+# own, …}, where `names` are the keys of a map. `page` and `asked` are the
+# languages for messages, as in detect.begin.
+fn look_at(src, page, asked = nil) {
+  c = detect.begin(src, page, asked)
   c.problems = []
   c.warnings = []
   if c.mistake == nil {
@@ -45,13 +54,13 @@ fn problems_of(src, page) {
   } else {
     check_tree(c)
   }
-  return c.problems + c.warnings
+  return c
 }
 
 fn add_problem(c, level, kind, message, hint, start, end) {
   problem = {
-    level: level, kind: messages.say(kind), message: message, hint: hint,
-    start: start, end: end, fixes: []
+    level: level, about: kind, kind: messages.say(kind), message: message,
+    hint: hint, start: start, end: end, fixes: []
   }
   if level == "warning" {
     push(c.warnings, problem)
