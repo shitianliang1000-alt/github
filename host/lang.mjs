@@ -324,7 +324,7 @@ export function open(
   };
 
   let code = guard(() => exports._start());
-  const windows = code === null && exports.answer !== undefined;
+  const windows = code === null && exports.windows?.() === 1n;
   return {
     name,
     code: code ?? 0,

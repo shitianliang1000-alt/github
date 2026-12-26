@@ -102,7 +102,11 @@ fn marks_of(value) {
 # The number in a value as people read it, without its unit.
 fn number_text(value) {
   if core.rt_is_amount(value) {
-    return of_amount(core.rt_number_of(value))
+    text = of_amount(core.rt_number_of(value))
+    if core.rt_unit_of(value).cents and len(text) > 2 and text[-2] == "." {
+      text += "0"
+    }
+    return text
   }
   return plain(value)
 }

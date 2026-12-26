@@ -173,7 +173,7 @@ fn new_program(runtime_dir, as_native) {
     matrices: false, amounts: false, throws: false, catches: false,
     # Whether it has windows, and where the page for them is, and what opens
     # it.
-    windows: false, page: 0, open_page: 0,
+    windows: false, hidden: {}, page: 0, open_page: 0,
     # The files of the runtime that have statements to run at the start:
     # tables of names, for example.
     starts: [],
@@ -317,7 +317,7 @@ fn finish(c, start) {
 # What the host calls in a program with windows (see runtime/page.lang).
 fn window_exports(c) {
   if c.windows {
-    return ["page.rt_room", "page.rt_answer"]
+    return ["page.rt_room", "page.rt_answer", "page.rt_windows"]
   }
   return []
 }
@@ -399,6 +399,12 @@ fn load_parts(c, dir) {
     c.windows = true
     # A mistake in a window is shown there.
     c.catches = true
+  } else {
+    for name, ways in tables.BUILTINS {
+      if not has(ways, "value") and starts_with(values(ways)[1], "windows.") {
+        c.hidden[name] = true
+      }
+    }
   }
   if c.windows or has(used, "fields") {
     used.world = true
@@ -457,11 +463,16 @@ fn parts_used(c) {
           ways = tables.BUILTINS[word]
           # value(x) needs less than value(x, "km"). Other uses of the name
           # may be any of them. x.name is name(x) when x has no such field.
-          every_way = any(keys(counts), count => count != "field" and not has(ways, count))
+          every_way = any(keys(counts), count => not (count in ["field", "alone"] or has(ways, count)))
           for count, place in ways {
             if count != "value" and (every_way or has(counts, count)
-                or count == "1" and has(counts, "field") and not needs_window(place)) {
-              used[split(place, ".")[1]] = true
+                or count == "1" and has(counts, "field")) {
+              needed = split(place, ".")[1]
+              # Things of a program are often called row, table or select.
+              # Only a program that has nothing of that name means a window.
+              if needed != "windows" or has(counts, "alone") {
+                used[needed] = true
+              }
             }
           }
           if c.front != nil and word in ["num", "read_csv"] {
@@ -473,12 +484,6 @@ fn parts_used(c) {
     }
   }
   return used
-}
-
-# Whether this function is only for windows. x.table alone does not make a
-# program with windows: it is a field then, whatever x is.
-fn needs_window(place) {
-  return starts_with(place, "windows.")
 }
 
 # The built-in function that a name in this file stands for when nothing in
@@ -653,9 +658,10 @@ fn is_built_in(c, m, name) {
 }
 
 # Whether programs have a built-in function or value of this name. Some are
-# only for the lang command: other programs may call their own things so.
+# only for the lang command: other programs may call their own things so. And
+# those for windows are hidden in a program that has none.
 fn has_built_in(c, name) {
-  return has(tables.BUILTINS, name) and (c.trusted
+  return has(tables.BUILTINS, name) and not has(c.hidden, name) and (c.trusted
     or get(permissions.FUNCTIONS, name) != permissions.PROGRAMS)
 }
 
@@ -4911,9 +4917,6 @@ fn field(f, e) {
   }
   name = names.function_meant(e)
   found = known_function(f, name)
-  if not f.c.windows and found != nil and found.ways != nil and needs_window(get(found.ways, "1", "")) {
-    found = nil
-  }
   if found == nil and len(candidates(f, name).vars) == 0 {
     field_only(f, e, "core.op_field")
     return nil

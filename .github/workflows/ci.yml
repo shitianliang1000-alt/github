@@ -77,6 +77,8 @@ jobs:
           node-version: "22"
       - name: Build the compiler three times and run the tests with it
         run: sh bootstrap/build.sh build
+      - name: Programs with windows, in a browser
+        run: node tests/page.mjs build/lang.wasm build/lang
       - name: The benchmarks print the same in Lang, in Python and in NumPy
         run: |
           python -m pip install --quiet numpy

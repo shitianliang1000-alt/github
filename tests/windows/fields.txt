@@ -76,7 +76,7 @@ window "Tip" {
 }
 ---
 [Tip]
-  Bill [$48.5] amount
+  Bill [$48.50] amount
   Tip [15 %] amount
   To pay = $55.775
 > Bill = $100

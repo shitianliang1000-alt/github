@@ -133,10 +133,19 @@ export function start({ answer, title = "" }) {
         if (node.kind === "text") input.enterKeyHint = "done";
         input.autocomplete = "off";
         const box = el("span", isCount ? "box count" : "box", input);
-        if (node.before) box.prepend(el("span", "unit before", node.before));
-        if (node.after) box.append(el("span", "unit", node.after));
         const problem = el("span", "problem");
         problem.id = `problem-${w}-${node.id}`;
+        const about = [problem.id];
+        const unit = (kind, text) => {
+          const made = el("span", kind, text);
+          made.id = `${kind.replace(" ", "-")}-${w}-${node.id}`;
+          about.unshift(made.id);
+          return made;
+        };
+        if (node.before) box.prepend(unit("unit before", node.before));
+        if (node.after) box.append(unit("unit", node.after));
+        input.ariaLabel = node.label;
+        input.setAttribute("aria-describedby", about.join(" "));
         const isWide = node.kind === "long" || node.kind === "text";
         const made = el("label", isWide ? "field wide" : "field", label(node), box, problem);
         const changed = () => send({ w, id: node.id, v: input.value });
@@ -167,7 +176,6 @@ export function start({ answer, title = "" }) {
         const problem = made.querySelector(".problem");
         setText(problem, node.problem ?? "");
         input.setAttribute("aria-invalid", String(Boolean(node.problem)));
-        if (node.problem) input.setAttribute("aria-errormessage", problem.id);
         if (document.activeElement !== input) tidy(made);
       },
     },
@@ -189,12 +197,13 @@ export function start({ answer, title = "" }) {
         const input = el("input");
         input.type = "range";
         input.min = 0;
+        input.ariaLabel = node.label;
         input.addEventListener("input", () => {
           fillTrack(input);
           send({ w, id: node.id, v: Number(input.value) });
         });
         return el("label", "slider",
-          el("span", "label", node.label, el("output")), input,
+          el("span", "label", node.label, el("span", "at")), input,
           el("span", "ends", el("span"), el("span")));
       },
       update(made, node) {
@@ -204,7 +213,7 @@ export function start({ answer, title = "" }) {
         made.times = node.times;
         input.setAttribute("aria-valuetext", node.shown);
         fillTrack(input);
-        setText(made.querySelector("output"), node.shown);
+        setText(made.querySelector(".at"), node.shown);
         const [first, last] = made.querySelectorAll(".ends span");
         setText(first, node.first);
         setText(last, node.last);

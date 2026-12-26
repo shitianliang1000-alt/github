@@ -53,6 +53,7 @@ with the Rust version, so a difference between the two shows up at once:
 node tests/run.mjs build/lang.wasm
 node tests/run.mjs --native build/lang
 node tests/run.mjs --with "target/release/lang --allow"
+node tests/page.mjs build/lang.wasm build/lang   # programs with windows, in Chrome or Chromium
 ```
 
 ## Compiling a program

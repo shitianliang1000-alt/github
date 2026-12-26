@@ -548,11 +548,14 @@ fn mention(c, scope, e, member, set) {
 
 # Notes that a name is called with so many arguments, used as x.name
 # ("field") or in another way ("any"), where it may mean the built-in
-# function: nothing with that name surely has a value there.
+# function: nothing with that name surely has a value there. "alone" says that
+# nothing else can be meant.
 fn note_word(scope, name, given) {
   s = scope
+  alone = true
   while s != nil {
     if has(s.names, name) {
+      alone = false
       v = s.names[name]
       # A function of the file has its value from the start.
       if v.param or v.certain or any(v.defs, d => get(d, "hoisted", false)) {
@@ -566,6 +569,9 @@ fn note_word(scope, name, given) {
     words[name] = {}
   }
   words[name][str(given)] = true
+  if alone and given != "field" {
+    words[name].alone = true
+  }
 }
 
 fn push_mention(c, scope, e, member, set) {

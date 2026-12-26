@@ -437,7 +437,7 @@ h2 {
   gap: 1rem;
 }
 
-.slider output {
+.slider .at {
   color: var(--ink);
   font-size: 1.25rem;
   line-height: 1;
