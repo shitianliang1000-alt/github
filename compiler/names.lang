@@ -526,7 +526,7 @@ fn uses_in(c, scope, e) {
       note_word(scope, function_meant(e), len(e.args) + 1)
       uses_in_all(c, scope, e.args)
     } else {
-      note_word(scope, function_meant(e), 1)
+      note_word(scope, function_meant(e), "field")
     }
   } else if k == "lambda" {
     function_scope(c, scope, e)
@@ -546,14 +546,18 @@ fn mention(c, scope, e, member, set) {
   note_word(scope, e.name, "any")
 }
 
-# Notes that a name is called with so many arguments, or used in another way
-# ("any"), where it may mean the built-in function: nothing with that name
-# surely has a value there.
+# Notes that a name is called with so many arguments, used as x.name
+# ("field") or in another way ("any"), where it may mean the built-in
+# function: nothing with that name surely has a value there.
 fn note_word(scope, name, given) {
   s = scope
   while s != nil {
-    if has(s.names, name) and (s.names[name].param or s.names[name].certain) {
-      return nil
+    if has(s.names, name) {
+      v = s.names[name]
+      # A function of the file has its value from the start.
+      if v.param or v.certain or any(v.defs, d => get(d, "hoisted", false)) {
+        return nil
+      }
     }
     s = s.parent
   }

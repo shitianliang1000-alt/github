@@ -15,6 +15,7 @@ import "classes"
 import "floats"
 import "names"
 import "native"
+import "page"
 import "parser"
 import "permissions"
 import "tables"
@@ -137,6 +138,11 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
     permissions.check(used, c.needs, main.path)
   }
   load_parts(c, runtime_dir)
+  if c.windows and c.native {
+    # The page for its windows is in the program itself (server.lang).
+    c.page = source_data(c, page.for_server(main_path, runtime_dir))
+    c.open_page = source_data(c, page.part(runtime_dir, "page/open.sh"))
+  }
   c.has_classes = any(c.order, m => any(m.stmts, s => s.k == "class"))
   tell_files(c)
   names.settle(c)
@@ -165,8 +171,9 @@ fn new_program(runtime_dir, as_native) {
     # Whether the program uses matrices and numbers with units, and whether it
     # throws anything, and catches errors.
     matrices: false, amounts: false, throws: false, catches: false,
-    # Whether it has windows.
-    windows: false,
+    # Whether it has windows, and where the page for them is, and what opens
+    # it.
+    windows: false, page: 0, open_page: 0,
     # The files of the runtime that have statements to run at the start:
     # tables of names, for example.
     starts: [],
@@ -234,6 +241,8 @@ fn tell_files(c) {
         copy.consts.AMOUNTS = one_if(c.amounts)
         copy.consts.CATCHES = one_if(c.catches)
         copy.consts.WINDOWS = one_if(c.windows)
+        copy.consts.WINDOW_PAGE = c.page
+        copy.consts.WINDOW_OPENER = c.open_page
         copy.consts.CLASSES = one_if(c.has_classes)
         copy.consts.ZERO_IS_ONE = one_if(c.front != nil and c.front.zero_is_one)
       }
@@ -399,6 +408,9 @@ fn load_parts(c, dir) {
   c.runtime = true
   for part, ids in PARTS {
     if has(used, part) {
+      if part == "windows" and c.native {
+        ids = ["server"] + ids
+      }
       for id in ids {
         m = load(c, path_of(id), id)
         links[id] = path_of(id)
@@ -444,10 +456,11 @@ fn parts_used(c) {
         if has_built_in(c, word) {
           ways = tables.BUILTINS[word]
           # value(x) needs less than value(x, "km"). Other uses of the name
-          # may be any of them.
-          every_way = any(keys(counts), count => not has(ways, count))
+          # may be any of them. x.name is name(x) when x has no such field.
+          every_way = any(keys(counts), count => count != "field" and not has(ways, count))
           for count, place in ways {
-            if count != "value" and (every_way or has(counts, count)) {
+            if count != "value" and (every_way or has(counts, count)
+                or count == "1" and has(counts, "field") and not needs_window(place)) {
               used[split(place, ".")[1]] = true
             }
           }
@@ -460,6 +473,12 @@ fn parts_used(c) {
     }
   }
   return used
+}
+
+# Whether this function is only for windows. x.table alone does not make a
+# program with windows: it is a field then, whatever x is.
+fn needs_window(place) {
+  return starts_with(place, "windows.")
 }
 
 # The built-in function that a name in this file stands for when nothing in
@@ -604,7 +623,7 @@ fn load(c, path, id) {
 }
 
 fn module_named(c, id) {
-  if not c.runtime and (id == HOST_FILE or any(values(PARTS), ids => id in ids)) {
+  if not c.runtime and (id in [HOST_FILE, "server"] or any(values(PARTS), ids => id in ids)) {
     return true
   }
   for m in values(c.modules) {
@@ -1926,6 +1945,10 @@ fn compile_start(c, fr, main) {
   }
   call(f, main.init)
   op(f, wasm.DROP)
+  if c.windows and c.native {
+    call_rt(f, "server.rt_serve")
+    op(f, wasm.DROP)
+  }
   if c.catches {
     start_catch(f)
     call_rt(f, "core.rt_uncaught")
@@ -4888,6 +4911,9 @@ fn field(f, e) {
   }
   name = names.function_meant(e)
   found = known_function(f, name)
+  if not f.c.windows and found != nil and found.ways != nil and needs_window(get(found.ways, "1", "")) {
+    found = nil
+  }
   if found == nil and len(candidates(f, name).vars) == 0 {
     field_only(f, e, "core.op_field")
     return nil

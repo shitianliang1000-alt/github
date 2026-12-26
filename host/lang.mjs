@@ -171,6 +171,7 @@ export function run(module, options) {
 }
 
 // The same for a program that may have windows. Returns
+//   name     what the program is called, as it was given
 //   code     the number that its own statements ended with
 //   windows  whether it can be asked for its windows
 //   answer   gives the windows as they are after what somebody did: a list of
@@ -325,6 +326,7 @@ export function open(
   let code = guard(() => exports._start());
   const windows = code === null && exports.answer !== undefined;
   return {
+    name,
     code: code ?? 0,
     windows,
     answer(events) {

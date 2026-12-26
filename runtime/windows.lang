@@ -668,7 +668,8 @@ fn answer(text) {
   found = {ended: STATE.ended, windows: map(WINDOWS, w => shown_window(w))}
   if len(events) == 0 {
     found.words = {
-      language: said("en"), more: said("and \{} more"),
+      language: said("en"), here: said("The window is here: \{}"),
+      more: said("and \{} more"),
       ended: said("The program has ended. You can close this page."),
       stopped: said("The program is not running any more. Start it again to go on.")
     }
@@ -725,4 +726,9 @@ fn for_page(node) {
 
 fn has_windows() {
   return len(WINDOWS) > 0
+}
+
+# The number that the program ends with, once it has asked to.
+fn ended() {
+  return STATE.ended
 }

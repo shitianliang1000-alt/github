@@ -683,6 +683,10 @@ export function start({ answer, title = "" }) {
     async open() {
       show(await answer([]));
     },
+    // The program does not run any more.
+    stop() {
+      end(words.stopped ?? "");
+    },
     // What the program printed outside its windows, and its mistakes.
     print(text, isWrong = false) {
       const last = app.previousElementSibling;
@@ -690,6 +694,5 @@ export function start({ answer, title = "" }) {
       if (last?.className === name) last.textContent += text;
       else app.before(el("div", name, text));
     },
-    end,
   };
 }

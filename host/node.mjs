@@ -6,7 +6,7 @@ import {
   realpathSync, rmSync, writeFileSync, writeSync,
 } from "node:fs";
 import { basename, dirname, join, parse, resolve, sep } from "node:path";
-import { isInside, run } from "./lang.mjs";
+import { isInside, open } from "./lang.mjs";
 import { nodeSystem } from "./system.mjs";
 
 // Shows bytes on the screen (1) or among the errors (2).
@@ -97,15 +97,27 @@ export function disk(folder = ".") {
   };
 }
 
-// Runs a module and returns the number that it ends with. A program that it
-// makes and starts (the lang command does) runs here too, in its place.
+// Runs a module, and returns what `open` in lang.mjs does. A program that it
+// makes and starts (the lang command does) runs here too, in its place: when
+// that has windows, it is the one that this returns.
 //   name     where the module's file is
 //   folder   where names of files without a folder are looked for (the folder
 //            of this process when missing)
-export function runWithNode(module, { args = [], name = "", write = show, byLine = false, folder } = {}) {
+export function openWithNode(module, { args = [], name = "", write = show, byLine = false, folder } = {}) {
   const world = { write, byLine, files: disk(folder) };
-  const start = (bytes, itsName, itsArgs) =>
-    run(new WebAssembly.Module(bytes), { ...world, name: itsName, args: itsArgs });
+  let shown = null;
+  const start = (bytes, itsName, itsArgs) => {
+    const program = open(new WebAssembly.Module(bytes), { ...world, name: itsName, args: itsArgs });
+    if (program.windows) shown = program;
+    return program.code;
+  };
   world.system = nodeSystem({ write, start, folder, lead: (path) => whereIs(path, folder) });
-  return run(module, { ...world, name, args });
+  const program = open(module, { ...world, name, args });
+  return shown ?? program;
+}
+
+// The same for a program without windows: returns the number that it ends
+// with.
+export function runWithNode(module, options) {
+  return openWithNode(module, options).code;
 }

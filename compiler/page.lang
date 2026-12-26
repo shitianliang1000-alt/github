@@ -1,22 +1,31 @@
-# A program as one page: a file for any browser, with the program, what runs
-# it and what shows its windows. It asks nobody for anything: the policy at
-# its top forbids all connections.
+# The page that shows the windows of a program, put together from the files in
+# ../runtime/page/. It never loads anything from elsewhere: the policy at its
+# top forbids that.
 
-import "gen"
-
-let POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:"
+let POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"
 let LETTERS = split("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", "")
 
-# The page for the module with these bytes; `name` is what the program is
-# called.
-fn page_of(bytes, name, runtime) {
-  text = part(runtime, "page/window.html")
+# A page with the program in it, as a module of these bytes, and with what
+# runs it: one file for any browser. `file` is the program's.
+fn with_program(bytes, file, runtime) {
   script = plain(part(runtime, "../host/lang.mjs")) + "\n" +
     plain(part(runtime, "page/window.js")) + "\n" + part(runtime, "page/alone.js")
-  program = "<script type=\"application/wasm\" id=\"program\" data-name=\"" + safe(name) + "\">" +
+  program = "<script type=\"application/wasm\" id=\"program\" data-name=\"" + safe(title_of(file)) + "\">" +
     base64(bytes) + "</script>"
+  policy = replace(POLICY, "script-src", "script-src 'wasm-unsafe-eval'")
+  return page(file, policy, program, script, runtime)
+}
+
+# The page that a running program gives to a browser (../runtime/server.lang).
+fn for_server(file, runtime) {
+  script = plain(part(runtime, "page/window.js")) + "\n" + part(runtime, "page/served.js")
+  return page(file, POLICY + "; connect-src 'self'", "", script, runtime)
+}
+
+fn page(file, policy, program, script, runtime) {
+  text = part(runtime, "page/window.html")
   for place in [
-    ["policy", POLICY], ["title", safe(name)], ["style", part(runtime, "page/window.css")],
+    ["policy", policy], ["title", safe(title_of(file))], ["style", part(runtime, "page/window.css")],
     ["program", program], ["script", script]
   ] {
     pieces = split(text, "\{\{" + place[1] + "\}\}")
@@ -25,8 +34,15 @@ fn page_of(bytes, name, runtime) {
   return text
 }
 
+# What a program is called whose windows have no titles: its file, without
+# folders and without what is after the point.
+fn title_of(file) {
+  parts = split(replace(file, "\\", "/"), "/")
+  return split(parts[len(parts)], ".")[1]
+}
+
 fn part(runtime, file) {
-  path = gen.tidy_path(runtime + "/" + file)
+  path = runtime + "/" + file
   if not file_exists(path) {
     print("error: cannot find " + path)
     exit(1)

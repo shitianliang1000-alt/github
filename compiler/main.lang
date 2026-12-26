@@ -361,9 +361,7 @@ if o.todo == "build" {
     output = o.rest[1]
   }
   if is_page(o) {
-    bytes = compiled(o, runtime, false).bytes
-    parts = split(output_for(o.file), "/")
-    write_text(output, page.page_of(bytes, parts[-1], runtime))
+    write_text(output, page.with_program(compiled(o, runtime, false).bytes, o.file, runtime))
   } else {
     write_bytes(output, compiled(o, runtime, not ends_with(output, ".wasm")).bytes)
   }

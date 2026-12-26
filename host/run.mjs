@@ -3,6 +3,9 @@
 //
 //   node host/run.mjs [--allow] program.wasm [what the program gets from args()]
 //
+// When the program has windows, they are shown in a browser, and it ends when
+// nobody has that page open any more.
+//
 // A program says in its `needs` lines which folders it uses, and gets no
 // other files. If it needs any, this shows them, and runs the program only
 // with --allow.
@@ -17,7 +20,8 @@ import { readFileSync } from "node:fs";
 import { isatty } from "node:tty";
 import { isMainThread, Worker, workerData } from "node:worker_threads";
 import { notes } from "./lang.mjs";
-import { runWithNode, whereIs } from "./node.mjs";
+import { openWithNode, whereIs } from "./node.mjs";
+import { showWindows } from "./serve.mjs";
 
 // Room for calls inside calls, for programs that may need much of it.
 const DEEP_STACK_MB = 256;
@@ -45,7 +49,10 @@ const about = {
   everything: () => "do everything that you can do: it is written in Python or C",
 };
 
-const how = { args, name: file, byLine: isatty(1) };
+const run = async (module) => {
+  const program = openWithNode(module, { args, name: file, byLine: isatty(1) });
+  process.exitCode = program.windows ? await showWindows(program) : program.code;
+};
 
 if (isMainThread) {
   const module = new WebAssembly.Module(readFileSync(file));
@@ -67,8 +74,8 @@ if (isMainThread) {
       process.exitCode = code;
     });
   } else {
-    process.exitCode = runWithNode(module, how);
+    await run(module);
   }
 } else {
-  process.exitCode = runWithNode(workerData, how);
+  await run(workerData);
 }
