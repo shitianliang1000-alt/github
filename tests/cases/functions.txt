@@ -90,14 +90,6 @@ fn outer() {
 print(outer())
 ---
 11
-=== functions made in a loop share the loop's variable
-fs = []
-for i in 1..3 {
-  push(fs, () => i)
-}
-print(map(fs, f => f()))
----
-[3, 3, 3]
 === a function inside another is there from the start
 fn outer() {
   print(helper())

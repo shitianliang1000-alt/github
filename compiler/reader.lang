@@ -429,14 +429,19 @@ fn expression(u, e) {
   }
   if k == "call" {
     f = expression(u, e.f)
+    called = ""
     if e.f.k == "name" {
       f.name = function_name(u, e.f.name)
+      if not has(u.names, f.name) {
+        called = get(u.called, f.name, f.name)
+      }
     }
-    return with_arguments(u, e.args, {k: k, line: line, f: f})
+    return block_after(e, with_arguments(u, e.args, {k: k, line: line, f: f}), called)
   }
   if k == "method" {
     a = expression(u, e.a)
-    return with_arguments(u, e.args, member(u, e, {k: k, line: line, a: a, name: e.name}))
+    made = member(u, e, {k: k, line: line, a: a, name: e.name})
+    return block_after(e, with_arguments(u, e.args, made), "")
   }
   if k == "field" {
     return member(u, e, {k: k, line: line, a: expression(u, e.a), name: e.name})
@@ -500,6 +505,21 @@ fn expression(u, e) {
   }
   # gen.lang does not know the others yet.
   return {k: k, line: line}
+}
+
+# Notes for names.lang what it needs to know about the block after a call of the
+# built-in function `called` (or ""): whether it shares the names of the place
+# where it is written, and whether it is sure to run at once.
+fn block_after(e, made, called) {
+  if has(e, "block") {
+    made.block = true
+    block = names.block_of(made)
+    # That of a window starts anew each time the window is drawn, so it has
+    # variables of its own.
+    block.shares = called != "window"
+    block.now = called in ["row", "card"]
+  }
+  return made
 }
 
 # A pattern of match. An end that a range does not have is nil: ..<15

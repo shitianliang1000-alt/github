@@ -45,7 +45,8 @@
 // The examples in docs/spec.*.md and docs/matrices.*.md are tests too: a
 // program in a block marked lang, and what it prints in the next block, marked
 // text. "lang not-compiled-yet" marks one that the compiler cannot do so far.
-// As soon as it can, the test asks for the mark to go.
+// As soon as it can, the test asks for the mark to go. "lang compiled-only"
+// marks one that only compiled programs can do so far.
 //
 // With --write, results that are missing are filled in from this version of
 // Lang, to be read through before they are kept.
@@ -120,13 +121,14 @@ function readCalls(file) {
 
 function readDocument(file) {
   const text = readFileSync(file, "utf8");
-  const examples = text.matchAll(/^```lang(| not-compiled-yet)\n(.*?)^```\n\n```text\n(.*?)^```$/gms);
+  const examples = text.matchAll(/^```lang(| not-compiled-yet| compiled-only)\n(.*?)^```\n\n```text\n(.*?)^```$/gms);
   return [...examples].map(({ index, 1: mark, 2: program, 3: output }) => ({
     name: program.split("\n")[0],
     line: text.slice(0, index).split("\n").length,
     files: { "main.lang": program },
     want: output.replace(/^ {2}--> .*:(\d+)$/gm, "  line $1"),
-    notYet: mark !== "",
+    notYet: mark === " not-compiled-yet",
+    compiledOnly: mark === " compiled-only",
   }));
 }
 
@@ -413,6 +415,9 @@ async function main() {
   }
   options.runtime = changes.length > 0 ? runtimeWith(changes) : join(root, "runtime");
   const topics = readAll(only).filter((t) => !(options.command && t.compiledOnly));
+  if (options.command) {
+    for (const t of topics) t.tests = t.tests.filter((test) => !test.compiledOnly);
+  }
   for (const topic of topics) {
     if (topic.notYet && !options.command && !options.write) {
       topic.tests = topic.tests.slice(0, 1);

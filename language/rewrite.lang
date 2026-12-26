@@ -595,7 +595,7 @@ fn name_at(t, toks, i, name) {
     return nil
   }
   part = is_part_name(toks, i)
-  called = is_sign(toks, i + 1, "(")
+  called = is_sign(toks, i + 1, "(") or (part and has(t.info.blocks, toks.starts[i]))
   defined = i > 1 and toks.kinds[i - 1] == "kw" and toks.vals[i - 1] == "fn"
   new = nil
   if unit or is_sign(toks, i + 1, ":") {
@@ -603,7 +603,8 @@ fn name_at(t, toks, i, name) {
   } else if defined and has(t.known.special, name) {
     new = special_name(t, name)
   } else if not part {
-    new = name_for(t, name, called or has(t.commands, toks.starts[i]))
+    new = name_for(t, name, called or has(t.commands, toks.starts[i]) or
+      has(t.info.blocks, toks.starts[i]))
   } else if called {
     module = i > 2 and toks.kinds[i - 2] == "name" and has(t.known.modules, toks.vals[i - 2]) and
       not is_sign(toks, i - 3, ".")

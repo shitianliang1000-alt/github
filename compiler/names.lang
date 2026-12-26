@@ -9,6 +9,13 @@
 # This finds, before any code is made, every variable that each name may
 # mean. gen.lang makes the code that picks one of them, and looks while the
 # program runs only where that cannot be known before.
+#
+# A block after a call, button("Add") { … }, is a function without parameters,
+# but its names are those of the place where it is written, as in the block of
+# an if: a name that is also used around the block belongs there (`lent`).
+#
+# The functions made in a round of a loop keep the variables that the round gives
+# a value to, as they are when it ends: see `keep_rounds`.
 
 # What the object that a method belongs to is called, its first parameter: no
 # name in a program looks like this.
@@ -24,11 +31,20 @@ let SELF = "(self)"
 #             expression, in a case of match; `inside`: this is one
 #   entry     (gen.lang) the variables that surely have a value whenever a
 #             function defined here runs
+#   lent      for a block after a call: the names that it gives a value to, but
+#             that belong to the scope around it
+#   loops     those around the statement that is being looked at
+#   made_in   for a function: the loops around the place where the program makes
+#             it, up to the function around it
+#   keeps     the variables that it has from a round of a loop, by their ids
+#   stmts     all of its statements, and how often each name is in them once
+#             somebody has asked (`counts`)
 fn new_scope(c, parent, m, file) {
   c.count += 1
   return {
     id: c.count, parent: parent, m: m, file: file, names: {}, captured: {},
-    refs: false, entry: nil, entry_at: 0, inside: false, midway: {}
+    refs: false, entry: nil, entry_at: 0, inside: false, midway: {},
+    lent: {}, loops: [], made_in: [], keeps: {}, stmts: [], counts: nil
   }
 }
 
@@ -47,6 +63,7 @@ fn new_scope(c, parent, m, file) {
 #   dropped   never used, as the name always means a variable further out
 #   checked   the program looks whether it has a value
 #   of        the class whose method this is the object of
+#   kept      functions keep it from a round of a loop
 fn own(c, scope, name) {
   if has(scope.names, name) {
     return scope.names[name]
@@ -57,7 +74,7 @@ fn own(c, scope, name) {
     declared: false, lets: false, others: false, changed: false, defs: [],
     imports: [], certain: false, boxed: false, shared: false, value: nil,
     fixed: false, flagged: false, dropped: false, checked: false, place: nil,
-    flag: nil, of: nil
+    flag: nil, of: nil, kept: false
   }
   scope.names[name] = v
   push(c.vars, v)
@@ -74,6 +91,7 @@ fn function_meant(e) {
 # Finds the variables of a file and of all the functions in it.
 fn resolve(c, m) {
   m.scope = new_scope(c, nil, m, true)
+  m.scope.stmts = m.stmts
   collect(c, m.scope, m.stmts, true)
   uses(c, m.scope, m.stmts)
 }
@@ -90,7 +108,11 @@ fn collect(c, scope, stmts, top) {
     if has(s, "matches") {
       collect_cases(c, scope, s.matches)
     }
-    if k == "let" {
+    if (k == "let" and has(scope.lent, s.name)) or
+        (k == "assign" and s.target.k == "name" and has(scope.lent, s.target.name)) {
+      # This variable belongs to the scope around the block.
+      v = nil
+    } else if k == "let" {
       v = own(c, scope, s.name)
       v.declared = true
       if s.constant {
@@ -123,10 +145,12 @@ fn collect(c, scope, stmts, top) {
       push(v.imports, s)
       push(scope.m.imports, s)
       scope.m.aliases[s.alias] = true
-    } else if k == "for" {
-      loop_name(c, scope, s.a)
-      if s.b != nil {
-        loop_name(c, scope, s.b)
+    } else if k in LOOPS {
+      if k == "for" {
+        loop_name(c, scope, s.a)
+        if s.b != nil {
+          loop_name(c, scope, s.b)
+        }
       }
       collect(c, scope, s.body, false)
     } else if k == "if" {
@@ -134,8 +158,8 @@ fn collect(c, scope, stmts, top) {
       if s.els != nil {
         collect(c, scope, s.els, false)
       }
-    } else if k == "while" or k == "repeat" {
-      collect(c, scope, s.body, false)
+    } else if k == "expr" and get(s.e, "block", false) {
+      collect_block(c, scope, block_of(s.e))
     } else if k == "try" {
       c.catches = true
       collect(c, scope, s.body, false)
@@ -167,6 +191,131 @@ fn collect_cases(c, scope, matches) {
   scope.inside = around
 }
 
+# ---------------------------------------------------------------- blocks after calls
+
+let LOOPS = ["for", "while", "repeat"]
+
+# The function without parameters that the block after a call is.
+fn block_of(e) {
+  return e.args[len(e.args) - len(e.names)]
+}
+
+# The names that a block after a call gives a value to: those that the function
+# around it uses in other places too belong to that function.
+fn collect_block(c, scope, d) {
+  d.lent = {}
+  if not d.shares {
+    return nil
+  }
+  found = {}
+  given_in(d.body, found)
+  if len(found) == 0 {
+    return nil
+  }
+  inside = {}
+  count_names(d.body, inside)
+  for name, constant in found {
+    if has(scope.lent, name) {
+      d.lent[name] = true
+    } else if has(scope.names, name) or inside[name] < times(scope, name) {
+      d.lent[name] = true
+      v = own(c, scope, name)
+      v.others = true
+      if constant != "" {
+        v.declared = true
+        v.lets = v.lets or constant == "let"
+      }
+    }
+  }
+}
+
+# The names that statements give a value to, with "let", "var" or "" for how:
+# also those in blocks after calls, but not those of loops, which only the loop
+# needs.
+fn given_in(stmts, found) {
+  for s in stmts {
+    k = s.k
+    for e in get(s, "matches", []) {
+      for arm in e.arms {
+        given_in(arm.body, found)
+      }
+    }
+    if k == "let" {
+      if s.constant {
+        found[s.name] = "let"
+      } else if get(found, s.name, "") == "" {
+        found[s.name] = "var"
+      }
+    } else if k == "assign" {
+      if s.target.k == "name" and s.op == nil and not has(found, s.target.name) {
+        found[s.target.name] = ""
+      }
+    } else if k == "if" {
+      given_in(s.then, found)
+      if s.els != nil {
+        given_in(s.els, found)
+      }
+    } else if k in LOOPS {
+      given_in(s.body, found)
+    } else if k == "expr" and get(s.e, "block", false) {
+      if block_of(s.e).shares {
+        given_in(block_of(s.e).body, found)
+      }
+    } else if k == "try" {
+      given_in(s.body, found)
+      if s.handler != nil {
+        given_in(s.handler, found)
+      }
+      if get(s, "finally") != nil {
+        given_in(s.finally, found)
+      }
+    }
+  }
+}
+
+# How often a name is in the statements of a function or of a loop.
+fn times(x, name) {
+  if x.counts == nil {
+    x.counts = {}
+    count_names(x.stmts, x.counts)
+  }
+  return get(x.counts, name, 0)
+}
+
+# How often each name is written in a part of a program, also in the functions
+# that are in it.
+fn count_names(x, seen) {
+  kind = type(x)
+  if kind == "list" {
+    for y in x {
+      count_names(y, seen)
+    }
+  } else if kind == "map" {
+    for key, y in x {
+      if type(y) != "string" {
+        if not (key in NOTED) {
+          count_names(y, seen)
+        }
+      } else if key in ["name", "a", "b", "alias"] {
+        seen[y] = get(seen, y, 0) + 1
+      }
+    }
+  }
+}
+
+# What this file notes in a program, which is no part of it.
+let NOTED = ["scope", "lent", "rounds"]
+
+# The variable that `name = …` gives a value to in this scope when nothing with
+# that name has one yet: its own, or that of the scope around a block. nil when
+# there is none.
+fn given(scope, name) {
+  while has(scope.lent, name) {
+    scope = scope.parent
+  }
+  return get(scope.names, name)
+}
+
 # The number, text, true, false or nil that an expression is, or nil when it
 # is anything else.
 fn literal(e) {
@@ -196,6 +345,11 @@ fn loop_name(c, scope, name) {
 # The scope of a function, found inside `parent`.
 fn function_scope(c, parent, def) {
   scope = new_scope(c, parent, parent.m, false)
+  scope.lent = get(def, "lent", {})
+  if not get(def, "hoisted", false) {
+    scope.made_in = parent.loops
+  }
+  scope.stmts = def.body
   def.scope = scope
   params = []
   for name in def.params {
@@ -227,6 +381,9 @@ fn uses(c, scope, stmts) {
       uses_in(c, scope, s.e)
     } else if k == "let" or k == "throw" {
       uses_in(c, scope, s.value)
+      if k == "let" and has(scope.lent, s.name) {
+        use(scope, s.name, true)
+      }
     } else if k == "assign" {
       t = s.target
       if t.k == "name" {
@@ -260,15 +417,22 @@ fn uses(c, scope, stmts) {
       if s.els != nil {
         uses(c, scope, s.els)
       }
-    } else if k == "while" {
-      uses_in(c, scope, s.cond)
+    } else if k in LOOPS {
+      if k == "while" {
+        uses_in(c, scope, s.cond)
+      } else if k == "repeat" {
+        uses_in(c, scope, s.count)
+      } else {
+        uses_in(c, scope, s.iter)
+      }
+      around = scope.loops
+      s.rounds = {of: scope, vars: {}, names: [], stmts: s.body, counts: nil, first: nil}
+      if k == "for" {
+        s.rounds.names = [s.a, s.b]
+      }
+      scope.loops = around + [s.rounds]
       uses(c, scope, s.body)
-    } else if k == "repeat" {
-      uses_in(c, scope, s.count)
-      uses(c, scope, s.body)
-    } else if k == "for" {
-      uses_in(c, scope, s.iter)
-      uses(c, scope, s.body)
+      scope.loops = around
     } else if k == "try" {
       uses(c, scope, s.body)
       if s.handler != nil {
@@ -433,11 +597,9 @@ fn use(scope, name, change) {
         if s.file {
           v.shared = true
         } else {
-          v.boxed = true
-          for t in inside {
-            t.captured[v.id] = v
-          }
+          take_along(v, inside)
         }
+        keep_rounds(v, s, inside)
       }
       if v.param and v.ready {
         return nil
@@ -445,6 +607,132 @@ fn use(scope, name, change) {
     }
     push(inside, s)
     s = s.parent
+  }
+}
+
+# These functions, one inside the other, have the variable with them.
+fn take_along(v, inside) {
+  v.boxed = true
+  for t in inside {
+    t.captured[v.id] = v
+  }
+}
+
+# ---------------------------------------------------------------- the rounds of loops
+
+# What a loop gives a value to is another variable in each round for the
+# functions made in it, also in functions or blocks inside:
+#
+#   for i, task in tasks \{ button("Done") \{ remove(tasks, i) } }
+#
+# While the round runs, all of them share the variable with it. When it ends,
+# those functions get a copy of their own (core.cell_apart), so that they do
+# not see what the next rounds do. Everything else has one variable all the
+# time.
+#
+# This is for the variables of a `for`, for those that the loop gives a value
+# before it does anything else with them, and for those that are only in the
+# loop. A variable that has a value before the loop and that the rounds only
+# add to stays one for all. What blocks after calls do counts as done later,
+# but for those that are sure to run at once (`now`): row \{ … }.
+#
+# `inside` are the functions that use the variable v of the scope `owner`: the
+# innermost first, each in the next one.
+fn keep_rounds(v, owner, inside) {
+  if len(v.imports) > 0 or any(v.defs, d => d.hoisted) {
+    return nil
+  }
+  k = len(inside)
+  while k > 0 {
+    for loop in inside[k].made_in {
+      if gives(loop, v, owner) {
+        loop.vars[v.id] = v
+        v.kept = true
+        v.boxed = true
+        for t in inside[1..k] {
+          t.captured[v.id] = v
+          t.keeps[v.id] = true
+        }
+      }
+    }
+    k -= 1
+  }
+}
+
+# Whether each round of a loop gives v a value of its own.
+fn gives(loop, v, owner) {
+  if loop.of.id == owner.id and v.name in loop.names {
+    return true
+  }
+  if loop.first == nil {
+    loop.first = {}
+    first_given(loop.stmts, loop.first, {})
+  }
+  return has(loop.first, v.name) or
+    (not v.param and times(loop, v.name) == times(owner, v.name))
+}
+
+# The names that statements give a value to before they do anything else with
+# them, in the order in which they are written; `seen` are the others so far.
+# What the functions inside do comes later.
+fn first_given(stmts, first, seen) {
+  for s in stmts {
+    k = s.k
+    for e in get(s, "matches", []) {
+      count_names(e.a, seen)
+      for arm in e.arms {
+        count_names(arm.patterns, seen)
+        first_given(arm.body, first, seen)
+      }
+    }
+    if k == "let" {
+      count_names(s.value, seen)
+      is_given(s.name, first, seen)
+    } else if k == "assign" and s.target.k == "name" and s.op == nil {
+      count_names(s.value, seen)
+      is_given(s.target.name, first, seen)
+    } else if k == "fn" {
+      is_given(s.name, first, seen)
+      count_names(s.body, seen)
+    } else if k == "if" {
+      count_names(s.cond, seen)
+      first_given(s.then, first, seen)
+      if s.els != nil {
+        first_given(s.els, first, seen)
+      }
+    } else if k == "for" {
+      count_names(s.iter, seen)
+      is_given(s.a, first, seen)
+      if s.b != nil {
+        is_given(s.b, first, seen)
+      }
+      first_given(s.body, first, seen)
+    } else if k == "while" or k == "repeat" {
+      count_names([get(s, "cond"), get(s, "count")], seen)
+      first_given(s.body, first, seen)
+    } else if k == "expr" and get(s.e, "block", false) and block_of(s.e).now {
+      count_names(filter(s.e.args, a => a.k != "lambda"), seen)
+      first_given(block_of(s.e).body, first, seen)
+    } else if k == "try" {
+      first_given(s.body, first, seen)
+      if s.handler != nil {
+        if s.name != nil {
+          is_given(s.name, first, seen)
+        }
+        first_given(s.handler, first, seen)
+      }
+      if get(s, "finally") != nil {
+        first_given(s.finally, first, seen)
+      }
+    } else {
+      count_names(s, seen)
+    }
+  }
+}
+
+fn is_given(name, first, seen) {
+  if not has(seen, name) {
+    first[name] = true
   }
 }
 

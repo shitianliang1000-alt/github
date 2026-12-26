@@ -20,6 +20,10 @@
 # and so are sentences, which name things first and say at the end what to do
 # with them: 「こんにちは」を表示する.
 #
+# A call that is a statement can have a block after it: button("Add") \{ … },
+# row \{ … }, 「追加」ボタン \{ … }. The block is its last argument in order, a
+# lambda without parameters that has `block`; the call has `block` too.
+#
 # Only the first mistake counts. The parser notes it and goes to the end of
 # the program, where everything stops by itself; what it was reading is then
 # no tree to use.
@@ -61,11 +65,13 @@ fn parse(src, toks, keywords) {
 #   sentences    {start, end, verb, args}: a call written as a sentence
 #   commands     [end of the name, start and end of the arguments] of a call
 #                without parentheses
+#   blocks       where the names of functions are that have only a block after
+#                them: row \{ … }
 #   possessives  {start, end, left, member}: 人の名前
 fn new_info() {
   return {
     postfix: [], overrides: {}, bodies: {}, returns: {}, units: {},
-    sentences: [], commands: [], possessives: []
+    sentences: [], commands: [], blocks: {}, possessives: []
   }
 }
 
@@ -771,13 +777,21 @@ fn function_body(p) {
 
 # At {: whether it starts a map ({ or { and key:), not a block.
 fn map_ahead(p) {
+  k = past_lines(p)
+  return sign_at(p, k, "\}") or key_at(p, k)
+}
+
+# At \{: how far it is to what comes first after it.
+fn past_lines(p) {
   k = 1
   while kind_at(p, k) == "nl" {
     k += 1
   }
-  if sign_at(p, k, "\}") {
-    return true
-  }
+  return k
+}
+
+# Whether the key of a map is k tokens on.
+fn key_at(p, k) {
   return kind_at(p, k) in ["name", "text", "num", "kw"] and sign_at(p, k + 1, ":")
 }
 
@@ -848,6 +862,8 @@ fn expression_statement(p) {
   s.e = e
   if is_kw(p, "を") and not kw_at(p, 1, "return") {
     s.e = sentence(p, e)
+  } else if function_follows(p, e) {
+    s.e = text_first(p, e)
   } else if sentence_follows(p, e) {
     s.e = sentence(p, e)
   } else if e.k == "name" and value_follows(p) {
@@ -866,8 +882,71 @@ fn expression_statement(p) {
     check_in_function(p, first)
     s.k = "return"
     s.value = e
+    return s
+  }
+  if is_at(p, "\{") and takes_block(p, s.e) {
+    s.e = with_block(p, s.e)
   }
   return s
+}
+
+# --------------------------------------------- blocks after calls
+
+# Whether the \{ at the parser starts a block for the call before it, or for
+# the function: row \{ … }. In f \{a: 1} it is a map, which has to be in
+# parentheses.
+fn takes_block(p, e) {
+  return e.k in ["call", "method", "name", "field"] and not key_at(p, past_lines(p))
+}
+
+fn with_block(p, e) {
+  b = node("lambda", start_here(p))
+  b.params = []
+  b.defaults = []
+  b.block = true
+  if e.k == "name" or e.k == "field" {
+    p.info.blocks[p.toks.starts[before(p)]] = true
+  }
+  b.body = function_body(p)
+  finish(p, b)
+  if e.k == "name" {
+    e = {k: "call", f: e, args: [], start: e.start, end: 0}
+  } else if e.k == "field" {
+    e = {k: "method", a: e.a, name: e.name, args: [], start: e.start, end: 0}
+  }
+  insert(e.args, len(filter(e.args, a => a.k != "named")) + 1, b)
+  e.block = true
+  return finish(p, e)
+}
+
+# Whether a text has the function after it that the block then is for:
+# 「追加」ボタン \{ … }, 「割り勘」の画面 \{ … }.
+fn function_follows(p, e) {
+  if not (e.k in ["text", "interp"]) or kind(p) != "name" {
+    return false
+  }
+  if val(p) == "の" {
+    return kind_at(p, 1) == "name" and sign_at(p, 2, "\{")
+  }
+  return sign_at(p, 1, "\{") and is_callable(p, without_no(p, val(p)))
+}
+
+# の画面 → 画面
+fn without_no(p, word) {
+  if starts_with(word, "の") and len(word) > 1 and not is_name(p, word) {
+    return word[2..len(word)]
+  }
+  return word
+}
+
+fn text_first(p, e) {
+  if val(p) == "の" {
+    advance(p)
+  }
+  end = p.toks.ends[p.i]
+  word = without_no(p, val(p))
+  advance(p)
+  return call_of(p, e, [{value: e}, {role: "object"}], name_node(word, end - len(word), end))
 }
 
 # The next `count` tokens end a statement that `keyword` should start.
@@ -1007,7 +1086,8 @@ fn sentence(p, first) {
       advance(p)
     }
     if verb == nil {
-      if kind(p) == "name" and not natural.is_particle(val(p)) and ends_after(p, 1) {
+      if kind(p) == "name" and not natural.is_particle(val(p)) and
+          (ends_after(p, 1) or sign_at(p, 1, "\{")) {
         verb = name_node(val(p), start_here(p), p.toks.ends[p.i])
         advance(p)
       } else if at_end(p) {

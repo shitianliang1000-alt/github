@@ -144,9 +144,9 @@ statement   = ( "let" | "var" ) NAME "=" expression
             | "needs" NAME { "." NAME } [ TEXT ]
             | "test" TEXT block
             | "expect" expression
-            | NAME argument { "," argument }
+            | NAME argument { "," argument } [ block ]
             | block
-            | expression .
+            | expression [ block ] .
 member      = [ "let" | "var" ] NAME [ "=" expression ]
             | "fn" NAME parameters body .
 
@@ -181,6 +181,7 @@ unit        = UNITNAME [ "^" [ "-" ] NUMBER ] { ( "/" | "*" ) UNITNAME [ "^" [ "
 - `NAME` is a word that is no [keyword](#names-and-keywords), or any word in backticks. `CURRENCY` is one of `$` `¥` `€` `£` `₩` `₹` `R$` `US$`.
 - A list of things separated by commas may end with one more comma.
 - At the start of a statement and after `=>`, `{` starts a map when `}` or a key with `:` follows, and a block otherwise.
+- A block after an expression belongs to a [call](#blocks-after-calls), or to a name or a field that is then called with only the block.
 - Without `fn`, the body of a function that has no name follows `=>`.
 - `test`, `needs` and `class` stand at the top level of a file, `return` in a function, `break` and `continue` in a loop, `self` in a method.
 - After a number, `/` and `*` belong to its unit when no space is around them: `60 km/h` is a speed.
@@ -703,7 +704,7 @@ error[type]: sum needs numbers, but one of the values is nil
 - `repeat n { … }` runs `n` times, for a whole `n` from 0 on; `repeat { … }` runs until something ends it.
 - `for x in xs { … }` runs for every item of a list or range, every key of a map or every character of a text. `for i, x in xs` gives the position as well, and `for key, value in m` the key and the value. The loop goes through what was there when it began, even if the list changes.
 
-`break` ends the innermost loop, and `continue` goes on with its next round. The variables of a `for` are ordinary variables, and keep their last value.
+`break` ends the innermost loop, and `continue` goes on with its next round. The variables of a `for` are ordinary variables, and have their last value after the loop.
 
 ```lang
 for i, letter in "ab" { print(i, letter) }
@@ -729,6 +730,26 @@ cake 450
 1
 3
 5
+```
+
+A function that is made in a round of a loop keeps the variables of that round as they are when it ends: those of the `for`, those that the round gives a value before it does anything else with them, and those that are only in the loop. While the round runs, both have the same variable. What was there before the loop and is only added to stays one variable for all.
+
+```lang compiled-only
+total = 0
+show = []
+for name, price in {tea: 300, cake: 450} {
+  line = "{name}: {price}"
+  push(show, () => {
+    total += price
+    print(line, total)
+  })
+}
+for f in show { f() }
+```
+
+```text
+tea: 300 300
+cake: 450 750
 ```
 
 ## Functions
@@ -768,6 +789,41 @@ print(sorted(["pear", "fig", "kiwi"], len), max([3, -5], abs), reduce(1..5, (a, 
 ```
 
 What each built-in function does is in the [reference](reference.md).
+
+### Blocks after calls
+
+A call that is a statement can have a block after it, in the same line. The block is a function without parameters, and the call gets it as its next argument in order. A name with only a block after it is called with it.
+
+```lang compiled-only
+fn boxed(title, body) {
+  print("+-- {title}")
+  body()
+  print("+--")
+}
+fn twice(body) {
+  body()
+  body()
+}
+count = 0
+boxed "Tea" {
+  price = 300
+  print(price)
+}
+twice { count += 1 }
+print(price, count)
+```
+
+```text
++-- Tea
+300
++--
+300 2
+```
+
+- When the block runs, and how often, is up to the function.
+- The names in the block are those of the place where it is written, as in the block of an `if`. What gets a value there is there after it too, once the block has run. Only the variables of a `for` in it are its own.
+- `return` ends the block, not the function around it. `break` and `continue` cannot leave it.
+- `f {a: 1}` is no call with a map: that needs parentheses, `f({a: 1})`.
 
 ## Classes
 
@@ -857,6 +913,8 @@ These forms are other ways to write what is described above. They mean exactly t
 | `人 の 名前`, `人の名前` | `人.名前` |
 
 **Sentences** in Japanese and Korean name the values first, each with a particle, and the function last: `「こんにちは」を表示する`, `果物 に 「みかん」 を 追加する`, `"안녕"을 출력하세요`. The values are given in the order in which they stand. For the functions that put something into something, or take it out, the particles decide instead, so that `果物 に 「みかん」 を 追加する` and `「みかん」 を 果物 に 追加する` both mean `追加(果物, 「みかん」)`.
+
+**What a [block](#blocks-after-calls) is for** can come first in Japanese, when it is a text: `「お茶」枠 { … }` and `「お茶」の枠 { … }` mean `枠 「お茶」 { … }`, for a function `枠` of the program.
 
 A name that the program defines always comes first, before all of this.
 
@@ -975,6 +1033,6 @@ Beyond them, the error is of the kind `limit` or `math`. The playground also sto
 
 The [compiler that is written in Lang](../bootstrap/README.md) does everything on this page, except that it skips `test` blocks.
 
-It can also do something that the `lang` command cannot do yet: [matrices and vectors](matrices.en.md), with the operator `@`.
+It can also do what the `lang` command cannot do yet: [blocks after calls](#blocks-after-calls), functions that [keep the variables of a round](#loops), and [matrices and vectors](matrices.en.md) with the operator `@`.
 
 How deep calls can go depends on the computer.

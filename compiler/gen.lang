@@ -29,6 +29,7 @@ let T_TEXT = 1
 let T_LIST = 2
 let T_FUNC = 4
 let T_BIG = 6
+let T_CELL = 7
 let T_FRACTION = 8
 let T_MATRIX = 10
 let T_AMOUNT = 11
@@ -1641,7 +1642,14 @@ fn give_places(c, m) {
   }
   for v in values(m.scope.names) {
     if v.shared and not names.always_function(v) {
-      v.place = add_global(c, m.id + "." + v.name, MISSING)
+      start = MISSING
+      if v.kept {
+        # The global always has the same cell, in which the value is.
+        start = data_alloc(c, 24)
+        data_put(c, start, T_CELL, 4)
+        data_put(c, start + 8, MISSING, 8)
+      }
+      v.place = add_global(c, m.id + "." + v.name, start)
       if v.flagged {
         v.flag = add_global(c, m.id + ".(let " + v.name + ")", 0)
       }
@@ -1818,7 +1826,11 @@ fn begin(f, def) {
         } else {
           i64c(f, MISSING)
         }
-        call_rt(f, "core.cell_new")
+        if v.kept {
+          call_rt(f, "core.cell_kept")
+        } else {
+          call_rt(f, "core.cell_new")
+        }
         f.places[v.id] = new_local(f)
         local_set(f, f.places[v.id])
       } else {
@@ -2182,6 +2194,7 @@ fn stmt(f, s) {
     cond(f, s.cond)
     op(f, wasm.I32_EQZ)
     br_if_to(f, "break")
+    end_round(f, s)
     open(f, "continue", wasm.BLOCK, wasm.NOTHING)
     block(f, s.body)
     close(f)
@@ -2189,6 +2202,7 @@ fn stmt(f, s) {
     close(f)
     close(f)
     loop_end(f, b)
+    end_round(f, s)
   } else if k == "repeat" {
     repeat_loop(f, s)
   } else if k == "for" {
@@ -2637,8 +2651,24 @@ fn repeat_loop(f, s) {
   local_set(f, i)
   b = loop_start(f)
   count_start(f, i, n, false)
+  end_round(f, s)
   count_end(f, i, 1, s)
   loop_end(f, b)
+  end_round(f, s)
+}
+
+# Where the next round of a loop starts, and after the loop: the functions made
+# in the round before keep its variables (names.keep_rounds).
+fn end_round(f, s) {
+  if not f.raw {
+    for v in values(s.rounds.vars) {
+      if not v.dropped {
+        load_cell(f, v)
+        call_rt(f, "core.cell_apart")
+        op(f, wasm.DROP)
+      }
+    }
+  }
 }
 
 fn for_loop(f, s) {
@@ -2663,10 +2693,12 @@ fn for_loop(f, s) {
     }
     b = loop_start(f)
     count_start(f, i, n, it.inclusive)
+    end_round(f, s)
     local_get(f, i)
     loop_var(f, s.a, s.line)
     count_end(f, i, step, s)
     loop_end(f, b)
+    end_round(f, s)
     return nil
   }
   if f.raw {
@@ -2692,6 +2724,7 @@ fn for_loop(f, s) {
   local_set(f, n)
   b = loop_start(f)
   count_start(f, i, n, false)
+  end_round(f, s)
   local_get(f, i)
   op(f, wasm.WRAP)
   memory_at(f, wasm.LOAD, 3, 0)
@@ -2704,6 +2737,7 @@ fn for_loop(f, s) {
   }
   count_end(f, i, step, s)
   loop_end(f, b)
+  end_round(f, s)
   if f.c.matrices {
     # The loop needs the list up to here: matrix.lang looks for matrices that
     # nothing has any more, and does not see what only i and n lead to.
@@ -2872,24 +2906,33 @@ fn assign(f, s) {
 fn load_var(f, v) {
   if names.always_function(v) {
     i64c(f, fn_object(f.c, v.defs[1].fr))
+  } else if v.boxed {
+    load_cell(f, v)
+    op(f, wasm.WRAP)
+    memory_at(f, wasm.LOAD, 3, 8)
   } else if v.place != nil {
     global_get(f, v.place)
   } else {
     local_get(f, f.places[v.id])
-    if v.boxed {
-      op(f, wasm.WRAP)
-      memory_at(f, wasm.LOAD, 3, 8)
-    }
+  }
+}
+
+# The cell that a variable is in: this function has it, or the file.
+fn load_cell(f, v) {
+  if has(f.places, v.id) {
+    local_get(f, f.places[v.id])
+  } else {
+    global_get(f, v.place)
   }
 }
 
 fn store_var(f, v) {
-  if v.place != nil {
+  if v.place != nil and not v.boxed {
     global_set(f, v.place)
   } else if v.boxed {
     p = spare(f)
     local_set(f, p)
-    local_get(f, f.places[v.id])
+    load_cell(f, v)
     op(f, wasm.WRAP)
     local_get(f, p)
     memory_at(f, wasm.STORE, 3, 8)
@@ -2935,7 +2978,7 @@ fn load_flag(f, v) {
 # Gives this function's own variable the value on the stack (let, var, for,
 # fn, import).
 fn give(f, name, constant) {
-  v = f.scope.names[name]
+  v = names.given(f.scope, name)
   store_var(f, v)
   if v.flagged {
     set_flag(f, v, constant)
@@ -3054,7 +3097,9 @@ fn assign_name(f, name, line) {
     change_var(f, v, line)
     return nil
   }
-  if len(ch.vars) == 1 and v.scope == f.scope.id and not v.lets {
+  mine = names.given(f.scope, name)
+  only_mine = len(ch.vars) == 1 and mine != nil and v.id == mine.id
+  if only_mine and not v.lets {
     store_var(f, v)
     mark(f, v)
     return nil
@@ -3062,15 +3107,15 @@ fn assign_name(f, name, line) {
   p = temp(f)
   local_set(f, p)
   assign_to(f, name, ch, 1, p, line)
-  if len(ch.vars) == 1 and v.scope == f.scope.id {
+  if only_mine {
     mark(f, v)
   }
 }
 
 fn assign_to(f, name, ch, i, p, line) {
   if i > len(ch.vars) {
-    if has(f.scope.names, name) and not f.scope.names[name].dropped {
-      v = f.scope.names[name]
+    v = names.given(f.scope, name)
+    if v != nil and not v.dropped {
       local_get(f, p)
       store_var(f, v)
       if v.flagged {
@@ -3113,8 +3158,16 @@ fn function_value(f, d) {
   for i, v in taken {
     local_get(f, p)
     op(f, wasm.WRAP)
-    local_get(f, f.places[v.id])
+    load_cell(f, v)
     memory_at(f, wasm.STORE, 3, 8 + 8 * i)
+    if has(d.scope.keeps, v.id) {
+      load_cell(f, v)
+      local_get(f, p)
+      i64c(f, 8 + 8 * i)
+      op(f, wasm.ADD)
+      call_rt(f, "core.cell_lend")
+      op(f, wasm.DROP)
+    }
   }
   local_get(f, p)
 }

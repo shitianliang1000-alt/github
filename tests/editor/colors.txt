@@ -188,3 +188,35 @@ number 5
 unit reais
 number 2
 unit horas
+=== blocks after calls
+? colors en
+fn twice(body) {
+  body()
+}
+twice { print "hello" }
+twice { x = {a: 1} }
+---
+keyword fn
+function twice
+function body
+function twice
+built-in print
+text "hello"
+function twice
+number 1
+
+=== a text before the function of a block
+? colors ja
+関数 枠(題, 中身) { 中身() }
+「お茶」の枠 { 見せる 1 }
+枠 「水」 { }
+---
+keyword 関数
+function 枠
+function 中身
+text 「お茶」
+function 枠
+built-in 見せる
+number 1
+function 枠
+text 「水」

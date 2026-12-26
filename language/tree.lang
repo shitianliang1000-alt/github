@@ -187,7 +187,8 @@ fn note_places(nodes, place, places) {
   for node in nodes {
     note_place(names_of(node), place, places)
     functions = functions_of(node)
-    if len(functions) == 0 {
+    # The names in the block after a call are those of the place around it.
+    if len(functions) == 0 or has(node, "block") {
       note_places(parts_of(node), place, places)
     } else {
       here = [node.start, node.end]

@@ -3466,6 +3466,58 @@ fn cell_new(v) {
   return c
 }
 
+# A cell for a variable that functions keep from a round of a loop. It knows the
+# places in those functions where its address is, after its value: a list of
+# how many there are, how many there is room for, and the places.
+fn cell_kept(v) {
+  c = alloc(24)
+  store(c, T_CELL)
+  store(c + 8, v)
+  store(c + 16, 0)
+  return c
+}
+
+# A function made in a round has the cell at this place.
+fn cell_lend(c, place) {
+  places = load(c + 16)
+  n = 0
+  room = 0
+  if places != 0 {
+    n = load32(places)
+    room = load32(places + 4)
+  }
+  if n == room {
+    more = alloc(8 + 8 * (2 * room + 2))
+    mem_copy(more + 8, places + 8, 8 * n)
+    store32(more + 4, 2 * room + 2)
+    store(c + 16, more)
+    places = more
+  }
+  store(places + 8 + 8 * n, place)
+  store32(places, n + 1)
+  return NIL
+}
+
+# The round is over: from now on, the functions made in it share a cell of
+# their own, which has the same value.
+fn cell_apart(c) {
+  places = load(c + 16)
+  if places == 0 {
+    return NIL
+  }
+  n = load32(places)
+  if n == 0 {
+    return NIL
+  }
+  theirs = cell_kept(load(c + 8))
+  store(theirs, load(c))
+  for i in 0..<n {
+    store(load(places + 8 + 8 * i), theirs)
+  }
+  store32(places, 0)
+  return NIL
+}
+
 # A function with room for n cells, which the program then puts in.
 fn closure_new(n, info) {
   f = alloc(16 + 8 * n)

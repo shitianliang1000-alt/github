@@ -64,6 +64,16 @@ fn sign_at(toks, i) {
   return nil
 }
 
+# Whether a token is the first of a statement.
+fn is_first(toks, i) {
+  return i == 1 or toks.kinds[i - 1] == "nl" or sign_at(toks, i - 1) in ["\{", "\}", ";"]
+}
+
+# Whether a name is called with only a block: row \{ … }
+fn is_before_block(toks, i) {
+  return sign_at(toks, i + 1) == "\{" and is_first(toks, i)
+}
+
 # At "(": the names in it are parameters after 関数 f and before =>.
 fn note_parameters(toks, i, names) {
   kinds = toks.kinds

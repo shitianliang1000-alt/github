@@ -145,6 +145,7 @@ fn paint_tokens(p, toks) {
         sign = names.sign_at(toks, i - 1)
       }
       next = names.sign_at(toks, i + 1)
+      called = next == "(" or names.is_before_block(toks, i)
       joined = sign == "/" or sign == "*"
       unit = is_number(toks, i - 1) and is_unit_after(val, next)
       if target and (joined or sign == "->" or kind_at(toks, i - 1) == "kw" and
@@ -165,12 +166,17 @@ fn paint_tokens(p, toks) {
         }
       } else if lexer.is_quoted(p.draft.src, start) {
         # `si`: a name as it is, never natural wording
-        color = known_color(p.draft, val, next == "(")
+        color = known_color(p.draft, val, called)
         if color != nil and color != "" {
           push(p.out, [start, end, color])
         }
       } else {
-        for part in word_colors(p, val, next == "(") {
+        if next == "\{" and kind_at(toks, i - 1) == "text" and starts_with(val, "の") {
+          # What a block is for, then its function: 「追加」のボタン \{ … }
+          start += 1
+          val = val[2..len(val)]
+        }
+        for part in word_colors(p, val, called) {
           push(p.out, [start + part[1], start + part[2], part[3]])
         }
       }
