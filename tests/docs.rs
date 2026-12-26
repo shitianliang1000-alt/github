@@ -255,6 +255,10 @@ fn code_in_the_docs_works() {
             let words: Vec<&str> = f.info.split_whitespace().collect();
             let file = words.iter().find_map(|w| w.strip_prefix("file="));
             let place = format!("{}:{}", doc, f.open);
+            if words.contains(&"compiled-only") {
+                // Only the compiler can do this: tests/windows.mjs has it.
+                continue;
+            }
             if words.first() != Some(&"lang") {
                 if let Some(path) = file {
                     let target = dir.join(path);

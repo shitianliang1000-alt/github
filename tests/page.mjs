@@ -191,8 +191,12 @@ class Page {
     return this.get("[document.activeElement.ariaLabel, document.activeElement.value]");
   }
 
-  async picture(file) {
-    const { cssContentSize: { height } } = await this.tell("Page.getLayoutMetrics");
+  // A picture of the whole page, or of what is above a heading.
+  async picture(file, end) {
+    const { cssContentSize } = await this.tell("Page.getLayoutMetrics");
+    const height = end === undefined ? cssContentSize.height : await this.get(`
+      Array.from(document.querySelectorAll("h2, h3"))
+        .find((one) => one.textContent === ${JSON.stringify(end)}).getBoundingClientRect().top - 24`);
     const { data } = await this.tell("Page.captureScreenshot", {
       captureBeyondViewport: true,
       clip: { x: 0, y: 0, width: await this.get("innerWidth"), height, scale: 1 },
@@ -451,13 +455,13 @@ async function fits(page) {
 
 if (pictures) {
   mkdirSync(pictures, { recursive: true });
-  for (const [name, file, width] of [["share", "share_ja.lang", 420], ["budget", "budget_ja.lang", 420],
-    ["power", "power_ja.lang", 420], ["split", "split_bill.lang", 420]]) {
+  for (const [name, file, end] of [["share", "share_ja.lang"], ["split", "split_bill.lang"],
+    ["budget-ja", "budget_ja.lang", "記録"], ["budget", "budget.lang", "Records"]]) {
     const program = await start(file, examples);
     for (const dark of [false, true]) {
-      const page = await Page.open(program.url, { width, height: 300, dark, scale: 2 });
+      const page = await Page.open(program.url, { width: 420, height: 300, dark, scale: 2 });
       await pause(400);
-      await page.picture(join(pictures, `window-${name}${dark ? "-dark" : ""}.png`));
+      await page.picture(join(pictures, `window-${name}${dark ? "-dark" : ""}.png`), end);
       await page.close();
     }
     program.stop();

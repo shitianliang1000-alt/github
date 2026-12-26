@@ -95,6 +95,43 @@ window "Tip" {
   Tip [20% %] amount tidy: 20
   To pay = $120
 
+=== numbers as people write them
+window "Bill" {
+  total = input("Total", 12800円)
+  people = input("People", 4)
+  print total / people
+}
+---
+[Bill]
+  Total [12,800 円] amount
+  People [4] number
+  3200円
+> Total = １２００
+[Bill]
+  Total [１２００ 円] amount tidy: 1,200
+  People [4] number
+  300円
+> Total = 1,500円
+[Bill]
+  Total [1,500円 円] amount tidy: 1,500
+  People [4] number
+  375円
+> Total = ￥2000
+[Bill]
+  Total [￥2000 円] amount tidy: 2,000
+  People [4] number
+  500円
+> People = ５
+[Bill]
+  Total [￥2000 円] amount tidy: 2,000
+  People [５] number tidy: 5
+  400円
+> People = 1/2
+[Bill] held
+  Total [￥2000 円] amount tidy: 2,000
+  People [1/2] number ! this is not a number
+  400円
+
 === texts, long texts and dates
 window "Note" {
   title = input("Title")

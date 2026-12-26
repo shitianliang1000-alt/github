@@ -1,0 +1,258 @@
+# Programs with windows
+
+[日本語](windows.ja.md)
+
+A few lines make a window with fields and buttons. You write only what there is
+to see. Lang takes care of where things go, of the colors, and of how it looks
+on a phone or on a dark screen.
+
+```lang
+window "Split the bill" {
+  bill = input("Bill", $86.50)
+  tip = slider("Tip (%)", 0..30, 15)
+  people = slider("People", 1..12, 3)
+
+  total = round(bill * (100 + tip) / 100, 2)
+  row {
+    show_big("With the tip", total)
+    show_big("Each person", ceil(total / people * 100 / $1) / 100 * $1)
+  }
+}
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/window-split-dark.png">
+  <img src="images/window-split.png" width="420" alt="The window “Split the bill”: the bill is $86.50, the tip 15 percent, and there are 3 people. Below, in large numbers: with the tip $99.48, each person $33.16">
+</picture>
+
+The results change while somebody is still typing.
+
+So far, only the [new compiler, which is written in Lang](../bootstrap/README.md),
+has windows. The `lang` command that you can download has none yet. To use them,
+build the new one once, in this folder (with Python and Node.js):
+
+```sh
+sh bootstrap/build.sh
+```
+
+## Running it
+
+On Linux on x86-64, that makes `build/lang`:
+
+```sh
+build/lang examples/windows/split_bill.lang
+```
+
+The window opens in your browser. If it does not, put the address from the
+terminal into the browser. When you close the page, the program ends. The
+environment variable `BROWSER` says which browser opens it.
+
+On other systems, Node.js runs it:
+
+```sh
+node host/run.mjs --allow build/lang.wasm examples/windows/split_bill.lang
+```
+
+To give a program to somebody, make a file of it:
+
+| Command | What it makes |
+|---|---|
+| `lang build split_bill.lang split.html` | one page. It works by opening it, on phones too, with nothing installed, and does not use the internet |
+| `lang build split_bill.lang split` | an executable (Linux on x86-64) |
+
+A program that is a page cannot read or write files.
+
+## The block runs again whenever something changes
+
+The block of a `window` runs from top to bottom once at the start, and again each
+time somebody types or presses something. So there is no need to say “when the
+bill changes, calculate again”: write the calculation once, and it is always
+right.
+
+That decides what goes where:
+
+- **What the program must remember** goes before the window. With `count = 0` in
+  the window, it would be 0 again every time.
+- **What must happen once** goes into the block of a button.
+
+```lang
+count = 0
+window "Count" {
+  show_big("Count", count)
+  row {
+    button "One more" { count += 1 }
+    button "Start again" { count = 0 }
+  }
+}
+```
+
+## Asking for something
+
+| You write | What it makes | What it gives |
+|---|---|---|
+| `input("Name")` | a field with one line | a text |
+| `input("People", 4)` | a field for a number; `4` is what it has at first | a number |
+| `input("Bill", $86.50)` | a field for a number with a unit | an amount like `$86.50` |
+| `input("Date", today())` | a field for a date | a text like `"2026-12-26"` |
+| `input("Notes", "first line\nsecond line")` | a field with many lines, when the first value has more than one | a text |
+| `checkbox("With tax")`, `checkbox("With tax", true)` | a box to tick | `true` or `false` |
+| `slider("People", 1..20)`, `slider("People", 1..20, 4)` | a knob to move along a range or a list | the number it is at |
+| `select("Size", ["S", "M", "L"])`, `select(…, "M")` | choices: a few short ones side by side, more of them in a list to open | the one that is chosen |
+
+A field for a number takes `1200`, `1,200` and `$1200`. Other units work when they
+are of the same kind: `800 m` in a field for `42 km` is `0.8 km`.
+
+If what somebody types is not a number, the field says so, and the window stays
+as it was until it is corrected. The program never gets a wrong value.
+
+```lang
+window "Trip" {
+  distance = input("Distance", 42 km)
+  time = input("Time", 3 hours)
+  if time > 0 hours {
+    print "On average: {round(distance / time -> km/h, 1)}"
+  }
+}
+```
+
+`reset("Notes")` gives the field of that name its first value again, and `reset()`
+does that for all of them.
+
+## Showing something
+
+| You write | What it makes |
+|---|---|
+| `print "{count} left"` | a line of text |
+| `show_big("Total", $99.48)`, `show_big($99.48)` | a large number, for what matters most |
+| `heading("This month")` | a heading |
+| `table(records)` | a table of a list of maps, such as `read_csv` gives, or of one map |
+| `chart({Food: $150, Travel: $36})` | a chart with bars |
+| `line_chart({October: $1207, November: $1456})` | a chart with a line, for what changes over time |
+
+A map of maps makes a chart with a color for each:
+
+```lang
+window "Electricity" {
+  chart({
+    "2025": {spring: $98, summer: $142, autumn: $89, winter: $151},
+    "2026": {spring: $91, summer: $158, autumn: $83, winter: $134}
+  })
+}
+```
+
+With the mouse on a chart, it shows the values there.
+
+## Side by side
+
+Things go below each other, in the order in which you write them.
+
+| You write | What it makes |
+|---|---|
+| `row { … }` | what is in it, side by side; on a narrow screen it goes on below |
+| `card "Settings" { … }`, `card { … }` | what is in it, with a frame around it |
+
+All of this also works in loops and in `if`. This is a whole list of things to do:
+
+```lang
+tasks = [{name: "Buy milk", done: false}, {name: "Return the book", done: true}]
+
+window "To do" {
+  new = input("What comes next?")
+  button "Add" {
+    if new != "" {
+      push(tasks, {name: new, done: false})
+      reset("What comes next?")
+    }
+  }
+
+  for task in tasks {
+    row {
+      task.done = checkbox(task.name, task.done)
+      button "Delete" { tasks = filter(tasks, t => t != task) }
+    }
+  }
+  print "{len(filter(tasks, t => not t.done))} left"
+}
+```
+
+## Buttons
+
+The block of `button "Add" { … }` runs once each time somebody presses it.
+
+- Enter in a field presses the next button.
+- What the block prints appears below the button and stays there until something
+  changes.
+- `exit()` ends the program.
+
+## As time passes
+
+The block of `timer(1 s) { … }` runs each time that much time has passed.
+
+```lang
+left = 180
+running = false
+window "Three minutes" {
+  show_big("Left", "{floor(left / 60)} min {left mod 60} s")
+  if left == 0 {
+    print "The tea is ready!"
+  } else if running {
+    timer(1 s) { left -= 1 }
+    button "Stop" { running = false }
+  } else {
+    button "Start" { running = true }
+  }
+}
+```
+
+## More than one window
+
+Several windows get tabs at the top. All of them use the variables that are
+written before them. [`examples/windows/budget.lang`](../examples/windows/budget.lang)
+reads a file, shows it as charts, and has a second window to add to it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/window-budget-dark.png">
+  <img src="images/window-budget.png" width="420" alt="The window of household accounts, with the tabs “Overview” and “Add”: what was spent in December 2026, a chart with bars for what it was for, and a chart with a line for the months">
+</picture>
+
+## When there is a mistake
+
+If the program makes a mistake while it draws a window, the window shows what
+there is up to there, then what went wrong and in which line. The program goes
+on. Once what was typed is corrected, the window is back.
+
+## Safety
+
+- A window needs no [permission](spec.en.md#permissions). A program that reads or
+  writes files says so with `needs` at its top, as always.
+- Only this computer can see the window. Its address has a long number that nobody
+  can guess, and it answers no other page. But others who are logged in to the
+  same computer at the time may see the address in the list of running programs.
+- The page loads nothing from the internet, and sends nothing there.
+
+## What is still missing
+
+- Pictures, choosing a file, and colors or sizes of your own.
+- While a window is open, the program does not give memory back. With a fast timer
+  that runs for days, it slowly needs more.
+
+## Names in seven languages
+
+Every program can use the names of every language.
+
+| English | 日本語 | 中文 | 한국어 | Español | Français | Português |
+|---|---|---|---|---|---|---|
+| `window` | `画面` | `窗口` | `창` | `ventana` | `fenêtre` | `janela` |
+| `button` | `ボタン` | `按钮` | `버튼` | `botón` | `bouton` | `botão` |
+| `row` | `横並び` | `横排` | `가로줄` | `fila` | `rangée` | `fileira` |
+| `card` | `カード` | `卡片` | `카드` | `tarjeta` | `carte` | `cartão` |
+| `heading` | `見出し` | `标题` | `제목` | `encabezado` | `titre` | `título` |
+| `checkbox` | `チェック` | `复选框` | `체크박스` | `casilla` | `case_à_cocher` | `caixa_de_seleção` |
+| `slider` | `スライダー` | `滑块` | `슬라이더` | `deslizador` | `curseur` | `controle_deslizante` |
+| `select` | `選択` | `选项` | `선택` | `seleccionar` | `sélectionner` | `selecionar` |
+| `table` | `表` | `表格` | `표` | `tabla` | `tableau` | `tabela` |
+| `chart` | `グラフ` | `图表` | `그래프` | `gráfico` | `graphique` | `gráfico` |
+| `line_chart` | `折れ線グラフ` | `折线图` | `꺾은선그래프` | `gráfico_de_líneas` | `courbe` | `gráfico_de_linhas` |
+| `show_big` | `大きく表示` | `放大显示` | `크게출력` | `mostrar_grande` | `afficher_en_grand` | `mostrar_grande` |
+| `reset` | `リセット` | `重置` | `초기화` | `restablecer` | `réinitialiser` | `redefinir` |
+| `timer` | `タイマー` | `计时器` | `타이머` | `temporizador` | `minuteur` | `temporizador` |

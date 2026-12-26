@@ -21,7 +21,8 @@
 //   > 2: Label = 5      the same in the second window
 //
 // With --write, windows that are missing are filled in, to be read through
-// before they are kept.
+// before they are kept. The programs in docs/windows.*.md and in the READMEs
+// are tried as well.
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -193,5 +194,40 @@ for (const name of readdirSync(folder).sort()) {
   });
   if (write) writeFileSync(join(folder, name), head + made.join("").replace(/\n+$/, "\n"));
 }
+// The programs in the documents show their windows without a mistake, whatever
+// button is pressed, and the table there has every name.
+for (const topic of ["windows.en", "windows.ja", "README.en", "README"]) {
+  if (topics.length > 0 && !topics.includes(topic)) continue;
+  const isMain = topic.startsWith("README");
+  const file = join(root, isMain ? "." : "docs", `${topic}.md`);
+  const text = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+  const programs = text.matchAll(isMain ? /^```lang compiled-only\n(.*?)^```$/gms : /^```lang\n(.*?)^```$/gms);
+  for (const [, program] of programs) {
+    const names = [...program.matchAll(/button "(.*?)"|「([^」]*)」ボタン/g)].map((m) => m[1] ?? m[2]);
+    const wrong = [[], ...names.map((name) => [`(${name})`])].flatMap((steps) => {
+      try {
+        return play(program, steps).filter((part) => !part.startsWith("[") || /^\s*error\[| ! /m.test(part));
+      } catch (e) {
+        // This button is not there at first.
+        return e.message.startsWith("the window has nothing") ? [] : [String(e)];
+      }
+    });
+    if (wrong.length === 0) passed += 1;
+    else {
+      failed += 1;
+      console.log(`FAILED ${topic}: ${program.split("\n").find((line) => /window|画面/.test(line))}\n${wrong[0]}`);
+    }
+  }
+  if (isMain) continue;
+  const table = readFileSync(join(root, "language/windows.lang"), "utf8");
+  for (const [, names] of table.matchAll(/^    names: \[(.*)\],$/gm)) {
+    const row = `| ${names.split(", ").map((name) => name.replaceAll('"', "`")).join(" | ")} |`;
+    if (!text.includes(`\n${row}\n`)) {
+      failed += 1;
+      console.log(`FAILED ${topic}: the table of names should have this row:\n${row}`);
+    }
+  }
+}
+
 console.log(`windows: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

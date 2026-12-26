@@ -144,6 +144,29 @@ error[unit]: units do not match: 5 km (length) and 3 kg (mass) cannot be added
   |       ^^^^^^^^^^^
 ```
 
+### Windows in a few lines
+
+```lang compiled-only
+window "Split the bill" {
+  bill = input("Bill", $86.50)
+  tip = slider("Tip (%)", 0..30, 15)
+  people = slider("People", 1..12, 3)
+
+  total = round(bill * (100 + tip) / 100, 2)
+  row {
+    show_big("With the tip", total)
+    show_big("Each person", ceil(total / people * 100 / $1) / 100 * $1)
+  }
+}
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-split-dark.png">
+  <img src="docs/images/window-split.png" width="400" alt="The window “Split the bill”: the bill is $86.50, the tip 15 percent, and there are 3 people. Below, in large numbers: with the tip $99.48, each person $33.16">
+</picture>
+
+That is all of it. The results change while somebody types, and Lang takes care of the layout and the colors. It opens in the browser, or becomes one HTML file to give to others ([programs with windows](docs/windows.en.md)). So far only the [new compiler](bootstrap/README.md) can do this; it comes to the `lang` command when that is replaced.
+
 ### Safe to run
 
 A program that reads files says which folder it reads. With `data/expenses.csv` holding
@@ -267,11 +290,12 @@ code --install-extension lang.vsix
 - [Specification](docs/spec.en.md): exactly what a program means
 - [Compatibility](docs/compatibility.en.md): what will stay the same, and how anything else may change
 - [Design](docs/design.en.md): why the language is the way it is
+- [Programs with windows](docs/windows.en.md): fields, buttons, tables and charts (only in compiled programs so far)
 - [Matrices and vectors](docs/matrices.en.md): statistics and AI calculations (only in compiled programs so far)
 - [Programs in Python and C](docs/scripts.en.md): the `lang` command of the new compiler runs them, with errors in the words of that language
 - [From JavaScript](docs/javascript.en.md): two ways to run Lang from a web page or a Node.js program
 - [Lang in Lang](bootstrap/README.md): how Lang compiles itself, starting from Python and without Rust
-- [examples/](examples): electricity bill, splitting a bill, train fares and season tickets, household budget, recipe, travel budget, a lending library (classes), everyday Japanese wording, and a first program in each of the seven languages
+- [examples/](examples): electricity bill, splitting a bill, train fares and season tickets, household budget, recipe, travel budget, a lending library (classes), everyday Japanese wording, a first program in each of the seven languages, and [with windows](examples/windows): splitting a bill, electricity, things to do, household accounts
 
 Every code example on this page is run by the tests (`cargo test`), which check that it prints exactly what is shown.
 

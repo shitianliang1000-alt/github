@@ -122,16 +122,21 @@ further out; `--runtime folder` names another one.
 | `runtime/matrix.lang` | matrices and vectors: making, combining and showing them, taking them back, dividing the work among threads |
 | `runtime/vectors.lang` | the calculations with many numbers at once, for processors that work on 2, 4 or 8 |
 | `runtime/matrices.lang` | `sum`, `max` and others for programs that also give them matrices |
+| `runtime/windows.lang`, `runtime/fields.lang` | windows: what is in them, what was typed into the fields, what happens when a button is pressed |
+| `runtime/page.lang`, `runtime/server.lang` | how the page of the windows talks to the program, and the small server with which an executable shows it |
+| `runtime/page/` | that page: how it looks (CSS), and the JavaScript that puts its parts there |
+| `compiler/page.lang` | makes one HTML file of a program with windows |
 | `runtime/python/`, `runtime/c/` | the objects, functions and modules of Python, and the library and header files of C |
 | `runtime/command.lang`, `runtime/host.lang` | running a program that was just made, and what modules ask their host for |
 | `host/lang.mjs` | what a module needs from outside, for Node.js and browsers alike |
-| `host/run.mjs`, `host/node.mjs`, `host/system.mjs` | run a module with Node.js |
+| `host/run.mjs`, `host/node.mjs`, `host/system.mjs`, `host/serve.mjs` | run a module with Node.js, and show its windows in the browser |
 | `bench/` | programs written in Lang, in Python and with NumPy, to measure the speed |
 | [`language/`](../language) | reads programs in all seven languages and answers editors: colors, mistakes, suggestions, help |
 | [`editors/vscode/`](../editors/vscode) | the VS Code extension, which hands those answers to VS Code |
 
 The files of the runtime start with `# raw`, but for `prelude.lang`,
-`units.lang`, `amounts.lang`, `dates.lang` and `matrices.lang`. In raw mode
+`units.lang`, `amounts.lang`, `dates.lang`, `matrices.lang`, `fields.lang`
+and `windows.lang`. In raw mode
 every value is a plain 64-bit number, `+ - * / mod` and the comparisons are
 the machine's own, and `load` and `store` read and write memory. That is how the runtime is written in Lang
 too, with no C, Rust or assembly underneath. In `# raw vectors` there are

@@ -1033,6 +1033,6 @@ Beyond them, the error is of the kind `limit` or `math`. The playground also sto
 
 The [compiler that is written in Lang](../bootstrap/README.md) does everything on this page, except that it skips `test` blocks.
 
-It can also do what the `lang` command cannot do yet: [blocks after calls](#blocks-after-calls), functions that [keep the variables of a round](#loops), and [matrices and vectors](matrices.en.md) with the operator `@`.
+It can also do what the `lang` command cannot do yet: [blocks after calls](#blocks-after-calls), functions that [keep the variables of a round](#loops), [windows](windows.en.md), and [matrices and vectors](matrices.en.md) with the operator `@`.
 
 How deep calls can go depends on the computer.
