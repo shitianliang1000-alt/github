@@ -408,3 +408,91 @@ ko: 시스템이 연결을 허용하지 않아 여기서는 창을 열 수 없�
 es: aquí no se puede abrir ninguna ventana: el sistema no permite conexiones
 fr: impossible d'ouvrir une fenêtre ici : le système n'autorise pas les connexions
 pt: não é possível abrir uma janela aqui: o sistema não permite conexões
+
+en: value
+ja: 値
+zh: 值
+ko: 값
+es: valor
+fr: valeur
+pt: valor
+
+en: nothing is done with this value
+ja: この値はどこにも使われていません
+zh: 这个值没有被使用
+ko: 이 값은 아무 데도 쓰이지 않습니다
+es: no se hace nada con este valor
+fr: rien n'est fait de cette valeur
+pt: nada é feito com este valor
+
+en: to show it, write {}
+ja: 表示するには {} と書きます
+zh: 要显示它，请写 {}
+ko: 표시하려면 {}라고 쓰세요
+es: para mostrarlo, escribe {}
+fr: pour l'afficher, écrivez {}
+pt: para mostrá-lo, escreva {}
+
+en: to go on with the line before, put the '{}' at its end
+ja: 前の行の続きなら、'{}' は前の行の終わりに書きます
+zh: 如果要接着上一行，请把 '{}' 写在上一行的末尾
+ko: 앞줄에 이어 쓰려면 앞줄 끝에 '{}'를 쓰세요
+es: para seguir con la línea anterior, escribe '{}' al final de ella
+fr: pour continuer la ligne précédente, écrivez '{}' à la fin de celle-ci
+pt: para continuar a linha anterior, escreva '{}' no fim dela
+
+en: to give it a value, write '{}'
+ja: 値を入れるときは '{}' と書きます
+zh: 要给它赋值，请写 '{}'
+ko: 값을 넣으려면 '{}'를 쓰세요
+es: para darle un valor, escribe '{}'
+fr: pour lui donner une valeur, écrivez '{}'
+pt: para dar um valor a isso, escreva '{}'
+
+en: to call the function, write {}
+ja: 関数を呼び出すには {} と書きます
+zh: 要调用这个函数，请写 {}
+ko: 함수를 부르려면 {}라고 쓰세요
+es: para llamar a la función, escribe {}
+fr: pour appeler la fonction, écrivez {}
+pt: para chamar a função, escreva {}
+
+en: this change to '{}' is lost: the window sets it again each time
+ja: ここで '{}' を変えても元に戻ります。画面が描き直されるたびに、また最初の値が入るからです
+zh: 这里对 '{}' 的更改不会保留：窗口每次刷新都会重新给它赋值
+ko: 여기서 '{}'를 바꿔도 남지 않습니다: 창을 다시 그릴 때마다 값이 다시 정해집니다
+es: este cambio de '{}' se pierde: la ventana le da su valor de nuevo cada vez
+fr: ce changement de '{}' est perdu : la fenêtre lui redonne sa valeur à chaque fois
+pt: esta mudança em '{}' se perde: a janela dá o valor de novo a cada vez
+
+en: put '{}' before the window
+ja: '{}' を画面の前に書きます
+zh: 请把 '{}' 写在窗口前面
+ko: '{}'를 창 앞에 쓰세요
+es: escribe '{}' antes de la ventana
+fr: écrivez '{}' avant la fenêtre
+pt: escreva '{}' antes da janela
+
+en: to give the field its first value again, write {}
+ja: 入力欄を最初の値に戻すには {} と書きます
+zh: 要让输入框恢复最初的值，请写 {}
+ko: 입력란을 처음 값으로 되돌리려면 {}라고 쓰세요
+es: para devolver al campo su primer valor, escribe {}
+fr: pour redonner au champ sa première valeur, écrivez {}
+pt: para devolver ao campo o primeiro valor, escreva {}
+
+en: this replaces the function '{}'
+ja: ここで関数 '{}' が別の値に置き換わります
+zh: 这里会把函数 '{}' 替换掉
+ko: 여기서 함수 '{}'가 다른 값으로 바뀝니다
+es: esto reemplaza la función '{}'
+fr: ceci remplace la fonction '{}'
+pt: isto substitui a função '{}'
+
+en: choose another name for the value
+ja: 値には別の名前を付けてください
+zh: 请给这个值取别的名字
+ko: 값에는 다른 이름을 붙이세요
+es: elige otro nombre para el valor
+fr: choisissez un autre nom pour la valeur
+pt: escolha outro nome para o valor

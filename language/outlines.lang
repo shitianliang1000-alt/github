@@ -59,7 +59,8 @@ let BLANKS = [
   ["Name", "名前", "名字", "이름", "Nombre", "Nom", "Nome"],
   ["field", "項目", "字段", "필드", "campo", "champ", "campo"],
   ["method", "処理", "方法", "메서드", "método", "méthode", "método"],
-  ["problem", "問題", "问题", "문제", "problema", "problème", "problema"]
+  ["problem", "問題", "问题", "문제", "problema", "problème", "problema"],
+  ["1 s", "1秒", "1秒", "1초", "1 s", "1 s", "1 s"]
 ]
 
 # The outlines in a language: [{keyword, word, text, select, shape}, …].
@@ -87,6 +88,11 @@ fn outlines_in(language) {
     }
   }
   return found
+}
+
+# One of the other words, in a language.
+fn blank(word, language) {
+  return filter(BLANKS, row => row[1] == word)[1][languages.place(language)]
 }
 
 # Japanese has no word for while, but writes の間 after the condition.

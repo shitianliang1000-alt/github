@@ -231,12 +231,61 @@ builtin | 表示 | 表示(«») | 表示(a, b, …) | 値を空白で区切っ�
 画‸
 ---
 1:1-1:2
-builtin | 画面 | 画面(«») | 画面(title?) { … } | 画面を作ります。ブロックに書いたものが上から順に並び、だれかが入力を変えるたびに描き直されます
+builtin | 画面 | 画面 「«名前»」 {⏎  ⏎} | 画面(title?) { … } | 画面を作ります。ブロックに書いたものが上から順に並び、だれかが入力を変えるたびに描き直されます
 
 === the names in the language of the program
 ? complete es
 ventana "Hola" { bot‸ }
 ---
 1:18-1:21
-builtin | botón | botón(«») | botón(label) { … } | a button: the block runs each time somebody presses it
+builtin | botón | botón "«nombre»" {⏎  ⏎} | botón(label) { … } | a button: the block runs each time somebody presses it
 builtin | bit_not | bit_not(«») | bit_not(a) | flips every bit (gives -a - 1)
+
+=== after a text that says what the button is for
+? complete ja
+「メモ」の画面 {
+  「追加」ボ‸
+}
+---
+2:7-2:8
+builtin | ボタン | ボタン {⏎  «»⏎} | ボタン(label) { … } | ボタンを置きます。押すたびにブロックが動きます
+
+=== after a title
+? complete ja
+「メモ」の画‸
+---
+1:6-1:7
+builtin | 画面 | 画面 {⏎  «»⏎} | 画面(title?) { … } | 画面を作ります。ブロックに書いたものが上から順に並び、だれかが入力を変えるたびに描き直されます
+
+=== a function whose block needs nothing before it, and one that needs a time
+? complete fr
+fenêtre "Minuteur" {
+  ran‸
+}
+---
+2:3-2:6
+builtin | rangée | rangée {⏎  «»⏎} | rangée { … } | puts what the block has side by side
+builtin | aléatoire | aléatoire()«» | aléatoire() | a random number from 0 up to (not including) 1
+builtin | intervalle | intervalle(«») | intervalle(n) / range(a, b, step?) | the numbers 1 to n, or a to b (both ends included)
+builtin | entier_aléatoire | entier_aléatoire(«») | entier_aléatoire(a, b) | a random whole number from a to b
+builtin | range | range(«») | range(n) / range(a, b, step?) | the numbers 1 to n, or a to b (both ends included)
+builtin | random | random()«» | random() | a random number from 0 up to (not including) 1
+and 4 more
+
+=== a timer
+? complete zh
+窗口 "倒计时" {
+  计时‸
+}
+---
+2:3-2:5
+builtin | 计时器 | 计时器(«1»秒) {⏎  ⏎} | 计时器(time) { … } | runs the block again and again, with so much time between
+
+=== no second block
+? complete en
+window "A" {
+  but‸ "Add" { }
+}
+---
+2:3-2:6
+builtin | button | button«» | button(label) { … } | a button: the block runs each time somebody presses it

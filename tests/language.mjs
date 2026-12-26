@@ -177,7 +177,7 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
   const more = {};
   const paths = [];
   const read = (file) => readFileSync(join(root, file), "utf8");
-  for (const folder of ["examples", "tests/core"]) {
+  for (const folder of ["examples", "examples/windows", "tests/core"]) {
     for (const name of readdirSync(join(root, folder)).sort()) {
       if (name.endsWith(".lang")) paths.push(`${folder}/${name}`);
     }
@@ -264,10 +264,12 @@ for n in 0..1114111 {
     same ? wrong.length === 0 : wrong.length < 10000, wrong.slice(0, 20).join(" "));
 }
 
-for (const file of readdirSync(join(root, "examples")).filter((f) => f.endsWith(".lang"))) {
-  const program = readFileSync(join(root, "examples", file), "utf8");
-  const found = ask("problems", "en", 0, program);
-  check(`examples/${file} has no problems`, found.length === 0, JSON.stringify(found));
+for (const folder of ["examples", "examples/windows"]) {
+  for (const file of readdirSync(join(root, folder)).filter((f) => f.endsWith(".lang"))) {
+    const program = readFileSync(join(root, folder, file), "utf8");
+    const found = ask("problems", "en", 0, program);
+    check(`${folder}/${file} has no problems`, found.length === 0, JSON.stringify(found));
+  }
 }
 
 console.log(`language: ${passed} passed, ${failed} failed`);

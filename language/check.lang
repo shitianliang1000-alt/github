@@ -1,6 +1,6 @@
 # What is wrong with a program before it runs: names that it never defines,
-# and functions that need a permission it does not ask for. Most problems come
-# with the change that mends them.
+# functions that need a permission it does not ask for, and slips (see
+# slips.lang). Most problems come with the change that mends them.
 #
 # A problem is {level, about, kind, message, hint, start, end, fixes}, where
 # `level` is "error" or "warning", `about` the kind of the problem and `kind`
@@ -14,6 +14,7 @@ import "messages"
 import "natural"
 import "parser"
 import "permissions"
+import "slips"
 import "spelling"
 import "tree"
 import "../runtime/units"
@@ -125,6 +126,10 @@ fn check_tree(c) {
         "the declared permission '\{\}' is never used", [need.permission]
       ), nil, need.start, need.end)
     }
+  }
+  for slip in slips.slips_in(c.src, c.tree, name => function_of(c, name, reading_of(c, name))) {
+    problem = add_problem(c, "warning", slip.about, slip.message, slip.hint, slip.start, slip.end)
+    problem.fixes = slip.fixes
   }
 }
 

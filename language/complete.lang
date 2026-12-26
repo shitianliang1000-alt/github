@@ -47,13 +47,18 @@ fn suggest(src, at, page) {
     start += 1
   }
   around = surroundings(d, start, at)
+  if around.labelled and at > start + 1 and src[start + 1] == "の" {
+    # 「割り勘」の画
+    start += 1
+  }
   # Whether the word stands after a backtick: `si
   quoted = start > 0 and lexer.usual(src[start]) == lexer.QUOTE
   s = {
     draft: d, typed: lower(join(map(src[start + 1..at], lexer.usual))),
     quoted: quoted, close: at == len(src) or lexer.usual(src[at + 1]) != lexer.QUOTE,
     after_number: around.number or glued, for_unit: around.unit, dot: around.dot,
-    parens: around.parens, language: program.own, head: "", found: []
+    parens: around.parens, labelled: around.labelled, blocks: ends_here(src, at),
+    language: program.own, head: "", found: []
   }
   if s.language == nil {
     # A program that has just begun: the first letters can tell.
@@ -90,12 +95,24 @@ fn suggest(src, at, page) {
   return {start: start, end: at, items: best(s.found)}
 }
 
+# Whether nothing follows in the line but the end of a block, so that a block
+# can be put there.
+fn ends_here(src, at) {
+  while at < len(src) and src[at + 1] in [" ", "\t"] {
+    at += 1
+  }
+  return at == len(src) or src[at + 1] in ["\n", "\r", "\}"]
+}
+
 # What may come at a place: nothing (`silent`) in a text or a comment, a unit
 # after a number (`number`) or where one has to come (`unit`), a field or a
 # function after a point (`dot`). In a sentence such as 「やあ」を表示する
-# functions have no parentheses (`parens`).
+# functions have no parentheses (`parens`). `labelled` tells that a text is
+# right before it: 「追加」ボタン.
 fn surroundings(d, start, at) {
-  around = {silent: false, unit: false, number: false, dot: false, parens: true}
+  around = {
+    silent: false, unit: false, number: false, dot: false, parens: true, labelled: false
+  }
   painted = colors.paint(d)
   for c in painted {
     if c[1] < at and at <= c[2] {
@@ -128,6 +145,7 @@ fn surroundings(d, start, at) {
     } else if kind == "name" {
       around.parens = not natural.is_particle(val)
     }
+    around.labelled = kind == "text"
   }
   if at < len(d.src) and d.src[at + 1] == "(" {
     around.parens = false
@@ -367,6 +385,12 @@ fn for_windows(s) {
 
 fn offer_function(s, about, name, aliases, shy) {
   more = call_of(name, not contains(about.sig, "()"), s.parens)
+  if contains(about.sig, "\{ … \}") and s.parens and not s.dot {
+    more = {}
+    if s.blocks {
+      more = with_block(s, name, about.sig)
+    }
+  }
   more.detail = about.sig
   if starts_with(about.sig, about.names[1]) {
     more.detail = name + about.sig[len(about.names[1]) + 1..len(about.sig)]
@@ -389,4 +413,27 @@ fn call_of(name, takes, parens) {
     at -= 1
   }
   return {insert: name + "()", select: [at, at]}
+}
+
+# A function with a block after it, to be filled in: button "name" \{ … }.
+fn with_block(s, name, sig) {
+  head = name
+  select = nil
+  if contains(sig, "(time)") {
+    head += "(" + outlines.blank("1 s", s.language) + ")"
+    select = [len(name) + 1, len(name) + 2]
+  } else if contains(sig, "(") and not s.labelled {
+    quotes = ["\"", "\""]
+    if s.language == "ja" {
+      quotes = ["「", "」"]
+    }
+    word = outlines.blank("name", s.language)
+    head += " " + quotes[1] + word + quotes[2]
+    select = [len(name) + 2, len(name) + 2 + len(word)]
+  }
+  if select == nil {
+    at = len(head) + len(" \{\n  ")
+    select = [at, at]
+  }
+  return {insert: head + " \{\n  \n\}", select: select}
 }
