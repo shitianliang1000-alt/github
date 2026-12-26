@@ -461,6 +461,19 @@ fn chart(v, name, kind, most) {
   if is_map(v) {
     labels = keys(v)
     series = [{title: "", values: values(v)}]
+    if len(v) > 0 and all(values(v), is_map) {
+      # A map for each color: the names are those of all of them.
+      titles = labels
+      labels = []
+      for one in v {
+        for label in keys(v[one]) {
+          if not (label in labels) {
+            push(labels, label)
+          }
+        }
+      }
+      series = map(titles, one => {title: one, values: map(labels, label => get(v[one], label, nil))})
+    }
   } else if is_list(v) and all(v, is_count) {
     labels = map(1..len(v), i => str(i))
     series = [{title: "", values: v + []}]

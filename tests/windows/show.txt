@@ -45,6 +45,22 @@ window "Charts" {
     Jan: 30 30 kWh
     Feb: null
 
+=== charts with several numbers for each name, one map for each color
+window "Charts" {
+  line_chart({"2025": {spring: 12, summer: 30}, "2026": {spring: 14, autumn: 9}})
+}
+---
+[Charts]
+  line
+    2025
+    spring: 12 12
+    summer: 30 30
+    autumn: null
+    2026
+    spring: 14 14
+    summer: null
+    autumn: 9 9
+
 === large numbers
 window "Big" {
   show_big("year", 2026)

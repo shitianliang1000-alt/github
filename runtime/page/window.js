@@ -1,0 +1,695 @@
+// The page that shows the windows of a Lang program. It knows nothing about
+// the program: it sends what somebody did, gets the windows as they are then
+// (see answer in ../windows.lang), and changes what is different on the page.
+//
+//   answer  takes a list of events and gives the windows, or a promise of
+//           them; null when the program can no longer be asked
+//   title   what the page is called when the first window has no title
+
+export function start({ answer, title = "" }) {
+  const app = document.getElementById("app");
+  let words = {};
+  let queue = [];
+  let busy = false;
+  let over = false;
+  let chosen = 0;
+  const timers = new Map();
+
+  // Sends what somebody did. While the program is busy, it waits, and a newer
+  // text in the same field takes the place of the older one.
+  async function send(event) {
+    if (over) return;
+    const last = queue.at(-1);
+    if (last && last.w === event.w && last.id === event.id && "v" in last && "v" in event) queue.pop();
+    queue.push(event);
+    if (busy) return;
+    busy = true;
+    while (queue.length > 0 && !over) {
+      const events = queue;
+      queue = [];
+      show(await answer(events));
+    }
+    busy = false;
+  }
+
+  function el(tag, name, ...inside) {
+    const made = document.createElement(tag);
+    if (name) made.className = name;
+    made.append(...inside);
+    return made;
+  }
+
+  const setText = (node, text) => {
+    if (node.textContent !== text) node.textContent = text;
+  };
+
+  // Makes the children of `parent` those that the nodes describe. What was
+  // there for a node stays, so that nobody loses the place where they type.
+  function fill(parent, nodes, w) {
+    const had = new Map([...parent.children].map((child) => [child.key, child]));
+    const times = {};
+    const keys = nodes.map((node) => {
+      const name = node.id ?? node.k;
+      times[name] = (times[name] ?? 0) + 1;
+      return `${node.k} ${name} ${times[name]}`;
+    });
+    for (const [key, child] of had) {
+      if (!keys.includes(key)) child.remove();
+    }
+    let next = parent.firstElementChild;
+    nodes.forEach((node, i) => {
+      let child = had.get(keys[i]);
+      if (!child) {
+        child = KINDS[node.k].make(node, w);
+        child.key = keys[i];
+      }
+      if (child === next) next = child.nextElementSibling;
+      else parent.insertBefore(child, next);
+      child.node = node;
+      KINDS[node.k].update?.(child, node, w);
+    });
+  }
+
+  // Nodes that belong together: fields side by side, texts as one paragraph,
+  // a text to write with the button for it.
+  const GROUPS = {
+    field: "fields", slider: "fields", select: "fields", check: "checks",
+    text: "texts", big: "bigs", button: "buttons", row: "rows",
+  };
+
+  function grouped(nodes, only = Object.keys(GROUPS)) {
+    const made = [];
+    for (const node of nodes) {
+      const group = only.includes(node.k) && GROUPS[node.k];
+      if (!group) made.push(node);
+      else if (made.at(-1)?.k === group) made.at(-1).nodes.push(node);
+      else made.push({ k: group, nodes: [node] });
+    }
+    for (let i = 0; i + 1 < made.length; i += 1) {
+      const [a, b] = [made[i], made[i + 1]];
+      if (a.k === "fields" && b.k === "buttons" && a.nodes.length === 1 && b.nodes.length === 1
+        && a.nodes[0].kind === "text") {
+        made.splice(i, 2, { k: "entry", nodes: [a.nodes[0], b.nodes[0]] });
+      }
+    }
+    return made;
+  }
+
+  const wrapper = (name) => ({
+    make: () => el("div", name),
+    update: (box, node, w) => fill(box, node.nodes, w),
+  });
+
+  // The button that Enter in a field presses: the next one, but not one of
+  // those for each thing in a list.
+  function pressNext(input) {
+    const after = [...input.closest(".window").querySelectorAll(".press")].find((one) =>
+      !one.closest(".list") && input.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING);
+    after?.click();
+  }
+
+  function press(node, w) {
+    const wrong = app.querySelector(`#window-${w} .wrong input`);
+    if (wrong) wrong.focus();
+    else send({ w, id: node.id });
+  }
+
+  function toldBy(buttons) {
+    return buttons.flatMap((node) => grouped(node.nodes));
+  }
+
+  const label = (node) => el("span", "label", node.label);
+
+  const KINDS = {
+    fields: wrapper("fields"),
+    checks: wrapper("checks"),
+
+    field: {
+      make(node, w) {
+        const input = el(node.kind === "long" ? "textarea" : "input");
+        const isCount = node.kind === "number" || node.kind === "amount";
+        if (isCount) input.inputMode = "decimal";
+        if (node.kind === "date") input.type = "date";
+        if (node.kind === "text") input.enterKeyHint = "done";
+        input.autocomplete = "off";
+        const box = el("span", isCount ? "box count" : "box", input);
+        if (node.before) box.prepend(el("span", "unit before", node.before));
+        if (node.after) box.append(el("span", "unit", node.after));
+        const problem = el("span", "problem");
+        problem.id = `problem-${w}-${node.id}`;
+        const isWide = node.kind === "long" || node.kind === "text";
+        const made = el("label", isWide ? "field wide" : "field", label(node), box, problem);
+        const changed = () => send({ w, id: node.id, v: input.value });
+        input.addEventListener("input", (e) => {
+          // Not in the middle of a word that an input method is making.
+          if (!e.isComposing) changed();
+        });
+        input.addEventListener("compositionend", changed);
+        input.addEventListener("focus", () => {
+          if (isCount) input.select();
+        });
+        input.addEventListener("blur", () => tidy(made));
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.isComposing && node.kind !== "long") {
+            e.preventDefault();
+            pressNext(input);
+          }
+        });
+        return made;
+      },
+      update(made, node) {
+        const input = made.querySelector("input, textarea");
+        if (made.times !== node.times) {
+          input.value = node.text;
+          made.times = node.times;
+        }
+        made.classList.toggle("wrong", Boolean(node.problem));
+        const problem = made.querySelector(".problem");
+        setText(problem, node.problem ?? "");
+        input.setAttribute("aria-invalid", String(Boolean(node.problem)));
+        if (node.problem) input.setAttribute("aria-errormessage", problem.id);
+        if (document.activeElement !== input) tidy(made);
+      },
+    },
+
+    check: {
+      make(node, w) {
+        const input = el("input");
+        input.type = "checkbox";
+        input.addEventListener("change", () => send({ w, id: node.id, v: input.checked }));
+        return el("label", "check", input, el("span", "", node.label));
+      },
+      update(made, node) {
+        made.querySelector("input").checked = node.on;
+      },
+    },
+
+    slider: {
+      make(node, w) {
+        const input = el("input");
+        input.type = "range";
+        input.min = 0;
+        input.addEventListener("input", () => {
+          fillTrack(input);
+          send({ w, id: node.id, v: Number(input.value) });
+        });
+        return el("label", "slider",
+          el("span", "label", node.label, el("output")), input,
+          el("span", "ends", el("span"), el("span")));
+      },
+      update(made, node) {
+        const input = made.querySelector("input");
+        input.max = node.most;
+        if (document.activeElement !== input || made.times !== node.times) input.value = node.at;
+        made.times = node.times;
+        input.setAttribute("aria-valuetext", node.shown);
+        fillTrack(input);
+        setText(made.querySelector("output"), node.shown);
+        const [first, last] = made.querySelectorAll(".ends span");
+        setText(first, node.first);
+        setText(last, node.last);
+      },
+    },
+
+    // A few short choices are all in view; more are in a list to open.
+    select: {
+      make(node, w) {
+        return isShort(node.items) ? segments(node, w) : choices(node, w);
+      },
+      update(made, node, w) {
+        if (made.classList.contains("segmented") !== isShort(node.items)
+          || JSON.stringify(made.items) !== JSON.stringify(node.items)) {
+          const other = KINDS.select.make(node, w);
+          made.replaceChildren(...other.childNodes);
+          made.className = other.className;
+          made.items = node.items;
+        }
+        const list = made.querySelector("select");
+        if (list) list.selectedIndex = node.at;
+        else made.querySelectorAll("input")[node.at].checked = true;
+      },
+    },
+
+    // -------------------------------------------------------------- buttons
+
+    button: {
+      make(node, w) {
+        const made = el("button", "press", node.label);
+        made.type = "button";
+        made.addEventListener("click", () => press(node, w));
+        return made;
+      },
+    },
+
+    buttons: {
+      make: () => el("div", "buttons", el("div", "line"), el("div", "told")),
+      update(made, node, w) {
+        fill(made.firstChild, node.nodes, w);
+        fill(made.lastChild, toldBy(node.nodes), w);
+      },
+    },
+
+    entry: {
+      make: (node, w) => el("div", "entry", KINDS.field.make(node.nodes[0], w),
+        KINDS.button.make(node.nodes[1], w), el("div", "told")),
+      update(made, node, w) {
+        KINDS.field.update(made.children[0], node.nodes[0]);
+        fill(made.children[2], toldBy([node.nodes[1]]), w);
+      },
+    },
+
+    timer: {
+      make: () => el("div", "told"),
+      update(made, node, w) {
+        const key = `${w} ${node.id}`;
+        if (!timers.has(key)) {
+          const tick = () => {
+            if (!queue.some((e) => e.w === w && e.id === node.id)) send({ w, id: node.id });
+          };
+          timers.set(key, { every: setInterval(tick, node.ms) });
+        }
+        timers.get(key).there = true;
+        made.hidden = node.nodes.length === 0;
+        fill(made, grouped(node.nodes), w);
+      },
+    },
+
+    // -------------------------------------------------------------- parts of the window
+
+    head: {
+      make: () => el("h2"),
+      update: (made, node) => setText(made, node.text),
+    },
+
+    card: {
+      make: () => el("section", "card", el("h3"), el("div", "nodes")),
+      update(made, node, w) {
+        setText(made.firstChild, node.title);
+        made.firstChild.hidden = node.title === "";
+        fill(made.lastChild, grouped(node.nodes), w);
+      },
+    },
+
+    row: {
+      make: () => el("div", "row"),
+      update(made, node, w) {
+        // The parts of a row stand side by side, each for itself.
+        const parts = node.nodes.flatMap((one) => {
+          if (one.k === "text") return [{ k: "texts", nodes: [one] }];
+          return one.k === "button" ? [one, ...toldBy([one])] : [one];
+        });
+        fill(made, grouped(parts, ["big"]), w);
+      },
+    },
+
+    rows: {
+      make: () => el("div", "rows"),
+      update(made, node, w) {
+        const isList = node.nodes.length > 1 && node.nodes.every((row) =>
+          row.nodes.every((one) => ["text", "check", "button"].includes(one.k)));
+        made.classList.toggle("list", isList);
+        fill(made, node.nodes, w);
+      },
+    },
+
+    // -------------------------------------------------------------- what the program shows
+
+    texts: {
+      make: () => el("div", "texts"),
+      update(made, node) {
+        while (made.children.length > node.nodes.length) made.lastChild.remove();
+        node.nodes.forEach((one, i) => {
+          if (!made.children[i]) made.append(el("p"));
+          setText(made.children[i], one.text);
+        });
+      },
+    },
+
+    bigs: { make: () => el("dl", "bigs"), update: (made, node, w) => fill(made, node.nodes, w) },
+
+    big: {
+      make: () => el("div", "big", el("dt"), el("dd")),
+      update(made, node) {
+        setText(made.firstChild, node.label);
+        made.lastChild.replaceChildren(
+          ...(node.before ? [el("small", "", node.before)] : []), node.text,
+          ...(node.after ? [el("small", "", node.after)] : []));
+      },
+    },
+
+    table: {
+      make: () => el("div", "table"),
+      update(made, node) {
+        const cell = (tag, text, i) => el(tag, node.counts[i] ? "count" : "", text);
+        const table = el("table");
+        if (node.titles) {
+          const titles = node.titles.map((t, i) => cell("th", t, i));
+          for (const t of titles) t.scope = "col";
+          table.append(el("thead", "", el("tr", "", ...titles)));
+        }
+        table.append(el("tbody", "", ...node.rows.map((row) =>
+          el("tr", "", ...row.map((text, i) => cell("td", text, i))))));
+        made.replaceChildren(table, ...more(node));
+        made.tabIndex = made.scrollWidth > made.clientWidth ? 0 : -1;
+      },
+    },
+
+    chart: {
+      make: () => el("div", "chart"),
+      update(made, node) {
+        const same = JSON.stringify(node);
+        if (made.same === same) return;
+        made.same = same;
+        made.replaceChildren(...keysOf(node), node.kind === "line" ? line(node) : bars(node), ...more(node));
+      },
+    },
+
+    error: {
+      make: () => {
+        const made = el("div", "error");
+        made.setAttribute("role", "alert");
+        return made;
+      },
+      update(made, node) {
+        const file = node.file.split(/[\\/]/).at(-1);
+        made.replaceChildren(el("p", "what", node.text));
+        if (node.place !== null) {
+          made.append(el("pre", "", node.before.trimStart(), el("mark", "", node.place), node.after));
+        }
+        if (node.hint) made.append(el("p", "", node.hint));
+        made.append(el("p", "where", `${file}:${node.line}`));
+      },
+    },
+  };
+
+  const isShort = (items) => items.length <= 7 && lengthOf(items.join("")) <= 26;
+
+  function segments(node, w) {
+    // How much room they need: letters and the space around each.
+    const isWide = lengthOf(node.items.join("")) + node.items.length * 4 > 22;
+    const made = el("fieldset", isWide ? "segmented wide" : "segmented", el("legend", "label", node.label));
+    const box = el("div", "segments");
+    node.items.forEach((text, i) => {
+      const input = el("input");
+      input.type = "radio";
+      input.name = `${w} ${node.id}`;
+      input.addEventListener("change", () => send({ w, id: node.id, v: i }));
+      box.append(el("label", "", input, text));
+    });
+    made.append(box);
+    made.items = node.items;
+    return made;
+  }
+
+  function choices(node, w) {
+    const list = el("select", "", ...node.items.map((text) => el("option", "", text)));
+    list.addEventListener("change", () => send({ w, id: node.id, v: list.selectedIndex }));
+    const made = el("label", "field", label(node), el("span", "box", list));
+    made.items = node.items;
+    return made;
+  }
+
+  function fillTrack(input) {
+    // The middle of the knob does not reach the ends.
+    const part = input.max > 0 ? input.value / input.max : 0;
+    input.style.setProperty("--at", `calc(0.75rem + (100% - 1.5rem) * ${part})`);
+  }
+
+  // A number as people write it, once nobody is typing it.
+  function tidy(made) {
+    const input = made.querySelector("input, textarea");
+    const node = made.node ?? made.parentNode?.node?.nodes[0];
+    if (node && !node.problem && input.value === node.text) {
+      input.value = node.tidy;
+    }
+  }
+
+  const more = (node) => (node.more ? [el("p", "more", words.more.replace("{}", node.more.toLocaleString("en")))] : []);
+
+  // -------------------------------------------------------------- charts
+
+  const color = (i) => (i < 6 ? `var(--s${i + 1})` : "var(--quiet)");
+  const NS = "http://www.w3.org/2000/svg";
+
+  function svg(tag, about, text) {
+    const made = document.createElementNS(NS, tag);
+    for (const [name, value] of Object.entries(about)) made.setAttribute(name, value);
+    if (text !== undefined) made.textContent = text;
+    return made;
+  }
+
+  function keysOf(node) {
+    if (node.series.length < 2) return [];
+    const list = el("ul", node.kind === "line" ? "keys lines" : "keys");
+    node.series.forEach((one, i) => {
+      const key = el("li", "", one.title);
+      key.style.setProperty("--color", color(i));
+      list.append(key);
+    });
+    return [list];
+  }
+
+  const numbers = (one) => one.values.map((v) => (v === null ? null : Number.parseFloat(v)));
+
+  function bars(node) {
+    const all = node.series.flatMap((one) => numbers(one)).filter((v) => v !== null);
+    const least = Math.min(0, ...all);
+    const span = Math.max(0, ...all) - least || 1;
+    const made = el("dl", node.series.length > 1 ? "bars many" : "bars");
+    const widest = Math.max(...node.series.flatMap((one) => one.texts.map((text) => widthOf(text ?? "", 15))));
+    made.style.setProperty("--room", `${widest / 16 + 0.75}rem`);
+    made.style.setProperty("--zero", -least / span);
+    node.labels.forEach((name, k) => {
+      const parts = node.series.map((one, i) => {
+        const v = numbers(one)[k];
+        const part = el("div", v < 0 ? "bar less" : "bar", el("i"), el("span", "", one.texts[k]));
+        part.style.setProperty("--color", color(i));
+        part.style.setProperty("--from", (Math.min(0, v ?? 0) - least) / span);
+        part.style.setProperty("--long", Math.abs(v ?? 0) / span);
+        part.title = [name, one.title, one.texts[k]].filter(Boolean).join(" ");
+        return part;
+      });
+      made.append(el("dt", "", name), el("dd", "", ...parts));
+    });
+    return made;
+  }
+
+  // How long a text is in narrow letters: those of East Asia are wide.
+  function lengthOf(text) {
+    return [...text].reduce((n, c) => n + (c >= "ᄀ" ? 2 : 1), 0);
+  }
+
+  const ruler = document.createElement("canvas").getContext("2d");
+
+  // How wide a text is on the page, in pixels.
+  function widthOf(text, size) {
+    ruler.font = `600 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+    return ruler.measureText(text).width;
+  }
+
+  // Round numbers for the scale, from below the least to above the most.
+  function ticks(least, most) {
+    const rough = (most - least || Math.abs(most) || 1) / 4;
+    const power = 10 ** Math.floor(Math.log10(rough));
+    const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough * 0.999);
+    const found = [];
+    for (let n = Math.floor(least / step + 1e-9); n * step < most + step * 0.999; n += 1) found.push(n * step);
+    return found;
+  }
+
+  function line(node) {
+    const made = el("div", "plot");
+    const all = node.series.map(numbers);
+    const flat = all.flat().filter((v) => v !== null);
+    if (flat.length === 0) return made;
+    const least = Math.min(...flat);
+    const most = Math.max(...flat);
+    // A scale from 0 unless the numbers are far from it.
+    const scale = ticks(least > 0 && least < most * 0.7 ? 0 : least, Math.max(most, 0));
+    const [low, high] = [scale[0], scale.at(-1)];
+    const digits = new Intl.NumberFormat(words.language, high >= 10000 || low <= -10000
+      ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 3 });
+    const space = node.series.some((one) => one.texts.some((text) => text?.endsWith(` ${node.after}`)));
+    const onScale = (v) => `${node.before}${digits.format(v)}${space ? " " : ""}${node.after}`;
+    const height = 260;
+    const count = node.labels.length;
+    const tip = el("div", "tip");
+    tip.hidden = true;
+
+    const draw = () => {
+      const width = made.clientWidth;
+      if (width === 0) return;
+      // The unit once, at the top.
+      const names = scale.map((v, i) => (i === scale.length - 1 ? onScale(v) : digits.format(v)));
+      const left = Math.max(...names.map((name) => widthOf(name, 12))) + 12;
+      const ends = node.series.map((one) => one.texts.findLast((text) => text) ?? "");
+      const right = node.series.length === 1 ? widthOf(ends[0], 12) + 14 : 16;
+      const [top, bottom] = [12, height - 28];
+      const x = (i) => left + (count > 1 ? (i / (count - 1)) * (width - left - right) : (width - left - right) / 2);
+      const y = (v) => bottom - ((v - low) / (high - low || 1)) * (bottom - top);
+      const plot = svg("svg", { height, viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true" });
+      scale.forEach((v, i) => {
+        plot.append(svg("line", { class: v === 0 ? "zero" : "grid", x1: left, x2: width - right, y1: y(v), y2: y(v) }));
+        plot.append(svg("text", { x: left - 10, y: y(v) + 4, "text-anchor": "end" }, names[i]));
+      });
+      // As many names as have room.
+      const each = Math.max(...node.labels.map((name) => widthOf(name, 12))) + 16;
+      const step = Math.max(1, Math.ceil((count * each) / (width - left - right + each)));
+      for (let i = 0; i < count; i += step) {
+        const anchor = i === 0 && each / 2 > left ? "start" : "middle";
+        plot.append(svg("text", { x: x(i), y: height - 6, "text-anchor": anchor }, node.labels[i]));
+      }
+      const cross = svg("line", { class: "zero", y1: top, y2: bottom, visibility: "hidden" });
+      plot.append(cross);
+      all.forEach((values, k) => {
+        let path = "";
+        let pen = "M";
+        values.forEach((v, i) => {
+          path += v === null ? "" : `${pen}${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
+          pen = v === null ? "M" : "L";
+        });
+        const one = svg("path", { d: path });
+        one.style.stroke = color(k);
+        plot.append(one);
+        const last = values.findLastIndex((v) => v !== null);
+        const dot = svg("circle", { cx: x(last), cy: y(values[last]), r: 5 });
+        dot.style.fill = color(k);
+        plot.append(dot);
+        if (node.series.length === 1) {
+          plot.append(svg("text", { class: "end", x: x(last) + 11, y: y(values[last]) + 4 }, node.series[k].texts[last]));
+        }
+      });
+      const point = (i) => {
+        cross.setAttribute("x1", x(i));
+        cross.setAttribute("x2", x(i));
+        cross.setAttribute("visibility", "visible");
+        tip.replaceChildren(node.labels[i], ...node.series.map((one, k) => {
+          const row = el("div", "", ...(node.series.length > 1 ? [el("i")] : []), el("b", "", one.texts[i] || "–"), one.title);
+          row.style.setProperty("--color", color(k));
+          return row;
+        }));
+        tip.hidden = false;
+        const from = x(i) + 14 + tip.offsetWidth > width ? x(i) - 14 - tip.offsetWidth : x(i) + 14;
+        tip.style.left = `${Math.max(0, from)}px`;
+      };
+      const leave = () => {
+        cross.setAttribute("visibility", "hidden");
+        tip.hidden = true;
+      };
+      plot.addEventListener("pointermove", (e) => {
+        const at = (e.clientX - plot.getBoundingClientRect().left - left) / (width - left - right);
+        point(Math.min(count - 1, Math.max(0, Math.round(at * (count - 1)))));
+      });
+      plot.addEventListener("pointerleave", leave);
+      made.querySelector("svg")?.remove();
+      made.prepend(plot);
+    };
+    new ResizeObserver(draw).observe(made);
+    // The same for people who do not see the lines.
+    const table = el("table", "", ...node.labels.map((name, i) =>
+      el("tr", "", el("th", "", name), ...node.series.map((one) => el("td", "", `${one.title} ${one.texts[i]}`)))));
+    made.append(tip, el("div", "unseen", table));
+    return made;
+  }
+
+  // -------------------------------------------------------------- the windows
+
+  function show(found) {
+    if (found === null) {
+      end(words.stopped ?? "");
+      return;
+    }
+    if (found.words) {
+      words = found.words;
+      document.documentElement.lang = words.language;
+    }
+    const { windows } = found;
+    for (const timer of timers.values()) timer.there = false;
+    if (windows.length > 1 && !app.querySelector("[role=tablist]")) addTabs(windows);
+    windows.forEach((one, i) => {
+      const w = i + 1;
+      let panel = document.getElementById(`window-${w}`);
+      if (!panel) {
+        panel = el("main", "window", el("h1"), el("div", "nodes"));
+        panel.id = `window-${w}`;
+        panel.hidden = i !== chosen;
+        if (windows.length > 1) {
+          panel.setAttribute("role", "tabpanel");
+          panel.setAttribute("aria-labelledby", `tab-${w}`);
+        }
+        app.append(panel);
+      }
+      const name = one.title || (windows.length === 1 ? title : String(w));
+      setText(panel.firstChild, name);
+      panel.firstChild.classList.toggle("unseen", windows.length > 1);
+      panel.classList.toggle("held", one.held);
+      panel.classList.toggle("with-big", JSON.stringify(one.nodes).includes('"k":"big"'));
+      fill(panel.lastChild, grouped(one.nodes), w);
+      if (i === chosen) document.title = name;
+    });
+    for (const [key, timer] of timers) {
+      if (!timer.there) {
+        clearInterval(timer.every);
+        timers.delete(key);
+      }
+    }
+    if (found.ended !== null) end(windows.length > 0 ? words.ended : "");
+  }
+
+  function addTabs(windows) {
+    const list = el("div");
+    list.setAttribute("role", "tablist");
+    const choose = (i, focus) => {
+      chosen = i;
+      [...list.children].forEach((tab, k) => {
+        tab.setAttribute("aria-selected", String(k === i));
+        tab.tabIndex = k === i ? 0 : -1;
+        const panel = document.getElementById(`window-${k + 1}`);
+        if (panel) panel.hidden = k !== i;
+      });
+      document.title = list.children[i].textContent;
+      if (focus) list.children[i].focus();
+    };
+    windows.forEach((one, i) => {
+      const tab = el("button", "", one.title || String(i + 1));
+      tab.type = "button";
+      tab.id = `tab-${i + 1}`;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-controls", `window-${i + 1}`);
+      tab.addEventListener("click", () => choose(i));
+      tab.addEventListener("keydown", (e) => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1 }[e.key];
+        if (to !== undefined) choose((to + windows.length) % windows.length, true);
+      });
+      list.append(tab);
+    });
+    app.prepend(list);
+    choose(0);
+  }
+
+  function end(text) {
+    if (over) return;
+    over = true;
+    for (const timer of timers.values()) clearInterval(timer.every);
+    if (text) {
+      const note = el("p", "ended", text);
+      note.setAttribute("role", "status");
+      app.before(note);
+    }
+  }
+
+  return {
+    // Shows the windows for the first time.
+    async open() {
+      show(await answer([]));
+    },
+    // What the program printed outside its windows, and its mistakes.
+    print(text, isWrong = false) {
+      const last = app.previousElementSibling;
+      const name = isWrong ? "output wrong" : "output";
+      if (last?.className === name) last.textContent += text;
+      else app.before(el("div", name, text));
+    },
+    end,
+  };
+}

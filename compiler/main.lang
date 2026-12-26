@@ -2,9 +2,10 @@
 # files out of them that run without it.
 #
 #   lang FILE [arguments]          runs a program: .lang, .py or .c
-#   lang build FILE [OUTPUT]       makes an executable for Linux on x86-64, or
-#                                  a WebAssembly module when OUTPUT ends in
-#                                  .wasm
+#   lang build FILE [OUTPUT]       makes an executable for Linux on x86-64, a
+#                                  page for browsers when OUTPUT ends in
+#                                  .html, or a WebAssembly module when it ends
+#                                  in .wasm
 #   lang check FILE                only looks for mistakes
 #   lang translate FILE --to CODE  writes a .lang program in another language:
 #                                  en ja zh ko es fr pt (-o FILE saves it)
@@ -35,6 +36,7 @@ import "c/messages" as c_messages
 import "c/parser" as c_parser
 import "c/source" as c_source
 import "gen"
+import "page"
 import "permissions"
 import "problems"
 import "python/code" as python_code
@@ -48,8 +50,8 @@ let VERSION = "0.1.0"
 let USAGE = "Lang " + VERSION + "
 
   lang FILE [arguments]       run a program: .lang, .py or .c
-  lang build FILE [OUTPUT]    make an executable, or a module if OUTPUT ends
-                              in .wasm
+  lang build FILE [OUTPUT]    make an executable; a page for browsers if
+                              OUTPUT ends in .html, a module if in .wasm
   lang check FILE             only look for mistakes
   lang translate FILE --to CODE [-o FILE]
                               write it in another language: en ja zh ko es fr pt
@@ -189,6 +191,11 @@ fn text_of(path) {
   return text
 }
 
+# Whether the command makes a page for browsers.
+fn is_page(o) {
+  return o.todo == "build" and len(o.rest) > 0 and ends_with(o.rest[1], ".html")
+}
+
 # The language of the system.
 fn system_language() {
   for name in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
@@ -222,7 +229,9 @@ fn compiled(o, runtime, as_native) {
   if asked == speak.NONE {
     asked = nil
   }
-  front = reader.new_reader(asked, system_language(), o.todo != "build")
+  # A mistake can only be shown with its line in what runs here, or in a page.
+  with_text = o.todo != "build" or is_page(o)
+  front = reader.new_reader(asked, system_language(), with_text)
   return gen.compile(o.file, runtime, as_native, false, front)
 }
 
@@ -351,7 +360,13 @@ if o.todo == "build" {
   if len(o.rest) > 0 {
     output = o.rest[1]
   }
-  write_bytes(output, compiled(o, runtime, not ends_with(output, ".wasm")).bytes)
+  if is_page(o) {
+    bytes = compiled(o, runtime, false).bytes
+    parts = split(output_for(o.file), "/")
+    write_text(output, page.page_of(bytes, parts[-1], runtime))
+  } else {
+    write_bytes(output, compiled(o, runtime, not ends_with(output, ".wasm")).bytes)
+  }
 } else if o.todo == "check" {
   compiled(o, runtime, NATIVE)
 } else {

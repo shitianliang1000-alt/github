@@ -1,0 +1,73 @@
+# A program as one page: a file for any browser, with the program, what runs
+# it and what shows its windows. It asks nobody for anything: the policy at
+# its top forbids all connections.
+
+import "gen"
+
+let POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:"
+let LETTERS = split("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", "")
+
+# The page for the module with these bytes; `name` is what the program is
+# called.
+fn page_of(bytes, name, runtime) {
+  text = part(runtime, "page/window.html")
+  script = plain(part(runtime, "../host/lang.mjs")) + "\n" +
+    plain(part(runtime, "page/window.js")) + "\n" + part(runtime, "page/alone.js")
+  program = "<script type=\"application/wasm\" id=\"program\" data-name=\"" + safe(name) + "\">" +
+    base64(bytes) + "</script>"
+  for place in [
+    ["policy", POLICY], ["title", safe(name)], ["style", part(runtime, "page/window.css")],
+    ["program", program], ["script", script]
+  ] {
+    pieces = split(text, "\{\{" + place[1] + "\}\}")
+    text = pieces[1] + place[2] + pieces[2]
+  }
+  return text
+}
+
+fn part(runtime, file) {
+  path = gen.tidy_path(runtime + "/" + file)
+  if not file_exists(path) {
+    print("error: cannot find " + path)
+    exit(1)
+  }
+  return read_text(path)
+}
+
+# The parts of the script are modules on their own; here they are one.
+fn plain(script) {
+  return replace("\n" + script, "\nexport ", "\n")
+}
+
+fn safe(text) {
+  for change in [["&", "&amp;"], ["<", "&lt;"], ["\"", "&quot;"]] {
+    text = replace(text, change[1], change[2])
+  }
+  return text
+}
+
+fn base64(bytes) {
+  out = []
+  n = len(bytes)
+  i = 1
+  while i + 2 <= n {
+    all = bytes[i] * 65536 + bytes[i + 1] * 256 + bytes[i + 2]
+    push(out, LETTERS[shift_right(all, 18) + 1])
+    push(out, LETTERS[bit_and(shift_right(all, 12), 63) + 1])
+    push(out, LETTERS[bit_and(shift_right(all, 6), 63) + 1])
+    push(out, LETTERS[bit_and(all, 63) + 1])
+    i += 3
+  }
+  if i == n {
+    push(out, LETTERS[shift_right(bytes[i], 2) + 1])
+    push(out, LETTERS[bit_and(bytes[i], 3) * 16 + 1])
+    push(out, "==")
+  } else if i == n - 1 {
+    all = bytes[i] * 256 + bytes[i + 1]
+    push(out, LETTERS[shift_right(all, 10) + 1])
+    push(out, LETTERS[bit_and(shift_right(all, 4), 63) + 1])
+    push(out, LETTERS[bit_and(all, 15) * 4 + 1])
+    push(out, "=")
+  }
+  return join(out, "")
+}
