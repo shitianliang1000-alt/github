@@ -1,0 +1,84 @@
+=== tables
+window "Tables" {
+  table([{name: "tea", price: 150円, number: 3}, {name: "rice", price: 3200円}])
+  table({a: 1, b: 2.5})
+  table([["year", "people"], [2025, 1234567], [2026, 1250000]])
+  table([{year: 2025}, {year: 2026}])
+  table([])
+}
+---
+[Tables]
+  name | price > | number >
+  tea | 150円 | 3
+  rice | 3,200円 |
+  a | 1
+  b | 2.5
+  year > | people >
+  2025 | 1,234,567
+  2026 | 1,250,000
+  year >
+  2025
+  2026
+  an empty table
+
+
+=== charts
+window "Charts" {
+  chart({food: 32000円, rent: 78000円})
+  line_chart([1, 4, 1/3])
+  chart([{month: "Jan", in: 100 kWh, out: 30 kWh}, {month: "Feb", in: 0.09 MWh}])
+}
+---
+[Charts]
+  bars (円)
+    food: 32000 32,000円
+    rent: 78000 78,000円
+  line
+    1: 1 1
+    2: 4 4
+    3: 0.333333333333… 0.3333…
+  bars (kWh)
+    in
+    Jan: 100 100 kWh
+    Feb: 90 0.09 MWh
+    out
+    Jan: 30 30 kWh
+    Feb: null
+
+=== large numbers
+window "Big" {
+  show_big("year", 2026)
+  show_big("people", 1234567)
+  show_big("third", 10円 / 3)
+  show_big("loss", -$5.25)
+  show_big("speed", 60 km/h)
+  show_big("text", "done")
+  show_big(12.5%)
+}
+---
+[Big]
+  year = 2026
+  people = 1,234,567
+  third = 3.3333… 円
+  loss = -$5.25
+  speed = 60 km/h
+  text = done
+   = 12.5 %
+
+=== rows and cards
+window "Parts" {
+  heading("One")
+  card "Left" {
+    row { print "a"; print "b" }
+  }
+  card { print "c" }
+}
+---
+[Parts]
+  # One
+  card Left
+    row
+      a
+      b
+  card
+    c

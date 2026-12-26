@@ -1,0 +1,110 @@
+=== a mistake is shown where the window stopped
+window "Divide" {
+  people = input("People", 4)
+  print 12 / people
+  print "done"
+}
+---
+[Divide]
+  People [4] number
+  3
+  done
+> People = 0
+[Divide]
+  People [0] number
+  error[math]: division by zero
+    line 3
+> People = 3
+[Divide]
+  People [3] number
+  4
+  done
+
+=== a mistake in the block of a button
+window "Oops" { button "Go" { print "a"; x = [1][5]; print "b" } }
+---
+[Oops]
+  (Go)
+> (Go)
+[Oops]
+  (Go)
+    a
+    error[index]: position 5 is out of range (there is 1 item)
+      line 1
+
+=== outside a window
+heading("x")
+---
+ended with 1
+
+=== a window in a window
+window "a" { window "b" { } }
+---
+[a]
+  error[window]: window() cannot be in a window
+    line 1
+    = write the windows one after the other
+
+=== a field in the block of a button
+window "a" { button "b" { x = input("c") } }
+---
+[a]
+  (b)
+> (b)
+[a]
+  (b)
+    error[window]: input() cannot be in the block of a button
+      line 1
+      = give a variable a value here, and make it appear with an if in the block of the window
+
+=== a button without a block
+window "a" { button("Save") }
+---
+[a]
+  error[window]: button() has nothing to do when it is pressed
+    line 1
+    = write what it does in a block: button "Save" { … }
+
+=== choices
+window "a" { x = select("Size", []) }
+window "b" { x = select("Size", ["S"], "XL") }
+window "c" { x = slider("Size", 5) }
+---
+[a]
+  error[window]: select() has nothing to choose from
+    line 1
+    = the list is empty
+[b]
+  error[window]: select() starts with XL, which is not one of the choices
+    line 2
+[c]
+  error[type]: argument 2 of slider must be a list or a range (got number)
+    line 3
+
+=== tables and charts of other things
+window "a" { table(5) }
+window "b" { chart({a: "x"}) }
+window "c" { chart({a: 5円, b: 5 kg}) }
+---
+[a]
+  error[type]: argument 1 of table must be a list of maps (got number)
+    line 1
+[b]
+  error[type]: argument 1 of chart must be numbers for the names (got string)
+    line 2
+[c]
+  error[unit]: chart() cannot show 5円 and 5 kg on one scale
+    line 3
+    = give it only the numbers that belong together
+
+=== a label that is not there
+window "a" { button "b" { reset("Name") } }
+---
+[a]
+  (b)
+> (b)
+[a]
+  (b)
+    error[window]: there is no field 'Name'
+      line 1
+      = write its label as in the window

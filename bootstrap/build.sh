@@ -13,8 +13,9 @@
 # (compiler/main.lang), which runs programs written in Lang, Python and C:
 # lang.wasm. tests/run.mjs runs the tests that say what Lang means: all of
 # them compiled with lang.wasm, and tests/core with lang0 too.
-# tests/scripts.mjs runs the programs in Python and C. tests/language.mjs
-# tests language/, the part of Lang that answers editors.
+# tests/scripts.mjs runs the programs in Python and C, and tests/windows.mjs
+# those with windows. tests/language.mjs tests language/, the part of Lang
+# that answers editors.
 #
 # On Linux with an x86-64 processor there is one more step: the lang command
 # as an executable file that needs neither Node.js nor anything else
@@ -39,6 +40,8 @@ echo "Compiled programs:"
 node tests/run.mjs "$out/lang.wasm"
 echo "Programs written in Python and C:"
 node tests/scripts.mjs "$out/lang.wasm"
+echo "Programs with windows:"
+node tests/windows.mjs "$out/lang.wasm"
 echo "What the lang command shows:"
 node tests/command.mjs --no-callers "$out/lang.wasm" encodings input permissions translate
 echo "What Lang tells editors:"

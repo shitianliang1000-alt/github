@@ -1,0 +1,112 @@
+# raw
+# What windows.lang needs from raw mode: to run a block and see what went
+# wrong in it, and to talk with the page that shows the windows (the files in
+# page/). The page sends what somebody did as JSON, and gets the windows as
+# they are then.
+
+import "core"
+
+# Runs a block, and returns nil, or what was thrown in it: something for the
+# next functions.
+fn rt_run(body) {
+  try {
+    core.call0(body)
+  } catch e {
+    return e
+  }
+  return core.NIL
+}
+
+fn rt_again(e) {
+  throw e
+}
+
+# Whether it was exit(…) that ended the block.
+fn rt_is_exit(e) {
+  return core.truth(core.rt_is_end(e) == 1)
+}
+
+fn rt_exit_code(e) {
+  return load(e + 40)
+}
+
+# What went wrong, as a list: the kind of the mistake, the message, the hint or
+# nil, the name of the file, the number of the line, and that line in three
+# parts, of which the second is the place.
+fn rt_about(e) {
+  message = load(e + 16)
+  if message == 0 {
+    message = core.show(load(e + 40))
+  }
+  found = core.list_new(8)
+  core.lpush(found, load(e + 8))
+  core.lpush(found, message)
+  core.lpush(found, load(e + 24))
+  core.put_place(found, load(e + 32))
+  return found
+}
+
+# Shows it where errors are shown, as when nothing catches it.
+fn rt_tell(e) {
+  message = load(e + 16)
+  if message == 0 {
+    message = core.show(load(e + 40))
+  }
+  core.LINE = load(e + 32)
+  core.show_error(load(e + 8), message, load(e + 24))
+  core.out_to(1)
+  return core.NIL
+}
+
+# v in the unit of `sample`, or nil when it measures something else.
+fn rt_in_unit(v, sample) {
+  if AMOUNTS == 1 {
+    try {
+      return amounts.convert(v, sample)
+    } catch e {
+      return core.NIL
+    }
+  }
+  return core.NIL
+}
+
+# How many seconds a time is, or nil when it is none.
+fn rt_seconds(v) {
+  if AMOUNTS == 1 {
+    if core.is_amount(v) {
+      return amounts.in_seconds(v)
+    }
+  }
+  if core.is_number(v) {
+    return v
+  }
+  return core.NIL
+}
+
+fn rt_is_list(v) {
+  return core.truth(core.is_list(v) or core.is_obj(v, core.T_RANGE))
+}
+
+fn rt_is_function(v) {
+  return core.truth(core.is_obj(v, core.T_FUNC))
+}
+
+# ---------------------------------------------------------------- for the page
+
+# The page puts n bytes here.
+fn rt_room(n) {
+  return core.alloc(n)
+}
+
+# The n bytes of JSON at p say what somebody did. Returns the place of the
+# answer: its size in 8 bytes, then the text in UTF-8.
+fn rt_answer(p, n) {
+  text = windows.answer(core.utf8_decode(p, n, 0))
+  core.out_flush()
+  from = core.utf8_encode(text)
+  size = core.BYTES
+  r = core.alloc(size + 8)
+  store(r, size)
+  mem_copy(r + 8, from, size)
+  return r
+}

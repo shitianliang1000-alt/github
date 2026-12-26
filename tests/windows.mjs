@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+// Tests programs with windows, without a browser: what is in a window, and
+// what becomes of it when somebody types or presses something.
+//
+//   node tests/windows.mjs build/lang.wasm [--write] [topic…]
+//
+// tests/windows has the programs, one topic per file. After --- comes the
+// window at the start, and after each line with > what it is then:
+//
+//   === the name of the test
+//   window "Split" { … }
+//   ---
+//   [Split]
+//   > People = 5
+//   [Split]
+//
+//   > Label = 5         somebody types 5 in a field, or chooses 5
+//   > Label = yes       ticks a box (or takes the tick away: no)
+//   > (Label)           presses a button; (Label 2) is the second one of the name
+//   > every 1 second    the time of a timer has come
+//   > 2: Label = 5      the same in the second window
+//
+// With --write, windows that are missing are filled in, to be read through
+// before they are kept.
+
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { inMemory, open, run } from "../host/lang.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = dirname(here);
+const words = process.argv.slice(2);
+const write = words.includes("--write");
+const [compilerFile, ...topics] = words.filter((w) => w !== "--write");
+if (!compilerFile) {
+  console.error("usage: node tests/windows.mjs build/lang.wasm [--write] [topic…]");
+  process.exit(2);
+}
+const compiler = new WebAssembly.Module(readFileSync(compilerFile));
+
+const runtime = {};
+for (const entry of readdirSync(join(root, "runtime"), { recursive: true, withFileTypes: true })) {
+  if (entry.isFile()) {
+    const file = join(entry.parentPath, entry.name);
+    runtime[relative(root, file).replaceAll("\\", "/")] = readFileSync(file);
+  }
+}
+
+// ------------------------------------------------------------ a window as text
+
+const marked = (node, text) => `${node.before}${text}${node.after === "" ? "" : ` ${node.after}`}`;
+
+const LINES = {
+  text: (n) => n.text.split("\n"),
+  head: (n) => [`# ${n.text}`],
+  row: (n) => ["row", ...inside(n.nodes)],
+  card: (n) => [`card ${n.title}`.trim(), ...inside(n.nodes)],
+  button: (n) => [`(${n.label})`, ...inside(n.nodes)],
+  timer: (n) => [`every ${n.ms} ms`, ...inside(n.nodes)],
+  field: (n) => [`${n.label} [${marked(n, n.text)}]${n.kind === "text" ? "" : ` ${n.kind}`}`
+    + `${n.tidy === n.text ? "" : ` tidy: ${n.tidy}`}${n.problem ? ` ! ${n.problem}` : ""}`],
+  check: (n) => [`[${n.on ? "x" : " "}] ${n.label}`],
+  slider: (n) => [`${n.label}: ${n.first} <${n.shown}> ${n.last}`],
+  select: (n) => [`${n.label}: ${n.items.map((t, i) => (i === n.at ? `<${t}>` : t)).join(" ")}`],
+  big: (n) => [`${n.label} = ${marked(n, n.text)}`],
+  table: (n) => [
+    ...(n.titles && n.titles.length === 0 ? ["an empty table"] : n.titles ? [n.titles.map((t, i) => (n.counts[i] ? `${t} >` : t)).join(" | ")] : []),
+    ...n.rows.map((r) => r.join(" | ")), ...(n.more ? [`${n.more} more`] : [])],
+  chart: (n) => [`${n.kind}${n.before || n.after ? ` (${n.before}${n.after})` : ""}${n.more ? ` ${n.more} more` : ""}`,
+    ...n.series.flatMap((s) => [...(s.title ? [`  ${s.title}`] : []),
+      ...n.labels.map((label, i) => `  ${label}: ${s.values[i]} ${s.texts[i]}`)])],
+  error: (n) => [`error[${n.kind}]: ${n.text}`, `  line ${n.line}`, ...(n.hint ? [`  = ${n.hint}`] : [])],
+};
+
+function inside(nodes) {
+  return nodes.flatMap((n) => LINES[n.k](n)).map((line) => `  ${line}`.trimEnd());
+}
+
+function asText(answer) {
+  const lines = [];
+  for (const w of answer.windows) {
+    lines.push(`[${w.title}]${w.held ? " held" : ""}`, ...inside(w.nodes));
+  }
+  if (answer.ended !== null) lines.push(`ended with ${answer.ended}`);
+  return lines.map((l) => `${l}\n`).join("");
+}
+
+function* all(nodes) {
+  for (const n of nodes) {
+    yield n;
+    if (n.nodes) yield* all(n.nodes);
+  }
+}
+
+// The event that a line with > describes.
+function eventOf(line, answer) {
+  let w = 1;
+  line = line.replace(/^(\d+): /, (_, n) => {
+    w = Number(n);
+    return "";
+  });
+  const nodes = [...all(answer.windows[w - 1].nodes)];
+  const find = (fits) => {
+    const node = nodes.find(fits);
+    if (!node) throw new Error(`the window has nothing for "> ${line}"`);
+    return node;
+  };
+  const idOf = (kind, label) => (n) => n.k === kind && n.id === `${kind} ${label}`;
+  let m = line.match(/^\((.*)\)$/);
+  if (m) return { w, id: find(idOf("button", m[1])).id };
+  m = line.match(/^every (.*)$/);
+  if (m) return { w, id: find(idOf("timer", m[1])).id };
+  const at = line.indexOf(" =");
+  const label = line.slice(0, at);
+  const value = line.slice(at + 3);
+  const node = find((n) => n.id && !["button", "timer"].includes(n.k) && n.id.slice(n.id.indexOf(" ") + 1) === label);
+  if (node.k === "check") return { w, id: node.id, v: value === "yes" };
+  if (node.k === "select") return { w, id: node.id, v: node.items.indexOf(value) };
+  if (node.k === "slider") return { w, id: node.id, v: Number(value) - 1 };
+  return { w, id: node.id, v: value };
+}
+
+// ------------------------------------------------------------ the tests
+
+const decoder = new TextDecoder();
+
+function build(program) {
+  const files = inMemory({ ...runtime, "main.lang": program });
+  let said = "";
+  const code = run(compiler, {
+    args: ["--runtime", "runtime", "build", "main.lang", "main.wasm"], name: "lang", files,
+    write: (fd, bytes) => { said += decoder.decode(bytes); },
+  });
+  if (code !== 0) return { said };
+  return { module: new WebAssembly.Module(files.contents["main.wasm"]) };
+}
+
+// What a program shows, step by step: the lines with > stay where they are.
+function play(program, steps) {
+  const { module, said } = build(program);
+  if (!module) return [said];
+  let printed = "";
+  const shown = () => {
+    const text = printed;
+    printed = "";
+    return text;
+  };
+  const app = open(module, { name: "main", write: (fd, bytes) => { printed += fd === 1 ? decoder.decode(bytes) : ""; } });
+  let answer = app.windows ? app.answer([]) : { ended: app.code, windows: [] };
+  const parts = [shown() + asText(answer)];
+  for (const step of steps) {
+    answer = app.answer([eventOf(step, answer)]);
+    parts.push(shown() + asText(answer));
+  }
+  return parts;
+}
+
+let passed = 0;
+let failed = 0;
+const folder = join(here, "windows");
+for (const name of readdirSync(folder).sort()) {
+  const topic = name.replace(/\.txt$/, "");
+  if (topics.length > 0 && !topics.includes(topic)) continue;
+  const text = readFileSync(join(folder, name), "utf8");
+  const first = text.search(/^=== /m);
+  const head = text.slice(0, first);
+  const tests = text.slice(first).split(/^(?==== )/m);
+  const made = tests.map((test) => {
+    const at = test.indexOf("\n---\n");
+    const title = test.slice(4, test.indexOf("\n"));
+    const program = test.slice(test.indexOf("\n") + 1, at + 1);
+    const want = test.slice(at + 5).replace(/\n+$/, "\n");
+    const steps = [...want.matchAll(/^> (.*)$/gm)].map((m) => m[1]);
+    let got;
+    try {
+      const parts = play(program, steps);
+      got = parts.map((part, i) => (i > 0 ? `> ${steps[i - 1]}\n${part}` : part)).join("");
+    } catch (e) {
+      got = `${e.message}\n`;
+    }
+    const empty = want.replace(/^> .*$/gm, "").trim() === "";
+    if (got === want || (write && empty)) {
+      passed += 1;
+    } else {
+      failed += 1;
+      const a = want.split("\n");
+      const b = got.split("\n");
+      const k = b.findIndex((l, i) => l !== a[i]);
+      console.log(`FAILED ${topic}: ${title}\n  line ${k + 1} should be: ${a[k]}\n  and is:            ${b[k]}`);
+    }
+    return write && empty ? `${test.slice(0, at + 5)}${got}\n` : test;
+  });
+  if (write) writeFileSync(join(folder, name), head + made.join("").replace(/\n+$/, "\n"));
+}
+console.log(`windows: ${passed} passed, ${failed} failed`);
+process.exit(failed > 0 ? 1 : 0);

@@ -1208,8 +1208,15 @@ fn show_place(place) {
   show_source(lget(FILES, file), t, load32(at_place), load32(at_place + 4))
 }
 
-# `size` characters of the program's text t, from the one after `start` others.
-fn show_source(name, t, start, size) {
+# Where `size` characters of the program's text t are, from the one after
+# `start` others: PLACE_LINE is the number of their line, which goes from
+# PLACE_FROM up to before PLACE_UNTIL in t, and the returned number is where
+# they end in it.
+var PLACE_LINE = 0
+var PLACE_FROM = 0
+var PLACE_UNTIL = 0
+
+fn find_place(t, start, size) {
   line = 1
   from = 0
   for i in 0..<start {
@@ -1225,12 +1232,51 @@ fn show_source(name, t, start, size) {
   while until > from and tchar(t, until - 1) == 13 {
     until -= 1
   }
-  if start > until {
-    start = until
+  PLACE_LINE = line
+  PLACE_FROM = from
+  PLACE_UNTIL = until
+  if start + size > until {
+    return until
   }
-  end = start + size
-  if end > until {
-    end = until
+  return start + size
+}
+
+# Puts a place that the code notes into a list: the name of the file, the
+# number of the line, and the line in three parts, of which the second is the
+# place. The parts are nil when the program has no text with it.
+fn put_place(found, place) {
+  file = 3 * shift_right(place, 20)
+  k = bit_and(place, 1048575)
+  lpush(found, lget(FILES, file))
+  source = lget(FILES, file + 1)
+  if source == 0 or place == 0 {
+    lpush(found, small(k))
+    repeat 3 {
+      lpush(found, NIL)
+    }
+    return 0
+  }
+  at_place = lget(FILES, file + 2) + 8 * k
+  t = utf8_decode(source + 8, load(source), 0)
+  start = load32(at_place)
+  end = find_place(t, start, load32(at_place + 4))
+  if start > end {
+    start = end
+  }
+  lpush(found, small(PLACE_LINE))
+  lpush(found, text_part(t, PLACE_FROM, start - PLACE_FROM))
+  lpush(found, text_part(t, start, end - start))
+  lpush(found, text_part(t, end, PLACE_UNTIL - end))
+}
+
+# `size` characters of the program's text t, from the one after `start` others.
+fn show_source(name, t, start, size) {
+  end = find_place(t, start, size)
+  line = PLACE_LINE
+  from = PLACE_FROM
+  until = PLACE_UNTIL
+  if start > end {
+    start = end
   }
   # The numbers of the lines are as wide as this one.
   gutter = tlen(int_text(line))
@@ -3836,6 +3882,18 @@ fn rt_too_deep() {
 
 fn b_print(items) {
   n = llen(items)
+  if WINDOWS == 1 {
+    if windows.is_drawing() == TRUE {
+      b = sb_new()
+      for i in 0..<n {
+        if i > 0 {
+          sb_char(b, 32)
+        }
+        sb_show(b, lget(items, i))
+      }
+      return windows.print_text(sb_done(b))
+    }
+  }
   for i in 0..<n {
     if i > 0 {
       out_byte(32)

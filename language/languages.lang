@@ -6,11 +6,12 @@
 # their Japanese spelling: "の間" and "を".
 
 import "matrices"
+import "windows"
 import "words"
 
 let ENGLISH = "en"
 # All functions of Lang: rows as in words.FUNCTIONS.
-let FUNCTIONS = words.FUNCTIONS + matrices.FUNCTIONS
+let FUNCTIONS = words.FUNCTIONS + matrices.FUNCTIONS + windows.FUNCTIONS
 
 # The language that messages are in, the `reader`'s, and the one the program
 # at hand is written in, the `writer`'s, so that messages show keywords the

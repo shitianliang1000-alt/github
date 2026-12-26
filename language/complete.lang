@@ -16,6 +16,7 @@ import "draft"
 import "languages"
 import "lexer"
 import "matrices"
+import "windows"
 import "names"
 import "natural"
 import "outlines"
@@ -329,7 +330,7 @@ fn note_fields(all, found) {
 }
 
 fn offer_functions(s) {
-  for about in words.FUNCTIONS {
+  for about in words.FUNCTIONS + for_windows(s) {
     english = about.names[1]
     name = languages.name_in(english, s.language)
     if not has(s.draft.own, name) {
@@ -344,6 +345,24 @@ fn offer_functions(s) {
       offer_function(s, about, about.name, [], true)
     }
   }
+}
+
+# In a program without a window, only the function that makes one.
+fn for_windows(s) {
+  toks = s.draft.toks
+  for i, kind in toks.kinds {
+    if kind == "name" {
+      name = toks.vals[i]
+      if starts_with(name, "の") {
+        # 「割り勘」の画面
+        name = name[2..len(name)]
+      }
+      if languages.canonical(name) == "window" and not has(s.draft.own, name) {
+        return windows.FUNCTIONS
+      }
+    }
+  }
+  return windows.FUNCTIONS[1..1]
 }
 
 fn offer_function(s, about, name, aliases, shy) {

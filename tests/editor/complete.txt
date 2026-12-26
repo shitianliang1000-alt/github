@@ -215,3 +215,28 @@ imprimir(`par‸)
 ---
 3:11-3:14
 name | para | para`«»
+
+=== the functions for windows are there in a program with a window
+? complete ja
+「割り勘」の画面 {
+  表‸
+}
+---
+2:3-2:4
+builtin | 表 | 表(«») | 表(rows) | 辞書のリスト（CSV を読んだものなど）を表にします
+builtin | 表示 | 表示(«») | 表示(a, b, …) | 値を空白で区切って表示し、改行します
+
+=== and without one, only the function that makes one
+? complete ja
+画‸
+---
+1:1-1:2
+builtin | 画面 | 画面(«») | 画面(title?) { … } | 画面を作ります。ブロックに書いたものが上から順に並び、だれかが入力を変えるたびに描き直されます
+
+=== the names in the language of the program
+? complete es
+ventana "Hola" { bot‸ }
+---
+1:18-1:21
+builtin | botón | botón(«») | botón(label) { … } | a button: the block runs each time somebody presses it
+builtin | bit_not | bit_not(«») | bit_not(a) | flips every bit (gives -a - 1)

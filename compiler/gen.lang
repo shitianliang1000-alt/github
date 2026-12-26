@@ -72,6 +72,8 @@ let PARTS = {
   world: ["calendar", "encodings", "world"],
   dates: ["calendar", "encodings", "world", "dates"],
   json: ["json"],
+  fields: ["page", "fields"],
+  windows: ["json", "page", "fields", "windows"],
   csv: ["encodings", "csv"]
 }
 # They are loaded after the program's own files, like this one, which asks the
@@ -163,6 +165,8 @@ fn new_program(runtime_dir, as_native) {
     # Whether the program uses matrices and numbers with units, and whether it
     # throws anything, and catches errors.
     matrices: false, amounts: false, throws: false, catches: false,
+    # Whether it has windows.
+    windows: false,
     # The files of the runtime that have statements to run at the start:
     # tables of names, for example.
     starts: [],
@@ -229,6 +233,7 @@ fn tell_files(c) {
         copy.consts.MATRICES = one_if(c.matrices)
         copy.consts.AMOUNTS = one_if(c.amounts)
         copy.consts.CATCHES = one_if(c.catches)
+        copy.consts.WINDOWS = one_if(c.windows)
         copy.consts.CLASSES = one_if(c.has_classes)
         copy.consts.ZERO_IS_ONE = one_if(c.front != nil and c.front.zero_is_one)
       }
@@ -268,6 +273,9 @@ fn finish(c, start) {
     }
   } else {
     place_of(c, runtime_function(c, "core.rt_by_line"))
+    for name in window_exports(c) {
+      place_of(c, runtime_function(c, name))
+    }
   }
   while len(c.waiting) > 0 {
     make_code(c, pop(c.waiting))
@@ -295,6 +303,14 @@ fn finish(c, start) {
     return native.program(c, start)
   }
   return assemble(c, start)
+}
+
+# What the host calls in a program with windows (see runtime/page.lang).
+fn window_exports(c) {
+  if c.windows {
+    return ["page.rt_room", "page.rt_answer"]
+  }
+  return []
 }
 
 # The text of a file, for show_place in ../runtime/core.lang: how many bytes
@@ -370,6 +386,14 @@ fn load_parts(c, dir) {
   used = parts_used(c)
   c.matrices = has(used, "matrix")
   c.amounts = has(used, "amounts")
+  if has(used, "windows") {
+    c.windows = true
+    # A mistake in a window is shown there.
+    c.catches = true
+  }
+  if c.windows or has(used, "fields") {
+    used.world = true
+  }
   path_of = id => join_path(dir, id + ".lang")
   links = {}
   c.runtime = true
@@ -449,6 +473,9 @@ fn english(m, name) {
 fn ways_of(c, name) {
   if c.matrices and has(tables.WITH_MATRICES, name) {
     return tables.WITH_MATRICES[name]
+  }
+  if c.windows and has(tables.WITH_WINDOWS, name) {
+    return tables.WITH_WINDOWS[name]
   }
   return tables.BUILTINS[name]
 }
@@ -5582,7 +5609,8 @@ fn assemble(c, start) {
   }
   wasm.section(out, 6, sec)
 
-  sec = [4]
+  more = window_exports(c)
+  sec = [4 + len(more)]
   wasm.name(sec, "memory")
   push(sec, 2)
   push(sec, 0)
@@ -5595,6 +5623,12 @@ fn assemble(c, start) {
   wasm.name(sec, "by_line")
   push(sec, 0)
   wasm.u(sec, runtime_function(c, "core.rt_by_line").index)
+  for name in more {
+    # page.rt_answer is "answer" for the host.
+    wasm.name(sec, split(name, ".rt_")[2])
+    push(sec, 0)
+    wasm.u(sec, runtime_function(c, name).index)
+  }
   wasm.section(out, 7, sec)
 
   sec = [1, 0, 65, 0, 11]

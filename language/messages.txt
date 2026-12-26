@@ -140,3 +140,255 @@ ko: 클래스는 자기 자신의 자식이 될 수 없습니다 ({})
 es: una clase no puede venir de sí misma ({})
 fr: une classe ne peut pas venir d'elle-même ({})
 pt: uma classe não pode vir de si mesma ({})
+
+# ── Windows (runtime/windows.lang, runtime/fields.lang) ─────────
+
+en: window
+ja: 画面
+zh: 窗口
+ko: 창
+es: ventana
+fr: fenêtre
+pt: janela
+
+en: a text, a number or an amount
+ja: 文字列・数・単位つきの数のどれか
+zh: 文本、数字或带单位的数
+ko: 문자열, 수 또는 단위가 있는 수
+es: un texto, un número o una cantidad con unidad
+fr: un texte, un nombre ou une quantité avec unité
+pt: um texto, um número ou uma quantidade com unidade
+
+en: write a number here
+ja: 数を入れてください
+zh: 请输入数字
+ko: 수를 입력하세요
+es: escribe un número
+fr: écrivez un nombre
+pt: escreva um número
+
+en: this is not a number
+ja: 数として読めません
+zh: 这不是数字
+ko: 수로 읽을 수 없습니다
+es: esto no es un número
+fr: ce n'est pas un nombre
+pt: isto não é um número
+
+en: write only the number, without a unit
+ja: 単位をつけず、数だけを入れてください
+zh: 请只输入数字，不要带单位
+ko: 단위 없이 수만 입력하세요
+es: escribe solo el número, sin unidad
+fr: écrivez seulement le nombre, sans unité
+pt: escreva só o número, sem unidade
+
+en: write an amount in {} here
+ja: {}で入れてください
+zh: 请以 {} 为单位输入
+ko: {} 단위로 입력하세요
+es: escribe una cantidad en {}
+fr: écrivez une quantité en {}
+pt: escreva uma quantidade em {}
+
+en: {}() works only in a window
+ja: {}() は画面の中でだけ使えます
+zh: {}() 只能在窗口中使用
+ko: {}()는 창 안에서만 쓸 수 있습니다
+es: {}() solo funciona en una ventana
+fr: {}() ne fonctionne que dans une fenêtre
+pt: {}() só funciona em uma janela
+
+en: put it in the block of a window: {} "…" {{ {}(…) }}
+ja: 画面のブロックの中に書きます: {} 「…」 {{ {}(…) }}
+zh: 请写在窗口的块中：{} "…" {{ {}(…) }}
+ko: 창의 블록 안에 쓰세요: {} "…" {{ {}(…) }}
+es: escríbelo en el bloque de una ventana: {} "…" {{ {}(…) }}
+fr: écrivez-le dans le bloc d'une fenêtre : {} "…" {{ {}(…) }}
+pt: escreva no bloco de uma janela: {} "…" {{ {}(…) }}
+
+en: {}() cannot be in the block of a button
+ja: {}() はボタンのブロックの中には置けません
+zh: {}() 不能放在按钮的块中
+ko: {}()는 버튼의 블록 안에 둘 수 없습니다
+es: {}() no puede estar en el bloque de un botón
+fr: {}() ne peut pas être dans le bloc d'un bouton
+pt: {}() não pode ficar no bloco de um botão
+
+en: give a variable a value here, and make it appear with an if in the block of the window
+ja: ここでは変数の値を変え、画面のブロックの中の「もし」で出し分けます
+zh: 在这里给变量赋值，再在窗口的块中用 if 让它出现
+ko: 여기서는 변수의 값을 바꾸고, 창의 블록에서 if로 나타나게 하세요
+es: aquí da un valor a una variable y haz que aparezca con un if en el bloque de la ventana
+fr: donnez ici une valeur à une variable et faites-le apparaître avec un if dans le bloc de la fenêtre
+pt: dê aqui um valor a uma variável e faça aparecer com um if no bloco da janela
+
+en: a block or a function
+ja: ブロックか関数
+zh: 块或函数
+ko: 블록 또는 함수
+es: un bloque o una función
+fr: un bloc ou une fonction
+pt: um bloco ou uma função
+
+en: {}() cannot be in a window
+ja: {}() は画面の中には書けません
+zh: {}() 不能写在窗口中
+ko: {}()는 창 안에 쓸 수 없습니다
+es: {}() no puede estar dentro de una ventana
+fr: {}() ne peut pas être dans une fenêtre
+pt: {}() não pode ficar dentro de uma janela
+
+en: write the windows one after the other
+ja: 画面をいくつも作るときは、順に並べて書きます
+zh: 要有多个窗口，请依次书写
+ko: 창이 여러 개면 차례로 이어서 쓰세요
+es: escribe las ventanas una después de otra
+fr: écrivez les fenêtres l'une après l'autre
+pt: escreva as janelas uma depois da outra
+
+en: {}() has nothing to do when it is pressed
+ja: {}() を押したときにすることが書かれていません
+zh: {}() 没有写按下时要做的事
+ko: {}()를 눌렀을 때 할 일이 없습니다
+es: {}() no tiene nada que hacer cuando se pulsa
+fr: {}() n'a rien à faire quand on appuie dessus
+pt: {}() não tem nada para fazer quando é pressionado
+
+en: write what it does in a block: {} {} {{ … }}
+ja: することをブロックに書きます: {} {} {{ … }}
+zh: 请在块中写出要做的事：{} {} {{ … }}
+ko: 할 일을 블록에 쓰세요: {} {} {{ … }}
+es: escribe lo que hace en un bloque: {} {} {{ … }}
+fr: écrivez ce qu'il fait dans un bloc : {} {} {{ … }}
+pt: escreva o que ele faz em um bloco: {} {} {{ … }}
+
+en: a time
+ja: 時間
+zh: 时间
+ko: 시간
+es: un tiempo
+fr: une durée
+pt: um tempo
+
+en: a list or a range
+ja: リストか範囲
+zh: 列表或范围
+ko: 리스트 또는 범위
+es: una lista o un rango
+fr: une liste ou un intervalle
+pt: uma lista ou um intervalo
+
+en: {}() has nothing to choose from
+ja: {}() に選べるものがありません
+zh: {}() 没有可选的项
+ko: {}()에 고를 것이 없습니다
+es: {}() no tiene nada para elegir
+fr: {}() n'a rien à proposer
+pt: {}() não tem nada para escolher
+
+en: the list is empty
+ja: リストが空です
+zh: 列表是空的
+ko: 리스트가 비어 있습니다
+es: la lista está vacía
+fr: la liste est vide
+pt: a lista está vazia
+
+en: {}() starts with {}, which is not one of the choices
+ja: {}() のはじめの値 {} は、選べるものの中にありません
+zh: {}() 的初始值 {} 不在可选项中
+ko: {}()의 처음 값 {}은(는) 고를 수 있는 것 중에 없습니다
+es: {}() empieza con {}, que no está entre las opciones
+fr: {}() commence par {}, qui n'est pas dans les choix
+pt: {}() começa com {}, que não está entre as opções
+
+en: {}() works only in the block of a button
+ja: {}() はボタンのブロックの中でだけ使えます
+zh: {}() 只能在按钮的块中使用
+ko: {}()는 버튼의 블록 안에서만 쓸 수 있습니다
+es: {}() solo funciona en el bloque de un botón
+fr: {}() ne fonctionne que dans le bloc d'un bouton
+pt: {}() só funciona no bloco de um botão
+
+en: there is no field '{}'
+ja: 「{}」という入力はありません
+zh: 没有名为“{}”的输入项
+ko: '{}'(이)라는 입력란이 없습니다
+es: no hay ningún campo '{}'
+fr: il n'y a pas de champ '{}'
+pt: não existe o campo '{}'
+
+en: write its label as in the window
+ja: 画面に書いた名前と同じに書きます
+zh: 请写成与窗口中相同的名称
+ko: 창에 쓴 이름과 똑같이 쓰세요
+es: escribe su nombre como en la ventana
+fr: écrivez son nom comme dans la fenêtre
+pt: escreva o nome como na janela
+
+en: a list of maps
+ja: 辞書のリスト
+zh: 字典的列表
+ko: 사전의 리스트
+es: una lista de mapas
+fr: une liste de dictionnaires
+pt: uma lista de mapas
+
+en: numbers for the names
+ja: 名前ごとの数
+zh: 各名称对应的数字
+ko: 이름별 수
+es: números para los nombres
+fr: des nombres pour les noms
+pt: números para os nomes
+
+en: {}() cannot show {} and {} on one scale
+ja: {}() では {} と {} を同じ目盛りに表せません
+zh: {}() 无法用同一刻度显示 {} 和 {}
+ko: {}()는 {}와(과) {}을(를) 같은 눈금으로 보여줄 수 없습니다
+es: {}() no puede mostrar {} y {} en la misma escala
+fr: {}() ne peut pas montrer {} et {} sur la même échelle
+pt: {}() não consegue mostrar {} e {} na mesma escala
+
+en: give it only the numbers that belong together
+ja: 同じ種類の数だけを渡します
+zh: 请只传入同一类数字
+ko: 같은 종류의 수만 넘기세요
+es: dale solo los números del mismo tipo
+fr: donnez-lui seulement des nombres de même nature
+pt: passe só os números do mesmo tipo
+
+# The page's own words. The first is the language of the reader, for the page.
+
+en: en
+ja: ja
+zh: zh
+ko: ko
+es: es
+fr: fr
+pt: pt
+
+en: and {} more
+ja: ほか {} 件
+zh: 还有 {} 项
+ko: 외 {}개
+es: y {} más
+fr: et {} de plus
+pt: e mais {}
+
+en: The program has ended. You can close this page.
+ja: プログラムは終わりました。このページは閉じてかまいません。
+zh: 程序已结束，可以关闭此页面。
+ko: 프로그램이 끝났습니다. 이 페이지를 닫아도 됩니다.
+es: El programa ha terminado. Puedes cerrar esta página.
+fr: Le programme est terminé. Vous pouvez fermer cette page.
+pt: O programa terminou. Você pode fechar esta página.
+
+en: The program is not running any more. Start it again to go on.
+ja: プログラムが止まっています。続けるには、もう一度起動してください。
+zh: 程序已停止运行。要继续，请重新启动。
+ko: 프로그램이 실행되고 있지 않습니다. 계속하려면 다시 시작하세요.
+es: El programa ya no está en marcha. Inícialo de nuevo para seguir.
+fr: Le programme ne tourne plus. Relancez-le pour continuer.
+pt: O programa não está mais em execução. Inicie-o de novo para continuar.

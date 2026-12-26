@@ -126,7 +126,9 @@ let BUILTINS = {
   difference: {"2": "prelude.difference"},
   # A program that uses one of these gets the file of the runtime that is
   # named here, which others do not have.
-  input: {"0": "world.b_input", "1": "world.b_input_after"},
+  input: {
+    "0": "world.b_input", "1": "world.b_input_after", "2": "fields.b_input_or"
+  },
   random: {"0": "world.b_random"},
   random_int: {"2": "world.b_random_int"},
   choice: {"1": "world.b_choice"},
@@ -165,7 +167,22 @@ let BUILTINS = {
   softmax: {"1": "matrix.b_softmax"},
   row_sums: {"1": "matrix.b_row_sums"},
   column_sums: {"1": "matrix.b_column_sums"},
-  index_of_max: {"1": "matrix.b_index_of_max"}
+  index_of_max: {"1": "matrix.b_index_of_max"},
+  # A program that uses one of these gets the part for windows.
+  window: {"1": "windows.b_window_only", "2": "windows.b_window"},
+  button: {"1": "windows.b_button_only", "2": "windows.b_button"},
+  row: {"1": "windows.b_row"},
+  card: {"1": "windows.b_card_only", "2": "windows.b_card"},
+  heading: {"1": "windows.b_heading"},
+  checkbox: {"1": "windows.b_checkbox", "2": "windows.b_checkbox_or"},
+  slider: {"2": "windows.b_slider", "3": "windows.b_slider_from"},
+  select: {"2": "windows.b_select", "3": "windows.b_select_from"},
+  table: {"1": "windows.b_table"},
+  chart: {"1": "windows.b_chart"},
+  line_chart: {"1": "windows.b_line_chart"},
+  show_big: {"1": "windows.b_big_only", "2": "windows.b_big"},
+  reset: {"0": "windows.b_reset", "1": "windows.b_reset_one"},
+  timer: {"2": "windows.b_timer"}
 }
 
 # In such a program these take matrices too.
@@ -180,6 +197,13 @@ let WITH_MATRICES = {
   avg: {any: "matrices.avg"},
   min: {any: "matrices.min"},
   max: {any: "matrices.max"}
+}
+
+# In a program with windows, these are for them too.
+let WITH_WINDOWS = {
+  input: {
+    "0": "world.b_input", "1": "windows.b_input", "2": "windows.b_input_or"
+  }
 }
 
 # Built-in functions that always make a new matrix. Nothing else has it, so

@@ -3,7 +3,8 @@
 #   input        it asks the person at the keyboard
 #   permissions  it asks for permissions, to read files for example
 #   imports      it uses other files
-#   compiler     it has matrices, which only compiled programs have
+#   compiler     it has matrices or windows, which only compiled programs
+#                have
 
 import "draft"
 import "languages"
@@ -11,8 +12,10 @@ import "lexer"
 import "matrices"
 import "names"
 import "natural"
+import "windows"
 
 let MATRIX_FUNCTIONS = map(matrices.FUNCTIONS, about => about.name)
+let WINDOW_FUNCTIONS = map(windows.FUNCTIONS, about => about.names[1])
 
 fn needs_of(d) {
   found = {input: false, permissions: false, imports: false, compiler: false}
@@ -38,6 +41,8 @@ fn look(d, toks, found) {
       if name == "input" {
         found.input = true
       } else if name in MATRIX_FUNCTIONS and names.sign_at(toks, i + 1) == "(" {
+        found.compiler = true
+      } else if name in WINDOW_FUNCTIONS {
         found.compiler = true
       }
     } else if kind == "text" {

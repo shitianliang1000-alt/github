@@ -166,7 +166,17 @@ const FOR_ALL = [35, 228, 318, 1003];
 //   input  for a web page: the lines that input() gets, one after the other
 //   system  called with the number of what the program wants besides, and how
 //          to read what it is given: see system.mjs
-export function run(
+export function run(module, options) {
+  return open(module, options).code;
+}
+
+// The same for a program that may have windows. Returns
+//   code     the number that its own statements ended with
+//   windows  whether it can be asked for its windows
+//   answer   gives the windows as they are after what somebody did: a list of
+//            events and a map, as in runtime/windows.lang. The first time the
+//            list is empty.
+export function open(
   module,
   {
     args = [], name = "", write, byLine = false, files = inMemory(), input = [],
@@ -288,22 +298,48 @@ export function run(
   };
 
   const instance = new WebAssembly.Instance(module, { lang });
-  memory = instance.exports.memory;
-  if (byLine) instance.exports.by_line();
-  try {
+  const { exports } = instance;
+  memory = exports.memory;
+  if (byLine) exports.by_line();
+  // Runs a part of the program, and returns the number it stops with, or null
+  // when it does not stop there.
+  const guard = (part) => {
     try {
-      instance.exports._start();
+      try {
+        part();
+      } catch (e) {
+        // The stack is full: the program says so, with the line it was at.
+        if (!(e instanceof RangeError)) throw e;
+        exports.too_deep();
+      }
     } catch (e) {
-      // The stack is full: the program says so, with the line it was at.
-      if (!(e instanceof RangeError)) throw e;
-      instance.exports.too_deep();
+      if (e instanceof Exit) return e.code;
+      if (!(e instanceof WebAssembly.RuntimeError)) throw e;
+      const where = String(e.stack).split("\n").slice(1, 12).join("\n");
+      write(2, encoder.encode(`error[crash]: ${e.message}\n${where}\n`));
+      return 1;
     }
-  } catch (e) {
-    if (e instanceof Exit) return e.code;
-    if (!(e instanceof WebAssembly.RuntimeError)) throw e;
-    const where = String(e.stack).split("\n").slice(1, 12).join("\n");
-    write(2, encoder.encode(`error[crash]: ${e.message}\n${where}\n`));
-    return 1;
-  }
-  return 0;
+    return null;
+  };
+
+  let code = guard(() => exports._start());
+  const windows = code === null && exports.answer !== undefined;
+  return {
+    code: code ?? 0,
+    windows,
+    answer(events) {
+      const said = encoder.encode(JSON.stringify(events));
+      let found = { ended: code, windows: [] };
+      if (code !== null) return found;
+      code = guard(() => {
+        const at = exports.room(BigInt(said.length));
+        view().set(said, Number(at));
+        const answer = Number(exports.answer(at, BigInt(said.length)));
+        const size = Number(new DataView(memory.buffer).getBigInt64(answer, true));
+        found = JSON.parse(text(answer + 8, size));
+      });
+      if (code !== null) found = { ended: code, windows: [] };
+      return found;
+    },
+  };
 }
