@@ -470,6 +470,14 @@ if (pictures) {
 
 chrome.kill();
 await new Promise((done) => chrome.on("exit", done));
-rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+// The browser's other processes may write for a moment longer.
+for (let left = 50; left > 0; left -= 1) {
+  try {
+    rmSync(work, { recursive: true, force: true });
+    break;
+  } catch {
+    await new Promise((done) => setTimeout(done, 100));
+  }
+}
 console.log(`page: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
