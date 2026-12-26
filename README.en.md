@@ -275,7 +275,7 @@ The playground in [web/](web/README.md) runs Lang in the browser, compiled to We
 
 ### Write it in VS Code
 
-The [extension for VS Code](editors/vscode/README.md#english) suggests the words you can write, shows how to mend a mistake where it is made, and runs a program when you press ▷, even without the `lang` command. Download `lang.vsix` from the releases and choose it under "…" → "Install from VSIX…" in the Extensions view, or install it with this line.
+The [extension for VS Code](editors/vscode/README.md#english) suggests the words you can write, shows how to mend a mistake where it is made, and runs a program when you press ▷, even without the `lang` command. A program with windows opens them beside it, and they change as you change the program. Download `lang.vsix` from the releases and choose it under "…" → "Install from VSIX…" in the Extensions view, or install it with this line.
 
 ```bash
 code --install-extension lang.vsix

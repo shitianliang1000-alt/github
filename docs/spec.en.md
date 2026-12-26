@@ -39,6 +39,8 @@ A statement ends at the end of its line. `;` and `。` end one too, so that one 
 - after `+ - * / mod == != < <= > >= in and or`,
 - when the next line starts with `.`, `else`, `catch` or `finally`.
 
+A line that starts with `+` or `-` is a statement of its own; put the sign at the end of the line before. When nobody uses the value of such a line, the [extension for VS Code](../editors/vscode/README.md#english) points it out.
+
 `#` starts a comment, which ends with the line.
 
 ```lang
@@ -990,8 +992,9 @@ Permissions do not limit how long a program runs or how much memory it takes. A 
 | an executable from `lang build` | the same | no: whoever builds it has said yes |
 | a WebAssembly module, with `node host/run.mjs` | `host/lang.mjs`, by what the module says was declared | yes |
 | a module in [your own JavaScript](javascript.en.md) | the same; besides, it gets only the files that you hand to it | no |
-| the playground, and programs that run inside VS Code | nothing is allowed there | no |
-| a program with `needs` lines, started in VS Code | the `lang` command, in the terminal | yes |
+| the playground, and programs without `needs` lines in VS Code | nothing is allowed there | no |
+| a program with windows or matrices, and `needs` lines, started in VS Code | the extension, with `host/lang.mjs` | yes |
+| any other program with `needs` lines, started in VS Code | the `lang` command, in the terminal | yes |
 | programs written in [Python and C](scripts.en.md) | **nobody**: as with python3 and gcc, they can do all that you can | no |
 
 An executable or a module says itself what its program declared. One that you get from somebody else is therefore like any other program from somebody else. Ask for the `.lang` file and run that.

@@ -84,8 +84,8 @@ function compile(main, more) {
 
 const engine = compile("language/main.lang");
 
-function ask(question, language, place, program) {
-  return JSON.parse(start(engine, [question, language, String(place), program], inMemory()));
+function ask(question, language, place, program, ...more) {
+  return JSON.parse(start(engine, [question, language, String(place), program, ...more], inMemory()));
 }
 
 // ---------------------------------------------- answers to be read
@@ -144,6 +144,9 @@ const shown = {
     ]);
   },
   needs: (answer) => [Object.keys(answer).filter((k) => answer[k]).join(", ") || "nothing"],
+  translate: ({ text, problem }) => (problem
+    ? [`${problem.line}:${problem.col} ${problem.message}`, ...(problem.hint ? [`  ${problem.hint}`] : [])]
+    : text.split("\n")),
 };
 
 for (const file of readdirSync(join(root, "tests/editor")).sort()) {
@@ -152,10 +155,10 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
   const done = tests.map((test) => {
     const [title, first] = test.split("\n");
     const [body, want] = test.slice(title.length + first.length + 2).split(/^---\n/m);
-    const [, question, language] = first.split(" ");
+    const [, question, language, ...more] = first.split(" ");
     const program = body.replace(/\n$/, "");
     const place = Math.max(program.indexOf("‸"), 0);
-    const answer = ask(question, language, place, program.replace("‸", ""));
+    const answer = ask(question, language, place, program.replace("‸", ""), ...more);
     const got = shown[question](answer, program.replace("‸", ""))
       .map((l) => l + "\n").join("");
     if (write && want.trim() === "") {

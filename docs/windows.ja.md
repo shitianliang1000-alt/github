@@ -49,6 +49,11 @@ build/lang examples/windows/share_ja.lang
 node host/run.mjs --allow build/lang.wasm examples/windows/share_ja.lang
 ```
 
+[VS Code の拡張機能](../editors/vscode/README.md)では、▷ を押すと、プログラムの隣に画面が開きます。
+プログラムを書き換えると、画面もすぐ変わります。入れた値は残ったままなので、見ながら作れます。
+
+![左に割り勘のプログラム、右にその画面](../editors/vscode/assets/window-ja.png)
+
 人に渡すときは、ファイルにします。
 
 | 書き方 | できるもの |

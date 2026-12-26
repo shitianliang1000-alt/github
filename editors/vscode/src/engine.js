@@ -31,13 +31,13 @@ export function reader() {
 
 // The answer to a question of language/editor.lang about a document, for the
 // place of the cursor when the question needs one. null if there is none.
-export function ask(question, document, position) {
+export function ask(question, document, position, ...more) {
   const place = position ? document.offsetAt(position) : 0;
   const decoder = new TextDecoder();
   let said = "";
   try {
     const code = run(engine, {
-      args: [question, reader(), String(place), document.getText()],
+      args: [question, reader(), String(place), document.getText(), ...more],
       write(_, bytes) {
         said += decoder.decode(bytes, { stream: true });
       },

@@ -53,6 +53,12 @@ On other systems, Node.js runs it:
 node host/run.mjs --allow build/lang.wasm examples/windows/split_bill.lang
 ```
 
+The [extension for VS Code](../editors/vscode/README.md#english) opens the
+window beside the program when you press ▷. Change the program, and the window
+changes with it; what you typed into it stays.
+
+![A program that splits a bill, and its window beside it](../editors/vscode/assets/window-en.png)
+
 To give a program to somebody, make a file of it:
 
 | Command | What it makes |

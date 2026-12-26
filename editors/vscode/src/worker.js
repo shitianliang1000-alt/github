@@ -6,17 +6,30 @@
 //     calls the module of the playground (web/engine.js). Answers {answer}.
 //     The same again, with more input, starts the program over; it finds the
 //     same time and the same chance numbers as before.
-//   {compile: name, program, compiler, runtime}
-//     compiles a program with the compiler written in Lang and runs it.
-//     Answers {text} for what it prints, and {done} at the end.
+//   {compile: name, program, folder, compiler, runtime, reader}
+//     compiles a program with the lang command written in Lang, whose messages
+//     are in the language `reader` where the program has none of its own. Answers {text}
+//     for its messages, and then {needs}: what the program declares that it
+//     uses, as [use, folder] with the whole folder; or {done} if the program
+//     has a mistake. Files are looked for in `folder`; without one there are
+//     none.
+//   {start: true}
+//     runs that program. Answers {text} for what it prints, and then {opened}
+//     with its windows, or {done} at the end.
+//   {events}
+//     tells it what somebody did in its windows. Answers {text} for what it
+//     prints then, and {windows}, as runtime/windows.lang gives them.
 //
 // {failed} says that something went wrong in here.
 
-import { inMemory, run } from "../../../host/lang.mjs";
+import { inMemory, notes, open, pageSystem, run } from "../../../host/lang.mjs";
+import { disk, visible, whereIs } from "../../../host/node.mjs";
+import { nodeSystem } from "../../../host/system.mjs";
 import { langEngine } from "../../../web/engine.js";
 
 const threads = typeof require === "function" ? require("worker_threads") : null;
 const port = threads ? threads.parentPort : globalThis;
+if (threads) globalThis.crypto ??= require("crypto").webcrypto;
 
 // Gives the answers it gave before, and then new ones.
 function remembered(ask) {
@@ -70,19 +83,62 @@ function filesOf(contents) {
   };
 }
 
-function compile({ compile: name, program, compiler, runtime }) {
-  const contents = { ...runtime, [name]: program };
-  const args = [name, "program.wasm", "--runtime", "runtime"];
-  const code = run(compiler, { args, write: print, files: filesOf(contents) });
-  if (code === 0) {
-    run(new WebAssembly.Module(contents["program.wasm"]), { write: print, byLine: true });
+// The program at hand: {module, name, folder}, and what `open` gives for it.
+let made = null;
+let program = null;
+
+function compile({ compile: name, program: text, folder, compiler, runtime, reader }) {
+  const contents = { ...runtime, [name]: text };
+  const args = ["--runtime", "runtime", "build", name, "program.wasm"];
+  const system = withVariables({ LC_ALL: reader });
+  if (run(compiler, { args, write: print, files: filesOf(contents), system }) !== 0) {
+    port.postMessage({ done: true });
+    return;
   }
-  port.postMessage({ done: true });
+  const module = new WebAssembly.Module(contents["program.wasm"]);
+  made = { module, name, folder };
+  port.postMessage({
+    needs: notes(module).needs.map(([use, path]) =>
+      (path === undefined ? [use] : [use, folder ? visible(whereIs(path, folder)) : path])),
+  });
+}
+
+// The system of a web page, with variables of the environment.
+function withVariables(variables) {
+  const page = pageSystem();
+  return (n, call) => {
+    if (n !== 1000) return page(n, call);
+    const value = variables[call.text(call.number(0))];
+    if (value === undefined) return -1;
+    const bytes = new TextEncoder().encode(value);
+    if (bytes.length <= call.number(2)) call.put(call.number(1), bytes);
+    return bytes.length;
+  };
+}
+
+// What the program asks the system for. Nobody types into the extension.
+function systemFor(folder) {
+  const none = pageSystem();
+  if (!folder) return none;
+  const all = nodeSystem({ write: print, folder });
+  return (n, call) => (n === 0 ? none : all)(n, call);
+}
+
+function startProgram() {
+  const { module, name, folder } = made;
+  program = open(module, {
+    name, write: print, byLine: true, system: systemFor(folder),
+    ...(folder && { files: disk(folder) }),
+  });
+  port.postMessage(program.windows ? { opened: program.answer([]) } : { done: true });
 }
 
 port.onmessage = async ({ data }) => {
   try {
-    await (data.play ? play(data) : compile(data));
+    if (data.play) await play(data);
+    else if (data.compile) compile(data);
+    else if (data.start) startProgram();
+    else port.postMessage({ windows: program.answer(data.events) });
   } catch (e) {
     port.postMessage({ failed: String(e.stack ?? e) });
   }

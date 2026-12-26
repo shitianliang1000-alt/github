@@ -7,13 +7,15 @@
 // bringing the answers into the form of VS Code, and about running programs.
 
 import { execFileSync } from "node:child_process";
+import { webcrypto } from "node:crypto";
 import {
-  chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createContext, runInContext } from "node:vm";
 import { standIn } from "./stand-in.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -207,6 +209,109 @@ const command = async (name, document) => {
   await command("lang.fixAll", document);
   check("words in the language of the editor", editor.shown, [`notice: ${text.nothingToFix.ja}`]);
   editor.language = "en";
+}
+{
+  const [document] = write("print(1\n");
+  editor.answers = ["日本語"];
+  await command("lang.translate", document);
+  check("no translation of a program with a mistake", editor.output,
+    `${document.uri.path}:2:1: unexpected end of program (expected ))\n`);
+}
+
+// ------------------------------------------------------------ windows
+
+// What the windows show, a line for each part.
+const seen = ({ windows }) => windows.flatMap(({ title, nodes }) => [
+  title, ...nodes.map((n) => [n.label ?? n.k, n.text ?? n.shown].join(": ")),
+]);
+const until = async (done) => {
+  const end = Date.now() + 20_000;
+  while (!done()) {
+    if (Date.now() > end) throw new Error("nothing came");
+    await new Promise((later) => setTimeout(later, 20));
+  }
+};
+function change(document, program) {
+  document.text = program;
+  editor.changed.fire({ document, contentChanges: [{}] });
+}
+{
+  const first = 'print("begins")\nwindow "Bill" {\n  total = input("Total", 1200)\n'
+    + "  people = input(\"People\", 4)\n  show_big(\"Each\", total / people)\n}\n";
+  const [document] = write(first);
+  await command("lang.run", document);
+  const { panel } = editor;
+  await until(() => editor.output !== "");
+  check("a program with a window", [panel.title, editor.output, panel.pages],
+    ["Bill", "begins\n", 1]);
+  check("its page lets nothing in but its own script", [
+    panel.html.match(/content="(default-src.*?)"/)[1].replace(/'nonce-[0-9a-f-]+'/, "NONCE"),
+    panel.html.includes("{{"),
+  ], ["default-src 'none'; script-src NONCE; style-src 'unsafe-inline'; img-src data:", false]);
+  check("the windows", seen(await panel.ask([])),
+    ["Bill", "Total: 1200", "People: 4", "Each: 300"]);
+  check("after typing", seen(await panel.ask([{ w: 1, id: "number People", v: "3" }])).slice(-2),
+    ["People: 3", "Each: 400"]);
+  change(document, first.replace("1200", "900").replace('"Each"', '"One pays"'));
+  await until(() => panel.pushed.length > 0);
+  check("the window follows the program, and keeps what was typed", seen(panel.pushed.pop()),
+    ["Bill", "Total: 900", "People: 3", "One pays: 300"]);
+  change(document, first.replace("total / people", "total /"));
+  await new Promise((later) => setTimeout(later, 1500));
+  check("a program with a mistake does not take its place",
+    [panel.pushed.length, seen(await panel.ask([{ w: 1, id: "number People", v: "5" }])).at(-1)],
+    [0, "One pays: 180"]);
+  change(document, `${first}window "Two" { }\n`);
+  await until(() => panel.pages === 2);
+  check("another number of windows is a new page", seen(await panel.ask([])).slice(-2),
+    ["Each: 240", "Two"]);
+  await command("lang.test", document);
+  check("tests have to wait", editor.shown, [`notice: ${text.notYet.en}`]);
+  panel.dispose();
+}
+{
+  const folder = join(temporary, "bills");
+  mkdirSync(join(folder, "data"), { recursive: true });
+  const program = 'needs files.write "data"\nneeds files.read "data"\ncount = 0\nwindow "Notes" {\n'
+    + '  button "Add" {\n    count += 1\n    append_text("data/a.txt", "one\\n")\n  }\n  print count\n}\n';
+  const document = editor.open(`file:${join(folder, "notes.lang")}`, program);
+  await command("lang.run", document);
+  const real = realpathSync(join(folder, "data"));
+  check("the question before a program uses files", editor.shown,
+    [`warning: notes.lang asks for permission to:\nwrite files in ${real}\nread files in ${real}`]);
+  check("a button that writes", seen(await editor.panel.ask([{ w: 1, id: "button Add" }])).at(-1), "text: 1");
+  check("the file is there", readFileSync(join(folder, "data/a.txt"), "utf8"), "one\n");
+  change(document, program.replace("Notes", "More"));
+  await new Promise((later) => setTimeout(later, 800));
+  check("half a program does not write into files", editor.panel.pushed, []);
+  await command("lang.run", document);
+  check("allowed once is enough", editor.shown, []);
+  check("the windows begin anew", seen(await editor.panel.ask([])), ["More", "Add: ", "text: 0"]);
+  editor.panel.dispose();
+  const [untitled] = write(program);
+  await command("lang.run", untitled);
+  check("a program without a folder has no files", editor.shown, [`notice: ${text.needsFolder.en}`]);
+}
+{
+  // Where VS Code is a web page there is no Node.js, and worker.js is a web
+  // worker.
+  const said = [];
+  const page = createContext({
+    TextDecoder, TextEncoder, crypto: webcrypto, performance, postMessage: (m) => said.push(m),
+  });
+  runInContext(readFileSync(join(dist, "worker.js"), "utf8"), page);
+  const program = 'print("begins")\nwindow "One" {\n  show_big("Sum", input("A", 1) + 1)\n}\n';
+  await page.onmessage({ data: {
+    compile: "Untitled-1", program, folder: null, reader: "en",
+    compiler: new WebAssembly.Module(readFileSync(join(dist, "compiler.wasm"))),
+    runtime: JSON.parse(readFileSync(join(dist, "runtime.json"), "utf8")),
+  } });
+  await page.onmessage({ data: { start: true } });
+  await page.onmessage({ data: { events: [{ w: 1, id: "number A", v: "41" }] } });
+  check("a window in the web version", said.map((m) => m.text ?? (m.windows ?? m.opened
+    ? seen(m.windows ?? m.opened) : m)), [
+    { needs: [] }, "begins\n", ["One", "A: 1", "Sum: 2"], ["One", "A: 41", "Sum: 42"],
+  ]);
 }
 if (process.platform !== "win32") {
   // An installed command that only knows its version.

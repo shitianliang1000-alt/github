@@ -136,7 +136,9 @@ const kind = (value) => ({
 
 // The stand-in, and what the test sees of it: `shown` is all that was shown,
 // `providers` and `commands` what the extension registered, and `settings`
-// and `answers` what the person chose.
+// and `answers` what the person chose. `panel` is the page beside the program:
+// ask(events) is what the page does (see src/page.js), and `pushed` what it got
+// without asking.
 export function standIn() {
   const editor = {
     shown: [], output: "", commands: {}, providers: {}, contents: {}, tasks: [], problems: {},
@@ -151,6 +153,39 @@ export function standIn() {
   const show = (type) => async (text, ...buttons) => {
     editor.shown.push(`${type}: ${text}`);
     return buttons[0];
+  };
+  const warn = show("warning");
+  const newPanel = (kind, title, place, options) => {
+    const received = new EventEmitter();
+    const closed = new EventEmitter();
+    let waiting = null;
+    const panel = {
+      title, options, pushed: [], pages: 0,
+      webview: {
+        set html(html) {
+          panel.html = html;
+          panel.pages += 1;
+        },
+        onDidReceiveMessage: received.event,
+        async postMessage(message) {
+          if (waiting) waiting(message);
+          else panel.pushed.push(message);
+          waiting = null;
+        },
+      },
+      onDidDispose: closed.event,
+      reveal() {},
+      dispose() {
+        editor.panel = null;
+        closed.fire();
+      },
+      ask: (events) => new Promise((done) => {
+        waiting = done;
+        received.fire(events);
+      }),
+    };
+    editor.panel = panel;
+    return panel;
   };
   const answer = (type) => async (...given) => {
     editor.shown.push(`${type}: ${given.at(-1).prompt ?? given.at(-1).placeHolder}`);
@@ -268,7 +303,11 @@ export function standIn() {
           .provideTextDocumentContent(what);
         editor.shown.push(`${basename((what.uri ?? what).path)}: ${text}`);
       },
-      showWarningMessage: show("warning"),
+      showWarningMessage: (text, ...more) => {
+        if (!more[0]?.modal) return warn(text);
+        return warn(`${text}\n${more[0].detail}`, ...more.slice(1));
+      },
+      createWebviewPanel: newPanel,
       withProgress: ({ title }, work) => {
         editor.shown.push(`running: ${title}`);
         return work(null, {

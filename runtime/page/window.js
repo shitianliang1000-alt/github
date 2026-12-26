@@ -688,6 +688,8 @@ export function start({ answer, title = "" }) {
   }
 
   return {
+    // Shows windows that nobody asked for: the program is another one now.
+    show,
     // Shows the windows for the first time.
     async open() {
       show(await answer([]));

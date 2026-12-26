@@ -31,3 +31,18 @@ fn shape(x) { x }
 print(shape(1))
 ---
 nothing
+
+=== windows, which need the compiler too
+? needs ja
+画面 「割り勘」 {
+  会計 = 入力(「会計」, 12800円)
+}
+---
+input, compiler, windows
+
+=== a function of its own is not a window
+? needs en
+fn window(x) { x }
+print(window(1))
+---
+nothing

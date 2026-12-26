@@ -105,14 +105,14 @@
     "en": "How to Install It", "ja": "入れかたを見る", "zh": "查看安装方法", "ko": "설치 방법 보기",
     "es": "Cómo instalarla", "fr": "Comment l'installer", "pt": "Como instalar"
   },
-  "noTestsYet": {
-    "en": "Tests in programs with matrices cannot run yet.",
-    "ja": "行列を使うプログラムのテストは、まだ実行できません。",
-    "zh": "使用矩阵的程序还不能运行测试。",
-    "ko": "행렬을 쓰는 프로그램의 테스트는 아직 실행할 수 없습니다.",
-    "es": "Las pruebas de programas con matrices todavía no se pueden ejecutar.",
-    "fr": "Les tests des programmes avec des matrices ne peuvent pas encore s'exécuter.",
-    "pt": "Os testes de programas com matrizes ainda não podem ser executados."
+  "notYet": {
+    "en": "This cannot be done yet with a program that has windows or matrices.",
+    "ja": "画面や行列を使うプログラムでは、まだできません。",
+    "zh": "使用窗口或矩阵的程序还不能这样做。",
+    "ko": "창이나 행렬을 쓰는 프로그램에서는 아직 할 수 없습니다.",
+    "es": "Todavía no se puede hacer con un programa que tiene ventanas o matrices.",
+    "fr": "Ce n'est pas encore possible avec un programme qui a des fenêtres ou des matrices.",
+    "pt": "Ainda não dá para fazer isso com um programa que tem janelas ou matrizes."
   },
   "badPath": {
     "en": "The setting lang.path does not lead to a lang command: {0}",
@@ -123,18 +123,59 @@
     "fr": "Le réglage lang.path ne mène pas à une commande lang : {0}",
     "pt": "A configuração lang.path não leva a um comando lang: {0}"
   },
-  "needsExecutable": {
-    "en": "A program with matrices cannot open files here. Compile it to run it with files.",
-    "ja": "行列を使うプログラムは、ここではファイルを開けません。コンパイルすると開けます。",
-    "zh": "使用矩阵的程序在这里不能打开文件。编译之后就可以。",
-    "ko": "행렬을 쓰는 프로그램은 여기에서 파일을 열 수 없습니다. 컴파일하면 열 수 있습니다.",
-    "es": "Un programa con matrices no puede abrir archivos aquí. Compílalo para que pueda.",
-    "fr": "Un programme avec des matrices ne peut pas ouvrir de fichiers ici. Compilez-le pour cela.",
-    "pt": "Um programa com matrizes não pode abrir arquivos aqui. Compile-o para isso."
+  "needsFolder": {
+    "en": "This program uses files. To run it here, save it on this computer, in a folder that you trust.",
+    "ja": "このプログラムはファイルなどを使います。ここで実行するには、このコンピューターの信頼するフォルダーに保存してください。",
+    "zh": "此程序会使用文件等资源。要在这里运行，请把它保存到本机上您信任的文件夹中。",
+    "ko": "이 프로그램은 파일 등을 사용합니다. 여기에서 실행하려면 이 컴퓨터의 신뢰하는 폴더에 저장하세요.",
+    "es": "Este programa usa archivos. Para ejecutarlo aquí, guárdalo en este equipo, en una carpeta de confianza.",
+    "fr": "Ce programme utilise des fichiers. Pour l'exécuter ici, enregistrez-le sur cet ordinateur, dans un dossier de confiance.",
+    "pt": "Este programa usa arquivos. Para executá-lo aqui, salve-o neste computador, em uma pasta em que você confia."
   },
-  "howToCompile": {
-    "en": "How to Compile It", "ja": "コンパイルのしかたを見る", "zh": "查看编译方法", "ko": "컴파일 방법 보기",
-    "es": "Cómo compilarlo", "fr": "Comment le compiler", "pt": "Como compilar"
+  "wants": {
+    "en": "{0} asks for permission to:",
+    "ja": "{0} は、次のことをする許可を求めています:",
+    "zh": "{0} 请求允许：",
+    "ko": "{0}이(가) 다음 허가를 요청합니다:",
+    "es": "{0} pide permiso para:",
+    "fr": "{0} demande la permission de :",
+    "pt": "{0} pede permissão para:"
+  },
+  "readsFiles": {
+    "en": "read files in {0}",
+    "ja": "ファイルを読む: {0}",
+    "zh": "读取文件：{0}",
+    "ko": "파일 읽기: {0}",
+    "es": "leer archivos en {0}",
+    "fr": "lire des fichiers dans {0}",
+    "pt": "ler arquivos em {0}"
+  },
+  "writesFiles": {
+    "en": "write files in {0}",
+    "ja": "ファイルに書く: {0}",
+    "zh": "写入文件：{0}",
+    "ko": "파일 쓰기: {0}",
+    "es": "escribir archivos en {0}",
+    "fr": "écrire des fichiers dans {0}",
+    "pt": "gravar arquivos em {0}"
+  },
+  "readsVariables": {
+    "en": "read environment variables",
+    "ja": "環境変数を読む",
+    "zh": "读取环境变量",
+    "ko": "환경 변수 읽기",
+    "es": "leer variables de entorno",
+    "fr": "lire des variables d'environnement",
+    "pt": "ler variáveis de ambiente"
+  },
+  "allow": {
+    "en": "Allow",
+    "ja": "許可する",
+    "zh": "允许",
+    "ko": "허용",
+    "es": "Permitir",
+    "fr": "Autoriser",
+    "pt": "Permitir"
   },
   "running": {
     "en": "Running {0}", "ja": "{0} を実行中", "zh": "正在运行 {0}", "ko": "{0} 실행 중",

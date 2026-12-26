@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { isatty } from "node:tty";
 import { isMainThread, Worker, workerData } from "node:worker_threads";
 import { notes } from "./lang.mjs";
-import { openWithNode, whereIs } from "./node.mjs";
+import { openWithNode, visible, whereIs } from "./node.mjs";
 import { showWindows } from "./serve.mjs";
 
 // Room for calls inside calls, for programs that may need much of it.
@@ -34,13 +34,7 @@ if (!file) {
   process.exit(2);
 }
 
-// What a program needs, for the person who runs it. Characters that cannot be
-// seen, or that move others, could make this look like something else.
-const visible = (path) =>
-  path.replace(
-    /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2060-\u206f\u3164\ufe00-\ufe0f\uffa0\ufff0-\ufffb\u{e0000}-\u{e0fff}]/gu,
-    (c) => `\\u{${c.codePointAt(0).toString(16)}}`,
-  );
+// What a program needs, for the person who runs it.
 const about = {
   "files.read": (folder) => `read files: ${visible(folder)}  (${visible(whereIs(folder))})`,
   "files.write": (folder) => `write files: ${visible(folder)}  (${visible(whereIs(folder))})`,

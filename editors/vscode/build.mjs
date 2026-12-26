@@ -21,10 +21,13 @@ import { buildModule } from "../../web/module.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
 const dist = join(here, "dist");
-const compiler = resolve(process.argv[2] ?? join(root, "build"), "stage3.wasm");
-if (!existsSync(compiler)) {
-  console.error(`${compiler} is missing; sh bootstrap/build.sh makes it.`);
-  process.exit(1);
+const [compiler, command] = ["stage3.wasm", "lang.wasm"]
+  .map((name) => resolve(process.argv[2] ?? join(root, "build"), name));
+for (const file of [compiler, command]) {
+  if (!existsSync(file)) {
+    console.error(`${file} is missing; sh bootstrap/build.sh makes it.`);
+    process.exit(1);
+  }
 }
 
 rmSync(dist, { recursive: true, force: true });
@@ -36,7 +39,8 @@ const lang = (...args) => execFileSync(process.execPath, [join(root, "host/run.m
   cwd: root, stdio: "inherit",
 });
 lang(compiler, "language/main.lang", join(dist, "language.wasm"));
-cpSync(compiler, join(dist, "compiler.wasm"));
+// The lang command, which compiles programs in all seven languages.
+cpSync(command, join(dist, "compiler.wasm"));
 const runtime = {};
 for (const name of readdirSync(join(root, "runtime")).filter((f) => f.endsWith(".lang"))) {
   runtime[`runtime/${name}`] = readFileSync(join(root, "runtime", name), "utf8");
@@ -64,6 +68,8 @@ function bundle(main) {
     const given = [];
     const code = text
       .replace(/^import \* as (\w+) from "vscode";$/gm, 'const $1 = require("vscode");')
+      .replace(/^import (?:\* as )?(\w+|\{[^}]*\}) from "(node:\w+)";$/gm,
+        (_, names, from) => `const ${names} = fromNode("${from}");`)
       .replace(/^import (\w+) from "(\..*)" with \{ type: "json" \};$/gm,
         (_, local, from) => `const { default: ${local} } = ${add(resolve(dirname(file), from))};`)
       .replace(/^import (\{[^}]*\}) from "(\..*)";$/gm,
@@ -79,11 +85,35 @@ function bundle(main) {
     return name;
   }
   const last = add(join(here, main));
-  return `"use strict";\n${parts.join("\n\n")}\n\nif (typeof module === "object") `
+  // What VS Code runs in a web page has no parts of Node.js, and asks for none.
+  const fromNode = parts.some((part) => part.includes("fromNode("))
+    ? 'const fromNode = (name) => (typeof require === "function" ? require(name) : {});\n\n' : "";
+  return `"use strict";\n${fromNode}${parts.join("\n\n")}\n\nif (typeof module === "object") `
     + `module.exports = ${last};\n`;
 }
 writeFileSync(join(dist, "extension.js"), bundle("src/extension.js"));
 writeFileSync(join(dist, "worker.js"), bundle("src/worker.js"));
+
+// ------------------------------------------------- the page of the windows
+
+// The page that browsers get (compiler/page.lang), dark when VS Code is.
+const page = (name) => readFileSync(join(root, "runtime/page", name), "utf8");
+const DARK = "@media (prefers-color-scheme: dark) {\n  :root {";
+const style = page("window.css");
+if (style.split(DARK).length !== 2) throw new Error("window.css has its dark colors elsewhere");
+const parts = {
+  policy: "default-src 'none'; script-src 'nonce-{{nonce}}'; style-src 'unsafe-inline'; img-src data:",
+  title: "Lang",
+  style: style.replace(DARK, "@media all {\n  "
+    + "body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light) {")
+    + readFileSync(join(here, "src/page.css"), "utf8"),
+  program: "",
+  script: `${page("window.js").replace(/^export /gm, "")}\n${readFileSync(join(here, "src/page.js"), "utf8")}`,
+};
+const html = Object.entries(parts)
+  .reduce((made, [name, text]) => made.replace(`{{${name}}}`, () => text), page("window.html"))
+  .replace('<script type="module">', '<script type="module" nonce="{{nonce}}">');
+writeFileSync(join(dist, "window.html"), html);
 
 // ------------------------------------------------------- everything around
 

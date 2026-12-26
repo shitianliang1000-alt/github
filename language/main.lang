@@ -3,7 +3,8 @@
 #   main.lang colors en 0 PROGRAM
 #
 # The arguments are the question, the language of the person reading, the
-# place of the cursor and the text of the program.
+# place of the cursor and the text of the program, and for `translate` the
+# language that it should be in.
 
 import "editor"
 
@@ -29,6 +30,8 @@ if question == "colors" {
   print(editor.symbol_list(src))
 } else if question == "needs" {
   print(editor.needs_json(src))
+} else if question == "translate" {
+  print(editor.translation(src, language, args()[5]))
 } else {
   error("nobody knows the question " + question)
 }

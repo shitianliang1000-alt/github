@@ -18,16 +18,20 @@
 #   definition  {from, to}: where the word at the cursor is defined, or null
 #   symbols   [{name, kind, from, to, name_from, name_to, inside: […]}, …]:
 #             what the program defines (see symbols.lang)
-#   needs     {input, permissions, imports, compiler}: true for what the
-#             program needs to run (see running.lang)
+#   needs     {input, permissions, imports, compiler, windows}: true for what
+#             the program needs to run (see running.lang)
+#   translate  {text}: the program in another language, or {problem} with the
+#             line, col, message and hint of the mistake that is in the way
 
 import "check"
 import "colors"
 import "complete"
+import "detect"
 import "draft"
 import "help"
 import "json"
 import "mend"
+import "rewrite"
 import "running"
 import "signature"
 import "symbols"
@@ -191,4 +195,18 @@ fn symbols_json(places, found) {
 fn needs_json(src) {
   found = running.needs_of(draft.new_draft(src))
   return json.object(map(found, (value, key) => str(value)))
+}
+
+fn translation(src, language, into) {
+  detect.begin(src, language)
+  made = rewrite.translate(src, into, file => nil, "")
+  m = made.mistake
+  if m == nil {
+    return json.object({text: json.quoted(made.text)})
+  }
+  lines = split(src[1..m.start], "\n")
+  return json.object({problem: json.object({
+    line: len(lines), col: len(lines[-1]) + 1, message: json.quoted(m.message),
+    hint: json.quoted(m.hint)
+  })})
 }

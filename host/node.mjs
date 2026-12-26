@@ -56,6 +56,14 @@ export function whereIs(path, folder = ".") {
   return elsewhere(whole) === "" ? follow(whole) : whole;
 }
 
+// A path for the question whether a program may use it. Characters that cannot
+// be seen, or that move others, could make it look like something else.
+export const visible = (path) =>
+  path.replace(
+    /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2060-\u206f\u3164\ufe00-\ufe0f\uffa0\ufff0-\ufffb\u{e0000}-\u{e0fff}]/gu,
+    (c) => `\\u{${c.codePointAt(0).toString(16)}}`,
+  );
+
 // The files of the disk: a name without a folder is one of `folder`.
 export function disk(folder = ".") {
   const place = (name) => resolve(folder, name);
