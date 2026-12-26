@@ -1,0 +1,105 @@
+How the function is called whose arguments are at the cursor, which is the
+sign ‸. The parameter that is next stands in « ». See tests/language.mjs for
+the format.
+
+=== the first argument
+? signature en
+print(round(‸))
+---
+round(«x», digits?)
+rounds to the nearest (halves away from zero); digits counts places after the point
+
+=== the second argument, after a call and a list with commas
+? signature en
+round(max([1, 2], 3), ‸
+---
+round(x, «digits?»)
+rounds to the nearest (halves away from zero); digits counts places after the point
+
+=== the way to call that fits
+? signature en
+range(1, ‸)
+---
+range(n)
+range(a, «b», step?)
+the numbers 1 to n, or a to b (both ends included)
+
+=== a function that takes any number of values
+? signature en
+print(1, 2, 3, 4, ‸)
+---
+print(a, b, «…»)
+shows values separated by spaces, then starts a new line
+
+=== the value before a point is the first argument
+? signature en
+[1, 2].map(‸)
+---
+map(list, «f»)
+applies f to every item
+
+=== in a Japanese program, also by an English name
+? signature en
+値 = 四捨五入(2.345, ‸)
+---
+四捨五入(x, «digits?»)
+四捨五入します（ちょうど半分は 0 から遠い方へ）。digits は小数点以下の桁数
+
+=== a function of the program
+? signature ja
+# 回数だけくり返した文字列
+関数 くり返し(文字, 回数 = 2, 間 = "") { 文字 * 回数 を 返す }
+くり返し("あ", ‸)
+---
+くり返し(文字, «回数 = 2», 間 = "")
+回数だけくり返した文字列
+
+=== an argument that is given by name
+? signature ja
+関数 くり返し(文字, 回数 = 2, 間 = "") { 文字 * 回数 を 返す }
+くり返し("あ", 間: ‸)
+---
+くり返し(文字, 回数 = 2, «間 = ""»)
+
+=== a class is called with the values of its fields
+? signature en
+# Money of one person.
+class Account {
+  owner
+  balance = $0
+  fn deposit(amount) { self.balance += amount }
+}
+class Savings(Account) {
+  rate = 1%
+  balance = $10
+}
+Savings("Ann", ‸)
+---
+Savings(owner, «balance = $10», rate = 1%)
+
+=== a method takes no first argument from before the point
+? signature en
+class Account {
+  owner
+  fn deposit(amount, note = "") { }
+}
+Account("Ann").deposit(‸)
+---
+deposit(«amount», note = "")
+
+=== more arguments than there are parameters
+? signature en
+round(1, 2, ‸)
+---
+round(x, digits?)
+rounds to the nearest (halves away from zero); digits counts places after the point
+
+=== a sentence has no parentheses, and here is no call
+? signature en
+if (1 + ‸2) > 3 { }
+---
+
+=== where a function is defined it is not called
+? signature en
+fn double(‸x) { x * 2 }
+---

@@ -1,0 +1,22 @@
+name: 提案 / Suggestion
+description: Lang にできてほしいこと / Something Lang should be able to do
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: したいこと、困っていること / What you are trying to do
+      description: どんなときに、だれが必要とするものですか / When is it needed, and by whom?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: こう書けたらうれしい / How you would like to write it
+      description: Lang のプログラムの例と、それが表示するもの / An example in Lang, and what it would print
+      render: text
+  - type: textarea
+    id: now
+    attributes:
+      label: いまのやりかた / How you do it today
+      description: Lang やほかの道具で、いまはどうしていますか / With Lang or with something else

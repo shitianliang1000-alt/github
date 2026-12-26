@@ -1,0 +1,468 @@
+=== files, packages and folders
+import helper
+import helper as h2
+from helper import f, x as y
+import pkg.two
+import pkg.sub.deep as d
+from pkg import two, name
+from ns import inner
+import ns.inner
+print(helper.f(3), h2.x, f(2), y, d.z, name, two.both, inner.q, ns.inner.q, pkg.two.both)
+helper.x = 10
+print(f(2), helper.f(2), y)
+print(helper.__name__, helper.__doc__, pkg.__name__, two.__name__, two.__package__)
+print(type(helper))
+def later():
+    import helper as hh
+    return hh.x
+print(later())
+from helper import *
+print(x)
+try:
+    _hidden
+except NameError as e:
+    print(e)
++++ helper.py
+"""Helper module."""
+x = 5
+_hidden = 1
+def f(a):
+    return a * x
+class C:
+    pass
+print("helper runs", __name__, __package__, __doc__)
++++ pkg/__init__.py
+print("pkg init", __name__, __package__)
+from . import one
+from .one import value
+name = "package"
++++ pkg/one.py
+print("one", __name__, __package__)
+value = 11
+def g():
+    from .. import helper
++++ pkg/two.py
+print("two", __name__)
+from .sub import deep
+from .sub.deep import z as zz
+from . import one as o
+both = o.value + zz
++++ pkg/sub/__init__.py
+print("sub init", __name__, __package__)
++++ pkg/sub/deep.py
+print("deep", __name__, __package__)
+from ..one import value
+z = value * 2
++++ ns/inner.py
+print("inner", __name__, __package__)
+q = 3
+---
+helper runs helper  Helper module.
+pkg init pkg pkg
+one pkg.one pkg
+two pkg.two
+sub init pkg.sub pkg.sub
+deep pkg.sub.deep pkg.sub
+inner ns.inner ns
+15 5 10 5 22 package 33 3 3 33
+20 20 5
+helper Helper module. pkg pkg.two pkg
+<class 'module'>
+10
+10
+name '_hidden' is not defined
+=== ModuleNotFoundError: No module named 'nothing'
+print("start")
+import nothing
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    import nothing
+ModuleNotFoundError: No module named 'nothing'
+--- exit 1
+=== ModuleNotFoundError: No module named 'nothing' (2)
+print("start")
+from nothing import a
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    from nothing import a
+ModuleNotFoundError: No module named 'nothing'
+--- exit 1
+=== ModuleNotFoundError: No module named 'nothing' (3)
+print("start")
+import nothing.at.all
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    import nothing.at.all
+ModuleNotFoundError: No module named 'nothing'
+--- exit 1
+=== ModuleNotFoundError: No module named 'helper.x'; 'helper' is not a package
+print("start")
+import helper.x
++++ helper.py
+"""Helper module."""
+x = 5
+_hidden = 1
+def f(a):
+    return a * x
+class C:
+    pass
+print("helper runs", __name__, __package__, __doc__)
+---
+start
+helper runs helper  Helper module.
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    import helper.x
+ModuleNotFoundError: No module named 'helper.x'; 'helper' is not a package
+--- exit 1
+=== ModuleNotFoundError: No module named 'math.x'; 'math' is not a package
+print("start")
+import math.x
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    import math.x
+ModuleNotFoundError: No module named 'math.x'; 'math' is not a package
+--- exit 1
+=== ModuleNotFoundError: No module named 'pkg.no'
+print("start")
+import pkg.no
++++ pkg/__init__.py
+print("pkg init", __name__, __package__)
+from . import one
+from .one import value
+name = "package"
++++ pkg/one.py
+print("one", __name__, __package__)
+value = 11
+def g():
+    from .. import helper
++++ helper.py
+"""Helper module."""
+x = 5
+_hidden = 1
+def f(a):
+    return a * x
+class C:
+    pass
+print("helper runs", __name__, __package__, __doc__)
+---
+start
+pkg init pkg pkg
+one pkg.one pkg
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    import pkg.no
+ModuleNotFoundError: No module named 'pkg.no'
+--- exit 1
+=== ImportError: cannot import name 'nope' from 'helper' (helper.py)
+print("start")
+from helper import nope
++++ helper.py
+"""Helper module."""
+x = 5
+_hidden = 1
+def f(a):
+    return a * x
+class C:
+    pass
+print("helper runs", __name__, __package__, __doc__)
+---
+start
+helper runs helper  Helper module.
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    from helper import nope
+ImportError: cannot import name 'nope' from 'helper' (helper.py)
+--- exit 1
+=== ImportError: cannot import name 'nope' from 'pkg' (pkg/__init__.py)
+print("start")
+from pkg import nope
++++ pkg/__init__.py
+print("pkg init", __name__, __package__)
+from . import one
+from .one import value
+name = "package"
++++ pkg/one.py
+print("one", __name__, __package__)
+value = 11
+def g():
+    from .. import helper
++++ helper.py
+"""Helper module."""
+x = 5
+_hidden = 1
+def f(a):
+    return a * x
+class C:
+    pass
+print("helper runs", __name__, __package__, __doc__)
+---
+start
+pkg init pkg pkg
+one pkg.one pkg
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    from pkg import nope
+ImportError: cannot import name 'nope' from 'pkg' (pkg/__init__.py)
+--- exit 1
+=== ImportError: cannot import name 'nope' from 'ns' (unknown location)
+print("start")
+from ns import nope
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    from ns import nope
+ModuleNotFoundError: No module named 'ns'
+--- exit 1
+=== ImportError: attempted relative import with no known parent package
+print("start")
+from . import helper
++++ helper.py
+"""Helper module."""
+x = 5
+_hidden = 1
+def f(a):
+    return a * x
+class C:
+    pass
+print("helper runs", __name__, __package__, __doc__)
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    from . import helper
+ImportError: attempted relative import with no known parent package
+--- exit 1
+=== ImportError: attempted relative import with no known parent package (2)
+print("start")
+from .helper import x
++++ helper.py
+"""Helper module."""
+x = 5
+_hidden = 1
+def f(a):
+    return a * x
+class C:
+    pass
+print("helper runs", __name__, __package__, __doc__)
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    from .helper import x
+ImportError: attempted relative import with no known parent package
+--- exit 1
+=== SyntaxError: invalid syntax
+import bad
++++ bad.py
+def f(:
+    pass
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    import bad
+  File "bad.py", line 1
+    def f(:
+          ^
+SyntaxError: invalid syntax
+=== ZeroDivisionError: division by zero
+print("start")
+import fails
++++ fails.py
+y = 1
+def g():
+    return 1 / 0
+g()
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    import fails
+  File "fails.py", line 4, in <module>
+    g()
+    ~^^
+  File "fails.py", line 3, in g
+    return 1 / 0
+           ~~^~~
+ZeroDivisionError: division by zero
+--- exit 1
+=== AttributeError: module 'circ_c' has no attribute 'c' (consider renaming 'ci
+print("start")
+import circ_c
++++ circ_c.py
+print("c start")
+import circ_d
+c = 1
+print("c end")
++++ circ_d.py
+print("d start")
+import circ_c
+print(circ_c.c)
+---
+start
+c start
+d start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    import circ_c
+  File "circ_c.py", line 2, in <module>
+    import circ_d
+  File "circ_d.py", line 3, in <module>
+    print(circ_c.c)
+          ^^^^^^^^
+AttributeError: module 'circ_c' has no attribute 'c' (consider renaming 'circ_c.py' if it has the same name as a library you intended to import)
+--- exit 1
+=== ImportError: cannot import name 'sqroot' from 'math' (unknown location). Di
+print("start")
+from math import sqroot
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    from math import sqroot
+ImportError: cannot import name 'sqroot' from 'math' (unknown location). Did you mean: 'sqrt'?
+--- exit 1
+=== AttributeError: module 'math' has no attribute 'sqroot'. Did you mean: 'sqr
+print("start")
+import math
+math.sqroot(2)
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    math.sqroot(2)
+    ^^^^^^^^^^^
+AttributeError: module 'math' has no attribute 'sqroot'. Did you mean: 'sqrt'?
+--- exit 1
+=== AttributeError: module 'helper' has no attribute 'xx'. Did you mean: 'x'?
+print("start")
+import helper
+helper.xx
++++ helper.py
+"""Helper module."""
+x = 5
+_hidden = 1
+def f(a):
+    return a * x
+class C:
+    pass
+print("helper runs", __name__, __package__, __doc__)
+---
+start
+helper runs helper  Helper module.
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    helper.xx
+AttributeError: module 'helper' has no attribute 'xx'. Did you mean: 'x'?
+--- exit 1
+=== AttributeError: module 'ns' has no attribute 'inner'
+print("start")
+import ns
+ns.inner
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    import ns
+ModuleNotFoundError: No module named 'ns'
+--- exit 1
+=== a module: import helper
+print("start")
+import helper
+try:
+    import nothing
+except ImportError as e:
+    print(e, e.name, e.path)
+try:
+    from helper import nope
+except ImportError as e:
+    print(e, e.name, e.path == helper.__file__)
++++ helper.py
+"""Helper module."""
+x = 5
+_hidden = 1
+def f(a):
+    return a * x
+class C:
+    pass
+print("helper runs", __name__, __package__, __doc__)
+---
+start
+helper runs helper  Helper module.
+No module named 'nothing' nothing None
+cannot import name 'nope' from 'helper' (helper.py) helper True
+=== ModuleNotFoundError: No module named 'nothing' (4)
+print("start")
+def f():
+    import nothing
+f()
+---
+start
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    f()
+    ~^^
+  File "case.py", line 3, in f
+    import nothing
+ModuleNotFoundError: No module named 'nothing'
+--- exit 1
+=== AttributeError: module 'math' has no attribute 'pi'
+print("start")
+import helper as h, math as m
+print(h.__name__, m.__name__)
+print(h)
+print(m)
+m.pi = 3
+print(m.pi)
+del m.pi
+print(m.pi)
++++ helper.py
+"""Helper module."""
+x = 5
+_hidden = 1
+def f(a):
+    return a * x
+class C:
+    pass
+print("helper runs", __name__, __package__, __doc__)
+---
+start
+helper runs helper  Helper module.
+helper math
+<module 'helper' from 'helper.py'>
+<module 'math' (built-in)>
+3
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 9, in <module>
+    print(m.pi)
+          ^^^^
+AttributeError: module 'math' has no attribute 'pi'
+--- exit 1

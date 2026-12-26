@@ -1,0 +1,139 @@
+# Expressions: operators, conditions, texts with values, and what is worked
+# out first.
+
+=== which operator comes first
+print(-2 ^ 2, 2 ^ 3 ^ 2, 1 + 2 * 3, (1 + 2) * 3, -3 mod 2, 7 mod -3, 10 - 2 - 3)
+print(not true == false, not 1 in [1], 1 + 1 == 2 and true)
+---
+-4 512 7 9 1 -2 5
+true false true
+=== comparisons in a chain
+print(1 < 2 < 3, 1 < 3 < 2, 1 == 1 == 1, 3 > 2 >= 2)
+---
+true false true true
+=== a chain stops at the first false
+fn f() {
+  print("f")
+  return 3
+}
+print(1 > 2 > f(), 1 < 2 < f())
+---
+f
+false true
+=== equality looks at the whole value
+print([1, [2]] == [1, [2]], {a: 1, b: 2} == {b: 2, a: 1}, "1" == 1, nil == false, 1..3 == [1, 2, 3])
+---
+true true false false true
+=== and, or and not, in words and signs
+print(true and false or true, true && false || !false, not not true)
+---
+true true true
+=== nil counts as false in a condition
+print(nil or true, not nil, true and nil)
+if nil {
+  print("yes")
+} else {
+  print("no")
+}
+---
+true true false
+no
+=== and and or stop when the answer is known
+fn f() {
+  print("f")
+  return true
+}
+print(false and f(), true or f(), true and f())
+---
+f
+false true true
+=== a condition that is neither true nor false
+if 1 {
+  print("yes")
+}
+---
+error[type]: a condition must be true or false, but got 1 (number)
+  line 1
+=== in and, too
+print(true and "a")
+---
+error[type]: a condition must be true or false, but got "a" (string)
+  line 1
+=== values in a text
+n = 3
+print("{n} and {n * 2}: {upper("a")} {[1, "a"]} \{n} {{n}}")
+---
+3 and 6: A [1, "a"] {n} {n}
+=== each value becomes text as soon as it is worked out
+xs = [1]
+fn add() {
+  push(xs, 2)
+  return xs
+}
+print("{xs} {add()} {xs}")
+---
+[1] [1, 2] [1, 2]
+=== quotes
+print('a "q" b', "it's", "tab\tq", "a\qb", "\u{3042}\u{1F600}", 'x\'y')
+---
+a "q" b it's tab	q a\qb あ😀 x'y
+=== signs before a value
+x = 3
+x = -x + +2
+print(x, --x, - 5)
+---
+-1 -1 -5
+=== an assignment to a position: position first, then the value
+fn a() {
+  print("a")
+  return 1
+}
+fn b() {
+  print("b")
+  return 5
+}
+xs = [0]
+xs[a()] = b()
+xs[a()] += b()
+print(xs)
+---
+a
+b
+a
+b
+[10]
+=== += works out the right side before it reads the variable
+x = 1
+fn f() {
+  x = 10
+  return 1
+}
+x += f()
+print(x)
+---
+11
+=== text and other values
+print("a" + 1, 1 + "a", "n: " + nil, "x" + [1, "b"], "ab" * 3, 2 * "ab")
+---
+a1 1a n: nil x[1, "b"] ababab abab
+=== nothing can be added to nil
+print(nil + 1)
+---
+error[type]: nil and number cannot be added
+  line 1
+=== large whole numbers
+print(2 ^ 200, 99999999999999999999 + 1, 12345678901234567890 * 98765432109876543210)
+print(factorial(30) / factorial(28), -(2 ^ 64) mod 1000, 2 ^ 64 > 2 ^ 63)
+---
+1606938044258990275541962092341162602522202993782792835301376 100000000000000000000 1219326311370217952237463801111263526900
+870 384 true
+=== division by zero
+print(5 / 0)
+---
+error[math]: division by zero
+  line 1
+=== the remainder of a division by zero
+print(5 mod 0)
+---
+error[math]: division by zero
+  line 1

@@ -3,7 +3,7 @@
 //! Most files are UTF-8, but not all of them. Excel in Japan saves CSV in
 //! Shift_JIS (Windows code page 932) unless told otherwise, and so are the
 //! statements many Japanese banks let you download. Excel's "Unicode text"
-//! is UTF-16. Kotoba reads all of these, so a household budget can start
+//! is UTF-16. Lang reads all of these, so a household budget can start
 //! from the very file the bank gave you. It always writes UTF-8.
 
 mod cp932;

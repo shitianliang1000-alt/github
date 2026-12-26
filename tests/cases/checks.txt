@@ -1,0 +1,78 @@
+# throw and expect.
+
+=== throw stops with a message
+print(1)
+throw "no more"
+print(2)
+---
+1
+error[thrown]: no more
+  line 2
+=== any value can be thrown
+fn f(n) {
+  if n > 2 { throw {code: n, why: "late"} }
+  n
+}
+print(f(1), f(3))
+---
+error[thrown]: {code: 3, why: "late"}
+  line 2
+=== expect goes on when it is so
+x = [1, 2]
+expect x == [1, 2]
+expect len(x) < 3
+expect 1 in x
+expect not (3 in x) and true
+expect 1 < 2 < 3
+print("ok")
+---
+ok
+=== expect shows both sides
+x = "a\nb"
+expect x + "c" == "a b c"
+---
+error[test]: expectation failed: x + "c" == "a b c"
+    left:  "a\nbc"
+    right: "a b c"
+  line 2
+=== each side is worked out once
+fn f(n) { print("f({n})"); n }
+expect f(1) > f(2)
+---
+f(1)
+f(2)
+error[test]: expectation failed: f(1) > f(2)
+    left:  1
+    right: 2
+  line 2
+=== expect of something that is no comparison
+fn f() {
+  expect all([1, 0], x => x > 0)
+}
+f()
+---
+error[test]: expectation failed: all([1, 0], x => x > 0)
+  line 2
+=== expect of nothing
+expect nil
+---
+error[test]: expectation failed: nil
+  line 1
+=== expect of something that is not true or false
+expect 5
+---
+error[type]: a condition must be true or false, but got 5 (number)
+  line 1
+=== the last statement of a function
+fn f(x) { expect x == 1 }
+print(f(1))
+---
+nil
+=== tests are not part of the program
+test "sums" {
+  x = 5
+  expect 1 + 1 == 2
+}
+print("ok")
+---
+ok

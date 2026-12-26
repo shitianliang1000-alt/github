@@ -1,0 +1,234 @@
+# compiled only
+# Matrices and vectors in whole programs.
+
+=== a variable keeps its matrix when another has the result
+let a = matrix([[1, 2], [3, 4]])
+b = a
+b = b + 1
+b += 1
+print(a, b)
+c = a * 2 - 1
+print(a, c, exp(a - a), -a + a)
+d = a
+a[1][1] = 10
+print(d)
+---
+[[1, 2], [3, 4]] [[3, 4], [5, 6]]
+[[1, 2], [3, 4]] [[1, 3], [5, 7]] [[1, 1], [1, 1]] [[0, 0], [0, 0]]
+[[10, 2], [3, 4]]
+=== a row is part of its matrix, and a slice a copy
+let m = matrix([[1, 2, 3], [4, 5, 6]])
+row = m[2]
+row[1] = 40
+part = m[1..1]
+part[1][1] = 0
+print(m, row, part)
+m[1] = [7, 8, 9]
+m[2] = 5
+m[2][3] += 1
+m[2][-3] *= 10
+print(m, row)
+row = row + 1
+print(m, row)
+---
+[[1, 2, 3], [40, 5, 6]] [40, 5, 6] [[0, 2, 3]]
+[[7, 8, 9], [50, 5, 6]] [50, 5, 6]
+[[7, 8, 9], [50, 5, 6]] [51, 6, 7]
+=== text and matrices
+let v = vector([1, 2])
+print("v = " + v, v + "!", "{v[1]}")
+---
+v = [1, 2] [1, 2]! 1
+=== loops go through the rows, or through the numbers of a vector
+let m = matrix([[1, 2], [3, 4]])
+for row in m {
+  print(row)
+  row[1] = 0
+}
+for i, row in m {
+  print(i, row)
+}
+for i, x in vector([5, 6]) {
+  print(i, x)
+}
+---
+[1, 2]
+[3, 4]
+1 [0, 2]
+2 [0, 4]
+1 5
+2 6
+=== what fails: no such row
+let m = matrix([[1, 2], [3, 4]])
+fn said(x) {
+  print("said", x)
+  return x
+}
+m[said(3)][said(1)] = said(5)
+---
+said 3
+error[index]: position 3 is out of range (there are 2 items)
+  line 6
+=== what fails: no such column
+let m = matrix([[1, 2], [3, 4]])
+fn said(x) {
+  print("said", x)
+  return x
+}
+print(m[said(2)][said(1)])
+m[said(1)][said(3)] = said(5)
+---
+said 2
+said 1
+3
+said 1
+said 3
+said 5
+error[index]: position 3 is out of range (there are 2 items)
+  line 7
+=== what fails: something else than a number
+let m = matrix([[1, 2], [3, 4]])
+m[1][2] = "a"
+---
+error[type]: a matrix holds numbers (not a string)
+  line 2
+=== what fails: a row that is too short
+let m = matrix([[1, 2], [3, 4]])
+m[1] = [1]
+---
+error[type]: all rows of a matrix must have the same length
+  line 2
+=== lists of lists still work in such a program
+let v = vector([1])
+list = [[1, 2], [3, 4], "ab"]
+list[2][1] = list[1][2] + v[1]
+list[1][2] += 5
+print(list, list[3][2], list[2][1..1])
+print(list[4][1])
+---
+[[1, 7], [3, 4], "ab"] b [3]
+error[index]: position 4 is out of range (there are 3 items)
+  line 6
+=== maps with matrices
+let net = {w: matrix([[1, 2]]), b: 1}
+net.w += 1
+net.w[1][2] = 7
+print(net, net.w @ [1, 1] + net.b)
+---
+{w: [[2, 7]], b: 1} [10]
+=== names of the program come before those of the functions
+fn transpose(m) {
+  return "mine"
+}
+let zeros = 5
+print(transpose(vector([1])), zeros, transpose(vector([1])) + "!")
+---
+mine 5 mine!
+=== a function as a value
+let f = exp
+print(f(vector([0])), map([matrix([[1]]), vector([4])], sqrt), f(0))
+print(map([1, 2], tanh))
+---
+[1] [[[1]], [2]] 1
+[0.761594155956, 0.964027580076]
+=== the function in a method's place
+let m = matrix([[1, 2], [3, 4]])
+print(m.transpose(), m.shape(), m.sum(), m.len())
+---
+[[1, 3], [2, 4]] [2, 2] 10 2
+=== fitting a line
+let x = vector(1..10)
+let y = 3 * x + 2
+a = 0
+b = 0
+repeat 2000 {
+  wrong = a * x + b - y
+  a -= 0.02 * avg(wrong * x)
+  b -= 0.02 * avg(wrong)
+}
+print(round(a, 3), round(b, 2))
+---
+3 2
+=== larger products, and what comes after them
+let n = 45
+a = matrix(map(1..n, i => map(1..n, j => (i * j) mod 7)))
+b = transpose(a) @ a
+c = a @ a - a @ transpose(a)
+print(sum(b), sum(c), b[1][2], c[45][44], b == transpose(b))
+v = vector(1..n)
+print(sum(a @ v), sum(v @ a), v @ v)
+names = map(["b", "c"], x => "{x}: {upper(x)}")
+print(names, shape(b), join(names, " and "))
+rows = 200
+x = matrix(map(1..rows, i => map(1..150, j => (i + 2 * j) mod 5)))
+y = matrix(map(1..150, i => map(1..rows, j => (3 * i + j) mod 4)))
+z = x @ y
+w = y @ x
+print(shape(z), sum(z), z[7][9], x[7] @ column(y, 9), shape(w), sum(w), w[150][1], y[150] @ column(x, 1))
+print("done: {len(names)} names")
+---
+726271 0 490 0 true
+121212 121212 31395
+["b: B", "c: C"] [45, 45] b: B and c: C
+[200, 200] 18000000 452 452 [150, 150] 13500000 600 600
+done: 2 names
+=== long vectors
+for n in [8193, 20000, 200000] {
+  x = vector(1..n)
+  print(sum(x) == n * (n + 1) / 2, x @ x == n * (n + 1) * (2 * n + 1) / 6, max(x), min(-x), max(0 - x))
+  y = x / n
+  z = y * y - 2 * y + 1
+  print(round(sum(z) / n, 6), round(avg(exp(y)), 4), round(max(sqrt(y) - y), 6), relu(y - 1) == zeros(n))
+}
+x = zeros(200000)
+x[150001] = -1
+print(sum(x), min(x), index_of_max(-x))
+sqrt(x)
+---
+true true 8193 -8193 -1
+0.333272 1.7184 0.25 true
+true true 20000 -20000 -1
+0.333308 1.7183 0.25 true
+true true 200000 -200000 -1
+0.333331 1.7183 0.25 true
+-1 -1 150001
+error[math]: this calculation has no defined result (e.g. square root of a negative number)
+  line 11
+=== powers, remainders and waves, and rows for several threads
+x = vector([0, 0.5, 1, 2, 10, 1000, 3, 4, 5])
+print(x ^ 0.5, x ^ 1.5)
+print((x + 1) ^ -1)
+print(2 ^ x)
+x[6] = 7
+print(x ^ x)
+print(x mod 3, -x mod 3, 7 mod (x + 1))
+print(vector([-2, -1, 2]) ^ 5, vector([-8, 4]) ^ 2, vector([4, 9]) ^ -0.5)
+w = vector([0, 1, -1, 3.5, 100000, 1000000, 2000000, -30000000, 0.001])
+print(sin(w))
+print(cos(w))
+m = matrix(map(1..200, i => map(1..100, j => (i * j) mod 7 - 3)))
+print(round(sum(abs(softmax(m) @ transpose(m))), 6), round(sum((m - transpose(row_sums(m)) / 100) ^ 2), 6))
+print(round(sum(m * vector(1..100) / transpose(vector(1..200))), 6), max(m mod vector(1..100)))
+fn even(x) {
+  x = x - transpose(row_sums(x)) / 100
+  return x / sqrt(transpose(row_sums(x * x)) / 100 + 0.5)
+}
+repeat 3 {
+  m = even(m + relu(m @ transpose(m)) @ m / 1000)
+}
+print(round(sum(m ^ 3), 6), round(sum(abs(m)), 6))
+print(vector([1, 2]) mod vector([1, 0]))
+---
+[0, 0.707106781187, 1, 1.41421356237, 3.16227766017, 31.6227766017, 1.73205080757, 2, 2.2360679775] [0, 0.353553390593, 1, 2.82842712475, 31.6227766017, 31622.7766017, 5.19615242271, 8, 11.1803398875]
+[1, 0.666666666667, 0.5, 0.333333333333, 0.0909090909091, 0.000999000999001, 0.25, 0.2, 0.166666666667]
+[1, 1.41421356237, 2, 4, 1024, 1.07150860719e301, 8, 16, 32]
+[1, 0.707106781187, 1, 4, 10000000000, 823543, 27, 256, 3125]
+[0, 0.5, 1, 2, 1, 1, 0, 1, 2] [0, 2.5, 2, 1, 2, 2, 0, 2, 1] [0, 1, 1, 1, 7, 7, 3, 2, 1]
+[-32, -1, 32] [64, 16] [0.5, 0.333333333333]
+[0, 0.841470984808, -0.841470984808, -0.35078322769, 0.035748797972, -0.349993502171, -0.655714315563, -0.964130297899, 0.000999999833333]
+[1, 0.540302305868, 0.540302305868, -0.936456687291, -0.999360807438, 0.936752127533, 0.755009096876, -0.265429404313, 0.9999995]
+47686.831288 68495.37
+-8896.863033 99
+-40584.155657 13802.928662
+error[math]: division by zero
+  line 23

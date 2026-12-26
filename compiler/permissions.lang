@@ -1,0 +1,177 @@
+# Permissions: what a program asks for in its `needs` lines.
+#
+#   needs files.read "folder"
+#   needs files.write "folder"
+#   needs env
+#
+# The compiler looks whether the program declares what it uses. The lang
+# command asks the person before the program runs (main.lang). While it runs,
+# every path is followed to where it really leads, and has to be in a folder
+# that was declared: an executable looks itself (../runtime/linux.lang), and
+# for a WebAssembly module its host does (../host/lang.mjs).
+
+# What can be asked for: its name, how messages call it, and whether it takes
+# a folder. The runtime knows them by their place in this list (core.lang).
+# The last two are for the lang command, which starts other programs, and for
+# programs written in Python and C, which cannot declare anything.
+let USES = [
+  {name: "files.read", about: "read files", folder: true},
+  {name: "files.write", about: "write files", folder: true},
+  {name: "env", about: "read environment variables", folder: false},
+  {name: "programs.run", about: "start programs", folder: false},
+  {name: "everything", about: "do everything", folder: false}
+]
+let READ = 1
+let WRITE = 2
+let ENVIRONMENT = 3
+let PROGRAMS = 4
+let EVERYTHING = 5
+
+# The built-in functions that need one of them.
+let FUNCTIONS = {
+  read_text: READ, read_lines: READ, read_bytes: READ, read_csv: READ,
+  file_exists: READ, list_files: READ, text_or_nil: READ,
+  write_text: WRITE, append_text: WRITE, write_bytes: WRITE, write_csv: WRITE,
+  env: ENVIRONMENT,
+  complain: PROGRAMS, own_path: PROGRAMS, working_folder: PROGRAMS,
+  is_file: PROGRAMS, real_folder: PROGRAMS, ask: PROGRAMS, run_program: PROGRAMS
+}
+
+# A mistake in what a program declares, and what to do about it (or nil).
+fn refuse(message, hint, file, line) {
+  print("error[permission]: " + message)
+  print("  --> " + file + ":" + line)
+  if hint != nil {
+    print("  = hint: " + hint)
+  }
+  exit(1)
+}
+
+# What the statements of the file that is run declare: a list of
+# {use, folder}. `trusted` is whether the program may be the lang command.
+fn declared(stmts, file, trusted) {
+  found = []
+  for s in stmts {
+    if s.k == "needs" {
+      use = use_called(s.what)
+      if use == 0 or use == EVERYTHING or use == PROGRAMS and not trusted {
+        refuse("unknown permission '" + s.what + "'",
+          "available: files.read \"folder\", files.write \"folder\", env", file, s.line)
+      }
+      if s.folder != nil and not USES[use].folder {
+        refuse("needs " + s.what + " does not take a folder", nil, file, s.line)
+      }
+      push(found, {use: use, folder: s.folder})
+    }
+  }
+  return found
+}
+
+# What a program written in Python or C may use: it cannot declare anything.
+fn everything() {
+  return [{use: EVERYTHING, folder: nil}]
+}
+
+fn use_called(name) {
+  for i, u in USES {
+    if u.name == name {
+      return i
+    }
+  }
+  return 0
+}
+
+# Looks whether the built-in functions that a file uses are declared: `names`
+# are the places where it names one, {name, line}.
+fn check(names, declared, file) {
+  for e in names {
+    use = get(FUNCTIONS, e.name)
+    if use != nil and not any(declared, d => d.use == use) {
+      line = "needs " + USES[use].name
+      if USES[use].folder {
+        line += " \"./data\""
+      }
+      refuse("using " + e.name + " requires declaring a permission (" + USES[use].about + ")",
+        "add at the top of the file: " + line, file, e.line)
+    }
+  }
+}
+
+# The folder that a need is about, as the program writes it.
+fn folder_of(need) {
+  if need.folder == nil or need.folder == "" {
+    return "."
+  }
+  return need.folder
+}
+
+# A text for the question whether a program may run: characters that cannot
+# be seen, or that move the cursor or turn the direction of the letters,
+# could make the question look like another one. They are shown as \u{1b}.
+fn visible(text) {
+  out = ""
+  for ch in text {
+    c = code_point(ch)
+    if is_hidden(c) {
+      out += "\\u\{" + hex_of(c) + "}"
+    } else {
+      out += ch
+    }
+  }
+  return out
+}
+
+# The same ones as in src/caps.rs.
+let HIDDEN = [
+  [0, 31], [127, 159], [173, 173], [847, 847], [1564, 1564], [4447, 4448],
+  [6068, 6069], [6155, 6159], [8203, 8207], [8232, 8238], [8288, 8303],
+  [12644, 12644], [65024, 65039], [65279, 65279], [65440, 65440],
+  [65520, 65531], [119155, 119162], [917504, 921599]
+]
+
+fn is_hidden(c) {
+  if c >= 32 and c < 127 {
+    return false
+  }
+  return any(HIDDEN, r => c >= r[1] and c <= r[2])
+}
+
+fn hex_of(n) {
+  out = ""
+  while n > 0 or out == "" {
+    d = n mod 16
+    out = "0123456789abcdef"[d + 1] + out
+    n = (n - d) / 16
+  }
+  return out
+}
+
+# What a module declares, for its host: a JSON list like
+# [["files.read","./data"],["env"]].
+fn as_json(declared) {
+  parts = []
+  for need in declared {
+    item = "[\"" + USES[need.use].name + "\""
+    if USES[need.use].folder {
+      item += ",\"" + escaped(folder_of(need)) + "\""
+    }
+    push(parts, item + "]")
+  }
+  return "[" + join(parts, ",") + "]"
+}
+
+fn escaped(text) {
+  out = ""
+  for ch in text {
+    c = code_point(ch)
+    if ch == "\"" or ch == "\\" {
+      out += "\\" + ch
+    } else if c < 32 {
+      two = "0" + hex_of(c)
+      out += "\\u00" + two[len(two) - 1..len(two)]
+    } else {
+      out += ch
+    }
+  }
+  return out
+}

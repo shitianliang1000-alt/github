@@ -1,0 +1,460 @@
+# raw
+# The attributes of built-in objects: NAME(o) reads one and set_NAME(o, v)
+# changes it. The compiler makes properties of them for the types.
+
+import "../core"
+import "arith"
+import "calls"
+import "dicts"
+import "errors"
+import "kinds"
+import "lists"
+import "ops"
+import "texts"
+import "trace"
+import "types"
+
+# ---------------------------------------------------------------- exceptions
+
+fn e_args(e) {
+  return load(errors.record_of(e) + 8)
+}
+
+fn set_e_args(e, v) {
+  store(errors.record_of(e) + 8, lists.to_tuple(v))
+}
+
+fn or_none(v) {
+  if v == 0 {
+    return kinds.NONE
+  }
+  return v
+}
+
+fn e_traceback(e) {
+  return or_none(load(errors.record_of(e) + 16))
+}
+
+fn set_e_traceback(e, v) {
+  if v == kinds.NONE {
+    store(errors.record_of(e) + 16, 0)
+    return 0
+  }
+  if types.kind(v) != kinds.TRACEBACK {
+    errors.type_error("__traceback__ must be a traceback or None")
+  }
+  store(errors.record_of(e) + 16, v)
+}
+
+fn e_with_traceback(e, v) {
+  set_e_traceback(e, v)
+  return e
+}
+
+fn e_cause(e) {
+  return or_none(load(errors.record_of(e) + 24))
+}
+
+fn set_e_cause(e, v) {
+  r = errors.record_of(e)
+  if v != kinds.NONE and not errors.is_error(v) {
+    errors.type_error("exception cause must be None or derive from BaseException")
+  }
+  store(r + 24, v)
+  store32(r + 4, 1)
+}
+
+fn e_context(e) {
+  return or_none(load(errors.record_of(e) + 32))
+}
+
+fn set_e_context(e, v) {
+  if v != kinds.NONE and not errors.is_error(v) {
+    errors.type_error("exception context must be None or derive from BaseException")
+  }
+  store(errors.record_of(e) + 32, v)
+}
+
+fn e_suppress(e) {
+  return core.truth(load32(errors.record_of(e) + 4) == 1)
+}
+
+fn set_e_suppress(e, v) {
+  n = 0
+  if ops.truth(v) {
+    n = 1
+  }
+  store32(errors.record_of(e) + 4, n)
+}
+
+fn e_notes(e) {
+  v = load(errors.record_of(e) + 40)
+  if v == 0 {
+    types.fail_no_attribute(e, "__notes__")
+  }
+  return v
+}
+
+fn set_e_notes(e, v) {
+  store(errors.record_of(e) + 40, v)
+}
+
+fn e_add_note(e, v) {
+  if not texts.is_text(types.inside(v)) {
+    errors.fail_for("note must be a str, not '", v, "'")
+  }
+  r = errors.record_of(e)
+  if load(r + 40) == 0 {
+    store(r + 40, core.list_new(2))
+  }
+  core.lpush(load(r + 40), v)
+  return kinds.NONE
+}
+
+# What some kinds have more. Each kind has its own names for the four places.
+fn e_first(e) {
+  return load(errors.record_of(e) + 48)
+}
+
+fn set_e_first(e, v) {
+  store(errors.record_of(e) + 48, v)
+}
+
+fn e_second(e) {
+  return load(errors.record_of(e) + 56)
+}
+
+fn set_e_second(e, v) {
+  store(errors.record_of(e) + 56, v)
+}
+
+fn e_third(e) {
+  return load(errors.record_of(e) + 64)
+}
+
+fn set_e_third(e, v) {
+  store(errors.record_of(e) + 64, v)
+}
+
+fn e_fourth(e) {
+  return load(errors.record_of(e) + 72)
+}
+
+fn set_e_fourth(e, v) {
+  store(errors.record_of(e) + 72, v)
+}
+
+# The i-th of the args, from 0.
+fn arg(e, i) {
+  args = e_args(e)
+  if i < load32(args + 4) {
+    return load(args + 8 + 8 * i)
+  }
+  return kinds.NONE
+}
+
+fn u_encoding(e) {
+  return arg(e, 0)
+}
+
+fn u_object(e) {
+  return arg(e, 1)
+}
+
+fn u_start(e) {
+  return arg(e, 2)
+}
+
+fn u_end(e) {
+  return arg(e, 3)
+}
+
+fn u_reason(e) {
+  return arg(e, 4)
+}
+
+fn g_message(e) {
+  return arg(e, 0)
+}
+
+fn g_exceptions(e) {
+  return lists.to_tuple(arg(e, 1))
+}
+
+# A SyntaxError has its place in a tuple: (file, line, column, text, end
+# line, end column).
+fn place_part(e, i) {
+  args = e_args(e)
+  if load32(args + 4) < 2 {
+    return kinds.NONE
+  }
+  t = load(args + 16)
+  if types.kind(t) != kinds.TUPLE {
+    return kinds.NONE
+  }
+  if i < load32(t + 4) {
+    return load(t + 8 + 8 * i)
+  }
+  return kinds.NONE
+}
+
+fn y_filename(e) {
+  return place_part(e, 0)
+}
+
+fn y_lineno(e) {
+  return place_part(e, 1)
+}
+
+fn y_offset(e) {
+  return place_part(e, 2)
+}
+
+fn y_text(e) {
+  return place_part(e, 3)
+}
+
+fn y_end_lineno(e) {
+  return place_part(e, 4)
+}
+
+fn y_end_offset(e) {
+  return place_part(e, 5)
+}
+
+# ---------------------------------------------------------------- numbers
+
+fn n_real(v) {
+  if types.kind(v) == kinds.COMPLEX {
+    return core.pack(load(v + 8))
+  }
+  return arith.number(v)
+}
+
+fn n_imag(v) {
+  if types.kind(v) == kinds.COMPLEX {
+    return core.pack(load(v + 16))
+  }
+  if core.is_float(v) {
+    return core.pack(0)
+  }
+  return kinds.ZERO
+}
+
+fn n_numerator(v) {
+  return arith.whole(v)
+}
+
+fn n_denominator(v) {
+  return kinds.ONE
+}
+
+# ---------------------------------------------------------------- slices and ranges
+
+fn first(v) {
+  return load(v + 8)
+}
+
+fn second(v) {
+  return load(v + 16)
+}
+
+fn third(v) {
+  return load(v + 24)
+}
+
+fn s_indices(s, n) {
+  size = ops.plain(ops.index(n))
+  if size < 0 {
+    errors.value_error("length should not be negative")
+  }
+  ops.cut(s, size)
+  t = errors.tuple(3)
+  a = ops.FROM
+  step = ops.STEP
+  low = 0
+  high = size
+  if step < 0 {
+    low = -1
+    high = size - 1
+  }
+  b = high
+  if step < 0 {
+    b = low
+  }
+  if load(s + 16) != kinds.NONE {
+    b = ops.into_bounds(ops.slice_index(load(s + 16)), size, low, high)
+  }
+  store(t + 8, core.small(a))
+  store(t + 16, core.small(b))
+  store(t + 24, core.small(step))
+  return t
+}
+
+fn r_start(r) {
+  return core.small(load(r + 8))
+}
+
+fn r_stop(r) {
+  return core.small(load(r + 16))
+}
+
+fn r_step(r) {
+  return core.small(load(r + 24))
+}
+
+# ---------------------------------------------------------------- functions and methods
+
+# property: fget, fset, fdel and __doc__; a bound method: __func__ and
+# __self__; classmethod and staticmethod: __func__: these are `first` and
+# the others.
+
+fn p_doc(p) {
+  return load(p + 32)
+}
+
+fn set_p_doc(p, v) {
+  store(p + 32, v)
+}
+
+fn b_name(f) {
+  return load(load(f + 8) + 40)
+}
+
+fn b_qualname(f) {
+  return load(load(f + 8) + 48)
+}
+
+fn b_doc(f) {
+  return kinds.NONE
+}
+
+fn b_module(f) {
+  return "builtins"
+}
+
+fn b_self(f) {
+  return kinds.NONE
+}
+
+# ---------------------------------------------------------------- tracebacks, frames and code
+
+fn t_next(t) {
+  return or_none(load(t + 8))
+}
+
+fn t_lineno(t) {
+  return core.small(trace.line_of(load32(t + 4)))
+}
+
+fn t_frame(t) {
+  return frame(load(t + 16), load32(t + 4))
+}
+
+# What a function that runs is known by: +4 the place in it, +8 the function.
+fn frame(info, place) {
+  f = core.alloc(16)
+  store32(f, kinds.FRAME)
+  store32(f + 4, place)
+  store(f + 8, info)
+  return f
+}
+
+fn f_lineno(f) {
+  return core.small(trace.line_of(load32(f + 4)))
+}
+
+fn f_globals(f) {
+  return load(trace.file_of(load32(f + 4)) + 32)
+}
+
+fn f_locals(f) {
+  return dicts.new()
+}
+
+fn f_back(f) {
+  return kinds.NONE
+}
+
+# Of a frame or a generator.
+fn f_code(f) {
+  c = core.alloc(16)
+  store(c, kinds.CODE)
+  store(c + 8, load(f + 8))
+  return c
+}
+
+fn c_name(c) {
+  return load(load(c + 8) + 40)
+}
+
+fn c_qualname(c) {
+  return load(load(c + 8) + 48)
+}
+
+fn c_firstlineno(c) {
+  return core.small(load32(load(c + 8) + 96))
+}
+
+fn c_argcount(c) {
+  return core.small(load32(load(c + 8) + 60))
+}
+
+fn c_kwonlyargcount(c) {
+  return core.small(load32(load(c + 8) + 64))
+}
+
+fn c_varnames(c) {
+  return load(load(c + 8) + 104)
+}
+
+fn c_filename(c) {
+  return trace.main_path()
+}
+
+# ---------------------------------------------------------------- generators, cells, views
+
+fn g_running(g) {
+  return core.truth(load(g + 16) == -2)
+}
+
+fn g_frame(g) {
+  if load(g + 16) == -1 {
+    return kinds.NONE
+  }
+  return frame(load(g + 40), 0)
+}
+
+fn g_code(g) {
+  c = core.alloc(16)
+  store(c, kinds.CODE)
+  store(c + 8, load(g + 40))
+  return c
+}
+
+fn g_yieldfrom(g) {
+  return or_none(load(g + 56))
+}
+
+fn cell_contents(c) {
+  if load(c + 8) == kinds.MISSING {
+    errors.value_error("cell is empty")
+  }
+  return load(c + 8)
+}
+
+fn v_nbytes(v) {
+  return core.small(load32(load(v + 8) + 4))
+}
+
+fn v_readonly(v) {
+  return core.truth(load32(load(v + 8)) == kinds.BYTES)
+}
+
+fn v_itemsize(v) {
+  return kinds.ONE
+}
+
+fn v_format(v) {
+  return "B"
+}

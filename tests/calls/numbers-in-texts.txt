@@ -1,0 +1,61 @@
+# Numbers with units in texts.
+
+num("1000円") → 1000円
+num("¥1,234") → ¥1234
+num("￥1,234") → ¥1234
+num("1,234円") → 1234円
+num("$5.50") → $5.50
+num("$ 5.50") → $5.50
+num("-$5.50") → -$5.50
+num("$-5.50") → -$5.50
+num("-$-5.50") → error[type]: '-$-5.50' is not a number
+num("+$5.50") → $5.50
+num("5.50 $") → $5.50
+num("５０％") → 50%
+num("50%") → 50%
+num("5 km") → 5 km
+num("1万") → 10000
+num("3.5万円") → 3.5万円
+num("1時間30分") → 1.5時間
+num("3万5000円") → 3.5万円
+num("-1時間30分") → -1.5時間
+num("3万 円") → error[type]: '3万 円' is not a number
+num("3 dozen eggs") → error[type]: '3 dozen eggs' is not a number
+num("2 million dollars") → error[type]: '2 million dollars' is not a number
+num("1 h 30 min") → 1.5 h
+num("-5 °C") → -5°C
+num("1,234") + 1 → 1235
+num("1,23円") → error[type]: '1,23円' is not a number
+num("1,2345円") → error[type]: '1,2345円' is not a number
+num("1.234,56 €") → error[type]: '1.234,56 €' is not a number
+num("1時間5kg") → error[type]: '1時間5kg' is not a number
+num("12時30分") → error[type]: '12時30分' is not a number
+num("2024-01-05") → error[type]: '2024-01-05' is not a number
+num("1/3") → error[type]: '1/3' is not a number
+num("一万") → error[type]: '一万' is not a number
+num("△5") → error[type]: '△5' is not a number
+num("(5)") → error[type]: '(5)' is not a number
+num(1000円) → 1000円
+num(str(5 km)) → 5 km
+
+# units that are made of several, as in a program
+num("60 km/h") → 60 km/h
+num("-9.8 m/s²") → -9.8 m/s²
+num("9.8 m/s^2") → 9.8 m/s²
+num("1,234.5 円/kWh") → 1234.5円/kWh
+num("29円80銭/kWh") → 29.8円/kWh
+num("$0.17/kWh") * 300 kWh → $51
+num("-$0.17/kWh") → -$0.17/kWh
+num("0.30 €/kWh") → €0.30/kWh
+num("3万円/m²") → 3万円/m²
+num(str(9.8 m/s^2)) → 9.8 m/s²
+num(str($0.17/kWh)) → $0.17/kWh
+num("5 g/℃") → 5 g/℃
+num("60 km / h") → error[type]: '60 km / h' is not a number
+num("3 apples/day") → error[type]: '3 apples/day' is not a number
+num("5/kg") → error[type]: '5/kg' is not a number
+num("$5/2") → error[type]: '$5/2' is not a number
+num("2024/1/5") → error[type]: '2024/1/5' is not a number
+num("5 m * 3 m") → error[type]: '5 m * 3 m' is not a number
+num("5 km/h; 3") → error[type]: '5 km/h; 3' is not a number
+value(3 km, "m; 5") → error[type]: 'm; 5' is not a unit

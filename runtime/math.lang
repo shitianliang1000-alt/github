@@ -1,0 +1,456 @@
+# raw
+# Powers, logarithms and angles for approximate numbers. These functions take
+# and return the 64 bits of such numbers (see numbers.lang).
+#
+# Each of them brings its argument close to 0 with a rule like
+# e^(r + k ln 2) = e^r * 2^k, and adds up the first terms of the series for
+# that. Results are off by one or two in the last of their 53 binary digits.
+
+import "big"
+import "core"
+import "numbers"
+
+let TWO_52 = 4503599627370496
+let INFINITY = 0x7FF0000000000000
+let NOT_A_NUMBER = 0x7FF8000000000000
+let ALL_BUT_SIGN = 0x7FFFFFFFFFFFFFFF
+let SIGN = -9223372036854775808
+# The digits after the first one of the square root of 2.
+let ROOT_OF_2 = 0x6A09E667F3BCD
+# ln 2 in two parts. The first one has so few digits that a whole number up
+# to 2^20 times it has no error.
+let LN2 = 0.6931471803691238
+let LN2_REST = 1.9082149292705877e-10
+# The same for a quarter turn, half of pi, in three parts; and in two.
+let QUARTER = 1.5707963267341256
+let QUARTER_MORE = 6.077100506303966e-11
+let QUARTER_REST = 2.0222662487959506e-21
+let HALF_PI = 1.5707963267948966
+let HALF_PI_REST = 6.123233995736766e-17
+let PI = 3.141592653589793
+let PI_REST = 1.2246467991473532e-16
+# x times this, less what that is more than x, has the upper half of the
+# digits of x.
+let SPLIT = 134217729
+let TWO_THIRDS = 0.6666666666666666
+let TWO_THIRDS_REST = 3.700743415417188e-17
+# Larger angles need more digits of pi.
+let LARGE = 1048576
+let PI_DIGITS = 360
+
+# What did not fit in the result of `quarters`, and how many quarter turns
+# that left out.
+var LOST = 0
+var TURNS = 0
+
+# The bits of 2^k.
+fn two_to(k) {
+  return shift_left(k + 1023, 52)
+}
+
+fn is_nan(b) {
+  return bit_and(b, ALL_BUT_SIGN) > INFINITY
+}
+
+# The whole number closest to an x that is not too large.
+fn nearest(b) {
+  if b < 0 {
+    return truncate(as_float(b) - 0.5)
+  }
+  return truncate(as_float(b) + 0.5)
+}
+
+# ---------------------------------------------------------------- powers of e
+
+# e^x.
+fn exp(b) {
+  return exp_of(b, 0)
+}
+
+# e^(x + y), where y is only what did not fit in the digits of x.
+fn exp_of(b, y) {
+  x = as_float(b)
+  if is_nan(b) {
+    return b
+  }
+  if x > 709.79 {
+    return INFINITY
+  }
+  if x < -745.2 {
+    return 0
+  }
+  # x = r + k ln 2, for an r of at most ln 2 / 2.
+  k = nearest(bits(x * 1.4426950408889634))
+  high = x - to_float(k) * LN2
+  low = to_float(k) * LN2_REST - as_float(y)
+  r = high - low
+  low = (high - r) - low
+  # e^r = 1 + r + r^2 / 2! + r^3 / 3! + …
+  p = 1.6059043836821613e-10 * r + 2.08767569878681e-9
+  p = p * r + 2.505210838544172e-8
+  p = p * r + 2.755731922398589e-7
+  p = p * r + 2.7557319223985893e-6
+  p = p * r + 2.48015873015873e-5
+  p = p * r + 0.0001984126984126984
+  p = p * r + 0.001388888888888889
+  p = p * r + 0.008333333333333333
+  p = p * r + 0.041666666666666664
+  p = p * r + 0.16666666666666666
+  p = p * r + 0.5
+  p = 1 + (r + (r * r * p + low))
+  # Times 2^k, in two steps: 2^k alone may be too large or too small.
+  half = shift_right(k, 1)
+  return bits(p * as_float(two_to(half)) * as_float(two_to(k - half)))
+}
+
+# ---------------------------------------------------------------- logarithms
+
+# ln x, for an x above 0.
+fn log(b) {
+  if b >= INFINITY {
+    return b
+  }
+  k = -1023
+  if b < TWO_52 {
+    # It is too close to 0 to have all its digits.
+    b = bits(as_float(b) * TWO_52)
+    k -= 52
+  }
+  # x = 2^k * (1 + f), with 1 + f between the square roots of 1/2 and 2.
+  k += shift_right(b, 52)
+  b = bit_and(b, TWO_52 - 1)
+  if b > ROOT_OF_2 {
+    k += 1
+    b -= TWO_52
+  }
+  f = as_float(b + two_to(0)) - 1
+  # ln(1 + f) = 2 (s + s^3 / 3 + s^5 / 5 + …)
+  s = f / (2 + f)
+  z = s * s
+  half = 0.5 * f * f
+  low = s * (half + z * as_float(series(bits(z)))) + to_float(k) * LN2_REST
+  return bits(to_float(k) * LN2 - ((half - low) - f))
+}
+
+# 2/3 + 2/5 z + 2/7 z^2 + …
+fn series(b) {
+  z = as_float(b)
+  p = 0.09523809523809523 * z + 0.10526315789473684
+  p = p * z + 0.11764705882352941
+  p = p * z + 0.13333333333333333
+  p = p * z + 0.15384615384615385
+  p = p * z + 0.18181818181818182
+  p = p * z + 0.2222222222222222
+  p = p * z + 0.2857142857142857
+  p = p * z + 0.4
+  return bits(p * z + 0.6666666666666666)
+}
+
+# x^y.
+fn power(bx, by) {
+  if bit_and(by, ALL_BUT_SIGN) == 0 or bx == two_to(0) {
+    return two_to(0)
+  }
+  if is_nan(bx) or is_nan(by) {
+    return NOT_A_NUMBER
+  }
+  sign = 0
+  if bx < 0 {
+    # Only whole powers; the odd ones are below 0.
+    if numbers.floor_bits(by) != by {
+      return NOT_A_NUMBER
+    }
+    if bit_and(by, ALL_BUT_SIGN) < two_to(53) {
+      sign = shift_left(truncate(as_float(by)), 63)
+    }
+    bx = bit_and(bx, ALL_BUT_SIGN)
+  }
+  if bx == 0 or bx == INFINITY {
+    if (bx == 0) == (by < 0) {
+      return sign + INFINITY
+    }
+    return sign
+  }
+  if bit_and(by, ALL_BUT_SIGN) >= two_to(64) {
+    if bx == two_to(0) {
+      return bx
+    }
+    if (bx > two_to(0)) == (by > 0) {
+      return INFINITY
+    }
+    return 0
+  }
+  y = as_float(by)
+  # ln x as in `log`, but in two parts, because its error is multiplied by y.
+  k = -1023
+  if bx < TWO_52 {
+    bx = bits(as_float(bx) * TWO_52)
+    k -= 52
+  }
+  k += shift_right(bx, 52)
+  bx = bit_and(bx, TWO_52 - 1)
+  if bx > ROOT_OF_2 {
+    k += 1
+    bx -= TWO_52
+  }
+  m = as_float(bx + two_to(0))
+  f = m - 1
+  t = m + 1
+  # s = f / t, and what it has no digits for is `more`. The same goes for
+  # the other two parts of a number here.
+  s = f / t
+  c = s * t
+  more = (((f - c) - lost_in(s, t, c)) - s * (m - (t - 1))) / t
+  z = s * s
+  # 2/3 + 2/5 z + 2/7 z^2 + …
+  c = 0.13196369045852652 * z + 0.1325681323734934
+  c = c * z + 0.15386757533520534
+  c = c * z + 0.18181784362498601
+  c = c * z + 0.22222222519979065
+  c = c * z + 0.2857142857009924
+  c = (c * z + 0.40000000000002256) * z
+  d = c + TWO_THIRDS
+  d_more = ((TWO_THIRDS - d) + c) + TWO_THIRDS_REST
+  # s^3 times that.
+  cube = s * z
+  cube_more = (lost_in(s, z, cube) + s * lost_in(s, s, z)) + 3 * z * more
+  c = cube * d
+  c_more = (lost_in(cube, d, c) + cube * d_more) + cube_more * d
+  # k ln 2 + 2 s + this.
+  first = to_float(k) * LN2
+  twice = s + s
+  sum = first + twice
+  back = sum - first
+  low = (first - (sum - back)) + (twice - back)
+  high = sum + c
+  low = ((sum - high) + c) + low + ((c_more + (more + more)) + to_float(k) * LN2_REST)
+  first = high + low
+  low = (high - first) + low
+  # y times that.
+  p = first * y
+  return sign + exp_of(bits(p), bits(lost_in(first, y, p) + low * y))
+}
+
+# What the product p of a and b has no digits for.
+fn lost_in(a, b, p) {
+  # Each number in two halves: then no product of these needs rounding.
+  a_high = a * SPLIT
+  a_high = a_high - (a_high - a)
+  b_high = b * SPLIT
+  b_high = b_high - (b_high - b)
+  a_low = a - a_high
+  b_low = b - b_high
+  return (((a_high * b_high - p) + a_high * b_low) + a_low * b_high) + a_low * b_low
+}
+
+# ---------------------------------------------------------------- angles
+
+# x less the number of quarter turns that brings it closest to 0. This
+# number is in TURNS, and LOST has what did not fit in the result.
+fn quarters(b) {
+  LOST = 0
+  TURNS = 0
+  size = bit_and(b, ALL_BUT_SIGN)
+  if size <= bits(0.7853981633974483) {
+    return b
+  }
+  if size >= INFINITY {
+    return NOT_A_NUMBER
+  }
+  if size >= bits(to_float(LARGE)) {
+    return many_quarters(b)
+  }
+  x = as_float(b)
+  TURNS = nearest(bits(x * 0.6366197723675814))
+  n = to_float(TURNS)
+  a = x - n * QUARTER
+  m = n * QUARTER_MORE
+  high = a - m
+  c = high - a
+  low = ((a - (high - c)) - (m + c)) - n * QUARTER_REST
+  r = high + low
+  LOST = bits((high - r) + low)
+  return bits(r)
+}
+
+# The same with exact numbers. Its error is as small for the largest x.
+fn many_quarters(b) {
+  start = core.HEAP
+  p = core.alloc(4 * PI_DIGITS)
+  put(p, 0, "314159265358979323846264338327950288419716939937510582097494")
+  put(p, 60, "459230781640628620899862803482534211706798214808651328230664")
+  put(p, 120, "709384460955058223172535940812848111745028410270193852110555")
+  put(p, 180, "964462294895493038196442881097566593344612847564823378678316")
+  put(p, 240, "527120190914564856692346034861045432664821339360726024914127")
+  put(p, 300, "372458700660631558817488152092096282925409171536436789259036")
+  # pi = p / s, and x / (pi / 2) = n / d.
+  p = big.from_decimal(p, PI_DIGITS)
+  s = numbers.ten_to(PI_DIGITS - 1)
+  s = core.op_add(s, s)
+  n = core.op_mul(core.small(numbers.parts(b)), s)
+  d = p
+  if numbers.POWER > 0 {
+    n = big.shift_up(n, numbers.POWER)
+  } else if numbers.POWER < 0 {
+    d = big.shift_up(d, 0 - numbers.POWER)
+  }
+  q = numbers.rounded_ratio(n, d, numbers.NEAR)
+  TURNS = core.untag(core.op_mod(q, 9))
+  # What is left, times pi / 2.
+  n = core.op_mul(core.op_sub(n, core.op_mul(q, d)), p)
+  r = numbers.closest(n, core.op_mul(d, s))
+  core.give_back(start)
+  return r
+}
+
+fn put(p, i, t) {
+  mem_copy(p + 4 * i, core.chars_at(t, 0), 4 * core.tlen(t))
+}
+
+# sin(r + LOST), for an r close to 0.
+fn sine(b) {
+  r = as_float(b)
+  low = as_float(LOST)
+  z = r * r
+  p = 2.8114572543455206e-15 * z - 7.647163731819816e-13
+  p = p * z + 1.6059043836821613e-10
+  p = p * z - 2.505210838544172e-8
+  p = p * z + 2.7557319223985893e-6
+  p = p * z - 0.0001984126984126984
+  p = p * z + 0.008333333333333333
+  c = z * r
+  return bits(r - ((z * (0.5 * low - c * p) - low) + c * 0.16666666666666666))
+}
+
+# The same for the cosine.
+fn cosine(b) {
+  r = as_float(b)
+  low = as_float(LOST)
+  z = r * r
+  p = 4.779477332387385e-14 * z - 1.1470745597729725e-11
+  p = p * z + 2.08767569878681e-9
+  p = p * z - 2.755731922398589e-7
+  p = p * z + 2.48015873015873e-5
+  p = p * z - 0.001388888888888889
+  p = p * z + 0.041666666666666664
+  half = 0.5 * z
+  c = 1 - half
+  return bits(c + (((1 - c) - half) + (z * z * p - r * low)))
+}
+
+fn sin(b) {
+  r = quarters(b)
+  return on_circle(r, TURNS)
+}
+
+fn cos(b) {
+  r = quarters(b)
+  return on_circle(r, TURNS + 1)
+}
+
+# The sine of r and n quarter turns.
+fn on_circle(r, n) {
+  if is_nan(r) {
+    return r
+  }
+  if bit_and(n, 1) == 0 {
+    r = sine(r)
+  } else {
+    r = cosine(r)
+  }
+  if bit_and(n, 2) != 0 {
+    r = bit_xor(r, SIGN)
+  }
+  return r
+}
+
+fn tan(b) {
+  r = quarters(b)
+  if is_nan(r) {
+    return r
+  }
+  s = sine(r)
+  c = cosine(r)
+  if bit_and(TURNS, 1) == 1 {
+    return bits(as_float(bit_xor(c, SIGN)) / as_float(s))
+  }
+  return bits(as_float(s) / as_float(c))
+}
+
+fn atan(b) {
+  if is_nan(b) {
+    return b
+  }
+  sign = bit_and(b, SIGN)
+  b = bit_xor(b, sign)
+  x = as_float(b)
+  if x > 1 {
+    # A quarter turn less the angle for 1 / x.
+    rest = atan(bits(1 / x))
+    return bit_xor(sign, bits(HALF_PI - (as_float(rest) - HALF_PI_REST)))
+  }
+  # The angle for one of 0, 1/4, 1/2, 3/4 and 1, and what is left.
+  k = truncate(x * 4 + 0.5)
+  high = to_float(0)
+  low = to_float(0)
+  if k == 1 {
+    high = 0.24497866312686414
+    low = 1.0698755618734451e-17
+  } else if k == 2 {
+    high = 0.4636476090008061
+    low = 2.2698777452961687e-17
+  } else if k == 3 {
+    high = 0.6435011087932844
+    low = 1.5834785051444286e-17
+  } else if k == 4 {
+    high = 0.7853981633974483
+    low = 3.061616997868383e-17
+  }
+  c = to_float(k) * 0.25
+  r = (x - c) / (1 + x * c)
+  z = r * r
+  # r - r^3 / 3 + r^5 / 5 - …
+  p = 0.058823529411764705 * z - 0.06666666666666667
+  p = p * z + 0.07692307692307693
+  p = p * z - 0.09090909090909091
+  p = p * z + 0.1111111111111111
+  p = p * z - 0.14285714285714285
+  p = p * z + 0.2
+  p = p * z - 0.3333333333333333
+  return bit_xor(sign, bits(high + (r + (r * z * p + low))))
+}
+
+# The direction of the point (x, y).
+fn atan2(by, bx) {
+  x = as_float(bx)
+  y = as_float(by)
+  if is_nan(bx) or is_nan(by) {
+    return NOT_A_NUMBER
+  }
+  if bit_and(bx, ALL_BUT_SIGN) == 0 {
+    if bit_and(by, ALL_BUT_SIGN) == 0 {
+      return by
+    }
+    return bit_or(bits(HALF_PI), bit_and(by, SIGN))
+  }
+  r = atan(bits(y / x))
+  if bx > 0 {
+    return r
+  }
+  # Half a turn away.
+  if by >= 0 {
+    return bits(PI + (as_float(r) + PI_REST))
+  }
+  return bits((as_float(r) - PI_REST) - PI)
+}
+
+fn asin(b) {
+  x = as_float(b)
+  return atan2(b, bits(square_root((1 - x) * (1 + x))))
+}
+
+fn acos(b) {
+  x = as_float(b)
+  r = atan2(bits(square_root(1 - x)), bits(square_root(1 + x)))
+  return bits(as_float(r) * 2)
+}

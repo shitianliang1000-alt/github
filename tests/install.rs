@@ -24,7 +24,7 @@ fn read(name: &str) -> String {
 fn sh_messages() -> Vec<(String, String, String)> {
     let mut v = Vec::new();
     for line in read("install.sh").lines() {
-        // downloading.en) t='Downloading Kotoba for %s…' ;;
+        // downloading.en) t='Downloading Lang for %s…' ;;
         let Some((head, rest)) = line.trim().split_once(") t='") else {
             continue;
         };
@@ -169,8 +169,7 @@ mod sh {
     }
 
     fn scratch(name: &str) -> PathBuf {
-        let d =
-            std::env::temp_dir().join(format!("kotoba-install-{}-{}", std::process::id(), name));
+        let d = std::env::temp_dir().join(format!("lang-install-{}-{}", std::process::id(), name));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -192,7 +191,7 @@ mod sh {
         text.split_whitespace().next().unwrap().to_string()
     }
 
-    /// A folder like a GitHub release: archives of this kotoba with their
+    /// A folder like a GitHub release: archives of this lang with their
     /// checksums, named for this computer and for a Mac with Apple silicon,
     /// for the tests that pretend to be one.
     fn release() -> &'static Path {
@@ -200,18 +199,15 @@ mod sh {
         RELEASE.get_or_init(|| {
             let d = scratch("release");
             for target in [target(), "aarch64-apple-darwin"] {
-                let name = format!("kotoba-{target}");
+                let name = format!("lang-{target}");
                 let archive = d.join(format!("{name}.tar.gz"));
                 if archive.exists() {
                     continue;
                 }
                 let staging = d.join("staging");
                 std::fs::create_dir_all(staging.join(&name)).unwrap();
-                std::fs::copy(
-                    env!("CARGO_BIN_EXE_kotoba"),
-                    staging.join(&name).join("kotoba"),
-                )
-                .unwrap();
+                std::fs::copy(env!("CARGO_BIN_EXE_lang"), staging.join(&name).join("lang"))
+                    .unwrap();
                 let ok = Command::new("tar")
                     .arg("-czf")
                     .arg(&archive)
@@ -276,7 +272,7 @@ mod sh {
             .env("PATH", std::env::var_os("PATH").unwrap_or_default())
             .env("HOME", home)
             .env("SHELL", "/bin/zsh")
-            .env("KOTOBA_DOWNLOAD_BASE", base)
+            .env("LANG_DOWNLOAD_BASE", base)
             .stdin(Stdio::null());
         if let Some(tmp) = std::env::var_os("TMPDIR") {
             c.env("TMPDIR", tmp);
@@ -316,20 +312,20 @@ mod sh {
         let said = text(&out.stdout);
         assert!(out.status.success(), "{said}{}", text(&out.stderr));
         assert!(
-            said.contains(&format!("Downloading Kotoba for {}…", target())),
+            said.contains(&format!("Downloading Lang for {}…", target())),
             "{said}"
         );
-        assert!(said.contains("Installed kotoba "), "{said}");
+        assert!(said.contains("Installed lang "), "{said}");
         assert!(said.contains("Try it:"), "{said}");
 
-        let kotoba = home.join(".kotoba/bin/kotoba");
-        let version = Command::new(&kotoba).arg("--version").output().unwrap();
-        assert!(text(&version.stdout).starts_with("kotoba "));
-        let line = "export PATH=\"$HOME/.kotoba/bin:$PATH\"";
+        let lang = home.join(".lang/bin/lang");
+        let version = Command::new(&lang).arg("--version").output().unwrap();
+        assert!(text(&version.stdout).starts_with("lang "));
+        let line = "export PATH=\"$HOME/.lang/bin:$PATH\"";
         let rc = std::fs::read_to_string(home.join(".zshrc")).unwrap();
         assert_eq!(rc.matches(line).count(), 1, "{rc}");
 
-        // Again, in Japanese: it replaces kotoba, and adds no second line.
+        // Again, in Japanese: it replaces lang, and adds no second line.
         let out = install(&home, &base, &[("LANG", "ja_JP.UTF-8")]);
         let said = text(&out.stdout);
         assert!(out.status.success(), "{said}{}", text(&out.stderr));
@@ -349,13 +345,13 @@ mod sh {
             &home,
             &base,
             &[
-                ("KOTOBA_NO_MODIFY_PATH", "1"),
-                ("KOTOBA_INSTALL_DIR", dir.to_str().unwrap()),
+                ("LANG_NO_MODIFY_PATH", "1"),
+                ("LANG_INSTALL_DIR", dir.to_str().unwrap()),
             ],
         );
         let said = text(&out.stdout);
         assert!(out.status.success(), "{said}{}", text(&out.stderr));
-        assert!(dir.join("kotoba").is_file());
+        assert!(dir.join("lang").is_file());
         assert!(!home.join(".zshrc").exists());
         assert!(said.contains("export PATH=\"$HOME/tools:$PATH\""), "{said}");
         let _ = std::fs::remove_dir_all(home);
@@ -365,7 +361,7 @@ mod sh {
     fn on_a_mac_bash_gets_the_path_without_hiding_the_profile() {
         let base = serve(release());
         let path = fake_uname("Darwin", "arm64");
-        let line = "export PATH=\"$HOME/.kotoba/bin:$PATH\"";
+        let line = "export PATH=\"$HOME/.lang/bin:$PATH\"";
         let settings = [("PATH", path.as_str()), ("SHELL", "/bin/bash")];
 
         // With only a .profile, a new .bash_profile would stop bash from
@@ -395,17 +391,17 @@ mod sh {
     fn refuses_a_download_that_does_not_match_its_checksum() {
         let home = scratch("home-bad");
         let bad = scratch("release-bad");
-        let name = format!("kotoba-{}.tar.gz", target());
+        let name = format!("lang-{}.tar.gz", target());
         std::fs::copy(release().join(&name), bad.join(&name)).unwrap();
         std::fs::write(
             bad.join(format!("{name}.sha256")),
             format!("{}  {name}\n", "0".repeat(64)),
         )
         .unwrap();
-        let out = install(&home, &serve(&bad), &[("KOTOBA_LANG", "en")]);
+        let out = install(&home, &serve(&bad), &[("LANG_MESSAGES", "en")]);
         assert_eq!(out.status.code(), Some(1));
         assert!(text(&out.stderr).contains("does not match its checksum"));
-        assert!(!home.join(".kotoba").exists());
+        assert!(!home.join(".lang").exists());
         let _ = std::fs::remove_dir_all(home);
     }
 
@@ -413,7 +409,7 @@ mod sh {
     fn says_what_to_do_when_the_download_fails() {
         let home = scratch("home-404");
         let empty = scratch("release-empty");
-        let out = install(&home, &serve(&empty), &[("KOTOBA_LANG", "en")]);
+        let out = install(&home, &serve(&empty), &[("LANG_MESSAGES", "en")]);
         assert_eq!(out.status.code(), Some(1));
         let said = text(&out.stderr);
         assert!(said.contains("Could not download http://"), "{said}");
@@ -425,17 +421,17 @@ mod sh {
         let home = scratch("home-arm");
         let base = serve(release());
         let path = fake_uname("Linux", "armv7l");
-        let out = install(&home, &base, &[("PATH", &path), ("KOTOBA_LANG", "en")]);
+        let out = install(&home, &base, &[("PATH", &path), ("LANG_MESSAGES", "en")]);
         assert_eq!(out.status.code(), Some(1));
         let said = text(&out.stderr);
         assert!(
-            said.contains("no ready-made Kotoba for this computer (Linux armv7l)"),
+            said.contains("no ready-made Lang for this computer (Linux armv7l)"),
             "{said}"
         );
         assert!(said.contains("cargo install --git"), "{said}");
 
         let path = fake_uname("MINGW64_NT-10.0-19045", "x86_64");
-        let out = install(&home, &base, &[("PATH", &path), ("KOTOBA_LANG", "ja")]);
+        let out = install(&home, &base, &[("PATH", &path), ("LANG_MESSAGES", "ja")]);
         assert_eq!(out.status.code(), Some(1));
         let said = text(&out.stderr);
         assert!(said.contains("PowerShell"), "{said}");

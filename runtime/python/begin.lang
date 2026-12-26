@@ -1,0 +1,113 @@
+# raw
+# How a program written in Python starts and ends.
+
+import "../core"
+import "arith"
+import "calls"
+import "dicts"
+import "errors"
+import "files"
+import "kinds"
+import "ops"
+import "show"
+import "texts"
+import "trace"
+import "types"
+
+# Functions that the program wants to be called at the end (a list), or 0.
+var AT_END = 0
+
+fn begin() {
+  core.rt_start()
+  errors.begin()
+  types.begin()
+  files.begin()
+}
+
+# Runs the code of the main file, whose place in the table this is.
+fn run(place) {
+  code = 0
+  try {
+    call_table(place)
+  } catch e {
+    code = code_after(e)
+  }
+  leave(code)
+}
+
+# The exit code after an exception that nothing has dealt with. What it says
+# goes to standard error.
+fn code_after(e) {
+  errors.caught(e, errors.FRAMES + 8)
+  if errors.is_a(e, kinds.SYSTEM_EXIT) {
+    return code_of(load(errors.record_of(e) + 48))
+  }
+  core.out_flush()
+  t = 0
+  try {
+    t = shown(e)
+  } catch x {
+    t = texts.join2(load(types.of(e) + 8), "\n")
+  }
+  files.write_text(files.STDERR, t)
+  if errors.is_a(e, kinds.KEYBOARD_INTERRUPT) {
+    return 130
+  }
+  return 1
+}
+
+fn shown(e) {
+  return texts.join2(trace.text_of(e), trace.explanation_of(e))
+}
+
+# What sys.exit was given.
+fn code_of(v) {
+  if v == kinds.NONE {
+    return 0
+  }
+  n = arith.whole(types.inside(v))
+  if n != kinds.MISSING {
+    return bit_and(core.plain_whole(n), 255)
+  }
+  core.out_flush()
+  files.write_text(files.STDERR, texts.join2(show.text(v), "\n"))
+  return 1
+}
+
+fn at_end(f) {
+  if AT_END == 0 {
+    AT_END = core.list_new(4)
+  }
+  core.lpush(AT_END, f)
+}
+
+fn leave(code) {
+  while AT_END != 0 {
+    n = load32(AT_END + 4)
+    if n == 0 {
+      break
+    }
+    store32(AT_END + 4, n - 1)
+    f = load(load(AT_END + 16) + 8 * (n - 1))
+    try {
+      calls.call_all(load(f + 8), load(f + 16), load(f + 24))
+    } catch e {
+      code_after(e)
+    }
+  }
+  end_quickly(code)
+}
+
+# Without anything else that the program has asked for.
+fn end_quickly(code) {
+  try {
+    files.flush_all()
+    if files.STDOUT != files.OUTPUT and types.kind(files.STDOUT) == kinds.FILE {
+      files.flush(files.STDOUT)
+    }
+  } catch e {
+    code = 120
+  }
+  core.out_flush()
+  host_exit(code)
+}

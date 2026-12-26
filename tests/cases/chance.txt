@@ -1,0 +1,87 @@
+# Random numbers, and waiting.
+
+=== random numbers are in their range
+for i in 1..200 {
+  if not (random_int(1, 6) in 1..6) or random() < 0 or random() >= 1 { print("wrong") }
+}
+print(random_int(3, 3), random_int(-5, -5), type(random()))
+seen = {}
+for i in 1..500 { seen[str(random_int(1, 4))] = true }
+print(sorted(keys(seen)))
+---
+3 -5 number
+["1", "2", "3", "4"]
+=== and different
+print(random() != random(), random_int(1, 10^15) != random_int(1, 10^15))
+---
+true true
+=== a reversed range
+random_int(6, 1)
+---
+error[type]: the range of random_int is reversed (6 > 1)
+  line 1
+=== whole numbers only
+random_int(1, 2.5)
+---
+error[type]: argument 2 of random_int must be a whole number (got number)
+  line 1
+=== no texts
+random_int("1", 6)
+---
+error[type]: argument 1 of random_int must be a whole number (got string)
+  line 1
+=== choosing
+print(choice([7]), choice("x"), choice(4..4))
+for i in 1..50 { if not (choice(1..3) in 1..3) or not (choice("abc") in "abc") { print("wrong") } }
+---
+7 x 4
+=== from nothing
+choice([])
+---
+error[index]: cannot choose from an empty list
+  line 1
+=== from nothing that is a text
+choice("")
+---
+error[index]: cannot choose from an empty list
+  line 1
+=== from a map
+choice({a: 1})
+---
+error[type]: argument 1 of choice must be a list (got map)
+  line 1
+=== mixing
+xs = [1, 2, 3, 4, 5]
+print(shuffle(xs))
+print(sorted(xs), len(xs))
+shuffle([])
+one = [1]
+shuffle(one)
+print(one)
+---
+nil
+[1, 2, 3, 4, 5] 5
+[1]
+=== only lists can be mixed
+shuffle("abc")
+---
+error[type]: argument 1 of shuffle must be a list (got string)
+  line 1
+=== waiting
+sleep(0)
+sleep(-1)
+sleep(0.001)
+sleep(1 ms)
+print(sleep(1/1000))
+---
+nil
+=== waiting for a length
+sleep(5 km)
+---
+error[type]: argument 1 of sleep must be a duration (got quantity (km))
+  line 1
+=== waiting for a text
+sleep("1")
+---
+error[type]: argument 1 of sleep must be a duration (got string)
+  line 1

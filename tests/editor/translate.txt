@@ -1,0 +1,26 @@
+A program in another language. The second language of the question is the one
+that it should be in. See tests/language.mjs for the format.
+
+=== a program with a window
+? translate ja en
+画面 「割り勘」 {
+  会計 = 入力(「会計」, 12800円)
+  大きく表示(「ひとり」, 会計 / 4)
+}
+---
+window 「割り勘」 {
+  会計 = input(「会計」, 12800円)
+  show_big(「ひとり」, 会計 / 4)
+}
+
+=== a mistake is in the way
+? translate en ja
+print(1
+---
+1:8 unexpected end of program (expected ))
+
+=== the mistake in the language of the program
+? translate en fr
+表示(「合計」
+---
+1:8 プログラムが途中で終わっています（)が必要です）

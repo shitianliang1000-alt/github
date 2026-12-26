@@ -1,0 +1,211 @@
+#!/usr/bin/env node
+// Runs programs with the lang command as somebody would who types it, and
+// compares all that it shows: output, questions, errors with their places
+// and hints, and the number that it ends with. The same tests are for every
+// version of the command:
+//
+//   node tests/command.mjs target/release/lang       the one written in Rust
+//   node tests/command.mjs build/lang                the one written in Lang
+//   node tests/command.mjs build/lang.wasm           the same as a module
+//
+// After that, names of files in tests/command to run only those.
+//
+//   --no-callers  the command does not tell yet in which functions an error
+//                 happened: the lines that do are left out
+//   --write       fills in what the command shows, to be read through before
+//                 it is kept
+//
+// A test is a folder with files, and command lines with what they show:
+//
+//   === what this shows
+//   +++ program.lang
+//   print(read_text("data/link.txt"))
+//   >>> data/link.txt ../secret.txt       (a link, and where it leads)
+//   $ lang --allow program.lang
+//   error[permission]: …
+//   exit 1
+//   $ lang ask.lang < answers.txt         (what somebody types is in a file)
+//   $ show out/new.txt                    (what is in a file now)
+//   there is no such file
+//
+// The folder is shown as /here, and the one around it as /around. A line that starts with # before the first
+// test is a remark.
+
+import { execFile } from "node:child_process";
+import {
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync,
+  statSync, symlinkSync, writeFileSync,
+} from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const words = process.argv.slice(2);
+const options = { callers: !words.includes("--no-callers"), write: words.includes("--write") };
+const [command, ...topics] = words.filter((w) => w !== "--no-callers" && w !== "--write");
+if (!command) {
+  console.error("usage: node tests/command.mjs [--no-callers] [--write] COMMAND [file …]");
+  process.exit(2);
+}
+
+// How to start the command: a module needs a program that runs it.
+const program = resolve(command);
+const start = program.endsWith(".wasm")
+  ? [process.execPath, join(here, "../host/run.mjs"), "--allow", program]
+  : [program];
+
+const env = {
+  ...process.env, LANG: "C", LC_ALL: "C", TZ: "UTC", NO_COLOR: "1", LANG_TEST: "a value of the environment",
+};
+for (const name of ["LANG_MESSAGES", "KOTOBA_LANG"]) delete env[name];
+
+// A line of a test file as a person reads it: with "" around words with
+// spaces.
+function wordsOf(line) {
+  return [...line.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
+}
+
+function testsOf(file) {
+  const tests = [];
+  let t = null;
+  let part = null;
+  readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+    if (line.startsWith("=== ")) {
+      t = { name: `${basename(file, ".txt")}: ${line.slice(4)}`, files: [], links: [], calls: [] };
+      tests.push(t);
+      part = null;
+    } else if (!t) {
+      // A remark.
+    } else if (line.startsWith("+++ ")) {
+      part = { name: line.slice(4), text: [] };
+      t.files.push(part);
+    } else if (line.startsWith(">>> ")) {
+      t.links.push(wordsOf(line.slice(4)));
+      part = null;
+    } else if (/^\$ (lang|show)\b/.test(line)) {
+      part = { line, words: wordsOf(line.slice(2)), text: [], from: i + 1 };
+      t.calls.push(part);
+    } else if (part) {
+      part.text.push(line);
+    } else if (line !== "") {
+      throw new Error(`${file}:${i + 1}: what is this line for?`);
+    }
+  });
+  // The empty lines before the next test, or before a link, are nobody's.
+  for (const { files, calls } of tests) {
+    for (const p of [...files, ...calls]) {
+      p.until = p.from + p.text.length;
+      while (p.text.at(-1) === "") p.text.pop();
+    }
+  }
+  return tests;
+}
+
+function execute(args, folder, typed) {
+  const [first, ...rest] = [...start, ...args];
+  return new Promise((done) => {
+    const child = execFile(first, rest, { cwd: folder, env, timeout: 60000 }, (e, out, err) => {
+      done({ out, err, code: e ? e.code ?? e.signal : 0 });
+    });
+    // The program may end before it has read everything.
+    child.stdin.on("error", () => {});
+    child.stdin.end(typed);
+  });
+}
+
+function show(name, folder) {
+  const path = join(folder, name);
+  if (!existsSync(path)) return "there is no such file\n";
+  if (statSync(path).isDirectory()) return `${readdirSync(path).sort().join("\n")}\n`;
+  return readFileSync(path, "utf8");
+}
+
+async function runTest(test) {
+  const temporary = mkdtempSync(join(tmpdir(), "lang-command-"));
+  // Links in the folder's own name are not what the tests are about.
+  const folder = join(realpathSync(temporary), "here");
+  mkdirSync(folder);
+  try {
+    for (const { name, text } of test.files) {
+      const path = join(folder, name);
+      mkdirSync(dirname(path), { recursive: true });
+      if (name.endsWith("/")) mkdirSync(path, { recursive: true });
+      else writeFileSync(path, text.map((l) => `${l}\n`).join(""));
+    }
+    for (const [name, target] of test.links) {
+      mkdirSync(dirname(join(folder, name)), { recursive: true });
+      symlinkSync(target, join(folder, name));
+    }
+    for (const call of test.calls) {
+      const [what, ...args] = call.words;
+      let got;
+      if (what === "show") {
+        got = show(args[0], folder);
+      } else {
+        const from = args.indexOf("<");
+        const typed = from < 0 ? "" : readFileSync(join(folder, args[from + 1]));
+        const said = from < 0 ? args : args.slice(0, from);
+        const { out, err, code } = await execute(said, folder, typed);
+        got = `${out}${err}${code ? `exit ${code}\n` : ""}`
+          .replaceAll(folder, "/here").replaceAll(dirname(folder), "/around");
+      }
+      call.got = got.split("\n");
+      while (call.got.at(-1) === "") call.got.pop();
+    }
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
+// What the command shows without the functions that an error happened in.
+function withoutCallers(text) {
+  return text.filter((l) => !/^ += in function: /.test(l)).map((l) => l.replace(/^( *--> )\.\//, "$1"));
+}
+
+const compared = (call) => [call.text, call.got].map((t) => (options.callers ? t : withoutCallers(t)));
+
+function difference(want, got) {
+  const part = (lines) => lines.map((l) => `      ${l}`).join("\n");
+  return `    wanted:\n${part(want)}\n    but got:\n${part(got)}`;
+}
+
+const names = readdirSync(join(here, "command")).filter((f) => f.endsWith(".txt")).sort()
+  .filter((f) => topics.length === 0 || topics.includes(basename(f, ".txt")));
+let passed = 0;
+let failed = 0;
+for (const name of names) {
+  const file = join(here, "command", name);
+  const tests = testsOf(file);
+  const waiting = [...tests];
+  await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, async () => {
+    while (waiting.length > 0) await runTest(waiting.shift());
+  }));
+  if (options.write) {
+    const lines = readFileSync(file, "utf8").split("\n");
+    for (const call of tests.flatMap((t) => t.calls).reverse()) {
+      // The empty lines after it stay.
+      lines.splice(call.from, call.text.length, ...call.got);
+    }
+    writeFileSync(file, lines.join("\n"));
+    console.log(`wrote ${name}`);
+    continue;
+  }
+  for (const test of tests) {
+    const wrong = test.calls.filter((call) => {
+      const [want, got] = compared(call);
+      return want.join("\n") !== got.join("\n");
+    });
+    if (wrong.length === 0) {
+      passed += 1;
+      continue;
+    }
+    failed += 1;
+    console.log(`FAIL ${test.name}`);
+    for (const call of wrong) {
+      console.log(`  ${call.line}\n${difference(...compared(call))}`);
+    }
+  }
+}
+console.log(`${passed} passed, ${failed} failed`);
+process.exitCode = failed > 0 ? 1 : 0;

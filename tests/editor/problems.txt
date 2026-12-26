@@ -1,0 +1,446 @@
+What is wrong with a program before it runs, and the changes that mend it.
+See tests/language.mjs for the format.
+
+=== a program without problems
+? problems en
+print(1)
+---
+
+=== a name that is misspelled is mended everywhere
+? problems en
+prnt(1)
+prnt(2)
+---
+1:1-1:5 error name: 'prnt' is never defined
+  did you mean 'print'?
+  1:1-1:5 becomes "print"
+  2:1-2:5 becomes "print"
+
+=== a function that needs a permission
+? problems en
+print(read_text("data/a.txt"))
+---
+1:7-1:16 error permission: using read_text requires declaring a permission (read files)
+  add at the top of the file: needs files.read "data"
+  1:1-1:1 becomes "needs files.read \"data\"\n"
+
+=== the line that asks for a permission goes after the first lines
+? problems es
+#!/usr/bin/env lang
+# lang: es
+imprimir(leer_archivo("notas/a.txt"))
+---
+3:10-3:22 error permiso: usar leer_archivo requiere declarar un permiso (leer archivos)
+  añade al principio del archivo: necesita archivos.leer "notas"
+  3:1-3:1 becomes "necesita archivos.leer \"notas\"\n"
+
+=== a permission that is asked for but never used
+? problems en
+needs files.write "./out"
+print(1)
+---
+1:1-1:26 warning permission: the declared permission 'files.write' is never used
+
+=== a mistake in the writing, in the language of the reader
+? problems ja
+x = (1 + 2
+---
+1:10-1:11 error 書き方: プログラムが途中で終わっています（)が必要です）
+
+=== messages speak the language of the program
+? problems en
+表示(名)
+---
+1:4-1:5 error 名前: 「名」という名前はどこにも定義されていません
+  単位として使うときは数のすぐ後に書きます（例: 5 名、€1.65/名）
+
+=== a missing space after a keyword
+? problems ja
+点 = 5
+もし点 > 3 なら { 表示(点) }
+---
+2:1-2:4 error 名前: 「もし点」という名前はどこにも定義されていません
+  「もし」と「点」の間に空白が必要かもしれません
+  2:1-2:4 becomes "もし 点"
+
+=== a function without its parentheses, and a remainder
+? problems en
+x = 10 % 3
+---
+1:8-1:9 error syntax: % means percent here
+  for the remainder of a division write 7 mod 3 (which is 1)
+
+=== a sentence that is not finished
+? problems ja
+「やあ」を
+---
+1:5-1:6 error 書き方: 最後に呼び出す関数が書かれていません
+  例: x を 表示
+
+=== a { in a text that is meant as a sign
+? problems en
+print("a set: {")
+---
+1:15-1:16 error syntax: a { inside a string is never closed with }
+  to write a literal {, use \{ or {{
+
+=== a name after a number is a unit
+? problems en
+speed = 5 kmh
+print(kmh)
+---
+2:7-2:10 error name: 'kmh' is never defined
+
+=== a field of an object is used without the object
+? problems en
+class Account {
+  balance = 0
+
+  fn show() { print(balance) }
+}
+---
+4:21-4:28 error name: 'balance' is never defined
+  to use the field of the object, write self.balance
+
+=== return outside of a function
+? problems fr
+# lang: fr
+retourner 5
+---
+2:1-2:10 error syntaxe: retourner ne peut être utilisé qu'à l'intérieur d'une fonction
+
+=== functions for matrices
+? problems en
+print(vecter([1, 2]) @ zeros(2))
+---
+1:7-1:13 error name: 'vecter' is never defined
+  did you mean 'vector'?
+  1:7-1:13 becomes "vector"
+
+=== = in a condition
+? problems en
+if total = 5 {
+  print("five")
+}
+---
+1:10-1:11 error syntax: unexpected '=' (expected {)
+  did you mean '=='?
+  1:10-1:11 becomes "=="
+
+=== the same in Japanese, with a full-width sign
+? problems ja
+もし 合計 ＝ 5 なら {
+  表示("五")
+}
+---
+1:7-1:8 error 書き方: ここに 「＝」 は書けません（{が必要です）
+  もしかして: ==
+  1:7-1:8 becomes "=="
+
+=== signs of other languages
+? problems en
+while (total !== 5) {
+}
+---
+1:16-1:17 error syntax: unexpected '=' (expected a value (number, string, name, …))
+  did you mean '!='?
+  1:14-1:17 becomes "!="
+
+=== = where no condition is
+? problems en
+x = y = 3
+---
+1:7-1:8 error syntax: unexpected '=' (expected end of line)
+
+=== a number has no comma in it
+? problems en
+price = 1,500
+print([1,000円, 2,000円])
+---
+2:8-2:13 error syntax: a number has no comma in it
+  write 1000 for one number, or a space after the comma for two values
+
+=== a time of day and a date are no amounts, and the message is in Japanese
+? problems en
+開始 = 9時15分
+表示(開始)
+---
+1:6-1:11 error 書き方: 「9時15分」は数として読めません
+  もしかして: 時間
+
+=== a date is text
+? problems en
+print(2024年1月5日)
+---
+1:7-1:16 error syntax: '2024年1月5日' is not a number
+  if it is text, put it in quotes: "2024年1月5日"
+
+=== a variable is no unit
+? problems en
+people = 4
+print(1000円/people)
+x = 2
+print(3x, 2x + 1)
+---
+2:7-2:19 error unit: 'people' is a variable of this program, so it cannot be a unit
+  to calculate with the variable, write 1000円 / people
+  2:7-2:19 becomes "1000円 / people"
+4:7-4:9 error unit: 'x' is a variable of this program, so it cannot be a unit
+  to calculate with the variable, write 3 * x
+  4:7-4:9 becomes "3 * x"
+4:11-4:13 error unit: 'x' is a variable of this program, so it cannot be a unit
+  to calculate with the variable, write 2 * x
+  4:11-4:13 becomes "2 * x"
+
+=== nor the other way round
+? problems en
+h = 2
+print(60 km/h)
+---
+2:7-2:14 warning unit: 'h' is the unit here, not the variable
+  to calculate with the variable, write 60 km / h
+
+=== a unit of the program's own may have the name of the variable for it
+? problems en
+apples = 5 apples
+print(apples + 3 apples)
+---
+
+=== a variable of another function does not count
+? problems en
+fn f() {
+  box = 1
+  return box
+}
+print(f(), 2 box)
+---
+
+=== a unit that Lang knows in other letters
+? problems en
+print(5 KM, 3 Kg -> g)
+---
+1:7-1:11 warning unit: 'KM' is not a unit that Lang knows
+  did you mean 'km'?
+1:13-1:17 warning unit: 'Kg' is not a unit that Lang knows
+  did you mean 'kg'?
+
+=== 100% of a number
+? problems en
+part = 3 / 4
+print(part * 100%)
+---
+2:7-2:18 warning unit: 100% of a number is the number itself
+  to show it as a percentage, write part -> %
+
+=== a fraction before a unit
+? problems en
+print(1/2 h)
+---
+1:7-1:12 error syntax: '1/2 h' can be read in two ways
+  write 1 h / 2 or 1 / (2 h)
+
+=== a power after a unit
+? problems en
+print(3 m² ^ 2)
+---
+1:7-1:15 error syntax: '3 m² ^ 2' can be read in two ways
+  did you mean '(3 m²) ^ 2'?
+
+=== the minus stands before the money sign
+? problems en
+print($-5)
+---
+1:8-1:9 error syntax: unexpected '-' (expected a number)
+  did you mean '-$5'?
+
+=== a text in backticks
+? problems en
+print(`hello there`)
+---
+1:7-1:8 error syntax: unexpected character '`'
+  `…` is a name; texts are written in quotes: "…"
+
+=== a keyword as a name, and how to write it
+? problems es
+# lang: es
+si = 3
+---
+2:1-2:3 error sintaxis: «si» es una palabra clave y no se puede usar como nombre
+  elige otro nombre, o escribe `si`
+
+=== the same in Japanese
+? problems ja
+もし = 3
+表示(もし)
+---
+1:1-1:3 error 書き方: 「もし」 は予約語なので名前には使えません
+  別の名前にするか、`もし` と書いてください
+
+=== units in other languages
+? problems es
+print(2 horas + 30 minutos, 5 manzanas, 3 kilometro)
+---
+
+=== a line that starts with a sign does not go on with the line before
+? problems en
+price = 500
+total = price
+  + 80   # the way there
+print(total)
+---
+3:3-3:7 warning value: nothing is done with this value
+  to go on with the line before, put the '+' at its end
+  2:14-2:14 becomes " +"
+  3:3-3:5 becomes ""
+
+=== the same with a minus, in Japanese
+? problems ja
+合計 = 1000円
+- 200円
+表示(合計)
+---
+2:1-2:7 warning 値: この値はどこにも使われていません
+  前の行の続きなら、'-' は前の行の終わりに書きます
+  1:11-1:11 becomes " -"
+  2:1-2:3 becomes ""
+
+=== a value that nothing is done with
+? problems en
+rows = [1, 2, 3]
+rows[1] * 2
+for x in rows {
+  x + 1
+}
+if len(rows) > 2 { "many" }
+print(rows)
+---
+2:1-2:12 warning value: nothing is done with this value
+  to show it, write print(rows[1] * 2)
+4:3-4:8 warning value: nothing is done with this value
+  to show it, write print(x + 1)
+6:20-6:26 warning value: nothing is done with this value
+  to show it, write print("many")
+
+=== the last value of a function is what it gives
+? problems en
+fn twice(x) { x * 2 }
+fn size(x) {
+  if x > 10 { "large" } else { "small" }
+}
+half = x => { x / 2 }
+print(twice(2), size(3), half(4))
+print(match 3 {
+  1, 2 => { "few" }
+  _ => "many"
+})
+---
+
+=== == where = was meant
+? problems fr
+x = 1
+x == 2
+afficher(x)
+---
+2:1-2:7 warning valeur: rien n'est fait de cette valeur
+  pour lui donner une valeur, écrivez '='
+  2:2-2:6 becomes " = "
+
+=== a function that is not called
+? problems es
+fn saludar() { imprimir("hola") }
+fn sumar(a, b = 1) => a + b
+saludar
+sumar
+aleatorio
+imprimir(sumar(1))
+---
+3:1-3:8 warning valor: no se hace nada con este valor
+  para llamar a la función, escribe saludar()
+  3:8-3:8 becomes "()"
+4:1-4:6 warning valor: no se hace nada con este valor
+  para llamar a la función, escribe sumar(…)
+5:1-5:10 warning valor: no se hace nada con este valor
+  para llamar a la función, escribe aleatorio(…)
+
+=== a counter that the window sets again each time
+? problems en
+if true {
+  window "Counter" {
+    count = 0
+    button "Add" { count += 1 }
+    print count
+  }
+}
+---
+4:20-4:30 warning value: this change to 'count' is lost: the window sets it again each time
+  put 'count = 0' before the window
+  2:3-2:3 becomes "count = 0\n  "
+  3:5-4:5 becomes ""
+
+=== the same in Japanese, and a field that a button wants to empty
+? problems ja
+記録 = []
+「メモ」の画面 {
+  回数 = 0
+  メモ = 入力(「メモ」)
+  横並び {
+    「追加」ボタン {
+      記録 = 記録 + [メモ]
+      メモ = 「」
+      回数 += 1
+    }
+  }
+  それぞれ 行 を 記録 から { 表示 行 }
+  表示 回数
+}
+---
+8:7-8:14 warning 値: ここで 'メモ' を変えても元に戻ります。画面が描き直されるたびに、また最初の値が入るからです
+  入力欄を最初の値に戻すには リセット(「メモ」) と書きます
+9:7-9:14 warning 値: ここで '回数' を変えても元に戻ります。画面が描き直されるたびに、また最初の値が入るからです
+  '回数 = 0' を画面の前に書きます
+  2:1-2:1 becomes "回数 = 0\n"
+  3:3-4:3 becomes ""
+
+=== changes that are not lost
+? problems en
+count = 0
+note = ""
+window "W" {
+  print note
+  note = ""
+  rows = [1, 2]
+  button "Add" {
+    count += 1
+    note = "added"
+    rows = rows + [count]
+    print(rows)
+  }
+  print count, rows
+}
+---
+
+=== a value with the name of a function
+? problems en
+fn total(xs) => sum(xs)
+fn show(xs) {
+  total = 0
+  for x in xs { total += x }
+  print(total)
+}
+fn other(total) {
+  total = total + 1
+  return total
+}
+show([1, 2]); print(other(1))
+---
+3:3-3:8 warning name: this replaces the function 'total'
+  choose another name for the value
+
+=== the same in Chinese
+? problems zh
+函数 面积(a, b) { 返回 a * b }
+面积 = 面积(2, 3)
+打印(面积)
+---
+2:1-2:3 warning 名称: 这里会把函数 '面积' 替换掉
+  请给这个值取别的名字

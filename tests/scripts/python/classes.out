@@ -1,0 +1,12 @@
+Animal('Rex') Rex makes a sound: woof True animal animal True
+new 1
+AttributeError: 'Dog' object has no attribute 'nothing'
+caught division by zero
+finally
+fin
+a
+enter
+in
+exit <class 'ValueError'> oops
+after
+<3> True True True 5 8 (1, 2) False

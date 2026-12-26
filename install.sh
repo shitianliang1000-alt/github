@@ -1,23 +1,23 @@
 #!/bin/sh
-# Install Kotoba on macOS or Linux:
+# Install Lang on macOS or Linux:
 #
 #     curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh
 #
-# This downloads the ready-made kotoba for this computer from the latest
+# This downloads the ready-made lang for this computer from the latest
 # release on GitHub, checks it against its SHA-256 checksum, puts it in
-# ~/.kotoba/bin and adds that folder to PATH. Nothing else is needed: no
+# ~/.lang/bin and adds that folder to PATH. Nothing else is needed: no
 # Rust, no compiler.
 #
 # Settings, all optional, as environment variables (write them before sh,
-# as in `curl … | KOTOBA_LANG=ja sh`):
+# as in `curl … | LANG_MESSAGES=ja sh`):
 #
-#     KOTOBA_VERSION=v0.1.0     a given release instead of the latest
-#     KOTOBA_INSTALL_DIR=DIR    where to put kotoba (default: ~/.kotoba/bin)
-#     KOTOBA_NO_MODIFY_PATH=1   leave the startup files of the shell alone
-#     KOTOBA_LANG=ja            the language of the messages: en ja zh ko es fr pt
-#     KOTOBA_DOWNLOAD_BASE=URL  where the files are, for a mirror or a test
+#     LANG_VERSION=v0.1.0       a given release instead of the latest
+#     LANG_INSTALL_DIR=DIR      where to put lang (default: ~/.lang/bin)
+#     LANG_NO_MODIFY_PATH=1     leave the startup files of the shell alone
+#     LANG_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
+#     LANG_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test
 #
-# To remove Kotoba, delete ~/.kotoba, and the line under "# Kotoba" in the
+# To remove Lang, delete ~/.lang, and the line under "# Lang" in the
 # startup file of your shell.
 #
 # Everything is in functions that run from the last line, so a download
@@ -27,27 +27,27 @@ set -eu
 
 repo=shitianliang1000-alt/github
 
-# The messages, in every language Kotoba speaks. install.ps1 has a copy:
+# The messages, in every language Lang speaks. install.ps1 has a copy:
 # after changing them, run  UPDATE_INSTALLER=1 cargo test --test install
 # (French writes its apostrophe as ’, which is meant.)
 # shellcheck disable=SC1112
 text() {
   case $1.$lang in
-    downloading.en) t='Downloading Kotoba for %s…' ;;
-    downloading.ja) t='%s 用の Kotoba をダウンロードしています…' ;;
-    downloading.zh) t='正在下载适用于 %s 的 Kotoba…' ;;
-    downloading.ko) t='%s용 Kotoba를 내려받는 중입니다…' ;;
-    downloading.es) t='Descargando Kotoba para %s…' ;;
-    downloading.fr) t='Téléchargement de Kotoba pour %s…' ;;
-    downloading.pt) t='Baixando o Kotoba para %s…' ;;
+    downloading.en) t='Downloading Lang for %s…' ;;
+    downloading.ja) t='%s 用の Lang をダウンロードしています…' ;;
+    downloading.zh) t='正在下载适用于 %s 的 Lang…' ;;
+    downloading.ko) t='%s용 Lang을 내려받는 중입니다…' ;;
+    downloading.es) t='Descargando Lang para %s…' ;;
+    downloading.fr) t='Téléchargement de Lang pour %s…' ;;
+    downloading.pt) t='Baixando o Lang para %s…' ;;
 
-    no_build.en) t='There is no ready-made Kotoba for this computer (%s) yet.' ;;
-    no_build.ja) t='このコンピューター（%s）向けの Kotoba は、まだ用意されていません。' ;;
-    no_build.zh) t='还没有适用于这台电脑（%s）的 Kotoba。' ;;
-    no_build.ko) t='이 컴퓨터(%s)용 Kotoba는 아직 준비되어 있지 않습니다.' ;;
-    no_build.es) t='Todavía no hay un Kotoba listo para esta computadora (%s).' ;;
-    no_build.fr) t='Il n’existe pas encore de Kotoba prêt pour cet ordinateur (%s).' ;;
-    no_build.pt) t='Ainda não há um Kotoba pronto para este computador (%s).' ;;
+    no_build.en) t='There is no ready-made Lang for this computer (%s) yet.' ;;
+    no_build.ja) t='このコンピューター（%s）向けの Lang は、まだ用意されていません。' ;;
+    no_build.zh) t='还没有适用于这台电脑（%s）的 Lang。' ;;
+    no_build.ko) t='이 컴퓨터(%s)용 Lang은 아직 준비되어 있지 않습니다.' ;;
+    no_build.es) t='Todavía no hay un Lang listo para esta computadora (%s).' ;;
+    no_build.fr) t='Il n’existe pas encore de Lang prêt pour cet ordinateur (%s).' ;;
+    no_build.pt) t='Ainda não há um Lang pronto para este computador (%s).' ;;
 
     from_source.en) t='You can build it from source instead, with Rust:' ;;
     from_source.ja) t='Rust を使って、ソースから作ることもできます:' ;;
@@ -121,29 +121,29 @@ text() {
     path_added.fr) t='%s a été ajouté à votre PATH.' ;;
     path_added.pt) t='%s foi adicionado ao seu PATH.' ;;
 
-    new_terminal.en) t='Open a new terminal to use kotoba.' ;;
-    new_terminal.ja) t='新しいターミナルを開くと kotoba が使えます。' ;;
-    new_terminal.zh) t='打开新的终端即可使用 kotoba。' ;;
-    new_terminal.ko) t='새 터미널을 열면 kotoba를 쓸 수 있습니다.' ;;
-    new_terminal.es) t='Abre una terminal nueva para usar kotoba.' ;;
-    new_terminal.fr) t='Ouvrez un nouveau terminal pour utiliser kotoba.' ;;
-    new_terminal.pt) t='Abra um novo terminal para usar o kotoba.' ;;
+    new_terminal.en) t='Open a new terminal to use lang.' ;;
+    new_terminal.ja) t='新しいターミナルを開くと lang が使えます。' ;;
+    new_terminal.zh) t='打开新的终端即可使用 lang。' ;;
+    new_terminal.ko) t='새 터미널을 열면 lang을 쓸 수 있습니다.' ;;
+    new_terminal.es) t='Abre una terminal nueva para usar lang.' ;;
+    new_terminal.fr) t='Ouvrez un nouveau terminal pour utiliser lang.' ;;
+    new_terminal.pt) t='Abra um novo terminal para usar o lang.' ;;
 
-    add_line.en) t='To use kotoba, add this line to the startup file of your shell:' ;;
-    add_line.ja) t='kotoba を使うには、シェルの設定ファイルに次の行を加えてください:' ;;
-    add_line.zh) t='要使用 kotoba，请把下面这一行加入 shell 的启动文件：' ;;
-    add_line.ko) t='kotoba를 쓰려면 셸 시작 파일에 다음 줄을 추가하세요:' ;;
-    add_line.es) t='Para usar kotoba, agrega esta línea al archivo de inicio de tu shell:' ;;
-    add_line.fr) t='Pour utiliser kotoba, ajoutez cette ligne au fichier de démarrage de votre shell :' ;;
-    add_line.pt) t='Para usar o kotoba, adicione esta linha ao arquivo de inicialização do seu shell:' ;;
+    add_line.en) t='To use lang, add this line to the startup file of your shell:' ;;
+    add_line.ja) t='lang を使うには、シェルの設定ファイルに次の行を加えてください:' ;;
+    add_line.zh) t='要使用 lang，请把下面这一行加入 shell 的启动文件：' ;;
+    add_line.ko) t='lang을 쓰려면 셸 시작 파일에 다음 줄을 추가하세요:' ;;
+    add_line.es) t='Para usar lang, agrega esta línea al archivo de inicio de tu shell:' ;;
+    add_line.fr) t='Pour utiliser lang, ajoutez cette ligne au fichier de démarrage de votre shell :' ;;
+    add_line.pt) t='Para usar o lang, adicione esta linha ao arquivo de inicialização do seu shell:' ;;
 
-    add_dir.en) t='To use kotoba, add %s to your PATH.' ;;
-    add_dir.ja) t='kotoba を使うには、%s を PATH に加えてください。' ;;
-    add_dir.zh) t='要使用 kotoba，请将 %s 加入 PATH。' ;;
-    add_dir.ko) t='kotoba를 쓰려면 %s을(를) PATH에 추가하세요.' ;;
-    add_dir.es) t='Para usar kotoba, agrega %s a tu PATH.' ;;
-    add_dir.fr) t='Pour utiliser kotoba, ajoutez %s à votre PATH.' ;;
-    add_dir.pt) t='Para usar o kotoba, adicione %s ao seu PATH.' ;;
+    add_dir.en) t='To use lang, add %s to your PATH.' ;;
+    add_dir.ja) t='lang を使うには、%s を PATH に加えてください。' ;;
+    add_dir.zh) t='要使用 lang，请将 %s 加入 PATH。' ;;
+    add_dir.ko) t='lang을 쓰려면 %s을(를) PATH에 추가하세요.' ;;
+    add_dir.es) t='Para usar lang, agrega %s a tu PATH.' ;;
+    add_dir.fr) t='Pour utiliser lang, ajoutez %s à votre PATH.' ;;
+    add_dir.pt) t='Para usar o lang, adicione %s ao seu PATH.' ;;
 
     try.en) t='Try it:' ;;
     try.ja) t='試してみましょう:' ;;
@@ -173,12 +173,12 @@ fail() {
 
 from_source() {
   say from_source >&2
-  echo "    cargo install --git https://github.com/$repo kotoba" >&2
+  echo "    cargo install --git https://github.com/$repo lang" >&2
 }
 
-# The language of the messages: KOTOBA_LANG, or the one the terminal uses.
+# The language of the messages: LANG_MESSAGES, or the one the terminal uses.
 pick_language() {
-  lang=${KOTOBA_LANG:-}
+  lang=${LANG_MESSAGES:-}
   if [ -z "$lang" ]; then
     locale=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
     # A terminal set to another encoding gets English, which it can show.
@@ -214,7 +214,7 @@ pick_target() {
       ;;
     Darwin)
       # A shell under Rosetta says x86_64 on a Mac with Apple silicon,
-      # where the native kotoba is the better one.
+      # where the native lang is the better one.
       if [ "$arch" = x86_64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
         arch=aarch64
       fi
@@ -269,7 +269,7 @@ sha256() {
   esac | cut -d ' ' -f 1
 }
 
-# Put the folder of kotoba on PATH, in the startup file of the shell.
+# Put the folder of lang on PATH, in the startup file of the shell.
 add_to_path() {
   case :${PATH:-}: in
     *:"$dir":*) return ;;
@@ -280,7 +280,7 @@ add_to_path() {
     "$HOME"/*) shown=\$HOME${dir#"$HOME"} ;;
   esac
   line="export PATH=\"$shown:\$PATH\""
-  if [ -n "${KOTOBA_NO_MODIFY_PATH:-}" ]; then
+  if [ -n "${LANG_NO_MODIFY_PATH:-}" ]; then
     say add_line
     echo "    $line"
     return
@@ -308,7 +308,7 @@ add_to_path() {
   esac
   if ! grep -qsF "$shown" "$rc" && ! grep -qsF "$dir" "$rc"; then
     mkdir -p "$(dirname "$rc")"
-    printf '\n# Kotoba\n%s\n' "$line" >>"$rc"
+    printf '\n# Lang\n%s\n' "$line" >>"$rc"
     say path_added_to_file "$dir" "$rc"
   fi
   say new_terminal
@@ -319,18 +319,18 @@ main() {
   pick_target
   pick_tools
 
-  version=${KOTOBA_VERSION:-latest}
-  if [ -n "${KOTOBA_DOWNLOAD_BASE:-}" ]; then
-    base=$KOTOBA_DOWNLOAD_BASE
+  version=${LANG_VERSION:-latest}
+  if [ -n "${LANG_DOWNLOAD_BASE:-}" ]; then
+    base=$LANG_DOWNLOAD_BASE
   elif [ "$version" = latest ]; then
     base=https://github.com/$repo/releases/latest/download
   else
     base=https://github.com/$repo/releases/download/$version
   fi
-  dir=${KOTOBA_INSTALL_DIR:-$HOME/.kotoba/bin}
-  name=kotoba-$target
+  dir=${LANG_INSTALL_DIR:-$HOME/.lang/bin}
+  name=lang-$target
 
-  tmp=$(mktemp -d 2>/dev/null || mktemp -d -t kotoba)
+  tmp=$(mktemp -d 2>/dev/null || mktemp -d -t lang)
   trap 'rm -rf "$tmp"' EXIT
   trap 'exit 1' HUP INT TERM
 
@@ -348,16 +348,16 @@ main() {
 
   tar -xzf "$tmp/$name.tar.gz" -C "$tmp"
   mkdir -p "$dir"
-  # Copy, then rename, so that a kotoba already running is never half written.
-  cp "$tmp/$name/kotoba" "$dir/kotoba.new"
-  chmod 755 "$dir/kotoba.new"
-  mv -f "$dir/kotoba.new" "$dir/kotoba"
-  installed=$("$dir/kotoba" --version 2>/dev/null || echo kotoba)
+  # Copy, then rename, so that a lang already running is never half written.
+  cp "$tmp/$name/lang" "$dir/lang.new"
+  chmod 755 "$dir/lang.new"
+  mv -f "$dir/lang.new" "$dir/lang"
+  installed=$("$dir/lang" --version 2>/dev/null || echo lang)
   say installed "$installed" "$dir"
   add_to_path
   echo
   say try
-  echo '    kotoba eval "1500 W * 3 h -> kWh"'
+  echo '    lang eval "1500 W * 3 h -> kWh"'
 }
 
 main "$@"

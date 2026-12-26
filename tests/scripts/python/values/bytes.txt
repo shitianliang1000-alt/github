@@ -1,0 +1,116 @@
+# bytes, bytearray and memoryview.
+
+b'ab'+'c' → TypeError: can't concat str to bytes
+b'ab'+5 → TypeError: can't concat int to bytes
+'a'+b'b' → TypeError: can only concatenate str (not "bytes") to str
+b'ab'*2 → b'abab'
+b'ab'*'a' → TypeError: can't multiply sequence by non-int of type 'str'
+b'ab'['a'] → TypeError: byte indices must be integers or slices, not str
+b'ab'[5] → IndexError: index out of range
+b'ab'[0:1] → b'a'
+b'ab'[::-1] → b'ba'
+97 in b'ab' → True
+b'a' in b'ab' → True
+'a' in b'ab' → TypeError: a bytes-like object is required, not 'str'
+256 in b'ab' → ValueError: byte must be in range(0, 256)
+b'ab'==b'ab', b'ab'=='ab', b'ab'==bytearray(b'ab') → (True, False, True)
+b'ab'<b'ac', b'ab'<bytearray(b'ac') → (True, True)
+b'ab'<'a' → TypeError: '<' not supported between instances of 'bytes' and 'str'
+hash(b'ab')==hash(b'ab') → True
+hash(bytearray(b'a')) → TypeError: unhashable type: 'bytearray'
+b','.join([b'a',b'b']) → b'a,b'
+b','.join(['a']) → TypeError: sequence item 0: expected a bytes-like object, str found
+b','.join([1]) → TypeError: sequence item 0: expected a bytes-like object, int found
+b','.join(5) → TypeError: can only join an iterable
+b'a b'.split() → [b'a', b'b']
+b'a,b'.split(b',') → [b'a', b'b']
+b'a,b'.split(',') → TypeError: a bytes-like object is required, not 'str'
+b'a,b'.split(b',',1) → [b'a', b'b']
+b'abc'.find(b'b') → 1
+b'abc'.find(98) → 1
+b'abc'.find('b') → TypeError: argument should be integer or bytes-like object, not 'str'
+b'abc'.index(b'z') → ValueError: subsection not found
+b'abc'.replace(b'a',b'b') → b'bbc'
+b'abc'.replace('a','b') → TypeError: a bytes-like object is required, not 'str'
+b'abc'.upper(), b'ABC'.lower(), b'a b'.title(), b'aB'.swapcase(), b'ab'.capitalize() → (b'ABC', b'abc', b'A B', b'Ab', b'Ab')
+b' a '.strip(), b' a '.lstrip(), b' a '.rstrip(), b'xax'.strip(b'x') → (b'a', b'a ', b' a', b'a')
+b'abc'.startswith(b'a'), b'abc'.endswith((b'c',b'd')) → (True, True)
+b'abc'.startswith('a') → TypeError: startswith first arg must be bytes or a tuple of bytes, not str
+b'ab'.hex(), b'ab'.hex(':') → ('6162', '61:62')
+b'abcd'.hex('-',2) → '6162-6364'
+bytes.fromhex('61 62') → b'ab'
+bytes.fromhex('6') → ValueError: non-hexadecimal number found in fromhex() arg at position 1
+bytes.fromhex('zz') → ValueError: non-hexadecimal number found in fromhex() arg at position 0
+b'ab'.decode() → 'ab'
+b'ab'.decode('ascii') → 'ab'
+b'\xe3\x81\x82'.decode('utf-8') → 'あ'
+b'ab'.decode('nope') → LookupError: unknown encoding: nope
+'ab'.encode() → b'ab'
+'あ'.encode('ascii') → UnicodeEncodeError: 'ascii' codec can't encode character '\u3042' in position 0: ordinal not in range(128)
+'あい'.encode('ascii') → UnicodeEncodeError: 'ascii' codec can't encode characters in position 0-1: ordinal not in range(128)
+'\ud800'.encode() → UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allowed
+'あ'.encode('ascii','ignore'), 'あ'.encode('ascii','replace'), 'あ'.encode('ascii','xmlcharrefreplace'), 'あ'.encode('ascii','backslashreplace') → (b'', b'?', b'&#12354;', b'\\u3042')
+'あ'.encode('utf-16'), 'あ'.encode('utf-16-le'), 'a'.encode('utf-32'), 'a'.encode('utf-8-sig') → (b'\xff\xfeB0', b'B0', b'\xff\xfe\x00\x00a\x00\x00\x00', b'\xef\xbb\xbfa')
+b'\xff\xfeB0'.decode('utf-16') → 'あ'
+b'%d %s' % (5, b'a') → b'5 a'
+b'%s' % 'a' → TypeError: %b requires a bytes-like object, or an object that implements __bytes__, not 'str'
+b'%b' % b'a' → b'a'
+b'%c' % 65 → b'A'
+b'%a' % 'a' → b"'a'"
+b'%r' % 'a' → b"'a'"
+bytearray(b'abc'); 5 → 5
+x=bytearray(b'abc'); x[0]=65; x → bytearray(b'Abc')
+x=bytearray(b'abc'); x[0]=256; x → ValueError: byte must be in range(0, 256)
+x=bytearray(b'abc'); x[0]='a'; x → TypeError: 'str' object cannot be interpreted as an integer
+x=bytearray(b'abc'); x[5]=1; x → IndexError: bytearray index out of range
+x=bytearray(b'abc'); x[1:2]=b'xyz'; x → bytearray(b'axyzc')
+x=bytearray(b'abc'); x[1:2]=[1,2]; x → bytearray(b'a\x01\x02c')
+x=bytearray(b'abc'); del x[0]; x → bytearray(b'bc')
+x=bytearray(b'abc'); del x[0:2]; x → bytearray(b'c')
+x=bytearray(b'abc'); x.append(1); x → bytearray(b'abc\x01')
+x=bytearray(b'abc'); x.append(256); x → ValueError: byte must be in range(0, 256)
+x=bytearray(b'abc'); x.append('a'); x → TypeError: 'str' object cannot be interpreted as an integer
+x=bytearray(b'abc'); x.extend(b'de'); x → bytearray(b'abcde')
+x=bytearray(b'abc'); x.extend('de'); x → TypeError: expected iterable of integers; got: 'str'
+x=bytearray(b'abc'); x+=b'z'; x → bytearray(b'abcz')
+x=bytearray(b'abc'); x+='z'; x → TypeError: can't concat str to bytearray
+x=bytearray(b'abc'); x*=2; x → bytearray(b'abcabc')
+x=bytearray(b'abc'); (x.pop(),x) → (99, bytearray(b'ab'))
+x=bytearray(b'abc'); (x.pop(0),x) → (97, bytearray(b'bc'))
+x=bytearray(b''); x.pop() → IndexError: pop from empty bytearray
+x=bytearray(b'abc'); x.pop(5) → IndexError: pop index out of range
+x=bytearray(b'abc'); x.remove(98); x → bytearray(b'ac')
+x=bytearray(b'abc'); x.remove(99999) → ValueError: byte must be in range(0, 256)
+x=bytearray(b'abc'); x.remove(100) → ValueError: value not found in bytearray
+x=bytearray(b'abc'); x.insert(1,65); x → bytearray(b'aAbc')
+x=bytearray(b'abc'); x.reverse(); x → bytearray(b'cba')
+x=bytearray(b'abc'); x.clear(); x → bytearray(b'')
+bytes(3), bytes(b'a'), bytes(range(3)), bytes(bytearray(b'a')), bytes() → (b'\x00\x00\x00', b'a', b'\x00\x01\x02', b'a', b'')
+bytes(1.5) → TypeError: cannot convert 'float' object to bytes
+bytes('a', 5) → TypeError: bytes() argument 'encoding' must be str, not int
+bytes(5, 'utf-8') → TypeError: encoding without a string argument
+bytearray('ab','utf-8'), bytearray(3), bytearray() → (bytearray(b'ab'), bytearray(b'\x00\x00\x00'), bytearray(b''))
+bytearray(-1) → ValueError: negative count
+b'a'.isalpha(), b'1'.isdigit(), b'a1'.isalnum(), b' '.isspace(), b'A'.isupper(), b'a'.islower(), b'Ab'.istitle(), b'a'.isascii() → (True, True, True, True, True, True, True, True)
+b'a\nb'.splitlines(), b'a-b'.partition(b'-'), b'a-b'.rpartition(b'-') → ([b'a', b'b'], (b'a', b'-', b'b'), (b'a', b'-', b'b'))
+b'ab'.center(6), b'ab'.ljust(4,b'*'), b'ab'.rjust(4), b'5'.zfill(3) → (b'  ab  ', b'ab**', b'  ab', b'005')
+b'ab'.center(6,'*') → TypeError: center() argument 2 must be a byte string of length 1, not str
+b'aXbX'.count(b'X'), b'abab'.rfind(b'ab') → (2, 2)
+b'ab'.translate(bytes(range(256))) → b'ab'
+bytes.maketrans(b'ab', b'cd')[97:99] → b'cd'
+b'xab'.removeprefix(b'x'), b'abx'.removesuffix(b'x') → (b'ab', b'ab')
+b'a\tb'.expandtabs(4) → b'a   b'
+len(memoryview(b'abc')[1:]), bytes(memoryview(b'abc')[1:]) → (2, b'bc')
+memoryview(b'abc').tolist(), len(memoryview(b'abc')) → ([97, 98, 99], 3)
+memoryview('a') → TypeError: memoryview: a bytes-like object is required, not 'str'
+b'abc' > 5 → TypeError: '>' not supported between instances of 'bytes' and 'int'
+b"it's", b'"', b'\'"', b'\n\r\t\\\x7f' → (b"it's", b'"', b'\'"', b'\n\r\t\\\x7f')
+int.from_bytes(b'\xff\xfe','big',signed=True) → -2
+int.from_bytes(b'\xff\xfe') → 65534
+int.from_bytes([1,2],'little') → 513
+int.from_bytes(b'a','x') → ValueError: byteorder must be either 'little' or 'big'
+(5).to_bytes() → b'\x05'
+(-5).to_bytes(2,'big',signed=True) → b'\xff\xfb'
+(300).to_bytes(1,'big') → OverflowError: int too big to convert
+(-5).to_bytes(2,'big') → OverflowError: can't convert negative int to unsigned
+(5).to_bytes(-1,'big') → ValueError: length argument must be non-negative

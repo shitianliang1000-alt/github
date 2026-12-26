@@ -1,0 +1,553 @@
+=== TypeError: can only concatenate str (not "int") to str
+def greet(name):
+    return "Hello, " + name
+
+def main():
+    age = 30
+    print(greet("Ann"))
+    print(greet(age))
+
+main()
+---
+Hello, Ann
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 9, in <module>
+    main()
+    ~~~~^^
+  File "case.py", line 7, in main
+    print(greet(age))
+          ~~~~~^^^^^
+  File "case.py", line 2, in greet
+    return "Hello, " + name
+           ~~~~~~~~~~^~~~~~
+TypeError: can only concatenate str (not "int") to str
+--- exit 1
+=== IndexError: list index out of range
+numbers = [1, 2, 3]
+total = 0
+for i in range(4):
+    total += numbers[i]
+print(total)
+---
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    total += numbers[i]
+             ~~~~~~~^^^
+IndexError: list index out of range
+=== KeyError: 'address'
+data = {"name": "Taro", "age": 20}
+print(data["name"])
+print(data["address"])
+---
+Taro
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    print(data["address"])
+          ~~~~^^^^^^^^^^^
+KeyError: 'address'
+--- exit 1
+=== ValueError: invalid literal for int() with base 10: 'abc'
+x = int("abc")
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    x = int("abc")
+ValueError: invalid literal for int() with base 10: 'abc'
+=== NameError: name 'undefined_variable' is not defined
+print(undefined_variable)
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    print(undefined_variable)
+          ^^^^^^^^^^^^^^^^^^
+NameError: name 'undefined_variable' is not defined
+=== ModuleNotFoundError: No module named 'math2'
+import math2
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    import math2
+ModuleNotFoundError: No module named 'math2'
+=== ValueError: not enough: 70 < 100
+class Account:
+    def __init__(self, balance):
+        self.balance = balance
+
+    def withdraw(self, amount):
+        if amount > self.balance:
+            raise ValueError(f"not enough: {self.balance} < {amount}")
+        self.balance -= amount
+
+a = Account(100)
+a.withdraw(30)
+a.withdraw(100)
+---
+Traceback (most recent call last):
+  File "case.py", line 12, in <module>
+    a.withdraw(100)
+    ~~~~~~~~~~^^^^^
+  File "case.py", line 7, in withdraw
+    raise ValueError(f"not enough: {self.balance} < {amount}")
+ValueError: not enough: 70 < 100
+=== RecursionError: maximum recursion depth exceeded
+def f(n):
+    return f(n + 1)
+
+f(0)
+---
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    f(0)
+    ~^^^
+  File "case.py", line 2, in f
+    return f(n + 1)
+  File "case.py", line 2, in f
+    return f(n + 1)
+  File "case.py", line 2, in f
+    return f(n + 1)
+  [Previous line repeated 996 more times]
+RecursionError: maximum recursion depth exceeded
+=== NameError: name 'undefined' is not defined
+try:
+    x = 1 / 0
+except ZeroDivisionError:
+    y = undefined
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    x = 1 / 0
+        ~~^~~
+ZeroDivisionError: division by zero
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    y = undefined
+        ^^^^^^^^^
+NameError: name 'undefined' is not defined
+=== RuntimeError: cannot load
+def load(path):
+    try:
+        return open(path)
+    except OSError as e:
+        raise RuntimeError("cannot load") from e
+
+load("/nope/file.txt")
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in load
+    return open(path)
+FileNotFoundError: [Errno 2] No such file or directory: '/nope/file.txt'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "case.py", line 7, in <module>
+    load("/nope/file.txt")
+    ~~~~^^^^^^^^^^^^^^^^^^
+  File "case.py", line 5, in load
+    raise RuntimeError("cannot load") from e
+RuntimeError: cannot load
+=== TypeError: can only concatenate str (not "int") to str (2)
+value = "5"
+result = value * 2 + 10
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    result = value * 2 + 10
+             ~~~~~~~~~~^~~~
+TypeError: can only concatenate str (not "int") to str
+=== AttributeError: 'A' object has no attribute 'vaule'. Did you mean: 'va
+class A:
+    def __init__(self):
+        self.value = 1
+a = A()
+print(a.vaule)
+---
+Traceback (most recent call last):
+  File "case.py", line 5, in <module>
+    print(a.vaule)
+          ^^^^^^^
+AttributeError: 'A' object has no attribute 'vaule'. Did you mean: 'value'?
+=== TypeError: area() missing 1 required positional argument: 'height'
+def area(width, height):
+    return width * height
+print(area(3))
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    print(area(3))
+          ~~~~^^^
+TypeError: area() missing 1 required positional argument: 'height'
+=== TypeError: can only concatenate str (not "int") to str (3)
+print("a" + 1 + (
+    2 * 3))
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    print("a" + 1 + (
+          ~~~~^~~
+TypeError: can only concatenate str (not "int") to str
+=== AttributeError: 'list' object has no attribute 'appendd'. Did you mean
+items = [1, 2, 3]
+print(items.appendd(4))
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    print(items.appendd(4))
+          ^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'appendd'. Did you mean: 'append'?
+=== ZeroDivisionError: division by zero
+result = [10 / x for x in [5, 2, 0, 1]]
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    result = [10 / x for x in [5, 2, 0, 1]]
+              ~~~^~~
+ZeroDivisionError: division by zero
+=== MyError: ('negative', -5)
+class MyError(Exception):
+    pass
+
+def check(x):
+    if x < 0:
+        raise MyError("negative", x)
+    return x
+check(check(5) - 10)
+---
+Traceback (most recent call last):
+  File "case.py", line 8, in <module>
+    check(check(5) - 10)
+    ~~~~~^^^^^^^^^^^^^^^
+  File "case.py", line 6, in check
+    raise MyError("negative", x)
+MyError: ('negative', -5)
+=== ZeroDivisionError: division by zero (2)
+def gen():
+    yield 1
+    yield 1 / 0
+for x in gen():
+    print(x)
+---
+1
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    for x in gen():
+             ~~~^^
+  File "case.py", line 3, in gen
+    yield 1 / 0
+          ~~^~~
+ZeroDivisionError: division by zero
+--- exit 1
+=== AssertionError: math is broken
+assert 1 + 1 == 3, "math is broken"
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    assert 1 + 1 == 3, "math is broken"
+           ^^^^^^^^^^
+AssertionError: math is broken
+=== fatal message
+import sys
+print("before")
+sys.exit("fatal message")
+---
+before
+--- errors
+fatal message
+--- exit 1
+=== KeyError: 'deep'
+def a():
+    b()
+def b():
+    c()
+def c():
+    raise KeyError("deep")
+try:
+    a()
+finally:
+    print("cleanup")
+---
+cleanup
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 8, in <module>
+    a()
+    ~^^
+  File "case.py", line 2, in a
+    b()
+    ~^^
+  File "case.py", line 4, in b
+    c()
+    ~^^
+  File "case.py", line 6, in c
+    raise KeyError("deep")
+KeyError: 'deep'
+--- exit 1
+=== TypeError: unsupported operand type(s) for +: 'int' and 'str'
+print("日本語", 1 + "あ", "テキスト")
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    print("日本語", 1 + "あ", "テキスト")
+                    ~~^~~~~~
+TypeError: unsupported operand type(s) for +: 'int' and 'str'
+=== NameError: name '年齢' is not defined
+名前 = "太郎"
+print(名前)
+print(年齢)
+---
+太郎
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    print(年齢)
+          ^^^^
+NameError: name '年齢' is not defined
+--- exit 1
+=== TypeError: 'int' object is not callable
+x = 5
+x()
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    x()
+    ~^^
+TypeError: 'int' object is not callable
+=== ValueError: not enough values to unpack (expected 3, got 2)
+a, b, c = [1, 2]
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    a, b, c = [1, 2]
+    ^^^^^^^
+ValueError: not enough values to unpack (expected 3, got 2)
+=== ValueError: too many values to unpack (expected 2)
+a, b = [1, 2, 3]
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    a, b = [1, 2, 3]
+    ^^^^
+ValueError: too many values to unpack (expected 2)
+=== TypeError: 'int' object is not iterable
+for x in 5:
+    pass
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    for x in 5:
+             ^
+TypeError: 'int' object is not iterable
+=== UnboundLocalError: cannot access local variable 'count' where it is no
+def f():
+    print(count)
+    count = 1
+f()
+---
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    f()
+    ~^^
+  File "case.py", line 2, in f
+    print(count)
+          ^^^^^
+UnboundLocalError: cannot access local variable 'count' where it is not associated with a value
+=== AttributeError: 'NoneType' object has no attribute 'upper'
+x = None
+x.upper()
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    x.upper()
+    ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'upper'
+=== TypeError: unhashable type: 'list'
+d = {}
+d[[1, 2]] = 3
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    d[[1, 2]] = 3
+    ~^^^^^^^^
+TypeError: unhashable type: 'list'
+=== TypeError: 'int' object does not support the context manager protocol
+with 5 as x:
+    pass
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    with 5 as x:
+         ^
+TypeError: 'int' object does not support the context manager protocol
+=== TypeError: '<' not supported between instances of 'str' and 'int'
+lst = [3, "a", 1]
+lst.sort()
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    lst.sort()
+    ~~~~~~~~^^
+TypeError: '<' not supported between instances of 'str' and 'int'
+=== TypeError: object of type 'int' has no len()
+print(len(5))
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    print(len(5))
+          ~~~^^^
+TypeError: object of type 'int' has no len()
+=== TypeError: 'str' object does not support item assignment
+x = "abc"
+x[0] = "z"
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    x[0] = "z"
+    ~^^^
+TypeError: 'str' object does not support item assignment
+=== NotImplementedError
+class Shape:
+    def area(self):
+        raise NotImplementedError
+class Square(Shape):
+    pass
+Square().area()
+---
+Traceback (most recent call last):
+  File "case.py", line 6, in <module>
+    Square().area()
+    ~~~~~~~~~~~~~^^
+  File "case.py", line 3, in area
+    raise NotImplementedError
+NotImplementedError
+=== AttributeError: 'dict' object has no attribute 'missing'
+def outer():
+    def inner(x):
+        return x.missing.attr
+    return inner({"a": 1})
+outer()
+---
+Traceback (most recent call last):
+  File "case.py", line 5, in <module>
+    outer()
+    ~~~~~^^
+  File "case.py", line 4, in outer
+    return inner({"a": 1})
+  File "case.py", line 3, in inner
+    return x.missing.attr
+           ^^^^^^^^^
+AttributeError: 'dict' object has no attribute 'missing'
+=== TypeError: unsupported operand type(s) for +: 'int' and 'str' (2)
+print(sum([1, 2, "3"]))
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    print(sum([1, 2, "3"]))
+          ~~~^^^^^^^^^^^^^
+TypeError: unsupported operand type(s) for +: 'int' and 'str'
+=== AttributeError: 'dict' object has no attribute 'a'
+values = {"a": 1}
+values.a
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    values.a
+AttributeError: 'dict' object has no attribute 'a'
+=== Exception
+raise Exception
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    raise Exception
+Exception
+=== TypeError: %d format: a real number is required, not str
+"%d" % "x"
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    "%d" % "x"
+    ~~~~~^~~~~
+TypeError: %d format: a real number is required, not str
+=== ValueError: Unknown format code 'q' for object of type 'int'
+print(f"{5:q}")
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    print(f"{5:q}")
+            ^^^^^
+ValueError: Unknown format code 'q' for object of type 'int'
+=== TypeError: A.f() missing 1 required positional argument: 'self'
+class A:
+    def f(self): pass
+A.f()
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A.f()
+    ~~~^^
+TypeError: A.f() missing 1 required positional argument: 'self'
+=== TypeError: A.f() takes 0 positional arguments but 1 was given
+class A:
+    def f(): pass
+A().f()
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A().f()
+    ~~~~~^^
+TypeError: A.f() takes 0 positional arguments but 1 was given
+=== TypeError: f() takes 2 positional arguments but 3 were given
+def f(a, b): pass
+f(1, 2, 3)
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    f(1, 2, 3)
+    ~^^^^^^^^^
+TypeError: f() takes 2 positional arguments but 3 were given
+=== TypeError: f() got an unexpected keyword argument 'c'
+def f(a, b): pass
+f(1, c=2)
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    f(1, c=2)
+    ~^^^^^^^^
+TypeError: f() got an unexpected keyword argument 'c'
+=== raise SystemExit(3)
+raise SystemExit(3)
+---
+--- exit 3
+=== note
+e = ValueError("with note")
+e.add_note("first note")
+e.add_note("second\nnote")
+raise e
+---
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    raise e
+ValueError: with note
+first note
+second
+note
+=== FileNotFoundError: [Errno 2] No such file or directory: '/nope'
+f = open("/nope")
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    f = open("/nope")
+FileNotFoundError: [Errno 2] No such file or directory: '/nope'
+=== TypeError: int() argument must be a string, a bytes-like object or a r
+int([1])
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    int([1])
+    ~~~^^^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'list'

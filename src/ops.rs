@@ -2,13 +2,20 @@
 //! units of measure and percentages.
 //!
 //! * `X + 10%` means "X increased by 10 %" (and `X - 10%` decreased).
-//! * `20% * 5000円` is 1000円; `30% / 3` is 10%; `50% / 25%` is 2.
+//! * `X * 10%` is 10 % of X, a value of the same kind as X: `1000 * 10%`
+//!   is 100, `10% * 5000円` is 500円, `50% * 10%` is 5%.
+//! * `30% / 3` is 10%; `50% / 25%` is 2.
 //! * Quantities of the same dimension are converted before adding:
 //!   `1 km + 500 m` is `1.5 km`.
 //! * Adding a plain number to a quantity is an error, except 0
 //!   (so `total = 0; total += 300円` works).
+//! * What could not be added cannot be compared either, not even with `==`:
+//!   a unit is missing or wrong.
+//! * Temperatures are points on a scale, so two of them are added,
+//!   subtracted and divided only when they are on the same one.
 
 use crate::ast::{BinOp, CmpOp};
+use crate::builtins::parse_number_text;
 use crate::diag::{ErrorKind, KError};
 use crate::keywords::{self, Kw};
 use crate::num::{Num, NumError};
@@ -37,8 +44,25 @@ pub fn num_err(e: NumError) -> KError {
     }
 }
 
+/// Temperatures of several scales as temperatures of the first one's, for
+/// their average. Other values stay as they are.
+pub fn on_one_scale(mut values: Vec<Value>) -> Vec<Value> {
+    let first = match values.first() {
+        Some(Value::Qty(_, u)) if u.is_temperature() => u.clone(),
+        _ => return values,
+    };
+    for v in values.iter_mut() {
+        if let Value::Qty(x, u) = v {
+            if let Some(y) = units::convert(x, u, &first) {
+                *v = Value::Qty(y, first.clone());
+            }
+        }
+    }
+    values
+}
+
 /// The plain number a percentage stands for: 25% → 0.25, 3割 → 0.3.
-fn percent_plain(p: &Num, u: &Unit) -> Num {
+pub fn percent_plain(p: &Num, u: &Unit) -> Num {
     p.mul_ratio(&u.terms[0].0.scale)
 }
 
@@ -58,9 +82,31 @@ fn dim_name(u: &Unit) -> String {
     u.dim().describe()
 }
 
-fn type_error(op: BinOp, a: &Value, b: &Value) -> KError {
-    let (a, b) = (a.type_name(), b.type_name());
-    err(
+/// What helps when a calculation meets one of these values: nil, since a
+/// table may have empty cells, or a text with a number in it.
+pub fn no_number(e: KError, values: &[&Value]) -> KError {
+    for v in values {
+        match v {
+            Value::Nil => {
+                return e.hint(t!(
+                    "nil means that there is no value, as in an empty cell of a table; check with x != {} first",
+                    keywords::kw(Kw::Nil)
+                ))
+            }
+            Value::Str(s) if parse_number_text(s).is_some() => {
+                let shown = v.repr();
+                let call = format!("{}({})", keywords::builtin("num"), shown);
+                return e.hint(t!("{} is text; {} makes a number of it", shown, call));
+            }
+            _ => {}
+        }
+    }
+    e
+}
+
+fn type_error(op: BinOp, x: &Value, y: &Value) -> KError {
+    let (a, b) = (x.type_name(), y.type_name());
+    let e = err(
         ErrorKind::Type,
         match op {
             BinOp::Add => t!("{} and {} cannot be added", a, b),
@@ -70,7 +116,8 @@ fn type_error(op: BinOp, a: &Value, b: &Value) -> KError {
             BinOp::Mod => t!("{} and {} cannot be used with mod", a, b),
             BinOp::Pow => t!("{} and {} cannot be raised to a power", a, b),
         },
-    )
+    );
+    no_number(e, &[x, y])
 }
 
 fn dim_mismatch(op: BinOp, a: &Value, u: &Unit, b: &Value, v: &Unit) -> KError {
@@ -119,15 +166,54 @@ fn dim_mismatch(op: BinOp, a: &Value, u: &Unit, b: &Value, v: &Unit) -> KError {
             yd
         ),
     };
-    let e = err(ErrorKind::Unit, message);
-    let money = |x: &Unit| x.terms.iter().any(|(d, _)| d.kind == units::Kind::Currency);
-    if money(u) && money(v) {
-        e.hint(t!(
-            "different currencies: multiply by an exchange rate (e.g. $5 * 150円/$)"
-        ))
-    } else {
-        e
+    unknown_unit(err(ErrorKind::Unit, message), u, v)
+}
+
+/// Why units do not go together, if that is not plain to see: they are two
+/// currencies, or one of them is no unit that Lang knows.
+fn unknown_unit(e: KError, u: &Unit, v: &Unit) -> KError {
+    let of_kind = |u: &Unit, kind: units::Kind| {
+        let defs = u.terms.iter().map(|(d, _)| d);
+        defs.clone().find(|d| d.kind == kind).cloned()
+    };
+    let money = |u: &Unit| of_kind(u, units::Kind::Currency).is_some();
+    if let Some(def) = of_kind(u, units::Kind::Custom).or(of_kind(v, units::Kind::Custom)) {
+        return e.hint(match units::near(&def.name) {
+            Some(known) => t!("did you mean '{}'?", known),
+            None => t!(
+                "'{}' is not a unit that Lang knows, so it goes only with itself",
+                def.name
+            ),
+        });
     }
+    if money(u) && money(v) {
+        return e.hint(t!(
+            "different currencies: multiply by an exchange rate (e.g. $5 * 150円/$)"
+        ));
+    }
+    e
+}
+
+/// `10% + 1000`: 10 percent more than what?
+fn percent_first(op: BinOp, e: KError, p: &Value, x: &Value) -> KError {
+    let sign = if op == BinOp::Add { "+" } else { "-" };
+    let example = format!("{} {} {}", x.display(), sign, p.display());
+    let e = KError { hint: None, ..e };
+    e.hint(t!("the percentage comes after the amount: {}", example))
+}
+
+/// `20 °C + 68 °F`: is 68 °F a temperature, or how much warmer it gets?
+fn check_scales(a: &Value, u: &Unit, b: &Value, v: &Unit) -> Result<(), KError> {
+    if !u.is_temperature() || !v.is_temperature() || u.terms[0].0.offset == v.terms[0].0.offset {
+        return Ok(());
+    }
+    let message = t!(
+        "{} and {} are on different temperature scales",
+        a.display(),
+        b.display()
+    );
+    let target = format!("{} -> {}", b.display(), u.display());
+    Err(err(ErrorKind::Unit, message).hint(t!("convert one of them first: ({})", target)))
 }
 
 /// `3 m + 20`: the hint shows the plain number with the unit (`20 m`).
@@ -196,27 +282,18 @@ fn add_sub(a: &Value, b: &Value, sign: i32) -> OpResult {
             let f = combine(&Num::one(), &percent_plain(p, u));
             Ok(scale(a, &f))
         }
-        (Value::Qty(p, u), Value::Num(y)) if u.is_percent() => {
-            if y.is_zero() {
-                Ok(a.clone())
-            } else {
-                Ok(Value::Num(combine(&percent_plain(p, u), y)))
-            }
-        }
         (Value::Qty(x, u), Value::Qty(y, v)) => {
-            if u.is_temperature() && v.is_temperature() {
-                // a + b: b is a temperature *difference*; a - b: difference of two temperatures.
-                let y2 = if sign > 0 {
-                    let f = v.terms[0].0.scale.div(&u.terms[0].0.scale).unwrap();
-                    y.mul_ratio(&f)
-                } else {
-                    units::convert(y, v, u).unwrap()
-                };
-                return Ok(Value::Qty(combine(x, &y2), u.clone()));
-            }
+            check_scales(a, u, b, v)?;
             match units::convert(y, v, u) {
                 Some(y2) => Ok(Value::Qty(combine(x, &y2), u.clone())),
-                None => Err(dim_mismatch(op, a, u, b, v)),
+                None => {
+                    let e = dim_mismatch(op, a, u, b, v);
+                    Err(if u.is_percent() {
+                        percent_first(op, e, a, b)
+                    } else {
+                        e
+                    })
+                }
             }
         }
         (Value::Qty(..), Value::Num(y)) if y.is_zero() => Ok(a.clone()),
@@ -225,7 +302,14 @@ fn add_sub(a: &Value, b: &Value, sign: i32) -> OpResult {
         } else {
             Value::Qty(y.neg(), u.clone())
         }),
-        (Value::Qty(_, u), Value::Num(n)) => Err(plain_with_unit(op, a, n, u)),
+        (Value::Qty(_, u), Value::Num(n)) => {
+            let e = plain_with_unit(op, a, n, u);
+            Err(if u.is_percent() {
+                percent_first(op, e, a, b)
+            } else {
+                e
+            })
+        }
         (Value::Num(n), Value::Qty(_, u)) => Err(plain_with_unit(op, b, n, u)),
         _ => Err(type_error(op, a, b)),
     }
@@ -244,15 +328,16 @@ fn repeat_count(n: &Num) -> Result<usize, KError> {
 fn mul(a: &Value, b: &Value) -> OpResult {
     match (a, b) {
         (Value::Num(x), Value::Num(y)) => Ok(Value::Num(x.mul(y))),
+        // 10% of x is a value like x.
+        (Value::Qty(p, u), _) if u.is_percent() && is_numeric(b) => {
+            Ok(scale(b, &percent_plain(p, u)))
+        }
+        (_, Value::Qty(p, u)) if u.is_percent() && is_numeric(a) => {
+            Ok(scale(a, &percent_plain(p, u)))
+        }
         (Value::Num(x), Value::Qty(y, v)) => Ok(Value::Qty(x.mul(y), v.clone())),
         (Value::Qty(x, u), Value::Num(y)) => Ok(Value::Qty(x.mul(y), u.clone())),
         (Value::Qty(x, u), Value::Qty(y, v)) => {
-            if u.is_percent() {
-                return mul(&Value::Num(percent_plain(x, u)), b);
-            }
-            if v.is_percent() {
-                return mul(a, &Value::Num(percent_plain(y, v)));
-            }
             let (unit, f) = units::combine(u, v, 1);
             let n = x.mul(y).mul_ratio(&f);
             Ok(match unit {
@@ -306,6 +391,7 @@ fn div(a: &Value, b: &Value) -> OpResult {
             if v.is_percent() {
                 return div(a, &Value::Num(percent_plain(y, v)));
             }
+            check_scales(a, u, b, v)?;
             let (unit, f) = units::combine(u, v, -1);
             let n = x.div(y).map_err(num_err)?.mul_ratio(&f);
             Ok(match unit {
@@ -323,10 +409,13 @@ fn modulo(a: &Value, b: &Value) -> OpResult {
         (Value::Qty(x, u), Value::Num(y)) => {
             Ok(Value::Qty(x.modulo(y).map_err(num_err)?, u.clone()))
         }
-        (Value::Qty(x, u), Value::Qty(y, v)) => match units::convert(y, v, u) {
-            Some(y2) => Ok(Value::Qty(x.modulo(&y2).map_err(num_err)?, u.clone())),
-            None => Err(dim_mismatch(BinOp::Mod, a, u, b, v)),
-        },
+        (Value::Qty(x, u), Value::Qty(y, v)) => {
+            check_scales(a, u, b, v)?;
+            match units::convert(y, v, u) {
+                Some(y2) => Ok(Value::Qty(x.modulo(&y2).map_err(num_err)?, u.clone())),
+                None => Err(dim_mismatch(BinOp::Mod, a, u, b, v)),
+            }
+        }
         _ => Err(type_error(BinOp::Mod, a, b)),
     }
 }
@@ -361,10 +450,10 @@ pub fn negate(v: &Value) -> OpResult {
     match v {
         Value::Num(x) => Ok(Value::Num(x.neg())),
         Value::Qty(x, u) => Ok(Value::Qty(x.neg(), u.clone())),
-        _ => Err(err(
-            ErrorKind::Type,
-            t!("cannot negate a {}", v.type_name()),
-        )),
+        _ => {
+            let e = err(ErrorKind::Type, t!("cannot negate a {}", v.type_name()));
+            Err(no_number(e, &[v]))
+        }
     }
 }
 
@@ -383,6 +472,8 @@ pub fn convert(v: &Value, target: &Unit) -> OpResult {
     };
     match units::convert(x, u, target) {
         Some(n) => Ok(Value::qty(n, target.clone())),
+        // 0 is 0 in any unit: a sum that has nothing in it is 0 km too.
+        None if u.terms.is_empty() && x.is_zero() => Ok(Value::qty(x.clone(), target.clone())),
         None => {
             let to = if target.terms.is_empty() {
                 t!("a plain number")
@@ -409,7 +500,7 @@ pub fn convert(v: &Value, target: &Unit) -> OpResult {
                     keywords::builtin("value")
                 ))
             } else {
-                e
+                unknown_unit(e, u, target)
             })
         }
     }
@@ -452,16 +543,19 @@ pub fn order(a: &Value, b: &Value) -> Result<Ordering, KError> {
         return Ok(o);
     }
     Err(match (a, b) {
-        (Value::Qty(_, u), Value::Qty(_, v)) => err(
-            ErrorKind::Unit,
-            t!(
-                "cannot compare {} ({}) with {} ({})",
-                a.display(),
-                dim_name(u),
-                b.display(),
-                dim_name(v)
-            ),
-        ),
+        (Value::Qty(_, u), Value::Qty(_, v)) => {
+            let e = err(
+                ErrorKind::Unit,
+                t!(
+                    "cannot compare {} ({}) with {} ({})",
+                    a.display(),
+                    dim_name(u),
+                    b.display(),
+                    dim_name(v)
+                ),
+            );
+            unknown_unit(e, u, v)
+        }
         (Value::Qty(_, u), Value::Num(n)) | (Value::Num(n), Value::Qty(_, u)) => err(
             ErrorKind::Unit,
             t!(
@@ -474,22 +568,38 @@ pub fn order(a: &Value, b: &Value) -> Result<Ordering, KError> {
             "give the number a unit too (e.g. {})",
             u.format_value(n)
         )),
-        _ => err(
-            ErrorKind::Type,
-            t!("cannot order a {} and a {}", a.type_name(), b.type_name()),
-        ),
+        _ => {
+            let e = err(
+                ErrorKind::Type,
+                t!("cannot order a {} and a {}", a.type_name(), b.type_name()),
+            );
+            no_number(e, &[a, b])
+        }
     })
 }
 
 pub fn contains(container: &Value, item: &Value) -> Result<bool, KError> {
     match container {
-        Value::Range(lo, hi) => Ok(match item {
-            Value::Num(n) => n.is_integer() && n.to_i64().is_some_and(|k| *lo <= k && k <= *hi),
-            _ => false,
-        }),
+        Value::Range(lo, hi) => {
+            let number = match item {
+                Value::Num(n) => n.clone(),
+                Value::Qty(n, u) if u.is_percent() => percent_plain(n, u),
+                Value::Qty(n, _) => {
+                    // 5 km in 1..10 is the same mistake as 5 km < 10.
+                    let end = if *hi == 0 { *lo } else { *hi };
+                    order(item, &Value::int(end))?;
+                    n.clone()
+                }
+                _ => return Ok(false),
+            };
+            let whole = number.to_i64().filter(|_| number.is_integer());
+            Ok(whole.is_some_and(|k| *lo <= k && k <= *hi))
+        }
         Value::List(l) => Ok(l.borrow().iter().any(|x| equal(x, item))),
         Value::Map(m) => match item {
             Value::Str(k) => Ok(m.borrow().contains(k)),
+            // As in m[2], a number stands for its text.
+            Value::Num(n) => Ok(m.borrow().contains(&n.to_string())),
             _ => Ok(false),
         },
         Value::Str(s) => match item {
@@ -513,10 +623,38 @@ pub fn contains(container: &Value, item: &Value) -> Result<bool, KError> {
     }
 }
 
+/// `==`: numbers and quantities that could not be ordered are a mistake,
+/// a missing or a wrong unit. All other values can be compared.
+pub fn same(a: &Value, b: &Value) -> Result<bool, KError> {
+    if is_numeric(a) && is_numeric(b) && compare(a, b).is_none() {
+        order(a, b)?;
+    }
+    Ok(equal(a, b))
+}
+
+/// Whether `v` lies between two ends; one that is nil is open. Values of
+/// another kind than the ends do not, but numbers and quantities that cannot
+/// be compared are a mistake.
+pub fn lies_between(v: &Value, lo: &Value, hi: &Value, with_hi: bool) -> Result<bool, KError> {
+    let side = |end: &Value| match order(v, end) {
+        Err(e) if is_numeric(v) && is_numeric(end) => Err(e),
+        found => Ok(found.ok()),
+    };
+    let above =
+        matches!(lo, Value::Nil) || matches!(side(lo)?, Some(Ordering::Greater | Ordering::Equal));
+    let below = matches!(hi, Value::Nil)
+        || match side(hi)? {
+            Some(Ordering::Less) => true,
+            Some(Ordering::Equal) => with_hi,
+            _ => false,
+        };
+    Ok(above && below)
+}
+
 pub fn compare_op(op: CmpOp, a: &Value, b: &Value) -> Result<bool, KError> {
     Ok(match op {
-        CmpOp::Eq => equal(a, b),
-        CmpOp::Ne => !equal(a, b),
+        CmpOp::Eq => same(a, b)?,
+        CmpOp::Ne => !same(a, b)?,
         CmpOp::In => contains(b, a)?,
         CmpOp::Lt => order(a, b)? == Ordering::Less,
         CmpOp::Le => order(a, b)? != Ordering::Greater,

@@ -1,0 +1,307 @@
+// What programs ask the system for, with Node.js: the calls of Linux that the
+// runtime uses, with the same numbers. An executable asks Linux itself. Most
+// are only for programs written in C and Python (see `ask` in lang.mjs).
+//
+// Each function gets `call`: number(i) is what the program gave as its i-th
+// argument, bytes(ptr, n) and put(ptr, bytes) read and write its memory, and
+// text(ptr) is a text that ends with a 0. They return a number, or throw: an
+// error of Node.js becomes the number that Linux has for it.
+
+import * as fs from "node:fs";
+import * as path from "node:path";
+import * as crypto from "node:crypto";
+import { isatty } from "node:tty";
+import { ERRORS, localSeconds } from "./lang.mjs";
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+function sleep(ms) {
+  if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+//   write    gets what the program writes (nothing: it goes to the screen)
+//   start    runs a module, for call 1005
+//   lead     follows the links in a path, for call 1006
+//   folder   where names of files without a folder are looked for
+export function nodeSystem({ write = null, start = null, lead = null, folder = null } = {}) {
+  // Where names of files without a folder are looked for. The program can
+  // change it; a thread of Node.js cannot change that of the process.
+  let here = path.resolve(folder ?? process.cwd());
+  const place = (call, i) => {
+    const name = call.text(call.number(i));
+    if (name === "") throw Object.assign(new Error("no name"), { code: "ENOENT" });
+    // A / at the end asks for a folder.
+    return path.resolve(here, name) + (/[/\\]$/.test(name) ? path.sep : "");
+  };
+  // The files that the program has open. The first three are always there.
+  const open = new Map([0, 1, 2].map((fd) => [fd, { fd, at: null }]));
+  const file = (n) => {
+    const f = open.get(n);
+    if (!f) throw Object.assign(new Error("not open"), { code: "EBADF" });
+    return f;
+  };
+  // What stat() says, as Linux puts it in memory.
+  const about = (s) => {
+    const out = new DataView(new ArrayBuffer(144));
+    const big = (at, n) => out.setBigInt64(at, BigInt(Math.trunc(n)), true);
+    big(0, s.dev);
+    big(8, s.ino);
+    big(16, s.nlink);
+    out.setUint32(24, s.mode, true);
+    out.setUint32(28, s.uid, true);
+    out.setUint32(32, s.gid, true);
+    big(48, s.size);
+    big(56, s.blksize ?? 4096);
+    big(64, s.blocks ?? Math.ceil(s.size / 512));
+    for (const [at, ms] of [[72, s.atimeMs], [88, s.mtimeMs], [104, s.ctimeMs]]) {
+      big(at, Math.floor(ms / 1000));
+      big(at + 8, Math.round((ms % 1000) * 1e6));
+    }
+    return new Uint8Array(out.buffer);
+  };
+  const time = (which) => {
+    if (which === 0) return BigInt(Math.round((performance.timeOrigin + performance.now()) * 1000)) * 1000n;
+    if (which === 2 || which === 3) return BigInt(process.cpuUsage().user + process.cpuUsage().system) * 1000n;
+    return process.hrtime.bigint();
+  };
+  const pair = (ns) => {
+    const out = new DataView(new ArrayBuffer(16));
+    out.setBigInt64(0, ns / 1000000000n, true);
+    out.setBigInt64(8, ns % 1000000000n, true);
+    return new Uint8Array(out.buffer);
+  };
+
+  const calls = {
+    // read
+    0(call) {
+      const f = file(call.number(0));
+      const buffer = new Uint8Array(call.number(2));
+      while (true) {
+        try {
+          const n = fs.readSync(f.fd, buffer, 0, buffer.length, f.at);
+          if (f.at !== null) f.at += n;
+          call.put(call.number(1), buffer.subarray(0, n));
+          return n;
+        } catch (e) {
+          // Nobody has typed anything yet, or never will.
+          if (e.code === "EOF") return 0;
+          if (e.code !== "EAGAIN") throw e;
+          sleep(10);
+        }
+      }
+    },
+    // write
+    1(call) {
+      const f = file(call.number(0));
+      const data = call.bytes(call.number(1), call.number(2));
+      if (f.fd <= 2 && write) {
+        write(f.fd, data);
+        return data.length;
+      }
+      const n = fs.writeSync(f.fd, data, 0, data.length, f.end ? null : f.at);
+      if (f.at !== null) f.at = f.end ? fs.fstatSync(f.fd).size : f.at + n;
+      return n;
+    },
+    // open
+    2(call) {
+      const flags = call.number(1);
+      const c = fs.constants;
+      let how = [c.O_RDONLY, c.O_WRONLY, c.O_RDWR][flags & 3];
+      if (flags & 64) how |= c.O_CREAT;
+      if (flags & 128) how |= c.O_EXCL;
+      if (flags & 512) how |= c.O_TRUNC;
+      if (flags & 1024) how |= c.O_APPEND;
+      const name = place(call, 0);
+      const fd = fs.openSync(name, how, call.number(2) || 0o666);
+      const s = fs.fstatSync(fd);
+      if (s.isDirectory() && (flags & 3) !== 0) {
+        fs.closeSync(fd);
+        throw Object.assign(new Error("a folder"), { code: "EISDIR" });
+      }
+      let n = 3;
+      while (open.has(n)) n++;
+      open.set(n, { fd, at: s.isFile() ? 0 : null, end: (flags & 1024) !== 0, name });
+      return n;
+    },
+    // close
+    3(call) {
+      const n = call.number(0);
+      const f = file(n);
+      open.delete(n);
+      if (f.fd > 2) fs.closeSync(f.fd);
+      return 0;
+    },
+    // stat, fstat
+    4(call) {
+      call.put(call.number(1), about(fs.statSync(place(call, 0))));
+      return 0;
+    },
+    5(call) {
+      call.put(call.number(1), about(fs.fstatSync(file(call.number(0)).fd)));
+      return 0;
+    },
+    // lstat: a link itself, not what it leads to
+    6(call) {
+      call.put(call.number(1), about(fs.lstatSync(place(call, 0))));
+      return 0;
+    },
+    // lseek
+    8(call) {
+      const f = file(call.number(0));
+      if (f.at === null) throw Object.assign(new Error("no place"), { code: "ESPIPE" });
+      const from = [0, f.at, null][call.number(2)] ?? fs.fstatSync(f.fd).size;
+      if (from + call.number(1) < 0) throw Object.assign(new Error("before the start"), { code: "EINVAL" });
+      f.at = from + call.number(1);
+      return f.at;
+    },
+    // ioctl: only whether it is a terminal
+    16(call) {
+      if (!isatty(file(call.number(0)).fd)) {
+        throw Object.assign(new Error("no terminal"), { code: "ENOTTY" });
+      }
+      return 0;
+    },
+    // access
+    21(call) {
+      fs.accessSync(place(call, 0), call.number(1));
+      return 0;
+    },
+    // nanosleep
+    35(call) {
+      const t = new DataView(call.bytes(call.number(0), 16).buffer);
+      sleep(Number(t.getBigInt64(0, true)) * 1000 + Number(t.getBigInt64(8, true)) / 1e6);
+      return 0;
+    },
+    39: () => process.pid,
+    // ftruncate
+    77(call) {
+      fs.ftruncateSync(file(call.number(0)).fd, call.number(1));
+      return 0;
+    },
+    // getcwd: how many bytes, with the 0
+    79(call) {
+      const name = encoder.encode(here.replaceAll(path.sep, "/") + "\0");
+      if (name.length > call.number(1)) return -34;
+      call.put(call.number(0), name);
+      return name.length;
+    },
+    // chdir, rename, mkdir, rmdir, unlink, symlink, readlink, chmod
+    80(call) {
+      const name = place(call, 0);
+      if (!fs.statSync(name).isDirectory()) throw Object.assign(new Error("no folder"), { code: "ENOTDIR" });
+      here = path.resolve(name);
+      return 0;
+    },
+    82(call) {
+      fs.renameSync(place(call, 0), place(call, 1));
+      return 0;
+    },
+    83(call) {
+      fs.mkdirSync(place(call, 0), call.number(1));
+      return 0;
+    },
+    84(call) {
+      fs.rmdirSync(place(call, 0));
+      return 0;
+    },
+    87(call) {
+      fs.unlinkSync(place(call, 0));
+      return 0;
+    },
+    88(call) {
+      fs.symlinkSync(call.text(call.number(0)), place(call, 1));
+      return 0;
+    },
+    89(call) {
+      const name = encoder.encode(fs.readlinkSync(place(call, 0))).subarray(0, call.number(2));
+      call.put(call.number(1), name);
+      return name.length;
+    },
+    90(call) {
+      fs.chmodSync(place(call, 0), call.number(1));
+      return 0;
+    },
+    102: () => process.getuid?.() ?? 0,
+    // getdents64: the names in a folder that is open
+    217(call) {
+      const f = file(call.number(0));
+      f.names ??= [".", ".."].concat(fs.readdirSync(f.name));
+      const out = new Uint8Array(call.number(2));
+      const view = new DataView(out.buffer);
+      let n = 0;
+      while (f.names.length > 0) {
+        const name = encoder.encode(f.names[0] + "\0");
+        const size = (19 + name.length + 7) & -8;
+        if (n + size > out.length) break;
+        let kind = 8;
+        try {
+          const s = fs.lstatSync(path.join(f.name, f.names[0]));
+          kind = s.isDirectory() ? 4 : s.isSymbolicLink() ? 10 : s.isFile() ? 8 : 0;
+        } catch {
+          kind = 0;
+        }
+        view.setUint16(n + 16, size, true);
+        out[n + 18] = kind;
+        out.set(name, n + 19);
+        n += size;
+        f.names.shift();
+      }
+      call.put(call.number(1), out.subarray(0, n));
+      return n;
+    },
+    // clock_gettime
+    228(call) {
+      call.put(call.number(1), pair(time(call.number(0))));
+      return 0;
+    },
+    // getrandom
+    318(call) {
+      call.put(call.number(0), crypto.randomBytes(call.number(1)));
+      return call.number(1);
+    },
+    // These are not Linux's: the value of a variable of the environment, or
+    // how many of them there are and what the i-th one is ("name=value");
+    // and how many seconds the local time is ahead at a moment.
+    1000(call) {
+      const value = process.env[call.text(call.number(0))];
+      if (value === undefined) return -1;
+      const bytes = encoder.encode(value);
+      if (bytes.length <= call.number(2)) call.put(call.number(1), bytes);
+      return bytes.length;
+    },
+    1001: () => Object.keys(process.env).length,
+    1002(call) {
+      const name = Object.keys(process.env)[call.number(0)];
+      const bytes = encoder.encode(`${name}=${process.env[name]}`);
+      if (bytes.length <= call.number(2)) call.put(call.number(1), bytes);
+      return bytes.length;
+    },
+    1003: localSeconds,
+    // Runs a module: its bytes, its arguments, each with a 0 after it, and
+    // its name. Returns the number that it ends with.
+    1005(call) {
+      if (!start) return -38;
+      const args = decoder.decode(call.bytes(call.number(2), call.number(3))).split("\0");
+      args.pop();
+      return start(call.bytes(call.number(0), call.number(1)), call.text(call.number(4)), args);
+    },
+    // Where a folder leads, for the question whether a program may run.
+    1006(call) {
+      if (!lead) return -38;
+      const bytes = encoder.encode(lead(call.text(call.number(0))));
+      if (bytes.length <= call.number(2)) call.put(call.number(1), bytes);
+      return bytes.length;
+    },
+  };
+  return (n, call) => {
+    const f = calls[n];
+    if (!f) return -38;
+    try {
+      return f(call);
+    } catch (e) {
+      if (e?.code in ERRORS) return -ERRORS[e.code];
+      throw e;
+    }
+  };
+}

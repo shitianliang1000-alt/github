@@ -1,4 +1,4 @@
-//! Kotoba's numbers.
+//! Lang's numbers.
 //!
 //! Every number written in a program is *exact* (a rational number of
 //! unlimited size). Only operations that cannot be exact — square roots of
@@ -29,6 +29,22 @@ pub enum NumError {
     TooLarge,
     /// e.g. square root of a negative number.
     Domain,
+}
+
+/// The longest denominator of an exact number, in bits: about 1000 digits.
+const LONGEST_DENOMINATOR: u64 = 3322;
+
+/// The result of a calculation. A fraction whose denominator has grown past
+/// that becomes approximate: such numbers come up only in long repeated
+/// calculations, and keeping them exact would make those slower and slower.
+fn settle(r: Ratio) -> Num {
+    if r.denom().bits() > LONGEST_DENOMINATOR {
+        let f = r.to_f64();
+        if f.is_finite() && f != 0.0 {
+            return Num::A(f);
+        }
+    }
+    Num::E(r)
 }
 
 impl Num {
@@ -161,28 +177,28 @@ impl Num {
 
     pub fn add(&self, o: &Num) -> Num {
         match (self, o) {
-            (Num::E(a), Num::E(b)) => Num::E(a.add(b)),
+            (Num::E(a), Num::E(b)) => settle(a.add(b)),
             _ => Num::A(self.to_f64() + o.to_f64()),
         }
     }
 
     pub fn sub(&self, o: &Num) -> Num {
         match (self, o) {
-            (Num::E(a), Num::E(b)) => Num::E(a.sub(b)),
+            (Num::E(a), Num::E(b)) => settle(a.sub(b)),
             _ => Num::A(self.to_f64() - o.to_f64()),
         }
     }
 
     pub fn mul(&self, o: &Num) -> Num {
         match (self, o) {
-            (Num::E(a), Num::E(b)) => Num::E(a.mul(b)),
+            (Num::E(a), Num::E(b)) => settle(a.mul(b)),
             _ => Num::A(self.to_f64() * o.to_f64()),
         }
     }
 
     pub fn mul_ratio(&self, r: &Ratio) -> Num {
         match self {
-            Num::E(a) => Num::E(a.mul(r)),
+            Num::E(a) => settle(a.mul(r)),
             Num::A(f) => Num::A(f * r.to_f64()),
         }
     }
@@ -192,7 +208,7 @@ impl Num {
             return Err(NumError::DivByZero);
         }
         match (self, o) {
-            (Num::E(a), Num::E(b)) => Ok(Num::E(a.div(b).unwrap())),
+            (Num::E(a), Num::E(b)) => Ok(settle(a.div(b).unwrap())),
             _ => Num::check(self.to_f64() / o.to_f64()),
         }
     }
@@ -205,7 +221,7 @@ impl Num {
         match (self, o) {
             (Num::E(a), Num::E(b)) => {
                 let q = a.div(b).unwrap().floor();
-                Ok(Num::E(a.sub(&b.mul(&Ratio::from_int(q)))))
+                Ok(settle(a.sub(&b.mul(&Ratio::from_int(q)))))
             }
             _ => {
                 let (a, b) = (self.to_f64(), o.to_f64());
@@ -233,7 +249,7 @@ impl Num {
             if x.is_integer() {
                 return match x.numer().to_i64() {
                     Some(k) => match b.pow(k) {
-                        Some(r) => Ok(Num::E(r)),
+                        Some(r) => Ok(settle(r)),
                         None if b.is_zero() => Err(NumError::DivByZero),
                         None => Err(NumError::TooLarge),
                     },
@@ -248,7 +264,7 @@ impl Num {
                     }
                     if let Some(root) = b.exact_root(q as u32) {
                         return match root.pow(p) {
-                            Some(r) => Ok(Num::E(r)),
+                            Some(r) => Ok(settle(r)),
                             None if root.is_zero() => Err(NumError::DivByZero),
                             None => Err(NumError::TooLarge),
                         };
@@ -344,6 +360,19 @@ impl Num {
         match self.to_ratio() {
             Some(r) => r.to_fixed(digits),
             None => format!("{:.*}", digits, self.to_f64()),
+        }
+    }
+}
+
+impl Num {
+    /// The number as other programs read it, for files: all its digits if
+    /// it ends after at most 30 decimal places, and otherwise as many as an
+    /// approximate number needs to be read again as the same one.
+    pub fn for_files(&self) -> String {
+        match self {
+            Num::E(r) if r.terminating_digits().is_some_and(|k| k <= 30) => r.to_decimal_string(),
+            _ if self.to_f64().is_finite() => format!("{}", self.to_f64()),
+            _ => self.to_string(),
         }
     }
 }

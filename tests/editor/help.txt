@@ -1,0 +1,152 @@
+What the word at the cursor is, which is the sign ‸. See tests/language.mjs
+for the format.
+
+=== a function of the program
+? help ja
+# 2倍にします
+関数 倍(x) {
+  x * 2 を 返す
+}
+表示(倍‸(3 kg))
+---
+5:4-5:5
+関数 倍(x)
+  2倍にします
+'倍' は 2 行目で定義されています
+
+=== a function of Lang, for a reader of Japanese
+? help ja
+表‸示(1)
+---
+1:1-1:3
+表示(a, b, …)
+  値を空白で区切って表示し、改行します
+  例: 表示("total:", 3 kg)  → total: 3 kg
+  名前: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
+  ほかの言い方: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
+
+=== a function of Lang, for a reader of English
+? help en
+pri‸nt(1)
+---
+1:1-1:6
+print(a, b, …)
+  shows values separated by spaces, then starts a new line
+  example: print("total:", 3 kg)  → total: 3 kg
+  names: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
+  other words: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
+
+=== a function that needs a permission
+? help en
+read_text‸("a.txt")
+---
+1:1-1:10
+read_text(path)
+  reads a whole file as text (UTF-8, Shift_JIS or UTF-16)
+  needs a `needs files.read` line at the top of the program
+  example: read_text("./data/memo.txt")
+  names: read_text (English), ファイル読込 (日本語), 读取文件 (中文), 파일읽기 (한국어), leer_archivo (Español), lire_fichier (Français), ler_arquivo (Português)
+  other words: read_file, readFile, 読む
+
+=== a unit
+? help en
+x = 3 k‸g
+---
+1:7-1:9
+kg: a unit of mass
+
+=== a unit of the program's own
+? help en
+x = 3 app‸les
+---
+1:7-1:13
+apples: a unit of this program's own: it adds only to itself
+
+=== a number word
+? help ja
+x = 5 ‸億
+---
+1:7-1:8
+億: × 100000000
+
+=== a unit with a number word
+? help ja
+x = 3 ‸万円
+---
+1:7-1:9
+万円: お金 (JPY)の単位
+
+=== a keyword, in every language
+? help ja
+関数 f(x) { x を 返‸す }
+---
+1:15-1:17
+「返す」はキーワードです: return (English), 返す / 戻す (日本語), 返回 (中文), 반환 (한국어), devolver / retornar (Español), retourner / renvoyer (Français), retornar / devolver (Português)
+
+=== a variable
+? help en
+total = 5
+print(tot‸al)
+---
+2:7-2:12
+'total' is defined on line 1
+
+=== a word in the code of a text
+? help en
+print("{le‸n(xs)}")
+---
+1:9-1:12
+len(x)
+  the number of characters or items
+  example: len("こんにちは")  → 5
+  names: len (English), 長さ (日本語), 长度 (中文), 길이 (한국어), longitud (Español), longueur (Français), tamanho (Português)
+  other words: length, size, strlen, 個数, 要素数, 文字数, 大きさ, サイズ, 長度, 大小, 个数, 個數, 크기, 개수, tamaño, largo, taille, comprimento
+
+=== nothing to say
+? help en
+x = (‸1 + 2)
+---
+
+=== an imported file
+? help en
+import "tools.lang"
+print(too‸ls.twice(2))
+---
+2:7-2:12
+'tools' is defined on line 1
+
+=== a function for matrices
+? help en
+soft‸max(m)
+---
+1:1-1:8
+softmax(m)
+  every row turned into shares that add up to 1
+  example: softmax(vector([1, 1]))  → [0.5, 0.5]
+  names: softmax (English)
+
+=== the time, with the names of its parts in all languages
+? help ja
+t = 現在時‸刻()
+---
+1:5-1:9
+現在時刻()
+  いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。年・月・日・時・分・秒・曜日・文字列 など、どの言語の名前でも読めます）
+  例: 現在時刻().hour
+  名前: now (English), 現在時刻 (日本語), 现在 (中文), 지금 (한국어), ahora (Español), maintenant (Français), agora (Português)
+
+=== a name in backticks
+? help es
+# lang: es
+`si` = 3
+imprimir(`s‸i`)
+---
+3:10-3:14
+'si' se define en la línea 2
+
+=== a unit with a Spanish name
+? help en
+print(2 hor‸as)
+---
+1:9-1:14
+horas: a unit of time

@@ -1,0 +1,242 @@
+# Which language a program is written in, judged by the keywords and the names
+# of functions it uses: messages show code the way the program would write it,
+# and speak the language of the person who wrote it.
+
+import "languages"
+import "lexer"
+import "names"
+import "words"
+
+# The languages in which each name is that of a function.
+let NAMED = {}
+
+for about in words.FUNCTIONS {
+  for k, name in about.names {
+    language = words.LANGUAGES[k]
+    if name != "" {
+      if not has(NAMED, name) {
+        NAMED[name] = []
+      }
+      if not (language in NAMED[name]) {
+        push(NAMED[name], language)
+      }
+    }
+  }
+}
+
+# Reads the tokens of a program and sets the languages of messages about it,
+# for a reader of `page` when the program does not tell which language its
+# reader knows: {src, keywords, toks, mistake, own}, where `own` is the
+# program's language, or nil. Messages are in `asked` when that is given,
+# whatever the program tells.
+fn begin(src, page, asked = nil) {
+  keywords = keywords_of(src)
+  found = lexer.tokenize(src, 0, len(src), keywords)
+  own = main_language(src, past_mistakes(src, found, len(src), keywords), keywords)
+  reader = asked
+  if reader == nil {
+    reader = message_language(src, own)
+  }
+  if reader == nil {
+    reader = page
+  }
+  languages.read_in(reader)
+  if own == nil {
+    languages.written_in("en")
+  } else {
+    languages.written_in(own)
+  }
+  if found.mistake != nil {
+    # Again, to say what is wrong in the right language.
+    found = lexer.tokenize(src, 0, len(src), keywords)
+  }
+  return {src: src, keywords: keywords, toks: found.toks, mistake: found.mistake, own: own}
+}
+
+# The keywords of a program (see languages.keywords_in).
+fn keywords_of(src) {
+  return languages.keywords_in(languages_of(src))
+}
+
+# The languages whose keywords a program can use, besides English: those that
+# it names. Otherwise the words of its code tell, never its texts and comments,
+# so that a word does not turn into a keyword because of them. Kana is Japanese
+# and Hangul Korean. When all words are in Chinese characters, the keywords and
+# functions among them tell whether they are Chinese or Japanese (打印 or 表示);
+# a name that the program defines does not.
+fn languages_of(src) {
+  letters = languages.letters_of(src)
+  if len(letters) == 0 or languages.asked_for(src) != nil {
+    return letters
+  }
+  ja = words_of(src, "ja")
+  used = []
+  if any(ja.words, languages.has_kana) {
+    used = ["ja"]
+  } else if any(ja.words, languages.has_chinese) {
+    chinese = uses(ja, "zh", "ja")
+    japanese = uses(words_of(src, "zh"), "ja", "zh")
+    if chinese and not japanese {
+      used = ["zh"]
+    } else if japanese and not chinese {
+      used = ["ja"]
+    } else if chinese or any(ja.words, w => is_word_of(w, "ja")) {
+      used = ["zh", "ja"]
+    }
+  }
+  if any(ja.words, languages.has_hangul) {
+    push(used, "ko")
+  }
+  return used
+}
+
+# The words in the code of a program, read with the keywords of a language, and
+# the names it defines: {words, own}. Fields and keys are left out.
+fn words_of(src, language) {
+  found = {words: [], own: {}}
+  add_words(found, src, 0, len(src), languages.keywords_in([language]))
+  return found
+}
+
+fn add_words(found, src, start, end, keywords) {
+  toks = past_mistakes(src, lexer.tokenize(src, start, end, keywords), end, keywords)
+  for name, yes in names.defined_in(toks) {
+    found.own[name] = true
+  }
+  for i, kind in toks.kinds {
+    if kind == "name" or kind == "kw" {
+      if names.sign_at(toks, i - 1) != "." and names.sign_at(toks, i + 1) != ":" {
+        push(found.words, src[toks.starts[i] + 1..toks.ends[i]])
+      }
+    } else if kind == "text" {
+      for part in toks.vals[i] {
+        if part[1] == "code" {
+          add_words(found, src, part[2], part[3], keywords)
+        }
+      }
+    }
+  }
+}
+
+# Whether a language has a keyword or a function of this name.
+fn is_word_of(word, language) {
+  return languages.keyword_in(word, language) != nil or language in get(NAMED, word, [])
+}
+
+# Whether there is a word that Lang has in one language and not in the other,
+# and that is no name of the program.
+fn uses(found, language, other) {
+  return any(found.words, word =>
+    is_word_of(word, language) and not is_word_of(word, other) and not has(found.own, word))
+}
+
+# The tokens that tell which language a program is in: after a mistake it goes
+# on with the next line, so that the message about the mistake is in the
+# program's language too. `found` is what has been read up to the first one.
+fn past_mistakes(src, found, end, keywords) {
+  toks = found.toks
+  while found.mistake != nil {
+    i = found.start
+    while i < end and src[i + 1] != "\n" {
+      i += 1
+    }
+    if i == end {
+      break
+    }
+    found = lexer.tokenize(src, i + 1, end, keywords)
+    more = found.toks
+    for k, kind in more.kinds {
+      lexer.add(toks, kind, more.vals[k], more.starts[k], more.ends[k], more.spaced[k])
+    }
+  }
+  return toks
+}
+
+# The language that most of a program's words are in; nil when it uses none
+# and does not name one.
+fn main_language(src, toks, keywords) {
+  counts = {}
+  # Names that several languages use (ordenar is Spanish and Portuguese) wait
+  # until the other words have been counted.
+  shared = []
+  asked = languages.asked_for(src)
+  for i, kind in toks.kinds {
+    if kind == "kw" {
+      language = language_of(src[toks.starts[i] + 1..toks.ends[i]], keywords)
+      if language != nil {
+        add(counts, language)
+      }
+    } else if kind == "name" and has(NAMED, toks.vals[i]) {
+      # A function's name counts wherever it is when the program has keywords
+      # of that language. Otherwise it has to be called, and the program must
+      # not name its languages: a variable called texto makes no program
+      # Spanish.
+      called = names.sign_at(toks, i + 1) == "(" or names.is_before_block(toks, i) or
+        (names.is_first(toks, i) and i < len(toks.kinds) and toks.kinds[i + 1] == "text")
+      if called or not is_unit_place(toks, i) {
+        found = filter(NAMED[toks.vals[i]],
+          l => l in keywords.languages or (called and asked == nil))
+        if len(found) == 1 {
+          add(counts, found[1])
+        } else if len(found) > 1 {
+          push(shared, found)
+        }
+      }
+    }
+  }
+  for found in shared {
+    add(counts, sorted(found, l => -get(counts, l, 0))[1])
+  }
+  best = nil
+  for language, count in counts {
+    if best == nil or count > counts[best] {
+      best = language
+    }
+  }
+  if best == nil and asked != nil {
+    return asked[1]
+  }
+  return best
+}
+
+fn add(counts, language) {
+  counts[language] = get(counts, language, 0) + 1
+}
+
+# The language of a keyword as it is written. One that is English too (test in
+# French) counts for the program's own language. nil when it is written in
+# full-width letters, which says nothing.
+fn language_of(word, keywords) {
+  for language in keywords.languages {
+    if language != "en" and languages.keyword_in(word, language) != nil {
+      return language
+    }
+  }
+  if languages.keyword_in(word, "en") != nil {
+    return "en"
+  }
+  return nil
+}
+
+# After a number or a conversion (35 min, -> min/km) a word is a unit.
+fn is_unit_place(toks, i) {
+  if i == 1 {
+    return false
+  }
+  kind = toks.kinds[i - 1]
+  val = toks.vals[i - 1]
+  return kind == "num" or (kind == "op" and val == "->") or (kind == "kw" and val == "to")
+}
+
+# The language for messages about a program, when it decides: its own, or
+# Japanese or Korean when its texts are in them. nil when it does not.
+fn message_language(src, own) {
+  if own != nil and own != "en" {
+    return own
+  }
+  used = languages.letters_of(src)
+  if len(used) > 0 and used[1] in ["ja", "ko"] {
+    return used[1]
+  }
+  return nil
+}

@@ -196,8 +196,11 @@ fn is_tight_char(c: char) -> bool {
         || ('\u{F900}'..='\u{FAFF}').contains(&c)
 }
 
+/// The money that has no cents, or none that anybody uses.
+const NO_CENTS: [&str; 4] = ["¤JPY", "¤KRW", "¤VND", "¤CLP"];
+
 fn is_prefix_symbol(name: &str) -> bool {
-    matches!(name, "$" | "¥" | "€" | "£" | "₩" | "₹")
+    crate::lexer::MONEY_SIGNS.contains(&name)
 }
 
 fn auto_style(name: &str) -> Style {
@@ -256,12 +259,13 @@ impl Unit {
         }
     }
 
-    /// `$`, `¥` … when the unit is a single prefix-style currency symbol.
-    pub fn prefix_symbol(&self) -> Option<&str> {
-        if self.terms.len() == 1 && self.terms[0].1 == 1 && self.terms[0].0.style == Style::Prefix {
-            Some(&self.terms[0].0.name)
-        } else {
-            None
+    /// The money in an amount of money, or in a price such as `$0.17/kWh`:
+    /// the only unit that is not divided by.
+    fn money(&self) -> Option<&UnitDef> {
+        let mut above = self.terms.iter().filter(|(_, p)| *p > 0);
+        match (above.next(), above.next()) {
+            (Some((d, 1)), None) if d.kind == Kind::Currency => Some(d),
+            _ => None,
         }
     }
 
@@ -308,23 +312,25 @@ impl Unit {
 
     /// Format a value in this unit: `5 km`, `300円`, `$12.5`, `-$3`.
     pub fn format_value(&self, v: &Num) -> String {
+        self.format_with(v, &|n| n.to_string())
+    }
+
+    /// The same with a number that other programs can read.
+    pub fn format_for_files(&self, v: &Num) -> String {
+        self.format_with(v, &|n| n.for_files())
+    }
+
+    fn format_with(&self, v: &Num, number: &dyn Fn(&Num) -> String) -> String {
         if let Some((base, value)) = self.unscaled(v) {
-            return base.format_value(&value);
+            return base.format_with(&value, number);
         }
-        let mut s = v.to_string();
+        let mut s = number(v);
         // Money is written with cents: $86.40, not $86.4 (yen and won have
         // no cents, and 3.5万円 is not an amount with cents either).
-        if self.terms.len() == 1 && self.terms[0].1 == 1 && self.terms[0].0.kind == Kind::Currency {
-            let name = &*self.terms[0].0.name;
-            let scaled = name
-                .chars()
-                .next()
-                .is_some_and(|c| CJK_SCALES.iter().any(|(s, _)| *s == c));
-            let no_cents = scaled
-                || matches!(
-                    name,
-                    "円" | "¥" | "￥" | "₩" | "ウォン" | "원" | "JPY" | "KRW" | "yen"
-                );
+        if let Some(money) = self.money() {
+            let first = money.name.chars().next();
+            let scaled = first.is_some_and(|c| CJK_SCALES.iter().any(|(s, _)| *s == c));
+            let no_cents = scaled || NO_CENTS.iter().any(|m| money.dim == Dim::base(m));
             if !no_cents && s.find('.').is_some_and(|d| s.len() - d == 2) {
                 s.push('0');
             }
@@ -358,11 +364,14 @@ impl Unit {
 
     /// Attach this unit to an already formatted number.
     pub fn attach(&self, s: &str) -> String {
-        if let Some(sym) = self.prefix_symbol() {
-            return match s.strip_prefix('-') {
-                Some(rest) => format!("-{}{}", sym, rest),
-                None => format!("{}{}", sym, s),
+        if let Some(money) = self.money().filter(|d| d.style == Style::Prefix) {
+            // -$5 and $0.17/kWh: the sign first, the rest of the unit last.
+            let unit = self.display();
+            let (minus, s) = match s.strip_prefix('-') {
+                Some(rest) => ("-", rest),
+                None => ("", s),
             };
+            return format!("{}{}{}{}", minus, money.name, s, &unit[money.name.len()..]);
         }
         if self.is_tight() {
             format!("{}{}", s, self.display())
@@ -457,12 +466,54 @@ pub fn is_known(name: &str) -> bool {
     TABLE.with(|t| t.contains_key(name))
 }
 
+/// Whether a word after a number only says what is counted: 3階, 5人.
+pub fn only_counts(name: &str) -> bool {
+    matches!(lookup(name), Some(Resolved::Factor(f)) if f == Ratio::one())
+}
+
 /// All known unit names (for `:units` in the REPL and documentation).
 pub fn known_names() -> Vec<String> {
     TABLE.with(|t| {
         let mut v: Vec<String> = t.keys().cloned().collect();
         v.sort();
         v
+    })
+}
+
+/// The known unit that a name differs from only by its capital letters:
+/// `KM` → `km`.
+pub fn in_other_case(name: &str) -> Option<String> {
+    let lower = name.to_lowercase();
+    known_names()
+        .into_iter()
+        .find(|k| k != name && k.to_lowercase() == lower)
+}
+
+/// The known unit that a name may be a slip for: `KM` → `km`, `metrs` →
+/// `metre`, `時` → `時間`. People rarely get the first letter wrong, and
+/// `files` are not `miles`.
+pub fn near(name: &str) -> Option<String> {
+    if !name.is_ascii() {
+        let more = name.chars().count() + 1;
+        let known = known_names();
+        let longer = known
+            .iter()
+            .find(|k| k.starts_with(name) && k.chars().count() == more);
+        if longer.is_some() {
+            return longer.cloned();
+        }
+    }
+    let most = match name.chars().count() {
+        0..=3 => 0,
+        4..=6 => 1,
+        _ => 2,
+    };
+    in_other_case(name).or_else(|| {
+        let known = known_names();
+        let first = name.chars().next();
+        let alike = known.iter().filter(|k| k.chars().next() == first);
+        crate::diag::suggest(name, alike.map(String::as_str))
+            .filter(|k| crate::diag::edit_distance(name, k) <= most)
     })
 }
 
@@ -518,6 +569,14 @@ pub fn resolve(name: &str) -> Resolved {
             }
         }
     }
+    // m2, cm3, s2: powers as people type them
+    if let Some(p) = name.chars().last().and_then(|c| c.to_digit(10)) {
+        if let Some(Resolved::Unit(f, d, 1)) = lookup(&name[..name.len() - 1]) {
+            if (p == 2 || p == 3) && (d.dim == Dim::base("L") || &*d.name == "s") {
+                return Resolved::Unit(f, d, p as i32);
+            }
+        }
+    }
     // Number-word prefixes: 万円, 千万円, 3億, 만원
     let mut chars = name.chars();
     if let Some(first) = chars.next() {
@@ -533,6 +592,145 @@ pub fn resolve(name: &str) -> Resolved {
         }
     }
     Resolved::Unit(Ratio::one(), custom(name), 1)
+}
+
+/// Whether a word after a number is a unit that only the program knows.
+pub fn is_custom(name: &str) -> bool {
+    matches!(resolve(name), Resolved::Unit(_, d, _) if d.kind == Kind::Custom)
+}
+
+/// What follows the first number of an amount that is written in parts, as
+/// in `1時間30分` or `3万5000円`: every word, with the number before it (none
+/// for the first word). Nothing if it is no such row of known words. Only
+/// the last one may be the program's own: `3万5000票`.
+pub fn parts_of(text: &str) -> Option<Vec<(String, String)>> {
+    let mut parts = Vec::new();
+    let mut number = String::new();
+    let mut rest = text.trim();
+    loop {
+        let word: &str = &rest[..rest
+            .find(|c: char| c.is_ascii_digit() || c.is_whitespace())
+            .unwrap_or(rest.len())];
+        if word.is_empty() && (parts.is_empty() || !rest.is_empty()) {
+            return None;
+        }
+        // 2024年1月5日 is a day, and no 2024 years.
+        if !parts.is_empty() && word == "月" {
+            return None;
+        }
+        if !word.is_empty() && is_custom(word) {
+            let after: Option<&(String, String)> = parts.last();
+            let counted = after.is_some_and(|(_, w)| matches!(resolve(w), Resolved::Factor(_)));
+            if word.len() < rest.len() || !counted {
+                return None;
+            }
+        }
+        parts.push((std::mem::take(&mut number), word.to_string()));
+        rest = rest[word.len()..].trim_start();
+        if rest.is_empty() {
+            break;
+        }
+        let end = rest
+            .find(|c: char| !c.is_ascii_digit() && c != '.')
+            .unwrap_or(rest.len());
+        if end == 0 {
+            // 3万 円: a word after a word.
+            return None;
+        }
+        number = rest[..end].to_string();
+        rest = rest[end..].trim_start();
+    }
+    let power = |n: &str| n == "2" || n == "3";
+    match parts.as_slice() {
+        [_] => None,
+        // m2 is one word, and so is A4.
+        [(_, a), (n, b)] if b.is_empty() && power(n) && !is_custom(&format!("{}{}", a, n)) => None,
+        [(_, a), (_, b)] if b.is_empty() && a.len() == 1 && *a == a.to_ascii_uppercase() => None,
+        _ => Some(parts),
+    }
+}
+
+/// Whether a word after a number has numbers inside, but is no amount:
+/// `時30分` in `12時30分`. As a unit it would make 1時30分 of 12時30分 -
+/// 11時30分. The value is a unit that may be meant: `時間` for `時`.
+/// Words such as `x86` are units like any others.
+pub fn is_no_amount(text: &str) -> Option<Option<String>> {
+    let inside = |c: char| c.is_ascii_digit() || c == '.' || c.is_whitespace();
+    let mut words = text.split(inside).filter(|w| !w.is_empty());
+    let first = words.next().filter(|w| w.len() < text.trim().len())?;
+    if !is_custom(text) || (first.is_ascii() && is_custom(first)) {
+        return None;
+    }
+    let unknown = std::iter::once(first).chain(words).find(|w| is_custom(w));
+    Some(unknown.and_then(near))
+}
+
+/// `m` next to other units of time is a minute: 1h30m, 5m20s.
+fn as_minute<'a>(word: &'a str, other: &str) -> &'a str {
+    match resolve(other) {
+        Resolved::Unit(_, d, 1) if word == "m" && d.dim == Dim::base("T") => "min",
+        _ => word,
+    }
+}
+
+/// Whether a number with `next` after it (or with no word) goes on with the
+/// amount that ended with `word`: the parts get smaller.
+fn goes_on(word: &str, next: &str) -> bool {
+    let (word, next) = (as_minute(word, next), as_minute(next, word));
+    let one = Ratio::one();
+    let smaller = |a: &Ratio, b: &Ratio| a.cmp(b) == std::cmp::Ordering::Less;
+    match (resolve(word), resolve(next)) {
+        (Resolved::Factor(f), _) if next.is_empty() => f != one,
+        (Resolved::Factor(f), Resolved::Factor(g)) => smaller(&g, &f),
+        (Resolved::Factor(f), Resolved::Unit(g, d, _)) => {
+            smaller(&g, &f) && !matches!(d.kind, Kind::Percent | Kind::Temperature)
+        }
+        (Resolved::Unit(f, a, 1), Resolved::Unit(g, b, 1)) => {
+            let plain = f == one && g == one && matches!(a.kind, Kind::Normal | Kind::Currency);
+            plain && next != "月" && a.dim == b.dim && smaller(&b.scale, &a.scale)
+        }
+        _ => false,
+    }
+}
+
+/// The amount that numbers with a word after each add up to: `1時間30分` is
+/// `1時間 + 30分`, and `3万5000円` is `3万円 + 5000円`. How many of the parts
+/// belong to it is the last value; the others do not fit.
+pub fn amount(parts: &[(Num, String)]) -> (Num, Option<(Rc<UnitDef>, i32)>, usize) {
+    let count = 1 + parts
+        .windows(2)
+        .take_while(|two| goes_on(&two[0].1, &two[1].1))
+        .count();
+    let mut total = Num::zero();
+    let mut unit: Option<(Rc<UnitDef>, i32)> = None;
+    for (i, (number, word)) in parts[..count].iter().enumerate() {
+        let other = if i == 0 {
+            parts.get(1)
+        } else {
+            parts.get(i - 1)
+        };
+        let word = other.map_or(word.as_str(), |(_, w)| as_minute(word, w));
+        match resolve(word) {
+            _ if word.is_empty() => total = total.add(number),
+            Resolved::Factor(f) => total = total.add(&number.mul_ratio(&f)),
+            Resolved::Unit(f, def, p) => {
+                let (first, _) = unit.get_or_insert((def.clone(), p));
+                let scale = def.scale.div(&first.scale).unwrap();
+                total = total.add(&number.mul_ratio(&f.mul(&scale)));
+            }
+        }
+    }
+    // 3万5000円 is an amount in 万円, as 3万円 is.
+    let first = &parts[0].1;
+    let is_scale = |c: char| CJK_SCALES.iter().any(|(s, _)| *s == c);
+    if let (Some((def, 1)), Resolved::Factor(f)) = (&unit, resolve(first)) {
+        if first.chars().all(is_scale) {
+            let name = format!("{}{}", first, def.name);
+            let total = total.mul_ratio(&f.recip().unwrap());
+            return (total, Some((scaled(&name, &f, def), 1)), count);
+        }
+    }
+    (total, unit, count)
 }
 
 pub fn custom(name: &str) -> Rc<UnitDef> {
@@ -639,7 +837,20 @@ fn build_table() -> HashMap<String, Entry> {
 
     // Length (base: metre)
     b.unit(
-        &["m", "meter", "meters", "metre", "metres", "メートル", "米"],
+        &[
+            "m",
+            "meter",
+            "meters",
+            "metre",
+            "metres",
+            "metro",
+            "metros",
+            "mètre",
+            "mètres",
+            "メートル",
+            "米",
+            "미터",
+        ],
         &length,
         Ratio::one(),
         n,
@@ -651,6 +862,14 @@ fn build_table() -> HashMap<String, Entry> {
             "kilometers",
             "kilometre",
             "kilometres",
+            "kilómetro",
+            "kilómetros",
+            "kilomètre",
+            "kilomètres",
+            "quilômetro",
+            "quilômetros",
+            "quilómetro",
+            "quilómetros",
             "キロメートル",
             "公里",
             "킬로미터",
@@ -664,6 +883,12 @@ fn build_table() -> HashMap<String, Entry> {
             "cm",
             "centimeter",
             "centimeters",
+            "centimetre",
+            "centimetres",
+            "centímetro",
+            "centímetros",
+            "centimètre",
+            "centimètres",
             "センチ",
             "センチメートル",
             "厘米",
@@ -678,6 +903,12 @@ fn build_table() -> HashMap<String, Entry> {
             "mm",
             "millimeter",
             "millimeters",
+            "millimetre",
+            "millimetres",
+            "milímetro",
+            "milímetros",
+            "millimètre",
+            "millimètres",
             "ミリ",
             "ミリメートル",
             "毫米",
@@ -700,25 +931,70 @@ fn build_table() -> HashMap<String, Entry> {
         n,
     );
     b.unit(
-        &["inch", "inches", "インチ", "英寸", "인치"],
+        &[
+            "inch",
+            "inches",
+            "pulgada",
+            "pulgadas",
+            "pouce",
+            "pouces",
+            "polegada",
+            "polegadas",
+            "インチ",
+            "英寸",
+            "인치",
+        ],
         &length,
         dec("0.0254"),
         n,
     );
     b.unit(
-        &["ft", "foot", "feet", "フィート", "英尺", "피트"],
+        &[
+            "ft",
+            "foot",
+            "feet",
+            "pied",
+            "pieds",
+            "pé",
+            "pés",
+            "フィート",
+            "英尺",
+            "피트",
+        ],
         &length,
         dec("0.3048"),
         n,
     );
     b.unit(
-        &["yd", "yard", "yards", "ヤード", "码", "야드"],
+        &[
+            "yd",
+            "yard",
+            "yards",
+            "yarda",
+            "yardas",
+            "jarda",
+            "jardas",
+            "ヤード",
+            "码",
+            "야드",
+        ],
         &length,
         dec("0.9144"),
         n,
     );
     b.unit(
-        &["mi", "mile", "miles", "マイル", "英里", "마일"],
+        &[
+            "mi",
+            "mile",
+            "miles",
+            "milla",
+            "millas",
+            "milha",
+            "milhas",
+            "マイル",
+            "英里",
+            "마일",
+        ],
         &length,
         dec("1609.344"),
         n,
@@ -735,7 +1011,16 @@ fn build_table() -> HashMap<String, Entry> {
         n,
     );
     b.unit(
-        &["ha", "hectare", "hectares", "ヘクタール", "公顷", "헥타르"],
+        &[
+            "ha",
+            "hectare",
+            "hectares",
+            "hectárea",
+            "hectáreas",
+            "ヘクタール",
+            "公顷",
+            "헥타르",
+        ],
         &area,
         dec("10000"),
         n,
@@ -758,6 +1043,8 @@ fn build_table() -> HashMap<String, Entry> {
             "liters",
             "litre",
             "litres",
+            "litro",
+            "litros",
             "リットル",
             "公升",
             "리터",
@@ -772,6 +1059,10 @@ fn build_table() -> HashMap<String, Entry> {
             "ml",
             "milliliter",
             "milliliters",
+            "millilitre",
+            "millilitres",
+            "mililitro",
+            "mililitros",
             "ミリリットル",
             "cc",
             "毫升",
@@ -784,7 +1075,18 @@ fn build_table() -> HashMap<String, Entry> {
     b.unit(&["dL", "dl", "デシリットル"], &volume, dec("1e-4"), n);
     b.unit(&["kL", "kl"], &volume, Ratio::one(), n);
     b.unit(
-        &["gal", "gallon", "gallons", "ガロン", "加仑", "갤런"],
+        &[
+            "gal",
+            "gallon",
+            "gallons",
+            "galón",
+            "galones",
+            "galão",
+            "galões",
+            "ガロン",
+            "加仑",
+            "갤런",
+        ],
         &volume,
         dec("0.003785411784"),
         n,
@@ -816,6 +1118,16 @@ fn build_table() -> HashMap<String, Entry> {
             "kg",
             "kilogram",
             "kilograms",
+            "kilo",
+            "kilos",
+            "kilogramo",
+            "kilogramos",
+            "kilogramme",
+            "kilogrammes",
+            "quilo",
+            "quilos",
+            "quilograma",
+            "quilogramas",
             "キログラム",
             "公斤",
             "킬로그램",
@@ -825,7 +1137,20 @@ fn build_table() -> HashMap<String, Entry> {
         n,
     );
     b.unit(
-        &["g", "gram", "grams", "グラム", "克", "그램"],
+        &[
+            "g",
+            "gram",
+            "grams",
+            "gramo",
+            "gramos",
+            "gramme",
+            "grammes",
+            "grama",
+            "gramas",
+            "グラム",
+            "克",
+            "그램",
+        ],
         &mass,
         dec("0.001"),
         n,
@@ -835,6 +1160,12 @@ fn build_table() -> HashMap<String, Entry> {
             "mg",
             "milligram",
             "milligrams",
+            "miligramo",
+            "miligramos",
+            "milligramme",
+            "milligrammes",
+            "miligrama",
+            "miligramas",
             "ミリグラム",
             "毫克",
             "밀리그램",
@@ -845,7 +1176,16 @@ fn build_table() -> HashMap<String, Entry> {
     );
     b.unit(&["μg", "µg", "ug", "microgram"], &mass, dec("1e-9"), n);
     b.unit(
-        &["t", "tonne", "tonnes", "トン", "吨", "톤"],
+        &[
+            "t",
+            "tonne",
+            "tonnes",
+            "tonelada",
+            "toneladas",
+            "トン",
+            "吨",
+            "톤",
+        ],
         &mass,
         dec("1000"),
         n,
@@ -857,7 +1197,18 @@ fn build_table() -> HashMap<String, Entry> {
         n,
     );
     b.unit(
-        &["oz", "ounce", "ounces", "オンス", "盎司", "온스"],
+        &[
+            "oz",
+            "ounce",
+            "ounces",
+            "onza",
+            "onzas",
+            "onça",
+            "onças",
+            "オンス",
+            "盎司",
+            "온스",
+        ],
         &mass,
         dec("0.028349523125"),
         n,
@@ -865,7 +1216,10 @@ fn build_table() -> HashMap<String, Entry> {
 
     // Time (base: second)
     b.unit(
-        &["s", "sec", "secs", "second", "seconds", "秒", "초"],
+        &[
+            "s", "sec", "secs", "second", "seconds", "segundo", "segundos", "seconde", "secondes",
+            "秒", "초",
+        ],
         &time,
         Ratio::one(),
         n,
@@ -875,6 +1229,12 @@ fn build_table() -> HashMap<String, Entry> {
             "ms",
             "millisecond",
             "milliseconds",
+            "milisegundo",
+            "milisegundos",
+            "milliseconde",
+            "millisecondes",
+            "milissegundo",
+            "milissegundos",
             "ミリ秒",
             "毫秒",
             "밀리초",
@@ -891,39 +1251,53 @@ fn build_table() -> HashMap<String, Entry> {
     );
     b.unit(&["ns", "nanosecond", "nanoseconds"], &time, dec("1e-9"), n);
     b.unit(
-        &["min", "mins", "minute", "minutes", "分", "分钟", "분"],
+        &[
+            "min", "mins", "minute", "minutes", "minuto", "minutos", "分", "分钟", "분",
+        ],
         &time,
         dec("60"),
         n,
     );
     b.unit(
-        &["h", "hr", "hrs", "hour", "hours", "時間", "小时", "시간"],
+        &[
+            "h", "hr", "hrs", "hour", "hours", "hora", "horas", "heure", "heures", "時間", "小时",
+            "시간",
+        ],
         &time,
         dec("3600"),
         n,
     );
     b.unit(
-        &["day", "days", "日", "日間", "天", "일"],
+        &[
+            "day", "days", "día", "días", "dia", "dias", "jour", "jours", "日", "日間", "天", "일",
+        ],
         &time,
         dec("86400"),
         n,
     );
     b.unit(
-        &["week", "weeks", "wk", "週", "週間", "周", "주"],
+        &[
+            "week", "weeks", "semana", "semanas", "semaine", "semaines", "wk", "週", "週間", "周",
+            "주",
+        ],
         &time,
         dec("604800"),
         n,
     );
     b.unit(
         &[
-            "month", "months", "ヶ月", "か月", "カ月", "ヵ月", "月", "个月", "개월", "달",
+            "month", "months", "mes", "meses", "mois", "mês", "ヶ月", "か月", "カ月", "ヵ月", "月",
+            "个月", "개월", "달",
         ],
         &time,
         dec("2628000"),
         n,
     );
     b.unit(
-        &["year", "years", "yr", "yrs", "年", "년"],
+        &[
+            "year", "years", "yr", "yrs", "año", "años", "ano", "anos", "an", "ans", "année",
+            "années", "年", "년",
+        ],
         &time,
         dec("31536000"),
         n,
@@ -937,7 +1311,16 @@ fn build_table() -> HashMap<String, Entry> {
         n,
     );
     b.unit(
-        &["B", "byte", "bytes", "バイト", "字节", "바이트"],
+        &[
+            "B",
+            "byte",
+            "bytes",
+            "octet",
+            "octets",
+            "バイト",
+            "字节",
+            "바이트",
+        ],
         &data,
         dec("8"),
         n,
@@ -992,14 +1375,34 @@ fn build_table() -> HashMap<String, Entry> {
 
     // Power (base: watt)
     b.unit(
-        &["W", "watt", "watts", "ワット", "瓦", "와트"],
+        &[
+            "W",
+            "watt",
+            "watts",
+            "vatio",
+            "vatios",
+            "ワット",
+            "瓦",
+            "와트",
+        ],
         &power,
         Ratio::one(),
         n,
     );
     b.unit(&["mW"], &power, dec("0.001"), n);
     b.unit(
-        &["kW", "キロワット", "千瓦", "킬로와트"],
+        &[
+            "kW",
+            "kilowatt",
+            "kilowatts",
+            "kilovatio",
+            "kilovatios",
+            "quilowatt",
+            "quilowatts",
+            "キロワット",
+            "千瓦",
+            "킬로와트",
+        ],
         &power,
         dec("1e3"),
         n,
@@ -1009,7 +1412,20 @@ fn build_table() -> HashMap<String, Entry> {
 
     // Electricity
     b.unit(
-        &["A", "amp", "amps", "ampere", "アンペア", "安培", "암페어"],
+        &[
+            "A",
+            "amp",
+            "amps",
+            "ampere",
+            "amperes",
+            "amperio",
+            "amperios",
+            "ampère",
+            "ampères",
+            "アンペア",
+            "安培",
+            "암페어",
+        ],
         &current,
         Ratio::one(),
         n,
@@ -1018,7 +1434,16 @@ fn build_table() -> HashMap<String, Entry> {
     b.unit(&["Ah"], &charge, dec("3600"), n);
     b.unit(&["mAh"], &charge, dec("3.6"), n);
     b.unit(
-        &["V", "volt", "volts", "ボルト", "伏特", "볼트"],
+        &[
+            "V",
+            "volt",
+            "volts",
+            "voltio",
+            "voltios",
+            "ボルト",
+            "伏特",
+            "볼트",
+        ],
         &voltage,
         Ratio::one(),
         n,
@@ -1102,13 +1527,19 @@ fn build_table() -> HashMap<String, Entry> {
     let c = Kind::Currency;
     let cur = |code: &str| Dim::base(&format!("¤{}", code));
     b.unit(
-        &["円", "¥", "JPY", "yen", "日元", "엔"],
+        &[
+            "円", "¥", "JPY", "yen", "yens", "yenes", "iene", "ienes", "日元", "엔",
+        ],
         &cur("JPY"),
         Ratio::one(),
         c,
     );
+    // 銭 (sen) is only for prices such as 29円80銭/kWh.
+    b.unit(&["銭"], &cur("JPY"), dec("0.01"), c);
     b.unit(
-        &["$", "USD", "dollar", "dollars", "ドル", "美元", "달러"],
+        &[
+            "$", "USD", "dollar", "dollars", "dólar", "dólares", "US$", "ドル", "美元", "달러",
+        ],
         &cur("USD"),
         Ratio::one(),
         c,
@@ -1126,13 +1557,23 @@ fn build_table() -> HashMap<String, Entry> {
         c,
     );
     b.unit(
-        &["元", "CNY", "RMB", "yuan", "人民元", "人民币", "위안"],
+        &[
+            "元",
+            "CNY",
+            "RMB",
+            "yuan",
+            "yuans",
+            "yuanes",
+            "人民元",
+            "人民币",
+            "위안",
+        ],
         &cur("CNY"),
         Ratio::one(),
         c,
     );
     b.unit(
-        &["₩", "KRW", "won", "ウォン", "韩元", "원"],
+        &["₩", "KRW", "won", "wons", "wones", "ウォン", "韩元", "원"],
         &cur("KRW"),
         Ratio::one(),
         c,
@@ -1143,10 +1584,16 @@ fn build_table() -> HashMap<String, Entry> {
         Ratio::one(),
         c,
     );
+    b.unit(
+        &["R$", "BRL", "real", "reais", "reales"],
+        &cur("BRL"),
+        Ratio::one(),
+        c,
+    );
     for code in [
-        "CHF", "CAD", "AUD", "NZD", "HKD", "SGD", "TWD", "THB", "VND", "PHP", "IDR", "MYR", "BRL",
-        "MXN", "SEK", "NOK", "DKK", "ZAR", "TRY", "SAR", "AED", "PLN", "CZK", "HUF", "ILS", "EGP",
-        "NGN", "KES", "ARS", "CLP", "COP", "PEN", "PKR", "BDT", "LKR", "RUB", "UAH",
+        "CHF", "CAD", "AUD", "NZD", "HKD", "SGD", "TWD", "THB", "VND", "PHP", "IDR", "MYR", "MXN",
+        "SEK", "NOK", "DKK", "ZAR", "TRY", "SAR", "AED", "PLN", "CZK", "HUF", "ILS", "EGP", "NGN",
+        "KES", "ARS", "CLP", "COP", "PEN", "PKR", "BDT", "LKR", "RUB", "UAH",
     ] {
         b.unit(&[code], &cur(code), Ratio::one(), c);
     }
@@ -1156,21 +1603,46 @@ fn build_table() -> HashMap<String, Entry> {
         &[
             "個", "人", "回", "本", "枚", "匹", "冊", "台", "件", "杯", "箱", "袋", "着", "足",
             "軒", "頭", "羽", "粒", "錠", "名", "点", "つ", "歳", "才", "階", "番", "倍", "個目",
-            "回目", "times", "pcs", "pc", "piece", "pieces", "个", "次", "位", "개", "명", "번",
-            "살",
+            "回目", "times", "pcs", "pc", "piece", "pieces", "pieza", "piezas", "pièce", "pièces",
+            "peça", "peças", "unidad", "unidades", "unité", "unités", "unidade", "vez", "veces",
+            "vezes", "fois", "个", "次", "位", "개", "명", "번", "살",
         ],
         Ratio::one(),
     );
     // Number words
-    b.factor(&["dozen", "ダース", "打"], Ratio::from_i64(12));
+    b.factor(
+        &[
+            "dozen",
+            "docena",
+            "docenas",
+            "douzaine",
+            "douzaines",
+            "dúzia",
+            "dúzias",
+            "ダース",
+            "打",
+        ],
+        Ratio::from_i64(12),
+    );
     b.factor(&["十"], Ratio::from_i64(10));
     b.factor(&["百", "hundred", "백"], Ratio::from_i64(100));
     b.factor(&["千", "thousand", "천"], Ratio::from_i64(1000));
     b.factor(&["万", "萬", "만"], Ratio::from_i64(10_000));
-    b.factor(&["million"], Ratio::from_i64(1_000_000));
+    b.factor(
+        &[
+            "million", "millions", "millón", "millones", "milhão", "milhões",
+        ],
+        Ratio::from_i64(1_000_000),
+    );
     b.factor(&["億", "亿", "억"], Ratio::from_i64(100_000_000));
-    b.factor(&["billion"], Ratio::from_i64(1_000_000_000));
-    b.factor(&["兆", "trillion"], Ratio::from_i64(1_000_000_000_000));
+    b.factor(
+        &["billion", "milliard", "milliards", "bilhão", "bilhões"],
+        Ratio::from_i64(1_000_000_000),
+    );
+    b.factor(
+        &["兆", "trillion", "trilhão", "trilhões"],
+        Ratio::from_i64(1_000_000_000_000),
+    );
     b.factor(&["京"], Ratio::from_i64(10_000_000_000_000_000));
     b.map
 }

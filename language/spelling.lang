@@ -1,0 +1,64 @@
+# The name somebody most likely meant: "did you mean print?"
+
+# How many letters have to be added, left out or changed to make b of a.
+fn distance(a, b) {
+  a = chars(a)
+  b = chars(b)
+  row = [0]
+  for j, _ in b {
+    push(row, j)
+  }
+  for i, c in a {
+    # `corner` is what was before this row at the place to the left.
+    corner = row[1]
+    row[1] = i
+    for j, d in b {
+      changed = corner
+      if c != d {
+        changed += 1
+      }
+      corner = row[j + 1]
+      row[j + 1] = min(changed, corner + 1, row[j] + 1)
+    }
+  }
+  return row[-1]
+}
+
+# The closest of the candidates; nil when none is close. When several are, the
+# one closest in length counts, then the first in the alphabet, so that the
+# same mistake always gets the same answer.
+fn closest(name, candidates) {
+  size = len(name)
+  most = 3
+  if size <= 2 {
+    most = 1
+  } else if size <= 5 {
+    most = 2
+  }
+  best = nil
+  best_score = 0
+  for other in candidates {
+    apart = abs(len(other) - size)
+    # One or two letters are close to any other: one has to be the same.
+    if other != name and apart <= most and (size > 2 or shares_letter(name, other)) {
+      far = distance(name, other)
+      score = far * 1000 + apart
+      if far <= most {
+        if best == nil or score < best_score or (score == best_score and other < best) {
+          best = other
+          best_score = score
+        }
+      }
+    }
+  }
+  return best
+}
+
+fn shares_letter(a, b) {
+  for c in b {
+    if c in a {
+      return true
+    }
+  }
+  return false
+}

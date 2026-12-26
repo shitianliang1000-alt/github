@@ -1,0 +1,59 @@
+Where the word at the cursor, the sign ‸, is defined in the program. See
+tests/language.mjs for the format.
+
+=== a function, from its call
+? definition ja
+関数 倍(x) { x * 2 を 返す }
+表示(倍‸(3))
+---
+1:4-1:5 倍
+
+=== a function that is defined further down
+? definition en
+print(dou‸ble(2))
+fn double(x) { x * 2 }
+---
+2:4-2:10 double
+
+=== a variable is defined where it first stands
+? definition en
+total = 5
+total += 1
+print("{to‸tal}")
+---
+1:1-1:6 total
+
+=== a method and a class
+? definition en
+class Account {
+  fn deposit(amount) { }
+}
+Account().dep‸osit(1)
+---
+2:6-2:13 deposit
+
+=== a name with the ending of a verb
+? definition ja
+関数 挨拶(人) { "こんにちは、{人}" を 表示 }
+「花子」を 挨拶する‸
+---
+1:4-1:6 挨拶
+
+=== functions of Lang are not defined in the program
+? definition en
+pri‸nt(1)
+---
+
+=== an imported file
+? definition en
+import "tools.lang"
+print(too‸ls.twice(2))
+---
+1:8-1:20 "tools.lang"
+
+=== an imported file with another name
+? definition en
+import "lib/tools.lang" as t
+print(t‸.twice(2))
+---
+1:28-1:29 t

@@ -1,0 +1,231 @@
+# raw
+# What only the lang command needs (compiler/main.lang), and other programs
+# that say `needs programs.run` or `needs env`: to start a program that is a
+# list of bytes, to know where it is itself, to write errors, and to see the
+# environment. A program that uses none of this does not have this file.
+
+import "core"
+import "encodings"
+
+# is_file(path): whether it can be read (a folder cannot).
+fn b_is_file(path) {
+  core.want_text(path, 1, named("is_file"))
+  p = core.utf8_encode(path)
+  return core.truth(host_file_size(p, core.BYTES) >= 0)
+}
+
+# text_or_nil(path): the text in a file, or nil when it is none.
+fn b_text_or_nil(path) {
+  p = core.read_file(path, named("text_or_nil"))
+  return encodings.text_of(p, core.BYTES)
+}
+
+# env(name): a text, or nil.
+fn b_env(name) {
+  core.want_text(name, 1, named("env"))
+  if core.may(3) == 0 {
+    core.fail_need(3, 0)
+  }
+  if NATIVE == 1 {
+    p = linux.environment(core.text_join2(name, "="))
+    if p == 0 {
+      return 0
+    }
+    return core.utf8_decode(p, core.c_size(p), 0)
+  }
+  key = core.c_text(name)
+  size = 1024
+  while true {
+    p = core.alloc(size)
+    n = system(1000, real(key), real(p), size)
+    if n < 0 {
+      return 0
+    }
+    if n <= size {
+      return core.utf8_decode(p, n, 0)
+    }
+    size = n
+  }
+}
+
+# complain(text): the text as a line of its own among the errors.
+fn b_complain(t) {
+  core.want_text(t, 1, named("complain"))
+  core.out_flush()
+  p = core.utf8_encode(t)
+  n = core.BYTES
+  q = core.alloc(n + 1)
+  mem_copy(q, p, n)
+  store8(q + n, 10)
+  host_write(2, q, n + 1)
+  return 0
+}
+
+# own_path(): where the program that runs is.
+fn b_own_path() {
+  if NATIVE == 1 {
+    p = core.alloc(4096)
+    n = system(89, real(core.c_text("/proc/self/exe")), real(p), 4096)
+    if n < 0 {
+      return ""
+    }
+    return core.utf8_decode(p, n, 0)
+  }
+  n = host_arg_size(-1)
+  p = core.alloc(n + 1)
+  host_arg_copy(-1, p)
+  return core.utf8_decode(p, n, 0)
+}
+
+# working_folder(): where names without a folder are looked for.
+fn b_working_folder() {
+  p = core.alloc(8192)
+  n = system(79, real(p), 8192)
+  if n <= 0 {
+    return ""
+  }
+  return core.utf8_decode(p, core.c_size(p), 0)
+}
+
+# real_folder(path): where a folder really leads, also when it is not there
+# yet.
+fn b_real_folder(path) {
+  core.want_text(path, 1, named("real_folder"))
+  if NATIVE == 1 {
+    p = core.utf8_encode(path)
+    n = linux.real_path(p, core.BYTES)
+    if n < 0 {
+      return path
+    }
+    return core.utf8_decode(linux.PATH, n, 0)
+  }
+  name = core.c_text(path)
+  size = 1024
+  while true {
+    p = core.alloc(size)
+    n = system(1006, real(name), real(p), size)
+    if n < 0 {
+      return path
+    }
+    if n <= size {
+      return core.utf8_decode(p, n, 0)
+    }
+    size = n
+  }
+}
+
+# ask(text): what somebody answers to the text, or nil when there is nobody
+# to ask: the input or the errors go somewhere else than to a screen.
+fn b_ask(t) {
+  core.want_text(t, 1, named("ask"))
+  core.out_flush()
+  room = core.alloc(1024)
+  if system(16, 0, 21505, real(room)) < 0 or system(16, 2, 21505, real(room)) < 0 {
+    return 0
+  }
+  p = core.utf8_encode(t)
+  host_write(2, p, core.BYTES)
+  n = 0
+  while n < 1000 {
+    if system(0, 0, real(room + n), 1) <= 0 {
+      break
+    }
+    if load8(room + n) == 10 {
+      break
+    }
+    n += 1
+  }
+  return core.utf8_decode(room, n, 0)
+}
+
+# run_program(bytes, name, arguments): goes on as this program, which gets
+# the arguments and is called `name`.
+fn b_run_program(bytes, name, arguments) {
+  core.want_list(bytes, 1, named("run_program"))
+  core.want_text(name, 2, named("run_program"))
+  core.want_list(arguments, 3, named("run_program"))
+  n = core.llen(bytes)
+  data = core.alloc(n + 1)
+  for i in 0..<n {
+    store8(data + i, core.untag(core.lget(bytes, i)))
+  }
+  core.out_flush()
+  many = core.llen(arguments)
+  if NATIVE == 1 {
+    words = core.alloc(8 * many + 24)
+    store(words, real(core.c_text(name)))
+    for i in 0..<many {
+      core.want_text(core.lget(arguments, i), 3, named("run_program"))
+      store(words + 8 * i + 8, real(core.c_text(core.lget(arguments, i))))
+    }
+    store(words + 8 * many + 8, 0)
+    place = file_for(data, n)
+    if place >= 0 {
+      # The arguments of this program are followed by the environment.
+      around = linux.ARGUMENTS + 8 * load(linux.ARGUMENTS) + 16
+      system(322, place, real(core.c_text("")), real(words), real(around), 4096)
+    }
+    linux.complain("error: the program cannot be started\n")
+    host_exit(126)
+  } else {
+    # The host runs it: it gets the arguments one after the other, each with
+    # a 0 after it.
+    sb = core.sb_new()
+    for i in 0..<many {
+      core.sb_text(sb, core.lget(arguments, i))
+      core.sb_char(sb, 0)
+    }
+    words = core.utf8_encode(core.sb_done(sb))
+    size = core.BYTES
+    host_exit(system(1005, data, n, words, size, real(core.c_text(name))))
+  }
+  unreachable()
+}
+
+# In an executable: the number of an open file with the program in it. Its
+# name is gone already, so nothing of it stays.
+fn file_for(data, n) {
+  if NATIVE == 1 {
+    # In memory: closed when the program starts, and allowed to be one.
+    file = system(319, real(core.c_text("lang")), 17)
+    if file < 0 {
+      file = system(319, real(core.c_text("lang")), 1)
+    }
+    if file >= 0 {
+      if write_all(file, data, n) {
+        return file
+      }
+      return -1
+    }
+    name = core.c_text("/tmp/lang-0000000000000000")
+    system(318, real(name + 10), 16, 0)
+    for i in 10..<26 {
+      store8(name + i, 97 + bit_and(load8(name + i), 15))
+    }
+    # Only for writing, new, and for nobody else.
+    file = system(2, real(name), 193, 448)
+    if file < 0 {
+      return -1
+    }
+    ok = write_all(file, data, n)
+    system(3, file)
+    file = system(2, real(name), 524288)
+    system(87, real(name))
+    if ok {
+      return file
+    }
+  }
+  return -1
+}
+
+fn write_all(file, p, n) {
+  while n > 0 {
+    k = system(1, file, real(p), n)
+    if k <= 0 {
+      return 1 == 0
+    }
+    p += k
+    n -= k
+  }
+  return 1 == 1
+}

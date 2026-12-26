@@ -3,7 +3,7 @@
 //! * names that are never defined (typos) — with "did you mean …?"
 //! * built-in functions that need a permission the program did not declare
 //! * what each function *does* (reads files, prints, uses randomness …),
-//!   for `kotoba explain`
+//!   for `lang explain`
 
 use crate::ast::*;
 use crate::caps::{builtin_cap, collect_needs, needs_line, CapKind, Need};
@@ -12,6 +12,9 @@ use crate::interp::{all_builtin_names, builtin_canonical, is_constant_name};
 use crate::keywords;
 use crate::lexer::Tok;
 use crate::natural::{self, Reading, Target};
+use crate::num::Num;
+use crate::ops::percent_plain;
+use crate::units;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 #[derive(Clone, Copy)]
@@ -167,7 +170,7 @@ fn walk_expr<'a>(e: &'a Expr, f: &mut dyn FnMut(Node<'a>)) {
     }
 }
 
-fn import_name(path: &str, alias: &Option<std::rc::Rc<str>>) -> String {
+pub fn import_name(path: &str, alias: &Option<std::rc::Rc<str>>) -> String {
     match alias {
         Some(a) => a.to_string(),
         None => std::path::Path::new(path)
@@ -181,52 +184,80 @@ fn import_name(path: &str, alias: &Option<std::rc::Rc<str>>) -> String {
 /// parameters, loop variables, imports).
 pub fn defined_names(stmts: &[Stmt]) -> HashSet<String> {
     let mut names = HashSet::new();
-    walk(stmts, false, &mut |n| match n {
-        Node::Stmt(s) => match &s.kind {
-            StmtKind::Let { name, .. } => {
-                names.insert(name.to_string());
-            }
-            // `x = …` creates x; `x += …` needs an x that already exists.
-            StmtKind::Assign {
-                target, op: None, ..
-            } => {
-                if let ExprKind::Ident(name) = &target.kind {
-                    names.insert(name.to_string());
-                }
-            }
-            StmtKind::Fn(def) => {
-                if let Some(n) = &def.name {
-                    names.insert(n.to_string());
-                }
-                names.extend(def.params.iter().map(|p| p.to_string()));
-            }
-            StmtKind::For { var, var2, .. } => {
-                names.insert(var.to_string());
-                if let Some(v) = var2 {
-                    names.insert(v.to_string());
-                }
-            }
-            StmtKind::Try { var: Some(v), .. } => {
-                names.insert(v.to_string());
-            }
-            StmtKind::Import { path, alias } => {
-                names.insert(import_name(path, alias));
-            }
-            StmtKind::Class(def) => {
-                names.insert(def.name.to_string());
-                for m in &def.methods {
-                    names.extend(m.params.iter().map(|p| p.to_string()));
-                }
-            }
-            _ => {}
-        },
-        Node::Expr(e) => {
-            if let ExprKind::Lambda(def) = &e.kind {
-                names.extend(def.params.iter().map(|p| p.to_string()));
-            }
+    walk(stmts, false, &mut |n| {
+        names.extend(names_defined_by(n));
+        for def in functions_of(n) {
+            names.extend(def.params.iter().map(|p| p.to_string()));
         }
     });
     names
+}
+
+/// The names that a statement gives to things, without parameters.
+fn names_defined_by(n: Node) -> Vec<String> {
+    let Node::Stmt(s) = n else { return Vec::new() };
+    match &s.kind {
+        StmtKind::Let { name, .. } => vec![name.to_string()],
+        // `x = …` creates x; `x += …` needs an x that already exists.
+        StmtKind::Assign {
+            target, op: None, ..
+        } => match &target.kind {
+            ExprKind::Ident(name) => vec![name.to_string()],
+            _ => Vec::new(),
+        },
+        StmtKind::Fn(def) => def.name.iter().map(|n| n.to_string()).collect(),
+        StmtKind::For { var, var2, .. } => {
+            let more = var2.iter().map(|v| v.to_string());
+            std::iter::once(var.to_string()).chain(more).collect()
+        }
+        StmtKind::Try { var: Some(v), .. } => vec![v.to_string()],
+        StmtKind::Import { path, alias } => vec![import_name(path, alias)],
+        StmtKind::Class(def) => vec![def.name.to_string()],
+        _ => Vec::new(),
+    }
+}
+
+/// The functions that a statement or an expression is made of.
+fn functions_of(n: Node<'_>) -> Vec<&FnDef> {
+    match n {
+        Node::Stmt(s) => match &s.kind {
+            StmtKind::Fn(def) => vec![&**def],
+            StmtKind::Class(def) => def.methods.iter().map(|m| &**m).collect(),
+            _ => Vec::new(),
+        },
+        Node::Expr(e) => match &e.kind {
+            ExprKind::Lambda(def) => vec![&**def],
+            _ => Vec::new(),
+        },
+    }
+}
+
+/// Where each name can be used: in the function at a place, or everywhere.
+fn places_of_names(
+    stmts: &[Stmt],
+    place: Option<Span>,
+    places: &mut HashMap<String, Vec<Option<Span>>>,
+) {
+    let mut function: Option<Span> = None;
+    walk(stmts, true, &mut |n| {
+        let span = match n {
+            Node::Stmt(s) => s.span,
+            Node::Expr(e) => e.span,
+        };
+        if function.is_some_and(|f| f.start <= span.start && span.end <= f.end) {
+            return;
+        }
+        for name in names_defined_by(n) {
+            places.entry(name).or_default().push(place);
+        }
+        for def in functions_of(n) {
+            function = Some(span);
+            for p in &def.params {
+                places.entry(p.to_string()).or_default().push(Some(span));
+            }
+            places_of_names(&def.body, Some(span), places);
+        }
+    });
 }
 
 /// Is this method name one the language gives a meaning to (`str`, `init`)?
@@ -250,6 +281,27 @@ pub fn member_names(stmts: &[Stmt]) -> HashSet<String> {
             }
         }
     }
+    names
+}
+
+/// The names that the program gives to parts of its own maps: `env` in
+/// `{env: "test"}` and in `config.env = "live"`.
+fn key_names(stmts: &[Stmt]) -> HashSet<String> {
+    let mut names = HashSet::new();
+    walk(stmts, false, &mut |n| match n {
+        Node::Expr(e) => {
+            if let ExprKind::Map(pairs) = &e.kind {
+                names.extend(pairs.iter().map(|(k, _)| k.to_string()));
+            }
+        }
+        Node::Stmt(s) => {
+            if let StmtKind::Assign { target, .. } = &s.kind {
+                if let ExprKind::Field(_, name) = &target.kind {
+                    names.insert(name.to_string());
+                }
+            }
+        }
+    });
     names
 }
 
@@ -297,7 +349,7 @@ fn callee_spans(stmts: &[Stmt]) -> HashSet<(u32, u32)> {
 pub struct Report {
     pub errors: Vec<KError>,
     pub warnings: Vec<KError>,
-    /// Changes that would mend some of the errors, for `kotoba fix`.
+    /// Changes that would mend some of the errors, for `lang fix`.
     pub fixes: Vec<Fix>,
 }
 
@@ -307,6 +359,8 @@ pub struct Report {
 pub struct Fix {
     pub span: Span,
     pub text: String,
+    /// The error it mends: its place in `Report::errors`.
+    pub error: usize,
 }
 
 /// Where a `needs` line goes: after a first line that starts the file
@@ -332,8 +386,9 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
     let source = diag::source(prog.file).map(|(_, text)| text);
     let program_lang = source.as_deref().and_then(main_language).unwrap_or("en");
     let needs_at = source.as_deref().map(needs_insert_at).unwrap_or(0);
-    // The fix found for each misspelled name, for its other places.
-    let mut name_fixes: HashMap<String, Option<String>> = HashMap::new();
+    // The fix found for each misspelled name, for its other places, and
+    // the error that reports the name.
+    let mut name_fixes: HashMap<String, (Option<String>, usize)> = HashMap::new();
     let mut defined = defined_names(&prog.stmts);
     defined.extend(extra.iter().cloned());
     // Fields of a class, to point out `balance` written for `self.balance`.
@@ -343,8 +398,11 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             fields.extend(def.fields.iter().map(|f| f.name.to_string()));
         }
     }
-    // A method `obj.save()` is the class's own, not the built-in `save`.
-    let members = member_names(&prog.stmts);
+    // A method `obj.save()` is the class's own, not the built-in `save`, and
+    // `config.env` is what the program calls env in its maps. If it is the
+    // function after all, the program stops there for want of permission.
+    let mut members = member_names(&prog.stmts);
+    members.extend(key_names(&prog.stmts));
 
     let needs = match collect_needs(prog) {
         Ok(n) => n,
@@ -457,6 +515,7 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
                     fixes.push(Fix {
                         span: Span::new(prog.file, needs_at, needs_at),
                         text: format!("{}\n", example),
+                        error: errors.len(),
                     });
                     errors.push(
                         KError::new(
@@ -479,10 +538,11 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             return;
         }
         if !reported.insert(format!("name:{}", name)) {
-            if let Some(Some(text)) = name_fixes.get(&*name) {
+            if let Some((Some(text), error)) = name_fixes.get(&*name) {
                 fixes.push(Fix {
                     span,
                     text: text.clone(),
+                    error: *error,
                 });
             }
             return;
@@ -554,10 +614,83 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
             fixes.push(Fix {
                 span,
                 text: text.clone(),
+                error: errors.len(),
             });
         }
-        name_fixes.insert(name.to_string(), fix);
+        name_fixes.insert(name.to_string(), (fix, errors.len()));
         errors.push(e);
+    });
+
+    let mut unknown: HashSet<String> = HashSet::new();
+    let own_units = things_with_their_unit(&prog.stmts);
+    let mut places = HashMap::new();
+    places_of_names(&prog.stmts, None, &mut places);
+    let is_variable = |name: &str, at: Span| {
+        let inside = |p: &Option<Span>| match p {
+            Some(f) => f.start <= at.start && at.end <= f.end,
+            None => true,
+        };
+        extra.contains(name) || places.get(name).is_some_and(|p| p.iter().any(inside))
+    };
+    walk(&prog.stmts, false, &mut |n| match n {
+        Node::Expr(Expr {
+            kind: ExprKind::Bin(BinOp::Mul, a, b),
+            span,
+        }) => warnings.extend(times_everything(a, b, *span)),
+        Node::Expr(Expr {
+            kind: ExprKind::Qty(_, unit) | ExprKind::Convert(_, unit),
+            span,
+        }) => {
+            for (def, _) in &unit.terms {
+                let name = &*def.name;
+                let (divides, meant) = with_the_variable(*span, name);
+                let own = def.kind == units::Kind::Custom;
+                let hint = |e: KError, meant: Option<String>| match meant {
+                    Some(text) => e.hint(t!("to calculate with the variable, write {}", text)),
+                    None => e,
+                };
+                if !is_variable(name, *span) {
+                    // A unit, and nothing else.
+                } else if own && (divides || !(extra.contains(name) || own_units.contains(name))) {
+                    let e = KError::new(
+                        ErrorKind::Unit,
+                        Some(*span),
+                        t!(
+                            "'{}' is a variable of this program, so it cannot be a unit",
+                            name
+                        ),
+                    );
+                    fixes.extend(meant.clone().map(|text| Fix {
+                        span: *span,
+                        text,
+                        error: errors.len(),
+                    }));
+                    errors.push(hint(e, meant));
+                    continue;
+                } else if divides {
+                    let e = KError::new(
+                        ErrorKind::Unit,
+                        Some(*span),
+                        t!("'{}' is the unit here, not the variable", name),
+                    );
+                    warnings.push(hint(e, meant));
+                }
+                let several = def.name.chars().count() > 1;
+                let known = units::in_other_case(&def.name)
+                    .filter(|_| def.kind == units::Kind::Custom && several);
+                if let Some(known) = known {
+                    if unknown.insert(def.name.to_string()) {
+                        let e = KError::new(
+                            ErrorKind::Unit,
+                            Some(*span),
+                            t!("'{}' is not a unit that Lang knows", def.name),
+                        );
+                        warnings.push(e.hint(t!("did you mean '{}'?", known)));
+                    }
+                }
+            }
+        }
+        _ => {}
     });
 
     for n in &needs {
@@ -577,6 +710,83 @@ pub fn check(prog: &Program, extra: &HashSet<String>) -> Report {
         warnings,
         fixes,
     }
+}
+
+/// The names that the program uses for a thing and for its unit:
+/// `apples = 5 apples`.
+fn things_with_their_unit(stmts: &[Stmt]) -> HashSet<String> {
+    let mut names = HashSet::new();
+    walk(stmts, false, &mut |n| {
+        let Node::Stmt(s) = n else { return };
+        let (name, value) = match &s.kind {
+            StmtKind::Let { name, value, .. } => (name, value),
+            StmtKind::Assign { target, value, .. } => match &target.kind {
+                ExprKind::Ident(name) => (name, value),
+                _ => return,
+            },
+            _ => return,
+        };
+        walk_expr(value, &mut |n| {
+            if let Node::Expr(e) = n {
+                if let ExprKind::Qty(_, unit) = &e.kind {
+                    if unit.terms.iter().any(|(def, _)| def.name == *name) {
+                        names.insert(name.to_string());
+                    }
+                }
+            }
+        });
+    });
+    names
+}
+
+/// How the amount at `span` is written if a name in it is meant to be the
+/// variable: `1000円 / 人数` for `1000円/人数`, and `2 * x` for `2x`; and
+/// whether the name stands after / or *.
+fn with_the_variable(span: Span, name: &str) -> (bool, Option<String>) {
+    let text = diag::source(span.file)
+        .and_then(|(_, text)| {
+            Some(
+                text.get(span.start as usize..span.end as usize)?
+                    .to_string(),
+            )
+        })
+        .unwrap_or_default();
+    for (at, _) in text.match_indices(name) {
+        let (before, rest) = text.split_at(at);
+        if let Some(sign) = before.chars().last().filter(|c| "/*·".contains(*c)) {
+            let amount = &before[..before.len() - sign.len_utf8()];
+            let sign = if sign == '/' { '/' } else { '*' };
+            return (true, Some(format!("{} {} {}", amount, sign, rest)));
+        }
+        let number = before.trim_end();
+        let is_plain = |c: char| c.is_ascii_digit() || c == '.' || c == '_';
+        if !number.is_empty() && number.chars().all(is_plain) {
+            return (false, Some(format!("{} * {}", number, rest)));
+        }
+    }
+    (false, None)
+}
+
+/// `x * 100%` is x. People who write it want to see x as a percentage.
+fn times_everything(a: &Expr, b: &Expr, span: Span) -> Option<KError> {
+    let everything = |e: &Expr| match &e.kind {
+        ExprKind::Percent(x) => matches!(&x.kind, ExprKind::Num(n) if *n == Num::int(100)),
+        ExprKind::Qty(n, u) => u.is_percent() && percent_plain(n, u) == Num::int(1),
+        _ => false,
+    };
+    let x = match (everything(a), everything(b)) {
+        (true, false) => b,
+        (false, true) => a,
+        _ => return None,
+    };
+    let (_, text) = diag::source(x.span.file)?;
+    let x = text.get(x.span.start as usize..x.span.end as usize)?;
+    let e = KError::new(
+        ErrorKind::Unit,
+        Some(span),
+        t!("100% of a number is the number itself"),
+    );
+    Some(e.hint(t!("to show it as a percentage, write {} -> %", x)))
 }
 
 // ---------- effects (for `explain`) ----------
@@ -888,9 +1098,9 @@ pub fn analyze(prog: &Program) -> Analysis {
 /// in the order the languages first appear.
 fn language_counts(src: &str, file: u32) -> Vec<(&'static str, usize)> {
     let kw = keywords::KeywordSet::for_source(src);
-    // A program with a mistake still counts the words before it, so that
-    // the error about the mistake comes in the program's language.
-    let toks = crate::lexer::lex_until_error(src, file, &kw);
+    // A program with a mistake still counts the words on the other lines, so
+    // that the error about the mistake comes in the program's language.
+    let toks = crate::lexer::lex_past_errors(src, file, &kw);
     let declared = keywords::pragma_langs(src).is_some();
     let mut counts: Vec<(&'static str, usize)> = Vec::new();
     // Names that more than one language uses ("ordenar" is Spanish and
@@ -993,7 +1203,7 @@ pub fn message_lang(src: &str) -> Option<Lang> {
     if let Some(l) = main_language(src).filter(|l| *l != "en") {
         return Lang::from_code(l);
     }
-    match keywords::detect_langs(src).first() {
+    match keywords::letter_langs(src).first() {
         Some(&"ja") => Some(Lang::Ja),
         Some(&"ko") => Some(Lang::Ko),
         _ => None,
@@ -1028,8 +1238,10 @@ mod tests {
         assert_eq!(main_language("ordenar(xs)\nimprimir(xs)"), Some("es"));
         // …but a variable with a Spanish name is only a name.
         assert_eq!(main_language("texto = 1\nprint(texto)"), Some("en"));
-        // A program with a mistake still counts the words before it…
+        // A program with a mistake still counts the words on other lines…
         assert_eq!(main_language("表示(7 // 2)"), Some("ja"));
+        assert_eq!(main_language("開始 = 9時15分\n表示(開始)"), Some("ja"));
+        assert_eq!(main_language("x = 'a\ny = 5 & 3\nafficher(x)"), Some("fr"));
         // …and one that uses no words follows its `# lang:` line.
         assert_eq!(main_language("# lang: es\nx = 1 +"), Some("es"));
         assert_eq!(message_lang("# lang: fr\nx = 3 & 4"), Some(Lang::Fr));

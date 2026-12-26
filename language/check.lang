@@ -1,0 +1,519 @@
+# What is wrong with a program before it runs: names that it never defines,
+# functions that need a permission it does not ask for, and slips (see
+# slips.lang). Most problems come with the change that mends them.
+#
+# A problem is {level, about, kind, message, hint, start, end, fixes}, where
+# `level` is "error" or "warning", `about` the kind of the problem and `kind`
+# the same as its reader calls it. Each fix is {start, end, text}: the text to
+# write in place of what is there. All fixes of a problem go together.
+
+import "detect"
+import "languages"
+import "matrices"
+import "messages"
+import "natural"
+import "parser"
+import "permissions"
+import "slips"
+import "spelling"
+import "tree"
+import "../runtime/units"
+import "words"
+
+# The names for matrices that no other word is mistaken for.
+let MATRIX_FUNCTIONS = filter(
+  map(matrices.FUNCTIONS, about => about.name), name => len(name) > 4
+)
+
+# The problems of a program, for a reader of `page` when the program itself
+# does not tell which language its reader knows.
+fn problems_of(src, page) {
+  c = look_at(src, page)
+  return c.problems + c.warnings
+}
+
+# Reads a program and looks for its problems: {tree, problems, warnings, names,
+# own, …}, where `names` are the keys of a map. `page` and `asked` are the
+# languages for messages, as in detect.begin.
+fn look_at(src, page, asked = nil) {
+  c = detect.begin(src, page, asked)
+  c.problems = []
+  c.warnings = []
+  if c.mistake == nil {
+    found = parser.parse(src, c.toks, c.keywords)
+    c.mistake = found.mistake
+    c.tree = found.tree
+  }
+  if c.mistake != nil {
+    m = c.mistake
+    problem = add_problem(c, "error", "syntax", m.message, m.hint, m.start, m.end)
+    meant = comparison_meant(c.toks, m.start)
+    if meant != nil {
+      problem.hint = messages.say("did you mean '\{\}'?", [meant.text])
+      problem.fixes = [meant]
+    }
+  } else {
+    check_tree(c)
+  }
+  return c
+}
+
+fn add_problem(c, level, kind, message, hint, start, end) {
+  problem = {
+    level: level, about: kind, kind: messages.say(kind), message: message,
+    hint: hint, start: start, end: end, fixes: []
+  }
+  if level == "warning" {
+    push(c.warnings, problem)
+  } else {
+    push(c.problems, problem)
+  }
+  return problem
+}
+
+# In a condition, = asks whether two things are equal, which is written ==.
+# The change that a mistake at `start` needs then, or nil: it is about
+# something else.
+fn comparison_meant(toks, start) {
+  i = index_of(toks.starts, start)
+  if i == nil or toks.kinds[i] != "op" or toks.vals[i] != "=" {
+    return nil
+  }
+  k = i - 1
+  while k > 0 and not (toks.kinds[k] == "kw" and toks.vals[k] in ["if", "while"]) {
+    if toks.kinds[k] == "nl" or toks.vals[k] == "\{" {
+      return nil
+    }
+    k -= 1
+  }
+  if k == 0 {
+    return nil
+  }
+  # Some languages have === and =< too.
+  if toks.vals[i - 1] in ["==", "!="] and toks.ends[i - 1] == start {
+    return {start: toks.starts[i - 1], end: toks.ends[i], text: toks.vals[i - 1]}
+  }
+  if toks.vals[i + 1] == "<" and toks.starts[i + 1] == toks.ends[i] {
+    return {start: start, end: toks.ends[i + 1], text: "<="}
+  }
+  return {start: start, end: toks.ends[i], text: "=="}
+}
+
+fn check_tree(c) {
+  c.names = tree.defined_in(c.tree)
+  c.fields = tree.members_of(c.tree, false)
+  # A method obj.save() is the class's own, not the function save, and
+  # config.env is what the program calls env in its maps. If it is the
+  # function after all, the program stops there for want of permission.
+  c.members = tree.members_of(c.tree, true) + tree.keys_of(c.tree)
+  c.modules = map(filter(c.tree, node => node.k == "import"), tree.import_name)
+  c.known = known_functions(c)
+  c.asked = asked_permissions(c)
+  c.used = {}
+  c.folders = {}
+  # The problem each name is in, and what to write in its place.
+  c.reported = {}
+  tree.walk(c.tree, node => note_folder(c, node))
+  tree.walk(c.tree, node => check_node(c, node))
+  c.places = tree.places_of(c.tree)
+  c.own_units = {}
+  c.unknown_units = {}
+  tree.walk(c.tree, node => note_own_units(c, node))
+  tree.walk(c.tree, node => check_units(c, node))
+  for need in c.asked {
+    if not has(c.used, need.permission) {
+      add_problem(c, "warning", "permission", messages.say(
+        "the declared permission '\{\}' is never used", [need.permission]
+      ), nil, need.start, need.end)
+    }
+  }
+  for slip in slips.slips_in(c.src, c.tree, name => function_of(c, name, reading_of(c, name))) {
+    problem = add_problem(c, "warning", slip.about, slip.message, slip.hint, slip.start, slip.end)
+    problem.fixes = slip.fixes
+  }
+}
+
+# The names of functions in the languages of the program: only those are
+# suggested for a name that is misspelled.
+fn known_functions(c) {
+  found = []
+  used = c.keywords.languages
+  if c.own != nil {
+    used = unique(used + [c.own])
+  }
+  for about in words.FUNCTIONS {
+    english = about.names[1]
+    for language in used {
+      name = languages.name_in(english, language)
+      if languages.canonical(name) == english {
+        push(found, name)
+      }
+    }
+  }
+  return found
+}
+
+# The needs lines: [{permission, start, end}, …]. After one that is wrong none
+# of them counts.
+fn asked_permissions(c) {
+  asked = []
+  for node in c.tree {
+    if node.k == "needs" {
+      permission = permissions.known(node.permission)
+      if permission == nil {
+        add_problem(c, "error", "permission",
+          messages.say("unknown permission '\{\}'", [node.permission]),
+          messages.say("available: files.read \"folder\", files.write \"folder\", env"),
+          node.start, node.end)
+        return []
+      }
+      if permission == "env" and node.folder != nil {
+        add_problem(c, "error", "permission", messages.say("\{\} does not take a folder",
+          [permissions.line_for(permission, languages.NOW.writer)]), nil, node.start, node.end)
+        return []
+      }
+      push(asked, {permission: permission, start: node.start, end: node.end})
+    }
+  }
+  return asked
+}
+
+# ------------------------------------------------------------- permissions
+
+# How a word used as a function is read when it is no name: another word for
+# a function (show, 見せる), or a form of a verb (表示して, or 挨拶する for the
+# program's own 挨拶). nil when it is a name or nothing Lang knows.
+fn reading_of(c, name) {
+  if has(c.names, name) or languages.canonical(name) != nil or languages.is_constant(name) {
+    return nil
+  }
+  return natural.resolve(name, c.names)
+}
+
+# The built-in function a name stands for, by its English name, unless the
+# program has a name like it.
+fn function_of(c, name, reading) {
+  if reading != nil and not reading.own {
+    return reading.name
+  }
+  if has(c.names, name) {
+    return nil
+  }
+  return languages.canonical(name)
+}
+
+# Remembers the folder that each permission is first used for, when the
+# program says it: read_text("./notes/a.txt") is for ./notes.
+fn note_folder(c, node) {
+  if node.k != "call" {
+    return nil
+  }
+  if node.f.k == "name" {
+    node.f.called = true
+    if len(node.args) > 0 and node.args[1].k == "text" {
+      english = function_of(c, node.f.name, reading_of(c, node.f.name))
+      if english != nil {
+        permission = permissions.needed_by(english)
+        if permission != "" and not has(c.folders, permission) {
+          folder = node.args[1].v
+          if english != "list_files" {
+            folder = folder_of(folder)
+          }
+          c.folders[permission] = folder
+        }
+      }
+    }
+  }
+}
+
+# The folder a file is in: "." for "a.txt".
+fn folder_of(path) {
+  i = len(path)
+  while i > 0 and path[i] == "/" {
+    i -= 1
+  }
+  while i > 0 and path[i] != "/" {
+    i -= 1
+  }
+  while i > 1 and path[i] == "/" {
+    i -= 1
+  }
+  if i == 0 {
+    return "."
+  }
+  return path[1..i]
+}
+
+fn use_permission(c, name, permission, node) {
+  c.used[permission] = true
+  if any(c.asked, need => need.permission == permission) or has(c.reported, permission) {
+    return nil
+  }
+  c.reported[permission] = true
+  language = c.own
+  if language == nil {
+    language = "en"
+  }
+  line = permissions.line_for(permission, language)
+  if permission != "env" {
+    line = line + " \"" + get(c.folders, permission, "./data") + "\""
+  }
+  problem = add_problem(c, "error", "permission", messages.say(
+    "using \{\} requires declaring a permission (\{\})",
+    [name, permissions.described(permission)]
+  ), messages.say("add at the top of the file: \{\}", [line]), node.start, node.end)
+  at = place_for_needs(c.src)
+  push(problem.fixes, {start: at, end: at, text: line + "\n"})
+}
+
+# After a first line that starts the file (#!…) or names its languages.
+fn place_for_needs(src) {
+  at = 0
+  for line in split(src, "\n") {
+    if not starts_with(trim(line), "#!") and languages.asked_for(line) == nil {
+      break
+    }
+    at = min(at + len(line) + 1, len(src))
+  }
+  return at
+}
+
+# ------------------------------------------------------------------- units
+
+# Warns about 5 KM, which has nothing to do with km, and about x * 100%, which
+# is x.
+fn check_units(c, node) {
+  k = node.k
+  if k == "bin" and node.op == "*" {
+    if is_everything(node.a) != is_everything(node.b) {
+      x = node.a
+      if is_everything(x) {
+        x = node.b
+      }
+      add_problem(c, "warning", "unit", messages.say("100% of a number is the number itself"),
+        messages.say("to show it as a percentage, write \{\} -> %", [c.src[x.start + 1..x.end]]),
+        node.start, node.end)
+    }
+  } else if (k == "convert" or k == "num") and node.unit != nil {
+    for term in node.unit {
+      check_unit(c, term[1], node)
+    }
+  }
+}
+
+# A name that the program uses for a thing and for its unit:
+# apples = 5 apples.
+fn note_own_units(c, node) {
+  name = nil
+  if node.k == "let" {
+    name = node.name
+  } else if node.k == "assign" and node.target.k == "name" {
+    name = node.target.name
+  }
+  if name != nil and node.value != nil {
+    tree.walk([node.value], part => note_own_unit(c, name, part))
+  }
+}
+
+fn note_own_unit(c, name, node) {
+  if node.k == "num" and node.unit != nil and any(node.unit, term => term[1].name == name) {
+    c.own_units[name] = true
+  }
+}
+
+fn check_unit(c, unit, node) {
+  name = unit.name
+  own = unit.kind == "own"
+  if any(get(c.places, name, []), p => p[1] <= node.start and node.end <= p[2]) {
+    meant = with_the_variable(c.src[node.start + 1..node.end], name)
+    hint = nil
+    if meant.text != nil {
+      hint = messages.say("to calculate with the variable, write \{\}", [meant.text])
+    }
+    if own and (meant.divides or not has(c.own_units, name)) {
+      problem = add_problem(c, "error", "unit",
+        messages.say("'\{\}' is a variable of this program, so it cannot be a unit", [name]),
+        hint, node.start, node.end)
+      if meant.text != nil {
+        push(problem.fixes, {start: node.start, end: node.end, text: meant.text})
+      }
+      return nil
+    }
+    if not own and meant.divides {
+      add_problem(c, "warning", "unit",
+        messages.say("'\{\}' is the unit here, not the variable", [name]),
+        hint, node.start, node.end)
+    }
+  }
+  if not own or len(name) == 1 or has(c.unknown_units, name) {
+    return nil
+  }
+  known = units.in_other_case(name)
+  if known != nil {
+    c.unknown_units[name] = true
+    add_problem(c, "warning", "unit",
+      messages.say("'\{\}' is not a unit that Lang knows", [name]),
+      messages.say("did you mean '\{\}'?", [known]), node.start, node.end)
+  }
+}
+
+# How an amount is written if a name in it is meant to be the variable:
+# 1000円 / 人数 for 1000円/人数, and 2 * x for 2x; and whether the name stands
+# after / or *.
+fn with_the_variable(text, name) {
+  size = len(name)
+  at = 1
+  while at + size - 1 <= len(text) {
+    if text[at..at + size - 1] != name {
+      at += 1
+    } else {
+      rest = text[at..len(text)]
+      amount = text[1..at - 1]
+      sign = "*"
+      if ends_with(amount, "/") {
+        sign = "/"
+      }
+      if sign == "/" or ends_with(amount, "*") or ends_with(amount, "·") {
+        return {divides: true, text: text[1..at - 2] + " " + sign + " " + rest}
+      }
+      amount = trim(amount)
+      if amount != "" and all(chars(amount), c => c >= "0" and c <= "9" or c == "." or c == "_") {
+        return {divides: false, text: amount + " * " + rest}
+      }
+      at += size
+    }
+  }
+  return {divides: false, text: nil}
+}
+
+# 100%, 10割.
+fn is_everything(node) {
+  if node.k == "percent" {
+    return node.a.k == "num" and node.a.unit == nil and value_of(node.a) == 100
+  }
+  if node.k != "num" or node.unit == nil {
+    return false
+  }
+  first = node.unit[1]
+  return first[1].kind == "part" and value_of(node) * first[1].scale == 1
+}
+
+fn value_of(node) {
+  return parser.number_of(node.text) * node.number
+}
+
+# ------------------------------------------------------------------- names
+
+fn check_node(c, node) {
+  k = node.k
+  if k != "name" and k != "method" and k != "field" {
+    return nil
+  }
+  name = node.name
+  of_something = k != "name"
+  if of_something and has(c.members, name) {
+    return nil
+  }
+  reading = nil
+  if of_something or has(node, "called") {
+    reading = reading_of(c, name)
+  }
+  english = function_of(c, name, reading)
+  if english != nil {
+    permission = permissions.needed_by(english)
+    if permission != "" {
+      use_permission(c, name, permission, node)
+    }
+    return nil
+  }
+  if of_something or reading != nil or has(c.names, name) or languages.is_constant(name) {
+    return nil
+  }
+  known = get(c.reported, "name:" + name)
+  if known == nil {
+    c.reported["name:" + name] = unknown_name(c, name, node)
+  } else if known.text != nil {
+    push(known.problem.fixes, {start: node.start, end: node.end, text: known.text})
+  }
+}
+
+# The problem with a name that is never defined, and what to write in its
+# place, if that is clear.
+fn unknown_name(c, name, node) {
+  meant = spelling.closest(name, keys(c.names) + c.known)
+  # Functions that few programs use have to be closer.
+  rare = spelling.closest(name, MATRIX_FUNCTIONS)
+  if rare != nil and rare[1] == name[1] {
+    away = spelling.distance(name, rare)
+    if away * 3 <= len(name) and (meant == nil or away < spelling.distance(name, meant)) {
+      meant = rare
+    }
+  }
+  hint = nil
+  text = nil
+  # もしx: a keyword and a name that have run together.
+  keyword = keyword_before(name)
+  rest = nil
+  if keyword != nil {
+    rest = name[len(keyword) + 1..len(name)]
+  }
+  if has(c.fields, name) {
+    hint = messages.say("to use the field of the object, write \{\}.\{\}",
+      [languages.spelled("self"), name])
+  } else if units.is_known(name) {
+    hint = messages.say(
+      "to use it as a unit, write it right after a number (e.g. 5 \{0\}, €1.65/\{0\})", [name]
+    )
+  } else if len(c.modules) > 0 and (meant == nil or not has(c.names, meant)) {
+    hint = messages.say("if it comes from an imported file, write \{\}.\{\}",
+      [c.modules[1], name])
+  } else if keyword != nil and (meant == nil or is_known(c, rest)) {
+    hint = messages.say("maybe a space is missing between '\{\}' and '\{\}'",
+      [keyword, rest])
+    text = keyword + " " + rest
+  } else if meant != nil {
+    hint = messages.say("did you mean '\{\}'?", [meant])
+    text = meant
+  }
+  problem = add_problem(c, "error", "name", messages.say("'\{\}' is never defined", [name]),
+    hint, node.start, node.end)
+  if text != nil {
+    push(problem.fixes, {start: node.start, end: node.end, text: text})
+  }
+  return {problem: problem, text: text}
+}
+
+fn is_known(c, word) {
+  if has(c.names, word) or languages.canonical(word) != nil {
+    return true
+  }
+  # A number: 5, 1e5.
+  word = lower(word)
+  parts = split(word, "e")
+  return word in ["inf", "infinity", "nan"] or (len(parts) <= 2 and all(parts, is_digits))
+}
+
+fn is_digits(text) {
+  return text != "" and all(chars(text), c => c >= "0" and c <= "9")
+}
+
+# The longest keyword of any language that a word starts with; nil when there
+# is none. One that has only English letters, or a single one, is no sign that
+# a space is missing.
+fn keyword_before(word) {
+  found = nil
+  for row in words.KEYWORDS {
+    for spellings in row {
+      for keyword in spellings {
+        if len(keyword) >= 2 and len(keyword) < len(word) and starts_with(word, keyword) {
+          if found == nil or len(keyword) > len(found) {
+            if any(chars(keyword), ch => code_point(ch) > 127) {
+              found = keyword
+            }
+          }
+        }
+      }
+    }
+  }
+  return found
+}

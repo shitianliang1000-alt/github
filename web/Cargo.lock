@@ -3,12 +3,12 @@
 version = 3
 
 [[package]]
-name = "kotoba"
+name = "lang"
 version = "0.1.0"
 
 [[package]]
-name = "kotoba-web"
+name = "lang-web"
 version = "0.1.0"
 dependencies = [
- "kotoba",
+ "lang",
 ]

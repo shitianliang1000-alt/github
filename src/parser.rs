@@ -75,7 +75,7 @@ pub fn split_wo(toks: Vec<Token>, own: &HashSet<String>, kw: &KeywordSet) -> Vec
             out.push(t);
             continue;
         };
-        if w == "を" || !w.contains('を') || own.contains(w) {
+        if w == "を" || !w.contains('を') || own.contains(w) || is_quoted(t.span) {
             out.push(t);
             continue;
         }
@@ -128,6 +128,12 @@ pub fn split_wo(toks: Vec<Token>, own: &HashSet<String>, kw: &KeywordSet) -> Vec
         }
     }
     out
+}
+
+/// Is this a name in backticks (`` `si` ``)? It is never taken apart, nor
+/// read as natural wording.
+fn is_quoted(span: Span) -> bool {
+    crate::diag::snippet(span).is_some_and(|s| s.starts_with(['`', '\u{FF40}']))
 }
 
 fn syntax(span: Span, message: String) -> KError {
@@ -270,6 +276,10 @@ impl<'a> Parser<'a> {
 
     fn prev_span(&self) -> Span {
         self.toks[self.pos.saturating_sub(1)].span
+    }
+
+    fn prev_tok(&self) -> &Tok {
+        &self.toks[self.pos.saturating_sub(1)].tok
     }
 
     fn advance(&mut self) -> Token {
@@ -422,11 +432,60 @@ impl<'a> Parser<'a> {
                 t!("unexpected end of program (expected {})", expected),
             ),
             Tok::Newline => syntax(t.span, t!("unexpected end of line (expected {})", expected)),
+            // x = 1,500 and {x: 1,500}
+            Tok::Comma if self.comma_in_number(self.pos).is_some() => {
+                self.comma_in_number(self.pos).unwrap()
+            }
+            Tok::Num(_) if self.pos > 0 && self.comma_in_number(self.pos - 1).is_some() => {
+                self.comma_in_number(self.pos - 1).unwrap()
+            }
             other => {
                 let d = self.source_text(t.span).unwrap_or_else(|| other.describe());
                 syntax(t.span, t!("unexpected '{}' (expected {})", d, expected))
             }
         }
+    }
+
+    /// The mistake `1,500`, for a comma between two numbers without spaces.
+    fn comma_in_number(&self, comma: usize) -> Option<KError> {
+        let (a, b) = (
+            self.toks.get(comma.wrapping_sub(1))?,
+            self.toks.get(comma + 1)?,
+        );
+        let comma = &self.toks[comma];
+        let (first, second) = match (&a.tok, &comma.tok, &b.tok) {
+            (Tok::Num(x), Tok::Comma, Tok::Num(y)) if !comma.spaced && !b.spaced => (x, y),
+            _ => return None,
+        };
+        let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+        if !digits(first) || !digits(second) {
+            return None;
+        }
+        let meant = if first.len() <= 3 && second.len() == 3 {
+            format!("{}{}", first, second)
+        } else {
+            format!("{}.{}", first, second)
+        };
+        Some(crate::lexer::comma_in_number(a.span.to(b.span), &meant))
+    }
+
+    /// `[1,500, 2,300]`: the spaces say that 1,500 is meant as one number.
+    fn check_commas(&self, commas: &[usize]) -> KResult<()> {
+        if !commas.iter().any(|&c| self.toks[c + 1].spaced) {
+            return Ok(());
+        }
+        for &comma in commas {
+            let number = |i: usize| match &self.toks[i].tok {
+                Tok::Num(s) => s.len(),
+                _ => 0,
+            };
+            if (1..=3).contains(&number(comma - 1)) && number(comma + 1) == 3 {
+                if let Some(e) = self.comma_in_number(comma) {
+                    return Err(e);
+                }
+            }
+        }
+        Ok(())
     }
 
     fn source_text(&self, span: Span) -> Option<String> {
@@ -455,11 +514,12 @@ impl<'a> Parser<'a> {
             Tok::Kw(_) => {
                 let sp = self.span();
                 let word = self.source_text(sp).unwrap_or_default();
+                let quoted = format!("`{}`", word);
                 Err(syntax(
                     sp,
                     t!("'{}' is a keyword and cannot be used as a name", word),
                 )
-                .hint(t!("choose a different name")))
+                .hint(t!("choose a different name, or write {}", quoted)))
             }
             _ => Err(self.unexpected(&what())),
         }
@@ -545,6 +605,18 @@ impl<'a> Parser<'a> {
 
     fn statement(&mut self) -> KResult<Stmt> {
         let start = self.span();
+        // test = 3: a keyword where a name is meant.
+        let own = matches!(
+            self.peek(),
+            Tok::Kw(Kw::True | Kw::False | Kw::Nil | Kw::SelfRef | Kw::Let | Kw::Var)
+        );
+        let assigned = matches!(
+            self.peek_at(1),
+            Tok::Assign | Tok::PlusAssign | Tok::MinusAssign | Tok::StarAssign | Tok::SlashAssign
+        );
+        if matches!(self.peek(), Tok::Kw(_)) && assigned && !own {
+            self.ident(|| t!("a name"))?;
+        }
         let kind = match self.peek().clone() {
             Tok::Kw(Kw::Let) | Tok::Kw(Kw::Var) => {
                 let constant = self.at_kw(Kw::Let);
@@ -1050,13 +1122,13 @@ impl<'a> Parser<'a> {
             Tok::Kw(Kw::In) => natural::particle(&self.source_text(t.span)?).map(|r| (r, None)),
             Tok::Ident(w) => {
                 if let Some(r) = natural::particle(w) {
-                    return Some((r, None));
+                    return (!is_quoted(t.span)).then_some((r, None));
                 }
                 if self.is_name(w) || units::is_known(w) {
                     return None;
                 }
                 let (_, role, rest) = natural::leading_particle(w)?;
-                if self.is_callable_word(rest) && self.ends_after(k + 1) {
+                if self.is_callable_word(rest) && self.ends_after(k + 1) && !is_quoted(t.span) {
                     Some((role, Some(rest.to_string())))
                 } else {
                     None
@@ -1079,7 +1151,7 @@ impl<'a> Parser<'a> {
     /// Anything else goes there whole.
     fn push_glued(&self, e: Expr, items: &mut Vec<SentenceItem>) {
         if let ExprKind::Ident(word) = &e.kind {
-            if !self.is_name(word) && !units::is_known(word) {
+            if !self.is_name(word) && !units::is_known(word) && !is_quoted(e.span) {
                 let own = |n: &str| self.own.contains(n);
                 if let Some(pieces) = natural::split_glued(word, &own) {
                     for (a, b, piece) in pieces {
@@ -1695,9 +1767,20 @@ impl<'a> Parser<'a> {
                 Tok::Kw(Kw::Mod) => BinOp::Mod,
                 _ => break,
             };
+            let fraction = match (op, self.prev_tok(), self.peek_at(1)) {
+                (BinOp::Div, Tok::Num(_), Tok::Num(below))
+                    if !self.token_at(0).spaced && !self.token_at(1).spaced =>
+                {
+                    Some((self.prev_span(), below.clone(), self.token_at(1).span))
+                }
+                _ => None,
+            };
             self.advance();
             self.skip_newlines();
             let right = self.unary()?;
+            if let Some((above, below, place)) = fraction {
+                self.no_unit_after(above, &below, place, &right)?;
+            }
             let span = left.span.to(right.span);
             left = Expr {
                 kind: ExprKind::Bin(op, Box::new(left), Box::new(right)),
@@ -1705,6 +1788,35 @@ impl<'a> Parser<'a> {
             };
         }
         Ok(left)
+    }
+
+    /// `1/2 h` is half an hour to most people, and 1 / (2 h) by the rules of
+    /// calculation, so it has to be written in another way.
+    fn no_unit_after(&self, above: Span, below: &str, place: Span, e: &Expr) -> KResult<()> {
+        let with_unit = match &e.kind {
+            ExprKind::Qty(..) | ExprKind::Percent(_) => true,
+            ExprKind::Num(n) => Num::parse_literal(below).is_some_and(|b| b != *n),
+            _ => false,
+        };
+        if !with_unit {
+            return Ok(());
+        }
+        let text = |span| self.source_text(span).unwrap_or_default();
+        let unit = text(Span::new(
+            place.file,
+            place.end as usize,
+            e.span.end as usize,
+        ));
+        let (a, b) = (text(above), text(place));
+        let mistake = syntax(
+            above.to(e.span),
+            t!("'{}' can be read in two ways", text(above.to(e.span))),
+        );
+        Err(mistake.hint(t!(
+            "write {} or {}",
+            format!("{}{} / {}", a, unit, b),
+            format!("{} / ({}{})", a, b, unit)
+        )))
     }
 
     fn unary(&mut self) -> KResult<Expr> {
@@ -1729,8 +1841,18 @@ impl<'a> Parser<'a> {
     fn power(&mut self) -> KResult<Expr> {
         let base = self.postfix()?;
         if self.at(&Tok::Caret) {
+            let after_unit = matches!(base.kind, ExprKind::Qty(..))
+                && !matches!(self.prev_tok(), Tok::RParen | Tok::CurNum(..));
             self.advance();
             let exp = self.unary()?;
+            if after_unit {
+                // 3 m ^ x and 3 m² ^ 2
+                let text = |span| self.source_text(span).unwrap_or_default();
+                let all = base.span.to(exp.span);
+                let meant = format!("({}) ^ {}", text(base.span), text(exp.span));
+                let mistake = syntax(all, t!("'{}' can be read in two ways", text(all)));
+                return Err(mistake.hint(t!("did you mean '{}'?", meant)));
+            }
             let span = base.span.to(exp.span);
             return Ok(Expr {
                 kind: ExprKind::Bin(BinOp::Pow, Box::new(base), Box::new(exp)),
@@ -1851,6 +1973,7 @@ impl<'a> Parser<'a> {
     fn args(&mut self, close: Tok) -> KResult<Vec<Expr>> {
         let mut args = Vec::new();
         let mut named: Vec<Rc<str>> = Vec::new();
+        let mut commas = Vec::new();
         self.skip_newlines();
         while !self.at(&close) {
             // `name: value` passes an argument by its name (calls only).
@@ -1885,11 +2008,13 @@ impl<'a> Parser<'a> {
             if !self.eat(&Tok::Comma) {
                 break;
             }
+            commas.push(self.pos - 1);
             self.skip_newlines();
         }
         self.skip_newlines();
         let what = if close == Tok::RParen { ")" } else { "]" };
         self.expect(close, what)?;
+        self.check_commas(&commas)?;
         Ok(args)
     }
 
@@ -1933,6 +2058,17 @@ impl<'a> Parser<'a> {
         })
     }
 
+    /// `$-5` and `$x`: a money sign stands before the digits of a number.
+    fn no_number_after(&self, sign: &str) -> KError {
+        let mistake = self.unexpected(&t!("a number"));
+        let meant = match (self.peek(), self.peek_at(1)) {
+            (Tok::Minus, Tok::Num(n)) => format!("-{}{}", sign, n),
+            (Tok::Ident(x), _) => format!("{} * {}1", x, sign),
+            _ => return mistake,
+        };
+        mistake.hint(t!("did you mean '{}'?", meant))
+    }
+
     fn primary(&mut self) -> KResult<Expr> {
         let start = self.span();
         match self.peek().clone() {
@@ -1948,12 +2084,16 @@ impl<'a> Parser<'a> {
                 self.advance();
                 self.string_literal(pieces, start)
             }
+            Tok::Ident(sign) if crate::lexer::MONEY_SIGNS.contains(&sign.as_str()) => {
+                self.advance();
+                Err(self.no_number_after(&sign))
+            }
             Tok::Ident(name) => {
                 self.advance();
                 if self.at(&Tok::FatArrow) && !self.in_pattern {
                     return self.lambda(start, vec![Rc::from(name.as_str())], vec![None]);
                 }
-                if name.contains('の') && !self.is_name(&name) {
+                if name.contains('の') && !self.is_name(&name) && !is_quoted(start) {
                     if let Some(e) = self.possessive(&name, start) {
                         return Ok(e);
                     }
@@ -2041,12 +2181,25 @@ impl<'a> Parser<'a> {
         while !self.at(&Tok::RBrace) {
             let key: Rc<str> = match self.peek().clone() {
                 Tok::Ident(s) => Rc::from(s.as_str()),
-                Tok::Num(s) => Rc::from(s.as_str()),
+                // As with m[0x10], a number stands for its text: "16".
+                Tok::Num(s) => match Num::parse_literal(&s) {
+                    Some(n) => Rc::from(n.to_string()),
+                    None => {
+                        let message = t!("'{}' is not a valid number", s);
+                        return Err(syntax(self.span(), message));
+                    }
+                },
                 Tok::Str(p) => Rc::from(plain_string(&p).as_str()),
                 Tok::Kw(_) => Rc::from(self.source_text(self.span()).unwrap_or_default().as_str()),
                 _ => return Err(self.unexpected(&t!("a key"))),
             };
             self.advance();
+            // {price: 1,500}
+            if !self.at(&Tok::Colon) && self.pos > 1 {
+                if let Some(e) = self.comma_in_number(self.pos - 2) {
+                    return Err(e);
+                }
+            }
             self.expect(Tok::Colon, ":")?;
             self.skip_newlines();
             let v = self.expr()?;
@@ -2110,6 +2263,7 @@ impl<'a> Parser<'a> {
                         return Err(self.literal_brace(off));
                     }
                     self.info.units.extend(sub.info.units);
+                    self.info.unit_words.extend(sub.info.unit_words);
                     self.info.postfix.extend(sub.info.postfix);
                     self.info.kw_override.extend(sub.info.kw_override);
                     self.info.bodies.extend(sub.info.bodies);
@@ -2146,30 +2300,34 @@ impl<'a> Parser<'a> {
     fn unit_atom(&mut self) -> KResult<(Ratio, Option<(Rc<UnitDef>, i32)>)> {
         let name = match self.peek().clone() {
             Tok::Ident(s) => {
-                self.advance();
+                let place = self.advance().span.start;
+                self.info.unit_words.push(place);
                 s
+            }
+            Tok::Kw(Kw::In) => {
+                let e = self.unexpected(&t!("a unit"));
+                return Err(e.hint(t!("for inches write {}", "inch")));
             }
             _ => return Err(self.unexpected(&t!("a unit"))),
         };
+        let found = units::resolve(&name);
         let mut power = 1i32;
-        if self.at(&Tok::Caret) && !self.token_at(0).spaced {
-            self.advance();
-            let neg = self.eat(&Tok::Minus);
-            match self.peek().clone() {
-                Tok::Num(n) => {
-                    self.advance();
-                    power = n.parse().map_err(|_| {
-                        syntax(self.prev_span(), t!("unit powers must be integers"))
-                    })?;
-                    if neg {
-                        power = -power;
-                    }
-                }
-                _ => return Err(self.unexpected(&t!("an exponent"))),
+        // The ^ of 3 m^2 belongs to the unit, whatever the spaces around it. A
+        // number word is no unit (3万^2), and m² has its power already.
+        let minus = usize::from(*self.peek_at(1) == Tok::Minus);
+        if let (Tok::Caret, Tok::Num(n), Resolved::Unit(_, _, 1)) =
+            (self.peek(), self.peek_at(1 + minus).clone(), &found)
+        {
+            self.pos += 2 + minus;
+            power = n
+                .parse()
+                .map_err(|_| syntax(self.prev_span(), t!("unit powers must be integers")))?;
+            if minus > 0 {
+                power = -power;
             }
         }
         self.note_unit(&name);
-        Ok(match units::resolve(&name) {
+        Ok(match found {
             Resolved::Factor(f) => (f.pow(power as i64).unwrap_or_else(Ratio::one), None),
             Resolved::Unit(f, def, p) => {
                 if f != Ratio::one() {
@@ -2195,7 +2353,8 @@ impl<'a> Parser<'a> {
             Tok::Ident(_) if self.in_pattern && matches!(self.peek_at(1), Tok::FatArrow) => true,
             // 5 と 表示する, 3 に: particles, not units
             Tok::Ident(w)
-                if natural::particle(w).is_some() || natural::HELPERS.contains(&w.as_str()) =>
+                if (natural::particle(w).is_some() || natural::HELPERS.contains(&w.as_str()))
+                    && !is_quoted(self.span()) =>
             {
                 false
             }
@@ -2273,9 +2432,60 @@ impl<'a> Parser<'a> {
         ))
     }
 
+    /// `1時間30分`, `3万5000円`, `1 h 30 min`: an amount in several parts.
+    fn amount_in_parts(&mut self, first: &str) -> Option<(Num, Option<(Rc<UnitDef>, i32)>)> {
+        let is_plain = |c: char| c.is_ascii_digit() || c == '.' || c == '_';
+        let read = |text: &str| Num::parse_literal(text).filter(|_| text.chars().all(is_plain));
+        let here = self.pos;
+        let mut parts: Vec<(Num, String)> = Vec::new();
+        let mut places = Vec::new();
+        let mut ends = vec![here];
+        let mut number = read(first)?;
+        loop {
+            let word = match self.peek().clone() {
+                Tok::Ident(w) if self.unit_follows() => w,
+                _ => String::new(),
+            };
+            let last = word.is_empty();
+            if !last {
+                places.push(self.advance().span.start);
+            }
+            parts.push((number, word));
+            ends.push(self.pos);
+            let (end, next) = (self.prev_span(), self.span());
+            let gap = Span::new(end.file, end.end as usize, next.start as usize);
+            let on_line = self.source_text(gap).is_some_and(|s| !s.contains('\n'));
+            number = match self.peek().clone() {
+                Tok::Num(text) if on_line && !last => match read(&text) {
+                    Some(n) => n,
+                    None => break,
+                },
+                _ => break,
+            };
+            self.advance();
+        }
+        let (value, unit, count) = units::amount(&parts);
+        if count == 1 {
+            self.pos = here;
+            return None;
+        }
+        self.pos = ends[count];
+        for ((_, word), place) in parts[..count].iter().zip(places) {
+            if !word.is_empty() {
+                self.note_unit(word);
+                self.info.unit_words.push(place);
+            }
+        }
+        Some((value, unit))
+    }
+
     fn number_literal(&mut self, text: &str, prefix: Option<String>, start: Span) -> KResult<Expr> {
-        let value = Num::parse_literal(text)
+        let mut value = Num::parse_literal(text)
             .ok_or_else(|| syntax(start, t!("'{}' is not a valid number", text)))?;
+        let mut amount = None;
+        if prefix.is_none() && self.unit_follows() {
+            amount = self.amount_in_parts(text);
+        }
         let first = match prefix {
             Some(sym) => {
                 self.note_unit(&sym);
@@ -2294,9 +2504,15 @@ impl<'a> Parser<'a> {
                     if let Resolved::Factor(k) = units::resolve(&w) {
                         f = f.mul(&k);
                     }
-                    self.advance();
+                    let place = self.advance().span.start;
+                    self.info.unit_words.push(place);
                 }
                 Some((f, unit))
+            }
+            None if amount.is_some() => {
+                let (total, unit) = amount.unwrap();
+                value = total;
+                Some((Ratio::one(), unit))
             }
             None if self.unit_follows() => Some(self.unit_atom()?),
             None => None,

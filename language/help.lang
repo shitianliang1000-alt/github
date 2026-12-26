@@ -1,0 +1,219 @@
+# What a word in a program is: a unit of length, a function of the program
+# defined on line 3, a function of Lang and how to use it.
+
+import "colors"
+import "detect"
+import "draft"
+import "languages"
+import "messages"
+import "permissions"
+import "natural"
+import "translate"
+import "../runtime/units"
+import "words"
+
+# The languages by their own names, in the order of words.LANGUAGES.
+let NAMES = ["English", "日本語", "中文", "한국어", "Español", "Français", "Português"]
+
+# The word that the place after `at` characters is in, or right after:
+# {start, end, text}. nil when there is nothing to say about it.
+fn describe(src, at, page) {
+  program = detect.begin(src, page)
+  d = draft.new_draft(src)
+  toks = draft.tokens_at(d, at)
+  i = word_at(toks, at)
+  if i == nil {
+    return nil
+  }
+  start = toks.starts[i]
+  end = toks.ends[i]
+  val = toks.vals[i]
+  if toks.kinds[i] == "kw" {
+    text = about_keyword(val, src[start + 1..end])
+  } else {
+    language = program.own
+    if language == nil {
+      language = page
+    }
+    text = about_name(d, val, colors.color_at(d, toks, start, end, at), language)
+  }
+  if text == nil {
+    return nil
+  }
+  return {start: start, end: end, text: text}
+}
+
+# The name or keyword at a place, or right before it.
+fn word_at(toks, at) {
+  found = nil
+  for i, kind in toks.kinds {
+    if kind == "name" or kind == "kw" {
+      if toks.starts[i] <= at and at < toks.ends[i] {
+        return i
+      }
+      if toks.ends[i] == at and found == nil {
+        found = i
+      }
+    }
+  }
+  return found
+}
+
+fn about_keyword(keyword, word) {
+  found = []
+  for k, language in words.LANGUAGES {
+    own = languages.spellings(keyword, language)
+    if len(own) > 0 {
+      push(found, join(own, " / ") + " (" + NAMES[k] + ")")
+    }
+  }
+  return messages.say("'\{\}' is a keyword: \{\}", [word, join(found, ", ")])
+}
+
+# `color` is the one the word has in the editor.
+fn about_name(d, name, color, language) {
+  if color == "u" {
+    return about_unit(name)
+  }
+  if has(d.own, name) {
+    return about_own(d, name)
+  }
+  if languages.is_constant(name) {
+    return name + " = π = 3.14159265358979…"
+  }
+  english = languages.canonical(name)
+  if english == nil {
+    known = natural.resolve(name, {})
+    if known == nil {
+      return nil
+    }
+    english = known.name
+  }
+  return about_function(languages.ABOUT[english], language)
+}
+
+fn about_unit(name) {
+  found = units.resolve(name)
+  if found.unit == nil {
+    if found.number == 1 {
+      return name + ": " +
+        messages.say("a word for counting: it does not change the number")
+    }
+    return name + ": × " + str(found.number)
+  }
+  if found.unit.kind == "own" and not units.is_known(name) {
+    return name + ": " +
+      messages.say("a unit of this program's own: it adds only to itself")
+  }
+  dimension = units.raised(found.unit.dimension, found.power)
+  return name + ": " + messages.say("a unit of \{\}", [units.described(dimension, messages.say)])
+}
+
+# One of the program's own names.
+fn about_own(d, name) {
+  made = draft.definition_of(d, name)
+  if made != nil {
+    if has(d.classes, name) {
+      text = languages.spelled("class") + " " + name
+    } else {
+      text = languages.spelled("fn") + " " + name + "(" + join(made.params, ", ") + ")"
+    }
+    if made.doc != "" {
+      text = text + "\n  " + join(split(made.doc, "\n"), "\n  ")
+    }
+    return text + "\n" + defined_on(name, made.line)
+  }
+  # Where it first gets a value.
+  i = draft.place_of(d, name)
+  if i == nil {
+    return nil
+  }
+  return defined_on(name, len(split(d.src[1..d.toks.starts[i]], "\n")))
+}
+
+# Where the program defines the word at a place: [start, end] of its name
+# there, or nil.
+fn definition(src, at, page) {
+  detect.begin(src, page)
+  d = draft.new_draft(src)
+  toks = draft.tokens_at(d, at)
+  i = word_at(toks, at)
+  if i == nil or toks.kinds[i] != "name" {
+    return nil
+  }
+  name = toks.vals[i]
+  if not has(d.own, name) {
+    # 挨拶する stands for the program's own 挨拶.
+    known = natural.resolve(name, d.own)
+    if known == nil or not known.own {
+      return nil
+    }
+    name = known.name
+  }
+  found = draft.place_of(d, name)
+  if found == nil {
+    return nil
+  }
+  return [d.toks.starts[found], d.toks.ends[found]]
+}
+
+fn defined_on(name, line) {
+  return messages.say("'\{\}' is defined on line \{\}", [name, line])
+}
+
+# A function of Lang: how to call it, what it does, an example and what it is
+# called in each language.
+fn about_function(about, language) {
+  english = about.names[1]
+  sig = about.sig
+  if starts_with(sig, english) {
+    sig = languages.name_in(english, language) + sig[len(english) + 1..len(sig)]
+  }
+  japanese = languages.NOW.reader == "ja"
+  lines = [sig]
+  if japanese {
+    push(lines, about.ja)
+  } else {
+    push(lines, about.en)
+  }
+  if about.permission != "" {
+    push(lines, about_permission(about.permission, japanese))
+  }
+  if about.example != "" {
+    if japanese {
+      line = "例: " + translate.translated(about.example, "ja", {})
+    } else {
+      line = "example: " + about.example
+    }
+    if about.result != "" {
+      line = line + "  → " + about.result
+    }
+    push(lines, line)
+  }
+  own = []
+  for k, name in about.names {
+    if name != "" {
+      push(own, name + " (" + NAMES[k] + ")")
+    }
+  }
+  titles = ["names: ", "other words: "]
+  if japanese {
+    titles = ["名前: ", "ほかの言い方: "]
+  }
+  push(lines, titles[1] + join(own, ", "))
+  if len(about.others) > 0 {
+    push(lines, titles[2] + join(about.others, ", "))
+  }
+  return join(lines, "\n  ")
+}
+
+fn about_permission(permission, japanese) {
+  if not japanese {
+    return "needs a `needs " + permission + "` line at the top of the program"
+  }
+  line = permissions.line_for(permission, "ja")
+  if permission != "env" {
+    line = line + " \"フォルダ\""
+  }
+  return "使うには、プログラムの先頭に「" + line + "」と書きます"
+}

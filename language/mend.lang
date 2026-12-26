@@ -1,0 +1,45 @@
+# Mending a program: the changes that its mistakes come with. Those of warnings
+# are left to the person: the program would do something else than before.
+
+import "check"
+
+# One fix can show the next problem, but it has to end.
+let ROUNDS = 20
+
+# The program with everything mended that can be: {text, changes}, where
+# `changes` is how many changes it took.
+fn mend(src, language) {
+  changes = 0
+  for round in 1..ROUNDS {
+    fixes = []
+    for problem in check.problems_of(src, language) {
+      if problem.level == "error" {
+        fixes = fixes + problem.fixes
+      }
+    }
+    made = apply(src, fixes)
+    if made.text == src {
+      break
+    }
+    src = made.text
+    changes += made.changes
+  }
+  return {text: src, changes: changes}
+}
+
+# The text with the fixes made, but for those that overlap others.
+fn apply(src, fixes) {
+  out = []
+  at = 0
+  count = 0
+  for fix in sorted(fixes, f => f.start * 1000000000 + f.end) {
+    if fix.start >= at {
+      push(out, src[at + 1..fix.start])
+      push(out, fix.text)
+      at = fix.end
+      count += 1
+    }
+  }
+  push(out, src[at + 1..len(src)])
+  return {text: join(out), changes: count}
+}

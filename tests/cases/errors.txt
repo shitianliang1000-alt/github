@@ -1,0 +1,345 @@
+# try, catch and finally, and what happens to an error that nobody catches.
+=== catch gets the message of a mistake
+try {
+  print(num("x"))
+  print("not reached")
+} catch e {
+  print("caught:", e)
+}
+try { print(1 / 0) } catch e { print(e, type(e)) }
+try { [1, 2][5] } catch e { print(e) }
+try { print([1] - "a") } catch e { print(e) }
+print("goes on")
+---
+caught: 'x' is not a number
+division by zero string
+position 5 is out of range (there are 2 items)
+list and string cannot be subtracted
+goes on
+=== catch gets what was thrown, whatever it is
+for x in ["text", 5, nil, {code: 7, why: "busy"}, [1, 2]] {
+  try {
+    throw x
+  } catch e {
+    print(e, type(e))
+  }
+}
+try { error("no name") } catch e { print(e) }
+try { error({code: 3}) } catch e { print(e.code) }
+---
+text string
+5 number
+nil nil
+{code: 7, why: "busy"} map
+[1, 2] list
+no name
+3
+=== catch without a name
+try {
+  throw "a"
+} catch {
+  print("something went wrong")
+}
+---
+something went wrong
+=== an error goes up through functions
+fn low(n) {
+  if n > 2 { throw "too much: {n}" }
+  n * 2
+}
+fn high(n) {
+  low(n) + 1
+}
+fn safe(n) {
+  try {
+    return high(n)
+  } catch e {
+    return e
+  }
+}
+print(safe(1), safe(2), safe(3))
+print(map([1, 5, 2], safe))
+---
+3 5 too much: 3
+[3, "too much: 5", 5]
+=== finally runs in any case
+fn read(name) {
+  try {
+    if name == "" { error("no name") }
+    return "read {name}"
+  } finally {
+    print("tidied up")
+  }
+}
+print(read("notes"))
+try {
+  read("")
+} catch e {
+  print(e)
+} finally {
+  print("done")
+}
+---
+tidied up
+read notes
+tidied up
+no name
+done
+=== finally with break and continue
+for i in 1..5 {
+  try {
+    if i == 2 { continue }
+    if i == 4 { break }
+    print(i)
+  } finally {
+    print("after", i)
+  }
+}
+i = 0
+while true {
+  i += 1
+  try {
+    try {
+      if i == 3 { break }
+      continue
+    } finally {
+      print("inner", i)
+    }
+  } finally {
+    print("outer", i)
+  }
+}
+print(i)
+---
+1
+after 1
+after 2
+3
+after 3
+after 4
+inner 1
+outer 1
+inner 2
+outer 2
+inner 3
+outer 3
+3
+=== what finally does wins
+fn a() {
+  try { return 1 } finally { return 2 }
+}
+fn b() {
+  try { throw "lost" } finally { return "kept" }
+}
+fn c() {
+  for x in 1..3 {
+    try { return x } finally { continue }
+  }
+  "end"
+}
+fn d() {
+  try {
+    try { throw "first" } finally { throw "second" }
+  } catch e {
+    e
+  }
+}
+print(a(), b(), c(), d())
+---
+2 kept end nil
+=== an error in catch goes on to the next one
+try {
+  try {
+    throw "one"
+  } catch e {
+    throw e + " two"
+  }
+} catch e {
+  print(e)
+}
+try {
+  try {
+    throw 1
+  } catch e {
+    throw e + 1
+  } finally {
+    print("in between")
+  }
+} catch e {
+  print(e)
+}
+---
+one two
+in between
+2
+=== the value of a function that ends with try is nil
+fn f() {
+  try { 5 } catch e { 6 }
+}
+print(f())
+---
+nil
+=== variables of the function
+fn f(ok) {
+  n = 1
+  try {
+    n = 2
+    if not ok { throw "x" }
+    n = 3
+    message = "fine"
+  } catch e {
+    message = "bad " + e
+  }
+  "{n} {message}"
+}
+print(f(true), f(false))
+---
+3 fine 2 bad x
+=== a name without a value after try
+fn f() {
+  try {
+    throw "x"
+    value = 1
+  } catch e {
+    print(e)
+  }
+  value
+}
+f()
+---
+x
+=== an error that nobody catches, after finally
+try {
+  error("boom")
+} finally {
+  print("cleanup")
+}
+print("not reached")
+---
+cleanup
+error[thrown]: boom
+  line 2
+=== a mistake that nobody catches shows where it was made
+fn half(x) {
+  x / 2
+}
+try {
+  half("abc")
+} finally {
+  print("cleanup")
+}
+---
+cleanup
+error[type]: string and number cannot be divided
+  line 2
+=== throw something that is no text
+throw {code: 7}
+---
+error[thrown]: {code: 7}
+  line 1
+=== exit is not caught
+try {
+  print("before")
+  exit(3)
+} catch e {
+  print("caught", e)
+} finally {
+  print("finally")
+}
+print("not reached")
+---
+before
+finally
+stops with 3
+=== exit inside functions
+fn stop() {
+  try {
+    exit()
+  } finally {
+    print("one")
+  }
+}
+try {
+  stop()
+} catch e {
+  print("no")
+} finally {
+  print("two")
+}
+---
+one
+two
+=== expect that is not so
+try {
+  expect 1 + 1 == 3
+} catch e {
+  print(e)
+}
+try { expect false } catch e { print(e) }
+---
+expectation failed: 1 + 1 == 3
+    left:  2
+    right: 3
+expectation failed: false
+=== functions made in try keep their variables
+fns = []
+fn make(i) {
+  try {
+    k = i * 10
+    push(fns, () => k + i)
+    if i == 2 { throw "skip" }
+  } catch e {
+    push(fns, () => e)
+  }
+}
+for i in 1..3 { make(i) }
+print(map(fns, f => f()))
+---
+[11, 22, "skip", 33]
+=== try in a case of match in the middle of an expression
+fn risky(n) {
+  if n == 2 { throw "two" }
+  n * 100
+}
+for n in 1..3 {
+  print(n + 1, [n, match n {
+    3 => "three"
+    else => {
+      result = 0
+      try { result = risky(n) } catch e { result = e }
+      result
+    }
+  }], n + 2)
+}
+fn g(a, b, c) => "{a} {b} {c}"
+fn h(n) {
+  g(n * 2, match n { 1 => { try { risky(2) } catch e { print("caught", e) }; 7 }, else => 8 }, n * 3)
+}
+print(h(1), h(2))
+---
+2 [1, 100] 3
+3 [2, "two"] 4
+4 [3, "three"] 5
+caught two
+2 7 3 4 8 6
+=== many errors in a row
+count = 0
+for i in 1..1000 {
+  try {
+    if i mod 2 == 0 { throw i }
+    num("abc")
+  } catch e {
+    if e == i { count += 1 }
+  }
+}
+print(count)
+---
+500
+=== a deep one
+fn down(n) {
+  if n == 0 { throw "the bottom" }
+  down(n - 1) + 1
+}
+try { down(500) } catch e { print(e) }
+---
+the bottom

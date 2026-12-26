@@ -1,4 +1,4 @@
-//! Kotoba inside a web page: what the playground's buttons do (see web/).
+//! Lang inside a web page: what the playground's buttons do (see web/).
 //!
 //! A page has no files, no environment variables and no keyboard to wait
 //! on. So a program there gets no permissions, `input` reads the lines
@@ -26,7 +26,7 @@ use std::rc::Rc;
 pub const STEP_BUDGET: u64 = 5_000_000;
 
 /// How deeply functions may call each other. A browser gives a page about
-/// 1 MB of stack, against the terminal's 1 GB; each level of a Kotoba
+/// 1 MB of stack, against the terminal's 1 GB; each level of a Lang
 /// call takes 1 to 3 KB of it.
 pub const MAX_DEPTH: usize = 300;
 
@@ -52,7 +52,7 @@ impl Outcome {
 }
 
 /// Set up messages for one button press and register the program.
-fn begin(src: &str, page: Lang) -> u32 {
+pub(crate) fn begin(src: &str, page: Lang) -> u32 {
     diag::set_color(false);
     diag::clear_sources();
     // A program in no particular language spells keywords in English, not
@@ -83,7 +83,7 @@ fn prepare(src: &str, file: u32) -> Result<crate::ast::Program, String> {
         text.push_str(&format!(
             "\n{}\n{}\n",
             t!("Programs in this page cannot use files or environment variables."),
-            t!("Install kotoba on your computer to run it (see the README).")
+            t!("Install lang on your computer to run it (see the README).")
         ));
         return Err(text);
     }
@@ -143,7 +143,7 @@ fn indent(s: &str) -> String {
     s.lines().map(|l| format!("    {}\n", l)).collect()
 }
 
-/// The Test button: runs the program's `test` blocks, as `kotoba test` does.
+/// The Test button: runs the program's `test` blocks, as `lang test` does.
 pub fn test(src: &str, page: Lang) -> Outcome {
     let file = begin(src, page);
     let prog = match prepare(src, file) {
@@ -238,24 +238,11 @@ pub fn translate(src: &str, to: &str, page: Lang) -> Outcome {
         }
     };
     match translate::translate(src, file, to) {
-        Ok(t) => {
-            let mut notes = String::new();
-            for (old, new) in &t.renamed {
-                notes.push_str(&format!(
-                    "{}\n",
-                    t!(
-                        "note: renamed '{}' to '{}' (it is a word in the target language)",
-                        old,
-                        new
-                    )
-                ));
-            }
-            Outcome {
-                text: t.text,
-                notes,
-                ok: true,
-            }
-        }
+        Ok(text) => Outcome {
+            text,
+            notes: String::new(),
+            ok: true,
+        },
         Err(e) => Outcome::failed(diag::render(&e)),
     }
 }
@@ -327,7 +314,7 @@ mod tests {
             "{}",
             o.text
         );
-        assert!(o.text.contains("Install kotoba"), "{}", o.text);
+        assert!(o.text.contains("Install lang"), "{}", o.text);
         // Even without `needs`, a page grants nothing.
         let o = run("print(read_text(\"a.txt\"))\n", Lang::En, "");
         assert!(!o.ok);

@@ -1,0 +1,381 @@
+# Names: which variable a name means, and what may be changed.
+
+=== a function changes the variable of the file
+count = 0
+fn bump() {
+  count = count + 1
+}
+bump()
+bump()
+print(count)
+---
+2
+=== a variable made in a function stays in the function
+fn h() {
+  q = 5
+}
+h()
+print(q)
+---
+error[name]: 'q' is not defined
+  line 5
+=== let twice is fine, in a loop too
+let x = 1
+let x = 2
+print(x)
+for i in 1..3 {
+  let y = i * 10
+  print(y)
+}
+---
+2
+10
+20
+30
+=== a block shares the variables of its function
+z = 1
+if true {
+  z = 2
+  w = 3
+  let y = 1
+}
+print(z, w, y)
+---
+2 3 1
+=== let makes a constant
+print("before")
+let k = 1
+k = 2
+print(k)
+---
+before
+error[name]: 'k' is a constant (let) and cannot be changed
+  line 3
+=== a constant is checked when the line runs
+let k = 1
+if false {
+  k = 2
+}
+print(k)
+---
+1
+=== a constant, changed with an operator
+let k = 1
+k += 1
+---
+error[name]: 'k' is a constant (let) and cannot be changed
+  line 2
+=== the value is worked out before the constant is found
+let k = 1
+k = print("value")
+---
+value
+error[name]: 'k' is a constant (let) and cannot be changed
+  line 2
+=== a function cannot change a constant of the file
+let c = 5
+fn f() {
+  c = 6
+}
+print(c)
+f()
+---
+5
+error[name]: 'c' is a constant (let) and cannot be changed
+  line 3
+=== a function inside another cannot change its constant
+fn f() {
+  let k = 1
+  fn g() {
+    k = 2
+  }
+  g()
+}
+f()
+---
+error[name]: 'k' is a constant (let) and cannot be changed
+  line 4
+=== an unnamed function cannot change a constant either
+fn f() {
+  let k = 1
+  g = () => {
+    k = 5
+  }
+  g()
+}
+f()
+---
+error[name]: 'k' is a constant (let) and cannot be changed
+  line 4
+=== what is in a constant list or map can change
+let xs = [1]
+push(xs, 2)
+let m = {a: 1}
+m.a = 2
+print(xs, m)
+---
+[1, 2] {a: 2}
+=== let of a variable that already is one
+k = 1
+let k = 2
+k = 3
+---
+error[name]: 'k' is a constant (let) and cannot be changed
+  line 3
+=== var makes a constant changeable again
+let k = 1
+var k = 2
+k = 3
+print(k)
+---
+3
+=== so does a loop over the same name
+let i = 9
+for i in 1..2 {
+  print(i)
+}
+i = 3
+print(i)
+---
+1
+2
+3
+=== a function has constants of its own
+let n = 1
+fn g() {
+  let n = 2
+  return n
+}
+print(g(), n)
+---
+2 1
+=== a constant made in a loop
+for i in 1..3 {
+  if i == 2 {
+    let q = i
+  }
+}
+q = 5
+---
+error[name]: 'q' is a constant (let) and cannot be changed
+  line 6
+=== a function's name can get another value
+fn f() {
+  return 1
+}
+fn g() {
+  f = 5
+}
+g()
+print(f)
+---
+5
+=== a built-in function's name can too
+print("still")
+fn f() {
+  print = 3
+  return print
+}
+f()
+print("still", f())
+len = 3
+print(len)
+---
+still
+still 3
+3
+=== a name that is never defined stops the program before it starts
+print("a")
+if false {
+  foo()
+}
+print("b")
+---
+error[name]: 'foo' is never defined
+  line 3
+=== every such name is reported once, where it is first
+print(foo, foo)
+print(foo)
+x = bar
+print(baz.qux, foo2())
+---
+error[name]: 'foo' is never defined
+  line 1
+error[name]: 'bar' is never defined
+  line 3
+error[name]: 'baz' is never defined
+  line 4
+error[name]: 'foo2' is never defined
+  line 4
+=== reading a name that has no value yet
+print("a")
+print(x)
+x = 1
+---
+a
+error[name]: 'x' is not defined
+  line 2
+=== a name in a branch that did not run
+fn f() {
+  if false {
+    x = 1
+  }
+  return x
+}
+print(f())
+---
+error[name]: 'x' is not defined
+  line 5
+=== a name used before its value is there
+fn f() {
+  return g
+}
+print("a")
+print(f())
+g = 1
+---
+a
+error[name]: 'g' is not defined
+  line 2
+=== the value of an earlier round of a loop is still there
+for i in 1..3 {
+  if i > 1 {
+    print(y)
+  }
+  y = i
+}
+---
+1
+2
+=== a function sees a variable made later
+fn f() {
+  print(x)
+  x = 1
+}
+x = 5
+f()
+print(x)
+---
+5
+1
+=== += in a function changes the variable outside
+fn f() {
+  x += 1
+  return x
+}
+x = 5
+print(f(), x)
+---
+6 6
+=== let in a function makes its own from there on
+a = 1
+fn f() {
+  a = 2
+  let a = 3
+  return a
+}
+print(f(), a)
+---
+3 2
+=== var in a block makes the function's own
+a = 1
+fn f() {
+  if true {
+    var a = 3
+  }
+  a = 4
+  return a
+}
+print(f(), a)
+---
+4 1
+=== a function of the function's own, made in a branch
+fn f() {
+  if true {
+    len = x => 99
+  }
+  return len([1])
+}
+print(f(), len([1]))
+---
+99 1
+=== a name set in a branch that did not run falls back to the built-in function
+fn f() {
+  if false {
+    len = x => 99
+  }
+  return len([1])
+}
+print(f())
+---
+1
+=== a function and a variable of the same name
+let f = 3
+fn f() {
+  return 1
+}
+print(f)
+---
+<fn f>
+=== the last one set wins
+f = 3
+print(f)
+fn f() {
+  return 1
+}
+print(f)
+---
+3
+<fn f>
+=== += with a name that has no value: the right side comes first
+fn f() {
+  zz = 1
+}
+zz += print("right side")
+---
+right side
+error[name]: 'zz' is not defined
+  line 4
+=== a name in backticks is a name, also when it is a keyword
+`if` = 3
+`for` = [`if`, 4]
+fn `while`(`in`, `let` = 2) {
+  return `in` * `let`
+}
+print(`if`, `for`, `while`(5), `while`(`let`: 3, `in`: 5))
+print("{`if` + 1}", map(`for`, `to` => `to` + 1))
+for `not` in 1..2 {
+  print(`not`)
+}
+---
+3 [3, 4] 10 15
+4 [4, 5]
+1
+2
+=== a word is a keyword only in a program of its language
+si = 3
+para = [si]
+print(si, para)
+---
+3 [3]
+=== the backticks are not a part of the name
+`x` = 1
+print(x)
+x = 2
+print(`x`)
+m = {`a`: 1, b: 2}
+print(m.a, m.`b`, keys(m))
+---
+1
+2
+1 2 ["a", "b"]
+=== a text does not stand in backticks
+print(`hello there`)
+---
+error[syntax]: unexpected character '`'
+  line 1
+=== and neither does nothing
+print(``)
+---
+error[syntax]: unexpected character '`'
+  line 1

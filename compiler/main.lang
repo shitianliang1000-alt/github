@@ -1,0 +1,374 @@
+# The lang command: runs programs written in Lang, Python and C, and makes
+# files out of them that run without it.
+#
+#   lang FILE [arguments]          runs a program: .lang, .py or .c
+#   lang build FILE [OUTPUT]       makes an executable for Linux on x86-64, a
+#                                  page for browsers when OUTPUT ends in
+#                                  .html, or a WebAssembly module when it ends
+#                                  in .wasm
+#   lang check FILE                only looks for mistakes
+#   lang translate FILE --to CODE  writes a .lang program in another language:
+#                                  en ja zh ko es fr pt (-o FILE saves it)
+#
+# Before the file there may be:
+#
+#   --allow, -y          the program may do what it asks for in its `needs`
+#                        lines; without this the command asks
+#   --lang ja            the language of messages: en ja zh ko es fr pt, or
+#                        none for only what Python or gcc says
+#   --runtime FOLDER     where the parts are that programs need (runtime/)
+#
+# It ends with the number that the program ends with, or with 1 for mistakes
+# in the program, 2 for a mistake in how the command was used, and 3 when the
+# program may not do what it asks for.
+
+needs files.read "/"
+needs files.write "/"
+needs env
+needs programs.run
+
+import "../language/detect" as detect
+import "../language/languages" as languages
+import "../language/messages" as messages
+import "../language/rewrite" as rewrite
+import "c/code" as c_code
+import "c/messages" as c_messages
+import "c/parser" as c_parser
+import "c/source" as c_source
+import "gen"
+import "page"
+import "permissions"
+import "problems"
+import "python/code" as python_code
+import "python/program" as python_program
+import "python/source" as python_source
+import "reader"
+import "speak"
+
+let VERSION = "0.1.0"
+
+let USAGE = "Lang " + VERSION + "
+
+  lang FILE [arguments]       run a program: .lang, .py or .c
+  lang build FILE [OUTPUT]    make an executable; a page for browsers if
+                              OUTPUT ends in .html, a module if in .wasm
+  lang check FILE             only look for mistakes
+  lang translate FILE --to CODE [-o FILE]
+                              write it in another language: en ja zh ko es fr pt
+  lang --version
+
+Options, before FILE:
+  --allow, -y                 let the program do what it asks for (needs)
+  --lang LANGUAGE             explain mistakes in: en ja zh ko es fr pt none
+  --runtime FOLDER            where the runtime of Lang is"
+
+# What people answer when a program may run, in lower case.
+let YES = [
+  "y", "yes", "ok", "ｙ", "はい", "許可", "是", "好", "예", "네", "s", "sí",
+  "si", "o", "oui", "sim"
+]
+
+# Something is wrong with how the command was used.
+fn wrong(text) {
+  complain("lang: " + text)
+  exit(2)
+}
+
+# What the words after `lang` mean: {todo, file, rest, language, runtime,
+# allow}.
+fn read_words(words) {
+  o = {
+    todo: "run", file: nil, rest: [], language: nil, runtime: nil, allow: false,
+    to: nil, out: nil
+  }
+  i = 1
+  while i <= len(words) {
+    w = words[i]
+    i += 1
+    if w == "--lang" or w == "--runtime" {
+      if i > len(words) {
+        wrong(w + " needs something after it")
+      }
+      if w == "--lang" {
+        o.language = words[i]
+      } else {
+        o.runtime = words[i]
+      }
+      i += 1
+    } else if o.todo == "translate" and (w == "--to" or w == "-o") {
+      if i > len(words) {
+        wrong(w + " needs something after it")
+      }
+      if w == "--to" {
+        o.to = words[i]
+      } else {
+        o.out = words[i]
+      }
+      i += 1
+    } else if starts_with(w, "--lang=") {
+      o.language = w[8..len(w)]
+    } else if w == "--allow" or w == "-y" or w == "--yes" {
+      o.allow = true
+    } else if w == "--version" or w == "-V" {
+      print("Lang " + VERSION)
+      exit(0)
+    } else if w == "--help" or w == "-h" {
+      print(USAGE)
+      exit(0)
+    } else if o.file == nil and i <= len(words) and (w == "run" or w == "build" or w == "check" or w == "translate") {
+      # A file with such a name is ./run.
+      o.todo = w
+    } else if starts_with(w, "-") and w != "-" {
+      wrong("there is no option " + w)
+    } else if o.file != nil {
+      push(o.rest, w)
+    } else {
+      o.file = w
+      if o.todo == "run" {
+        # The rest is for the program.
+        break
+      }
+    }
+  }
+  if o.language == nil {
+    asked = env("LANG_MESSAGES")
+    if asked != nil {
+      o.language = speak.called(asked)
+    }
+  } else if o.language != speak.NONE {
+    o.language = speak.called(o.language)
+    if o.language == nil {
+      wrong("--lang is one of " + join(speak.LANGUAGES, " ") + " " + speak.NONE)
+    }
+  }
+  if o.file == nil {
+    print(USAGE)
+    exit(2)
+  }
+  if i <= len(words) {
+    o.rest = words[i..len(words)]
+  }
+  if o.todo == "build" and len(o.rest) > 1 or o.todo == "check" and len(o.rest) > 0 {
+    wrong("what is " + o.rest[len(o.rest)] + " for? See lang --help")
+  }
+  return o
+}
+
+# Where the runtime is: next to the command, or one folder further out, as
+# in build/lang here.
+fn runtime_folder(asked) {
+  if asked != nil {
+    return asked
+  }
+  home = gen.folder_of(own_path())
+  for place in [home + "/runtime", home + "/../runtime", home + "/../lib/lang/runtime"] {
+    if file_exists(place + "/core.lang") {
+      return gen.tidy_path(place)
+    }
+  }
+  wrong("the runtime of Lang is not next to " + own_path() + ": say where it is with --runtime")
+}
+
+# The whole path of a file.
+fn full_path(path) {
+  if starts_with(path, "/") {
+    return path
+  }
+  return working_folder() + "/" + path
+}
+
+fn text_of(path) {
+  if not is_file(path) {
+    if file_exists(path) {
+      wrong(path + " is a folder")
+    }
+    wrong("there is no file " + path)
+  }
+  text = text_or_nil(path)
+  if text == nil {
+    problems.no_text(path)
+  }
+  return text
+}
+
+# Whether the command makes a page for browsers.
+fn is_page(o) {
+  return o.todo == "build" and len(o.rest) > 0 and ends_with(o.rest[1], ".html")
+}
+
+# The language of the system.
+fn system_language() {
+  for name in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
+    setting = env(name)
+    if setting != nil and setting != "" {
+      language = speak.called(setting)
+      if language == nil {
+        return "en"
+      }
+      return language
+    }
+  }
+  return "en"
+}
+
+# ---------------------------------------------------------------- the languages
+
+# The program as {bytes, needs}: an executable or a module, and what it asks
+# for. Mistakes in it are shown, and the command ends.
+fn compiled(o, runtime, as_native) {
+  text = text_of(o.file)
+  # Programs that Unix starts by their first line may have any name.
+  first = split(text, "\n")[1]
+  if ends_with(o.file, ".py") or starts_with(first, "#!") and contains(first, "python") {
+    return {bytes: python(o, text, runtime, as_native), needs: []}
+  }
+  if ends_with(o.file, ".c") {
+    return {bytes: c(o, text, runtime, as_native), needs: []}
+  }
+  asked = o.language
+  if asked == speak.NONE {
+    asked = nil
+  }
+  # A mistake can only be shown with its line in what runs here, or in a page.
+  with_text = o.todo != "build" or is_page(o)
+  front = reader.new_reader(asked, system_language(), with_text)
+  return gen.compile(o.file, runtime, as_native, false, front)
+}
+
+fn python(o, text, runtime, as_native) {
+  path = full_path(o.file)
+  s = python_source.new_state(path, path)
+  s.speak = speak.language_for(o.language, text, system_language())
+  s.tell = complain
+  p = python_program.read_program(s, text)
+  return python_code.compile(p.units, p.mods, runtime, as_native)
+}
+
+fn c(o, text, runtime, as_native) {
+  s = c_source.new_state(runtime + "/c/include")
+  s.speak = speak.language_for(o.language, text, system_language())
+  s.tell = complain
+  p = c_parser.parse(s, c_source.read(s, o.file, text))
+  if s.errors > 0 {
+    c_messages.show(s)
+    exit(1)
+  }
+  bytes = c_code.compile(p, s, runtime, as_native)
+  c_messages.show(s)
+  if bytes == nil {
+    exit(1)
+  }
+  return bytes
+}
+
+# ---------------------------------------------------------------- translating
+
+# The text of a file that a translated program imports, or nil.
+fn text_if_there(file) {
+  if is_file(file) {
+    return text_or_nil(file)
+  }
+}
+
+# The line and the column of a place in a text, both from 1.
+fn place_in(text, at) {
+  lines = split(text[1..at], "\n")
+  return str(len(lines)) + ":" + str(len(lines[-1]) + 1)
+}
+
+fn translate(o) {
+  if not (o.to in languages.words.LANGUAGES) {
+    wrong("--to is one of " + join(languages.words.LANGUAGES, " "))
+  }
+  text = text_of(o.file)
+  detect.begin(text, system_language())
+  if o.language != nil and o.language != speak.NONE {
+    languages.read_in(o.language)
+  }
+  folder = ""
+  pieces = split(o.file, "/")
+  if len(pieces) > 1 {
+    folder = join(pieces[1..len(pieces) - 1], "/") + "/"
+  }
+  result = rewrite.translate(text, o.to, text_if_there, folder)
+  if result.mistake != nil {
+    m = result.mistake
+    complain(messages.say("error") + "[" + messages.say("syntax") + "]: " + m.message)
+    complain("  --> " + o.file + ":" + place_in(text, m.start))
+    if m.hint != nil {
+      complain("  = " + messages.say("hint") + ": " + m.hint)
+    }
+    exit(1)
+  }
+  if o.out == nil {
+    print(result.text)
+  } else {
+    write_text(o.out, result.text)
+  }
+}
+
+# ---------------------------------------------------------------- what to do
+
+# Asks whether a program may do what it needs, and ends the command if not.
+fn approve(wanted, o) {
+  if len(wanted) == 0 or o.allow {
+    return nil
+  }
+  complain(messages.say("This program asks for permission to:"))
+  for need in wanted {
+    use = permissions.USES[need.use]
+    line = "  • " + messages.say(use.about)
+    if use.folder {
+      folder = permissions.folder_of(need)
+      line += ": " + permissions.visible(folder) + "  (" +
+        permissions.visible(real_folder(folder)) + ")"
+    }
+    complain(line)
+  }
+  answer = ask(messages.say("Allow? [y/N]") + " ")
+  if answer == nil {
+    complain(messages.say("To allow this, run again with --allow."))
+  } else if lower(trim(answer)) in YES {
+    return nil
+  } else {
+    complain(messages.say("Not allowed, so the program was not run."))
+  }
+  exit(3)
+}
+
+# A name for what comes out: the file's without what is after the point.
+fn output_for(file) {
+  for end in [".lang", ".py", ".c"] {
+    if ends_with(file, end) and len(file) > len(end) {
+      return file[1..len(file) - len(end)]
+    }
+  }
+  return file + ".out"
+}
+
+# Whether this command is itself an executable, and not a module.
+let NATIVE = not ends_with(own_path(), ".wasm")
+
+o = read_words(args())
+if o.todo == "translate" {
+  translate(o)
+  exit(0)
+}
+runtime = runtime_folder(o.runtime)
+if o.todo == "build" {
+  output = output_for(o.file)
+  if len(o.rest) > 0 {
+    output = o.rest[1]
+  }
+  if is_page(o) {
+    write_text(output, page.with_program(compiled(o, runtime, false).bytes, o.file, runtime))
+  } else {
+    write_bytes(output, compiled(o, runtime, not ends_with(output, ".wasm")).bytes)
+  }
+} else if o.todo == "check" {
+  compiled(o, runtime, NATIVE)
+} else {
+  program = compiled(o, runtime, NATIVE)
+  approve(program.needs, o)
+  run_program(program.bytes, o.file, o.rest)
+}

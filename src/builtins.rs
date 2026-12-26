@@ -41,7 +41,7 @@ fn read_text_file(full: &std::path::Path, path: &str) -> Result<String, KError> 
             t!("file '{}' cannot be read as text", path),
         )
         .hint(t!(
-            "Kotoba reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8"
+            "Lang reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8"
         ))),
     }
 }
@@ -94,30 +94,54 @@ pub fn group_digits(s: &str) -> String {
     format!("{}{}{}", sign, out, tail)
 }
 
+/// Whether the commas in the digits before a decimal point are where people
+/// put them: `1,234,567`, but not `1,23`, which may well mean 1.23.
+fn is_grouped(digits: &str) -> bool {
+    let mut groups = digits.split(',');
+    let first = groups.next().map_or(0, str::len);
+    let mut more = groups.map(str::len).peekable();
+    more.peek().is_none() || ((1..=3).contains(&first) && more.all(|n| n == 3))
+}
+
 /// Parse text such as `"1,500"`, `"1500円"`, `"$12.50"`, `"25%"`, `"3万円"`.
 /// Only known units are accepted. `None` if it is not a number.
 pub fn parse_number_text(s: &str) -> Option<Value> {
     let t: String = s.trim().chars().map(crate::lexer::normalize).collect();
     let t = t.trim();
-    let (prefix, rest) = match t.chars().next() {
-        Some(c) if crate::lexer::is_currency_symbol(c) => {
-            (Some(c.to_string()), t[c.len_utf8()..].trim_start())
-        }
-        _ => (None, t),
+    // The minus of -1時間30分 and -$5 is for the whole amount.
+    match t.strip_prefix('-') {
+        Some(rest) => match parse_amount(rest)? {
+            Value::Num(n) if !n.is_negative() => Some(Value::Num(n.neg())),
+            Value::Qty(n, u) if !n.is_negative() => Some(Value::Qty(n.neg(), u)),
+            _ => None,
+        },
+        None => parse_amount(t.strip_prefix('+').unwrap_or(t)),
+    }
+}
+
+fn parse_amount(t: &str) -> Option<Value> {
+    let mut signs = crate::lexer::MONEY_SIGNS.into_iter();
+    let (prefix, rest) = match signs.find(|sign| t.starts_with(sign)) {
+        Some(sign) => (Some(sign.to_string()), t[sign.len()..].trim_start()),
+        None => (None, t),
     };
     let bytes: Vec<char> = rest.chars().collect();
     let mut end = 0usize; // in chars
     let mut seen_digit = false;
+    let mut point = None;
     let mut i = 0usize;
     while i < bytes.len() {
         let c = bytes[i];
         if c.is_ascii_digit() {
             seen_digit = true;
-        } else if ((c == '-' || c == '+') && i == 0)
-            || c == '.'
-            || ((c == ',' || c == '_') && seen_digit)
+        } else if (c == '-' && i == 0 && prefix.is_some())
+            || (c == '.' && point.is_none())
+            || ((c == ',' || c == '_') && seen_digit && point.is_none())
         {
             // part of the number
+            if c == '.' {
+                point = Some(i);
+            }
         } else if (c == 'e' || c == 'E') && seen_digit && i + 1 < bytes.len() {
             let n = bytes[i + 1];
             let n2 = bytes.get(i + 2).copied().unwrap_or(' ');
@@ -133,7 +157,12 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
         i += 1;
         end = i;
     }
-    if !seen_digit {
+    let whole: String = bytes[..point.unwrap_or(end)]
+        .iter()
+        .take_while(|c| **c != 'e' && **c != 'E')
+        .filter(|c| c.is_ascii_digit() || **c == ',')
+        .collect();
+    if !seen_digit || !is_grouped(&whole) {
         return None;
     }
     let num_text: String = bytes[..end]
@@ -143,6 +172,26 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
     let n = Num::E(Ratio::parse_decimal(&num_text)?);
     let unit_text: String = bytes[end..].iter().collect();
     let unit_text = unit_text.trim();
+    if unit_text.contains(['/', '*', '^', '·']) {
+        return combined_amount(&prefix.unwrap_or_default(), &num_text, unit_text);
+    }
+    if let (None, Some(more)) = (&prefix, units::parts_of(unit_text)) {
+        // 1時間30分, 3万5000円
+        let mut parts = Vec::new();
+        for (number, word) in more {
+            let number = match number.as_str() {
+                "" => n.clone(),
+                text => Num::E(Ratio::parse_decimal(text)?),
+            };
+            parts.push((number, word));
+        }
+        let (value, unit, count) = units::amount(&parts);
+        return match unit {
+            _ if count < parts.len() => None,
+            Some(term) => Some(Value::qty(value, units::Unit { terms: vec![term] })),
+            None => Some(Value::Num(value)),
+        };
+    }
     match (prefix, unit_text) {
         (None, "") => Some(Value::Num(n)),
         (None, "%") => Some(Value::Qty(n, Rc::new(units::percent()))),
@@ -177,21 +226,144 @@ pub fn parse_number_text(s: &str) -> Option<Value> {
     }
 }
 
-/// A CSV cell: numbers (and amounts like `1,500円`) become numbers,
-/// everything else stays text. Codes with leading zeros stay text.
+/// An amount whose unit is made of several, read as the language reads it:
+/// `60 km/h`, `$0.17/kWh`, `29円80銭/kWh`. Nothing if it is anything else, or
+/// if one of the units is not known.
+fn combined_amount(sign: &str, number: &str, unit: &str) -> Option<Value> {
+    let allowed = |c: char| c.is_alphanumeric() || " /*^·-°℃℉%$¥€£₩₹".contains(c);
+    let starts = |c: char| c.is_alphabetic() || (c == '/') != sign.is_empty();
+    if !unit.starts_with(starts) || !unit.chars().all(allowed) {
+        return None;
+    }
+    let digits = number.trim_start_matches('-');
+    let space = if sign.is_empty() { " " } else { "" };
+    let (n, unit) = amount_in(&format!("{}{}{}{}", sign, digits, space, unit))?;
+    if unit
+        .terms
+        .iter()
+        .any(|(d, _)| d.kind == units::Kind::Custom)
+    {
+        return None;
+    }
+    let n = if number.starts_with('-') { n.neg() } else { n };
+    Some(match unit.terms.is_empty() {
+        true => Value::Num(n),
+        false => Value::qty(n, unit),
+    })
+}
+
+/// Whether a CSV cell is digits that are no number: `007`, the telephone
+/// number `+819012345678`, or `1E5` (programs that write numbers put a sign
+/// after the E). As a number it would lose something.
+fn is_code(cell: &str) -> bool {
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    if let Some(rest) = cell.strip_prefix('+') {
+        return rest.len() >= 7 && digits(rest);
+    }
+    match cell.split_once(['e', 'E']) {
+        Some((a, b)) => digits(a) && digits(b),
+        None => cell.len() > 1 && cell.starts_with('0') && digits(cell),
+    }
+}
+
+/// A CSV cell: numbers and amounts like `1,500円` become numbers, everything
+/// else stays text, also what would lose a word: `3階` is not 3.
 fn parse_cell(s: &str) -> Value {
     let t = s.trim();
-    let digits_after_zero =
-        t.starts_with('0') && t.chars().nth(1).is_some_and(|c| c.is_ascii_digit());
+    let zero_first = t.starts_with('0') && t.chars().nth(1).is_some_and(|c| c.is_ascii_digit());
     if t.is_empty() {
         return Value::str("");
     }
-    if !digits_after_zero {
-        if let Some(v) = parse_number_text(t) {
-            return v;
+    let mut words = t.split(|c: char| !c.is_alphabetic());
+    if zero_first || is_code(t) || words.any(units::only_counts) {
+        return Value::str(s);
+    }
+    parse_number_text(t).unwrap_or_else(|| Value::str(s))
+}
+
+/// The names of the columns in a CSV file. A column without a name gets its
+/// number, and the second one of a name a number behind it, so that no
+/// column is lost.
+fn column_names(first: Vec<String>) -> Vec<Rc<str>> {
+    let mut names: Vec<String> = first.iter().map(|s| s.trim().to_string()).collect();
+    for i in 0..names.len() {
+        let base = names[i].clone();
+        let taken = |name: &str| {
+            names
+                .iter()
+                .take(i)
+                .chain(names.iter().skip(i + 1))
+                .any(|n| n == name)
+        };
+        if base.is_empty() {
+            names[i] = (i + 1).to_string();
+        } else if names[..i].contains(&base) {
+            let free = (2..).map(|k| format!("{}{}", base, k)).find(|n| !taken(n));
+            names[i] = free.unwrap();
         }
     }
-    Value::str(s)
+    names.iter().map(|n| Rc::from(n.as_str())).collect()
+}
+
+/// The rows of a CSV file as maps. A column in which a cell is a code stays
+/// text as a whole: 100 next to 007 is a code as well. An empty cell is an
+/// empty text, but nil in a column with numbers: there "" would turn a sum
+/// into a text.
+fn table_of(text: &str, path: &str) -> Result<Vec<Value>, KError> {
+    let (rows, comma) = csv::parse_rows(text);
+    let mut rows = rows.into_iter();
+    let names = match rows.next() {
+        Some((_, first)) => column_names(first),
+        None => return Ok(vec![]),
+    };
+    let rows: Vec<(usize, Vec<String>)> = rows.collect();
+    for (line, row) in &rows {
+        if row
+            .iter()
+            .skip(names.len())
+            .any(|cell| !cell.trim().is_empty())
+        {
+            let e = KError::new(
+                ErrorKind::Io,
+                None,
+                t!(
+                    "line {} of '{}' has {} cells, but there are only {} columns",
+                    line,
+                    path,
+                    row.len(),
+                    names.len()
+                ),
+            );
+            return Err(if comma {
+                e.hint(t!(
+                    "a cell that has a comma in it needs quotes: {}",
+                    "\"1,500\""
+                ))
+            } else {
+                e
+            });
+        }
+    }
+    let mut table: Vec<MapData> = rows.iter().map(|_| MapData::new()).collect();
+    for (i, name) in names.iter().enumerate() {
+        let texts = rows.iter().map(|(_, row)| row.get(i).map_or("", |s| s));
+        let mut cells: Vec<Value> = if texts.clone().any(|s| is_code(s.trim())) {
+            texts.map(|s| Value::str(s.trim())).collect()
+        } else {
+            texts.map(parse_cell).collect()
+        };
+        if cells.iter().any(|v| !matches!(v, Value::Str(_))) {
+            for v in &mut cells {
+                if matches!(v, Value::Str(s) if s.is_empty()) {
+                    *v = Value::Nil;
+                }
+            }
+        }
+        for (row, v) in table.iter_mut().zip(cells) {
+            row.set(name.clone(), v);
+        }
+    }
+    Ok(table.into_iter().map(Value::map).collect())
 }
 
 /// A unit written as text, e.g. `"km/h"`, using the real parser.
@@ -199,12 +371,22 @@ pub fn unit_from_text(s: &str) -> Option<Unit> {
     if s.trim() == "%" {
         return Some(units::percent());
     }
-    let src = format!("1 {}", s.trim());
-    let file = crate::diag::add_source("<unit>", &src);
-    let prog = crate::parser::parse_program(&src, file).ok()?;
-    match &prog.stmts.first()?.kind {
-        crate::ast::StmtKind::Expr(e) => match &e.kind {
-            crate::ast::ExprKind::Qty(n, u) if n.num_eq(&Num::one()) => Some((**u).clone()),
+    let (n, unit) = amount_in(&format!("1 {}", s.trim()))?;
+    (!unit.terms.is_empty() && n.num_eq(&Num::one())).then_some(unit)
+}
+
+/// The amount that a text is, when it is one and nothing else.
+fn amount_in(src: &str) -> Option<(Num, Unit)> {
+    let file = crate::diag::add_source("<unit>", src);
+    let prog = crate::parser::parse_program(src, file);
+    crate::diag::forget_source(file);
+    match prog.ok()?.stmts.as_slice() {
+        [only] => match &only.kind {
+            crate::ast::StmtKind::Expr(e) => match &e.kind {
+                crate::ast::ExprKind::Qty(n, u) => Some((n.clone(), (**u).clone())),
+                crate::ast::ExprKind::Num(n) => Some((n.clone(), Unit { terms: vec![] })),
+                _ => None,
+            },
             _ => None,
         },
         _ => None,
@@ -232,13 +414,22 @@ impl Interp {
     }
 
     fn wrong(&self, name: &str, i: usize, want: &str, got: &Value) -> KError {
-        terr(t!(
+        let e = terr(t!(
             "argument {} of {} must be {} (got {})",
             i + 1,
             self.bname(name),
             want,
             got.type_name()
-        ))
+        ));
+        let numbers = [
+            t!("a number"),
+            t!("a whole number"),
+            t!("an angle or a number"),
+        ];
+        if matches!(got, Value::Nil) || numbers.iter().any(|n| n == want) {
+            return ops::no_number(e, &[got]);
+        }
+        e
     }
 
     fn arg_str(&self, name: &str, args: &[Value], i: usize) -> Result<Rc<str>, KError> {
@@ -449,6 +640,20 @@ impl Interp {
             }
         }
         Ok((key, desc))
+    }
+
+    /// `sum` and `avg` do not stick texts together: 100 + "" + 200 would
+    /// look like a number.
+    fn want_numbers(&self, name: &str, items: &[Value]) -> Result<(), KError> {
+        let is_number = |v: &&Value| matches!(v, Value::Num(_) | Value::Qty(..));
+        match items.iter().find(|v| !is_number(v)) {
+            None => Ok(()),
+            Some(v) => {
+                let (name, shown) = (self.bname(name), v.repr());
+                let message = t!("{} needs numbers, but one of the values is {}", name, shown);
+                Err(ops::no_number(terr(message), &[v]))
+            }
+        }
     }
 
     fn sum_values(&self, items: &[Value]) -> Result<Value, KError> {
@@ -704,6 +909,10 @@ impl Interp {
                 arity!(1, 1);
                 match &a[0] {
                     Value::Num(x) => Ok(Value::Num(x.sqrt().map_err(ops::num_err)?)),
+                    Value::Qty(x, u) if u.is_percent() => {
+                        let x = ops::percent_plain(x, u);
+                        Ok(Value::Num(x.sqrt().map_err(ops::num_err)?))
+                    }
                     Value::Qty(x, u) => {
                         if u.terms.iter().any(|(_, p)| p % 2 != 0) {
                             return Err(KError::new(
@@ -996,7 +1205,11 @@ impl Interp {
                         Ok(v)
                     }
                     Value::Map(m) => {
-                        let key = self.arg_str(n, a, 1)?;
+                        let key = match &a[1] {
+                            // As in m[2], a number stands for its text.
+                            Value::Num(k) => k.to_string().into(),
+                            _ => self.arg_str(n, a, 1)?,
+                        };
                         Ok(m.borrow_mut().remove(&key).unwrap_or(Value::Nil))
                     }
                     other => Err(self.wrong(n, 0, &t!("a list or map"), other).into()),
@@ -1116,6 +1329,7 @@ impl Interp {
             }
             "sum" => {
                 let (_, keys) = self.collect_values(n, a, span)?;
+                self.want_numbers(n, &keys)?;
                 Ok(self.sum_values(&keys)?)
             }
             "avg" => {
@@ -1128,7 +1342,8 @@ impl Interp {
                     )
                     .into());
                 }
-                let total = self.sum_values(&keys)?;
+                self.want_numbers(n, &keys)?;
+                let total = self.sum_values(&ops::on_one_scale(keys.clone()))?;
                 Ok(ops::binary(
                     crate::ast::BinOp::Div,
                     &total,
@@ -1431,30 +1646,37 @@ impl Interp {
                     s.chars().map(|c| Value::str(&c.to_string())).collect(),
                 ))
             }
+            "code_point" => {
+                arity!(1, 1);
+                let s = self.arg_str(n, a, 0)?;
+                let mut it = s.chars();
+                match (it.next(), it.next()) {
+                    (Some(c), None) => Ok(Value::int(c as i64)),
+                    _ => Err(self.wrong(n, 0, &t!("a single character"), &a[0]).into()),
+                }
+            }
+            "from_code_point" => {
+                arity!(1, 1);
+                let k = self.arg_int(n, a, 0)?;
+                match u32::try_from(k).ok().and_then(char::from_u32) {
+                    Some(c) => Ok(Value::str(&c.to_string())),
+                    None => Err(KError::new(
+                        ErrorKind::Math,
+                        None,
+                        t!("{} is not the number of a character", k),
+                    )
+                    .hint(t!(
+                        "characters are numbered from 0 to 1114111 (0x10FFFF), except 55296 to 57343"
+                    ))
+                    .into()),
+                }
+            }
 
             // ----- time -----
             "now" => {
                 arity!(0, 0);
                 let t = time::now_local();
-                let ja = self.lang == "ja";
-                let wd_ja = ["日", "月", "火", "水", "木", "金", "土"];
-                let wd_en = [
-                    "Sunday",
-                    "Monday",
-                    "Tuesday",
-                    "Wednesday",
-                    "Thursday",
-                    "Friday",
-                    "Saturday",
-                ];
-                let mut m = MapData::new();
-                let keys: [&str; 8] = if ja {
-                    ["年", "月", "日", "時", "分", "秒", "曜日", "文字列"]
-                } else {
-                    [
-                        "year", "month", "day", "hour", "minute", "second", "weekday", "text",
-                    ]
-                };
+                let days = time::WEEKDAYS[t.weekday as usize];
                 let vals = [
                     Value::int(t.year),
                     Value::int(t.month as i64),
@@ -1462,17 +1684,22 @@ impl Interp {
                     Value::int(t.hour as i64),
                     Value::int(t.minute as i64),
                     Value::int(t.second as i64),
-                    Value::str(if ja {
-                        wd_ja[t.weekday as usize]
-                    } else {
-                        wd_en[t.weekday as usize]
-                    }),
+                    Value::str(days[0]),
                     Value::str(&t.text()),
                 ];
-                for (k, v) in keys.iter().zip(vals) {
-                    m.set(Rc::from(*k), v);
+                let mut m = MapData::new();
+                let mut others = Vec::new();
+                for (names, v) in time::PARTS.iter().zip(vals) {
+                    for (name, day) in names.iter().zip(days).skip(1) {
+                        let same = match names[0] {
+                            "weekday" => Value::str(day),
+                            _ => v.clone(),
+                        };
+                        others.push((*name, same));
+                    }
+                    m.set(Rc::from(names[0]), v);
                 }
-                Ok(Value::map(m))
+                Ok(Value::map(m.with_other_names(others)))
             }
             "today" => {
                 arity!(0, 0);
@@ -1504,24 +1731,7 @@ impl Interp {
                 Ok(match name {
                     "read_text" => Value::str(&text),
                     "read_lines" => Value::list(text.lines().map(Value::str).collect()),
-                    _ => {
-                        let rows = csv::parse_rows(&text);
-                        let mut it = rows.into_iter();
-                        let header: Vec<Rc<str>> = match it.next() {
-                            Some(h) => h.into_iter().map(|s| Rc::from(s.trim())).collect(),
-                            None => return Ok(Value::list(vec![])),
-                        };
-                        let mut out = Vec::new();
-                        for row in it {
-                            let mut m = MapData::new();
-                            for (i, h) in header.iter().enumerate() {
-                                let cell = row.get(i).map(String::as_str).unwrap_or("");
-                                m.set(h.clone(), parse_cell(cell));
-                            }
-                            out.push(Value::map(m));
-                        }
-                        Value::list(out)
-                    }
+                    _ => Value::list(table_of(&text, &path)?),
                 })
             }
             "write_text" | "append_text" => {
@@ -1542,6 +1752,49 @@ impl Interp {
                 r.map_err(|e| io_err(&path, e))?;
                 nil
             }
+            "read_bytes" => {
+                arity!(1, 1);
+                let path = self.arg_str(n, a, 0)?;
+                let full = self.check_read(&path)?;
+                let bytes = std::fs::read(&full).map_err(|e| io_err(&path, e))?;
+                if bytes.len() as i64 > MAX_ITEMS {
+                    return Err(KError::new(
+                        ErrorKind::Limit,
+                        None,
+                        t!("file '{}' is too large to read as a list", path),
+                    )
+                    .into());
+                }
+                Ok(Value::list(
+                    bytes.into_iter().map(|b| Value::int(b as i64)).collect(),
+                ))
+            }
+            "write_bytes" => {
+                arity!(2, 2);
+                let path = self.arg_str(n, a, 0)?;
+                let full = self.check_write(&path)?;
+                let what = t!("a list of numbers from 0 to 255");
+                let mut bytes = Vec::new();
+                match &a[1] {
+                    Value::List(items) => {
+                        let items = items.borrow();
+                        bytes.reserve(items.len());
+                        for v in items.iter() {
+                            let b = match v {
+                                Value::Num(x) if x.is_integer() => x.to_i64(),
+                                _ => None,
+                            };
+                            match b {
+                                Some(b @ 0..=255) => bytes.push(b as u8),
+                                _ => return Err(self.wrong(n, 1, &what, &a[1]).into()),
+                            }
+                        }
+                    }
+                    other => return Err(self.wrong(n, 1, &what, other).into()),
+                }
+                std::fs::write(&full, &bytes).map_err(|e| io_err(&path, e))?;
+                nil
+            }
             "write_csv" => {
                 arity!(2, 2);
                 let path = self.arg_str(n, a, 0)?;
@@ -1549,6 +1802,8 @@ impl Interp {
                 let rows = self.arg_list(n, a, 1)?;
                 let cell = |v: &Value| match v {
                     Value::Nil => String::new(),
+                    Value::Num(n) => n.for_files(),
+                    Value::Qty(n, u) => u.format_for_files(n),
                     other => other.display(),
                 };
                 let mut out: Vec<Vec<String>> = Vec::new();

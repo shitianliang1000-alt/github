@@ -21,6 +21,88 @@ pub struct DateTime {
     pub offset: i64,
 }
 
+/// The parts of a date and time in each language, in the order of
+/// `keywords::LANGS`. The English ones are the keys of `now()` in every
+/// program, and the others find the same things.
+pub const PARTS: [[&str; 7]; 8] = [
+    ["year", "年", "年", "년", "año", "année", "ano"],
+    ["month", "月", "月", "월", "mes", "mois", "mês"],
+    ["day", "日", "日", "일", "día", "jour", "dia"],
+    ["hour", "時", "时", "시", "hora", "heure", "hora"],
+    ["minute", "分", "分", "분", "minuto", "minute", "minuto"],
+    ["second", "秒", "秒", "초", "segundo", "seconde", "segundo"],
+    [
+        "weekday",
+        "曜日",
+        "星期",
+        "요일",
+        "día_semana",
+        "jour_semaine",
+        "dia_semana",
+    ],
+    [
+        "text",
+        "文字列",
+        "文本",
+        "문자열",
+        "texto",
+        "texte",
+        "texto",
+    ],
+];
+
+/// The days of the week from Sunday on, in the same languages: the name
+/// that asks for the day tells the language of the answer.
+pub const WEEKDAYS: [[&str; 7]; 7] = [
+    ["Sunday", "日", "日", "일", "domingo", "dimanche", "domingo"],
+    [
+        "Monday",
+        "月",
+        "一",
+        "월",
+        "lunes",
+        "lundi",
+        "segunda-feira",
+    ],
+    [
+        "Tuesday",
+        "火",
+        "二",
+        "화",
+        "martes",
+        "mardi",
+        "terça-feira",
+    ],
+    [
+        "Wednesday",
+        "水",
+        "三",
+        "수",
+        "miércoles",
+        "mercredi",
+        "quarta-feira",
+    ],
+    [
+        "Thursday",
+        "木",
+        "四",
+        "목",
+        "jueves",
+        "jeudi",
+        "quinta-feira",
+    ],
+    [
+        "Friday",
+        "金",
+        "五",
+        "금",
+        "viernes",
+        "vendredi",
+        "sexta-feira",
+    ],
+    ["Saturday", "土", "六", "토", "sábado", "samedi", "sábado"],
+];
+
 impl DateTime {
     pub fn date_text(&self) -> String {
         format!("{:04}-{:02}-{:02}", self.year, self.month, self.day)

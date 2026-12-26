@@ -1,0 +1,32 @@
+# Programs that go too far stop with a message.
+
+=== a function that never stops calling itself
+fn f(n) {
+  return f(n + 1)
+}
+print("start")
+f(1)
+---
+start
+error[limit]: function calls nested too deeply
+  line 2
+=== exit stops at once, with a number for the system
+print("a")
+exit(3)
+print("b")
+---
+a
+stops with 3
+=== error stops with a message
+fn check(age) {
+  if age < 0 {
+    error("an age cannot be below 0")
+  }
+  return age
+}
+print(check(5))
+check(-1)
+---
+5
+error[thrown]: an age cannot be below 0
+  line 3

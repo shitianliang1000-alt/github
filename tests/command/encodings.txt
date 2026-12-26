@@ -1,0 +1,15 @@
+# Programs and typed lines that are not UTF-8. The version written in Rust reads
+# such programs, too, but not such lines.
+
+=== a program and what is typed may be in Shift_JIS
++++ write.lang
+needs files.write "."
+write_bytes("名前.lang", [150, 188, 145, 79, 32, 61, 32, 147, 252, 151, 205, 40, 34, 150, 188, 145, 79, 130, 205, 129, 72, 32, 34, 41, 10, 149, 92, 142, 166, 40, 150, 188, 145, 79, 32, 43, 32, 34, 130, 179, 130, 241, 34, 41, 10])
+write_bytes("answers.txt", [142, 82, 147, 99, 13, 10])
+write_bytes("bad.lang", [112, 255, 10])
+$ lang --allow write.lang
+$ lang 名前.lang < answers.txt
+名前は？ 山田さん
+$ lang bad.lang
+lang: 'bad.lang' cannot be read as text (save it as UTF-8, Shift_JIS or UTF-16)
+exit 1

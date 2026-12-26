@@ -1,6 +1,6 @@
 //! Capabilities: what a program is allowed to touch.
 //!
-//! A Kotoba program cannot read files, write files or read environment
+//! A Lang program cannot read files, write files or read environment
 //! variables unless it says so at the top:
 //!
 //! ```text
@@ -9,14 +9,14 @@
 //! needs env
 //! ```
 //!
-//! Before running, `kotoba` shows these requests and asks for approval.
+//! Before running, `lang` shows these requests and asks for approval.
 //! At run time every file path is checked against the approved folders
 //! (after resolving `..` and symbolic links), so a program — including
 //! one written by an AI — can do exactly what it declared and nothing more.
 
 use crate::ast::{Program, StmtKind};
 use crate::diag::{ErrorKind, KError, KResult, Span};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum CapKind {
@@ -69,7 +69,7 @@ const NAMES: &[(&str, CapKind)] = &[
     ("환경변수", CapKind::Env),
 ];
 
-/// How a permission is spelled in a language (for `kotoba translate`).
+/// How a permission is spelled in a language (for `lang translate`).
 pub fn cap_name(kind: CapKind, lang: &str) -> &'static str {
     let names: [&str; 7] = match kind {
         CapKind::FilesRead => [
@@ -114,10 +114,10 @@ pub fn cap_kind(name: &str) -> Option<CapKind> {
 /// The capability a built-in function requires, if any.
 pub fn builtin_cap(canonical: &str) -> Option<CapKind> {
     match canonical {
-        "read_text" | "read_lines" | "read_csv" | "file_exists" | "list_files" => {
+        "read_text" | "read_lines" | "read_csv" | "read_bytes" | "file_exists" | "list_files" => {
             Some(CapKind::FilesRead)
         }
-        "write_text" | "append_text" | "write_csv" => Some(CapKind::FilesWrite),
+        "write_text" | "append_text" | "write_csv" | "write_bytes" => Some(CapKind::FilesWrite),
         "env" => Some(CapKind::Env),
         _ => None,
     }
@@ -136,10 +136,50 @@ impl Need {
     pub fn describe(&self) -> String {
         match (self.kind, &self.path) {
             (CapKind::Env, _) => self.kind.describe(),
-            (_, Some(p)) => format!("{}: {}", self.kind.describe(), p),
+            (_, Some(p)) => format!("{}: {}", self.kind.describe(), visible(p)),
             (_, None) => format!("{}: {}", self.kind.describe(), t!("current folder (.)")),
         }
     }
+
+    /// The folder as the program writes it (files only).
+    pub fn folder_written(&self) -> &str {
+        match self.path.as_deref() {
+            None | Some("") => ".",
+            Some(p) => p,
+        }
+    }
+
+    /// The folder that is meant (files only), where links lead.
+    pub fn folder(&self, base: &Path) -> PathBuf {
+        let folder = Path::new(self.folder_written());
+        let full = normalize(base, folder);
+        // To look at a folder on another computer would already reach out,
+        // and the person has not agreed to it yet.
+        if elsewhere(&full).is_some() {
+            return full;
+        }
+        resolve(base, folder)
+    }
+}
+
+/// A text for the question whether a program may run: characters that cannot
+/// be seen, or that move the cursor or turn the direction of the letters,
+/// could make the question look like another one. They are shown as `\u{1b}`.
+pub fn visible(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        let hidden = c.is_control()
+            || matches!(c as u32,
+                0xad | 0x34f | 0x61c | 0x115f..=0x1160 | 0x17b4..=0x17b5 | 0x180b..=0x180f
+                | 0x200b..=0x200f | 0x2028..=0x202e | 0x2060..=0x206f | 0x3164 | 0xfe00..=0xfe0f
+                | 0xfeff | 0xffa0 | 0xfff0..=0xfffb | 0x1d173..=0x1d17a | 0xe0000..=0xe0fff);
+        if hidden {
+            out.push_str(&format!("\\u{{{:x}}}", c as u32));
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// Collect and validate the `needs` lines of a program.
@@ -175,11 +215,19 @@ pub fn collect_needs(prog: &Program) -> KResult<Vec<Need>> {
     Ok(out)
 }
 
+/// A folder that a program may use: where it is, and how the program writes
+/// it.
+#[derive(Clone, Debug)]
+pub struct Folder {
+    pub place: PathBuf,
+    pub written: String,
+}
+
 /// Approved capabilities, with folders resolved to absolute paths.
 #[derive(Clone, Debug, Default)]
 pub struct Caps {
-    pub read: Vec<PathBuf>,
-    pub write: Vec<PathBuf>,
+    pub read: Vec<Folder>,
+    pub write: Vec<Folder>,
     pub env: bool,
     /// The language the program is written in, so that hints show the
     /// permission line as the program would spell it ("" for English).
@@ -230,9 +278,28 @@ pub fn show_path(p: &Path) -> String {
     }
 }
 
+/// The computer or device that a path is on when that is not a drive of this
+/// computer: `\\server\share\file` on Windows.
+fn elsewhere(full: &Path) -> Option<String> {
+    let Some(Component::Prefix(prefix)) = full.components().next() else {
+        return None;
+    };
+    let name = match prefix.kind() {
+        Prefix::Disk(_) | Prefix::VerbatimDisk(_) => return None,
+        Prefix::UNC(server, share) | Prefix::VerbatimUNC(server, share) => {
+            format!("{}\\{}", server.to_string_lossy(), share.to_string_lossy())
+        }
+        Prefix::DeviceNS(name) | Prefix::Verbatim(name) => name.to_string_lossy().to_string(),
+    };
+    Some(name.to_lowercase())
+}
+
 /// Resolve symbolic links as far as the path exists.
 fn resolve(base: &Path, p: &Path) -> PathBuf {
-    let abs = normalize(base, p);
+    resolve_links(normalize(base, p), 40)
+}
+
+fn resolve_links(abs: PathBuf, links: usize) -> PathBuf {
     if let Ok(c) = abs.canonicalize() {
         return c;
     }
@@ -240,6 +307,16 @@ fn resolve(base: &Path, p: &Path) -> PathBuf {
     let mut existing = abs.clone();
     let mut rest = Vec::new();
     while !existing.exists() {
+        if let (Ok(target), Some(folder)) = (existing.read_link(), existing.parent()) {
+            if links > 0 {
+                // A link to something that is not there: writing to it would
+                // make the file that the link names.
+                let folder = folder.canonicalize().unwrap_or(folder.to_path_buf());
+                let mut next = normalize(&folder, &target);
+                next.extend(rest.iter().rev());
+                return resolve_links(next, links - 1);
+            }
+        }
         match existing.file_name() {
             Some(name) => rest.push(name.to_os_string()),
             None => return abs,
@@ -264,7 +341,10 @@ impl Caps {
     pub fn grant(needs: &[Need], base: &Path) -> Caps {
         let mut caps = Caps::none();
         for n in needs {
-            let folder = || resolve(base, Path::new(n.path.as_deref().unwrap_or(".")));
+            let folder = || Folder {
+                place: resolve(base, Path::new(n.folder_written())),
+                written: visible(n.folder_written()),
+            };
             match n.kind {
                 CapKind::FilesRead => caps.read.push(folder()),
                 CapKind::FilesWrite => caps.write.push(folder()),
@@ -283,13 +363,19 @@ impl Caps {
     fn check(
         &self,
         kind: CapKind,
-        roots: &[PathBuf],
+        roots: &[Folder],
         path: &str,
         base: &Path,
     ) -> Result<PathBuf, KError> {
-        let full = resolve(base, Path::new(path));
-        if roots.iter().any(|r| full.starts_with(r)) {
-            return Ok(full);
+        // Where nothing is allowed, nothing is looked at: on Windows that
+        // could already connect to another computer.
+        let far = elsewhere(&normalize(base, Path::new(path)));
+        if !roots.is_empty() && (far.is_none() || roots.iter().any(|r| elsewhere(&r.place) == far))
+        {
+            let full = resolve(base, Path::new(path));
+            if roots.iter().any(|r| full.starts_with(&r.place)) {
+                return Ok(full);
+            }
         }
         if roots.is_empty() {
             return Err(KError::new(
@@ -306,25 +392,7 @@ impl Caps {
                 needs_line(kind, self.lang)
             )));
         }
-        // The folders were resolved (on Windows, to long `\\?\` names), so
-        // compare them with the resolved working folder too.
-        let real_base = resolve(base, Path::new("."));
-        let allowed: Vec<String> = roots
-            .iter()
-            .map(
-                |r| match r.strip_prefix(&real_base).or_else(|_| r.strip_prefix(base)) {
-                    Ok(rel) if rel.as_os_str().is_empty() => ".".to_string(),
-                    Ok(rel) => {
-                        let parts: Vec<String> = rel
-                            .components()
-                            .map(|c| c.as_os_str().to_string_lossy().to_string())
-                            .collect();
-                        format!("./{}", parts.join("/"))
-                    }
-                    Err(_) => show_path(r),
-                },
-            )
-            .collect();
+        let allowed: Vec<String> = roots.iter().map(|r| r.written.clone()).collect();
         Err(KError::new(
             ErrorKind::Capability,
             None,
@@ -380,7 +448,7 @@ mod tests {
 
     #[test]
     fn paths_stay_inside_roots() {
-        let base = std::env::temp_dir().join("kotoba_caps_test");
+        let base = std::env::temp_dir().join("lang_caps_test");
         std::fs::create_dir_all(base.join("data")).unwrap();
         let needs = vec![Need {
             kind: CapKind::FilesRead,
@@ -403,8 +471,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn hints_show_folders_as_written() {
-        let real = std::env::temp_dir().join(format!("kotoba_caps_real_{}", std::process::id()));
-        let link = std::env::temp_dir().join(format!("kotoba_caps_link_{}", std::process::id()));
+        let real = std::env::temp_dir().join(format!("lang_caps_real_{}", std::process::id()));
+        let link = std::env::temp_dir().join(format!("lang_caps_link_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&real);
         let _ = std::fs::remove_file(&link);
         std::fs::create_dir_all(real.join("data")).unwrap();

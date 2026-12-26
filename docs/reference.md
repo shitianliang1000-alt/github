@@ -1,4 +1,4 @@
-# Kotoba リファレンス / Reference
+# Lang リファレンス / Reference
 
 <!-- このファイルは src/reference.rs から生成されます。直接編集せず、`UPDATE_DOCS=1 cargo test --test docs` で作り直してください。 -->
 <!-- Generated from src/reference.rs: do not edit by hand; run `UPDATE_DOCS=1 cargo test --test docs`. -->
@@ -58,11 +58,11 @@ Japanese follows Japanese word order: `もし 点 >= 60 なら { … }`, `x * 2 
 
 ## 組み込み関数 / Built-in functions
 
-🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `必要 ファイル.読む "./data"`、英語では `needs files.read "./data"`）。宣言のない使い方は、実行する前に `kotoba check` が見つけます。
+🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `必要 ファイル.読む "./data"`、英語では `needs files.read "./data"`）。宣言のない使い方は、実行する前に `lang check` が見つけます。
 
-Functions marked 🔒 can only be used when the program declares the permission at the top (e.g. `needs files.read "./data"`); `kotoba check` finds any use that lacks one before the program runs.
+Functions marked 🔒 can only be used when the program declares the permission at the top (e.g. `needs files.read "./data"`); `lang check` finds any use that lacks one before the program runs.
 
-`kotoba help 関数名` でも同じ説明を読めます（どの言語の名前でも）。/ `kotoba help NAME` shows the same text, for a name in any language.
+`lang help 関数名` でも同じ説明を読めます（どの言語の名前でも）。/ `lang help NAME` shows the same text, for a name in any language.
 
 ### 表示と入力 / Output and input
 
@@ -72,7 +72,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `input(prompt?)` | キーボードから1行読みます（入力が終わっていれば nil） | reads one line from the keyboard (nil when the input has ended) | `name = input("Name? ")` |  |
 | `exit(code?)` | プログラムを終えます（終了コードは省略すると 0） | stops the program (exit code 0 unless given) | `exit(1)` |  |
 | `sleep(time)` | 指定した時間だけ待ちます（単位のない数は秒） | waits for a while (a plain number means seconds) | `sleep(500 ms)` |  |
-| `args()` | コマンドラインでファイル名のあとに書いた言葉（kotoba run 合計.ktb 3 4 なら ["3", "4"]） | the words written after the file name on the command line (kotoba run sum.ktb 3 4 gives ["3", "4"]) | `args()` |  |
+| `args()` | コマンドラインでファイル名のあとに書いた言葉（lang run 合計.lang 3 4 なら ["3", "4"]） | the words written after the file name on the command line (lang run sum.lang 3 4 gives ["3", "4"]) | `args()` |  |
 | `error(value)` | エラーを起こします。try … catch で受け取れます | raises an error, which try … catch can handle | `error("the file is empty")` |  |
 
 ### 種類と変換 / Kinds and conversion
@@ -82,7 +82,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `len(x)` | 文字数・要素の数 | the number of characters or items | `len("こんにちは")` | `5` |
 | `type(x)` | 値の種類: number, quantity, percent, string, list, map, bool, nil, function | the kind of value: number, quantity, percent, string, list, map, bool, nil, function | `type(3 kg)` | `"quantity"` |
 | `str(x)` | 文字列にします | turns a value into text | `str(0.1 + 0.2)` | `"0.3"` |
-| `num(text)` | 文字列を数にします（"1,500円" "$12.50" "25%" も読めます） | reads a number from text ("1,500", "$12.50" and "25%" work) | `num("1,500円")` | `1500円` |
+| `num(text)` | 文字列を数にします（"1,500円" "$12.50" "25%" "1時間30分" も読めます。数でなければエラーです） | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error) | `num("1,500円")` | `1500円` |
 | `unit(x)` | 単位を文字列で返します | the unit, as text | `unit(31円/kWh)` | `"円/kWh"` |
 | `value(x, unit?)` | 単位を外した数（unit を渡すと、その単位に換算してから） | the number without its unit (converted to unit first, if given) | `value(1.5 km, "m")` | `1500` |
 | `approx(x)` | 近似値（浮動小数点数）にします。速くなりますが誤差が出ます | makes a number approximate (floating point): faster, but it can be slightly off | `approx(1 / 3)` | `0.333333333333` |
@@ -140,8 +140,8 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `map(list, f)` | 各要素に f を使った結果のリスト | applies f to every item | `map([1, 2, 3], x => x * 2)` | `[2, 4, 6]` |
 | `filter(list, f)` | f が真になる要素だけを残します | keeps the items for which f is true | `filter([1, 2, 3, 4], x => x mod 2 == 0)` | `[2, 4]` |
 | `reduce(list, f, start?)` | f(それまでの結果, 要素) で1つにまとめます | combines the items with f(result so far, item) | `reduce([1, 2, 3, 4], (a, b) => a * b)` | `24` |
-| `sum(list, f?)` | 合計（単位つきの値も足せます） | the total (quantities with units work) | `sum([1200円, 800円, 1500円])` | `3500円` |
-| `avg(list, f?)` | 平均 | the average | `avg([80, 90, 100])` | `90` |
+| `sum(list, f?)` | 合計（単位つきの値も足せます。文字列や無が混じっているとエラーです） | the total (quantities with units work; a text or nil among the values is an error) | `sum([1200円, 800円, 1500円])` | `3500円` |
+| `avg(list, f?)` | 平均（合計と同じく、数だけを計算します） | the average (of numbers only, like sum) | `avg([80, 90, 100])` | `90` |
 | `min(list, f?) / min(a, b, …)` | いちばん小さいもの（f を渡すとその値で比べます） | the smallest (compared by f, if given) | `min(3 m, 250 cm)` | `250 cm` |
 | `max(list, f?) / max(a, b, …)` | いちばん大きいもの | the largest | `max(["apple", "fig"], s => len(s))` | `"apple"` |
 | `count(list, x?) / count(text, part)` | 数えます（x に等しいもの、または条件 f に合うもの） | counts the items (equal to x, or for which f is true) | `count("banana", "a")` | `3` |
@@ -149,7 +149,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `all(list, f?)` | すべて真か | whether every item (or f(item)) is true | `all([1, 2, 3], x => x > 0)` | `true` |
 | `first(list, n?)` | 最初の要素（n を渡すと最初の n 個） | the first item (or the first n) | `first([5, 6, 7])` | `5` |
 | `last(list, n?)` | 最後の要素（n を渡すと最後の n 個） | the last item (or the last n) | `last([5, 6, 7], 2)` | `[6, 7]` |
-| `contains(x, value)` | 含んでいるか（リスト・文字列・辞書のキー） | whether x contains value (lists, text, map keys) | `contains("Kotoba", "tob")` | `true` |
+| `contains(x, value)` | 含んでいるか（リスト・文字列・辞書のキー） | whether x contains value (lists, text, map keys) | `contains("Lang", "an")` | `true` |
 | `index_of(x, value)` | 何番目にあるか（1 から数えます。なければ nil） | the position of value, counting from 1 (nil if absent) | `index_of(["a", "b", "c"], "b")` | `2` |
 | `unique(list)` | 重複を取り除きます（順番はそのまま） | drops repeated items, keeping the order | `unique([1, 2, 2, 3, 1])` | `[1, 2, 3]` |
 | `union(a, b)` | どちらかにある要素（重複なし、順番はそのまま） | the items in either list (no repeats, order kept) | `union([1, 2], [2, 3])` | `[1, 2, 3]` |
@@ -178,15 +178,17 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `split_lines(text)` | 行ごとに分けます | splits into lines | `split_lines("a\nb")` | `["a", "b"]` |
 | `join(list, sep?)` | つなげて1つの文字列にします | joins the items into one text | `join(["a", "b", "c"], "-")` | `"a-b-c"` |
 | `replace(text, old, new)` | old をすべて new に置き換えます | replaces every old with new | `replace("2026/12/14", "/", "-")` | `"2026-12-14"` |
-| `starts_with(text, start)` | start で始まるか | whether text starts with start | `starts_with("kotoba.ktb", "kotoba")` | `true` |
+| `starts_with(text, start)` | start で始まるか | whether text starts with start | `starts_with("report.lang", "report")` | `true` |
 | `ends_with(text, end)` | end で終わるか | whether text ends with end | `ends_with("photo.jpg", ".png")` | `false` |
 | `chars(text)` | 1文字ずつのリスト | the list of characters | `chars("あいう")` | `["あ", "い", "う"]` |
+| `code_point(char)` | 文字の番号（Unicode のコードポイント） | the number of a character (its Unicode code point) | `code_point("A")` | `65` |
+| `from_code_point(n)` | その番号の文字 | the character with that number | `from_code_point(12354)` | `"あ"` |
 
 ### 日付と時刻 / Date and time
 
 | 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
 |---|---|---|---|---|
-| `now()` | いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。日本語のプログラムでは 年・月・日・時・分・秒・曜日・文字列） | the current date and time: a map with year, month, day, hour, minute, second, weekday and text | `now().hour` |  |
+| `now()` | いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。年・月・日・時・分・秒・曜日・文字列 など、どの言語の名前でも読めます） | the current date and time: a map with year, month, day, hour, minute, second, weekday and text, which also answers to their names in the other languages (año, 年) | `now().hour` |  |
 | `today()` | 今日の日付（"2026-12-14" の形） | today's date as text like "2026-12-14" | `today()` |  |
 
 ### データ形式 / Data formats
@@ -202,10 +204,12 @@ Functions marked 🔒 can only be used when the program declares the permission 
 |---|---|---|---|---|
 | `read_text(path)` 🔒`files.read` | ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも） | reads a whole file as text (UTF-8, Shift_JIS or UTF-16) | `read_text("./data/memo.txt")` |  |
 | `read_lines(path)` 🔒`files.read` | ファイルを行のリストとして読みます | reads a file as a list of lines | `read_lines("./data/memo.txt")` |  |
-| `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。Excel や銀行の Shift_JIS の CSV もそのまま読めます | reads CSV as a list of maps keyed by the header row; Shift_JIS files from Excel or a bank work as they are | `read_csv("./data/家計簿.csv")` |  |
+| `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV もそのまま読めます | reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are | `read_csv("./data/家計簿.csv")` |  |
+| `read_bytes(path)` 🔒`files.read` | ファイルをバイト（0〜255 の数）のリストとして読みます | reads a file as a list of bytes (numbers from 0 to 255) | `read_bytes("./data/photo.png")` |  |
 | `write_text(path, text)` 🔒`files.write` | ファイルに書きます（中身を置き換えます） | writes text to a file (replacing what was there) | `write_text("./out/report.txt", "done")` |  |
 | `append_text(path, text)` 🔒`files.write` | ファイルの最後に書き足します | adds text to the end of a file | `append_text("./out/log.txt", "ok\n")` |  |
-| `write_csv(path, rows)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます | writes a list of maps (or lists) as CSV | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |
+| `write_bytes(path, bytes)` 🔒`files.write` | バイト（0〜255 の数）のリストをファイルに書きます（中身を置き換えます） | writes a list of bytes (numbers from 0 to 255) to a file, replacing what was there | `write_bytes("./out/data.bin", [0, 97, 115, 109])` |  |
+| `write_csv(path, rows)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます（無は空のセルになります） | writes a list of maps (or lists) as CSV (nil becomes an empty cell) | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |
 | `file_exists(path)` 🔒`files.read` | ファイルがあるか | whether the file exists | `file_exists("./data/memo.txt")` |  |
 | `list_files(folder?)` 🔒`files.read` | フォルダの中の名前（名前順） | the names in a folder, in order | `list_files("./data")` |  |
 | `env(name)` 🔒`env` | 環境変数の値（なければ nil） | an environment variable (nil if it is not set) | `env("HOME")` |  |
@@ -302,6 +306,8 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `starts_with` | `で始まる` | `开头是` | `시작` | `empieza` | `commence` | `começa` |
 | `ends_with` | `で終わる` | `结尾是` | `끝남` | `termina` | `finit` | `termina_com` |
 | `chars` | `文字一覧` | `字符列表` | `글자목록` | `caracteres` | `caractères` | `caracteres` |
+| `code_point` | `文字コード` | `码点` | `코드값` | `código_de` | `code_de` | `código_de` |
+| `from_code_point` | `コードの文字` | `码点字符` | `코드문자` | `carácter_de` | `caractère_de` | `caractere_de` |
 | `now` | `現在時刻` | `现在` | `지금` | `ahora` | `maintenant` | `agora` |
 | `today` | `今日` | `今天` | `오늘` | `hoy` | `aujourdhui` | `hoje` |
 | `json_parse` | `JSON読込` | `解析JSON` | `JSON읽기` | — | — | — |
@@ -309,8 +315,10 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `read_text` | `ファイル読込` | `读取文件` | `파일읽기` | `leer_archivo` | `lire_fichier` | `ler_arquivo` |
 | `read_lines` | `行読込` | `读取行` | `줄읽기` | `leer_lineas` | `lire_lignes` | `ler_linhas` |
 | `read_csv` | `CSV読込` | `读取CSV` | `CSV읽기` | `leer_csv` | `lire_csv` | `ler_csv` |
+| `read_bytes` | `バイト読込` | `读取字节` | `바이트읽기` | `leer_bytes` | `lire_octets` | `ler_bytes` |
 | `write_text` | `ファイル書込` | `写入文件` | `파일쓰기` | `escribir_archivo` | `écrire_fichier` | `escrever_arquivo` |
 | `append_text` | `ファイル追記` | `追加文件` | `파일추가` | `añadir_archivo` | `ajouter_fichier` | `anexar_arquivo` |
+| `write_bytes` | `バイト書込` | `写入字节` | `바이트쓰기` | `escribir_bytes` | `écrire_octets` | `escrever_bytes` |
 | `write_csv` | `CSV書込` | `写入CSV` | `CSV쓰기` | `escribir_csv` | `écrire_csv` | `escrever_csv` |
 | `file_exists` | `ファイルがある` | `文件存在` | `파일있음` | `existe_archivo` | `fichier_existe` | `arquivo_existe` |
 | `list_files` | `ファイル一覧` | `文件列表` | `파일목록` | `listar_archivos` | `lister_fichiers` | `listar_arquivos` |
@@ -320,9 +328,9 @@ Functions marked 🔒 can only be used when the program declares the permission 
 
 ## ほかの言い方 / Other words
 
-関数を呼ぶときは、上の名前のほかに次の言い方も使えます（自分で同じ名前を定義していなければ）。動詞の形（`表示する`、`表示して`、`見せて`、`출력하세요`、`imprime`）も、`「こんにちは」を表示する` のような助詞を使った文も読めます。いつもの書き方に直した版は `kotoba fix ファイル --standard` で見られます。
+関数を呼ぶときは、上の名前のほかに次の言い方も使えます（自分で同じ名前を定義していなければ）。動詞の形（`表示する`、`表示して`、`見せて`、`출력하세요`、`imprime`）も、`「こんにちは」を表示する` のような助詞を使った文も読めます。いつもの書き方に直した版は `lang fix ファイル --standard` で見られます。
 
-When calling a function, these words work too (unless the program defines the same name). Verb forms (`表示する`, `表示して`, `출력하세요`, `imprime`) and sentences with particles (`「こんにちは」を表示する`) are read as well. `kotoba fix FILE --standard` shows the program written the usual way.
+When calling a function, these words work too (unless the program defines the same name). Verb forms (`表示する`, `表示して`, `출력하세요`, `imprime`) and sentences with particles (`「こんにちは」を表示する`) are read as well. `lang fix FILE --standard` shows the program written the usual way.
 
 | 関数 / Function | ほかの言い方 / Other words |
 |---|---|
@@ -351,6 +359,8 @@ When calling a function, these words work too (unless the program defines the sa
 | `trim` | `strip` |
 | `starts_with` | `startswith`, `startsWith` |
 | `ends_with` | `endswith`, `endsWith` |
+| `code_point` | `ord`, `codePointAt`, `char_code`, `charCodeAt` |
+| `from_code_point` | `chr`, `fromCodePoint`, `fromCharCode` |
 | `read_text` | `read_file`, `readFile`, `読む` |
 | `write_text` | `write_file`, `writeFile`, `書き込む` |
 | `append_text` | `追記` |

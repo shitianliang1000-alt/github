@@ -1,0 +1,498 @@
+# More of Lang's messages in every language, written like those in
+# ../src/messages.txt: those that only the Lang made in Lang shows.
+
+# ── Matrices (runtime/matrix.lang) ──────────────────────────────
+
+en: vector
+ja: ベクトル
+zh: 向量
+ko: 벡터
+es: vector
+fr: vecteur
+pt: vetor
+
+en: matrix
+ja: 行列
+zh: 矩阵
+ko: 행렬
+es: matriz
+fr: matrice
+pt: matriz
+
+en: the matrix would be too large
+ja: 行列が大きくなりすぎます
+zh: 矩阵会变得太大
+ko: 행렬이 너무 커집니다
+es: la matriz sería demasiado grande
+fr: la matrice serait trop grande
+pt: a matriz ficaria grande demais
+
+en: the size of a matrix must be a whole number ≥ 0 (not {})
+ja: 行列の大きさは 0 以上の整数にします（{} は使えません）
+zh: 矩阵的大小必须是 ≥ 0 的整数（不能是 {}）
+ko: 행렬의 크기는 0 이상의 정수여야 합니다 ({} 값은 쓸 수 없습니다)
+es: el tamaño de una matriz debe ser un entero ≥ 0 (no {})
+fr: la taille d'une matrice doit être un entier ≥ 0 (pas {})
+pt: o tamanho de uma matriz deve ser um inteiro ≥ 0 (não {})
+
+en: a matrix holds numbers (not a {})
+ja: 行列に入れられるのは数だけです（{} は入れられません）
+zh: 矩阵里只能放数字（不能放{}）
+ko: 행렬에는 숫자만 넣을 수 있습니다 ({} 값은 넣을 수 없습니다)
+es: una matriz contiene números (no puede contener: {})
+fr: une matrice contient des nombres (pas : {})
+pt: uma matriz contém números (não pode conter: {})
+
+en: all rows of a matrix must have the same length
+ja: 行列のどの行も同じ長さにします
+zh: 矩阵的每一行长度必须相同
+ko: 행렬의 모든 행은 길이가 같아야 합니다
+es: todas las filas de una matriz deben tener la misma longitud
+fr: toutes les lignes d'une matrice doivent avoir la même longueur
+pt: todas as linhas de uma matriz devem ter o mesmo comprimento
+
+en: a matrix or a vector
+ja: 行列かベクトル
+zh: 矩阵或向量
+ko: 행렬이나 벡터
+es: una matriz o un vector
+fr: une matrice ou un vecteur
+pt: uma matriz ou um vetor
+
+en: a number, a vector or a matrix
+ja: 数かベクトルか行列
+zh: 数字、向量或矩阵
+ko: 숫자나 벡터나 행렬
+es: un número, un vector o una matriz
+fr: un nombre, un vecteur ou une matrice
+pt: um número, um vetor ou uma matriz
+
+en: a list of rows
+ja: 行のリスト
+zh: 由各行组成的列表
+ko: 행의 리스트
+es: una lista de filas
+fr: une liste de lignes
+pt: uma lista de linhas
+
+en: a list of numbers
+ja: 数のリスト
+zh: 由数字组成的列表
+ko: 숫자의 리스트
+es: una lista de números
+fr: une liste de nombres
+pt: uma lista de números
+
+en: {} and {} cannot be compared
+ja: {} と {} は比べられません
+zh: {}和{}不能比较
+ko: {}, {} 값은 비교할 수 없습니다
+es: no se pueden comparar {} y {}
+fr: impossible de comparer {} et {}
+pt: não é possível comparar {} e {}
+
+en: the sizes {} and {} do not fit together
+ja: 大きさが合いません: {} と {}
+zh: 大小不匹配：{} 和 {}
+ko: 크기가 맞지 않습니다: {}, {}
+es: los tamaños no encajan: {} y {}
+fr: les tailles ne vont pas ensemble : {} et {}
+pt: os tamanhos não combinam: {} e {}
+
+en: a matrix with {} numbers cannot become one of {} × {}
+ja: 数が {} 個の行列は、{} × {} の形にできません
+zh: 有 {} 个数的矩阵不能变成 {} × {} 的形状
+ko: 숫자가 {}개인 행렬은 {} × {} 모양으로 바꿀 수 없습니다
+es: una matriz con {} números no puede convertirse en una de {} × {}
+fr: une matrice de {} nombres ne peut pas devenir une matrice de {} × {}
+pt: uma matriz com {} números não pode virar uma de {} × {}
+
+en: {} and {} cannot be multiplied with @
+ja: {} と {} は @ で掛けられません
+zh: {}和{}不能用 @ 相乘
+ko: {}, {} 값은 @로 곱할 수 없습니다
+es: no se pueden multiplicar {} y {} con @
+fr: impossible de multiplier {} et {} avec @
+pt: não é possível multiplicar {} e {} com @
+
+en: for @ the left side must have as many columns as the right side has rows ({} and {})
+ja: @ では、左の列の数と右の行の数を同じにします（左は {} 列、右は {} 行）
+zh: 用 @ 时，左边的列数必须等于右边的行数（左边 {} 列，右边 {} 行）
+ko: @에서는 왼쪽의 열 수와 오른쪽의 행 수가 같아야 합니다 (왼쪽 {}열, 오른쪽 {}행)
+es: con @, la izquierda debe tener tantas columnas como filas la derecha ({} y {})
+fr: avec @, la gauche doit avoir autant de colonnes que la droite a de lignes ({} et {})
+pt: com @, a esquerda deve ter tantas colunas quantas linhas tem a direita ({} e {})
+
+# ── Classes (compiler/classes.lang) ─────────────────────────────
+
+en: the parent of a class has to be the name of a class
+ja: 親クラスには、クラスの名前を書きます
+zh: 父类必须写成一个类的名称
+ko: 부모 클래스에는 클래스의 이름을 써야 합니다
+es: la clase padre debe ser el nombre de una clase
+fr: la classe parente doit être le nom d'une classe
+pt: a classe pai deve ser o nome de uma classe
+
+en: a class cannot come from itself ({})
+ja: クラスは自分自身の子にはなれません（{}）
+zh: 类不能继承自己（{}）
+ko: 클래스는 자기 자신의 자식이 될 수 없습니다 ({})
+es: una clase no puede venir de sí misma ({})
+fr: une classe ne peut pas venir d'elle-même ({})
+pt: uma classe não pode vir de si mesma ({})
+
+# ── Windows (runtime/windows.lang, runtime/fields.lang) ─────────
+
+en: window
+ja: 画面
+zh: 窗口
+ko: 창
+es: ventana
+fr: fenêtre
+pt: janela
+
+en: a text, a number or an amount
+ja: 文字列・数・単位つきの数のどれか
+zh: 文本、数字或带单位的数
+ko: 문자열, 수 또는 단위가 있는 수
+es: un texto, un número o una cantidad con unidad
+fr: un texte, un nombre ou une quantité avec unité
+pt: um texto, um número ou uma quantidade com unidade
+
+en: write a number here
+ja: 数を入れてください
+zh: 请输入数字
+ko: 수를 입력하세요
+es: escribe un número
+fr: écrivez un nombre
+pt: escreva um número
+
+en: this is not a number
+ja: 数として読めません
+zh: 这不是数字
+ko: 수로 읽을 수 없습니다
+es: esto no es un número
+fr: ce n'est pas un nombre
+pt: isto não é um número
+
+en: write only the number, without a unit
+ja: 単位をつけず、数だけを入れてください
+zh: 请只输入数字，不要带单位
+ko: 단위 없이 수만 입력하세요
+es: escribe solo el número, sin unidad
+fr: écrivez seulement le nombre, sans unité
+pt: escreva só o número, sem unidade
+
+en: write an amount in {} here
+ja: {}で入れてください
+zh: 请以 {} 为单位输入
+ko: {} 단위로 입력하세요
+es: escribe una cantidad en {}
+fr: écrivez une quantité en {}
+pt: escreva uma quantidade em {}
+
+en: {}() works only in a window
+ja: {}() は画面の中でだけ使えます
+zh: {}() 只能在窗口中使用
+ko: {}()는 창 안에서만 쓸 수 있습니다
+es: {}() solo funciona en una ventana
+fr: {}() ne fonctionne que dans une fenêtre
+pt: {}() só funciona em uma janela
+
+en: put it in the block of a window: {} "…" {{ {}(…) }}
+ja: 画面のブロックの中に書きます: {} 「…」 {{ {}(…) }}
+zh: 请写在窗口的块中：{} "…" {{ {}(…) }}
+ko: 창의 블록 안에 쓰세요: {} "…" {{ {}(…) }}
+es: escríbelo en el bloque de una ventana: {} "…" {{ {}(…) }}
+fr: écrivez-le dans le bloc d'une fenêtre : {} "…" {{ {}(…) }}
+pt: escreva no bloco de uma janela: {} "…" {{ {}(…) }}
+
+en: {}() cannot be in the block of a button
+ja: {}() はボタンのブロックの中には置けません
+zh: {}() 不能放在按钮的块中
+ko: {}()는 버튼의 블록 안에 둘 수 없습니다
+es: {}() no puede estar en el bloque de un botón
+fr: {}() ne peut pas être dans le bloc d'un bouton
+pt: {}() não pode ficar no bloco de um botão
+
+en: give a variable a value here, and make it appear with an if in the block of the window
+ja: ここでは変数の値を変え、画面のブロックの中の「もし」で出し分けます
+zh: 在这里给变量赋值，再在窗口的块中用 if 让它出现
+ko: 여기서는 변수의 값을 바꾸고, 창의 블록에서 if로 나타나게 하세요
+es: aquí da un valor a una variable y haz que aparezca con un if en el bloque de la ventana
+fr: donnez ici une valeur à une variable et faites-le apparaître avec un if dans le bloc de la fenêtre
+pt: dê aqui um valor a uma variável e faça aparecer com um if no bloco da janela
+
+en: a block or a function
+ja: ブロックか関数
+zh: 块或函数
+ko: 블록 또는 함수
+es: un bloque o una función
+fr: un bloc ou une fonction
+pt: um bloco ou uma função
+
+en: {}() cannot be in a window
+ja: {}() は画面の中には書けません
+zh: {}() 不能写在窗口中
+ko: {}()는 창 안에 쓸 수 없습니다
+es: {}() no puede estar dentro de una ventana
+fr: {}() ne peut pas être dans une fenêtre
+pt: {}() não pode ficar dentro de uma janela
+
+en: write the windows one after the other
+ja: 画面をいくつも作るときは、順に並べて書きます
+zh: 要有多个窗口，请依次书写
+ko: 창이 여러 개면 차례로 이어서 쓰세요
+es: escribe las ventanas una después de otra
+fr: écrivez les fenêtres l'une après l'autre
+pt: escreva as janelas uma depois da outra
+
+en: {}() has nothing to do when it is pressed
+ja: {}() を押したときにすることが書かれていません
+zh: {}() 没有写按下时要做的事
+ko: {}()를 눌렀을 때 할 일이 없습니다
+es: {}() no tiene nada que hacer cuando se pulsa
+fr: {}() n'a rien à faire quand on appuie dessus
+pt: {}() não tem nada para fazer quando é pressionado
+
+en: write what it does in a block: {} {} {{ … }}
+ja: することをブロックに書きます: {} {} {{ … }}
+zh: 请在块中写出要做的事：{} {} {{ … }}
+ko: 할 일을 블록에 쓰세요: {} {} {{ … }}
+es: escribe lo que hace en un bloque: {} {} {{ … }}
+fr: écrivez ce qu'il fait dans un bloc : {} {} {{ … }}
+pt: escreva o que ele faz em um bloco: {} {} {{ … }}
+
+en: a time
+ja: 時間
+zh: 时间
+ko: 시간
+es: un tiempo
+fr: une durée
+pt: um tempo
+
+en: a list or a range
+ja: リストか範囲
+zh: 列表或范围
+ko: 리스트 또는 범위
+es: una lista o un rango
+fr: une liste ou un intervalle
+pt: uma lista ou um intervalo
+
+en: {}() has nothing to choose from
+ja: {}() に選べるものがありません
+zh: {}() 没有可选的项
+ko: {}()에 고를 것이 없습니다
+es: {}() no tiene nada para elegir
+fr: {}() n'a rien à proposer
+pt: {}() não tem nada para escolher
+
+en: the list is empty
+ja: リストが空です
+zh: 列表是空的
+ko: 리스트가 비어 있습니다
+es: la lista está vacía
+fr: la liste est vide
+pt: a lista está vazia
+
+en: {}() starts with {}, which is not one of the choices
+ja: {}() のはじめの値 {} は、選べるものの中にありません
+zh: {}() 的初始值 {} 不在可选项中
+ko: {}()의 처음 값 {}은(는) 고를 수 있는 것 중에 없습니다
+es: {}() empieza con {}, que no está entre las opciones
+fr: {}() commence par {}, qui n'est pas dans les choix
+pt: {}() começa com {}, que não está entre as opções
+
+en: {}() works only in the block of a button
+ja: {}() はボタンのブロックの中でだけ使えます
+zh: {}() 只能在按钮的块中使用
+ko: {}()는 버튼의 블록 안에서만 쓸 수 있습니다
+es: {}() solo funciona en el bloque de un botón
+fr: {}() ne fonctionne que dans le bloc d'un bouton
+pt: {}() só funciona no bloco de um botão
+
+en: there is no field '{}'
+ja: 「{}」という入力はありません
+zh: 没有名为“{}”的输入项
+ko: '{}'(이)라는 입력란이 없습니다
+es: no hay ningún campo '{}'
+fr: il n'y a pas de champ '{}'
+pt: não existe o campo '{}'
+
+en: write its label as in the window
+ja: 画面に書いた名前と同じに書きます
+zh: 请写成与窗口中相同的名称
+ko: 창에 쓴 이름과 똑같이 쓰세요
+es: escribe su nombre como en la ventana
+fr: écrivez son nom comme dans la fenêtre
+pt: escreva o nome como na janela
+
+en: a list of maps
+ja: 辞書のリスト
+zh: 字典的列表
+ko: 사전의 리스트
+es: una lista de mapas
+fr: une liste de dictionnaires
+pt: uma lista de mapas
+
+en: numbers for the names
+ja: 名前ごとの数
+zh: 各名称对应的数字
+ko: 이름별 수
+es: números para los nombres
+fr: des nombres pour les noms
+pt: números para os nomes
+
+en: {}() cannot show {} and {} on one scale
+ja: {}() では {} と {} を同じ目盛りに表せません
+zh: {}() 无法用同一刻度显示 {} 和 {}
+ko: {}()는 {}와(과) {}을(를) 같은 눈금으로 보여줄 수 없습니다
+es: {}() no puede mostrar {} y {} en la misma escala
+fr: {}() ne peut pas montrer {} et {} sur la même échelle
+pt: {}() não consegue mostrar {} e {} na mesma escala
+
+en: give it only the numbers that belong together
+ja: 同じ種類の数だけを渡します
+zh: 请只传入同一类数字
+ko: 같은 종류의 수만 넘기세요
+es: dale solo los números del mismo tipo
+fr: donnez-lui seulement des nombres de même nature
+pt: passe só os números do mesmo tipo
+
+# The page's own words. The first is the language of the reader, for the page.
+
+en: en
+ja: ja
+zh: zh
+ko: ko
+es: es
+fr: fr
+pt: pt
+
+en: and {} more
+ja: ほか {} 件
+zh: 还有 {} 项
+ko: 외 {}개
+es: y {} más
+fr: et {} de plus
+pt: e mais {}
+
+en: The program has ended. You can close this page.
+ja: プログラムは終わりました。このページは閉じてかまいません。
+zh: 程序已结束，可以关闭此页面。
+ko: 프로그램이 끝났습니다. 이 페이지를 닫아도 됩니다.
+es: El programa ha terminado. Puedes cerrar esta página.
+fr: Le programme est terminé. Vous pouvez fermer cette page.
+pt: O programa terminou. Você pode fechar esta página.
+
+en: The program is not running any more. Start it again to go on.
+ja: プログラムが止まっています。続けるには、もう一度起動してください。
+zh: 程序已停止运行。要继续，请重新启动。
+ko: 프로그램이 실행되고 있지 않습니다. 계속하려면 다시 시작하세요.
+es: El programa ya no está en marcha. Inícialo de nuevo para seguir.
+fr: Le programme ne tourne plus. Relancez-le pour continuer.
+pt: O programa não está mais em execução. Inicie-o de novo para continuar.
+
+en: The window is here: {}
+ja: 画面はここです: {}
+zh: 窗口地址：{}
+ko: 창 주소: {}
+es: La ventana está aquí: {}
+fr: La fenêtre est ici : {}
+pt: A janela está aqui: {}
+
+en: no window can be opened here: the system does not allow connections
+ja: システムが接続を許していないため、ここでは画面を開けません
+zh: 系统不允许建立连接，无法在此打开窗口
+ko: 시스템이 연결을 허용하지 않아 여기서는 창을 열 수 없습니다
+es: aquí no se puede abrir ninguna ventana: el sistema no permite conexiones
+fr: impossible d'ouvrir une fenêtre ici : le système n'autorise pas les connexions
+pt: não é possível abrir uma janela aqui: o sistema não permite conexões
+
+en: value
+ja: 値
+zh: 值
+ko: 값
+es: valor
+fr: valeur
+pt: valor
+
+en: nothing is done with this value
+ja: この値はどこにも使われていません
+zh: 这个值没有被使用
+ko: 이 값은 아무 데도 쓰이지 않습니다
+es: no se hace nada con este valor
+fr: rien n'est fait de cette valeur
+pt: nada é feito com este valor
+
+en: to show it, write {}
+ja: 表示するには {} と書きます
+zh: 要显示它，请写 {}
+ko: 표시하려면 {}라고 쓰세요
+es: para mostrarlo, escribe {}
+fr: pour l'afficher, écrivez {}
+pt: para mostrá-lo, escreva {}
+
+en: to go on with the line before, put the '{}' at its end
+ja: 前の行の続きなら、'{}' は前の行の終わりに書きます
+zh: 如果要接着上一行，请把 '{}' 写在上一行的末尾
+ko: 앞줄에 이어 쓰려면 앞줄 끝에 '{}'를 쓰세요
+es: para seguir con la línea anterior, escribe '{}' al final de ella
+fr: pour continuer la ligne précédente, écrivez '{}' à la fin de celle-ci
+pt: para continuar a linha anterior, escreva '{}' no fim dela
+
+en: to give it a value, write '{}'
+ja: 値を入れるときは '{}' と書きます
+zh: 要给它赋值，请写 '{}'
+ko: 값을 넣으려면 '{}'를 쓰세요
+es: para darle un valor, escribe '{}'
+fr: pour lui donner une valeur, écrivez '{}'
+pt: para dar um valor a isso, escreva '{}'
+
+en: to call the function, write {}
+ja: 関数を呼び出すには {} と書きます
+zh: 要调用这个函数，请写 {}
+ko: 함수를 부르려면 {}라고 쓰세요
+es: para llamar a la función, escribe {}
+fr: pour appeler la fonction, écrivez {}
+pt: para chamar a função, escreva {}
+
+en: this change to '{}' is lost: the window sets it again each time
+ja: ここで '{}' を変えても元に戻ります。画面が描き直されるたびに、また最初の値が入るからです
+zh: 这里对 '{}' 的更改不会保留：窗口每次刷新都会重新给它赋值
+ko: 여기서 '{}'를 바꿔도 남지 않습니다: 창을 다시 그릴 때마다 값이 다시 정해집니다
+es: este cambio de '{}' se pierde: la ventana le da su valor de nuevo cada vez
+fr: ce changement de '{}' est perdu : la fenêtre lui redonne sa valeur à chaque fois
+pt: esta mudança em '{}' se perde: a janela dá o valor de novo a cada vez
+
+en: put '{}' before the window
+ja: '{}' を画面の前に書きます
+zh: 请把 '{}' 写在窗口前面
+ko: '{}'를 창 앞에 쓰세요
+es: escribe '{}' antes de la ventana
+fr: écrivez '{}' avant la fenêtre
+pt: escreva '{}' antes da janela
+
+en: to give the field its first value again, write {}
+ja: 入力欄を最初の値に戻すには {} と書きます
+zh: 要让输入框恢复最初的值，请写 {}
+ko: 입력란을 처음 값으로 되돌리려면 {}라고 쓰세요
+es: para devolver al campo su primer valor, escribe {}
+fr: pour redonner au champ sa première valeur, écrivez {}
+pt: para devolver ao campo o primeiro valor, escreva {}
+
+en: this replaces the function '{}'
+ja: ここで関数 '{}' が別の値に置き換わります
+zh: 这里会把函数 '{}' 替换掉
+ko: 여기서 함수 '{}'가 다른 값으로 바뀝니다
+es: esto reemplaza la función '{}'
+fr: ceci remplace la fonction '{}'
+pt: isto substitui a função '{}'
+
+en: choose another name for the value
+ja: 値には別の名前を付けてください
+zh: 请给这个值取别的名字
+ko: 값에는 다른 이름을 붙이세요
+es: elige otro nombre para el valor
+fr: choisissez un autre nom pour la valeur
+pt: escolha outro nome para o valor

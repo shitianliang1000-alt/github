@@ -1,0 +1,185 @@
+# JSON: what it reads and writes, and what it says about text that is none.
+
+=== what JSON has and Lang does not
+print(json_parse("[true, false, null, \"\\u3042\\ud83d\\ude00\", \"a\\/b\\n\\t\\\\\"]"))
+print(json_parse(" \{ \"a\" : \{ \"b\" : [ ] \} , \"c\" : \{ \} \} "))
+print(json_parse("-0"), json_parse("-0.0"), json_parse("1E3"), json_parse("1.5e-3"), json_parse("123456789012345678901234567890"))
+print(json_parse("\"\""), json_parse("[[[[1]]]]"))
+---
+[true, false, nil, "あ😀", "a/b\n\t\\"]
+{a: {b: []}, c: {}}
+0 0 1000 0.0015 123456789012345678901234567890
+ [[[[1]]]]
+=== a key that is there twice has its last value
+print(json_parse("\{\"a\": 1, \"b\": 2, \"a\": 3\}"))
+---
+{a: 3, b: 2}
+=== strings that JSON writes in another way
+print(json_text("a\"b\\c\nd\te\rf"))
+print(json_text(from_code_point(1) + from_code_point(31) + from_code_point(8232) + "é😀"))
+print(json_parse(json_text("a\"b\\c\nd\te\rf" + from_code_point(7))) == "a\"b\\c\nd\te\rf" + from_code_point(7))
+---
+"a\"b\\c\nd\te\rf"
+"\u0001\u001f é😀"
+true
+=== line breaks and spaces
+print(json_text({a: [1, {b: 2}], c: "x"}, 4))
+print(json_text([], true), json_text({}, true), json_text([[]], 1))
+print(json_text([1, 2], 0))
+print(json_text([1, 2], false))
+print(json_text([1, 2], 100) == json_text([1, 2], 16), json_text([1], -5) == json_text([1], 0))
+---
+{
+    "a": [
+        1,
+        {
+            "b": 2
+        }
+    ],
+    "c": "x"
+}
+[] {} [
+ []
+]
+[
+1,
+2
+]
+[1,2]
+true true
+=== ranges and numbers
+print(json_text(1..3), json_text([0.5, 1e20, 1/3, 2^70, -7, 1e-7]))
+---
+[1,2,3] [0.5,100000000000000000000,0.3333333333333333,1180591620717411303424,-7,0.0000001]
+=== an object is its fields
+class Point {
+  x
+  y = 2
+  fn size() { return x + y }
+}
+print(json_text(Point(1)))
+print(json_text([Point(1, 5)], true))
+---
+error[name]: 'x' is never defined
+  line 4
+error[name]: 'y' is never defined
+  line 4
+=== amounts are texts
+print(json_text([5 km, 1000円, $5.5, 10%, 20 °C, 1000円 / 3]))
+---
+["5 km","1000円","$5.50","10%","20°C","333.3333333333333円"]
+=== functions are not JSON
+print(json_text([1, x => x]))
+---
+error[type]: functions cannot be turned into JSON
+  line 1
+=== nor are built-in ones
+print(json_text(len))
+---
+error[type]: functions cannot be turned into JSON
+  line 1
+=== an error says where
+json_parse("[1, 2")
+---
+error[type]: invalid JSON (near character 6): expected ',' or ']'
+  line 1
+=== no value
+json_parse("")
+---
+error[type]: invalid JSON (near character 1): unexpected end
+  line 1
+=== a comma too many
+json_parse("[1, 2,]")
+---
+error[type]: invalid JSON (near character 7): unexpected character
+  line 1
+=== a comma too many in a map
+json_parse("\{\"a\": 1,\}")
+---
+error[type]: invalid JSON (near character 9): expected a string key
+  line 1
+=== a key without quotes
+json_parse("\{a: 1\}")
+---
+error[type]: invalid JSON (near character 2): expected a string key
+  line 1
+=== no colon
+json_parse("\{\"a\" 1\}")
+---
+error[type]: invalid JSON (near character 6): expected ':'
+  line 1
+=== no comma in a list
+json_parse("[1 2]")
+---
+error[type]: invalid JSON (near character 4): expected ',' or ']'
+  line 1
+=== no comma in a map
+json_parse("\{\"a\": 1 \"b\": 2\}")
+---
+error[type]: invalid JSON (near character 9): expected ',' or '}'
+  line 1
+=== more after the value
+json_parse("1 2")
+---
+error[type]: invalid JSON (near character 3): extra characters after the value
+  line 1
+=== words
+json_parse("nul")
+---
+error[type]: invalid JSON (near character 1): unexpected word
+  line 1
+=== other words
+json_parse("True")
+---
+error[type]: invalid JSON (near character 1): unexpected character
+  line 1
+=== a text without an end
+json_parse("\"abc")
+---
+error[type]: invalid JSON (near character 5): unterminated string
+  line 1
+=== too few digits
+json_parse("\"\\u12\"")
+---
+error[type]: invalid JSON (near character 4): expected 4 hex digits
+  line 1
+=== a number that is none
+json_parse("[1.2.3]")
+---
+error[type]: invalid JSON (near character 2): invalid number
+  line 1
+=== a minus alone
+json_parse("-")
+---
+error[type]: invalid JSON (near character 1): invalid number
+  line 1
+=== no text
+json_parse(5)
+---
+error[type]: argument 1 of json_parse must be a string (got number)
+  line 1
+=== the indent is a number
+json_text([1], "x")
+---
+error[type]: argument 2 of json_text must be a whole number (got string)
+  line 1
+=== too deep
+x = []
+for i in 1..600 { x = [x] }
+json_text(x)
+---
+error[limit]: too deeply nested for JSON
+  line 3
+=== too deep to read
+json_parse("[" * 600 + "]" * 600)
+---
+error[type]: invalid JSON (near character 514): nesting too deep
+  line 1
+=== errors can be caught
+try {
+  json_parse("[1, 2")
+} catch e {
+  print(e)
+}
+---
+invalid JSON (near character 6): expected ',' or ']'

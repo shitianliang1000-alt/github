@@ -1,0 +1,93 @@
+# Lang
+
+自分の言葉で書けるプログラミング言語 [Lang](https://github.com/shitianliang1000-alt/github) を、VS Code で書いて実行するための拡張機能です。これだけで動き、ほかに入れるものはありません。
+
+[日本語](#日本語) · [English](#english)
+
+## 日本語
+
+![書きまちがえた「表し」に下線が引かれ、「もしかして: 表示」と出ている。下の「出力」には実行した結果がある](https://raw.githubusercontent.com/shitianliang1000-alt/github/main/editors/vscode/assets/problem-ja.png)
+
+名前の最後が `.lang` のファイルを開くか、「ファイル」→「新しいファイル…」で「Lang プログラム」を選ぶと始められます。
+
+- **実行** — 右上の ▷ か F5 で動きます。結果は下の「出力」に出ます。`入力()` を使うプログラムでは、答えを書く欄が開きます。
+- **画面をその場で作る** — [画面のあるプログラム](https://github.com/shitianliang1000-alt/github/blob/main/docs/windows.ja.md)は、プログラムの隣に画面が開きます。プログラムを書き換えると、画面もすぐ変わります。入れた値は残ったままです。
+- **まちがいを直す** — 書いているそばから、まちがいに下線が引かれ、直し方が出ます。Ctrl+.（Mac では ⌘.）で直せます。直し方の分かるものを、まとめて直すこともできます。
+- **使える言葉が分かる** — 書き始めると、続きに書ける言葉が説明つきで並びます。日本語のプログラムで `print` や `if` と打っても、`表示` や `もし` が出ます。
+- **使い方を見る** — 言葉にマウスを重ねると説明が出ます。かっこの中では、次に書くものが分かります。
+- **実行する前に確かめる** — ▷ の横のメニューから、そのプログラムが何をするのかを文章で読めます。
+- **翻訳・テスト** — 同じメニューから、プログラムを 7 つの言葉（日本語・英語・中国語・韓国語・スペイン語・フランス語・ポルトガル語）に訳したり、`テスト` ブロックを実行したりできます。
+- **色分け** — Markdown の中の ` ```lang ` にも色が付きます。アウトラインと「定義へ移動」（F12）も使えます。
+
+![「並」と打つと、「並べ替え」と「並べ替えた」が説明つきで出る](https://raw.githubusercontent.com/shitianliang1000-alt/github/main/editors/vscode/assets/suggest-ja.png)
+
+![左に割り勘のプログラム、右にその画面。会計に 15,000 と入れると、ひとり 3,800 円と出ている](https://raw.githubusercontent.com/shitianliang1000-alt/github/main/editors/vscode/assets/window-ja.png)
+
+書いたプログラムは、このコンピューターの中だけで動きます。どこにも送られません。
+
+### ファイルを使うプログラム
+
+ファイルの読み書きなど、権限が要るプログラムの実行には `lang` コマンドを使います。[入れかた](https://github.com/shitianliang1000-alt/github#はじめかた)は 1 行です。入れると、この拡張機能が見つけて、プログラムをターミナルで実行します。求めている権限は、そこで確かめてから許可できます。
+
+画面や行列を使うプログラムは、`lang` コマンドがなくても動きます。ファイルなどを使うときは、何をしたいのかを見せて、許可をたずねてから始めます。使えるのは、プログラムがはじめに `必要` と書いた場所だけです。ファイルに書くプログラムは、▷ を押したときだけ始まり、書き換えただけでは始まりません。
+
+画面を使うプログラムの説明と、画面や行列を使うプログラムのテストは、まだできません。
+
+### 設定
+
+| 設定 | 内容 |
+|---|---|
+| `lang.language` | メッセージ・説明・候補の言語。ふつうは VS Code と同じ言語です。どれかの言語で書かれているプログラムでは、その言語になります。 |
+| `lang.path` | `lang` コマンドの場所。空のときは自動で探します。 |
+
+## English
+
+An extension for writing and running [Lang](https://github.com/shitianliang1000-alt/github), the programming language you write in your own words. It works by itself; there is nothing else to install.
+
+![The misspelled prnt is underlined, with the hint "did you mean 'print'?"; the output of the program is below](https://raw.githubusercontent.com/shitianliang1000-alt/github/main/editors/vscode/assets/problem-en.png)
+
+To begin, open a file whose name ends in `.lang`, or choose File → New File… → Lang Program.
+
+- **Run** — press ▷ at the top right, or F5. The result appears in the Output panel. A program that calls `input()` gets a box to type the answer in.
+- **Build a window while you look at it** — a [program with windows](https://github.com/shitianliang1000-alt/github/blob/main/docs/windows.en.md) opens them beside the program. Change the program, and the window changes with it; what you typed into it stays.
+- **Mend mistakes** — mistakes are underlined while you type, with a way to mend them. Ctrl+. (⌘. on a Mac) makes the change, and one command makes all of them.
+- **See what you can write** — begin a word, and the words that fit are listed with what they do.
+- **Look things up** — hold the mouse over a word to read what it is. Inside brackets you see what comes next.
+- **Know before you run** — the menu beside ▷ has an explanation, in sentences, of what the program does.
+- **Translate and test** — the same menu translates a program into any of the seven languages (English, Japanese, Chinese, Korean, Spanish, French and Portuguese) and runs its `test` blocks.
+- **Colors** — also for ` ```lang ` in Markdown. The outline and Go to Definition (F12) work too.
+
+![After "so", the functions sort, sorted, sum and softmax are listed with what they do](https://raw.githubusercontent.com/shitianliang1000-alt/github/main/editors/vscode/assets/suggest-en.png)
+
+![On the left a program that splits a bill, on the right its window: with a bill of $96, each person pays $36.80](https://raw.githubusercontent.com/shitianliang1000-alt/github/main/editors/vscode/assets/window-en.png)
+
+Your programs run on this computer only. Nothing is sent anywhere.
+
+### Programs that use files
+
+A program that needs permissions, such as reading a file, runs with the `lang` command, which [takes one line to install](https://github.com/shitianliang1000-alt/github/blob/main/README.en.md#getting-started). The extension finds it and runs the program in a terminal, where you see what the program asks for before you allow it.
+
+Programs with windows or matrices run without the `lang` command. When one wants to use files, the extension shows what it asks for, and starts it when you allow that. The program can use only the places that its `needs` lines name. One that writes files starts when you press ▷, never just because you changed it.
+
+The explanation of a program with windows, and `test` blocks in programs with windows or matrices, are still to come.
+
+### Settings
+
+| setting | what it is |
+|---|---|
+| `lang.language` | The language of messages, help and suggestions: that of VS Code, unless you choose another. A program that is written in one of the seven languages gets that one. |
+| `lang.path` | Where the `lang` command is. When this is empty, the extension looks for it. |
+
+### Building it
+
+With Python 3, Node.js 22 and Rust, from the top of the repository:
+
+```bash
+sh bootstrap/build.sh
+rustup target add wasm32-unknown-unknown
+node editors/vscode/build.mjs
+node editors/vscode/test.mjs
+cd editors/vscode/dist && npx @vscode/vsce@4.1.1 package --no-dependencies -o ../lang.vsix
+```
+
+What the extension knows about Lang is written in Lang: [language/](https://github.com/shitianliang1000-alt/github/tree/main/language) answers the editor's questions, and [grammar.lang](https://github.com/shitianliang1000-alt/github/blob/main/editors/vscode/grammar.lang) writes the coloring. The JavaScript in `src` only hands the answers to VS Code.

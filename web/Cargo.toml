@@ -1,10 +1,10 @@
 [package]
-name = "kotoba-web"
+name = "lang-web"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.74"
 publish = false
-description = "Kotoba in a web page: the playground, built as WebAssembly."
+description = "Lang in a web page: the playground, built as WebAssembly."
 license = "MIT OR Apache-2.0"
 
 [lib]
@@ -12,7 +12,7 @@ crate-type = ["cdylib"]
 path = "lib.rs"
 
 [dependencies]
-kotoba = { path = ".." }
+lang = { path = ".." }
 
 [profile.release]
 opt-level = "s"

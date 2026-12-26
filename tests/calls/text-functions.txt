@@ -1,0 +1,94 @@
+# What the functions for texts give: each line is an expression and its
+# result, or the error it stops with.
+
+len("héllo") → 5
+len("") → 0
+len(5) → error[type]: argument 1 of len must be a string, list or map (got number)
+len() → error[type]: len takes 1 argument (0 given)
+len("a", "b") → error[type]: len takes 1 argument (2 given)
+str(12) → 12
+str([1, "a", nil]) → [1, "a", nil]
+str("a") → a
+str({a: "b"}) → {a: "b"}
+str() → error[type]: str takes 1 argument (0 given)
+type("a") → string
+type(1) → number
+type(nil) → nil
+type(true) → bool
+type([]) → list
+type({}) → map
+type(1..2) → list
+type(len) → function
+upper("abc ñ ß") → ABC Ñ SS
+upper(5) → error[type]: argument 1 of upper must be a string (got number)
+lower("ABC Ñ") → abc ñ
+lower(nil) → error[type]: argument 1 of lower must be a string (got nil)
+trim("  a b \n") → a b
+trim("") → 
+trim([1]) → error[type]: argument 1 of trim must be a string (got list)
+split("a,b,,c", ",") → ["a", "b", "", "c"]
+split("one  two\nthree") → ["one", "two", "three"]
+split("") → []
+split("abc", "") → ["a", "b", "c"]
+split("a--b", "--") → ["a", "b"]
+split(5) → error[type]: argument 1 of split must be a string (got number)
+split("a", 5) → error[type]: argument 2 of split must be a string (got number)
+split_lines("a\nb\r\nc\n") → ["a", "b", "c"]
+split_lines("") → []
+split_lines(5) → error[type]: argument 1 of split_lines must be a string (got number)
+join(["a", "b"], "-") → a-b
+join([1, nil, "x"]) → 1nilx
+join([], ",") → 
+join(1..3, "+") → 1+2+3
+join("ab", "-") → error[type]: argument 1 of join must be a list (got string)
+join([1], 5) → error[type]: argument 2 of join must be a string (got number)
+chars("aé日") → ["a", "é", "日"]
+chars("") → []
+chars(5) → error[type]: argument 1 of chars must be a string (got number)
+code_point("A") → 65
+code_point("日") → 26085
+code_point("ab") → error[type]: argument 1 of code_point must be a single character (got string)
+code_point("") → error[type]: argument 1 of code_point must be a single character (got string)
+code_point(5) → error[type]: argument 1 of code_point must be a string (got number)
+from_code_point(65) → A
+from_code_point(128512) → 😀
+from_code_point(-1) → error[math]: -1 is not the number of a character
+from_code_point(55296) → error[math]: 55296 is not the number of a character
+from_code_point("a") → error[type]: argument 1 of from_code_point must be a whole number (got string)
+contains("hello", "ell") → true
+contains("hello", "x") → false
+contains("hello", "") → true
+contains("hello", 5) → error[type]: can only look for a string inside a string (not a number)
+index_of("hello", "l") → 3
+index_of("hello", "x") → nil
+index_of("hello", 5) → error[type]: argument 1 of index_of must be a list (got string)
+starts_with("hello", "he") → true
+starts_with("hello", "") → true
+starts_with("hello", "lo") → false
+starts_with("hello", 5) → error[type]: argument 2 of starts_with must be a string (got number)
+starts_with(5, "a") → error[type]: argument 1 of starts_with must be a string (got number)
+ends_with("hello", "lo") → true
+ends_with("hello", "he") → false
+ends_with("a") → error[type]: ends_with takes 2 arguments (1 given)
+replace("a-b-c", "-", "+") → a+b+c
+replace("aaa", "aa", "b") → ba
+replace("abc", "", "x") → abc
+replace("a1", "1", 2) → a2
+replace("abc", "b") → error[type]: replace takes 3 arguments (2 given)
+replace(5, "a", "b") → error[type]: argument 1 of replace must be a string (got number)
+reverse("héy") → yéh
+reverse("") → 
+first("héy") → h
+last("héy", 2) → éy
+"b" in "abc" → true
+5 in "abc" → error[type]: can only look for a string inside a string (not a number)
+"abc" < "abd" → true
+"Z" < "a" → true
+"a" < "ab" → true
+"a" == "a" → true
+"a" + 1 + 2 → a12
+"abc"[2] → b
+"abc"[2..3] → bc
+"abc"[4] → error[index]: position 4 is out of range (there are 3 items)
+"ab" * 3 → ababab
+"ab" * nil → error[type]: string and nil cannot be multiplied

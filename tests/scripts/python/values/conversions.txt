@@ -1,0 +1,246 @@
+# Conversions between types.
+
+int('12') → 12
+int(' 1_000 ') → 1000
+int('1__0') → ValueError: invalid literal for int() with base 10: '1__0'
+int('_1') → ValueError: invalid literal for int() with base 10: '_1'
+int('0x1f', 16) → 31
+int('0x1f', 0) → 31
+int('012', 0) → ValueError: invalid literal for int() with base 0: '012'
+int('0', 0) → 0
+int('00', 0) → 0
+int('0b101', 2) → 5
+int('0o17', 8) → 15
+int('zz', 36) → 1295
+int('-5') → -5
+int('+5') → 5
+int('- 5') → ValueError: invalid literal for int() with base 10: '- 5'
+int('') → ValueError: invalid literal for int() with base 10: ''
+int('１２') → 12
+int('1.5') → ValueError: invalid literal for int() with base 10: '1.5'
+int(1.9) → 1
+int(-1.9) → -1
+int(True) → 1
+int(b'12') → 12
+int(b'1x') → ValueError: invalid literal for int() with base 10: b'1x'
+int('12', '3') → TypeError: 'str' object cannot be interpreted as an integer
+int(12, 3) → TypeError: int() can't convert non-string with explicit base
+int(x='5') → TypeError: int() got an unexpected keyword argument 'x'
+int('5', base=10) → 5
+int(base=10) → TypeError: int() missing string argument
+int() → 0
+int(None) → TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+int(float('nan')) → ValueError: cannot convert float NaN to integer
+int(float('inf')) → OverflowError: cannot convert float infinity to integer
+int(1j) → TypeError: int() argument must be a string, a bytes-like object or a real number, not 'complex'
+int('9'*5000) → ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 5000 digits; use sys.set_int_max_str_digits() to increase the limit
+int('٣') → 3
+int('12\n') → 12
+int('1 2') → ValueError: invalid literal for int() with base 10: '1 2'
+int('abc', 16) → 2748
+int('abc', 1) → ValueError: int() base must be >= 2 and <= 36, or 0
+float('1.5') → 1.5
+float(' 1e5 ') → 100000.0
+float('1_0.5') → 10.5
+float('1_') → ValueError: could not convert string to float: '1_'
+float('.5') → 0.5
+float('5.') → 5.0
+float('.') → ValueError: could not convert string to float: '.'
+float('') → ValueError: could not convert string to float: ''
+float('nan') → nan
+float('-inf') → -inf
+float('Infinity') → inf
+float('+nan') → nan
+float('1e400') → inf
+float('1e-400') → 0.0
+float('１.５') → 1.5
+float(b'1.5') → 1.5
+float(10**400) → OverflowError: int too large to convert to float
+float('0x1p3') → ValueError: could not convert string to float: '0x1p3'
+float('1e') → ValueError: could not convert string to float: '1e'
+float() → 0.0
+float(1, 2) → TypeError: float expected at most 1 argument, got 2
+float(x=1) → TypeError: float() takes no keyword arguments
+float('4.35') → 4.35
+float('123456789012345678901234567890') → 1.2345678901234568e+29
+float('2.2250738585072011e-308') → 2.225073858507201e-308
+float('5e-324') → 5e-324
+float('2e-324') → 0.0
+complex('1+2j') → (1+2j)
+complex('j') → 1j
+complex('1') → (1+0j)
+complex(' 1-2j ') → (1-2j)
+complex('1 + 2j') → ValueError: complex() arg is a malformed string
+complex('(1+2j)') → (1+2j)
+complex(1,2) → (1+2j)
+complex('1', 2) → TypeError: complex() can't take second arg if first is a string
+complex(1, '2') → TypeError: complex() second arg can't be a string
+complex([]) → TypeError: complex() first argument must be a string or a number, not 'list'
+complex('nan+infj') → (nan+infj)
+bool('') → False
+bool([0]) → True
+str(b'ab') → "b'ab'"
+str(b'ab', 'utf-8') → 'ab'
+str(b'\xff', 'utf-8') → UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+str(b'\xff', 'ascii') → UnicodeDecodeError: 'ascii' codec can't decode byte 0xff in position 0: ordinal not in range(128)
+str(b'\xff', 'latin-1') → 'ÿ'
+str(b'\xe3\x81', 'utf-8') → UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 0-1: unexpected end of data
+str(b'\xe3\x81a', 'utf-8') → UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 0-1: invalid continuation byte
+str(b'\xff', 'utf-8', 'replace') → '�'
+str(b'\xffa', 'utf-8', 'ignore') → 'a'
+str(b'\xffa', 'utf-8', 'backslashreplace') → '\\xffa'
+str('a', 'utf-8') → TypeError: decoding str is not supported
+str(5, 'utf-8') → TypeError: decoding to str: need a bytes-like object, int found
+str(object=5) → '5'
+list(5) → TypeError: 'int' object is not iterable
+list('abc') → ['a', 'b', 'c']
+list(a=1) → TypeError: list() takes no keyword arguments
+tuple([1,2]) → (1, 2)
+tuple(x=1) → TypeError: tuple() takes no keyword arguments
+dict([(1,2),(3,4)]) → {1: 2, 3: 4}
+dict([1]) → TypeError: cannot convert dictionary update sequence element #0 to a sequence
+dict([(1,2,3)]) → ValueError: dictionary update sequence element #0 has length 3; 2 is required
+dict(5) → TypeError: 'int' object is not iterable
+dict(['ab','cd']) → {'a': 'b', 'c': 'd'}
+dict(['']) → ValueError: dictionary update sequence element #0 has length 0; 2 is required
+dict(a=1, **{'b': 2}) → {'a': 1, 'b': 2}
+sorted(set('aab')) → ['a', 'b']
+set(5) → TypeError: 'int' object is not iterable
+frozenset([1,1]) → frozenset({1})
+sum([1,2,3]) → 6
+sum([0.1]*10) → 1.0
+sum([1, 0.1, 0.2]) → 1.3
+sum([[1],[2]], []) → [1, 2]
+sum([1], start=5) → 6
+sum(5) → TypeError: 'int' object is not iterable
+sum([1,'a']) → TypeError: unsupported operand type(s) for +: 'int' and 'str'
+sum(['a']) → TypeError: unsupported operand type(s) for +: 'int' and 'str'
+sum([b'a'], b'') → TypeError: sum() can't sum bytes [use b''.join(seq) instead]
+max(1,2,3) → 3
+max([1,2,3]) → 3
+max('a','b', key=len) → 'a'
+max([], default=5) → 5
+max(1, 2, default=5) → TypeError: Cannot specify a default for max() with multiple positional arguments
+max(1,'a') → TypeError: '>' not supported between instances of 'str' and 'int'
+max(5) → TypeError: 'int' object is not iterable
+max([1,2], key=5) → TypeError: 'int' object is not callable
+min([3,1,2], key=lambda x: -x) → 3
+abs(-5) → 5
+abs('a') → TypeError: bad operand type for abs(): 'str'
+abs(3+4j) → 5.0
+divmod(7,-2) → (-4, -1)
+divmod(7.5, 2) → (3.0, 1.5)
+divmod(1,'a') → TypeError: unsupported operand type(s) for divmod(): 'int' and 'str'
+pow(2,10) → 1024
+pow(2,-1) → 0.5
+pow(2,-1,7) → 4
+pow(2,-1,4) → ValueError: base is not invertible for the given modulus
+pow(2,10,0) → ValueError: pow() 3rd argument cannot be 0
+pow(2,3,-5) → -2
+pow(2.0,3,5) → TypeError: pow() 3rd argument not allowed unless all arguments are integers
+round(2.5) → 2
+round(2.675, 2) → 2.67
+round(1234, -2) → 1200
+round(1250, -2) → 1200
+round(1.5, None) → 2
+round('a') → TypeError: type str doesn't define __round__ method
+round(1e300, 2) → 1e+300
+round(float('nan')) → ValueError: cannot convert float NaN to integer
+round(5, 'a') → TypeError: 'str' object cannot be interpreted as an integer
+round(1.123456789, 5) → 1.12346
+chr(97) → 'a'
+chr(1114112) → ValueError: chr() arg not in range(0x110000)
+chr('a') → TypeError: 'str' object cannot be interpreted as an integer
+chr(1.5) → TypeError: 'float' object cannot be interpreted as an integer
+ord('a') → 97
+ord(b'a') → 97
+ord('') → TypeError: ord() expected a character, but string of length 0 found
+hash(1) → 1
+hash('a') == hash('a') → True
+hash([]) → TypeError: unhashable type: 'list'
+hash(1.5) → 1152921504606846977
+hash(-1) → -2
+hash(2**61-1) → 0
+hash(None) != 0 → True
+id(5) == id(5) → True
+callable(len) → True
+callable(5) → False
+getattr(5, 'real') → 5
+getattr(5, 'x') → AttributeError: 'int' object has no attribute 'x'
+getattr(5, 'x', 1) → 1
+getattr(5, 5) → TypeError: attribute name must be string, not 'int'
+hasattr(5, 'real') → True
+hasattr(5, 5) → TypeError: attribute name must be string, not 'int'
+setattr(5, 'x', 1) → AttributeError: 'int' object has no attribute 'x' and no __dict__ for setting new attributes
+any([0,1]) → True
+all([]) → True
+any(5) → TypeError: 'int' object is not iterable
+sorted([3,1,2]) → [1, 2, 3]
+sorted([1,'a']) → TypeError: '<' not supported between instances of 'str' and 'int'
+sorted([1,2], reverse=True) → [2, 1]
+sorted([1,2], cmp=1) → TypeError: sort() got an unexpected keyword argument 'cmp'
+sorted() → TypeError: sorted expected 1 argument, got 0
+sorted(1,2) → TypeError: sorted expected 1 argument, got 2
+sorted([3,1], key=None) → [1, 3]
+bin(-5) → '-0b101'
+hex(255) → '0xff'
+oct(8) → '0o10'
+bin('a') → TypeError: 'str' object cannot be interpreted as an integer
+hex(1.5) → TypeError: 'float' object cannot be interpreted as an integer
+slice(5) → slice(None, 5, None)
+slice(1,2,3) → slice(1, 2, 3)
+slice() → TypeError: slice expected at least 1 argument, got 0
+range(5)[1:] → range(1, 5)
+range(1.5) → TypeError: 'float' object cannot be interpreted as an integer
+range() → TypeError: range expected at least 1 argument, got 0
+range(1,2,3,4) → TypeError: range expected at most 3 arguments, got 4
+enumerate(5) → TypeError: 'int' object is not iterable
+enumerate([], 1.5) → TypeError: 'float' object cannot be interpreted as an integer
+zip([1],[2],strict=True).__next__() → (1, 2)
+list(zip([1,2],[2],strict=True)) → ValueError: zip() argument 2 is shorter than argument 1
+list(zip([1],[2,3],strict=True)) → ValueError: zip() argument 2 is longer than argument 1
+map() → TypeError: map() must have at least two arguments.
+map(len) → TypeError: map() must have at least two arguments.
+filter(None) → TypeError: filter expected 2 arguments, got 1
+next(iter([]), 5) → 5
+next(iter([])) → StopIteration: 
+next(5) → TypeError: 'int' object is not an iterator
+iter(5) → TypeError: 'int' object is not iterable
+iter(5, 5) → TypeError: iter(v, w): v must be callable
+len(5) → TypeError: object of type 'int' has no len()
+len() → TypeError: len() takes exactly one argument (0 given)
+len(1,2) → TypeError: len() takes exactly one argument (2 given)
+input(1,2) → TypeError: input expected at most 1 argument, got 2
+print(1, sep=5) → TypeError: sep must be None or a string, not int
+print(1, end=5) → TypeError: end must be None or a string, not int
+print(1, x=5) → TypeError: print() got an unexpected keyword argument 'x'
+print(1, file=5) → AttributeError: 'int' object has no attribute 'write'
+type(5) → <class 'int'>
+isinstance(5) → TypeError: isinstance expected 2 arguments, got 1
+vars(5) → TypeError: vars() argument must have __dict__ attribute
+dir(5)[:3] → ['__abs__', '__add__', '__and__']
+format(5, 'x') → '5'
+format(5, 5) → TypeError: format() argument 2 must be str, not int
+format(5) → '5'
+memoryview(b'ab')[0] → 97
+open('/nonexistent') → FileNotFoundError: [Errno 2] No such file or directory: '/nonexistent'
+bytes(5) → b'\x00\x00\x00\x00\x00'
+bytes('a') → TypeError: string argument without an encoding
+bytes('a','utf-8') → b'a'
+bytes([1,256]) → ValueError: bytes must be in range(0, 256)
+bytes([1,'a']) → TypeError: 'str' object cannot be interpreted as an integer
+bytes(-1) → ValueError: negative count
+bytearray([1]) → bytearray(b'\x01')
+int.from_bytes(b'\x01\x02', 'big') → 258
+(258).to_bytes(2, 'little') → b'\x02\x01'
+(5).bit_length() → 3
+(5).conjugate() → 5
+(1.5).as_integer_ratio() → (3, 2)
+(1.5).is_integer() → False
+(1.5).hex() → '0x1.8000000000000p+0'
+float.fromhex('0x1.8p0') → 1.5
+(5).numerator → 5
+(1.5).real → 1.5
+(1+2j).conjugate() → (1-2j)
+(5).__add__(5) → 10
+exit(3) → SystemExit: 3

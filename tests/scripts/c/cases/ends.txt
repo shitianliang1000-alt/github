@@ -1,0 +1,46 @@
+=== the number that main returns
+int main(void) {
+  return 300;
+}
+---
+--- exit 44
+=== exit in another function
+#include <stdio.h>
+#include <stdlib.h>
+static void last(void) { puts("last"); }
+static void leave(void) { puts("leave"); exit(4); }
+int main(void) {
+  atexit(last);
+  leave();
+  return 0;
+}
+---
+leave
+last
+--- exit 4
+=== an assert that does not hold
+#include <assert.h>
+int main(void) {
+  int n = 3;
+  assert(n == 3);
+  assert(n == 4 && "four");
+  return 0;
+}
+---
+--- errors
+case.c: case.c:5: main: Assertion `n == 4 && "four"' failed.
+--- exit 134
+=== messages to the other output
+#include <stdio.h>
+int main(void) {
+  fprintf(stderr, "wrong: %d\n", 5);
+  puts("right");
+  perror("nothing");
+  return 2;
+}
+---
+right
+--- errors
+wrong: 5
+nothing: Success
+--- exit 2

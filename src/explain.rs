@@ -1,5 +1,5 @@
-//! `kotoba explain`: what a program would do, read from its code before
-//! it runs. The `kotoba` command prints this report for a file; the web
+//! `lang explain`: what a program would do, read from its code before
+//! it runs. The `lang` command prints this report for a file; the web
 //! page (see `playground`) shows it for the program in its editor.
 
 use crate::ast::Program;
@@ -51,15 +51,12 @@ pub fn problems(n: usize) -> String {
 pub fn describe_need(n: &Need, base: &Path) -> String {
     match n.kind {
         CapKind::Env => n.kind.describe(),
-        _ => {
-            let p = n.path.as_deref().unwrap_or(".");
-            format!(
-                "{}: {}  ({})",
-                n.kind.describe(),
-                p,
-                caps::normalize(base, Path::new(p)).display()
-            )
-        }
+        _ => format!(
+            "{}: {}  ({})",
+            n.kind.describe(),
+            caps::visible(n.folder_written()),
+            caps::visible(&caps::show_path(&n.folder(base)))
+        ),
     }
 }
 
@@ -117,7 +114,7 @@ pub fn report(prog: &Program, src: &str, file: u32, place: &Place) -> String {
     }
     out.push_str(&format!(
         "  {}\n",
-        t!("network: never (Kotoba has no network access)")
+        t!("network: never (Lang has no network access)")
     ));
 
     if !a.functions.is_empty() {
@@ -153,7 +150,7 @@ pub fn report(prog: &Program, src: &str, file: u32, place: &Place) -> String {
     out.push_str(&format!(
         "  {}\n",
         match place {
-            Place::File { path, .. } => t!("{} (run with: kotoba test {})", a.tests, path),
+            Place::File { path, .. } => t!("{} (run with: lang test {})", a.tests, path),
             Place::Page => t!("{} (run them with the Test button)", a.tests),
         }
     ));
@@ -171,9 +168,9 @@ pub fn report(prog: &Program, src: &str, file: u32, place: &Place) -> String {
         match place {
             Place::File { path, .. } => out.push_str(&format!(
                 "\n⚠ {}\n",
-                t!("{} and {} (see: kotoba check {})", e, w, path)
+                t!("{} and {} (see: lang check {})", e, w, path)
             )),
-            // A page has no `kotoba check`, so the problems are shown here.
+            // A page has no `lang check`, so the problems are shown here.
             Place::Page => {
                 out.push_str(&format!("\n⚠ {}\n\n", t!("{} and {}", e, w)));
                 for p in &checked.errors {

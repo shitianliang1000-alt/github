@@ -1,0 +1,51 @@
+# What somebody types while a program runs.
+
+=== a question, and its answer
++++ ask.lang
+name = input("What is your name? ")
+print("Hello, " + name + "!")
++++ answers.txt
+Hana
+$ lang ask.lang < answers.txt
+What is your name? Hello, Hana!
+
+=== an answer is a text
++++ 年齢.lang
+年齢 = 入力("何歳ですか？ ")
+表示("来年は", 年齢 + 1, "歳です")
++++ next.lang
+age = num(input("How old are you? "))
+print("Next year you will be", age + 1)
++++ answers.txt
+41
+$ lang 年齢.lang < answers.txt
+何歳ですか？ 来年は 411 歳です
+$ lang next.lang < answers.txt
+How old are you? Next year you will be 42
+
+=== line by line, until there is nothing more
++++ add.lang
+total = 0
+line = input()
+while line != nil {
+  if trim(line) != "" { total += num(line) }
+  line = input()
+}
+print(total)
++++ numbers.txt
+1,200
+ 35
+
+0.5
+$ lang add.lang < numbers.txt
+1235.5
+$ lang add.lang
+0
+
+=== a question may be any value
++++ ask.lang
+print(input(5))
++++ answers.txt
+five
+$ lang ask.lang < answers.txt
+5five

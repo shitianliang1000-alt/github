@@ -1,6 +1,6 @@
 //! What every built-in function does, in Japanese and English.
 //!
-//! This one table feeds `kotoba help NAME`, the REPL's `:help NAME` and
+//! This one table feeds `lang help NAME`, the REPL's `:help NAME` and
 //! docs/reference.md (regenerated with `UPDATE_DOCS=1 cargo test --test docs`).
 //! Every example is run by the tests and must give the result shown.
 
@@ -49,7 +49,7 @@ pub const GROUPS: &[Group] = &[
             e!("input", "input(prompt?)", "キーボードから1行読みます（入力が終わっていれば nil）", "reads one line from the keyboard (nil when the input has ended)", r#"name = input("Name? ")"#, ""),
             e!("exit", "exit(code?)", "プログラムを終えます（終了コードは省略すると 0）", "stops the program (exit code 0 unless given)", "exit(1)", ""),
             e!("sleep", "sleep(time)", "指定した時間だけ待ちます（単位のない数は秒）", "waits for a while (a plain number means seconds)", "sleep(500 ms)", ""),
-            e!("args", "args()", "コマンドラインでファイル名のあとに書いた言葉（kotoba run 合計.ktb 3 4 なら [\"3\", \"4\"]）", "the words written after the file name on the command line (kotoba run sum.ktb 3 4 gives [\"3\", \"4\"])", "args()", ""),
+            e!("args", "args()", "コマンドラインでファイル名のあとに書いた言葉（lang run 合計.lang 3 4 なら [\"3\", \"4\"]）", "the words written after the file name on the command line (lang run sum.lang 3 4 gives [\"3\", \"4\"])", "args()", ""),
             e!("error", "error(value)", "エラーを起こします。try … catch で受け取れます", "raises an error, which try … catch can handle", r#"error("the file is empty")"#, ""),
         ],
     },
@@ -60,7 +60,7 @@ pub const GROUPS: &[Group] = &[
             e!("len", "len(x)", "文字数・要素の数", "the number of characters or items", r#"len("こんにちは")"#, "5"),
             e!("type", "type(x)", "値の種類: number, quantity, percent, string, list, map, bool, nil, function", "the kind of value: number, quantity, percent, string, list, map, bool, nil, function", "type(3 kg)", r#""quantity""#),
             e!("str", "str(x)", "文字列にします", "turns a value into text", "str(0.1 + 0.2)", r#""0.3""#),
-            e!("num", "num(text)", "文字列を数にします（\"1,500円\" \"$12.50\" \"25%\" も読めます）", "reads a number from text (\"1,500\", \"$12.50\" and \"25%\" work)", r#"num("1,500円")"#, "1500円"),
+            e!("num", "num(text)", "文字列を数にします（\"1,500円\" \"$12.50\" \"25%\" \"1時間30分\" も読めます。数でなければエラーです）", "reads a number from text (\"1,500\", \"$12.50\", \"25%\" and \"1 h 30 min\" work; anything that is no number is an error)", r#"num("1,500円")"#, "1500円"),
             e!("unit", "unit(x)", "単位を文字列で返します", "the unit, as text", "unit(31円/kWh)", r#""円/kWh""#),
             e!("value", "value(x, unit?)", "単位を外した数（unit を渡すと、その単位に換算してから）", "the number without its unit (converted to unit first, if given)", r#"value(1.5 km, "m")"#, "1500"),
             e!("approx", "approx(x)", "近似値（浮動小数点数）にします。速くなりますが誤差が出ます", "makes a number approximate (floating point): faster, but it can be slightly off", "approx(1 / 3)", "0.333333333333"),
@@ -120,8 +120,8 @@ pub const GROUPS: &[Group] = &[
             e!("map", "map(list, f)", "各要素に f を使った結果のリスト", "applies f to every item", "map([1, 2, 3], x => x * 2)", "[2, 4, 6]"),
             e!("filter", "filter(list, f)", "f が真になる要素だけを残します", "keeps the items for which f is true", "filter([1, 2, 3, 4], x => x mod 2 == 0)", "[2, 4]"),
             e!("reduce", "reduce(list, f, start?)", "f(それまでの結果, 要素) で1つにまとめます", "combines the items with f(result so far, item)", "reduce([1, 2, 3, 4], (a, b) => a * b)", "24"),
-            e!("sum", "sum(list, f?)", "合計（単位つきの値も足せます）", "the total (quantities with units work)", "sum([1200円, 800円, 1500円])", "3500円"),
-            e!("avg", "avg(list, f?)", "平均", "the average", "avg([80, 90, 100])", "90"),
+            e!("sum", "sum(list, f?)", "合計（単位つきの値も足せます。文字列や無が混じっているとエラーです）", "the total (quantities with units work; a text or nil among the values is an error)", "sum([1200円, 800円, 1500円])", "3500円"),
+            e!("avg", "avg(list, f?)", "平均（合計と同じく、数だけを計算します）", "the average (of numbers only, like sum)", "avg([80, 90, 100])", "90"),
             e!("min", "min(list, f?) / min(a, b, …)", "いちばん小さいもの（f を渡すとその値で比べます）", "the smallest (compared by f, if given)", "min(3 m, 250 cm)", "250 cm"),
             e!("max", "max(list, f?) / max(a, b, …)", "いちばん大きいもの", "the largest", r#"max(["apple", "fig"], s => len(s))"#, r#""apple""#),
             e!("count", "count(list, x?) / count(text, part)", "数えます（x に等しいもの、または条件 f に合うもの）", "counts the items (equal to x, or for which f is true)", r#"count("banana", "a")"#, "3"),
@@ -129,7 +129,7 @@ pub const GROUPS: &[Group] = &[
             e!("all", "all(list, f?)", "すべて真か", "whether every item (or f(item)) is true", "all([1, 2, 3], x => x > 0)", "true"),
             e!("first", "first(list, n?)", "最初の要素（n を渡すと最初の n 個）", "the first item (or the first n)", "first([5, 6, 7])", "5"),
             e!("last", "last(list, n?)", "最後の要素（n を渡すと最後の n 個）", "the last item (or the last n)", "last([5, 6, 7], 2)", "[6, 7]"),
-            e!("contains", "contains(x, value)", "含んでいるか（リスト・文字列・辞書のキー）", "whether x contains value (lists, text, map keys)", r#"contains("Kotoba", "tob")"#, "true"),
+            e!("contains", "contains(x, value)", "含んでいるか（リスト・文字列・辞書のキー）", "whether x contains value (lists, text, map keys)", r#"contains("Lang", "an")"#, "true"),
             e!("index_of", "index_of(x, value)", "何番目にあるか（1 から数えます。なければ nil）", "the position of value, counting from 1 (nil if absent)", r#"index_of(["a", "b", "c"], "b")"#, "2"),
             e!("unique", "unique(list)", "重複を取り除きます（順番はそのまま）", "drops repeated items, keeping the order", "unique([1, 2, 2, 3, 1])", "[1, 2, 3]"),
             e!("union", "union(a, b)", "どちらかにある要素（重複なし、順番はそのまま）", "the items in either list (no repeats, order kept)", "union([1, 2], [2, 3])", "[1, 2, 3]"),
@@ -160,16 +160,18 @@ pub const GROUPS: &[Group] = &[
             e!("split_lines", "split_lines(text)", "行ごとに分けます", "splits into lines", r#"split_lines("a\nb")"#, r#"["a", "b"]"#),
             e!("join", "join(list, sep?)", "つなげて1つの文字列にします", "joins the items into one text", r#"join(["a", "b", "c"], "-")"#, r#""a-b-c""#),
             e!("replace", "replace(text, old, new)", "old をすべて new に置き換えます", "replaces every old with new", r#"replace("2026/12/14", "/", "-")"#, r#""2026-12-14""#),
-            e!("starts_with", "starts_with(text, start)", "start で始まるか", "whether text starts with start", r#"starts_with("kotoba.ktb", "kotoba")"#, "true"),
+            e!("starts_with", "starts_with(text, start)", "start で始まるか", "whether text starts with start", r#"starts_with("report.lang", "report")"#, "true"),
             e!("ends_with", "ends_with(text, end)", "end で終わるか", "whether text ends with end", r#"ends_with("photo.jpg", ".png")"#, "false"),
             e!("chars", "chars(text)", "1文字ずつのリスト", "the list of characters", r#"chars("あいう")"#, r#"["あ", "い", "う"]"#),
+            e!("code_point", "code_point(char)", "文字の番号（Unicode のコードポイント）", "the number of a character (its Unicode code point)", r#"code_point("A")"#, "65"),
+            e!("from_code_point", "from_code_point(n)", "その番号の文字", "the character with that number", "from_code_point(12354)", r#""あ""#),
         ],
     },
     Group {
         ja: "日付と時刻",
         en: "Date and time",
         entries: &[
-            e!("now", "now()", "いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。日本語のプログラムでは 年・月・日・時・分・秒・曜日・文字列）", "the current date and time: a map with year, month, day, hour, minute, second, weekday and text", "now().hour", ""),
+            e!("now", "now()", "いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。年・月・日・時・分・秒・曜日・文字列 など、どの言語の名前でも読めます）", "the current date and time: a map with year, month, day, hour, minute, second, weekday and text, which also answers to their names in the other languages (año, 年)", "now().hour", ""),
             e!("today", "today()", "今日の日付（\"2026-12-14\" の形）", "today's date as text like \"2026-12-14\"", "today()", ""),
         ],
     },
@@ -187,10 +189,12 @@ pub const GROUPS: &[Group] = &[
         entries: &[
             e!("read_text", "read_text(path)", "ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも）", "reads a whole file as text (UTF-8, Shift_JIS or UTF-16)", r#"read_text("./data/memo.txt")"#, ""),
             e!("read_lines", "read_lines(path)", "ファイルを行のリストとして読みます", "reads a file as a list of lines", r#"read_lines("./data/memo.txt")"#, ""),
-            e!("read_csv", "read_csv(path)", "CSV を読みます（1行目を見出しにした辞書のリスト）。Excel や銀行の Shift_JIS の CSV もそのまま読めます", "reads CSV as a list of maps keyed by the header row; Shift_JIS files from Excel or a bank work as they are", r#"read_csv("./data/家計簿.csv")"#, ""),
+            e!("read_csv", "read_csv(path)", "CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV もそのまま読めます", "reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are", r#"read_csv("./data/家計簿.csv")"#, ""),
+            e!("read_bytes", "read_bytes(path)", "ファイルをバイト（0〜255 の数）のリストとして読みます", "reads a file as a list of bytes (numbers from 0 to 255)", r#"read_bytes("./data/photo.png")"#, ""),
             e!("write_text", "write_text(path, text)", "ファイルに書きます（中身を置き換えます）", "writes text to a file (replacing what was there)", r#"write_text("./out/report.txt", "done")"#, ""),
             e!("append_text", "append_text(path, text)", "ファイルの最後に書き足します", "adds text to the end of a file", r#"append_text("./out/log.txt", "ok\n")"#, ""),
-            e!("write_csv", "write_csv(path, rows)", "辞書（またはリスト）のリストを CSV に書きます", "writes a list of maps (or lists) as CSV", r#"write_csv("./out/total.csv", [{item: "tea", price: 300}])"#, ""),
+            e!("write_bytes", "write_bytes(path, bytes)", "バイト（0〜255 の数）のリストをファイルに書きます（中身を置き換えます）", "writes a list of bytes (numbers from 0 to 255) to a file, replacing what was there", r#"write_bytes("./out/data.bin", [0, 97, 115, 109])"#, ""),
+            e!("write_csv", "write_csv(path, rows)", "辞書（またはリスト）のリストを CSV に書きます（無は空のセルになります）", "writes a list of maps (or lists) as CSV (nil becomes an empty cell)", r#"write_csv("./out/total.csv", [{item: "tea", price: 300}])"#, ""),
             e!("file_exists", "file_exists(path)", "ファイルがあるか", "whether the file exists", r#"file_exists("./data/memo.txt")"#, ""),
             e!("list_files", "list_files(folder?)", "フォルダの中の名前（名前順）", "the names in a folder, in order", r#"list_files("./data")"#, ""),
             e!("env", "env(name)", "環境変数の値（なければ nil）", "an environment variable (nil if it is not set)", r#"env("HOME")"#, ""),
@@ -244,7 +248,7 @@ fn needs_example(cap: caps::CapKind, lang: &str) -> String {
     }
 }
 
-/// What `kotoba help NAME` prints.
+/// What `lang help NAME` prints.
 pub fn describe(e: &Entry, ja: bool) -> String {
     let mut s = format!("{}\n  {}\n", e.sig, if ja { e.ja } else { e.en });
     if let Some(cap) = caps::builtin_cap(e.name) {
@@ -304,8 +308,7 @@ pub fn describe(e: &Entry, ja: bool) -> String {
 pub fn example_in(e: &Entry, lang: &'static str) -> String {
     let file = crate::diag::add_source("<example>", e.example);
     match crate::translate::translate(e.example, file, lang) {
-        Ok(t) => t
-            .text
+        Ok(text) => text
             .lines()
             .filter(|l| keywords::pragma_langs(l).is_none())
             .collect::<Vec<_>>()
@@ -326,7 +329,7 @@ pub fn markdown() -> String {
         out.push_str(s);
         out.push('\n');
     };
-    line("# Kotoba リファレンス / Reference");
+    line("# Lang リファレンス / Reference");
     line("");
     line("<!-- このファイルは src/reference.rs から生成されます。直接編集せず、`UPDATE_DOCS=1 cargo test --test docs` で作り直してください。 -->");
     line("<!-- Generated from src/reference.rs: do not edit by hand; run `UPDATE_DOCS=1 cargo test --test docs`. -->");
@@ -366,11 +369,11 @@ pub fn markdown() -> String {
     line("");
     line("## 組み込み関数 / Built-in functions");
     line("");
-    line("🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `必要 ファイル.読む \"./data\"`、英語では `needs files.read \"./data\"`）。宣言のない使い方は、実行する前に `kotoba check` が見つけます。");
+    line("🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `必要 ファイル.読む \"./data\"`、英語では `needs files.read \"./data\"`）。宣言のない使い方は、実行する前に `lang check` が見つけます。");
     line("");
-    line("Functions marked 🔒 can only be used when the program declares the permission at the top (e.g. `needs files.read \"./data\"`); `kotoba check` finds any use that lacks one before the program runs.");
+    line("Functions marked 🔒 can only be used when the program declares the permission at the top (e.g. `needs files.read \"./data\"`); `lang check` finds any use that lacks one before the program runs.");
     line("");
-    line("`kotoba help 関数名` でも同じ説明を読めます（どの言語の名前でも）。/ `kotoba help NAME` shows the same text, for a name in any language.");
+    line("`lang help 関数名` でも同じ説明を読めます（どの言語の名前でも）。/ `lang help NAME` shows the same text, for a name in any language.");
     line("");
     for g in GROUPS {
         line(&format!("### {} / {}", g.ja, g.en));
@@ -428,9 +431,9 @@ pub fn markdown() -> String {
     line("");
     line("## ほかの言い方 / Other words");
     line("");
-    line("関数を呼ぶときは、上の名前のほかに次の言い方も使えます（自分で同じ名前を定義していなければ）。動詞の形（`表示する`、`表示して`、`見せて`、`출력하세요`、`imprime`）も、`「こんにちは」を表示する` のような助詞を使った文も読めます。いつもの書き方に直した版は `kotoba fix ファイル --standard` で見られます。");
+    line("関数を呼ぶときは、上の名前のほかに次の言い方も使えます（自分で同じ名前を定義していなければ）。動詞の形（`表示する`、`表示して`、`見せて`、`출력하세요`、`imprime`）も、`「こんにちは」を表示する` のような助詞を使った文も読めます。いつもの書き方に直した版は `lang fix ファイル --standard` で見られます。");
     line("");
-    line("When calling a function, these words work too (unless the program defines the same name). Verb forms (`表示する`, `表示して`, `출력하세요`, `imprime`) and sentences with particles (`「こんにちは」を表示する`) are read as well. `kotoba fix FILE --standard` shows the program written the usual way.");
+    line("When calling a function, these words work too (unless the program defines the same name). Verb forms (`表示する`, `表示して`, `출력하세요`, `imprime`) and sentences with particles (`「こんにちは」を表示する`) are read as well. `lang fix FILE --standard` shows the program written the usual way.");
     line("");
     line("| 関数 / Function | ほかの言い方 / Other words |");
     line("|---|---|");

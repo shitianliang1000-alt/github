@@ -1,11 +1,11 @@
-//! What Kotoba needs from the system it runs on: the time, the local time
+//! What Lang needs from the system it runs on: the time, the local time
 //! zone and a little randomness. Natively the operating system gives
 //! them. In a web page (WebAssembly without an operating system) the page
 //! gives them, through the three imports below; see web/index.html.
 
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod page {
-    #[link(wasm_import_module = "kotoba")]
+    #[link(wasm_import_module = "lang")]
     extern "C" {
         /// Milliseconds since 1970 (`Date.now()`).
         pub fn now_ms() -> f64;
@@ -16,7 +16,7 @@ mod page {
     }
 }
 
-/// Whether Kotoba is running inside a web page.
+/// Whether Lang is running inside a web page.
 pub const IN_WEB_PAGE: bool = cfg!(all(target_arch = "wasm32", target_os = "unknown"));
 
 /// Seconds since 1970-01-01 00:00 UTC.
@@ -38,10 +38,10 @@ pub fn now_seconds() -> i64 {
 /// Write text to standard output, as soon as it is written.
 ///
 /// When whatever reads the output has gone, such as `head` once it has
-/// the lines it wants (`kotoba program.ktb | head -3`), Kotoba stops
+/// the lines it wants (`lang program.lang | head -3`), Lang stops
 /// quietly, as other command-line tools do: there is no one left to tell,
 /// and a program printing in a loop would otherwise never end. Any other
-/// failure, such as a full disk, is told and stops Kotoba too, rather
+/// failure, such as a full disk, is told and stops Lang too, rather
 /// than losing output without a word.
 pub fn write_stdout(text: &str) {
     use std::io::{ErrorKind, Write};
@@ -57,7 +57,7 @@ pub fn write_stdout(text: &str) {
     }
     let _ = writeln!(
         std::io::stderr(),
-        "kotoba: {}",
+        "lang: {}",
         t!("could not write the output: {}", e)
     );
     std::process::exit(1);

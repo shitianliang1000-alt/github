@@ -1,0 +1,14 @@
+
+/* In VS Code: its themes say whether the page is dark, and its own styles for
+   pages do not count. */
+body {
+  padding: 0;
+}
+
+html:has(> .vscode-light, > .vscode-high-contrast-light) {
+  color-scheme: light;
+}
+
+html:has(> .vscode-dark, > .vscode-high-contrast:not(.vscode-high-contrast-light)) {
+  color-scheme: dark;
+}

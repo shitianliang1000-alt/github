@@ -231,15 +231,8 @@ fn escape(s: &str, out: &mut String) {
 
 fn number(n: &Num) -> String {
     match n {
-        Num::E(r) if r.terminating_digits().is_some_and(|k| k <= 30) => r.to_decimal_string(),
-        _ => {
-            let f = n.to_f64();
-            if f.is_finite() {
-                format!("{}", f)
-            } else {
-                "null".into()
-            }
-        }
+        Num::A(f) if !f.is_finite() => "null".into(),
+        _ => n.for_files(),
     }
 }
 
@@ -261,7 +254,7 @@ fn write(v: &Value, indent: Option<usize>, level: usize, out: &mut String) -> Re
         Value::Nil => out.push_str("null"),
         Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
         Value::Num(n) => out.push_str(&number(n)),
-        Value::Qty(..) => escape(&v.display(), out),
+        Value::Qty(n, u) => escape(&u.format_for_files(n), out),
         Value::Str(s) => escape(s, out),
         Value::List(_) | Value::Range(..) => {
             let items = v.as_list().unwrap_or_default();

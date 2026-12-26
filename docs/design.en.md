@@ -1,23 +1,23 @@
-# Why Kotoba is the way it is
+# Why Lang is the way it is
 
 [日本語](design.ja.md) · [README](../README.en.md) · [Guide](guide.en.md) · [Functions and keywords](reference.md)
 
-Kotoba is built around one question: **can a person who is not a programmer read a program, trust it and run it?** Each decision below follows from that question. Some of them make Kotoba less familiar to programmers. This page says what was decided, why, and what it costs.
+Lang is built around one question: **can a person who is not a programmer read a program, trust it and run it?** Each decision below follows from that question. Some of them make Lang less familiar to programmers. This page says what was decided, why, and what it costs.
 
 ## Who it is for
 
-Kotoba is for people who calculate with money, units and lists in daily life: household budgets, bills, recipes, travel plans, school work. It is also for anyone who has to check a program that someone else, or an AI, wrote.
+Lang is for people who calculate with money, units and lists in daily life: household budgets, bills, recipes, travel plans, school work. It is also for anyone who has to check a program that someone else, or an AI, wrote.
 
-Programmers are welcome too. Where their habits differ from what everyone else expects, such as `0.1 + 0.2` not being `0.3`, or lists starting at 0, Kotoba follows everyone else. When a programmer writes it the familiar way, the error message explains the difference.
+Programmers are welcome too. Where their habits differ from what everyone else expects, such as `0.1 + 0.2` not being `0.3`, or lists starting at 0, Lang follows everyone else. When a programmer writes it the familiar way, the error message explains the difference.
 
 ## Code written by AI, read by people
 
-In September 2026, AI agents opened more than 40% of the pull requests on GitHub ([Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/)). Writing code is no longer the slow part. Reading it, checking it and deciding whether to run it is. So Kotoba puts these first:
+In September 2026, AI agents opened more than 40% of the pull requests on GitHub ([Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/)). Writing code is no longer the slow part. Reading it, checking it and deciding whether to run it is. So Lang puts these first:
 
 - **A small language.** Few concepts at its heart: numbers with units, text, lists, maps, functions, conditions, loops, errors and tests. Classes are there for keeping values together, but nothing needs them. No threads, no macros.
 - **Effects declared at the top.** A program says which folders it reads and writes. It cannot do anything else (see [Safe to run](#safe-to-run)).
-- **An explanation before running.** `kotoba explain` lists the permissions a program asks for, what it does with files and the screen, the units it uses and its tests.
-- **Mistakes found without running.** `kotoba check` finds undefined names, misspellings, missing permissions and similar mistakes before anything happens.
+- **An explanation before running.** `lang explain` lists the permissions a program asks for, what it does with files and the screen, the units it uses and its tests.
+- **Mistakes found without running.** `lang check` finds undefined names, misspellings, missing permissions and similar mistakes before anything happens.
 
 ## Your own language
 
@@ -26,12 +26,12 @@ Keywords and built-in functions have names in seven languages: English, Japanese
 - English is always understood. Japanese, Chinese and Korean are recognized from their scripts, so their keywords can never be confused with English names.
 - Spanish, French and Portuguese keywords are ordinary words (`si`, `para`, `en`, `pour`) that people also use as names. A program in one of them says so on a first line such as `# lang: es`.
 - One program can mix languages: `print` and `表示` are the same function.
-- `kotoba translate` translates keywords and built-in names only. Names and text written by people stay as they are, so a translated program does exactly the same thing. The tests run every example of the reference in all seven languages.
-- Error messages come in all seven languages. A program gets messages in the language its words are in, so a program written in Spanish gets Spanish messages. When its words do not decide, its `# lang:` line or the system's language does, and `--lang` or `KOTOBA_LANG` chooses outright. Hints spell keywords the way the program does.
+- `lang translate` translates keywords and built-in names only. Names and text written by people stay as they are, so a translated program does exactly the same thing. The tests run every example of the reference in all seven languages.
+- Error messages come in all seven languages. A program gets messages in the language its words are in, so a program written in Spanish gets Spanish messages. When its words do not decide, its `# lang:` line or the system's language does, and `--lang` or `LANG_MESSAGES` chooses outright. Hints spell keywords the way the program does.
 - The messages are in one plain text file, `src/messages.txt`, so that anyone who knows a language can improve its messages without reading the code. The tests check that every message is in every language.
 - Besides the set names, everyday words work: `show` means `print`, and the Japanese sentence `「こんにちは」を表示する` means `表示(「こんにちは」)`. One table (`src/natural.rs`) says what each word means; nothing is guessed. The program's own names always come first, and a word is read as an everyday word only when it means nothing else.
 
-**Why not just write programs in plain sentences and let an AI interpret them?** Because a program must mean exactly one thing every time it runs. Kotoba keeps a precise grammar. Only the words change from language to language, and everyday words are read by the table above. An AI comes in only when you ask `kotoba fix --ai` to mend mistakes: Kotoba checks its answer, shows it as a diff, and saves it only with `--write`. An AI never decides what a program means when it runs.
+**Why not just write programs in plain sentences and let an AI interpret them?** Because a program must mean exactly one thing every time it runs. Lang keeps a precise grammar. Only the words change from language to language, and everyday words are read by the table above. An AI comes in only when you ask `lang fix --ai` to mend mistakes: Lang checks its answer, shows it as a diff, and saves it only with `--write`. An AI never decides what a program means when it runs.
 
 ## Exact numbers
 
@@ -50,14 +50,14 @@ A quantity is an exact number with a unit. A unit knows its dimension (length, t
 - Arithmetic combines dimensions: watts times hours is energy, kilometres over hours is speed. `->` or `to` converts to any unit of the same dimension.
 - Adding quantities of different dimensions is an error. In 1999 the Mars Climate Orbiter was lost because one program gave pound-force seconds and another expected newton-seconds.
 - Temperatures convert with their offsets, so `25 °C -> °F` is `77°F`.
-- Each currency is a dimension of its own. Exchange rates change, so Kotoba never guesses one: you multiply by a rate you write, such as `150円/$`.
+- Each currency is a dimension of its own. Exchange rates change, so Lang never guesses one: you multiply by a rate you write, such as `150円/$`.
 - `+ 10%` means "10% more" and `- 20%` means "20% off", as on a price tag. `x * 20%` is 20% of `x`.
-- A word Kotoba does not know becomes a unit of counting: `5 apples + 3 apples` is `8 apples`, and adding apples to oranges is an error.
+- A word Lang does not know becomes a unit of counting: `5 apples + 3 apples` is `8 apples`, and adding apples to oranges is an error.
 - Scale words are part of numbers: `3万円`, `1億円`, `$2.5 million`.
 
 ## Safe to run
 
-A Kotoba program starts with no permissions. It can calculate and print, but it cannot touch files or environment variables unless it declares them at the top:
+A Lang program starts with no permissions. It can calculate and print, but it cannot touch files or environment variables unless it declares them at the top:
 
 ```text
 needs files.read "./data"
@@ -65,16 +65,17 @@ needs files.write "./out"
 needs env
 ```
 
-- Before running, Kotoba shows the requests and asks whether to allow them. `--allow` allows them in scripts. Without permission the program does not start (exit code 3).
+- Before running, Lang shows the requests and asks whether to allow them. `--allow` allows them in scripts. Without permission the program does not start (exit code 3).
 - Every file access is checked while the program runs. The path is resolved first, including `..` and symbolic links, and must be inside an allowed folder. The check does not depend on how the function is called, so passing `read_text` around under another name does not get past it.
-- `kotoba check` reports missing declarations before the program runs. The runtime check is the guarantee; the early report is a courtesy.
+- `lang check` reports missing declarations before the program runs. The runtime check is the guarantee; the early report is a courtesy.
+- A compiled program has in it what was declared, and is held to it as well. The specification says [who sees to it](spec.en.md#who-keeps-a-program-to-its-permissions) for each way of running a program.
 - There are no network functions at all.
 
 **Why declarations in the program, rather than a sandbox around it?** Because then the permissions can be read. They are written in the program's own language, they show up in a diff, and they are part of what a reviewer approves.
 
 ## Familiar to people, explained to programmers
 
-| Kotoba | Many programming languages | Why |
+| Lang | Many programming languages | Why |
 |---|---|---|
 | Positions start at 1; `[-1]` is the last | Start at 0 | People and spreadsheets count from 1 |
 | `%` means percent | `%` is the remainder | `20%` means percent everywhere else; the remainder is `mod` |
@@ -87,25 +88,30 @@ Each row has an error hint: writing `7 % 3`, `xs[0]`, `//`, `if 3 { … }` or `"
 
 ## Errors that teach
 
-Every error names its kind, shows the line with the exact place marked, says what went wrong and, where possible, gives a hint with a fix written the way the program spells things. Tests are part of the language: `test "name" { expect … }` blocks run with `kotoba test`, and a failed comparison shows both sides.
+Every error names its kind, shows the line with the exact place marked, says what went wrong and, where possible, gives a hint with a fix written the way the program spells things. Tests are part of the language: `test "name" { expect … }` blocks run with `lang test`, and a failed comparison shows both sides.
 
 ## How it is built
 
-- **Rust with no dependencies at all.** There is nothing to audit beyond this repository, it builds wherever Rust builds, and it is a single program that starts instantly. Big integers, fractions, CSV, JSON, dates and time zones are implemented here (`src/num`, `src/csv.rs`, `src/json.rs`, `src/time.rs`).
-- **No Rust needed to use it.** Each release builds kotoba for Linux (x64 and ARM64, statically linked with musl), macOS (Apple silicon and Intel) and Windows (x64 and ARM64, one .exe with its C runtime inside). `install.sh` and `install.ps1` download the one for your computer and check it against its SHA-256 checksum before putting it in place. Kotoba is not rewritten in assembly because assembly is a separate program for every pair of CPU and operating system, and big parts such as exact numbers and the seven languages would have to be written and tested again for each pair. From one Rust source, the compiler makes fast machine code for all of them.
-- **A tree-walking interpreter.** It is simple, and it keeps the source position of everything, which makes precise error messages easy. It is fast enough for everyday programs. A faster engine can come later without changing the language.
-- **Documents that cannot go stale.** `cargo test` runs every example in the READMEs, the guides and the function reference, and checks that each prints exactly what is shown.
+- **Lang is being rewritten in Lang.** The compiler in [compiler/](../compiler) is written in Lang and turns programs into WebAssembly, or into executable files for Linux on x86-64. The runtime they need (memory, text, lists, maps, big numbers) is written in Lang too. The first run is done by a small translator that needs only Python's standard library, [bootstrap/lang0.py](../bootstrap/lang0.py); after that the compiler compiles itself. The three generations it makes are the same bytes, and so is what the Rust version makes when it runs the compiler, which CI checks on every change ([bootstrap/](../bootstrap/README.md)). Once the compiler does everything the Rust version does, it will replace it.
+- **Today's complete version is Rust with no dependencies at all.** There is nothing to audit beyond this repository, it builds wherever Rust builds, and it is a single program that starts instantly. Big integers, fractions, CSV, JSON, dates and time zones are implemented here (`src/num`, `src/csv.rs`, `src/json.rs`, `src/time.rs`).
+- **No Rust needed to use it.** Each release builds lang for Linux (x64 and ARM64, statically linked with musl), macOS (Apple silicon and Intel) and Windows (x64 and ARM64, one .exe with its C runtime inside). `install.sh` and `install.ps1` download the one for your computer and check it against its SHA-256 checksum before putting it in place. Lang is not rewritten in assembly because assembly is a separate program for every pair of CPU and operating system, and big parts such as exact numbers and the seven languages would have to be written and tested again for each pair. That is also why the compiler written in Lang emits WebAssembly first: one format runs the same way on every pair and in every browser, and the compiler inside browsers and Node.js turns it into machine code. For programs that should start at once and need nothing installed, it turns the same instructions into an executable file itself; only that last step is written for one kind of processor and system.
 
-## What Kotoba does not try to be
+- **A tree-walking interpreter.** The Rust version is simple, and it keeps the source position of everything, which makes precise error messages easy. It is fast enough for everyday programs. Speed is the task of the compiler, which [takes less time than Python](../bootstrap/README.md#how-fast-it-is).
+- **Meaning that is written down.** The [specification](spec.en.md) says what a program means, and the page on [compatibility](compatibility.en.md) says what will not change. The Rust version and the compiler run the same tests.
+- **Documents that cannot go stale.** Tests run every example in the READMEs, the guides, the specification and the function reference, and check that each prints exactly what is shown.
 
-- A language for operating systems, games or heavy numerical work. Rust, C++ and Python with NumPy do that well.
+## What Lang does not try to be
+
+- A language for operating systems or games. Rust and C++ do that well. Compiled programs calculate with [matrices](matrices.en.md) quickly, but large models that need graphics processors are the work of others, such as PyTorch.
 - A language for servers or web scraping. It has no network access.
-- A language that makes you learn many ways to say one thing. Everyday words are understood, but each has one usual way to write it, which `kotoba fix --standard` gives. New features have to be explainable to someone who has never programmed.
+- A language that makes you learn many ways to say one thing. Everyday words are understood, but each has one usual way to write it, which `lang fix --standard` gives. New features have to be explainable to someone who has never programmed.
 
 ## What could come next
 
-- The browser playground now exists, in [web/](../web/README.md) (WebAssembly), with its own text in all seven languages. Next, it could read files you pick in the page, only when you allow it, as the `kotoba` command does.
+- Growing the compiler written in Lang until it does what the Rust version does: units, keywords and messages in seven languages, classes, `match`, `try`, and giving back memory that is no longer used (a garbage collector). Then it replaces the Rust version.
+- Building screens (GUIs) by putting parts together, namespaces, and a standard library.
+- Packages: using what other people wrote, with permissions of its own for each package.
+- A [playground](../web/README.md) that helps you write, with colors, suggestions and mended mistakes, as the [extension for VS Code](../editors/vscode/README.md) already does. It could also read files you pick in the page, only when you allow it, as the `lang` command does.
+- The same help in other editors, through the Language Server Protocol.
 - Network access as a permission limited to named hosts, such as `needs net "api.example.com"`.
 - Keywords, messages and the playground page in more languages.
-- Editor support: syntax highlighting, and the same checks and hints while typing.
-- A faster engine, such as a bytecode virtual machine.

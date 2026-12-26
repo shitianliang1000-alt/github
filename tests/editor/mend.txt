@@ -1,0 +1,43 @@
+A program with everything mended that Lang knows how to mend. See
+tests/language.mjs for the format.
+
+=== a misspelled name
+? mend en
+prnt(1)
+---
+1 changes
+print(1)
+
+=== names, a permission and a missing space together
+? mend ja
+内容 = ファイル読込("data/メモ.txt")
+もし長さ(内容) > 0 なら { 表じ(内容) }
+---
+3 changes
+必要 ファイル.読む "data"
+内容 = ファイル読込("data/メモ.txt")
+もし 長さ(内容) > 0 なら { 表示(内容) }
+
+=== a program that is right stays as it is
+? mend en
+print("hello")
+---
+0 changes
+print("hello")
+
+=== conditions with =
+? mend en
+a = 1
+if a = 1 and a === 1 {
+  print("one")
+} else if a =< 3 {
+  print("few")
+}
+---
+3 changes
+a = 1
+if a == 1 and a == 1 {
+  print("one")
+} else if a <= 3 {
+  print("few")
+}

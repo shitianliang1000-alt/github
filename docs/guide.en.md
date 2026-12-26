@@ -1,8 +1,8 @@
-# The Kotoba guide
+# The Lang guide
 
-This guide explains how to write Kotoba, step by step from the start. Every code example in it is run by the test suite (`cargo test`), which checks that it prints exactly what is shown.
+This guide explains how to write Lang, step by step from the start. Every code example in it is run by the test suite (`cargo test`), which checks that it prints exactly what is shown.
 
-[日本語](guide.ja.md) · [README](../README.en.md) · [Functions and keywords](reference.md) · [Why Kotoba is the way it is](design.en.md)
+[日本語](guide.ja.md) · [README](../README.en.md) · [Functions and keywords](reference.md) · [Why Lang is the way it is](design.en.md)
 
 1. [A first program](#a-first-program)
 2. [Numbers](#numbers)
@@ -22,30 +22,30 @@ This guide explains how to write Kotoba, step by step from the start. Every code
 16. [Messages in your language](#messages-in-your-language)
 17. [If you know other programming languages](#if-you-know-other-programming-languages)
 
-The examples here are in English. Every keyword and built-in function also has a name in Japanese, Chinese, Korean, Spanish, French and Portuguese, and `kotoba translate` turns a program from one language into another.
+The examples here are in English. Every keyword and built-in function also has a name in Japanese, Chinese, Korean, Spanish, French and Portuguese, and `lang translate` turns a program from one language into another.
 
 ## A first program
 
-A Kotoba program is a text file whose name ends in `.ktb`. Save this line as `hello.ktb`:
+A Lang program is a text file whose name ends in `.lang`. Save this line as `hello.lang`:
 
-```kotoba file=hello.ktb
+```lang file=hello.lang
 print("Hello, world")
 ```
 
 Then run it from a terminal:
 
 ```text
-$ kotoba hello.ktb
+$ lang hello.lang
 Hello, world
 ```
 
-The README explains [how to install Kotoba](../README.en.md#getting-started). Typing just `kotoba` starts the REPL, where you can try one line at a time and see the result at once.
+The README explains [how to install Lang](../README.en.md#getting-started). Typing just `lang` starts the REPL, where you can try one line at a time and see the result at once.
 
 ### Comments
 
 Everything from `#` to the end of the line is a note for people (a comment). It does not change what the program does.
 
-```kotoba
+```lang
 # A year of pocket money
 allowance = $50   # each month
 print(allowance * 12)
@@ -59,7 +59,7 @@ $600
 
 `name = value` gives a value a name. You can put a different value in the same name later.
 
-```kotoba
+```lang
 apple = $1.20
 apple = apple + $0.10
 print(apple)
@@ -69,16 +69,16 @@ print(apple)
 $1.30
 ```
 
-A name given with `let` cannot change. If you try to change it by mistake, Kotoba tells you:
+A name given with `let` cannot change. If you try to change it by mistake, Lang tells you:
 
-```kotoba
+```lang
 let tax = 10%
 tax = 8%
 ```
 
 ```text
 error[name]: 'tax' is a constant (let) and cannot be changed
-  --> example.ktb:2:1
+  --> example.lang:2:1
   |
 2 | tax = 8%
   | ^^^
@@ -91,7 +91,7 @@ The `-->` line of an error gives the file, line and column, and `^` marks the pl
 
 `print` shows its values on one line, separated by spaces.
 
-```kotoba
+```lang
 print("total:", 3 kg, "and", 200 g)
 ```
 
@@ -103,9 +103,9 @@ total: 3 kg and 200 g
 
 ### Arithmetic is exact
 
-Kotoba keeps numbers exact. In most programming languages `0.1 + 0.2` is `0.30000000000000004`; in Kotoba it is `0.3`.
+Lang keeps numbers exact. In most programming languages `0.1 + 0.2` is `0.30000000000000004`; in Lang it is `0.3`.
 
-```kotoba
+```lang
 print(0.1 + 0.2)
 print(0.1 + 0.2 == 0.3)
 print(1 / 3)
@@ -130,7 +130,7 @@ A number that does not come out even is kept as an exact fraction. It is shown w
 | `^` | power | `2 ^ 10` | `1024` |
 | `mod` | remainder of a division | `7 mod 3` | `1` |
 
-```kotoba
+```lang
 print(7 / 2, 2 ^ 10, 7 mod 3)
 print(12 × 3)
 print(2 ^ 100)
@@ -144,25 +144,31 @@ print(2 ^ 100)
 
 Whole numbers never overflow, however large they get. Full-width digits, as typed on a Japanese or Chinese keyboard (`１２×３`), work too.
 
+A number has no comma in it: write `1500` or `1_500`. Commas separate values, so `$1,500` is an error, and the message says what to write.
+
 ### Percentages
 
-```kotoba
+```lang
 print($19.80 * 20%)
 print($19.80 - 20%)
 print($10 + 10%)
+print(45 / 60 -> %)
 ```
 
 ```text
 $3.96
 $15.84
 $11
+75%
 ```
 
-`+ 10%` means "10% more" and `- 20%` means "20% off".
+`+ 10%` means "10% more" and `- 20%` means "20% off". Each one is a part of everything before it: `$100 + 10% - 10%` is 10% off $110, so it is $99 and not $100 again.
+
+The percentage comes after the amount. `10% + $100` is an error.
 
 ### Rounding
 
-```kotoba
+```lang
 print(round(2.675, 2))
 print(round(-2.5))
 print(floor(1234.5), ceil(1234.5))
@@ -178,13 +184,26 @@ print(format(1234567))
 1,234,567
 ```
 
-The second number of `round` is the number of decimal places; a negative one rounds to tens, hundreds and so on. A number exactly halfway is rounded away from zero. In Kotoba `2.675` really is 2.675, so it rounds to `2.68` (languages that use binary floating point often give `2.67`).
+Lang never rounds on its own. The program says where to round, because that can change what people pay. Rounding the tax down for each item is not the same as rounding it down once for the sum:
+
+```lang
+price = $0.98
+print(floor(price + 8%, 2) * 3)
+print(floor(price * 3 + 8%, 2))
+```
+
+```text
+$3.15
+$3.17
+```
+
+The second number of `round` is the number of decimal places; a negative one rounds to tens, hundreds and so on. A number exactly halfway is rounded away from zero. In Lang `2.675` really is 2.675, so it rounds to `2.68` (languages that use binary floating point often give `2.67`).
 
 When speed matters more than exactness, such as a calculation repeated millions of times, `approx(x)` switches to ordinary floating point numbers, which are faster but have small errors.
 
 ### More mathematics
 
-```kotoba
+```lang
 print(sin(30°), cos(60°), tan(45°))
 print(gcd(12, 18), lcm(4, 6), factorial(10))
 print(log(1024, 2))
@@ -208,7 +227,7 @@ Angles are written with `°`, and the trigonometric functions are exact for angl
 
 Write a unit right after a number. Calculations with units work as written.
 
-```kotoba
+```lang
 distance = 42.195 km
 time = 2 h + 30 min
 print(distance / time)
@@ -218,11 +237,27 @@ print(distance / time)
 16.878 km/h
 ```
 
+One amount can have several parts, from the largest unit to the smallest:
+
+```lang
+print(1 h 30 min + 45 min)
+print(60 km/h * 1 h 30 min)
+print(5 ft 3 inch -> cm)
+```
+
+```text
+2.25 h
+90 km
+160.02 cm
+```
+
+Times of day and dates are not amounts. Write them as text.
+
 ### Converting
 
 `->` or `to` converts to another unit.
 
-```kotoba
+```lang
 print(5 km -> m)
 print(100 km/h -> m/s)
 print(1500 W * 3 h)
@@ -240,13 +275,13 @@ print(1500 W * 3 h to kWh)
 
 A calculation whose units do not match stops with an error, so mistakes show up at once.
 
-```kotoba
+```lang
 print(3 m + 20)
 ```
 
 ```text
 error[unit]: a quantity (3 m) and a plain number cannot be added
-  --> example.ktb:1:7
+  --> example.lang:1:7
   |
 1 | print(3 m + 20)
   |       ^^^^^^^^
@@ -257,7 +292,7 @@ error[unit]: a quantity (3 m) and a plain number cannot be added
 
 Currencies such as `$`, `€`, `£` and `円` (yen) work like units. Amounts can be written with `thousand`, `million` and `billion`.
 
-```kotoba
+```lang
 print($12.50 * 3)
 print(€10 / 3)
 print($2.5 million * 12)
@@ -271,7 +306,7 @@ $30000000
 
 Different currencies cannot be added as they are: multiply by an exchange rate first.
 
-```kotoba
+```lang
 rate = €0.92/$
 print($12 * rate)
 ```
@@ -282,9 +317,9 @@ print($12 * rate)
 
 ### Many kinds of units
 
-Kotoba knows units of length, weight, time, speed, area, volume, temperature, energy, power, data and more, both metric and US. Temperatures convert correctly.
+Lang knows units of length, weight, time, speed, area, volume, temperature, energy, power, data and more, both metric and US. The [list of units](units.md) has them all, with their names in seven languages. Temperatures convert correctly.
 
-```kotoba
+```lang
 print(1 mi -> km)
 print(98.6 °F -> °C)
 print(500 MB * 3 -> GB)
@@ -296,13 +331,13 @@ print(500 MB * 3 -> GB)
 1.5 GB
 ```
 
-Type `:units` in the REPL to see them all.
+Type `:units` in the REPL to see their signs.
 
 ### Counting things
 
-A word Kotoba does not know becomes a unit of its own when it follows a number. Apples and oranges do not add up.
+A word Lang does not know becomes a unit of its own when it follows a number. Apples and oranges do not add up.
 
-```kotoba
+```lang
 print(5 apples + 3 apples)
 print(5 apples + 3 oranges)
 ```
@@ -310,15 +345,16 @@ print(5 apples + 3 oranges)
 ```text
 8 apples
 error[unit]: units do not match: 5 apples (apples) and 3 oranges (oranges) cannot be added
-  --> example.ktb:2:7
+  --> example.lang:2:7
   |
 2 | print(5 apples + 3 oranges)
   |       ^^^^^^^^^^^^^^^^^^^^
+  = hint: 'apples' is not a unit that Lang knows, so it goes only with itself
 ```
 
 ### Taking the unit off
 
-```kotoba
+```lang
 distance = 42.195 km
 print(value(distance))
 print(value(distance, "m"))
@@ -339,7 +375,7 @@ km
 
 Text (a string) goes in `"…"` or `'…'`; the Japanese quotes `「…」` and `『…』` work as well. An expression in `{` and `}` is replaced by its value.
 
-```kotoba
+```lang
 name = "Sakura"
 print("Hello, {name}!")
 print('{name} has {len(name)} letters')
@@ -354,7 +390,7 @@ Sakura has 6 letters
 
 To write a `{` itself, write `\{` or `{{`.
 
-```kotoba
+```lang
 print("a set \{1, 2} and {{3}}")
 ```
 
@@ -364,7 +400,7 @@ a set {1, 2} and {3}
 
 ### Functions for text
 
-```kotoba
+```lang
 print("ice" + " cream")
 print(split("apple,orange,grape", ","))
 print(join(["a", "b", "c"], "-"))
@@ -392,7 +428,7 @@ $1210.50
 
 A list is values between `[` and `]`. Positions are counted **from 1**.
 
-```kotoba
+```lang
 fruits = ["apple", "orange", "grape"]
 print(fruits[1])
 print(fruits[-1])
@@ -412,14 +448,14 @@ grape
 
 `[-1]` is the last item and `[2..3]` the second to the third. There is no `[0]`:
 
-```kotoba
+```lang
 fruits = ["apple", "orange"]
 print(fruits[0])
 ```
 
 ```text
 error[index]: positions start at 1 (there is no [0])
-  --> example.ktb:2:7
+  --> example.lang:2:7
   |
 2 | print(fruits[0])
   |       ^^^^^^^^^
@@ -430,7 +466,7 @@ error[index]: positions start at 1 (there is no [0])
 
 `1..5` is the numbers 1 to 5, both ends included.
 
-```kotoba
+```lang
 print(sum(1..100))
 print(range(2, 10, 2))
 ```
@@ -442,7 +478,7 @@ print(range(2, 10, 2))
 
 ### Working on a whole list
 
-```kotoba
+```lang
 scores = [72, 45, 90, 60]
 print(sum(scores), avg(scores), max(scores), min(scores))
 print(map(scores, s => s + 5))
@@ -465,7 +501,7 @@ print(sorted(scores, "desc"))
 
 `{name: value, …}` keeps named values together. Read them with `.name` or `["name"]`.
 
-```kotoba
+```lang
 prices = {apple: $1.20, orange: $0.80}
 print(prices.apple)
 print(prices["orange"])
@@ -491,7 +527,7 @@ $0
 
 A list of maps works like a table.
 
-```kotoba
+```lang
 shopping = [
     {item: "milk", price: $1.98, count: 2},
     {item: "eggs", price: $2.48, count: 1},
@@ -512,7 +548,7 @@ Reading a CSV file gives you a table like this (see [Files and permissions](#fil
 
 ### if
 
-```kotoba
+```lang
 temperature = 28 °C
 if temperature >= 30 °C {
     print("hot")
@@ -529,7 +565,7 @@ warm
 
 Compare with `==` (equal), `!=` (not equal), `<`, `<=`, `>` and `>=`, and combine conditions with `and`, `or` and `not`.
 
-```kotoba
+```lang
 age = 15
 if age >= 13 and age < 20 { print("a teenager") }
 if not (age >= 18) { print("too young to vote") }
@@ -546,7 +582,7 @@ A condition must be true or false. `if 3 { … }` is an error, which tells you t
 
 `match value { … }` picks the first case that fits the value. Write each case on its own line, as `pattern => what to do`.
 
-```kotoba
+```lang
 fn clothes(temperature) {
     match temperature {
         ..<15 °C => "a coat"
@@ -580,7 +616,7 @@ day off
 
 `while condition { … }` repeats while the condition is true.
 
-```kotoba
+```lang
 left = 3
 while left > 0 {
     print("left:", left)
@@ -598,7 +634,7 @@ left: 1
 
 ### repeat
 
-```kotoba
+```lang
 repeat 3 {
     print("good morning")
 }
@@ -614,7 +650,7 @@ good morning
 
 `for name in list { … }` takes the items of a list one at a time.
 
-```kotoba
+```lang
 for fruit in ["apple", "orange"] {
     print("I like", fruit)
 }
@@ -627,7 +663,7 @@ I like orange
 
 `continue` skips to the next round and `break` ends the loop.
 
-```kotoba
+```lang
 for i in 1..10 {
     if i mod 2 == 0 { continue }
     if i > 7 { break }
@@ -646,7 +682,7 @@ for i in 1..10 {
 
 `fn name(inputs) { … }` gives a calculation a name, so you can use it again.
 
-```kotoba
+```lang
 fn with_tax(price) {
     return price * 1.1
 }
@@ -659,7 +695,7 @@ $11
 
 Without `return`, a function gives back the value of its last expression.
 
-```kotoba
+```lang
 fn greet(name, title) {
     "Hello, {title} {name}"
 }
@@ -672,7 +708,7 @@ Hello, Ms. Tanaka
 
 Short functions can be written with `=>`. Functions are values: you can name them and pass them to other functions.
 
-```kotoba
+```lang
 double = x => x * 2
 print(double(21))
 print(map([1, 2, 3], double))
@@ -685,7 +721,7 @@ print(map([1, 2, 3], double))
 
 Inputs can have a value to use when they are left out, written `name = value`. A call can give an input by its name, as `name: value`; inputs given by name can come in any order.
 
-```kotoba
+```lang
 fn greet(name, greeting = "Hello") {
     print("{greeting}, {name}")
 }
@@ -706,7 +742,7 @@ A function can be defined after the place where it is used.
 
 `class Name { … }` puts some values together with the functions that work on them. The names written in a class (its fields) are the values its objects hold; `=` gives a field a value to use when it is left out. Inside the functions of a class (its methods), `self` is the object.
 
-```kotoba file=account.ktb
+```lang file=account.lang
 class Account {
     owner
     balance = $0
@@ -742,7 +778,7 @@ Account(owner: "Bob", balance: $50)
 
 With a class in `( )`, as in `class Savings(Account) { … }`, a class takes on the fields and methods of that class.
 
-```kotoba
+```lang
 class Account {
     owner
     balance = $0
@@ -774,7 +810,7 @@ $5
 
 `error(description)` or `throw description` raises an error. With `try { … } catch e { … }` the program carries on after an error; `e` holds the description.
 
-```kotoba
+```lang
 fn divide(a, b) {
     if b == 0 { error("cannot divide by 0") }
     a / b
@@ -795,7 +831,7 @@ the program goes on
 
 A `finally { … }` part runs last, whether or not there was an error: use it to tidy up. The `catch` part may be left out; the error then carries on after `finally` has run.
 
-```kotoba
+```lang
 try {
     print("calculating")
     error("it did not work")
@@ -818,7 +854,7 @@ An error outside `try` stops the program and shows where it happened and why.
 
 Write `expect condition` inside `test "name" { … }` to check that a program does what it should.
 
-```kotoba file=split.ktb
+```lang file=split.lang
 fn split_bill(total, people) {
     ceil(total / people, 2)
 }
@@ -833,8 +869,8 @@ test "one person pays it all" {
 ```
 
 ```text
-$ kotoba test split.ktb
-split.ktb
+$ lang test split.lang
+split.lang
   ✓ three people round up to the cent
   ✓ one person pays it all
 
@@ -843,7 +879,7 @@ split.ktb
 
 When an expectation fails, both sides of the comparison are shown.
 
-```kotoba file=split2.ktb
+```lang file=split2.lang
 fn split_bill(total, people) {
     ceil(total / people, 2)
 }
@@ -854,13 +890,13 @@ test "four people" {
 ```
 
 ```text
-$ kotoba test split2.ktb
-split2.ktb
+$ lang test split2.lang
+split2.lang
   ✗ four people
     error[test]: expectation failed: split_bill($100, 4) == $24
         left:  $25
         right: $24
-      --> split2.ktb:6:5
+      --> split2.lang:6:5
       |
     6 |     expect split_bill($100, 4) == $24
       |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -868,11 +904,11 @@ split2.ktb
 0 passed, 1 failed (0.00s)
 ```
 
-`kotoba test` without a file name runs the tests of every `.ktb` file in the folder. Running a program the usual way (`kotoba split.ktb`) does not run its tests.
+`lang test` without a file name runs the tests of every `.lang` file in the folder. Running a program the usual way (`lang split.lang`) does not run its tests.
 
 ## Files and permissions
 
-Unless it says otherwise, a Kotoba program cannot touch files or environment variables, and Kotoba has no network access at all. A program that reads or writes files names the folders it uses at the top.
+Unless it says otherwise, a Lang program cannot touch files or environment variables, and Lang has no network access at all. A program that reads or writes files names the folders it uses at the top.
 
 | Write | Allows |
 |---|---|
@@ -880,7 +916,7 @@ Unless it says otherwise, a Kotoba program cannot touch files or environment var
 | `needs files.write "folder"` | writing files in that folder |
 | `needs env` | reading environment variables |
 
-```kotoba file=memo.ktb
+```lang file=memo.lang
 needs files.write "./out"
 needs files.read "./out"
 
@@ -891,30 +927,30 @@ for line in read_lines("./out/memo.txt") {
 }
 ```
 
-When you run a program that asks for permissions in a terminal, Kotoba shows what it asks for and asks whether to allow it. To allow it without asking, or when nobody is there to answer, add `--allow`. Without either, it does not run.
+When you run a program that asks for permissions in a terminal, Lang shows what it asks for and asks whether to allow it. To allow it without asking, or when nobody is there to answer, add `--allow`. Without either, it does not run.
 
 ```text
-$ kotoba memo.ktb
+$ lang memo.lang
 This program asks for permission to:
   • write files: ./out  (/home/you/project/out)
   • read files: ./out  (/home/you/project/out)
 To allow this, run again with --allow.
-$ kotoba --allow memo.ktb
+$ lang --allow memo.lang
 - buy milk
 - buy eggs
 ```
 
 A folder to write in is made if it is not there yet. Files outside the allowed folders cannot be read or written, `../` included.
 
-```kotoba file=peek.ktb
+```lang file=peek.lang
 needs files.read "./out"
 print(read_text("../secret.txt"))
 ```
 
 ```text
-$ kotoba --allow peek.ktb
+$ lang --allow peek.lang
 error[permission]: '../secret.txt' is outside the folders where this program may read files
-  --> peek.ktb:2:7
+  --> peek.lang:2:7
   |
 2 | print(read_text("../secret.txt"))
   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -923,9 +959,16 @@ error[permission]: '../secret.txt' is outside the folders where this program may
 
 ### CSV files
 
-`read_csv` reads a CSV file into a list of maps, using the first line as the names. Values such as `$1,500` are read as amounts with units. `write_csv` writes a list of maps to a CSV file.
+`read_csv` reads a CSV file into a list of maps, using the first line as the names. `write_csv` writes a list of maps to a CSV file.
 
-Files can be in UTF-8, UTF-16 or Shift_JIS (which Excel in Japan and many Japanese banks use); Kotoba reads them as they are.
+This is how the cells are read:
+
+- `1234` becomes a number, and `$1,500`, `12.50 €` or `25%` a number with its unit.
+- A column in which a code such as `007` starts with 0 stays text as a whole, so no 0 gets lost.
+- An empty cell in a column of numbers is `nil`. Giving such a column to `sum` or `avg` is an error, so it does not go unnoticed. `filter(sales, row => row.sales != nil)` leaves out the rows with an empty cell.
+- A row with more cells than there are names is an error. Usually it has a number with a comma in it that is not in quotes.
+
+Files can be in UTF-8, UTF-16 or Shift_JIS (which Excel in Japan and many Japanese banks use); Lang reads them as they are.
 
 ```csv file=data/sales.csv
 date,store,sales
@@ -934,7 +977,7 @@ date,store,sales
 2026-12-02,Main St,"$2,200"
 ```
 
-```kotoba file=sales.ktb
+```lang file=sales.lang
 needs files.read "./data"
 needs files.write "./out"
 
@@ -953,7 +996,7 @@ for row in summary {
 ```
 
 ```text
-$ kotoba --allow sales.ktb
+$ lang --allow sales.lang
 total: $4680
 Main St $3700
 Station $980
@@ -971,7 +1014,7 @@ Station,$980
 
 Functions you use often can live in a file of their own and be loaded with `import`. Names in the imported file are written `file.name`.
 
-```kotoba file=tools.ktb
+```lang file=tools.lang
 let tax_rate = 10%
 
 fn with_tax(price) {
@@ -979,26 +1022,26 @@ fn with_tax(price) {
 }
 ```
 
-```kotoba file=shop.ktb
-import "tools.ktb"
+```lang file=shop.lang
+import "tools.lang"
 
 print(tools.with_tax($19.80))
 print(tools.tax_rate)
 ```
 
 ```text
-$ kotoba shop.ktb
+$ lang shop.lang
 $21.78
 10%
 ```
 
-`import "tools.ktb" as calc` lets you write `calc.with_tax(…)` instead.
+`import "tools.lang" as calc` lets you write `calc.with_tax(…)` instead.
 
 ## Translating a program
 
-`kotoba translate` translates a program into another language. Only the keywords and the names of built-in functions are translated; your own names and text stay as they are, so the translated program does exactly the same thing.
+`lang translate` translates a program into another language. Only the keywords and the names of built-in functions are translated; your own names and text stay as they are, so the translated program does exactly the same thing.
 
-```kotoba file=grades.ktb
+```lang file=grades.lang
 scores = [72, 45, 90]
 for score in scores {
     if score >= 60 {
@@ -1010,7 +1053,7 @@ for score in scores {
 ```
 
 ```text
-$ kotoba translate grades.ktb --to ja
+$ lang translate grades.lang --to ja
 scores = [72, 45, 90]
 それぞれ score を scores から {
     もし score >= 60 なら {
@@ -1019,7 +1062,7 @@ scores = [72, 45, 90]
         表示(score, "failed")
     }
 }
-$ kotoba translate grades.ktb --to es
+$ lang translate grades.lang --to es
 # lang: es
 scores = [72, 45, 90]
 para score en scores {
@@ -1031,15 +1074,31 @@ para score en scores {
 }
 ```
 
-The languages are Japanese (`ja`), English (`en`), Chinese (`zh`), Korean (`ko`), Spanish (`es`), French (`fr`) and Portuguese (`pt`). Kotoba tells Japanese, Chinese, Korean and English programs apart by their letters. A Spanish, French or Portuguese program says which it is in a first line such as `# lang: es`.
+The languages are Japanese (`ja`), English (`en`), Chinese (`zh`), Korean (`ko`), Spanish (`es`), French (`fr`) and Portuguese (`pt`). Lang tells Japanese, Chinese, Korean and English programs apart by the words of their code. A Spanish, French or Portuguese program says which it is in a first line such as `# lang: es`.
 
-One program may mix languages: `print` and `表示` are the same function. `kotoba help print` explains a function and gives its name in all seven languages.
+One program may mix languages: `print` and `表示` are the same function. `lang help print` explains a function and gives its name in all seven languages.
+
+Sometimes a name of yours is a keyword in the other language. `si` means "if" in Spanish, for example. The translation then writes it in backticks, which say that a name is meant:
+
+```lang file=notes.lang
+si = "the seventh note"
+print(si)
+```
+
+```text
+$ lang translate notes.lang --to es
+# lang: es
+`si` = "the seventh note"
+imprimir(`si`)
+```
+
+You can write backticks yourself, too: `` `test` = 3 `` makes a variable that is called `test`, although that is a keyword.
 
 ## Writing in everyday words
 
 The usual way to call a function is `print(…)`, but you can also write closer to the way you would say it.
 
-```kotoba file=natural.ktb
+```lang file=natural.lang
 show "hello"
 fruit = ["apple"]
 fruit.append("orange")
@@ -1053,7 +1112,7 @@ hello
 ["apple", "orange"]
 ```
 
-- **Other words.** `show`, `display`, `say` and `echo` all mean `print`; `size` and `length` mean `len`; `append` and `add` mean `push`. `kotoba help print` lists the words that work.
+- **Other words.** `show`, `display`, `say` and `echo` all mean `print`; `size` and `length` mean `len`; `append` and `add` mean `push`. `lang help print` lists the words that work.
 - **No parentheses.** At the start of a line, `show "hello"` is `show("hello")`, and `print "a", "b"` is `print("a", "b")`.
 - **Your own functions** work the same way: with a function `greet`, you can write `greet "Ann"`.
 
@@ -1061,13 +1120,13 @@ Your own names always come first: if you write a function called `show`, that is
 
 Japanese and Korean programs can call a function in a sentence, with the function last and particles saying what each value is for: `「こんにちは」を表示する` (show "hello"), `果物に「みかん」を追加する` (add "orange" to fruit) and `"안녕"을 출력하세요` all work. The [Japanese guide](guide.ja.md#自然な書き方) has more.
 
-`kotoba fix --standard` shows the program written the usual way, and with `--write` it rewrites the file that way:
+`lang fix --standard` shows the program written the usual way, and with `--write` it rewrites the file that way:
 
 ```text
-$ kotoba fix natural.ktb --standard
+$ lang fix natural.lang --standard
   wrote natural wording the usual way
---- natural.ktb
-+++ natural.ktb
+--- natural.lang
++++ natural.lang
 @@ -1,5 +1,5 @@
 -show "hello"
 +print("hello")
@@ -1078,16 +1137,16 @@ $ kotoba fix natural.ktb --standard
 +fruit.push("orange")
 +print(len(fruit))
 +print(fruit)
-to save the changes: kotoba fix natural.ktb --write
+to save the changes: lang fix natural.lang --write
 ```
 
-`kotoba translate` turns everyday words into the usual way of the other language, too.
+`lang translate` turns everyday words into the usual way of the other language, too.
 
 ## Checking before you run
 
-`kotoba check` looks for mistakes without running the program: misspelled names, missing permissions and more.
+`lang check` looks for mistakes without running the program: misspelled names, missing permissions and more.
 
-```kotoba file=oops.ktb
+```lang file=oops.lang
 total = 0
 for x in [1, 2, 3] {
     total += x
@@ -1096,9 +1155,9 @@ print(totl)
 ```
 
 ```text
-$ kotoba check oops.ktb
+$ lang check oops.lang
 error[name]: 'totl' is never defined
-  --> oops.ktb:5:7
+  --> oops.lang:5:7
   |
 5 | print(totl)
   |       ^^^^
@@ -1106,35 +1165,35 @@ error[name]: 'totl' is never defined
 1 error, no warnings
 ```
 
-`kotoba fix` mends what it can: misspelled names, missing permissions, and a missing space after a keyword. It shows each change and rewrites the file only with `--write`; `-o other.ktb` saves the result to another file instead.
+`lang fix` mends what it can: misspelled names, missing permissions, and a missing space after a keyword. It shows each change and rewrites the file only with `--write`; `-o other.lang` saves the result to another file instead.
 
 ```text
-$ kotoba fix oops.ktb
+$ lang fix oops.lang
   line 5: 'totl' → 'total'
---- oops.ktb
-+++ oops.ktb
+--- oops.lang
++++ oops.lang
 @@ -3,3 +3,3 @@
      total += x
  }
 -print(totl)
 +print(total)
-to save the changes: kotoba fix oops.ktb --write
+to save the changes: lang fix oops.lang --write
 ```
 
-With `--ai`, an AI tries to mend the mistakes that are left. You choose the AI with the environment variable `KOTOBA_AI`: any command that reads a question and prints an answer will do, such as `claude -p` or a model that runs on your own computer.
+With `--ai`, an AI tries to mend the mistakes that are left. You choose the AI with the environment variable `LANG_AI`: any command that reads a question and prints an answer will do, such as `claude -p` or a model that runs on your own computer.
 
 ```text
-$ export KOTOBA_AI="claude -p"
-$ kotoba fix oops.ktb --ai
+$ export LANG_AI="claude -p"
+$ lang fix oops.lang --ai
 ```
 
-Kotoba does not take the AI's word for it. It checks the answer and throws it away if mistakes remain, and it tells you if the answer asks for more permissions than the program did. The program is handed to the `KOTOBA_AI` command, so for a program that should stay private, use a model that runs on your own computer. In Windows PowerShell, write `$env:KOTOBA_AI = "claude -p"`. Kotoba never uses an AI unless you pass `--ai`.
+Lang does not take the AI's word for it. It checks the answer and throws it away if mistakes remain, and it tells you if the answer asks for more permissions than the program did. The program is handed to the `LANG_AI` command, so for a program that should stay private, use a model that runs on your own computer. In Windows PowerShell, write `$env:LANG_AI = "claude -p"`. Lang never uses an AI unless you pass `--ai`.
 
-`kotoba explain` says what a program does: the permissions it asks for, what it does with files and the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you.
+`lang explain` says what a program does: the permissions it asks for, what it does with files and the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you.
 
 ```text
-$ kotoba explain sales.ktb
-sales.ktb (15 lines, written in English)
+$ lang explain sales.lang
+sales.lang (15 lines, written in English)
 
 ■ Permissions (needs)
   • read files: ./data  (/home/you/project/data)
@@ -1144,23 +1203,23 @@ sales.ktb (15 lines, written in English)
   • reads files
   • writes files
   • prints to the screen
-  network: never (Kotoba has no network access)
+  network: never (Lang has no network access)
 
 ■ Units used
   $
 
 ■ Tests
-  0 (run with: kotoba test sales.ktb)
+  0 (run with: lang test sales.lang)
 ```
 
 ## Messages in your language
 
-Error messages, hints and the reports of `kotoba check`, `test` and `explain` come in all seven languages. Kotoba picks the language from the program: a program that calls `表示` gets Japanese messages, and one that calls `imprimir` gets Spanish ones. When the words of a program do not decide, its `# lang:` line does, and after that the language of the computer. `--lang` chooses outright, and the environment variable `KOTOBA_LANG` does the same for every program:
+Error messages, hints and the reports of `lang check`, `test` and `explain` come in all seven languages. Lang picks the language from the program: a program that calls `表示` gets Japanese messages, and one that calls `imprimir` gets Spanish ones. When the words of a program do not decide, its `# lang:` line does, and after that the language of the computer. `--lang` chooses outright, and the environment variable `LANG_MESSAGES` does the same for every program:
 
 ```text
-$ kotoba check --lang es oops.ktb
+$ lang check --lang es oops.lang
 error[nombre]: «totl» no está definido en ninguna parte
-  --> oops.ktb:5:7
+  --> oops.lang:5:7
   |
 5 | print(totl)
   |       ^^^^
@@ -1174,7 +1233,7 @@ Every message is in [src/messages.txt](../src/messages.txt): its English, then o
 
 ## If you know other programming languages
 
-Kotoba differs from many languages in a few ways. Where these are easy to trip over, the error hints point them out.
+Lang differs from many languages in a few ways. Where these are easy to trip over, the error hints point them out.
 
 - **Positions start at 1.** The first item is `xs[1]` and the last `xs[-1]`; `xs[0]` is an error.
 - **`%` means percent.** The remainder of a division is `mod`; writing `7 % 3` tells you so.

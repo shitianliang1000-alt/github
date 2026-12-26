@@ -51,7 +51,7 @@ impl Lang {
     }
 }
 
-// Each thread has its own settings: the `kotoba` command works in one
+// Each thread has its own settings: the `lang` command works in one
 // thread, and tests running side by side do not change each other's.
 thread_local! {
     static LANG: Cell<Lang> = const { Cell::new(Lang::En) };
@@ -217,6 +217,11 @@ pub fn add_source(name: &str, text: &str) -> u32 {
         s.push((name.to_string(), Rc::from(text)));
         (s.len() - 1) as u32
     })
+}
+
+/// Forget the source that was registered last, a text that a program read.
+pub fn forget_source(file: u32) {
+    SOURCES.with(|s| s.borrow_mut().truncate(file as usize));
 }
 
 /// Forget every registered source. The web page does this before each

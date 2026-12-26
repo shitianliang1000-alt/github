@@ -1,0 +1,972 @@
+/* How the windows of Lang programs look. The number that a program shows
+   large is the one thing in solid color; the rest is paper and ink. Units
+   stand in a part of their own next to the number, as on a printed form. */
+
+:root {
+  color-scheme: light dark;
+  --paper: #fbfcfd;
+  --ink: #15242d;
+  --quiet: #556874;
+  --line: #d6dfe5;
+  --edge: #aebec8;
+  --field: #ffffff;
+  --part: #f1f5f8;
+  --tint: #e3edf3;
+  --tint-more: #d2e2eb;
+  --accent: #165e83;
+  --on-accent: #ffffff;
+  --full: #165e83;
+  --full-more: #124e6d;
+  --on-full: #ffffff;
+  --on-full-quiet: #cfe3ee;
+  --on-full-line: rgb(255 255 255 / 0.24);
+  --focus: #2792c3;
+  --wrong: #a62f2a;
+  --wrong-tint: #fbefed;
+  --mark: #f6d5d0;
+  --s1: #1f7cae;
+  --s2: #e0702d;
+  --s3: #00a58a;
+  --s4: #b98500;
+  --s5: #d65f98;
+  --s6: #5b55c9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121c23;
+    --ink: #e8eff3;
+    --quiet: #9db0bb;
+    --line: #2b3a44;
+    --edge: #4a5e6a;
+    --field: #0d151b;
+    --part: #1a262f;
+    --tint: #21333f;
+    --tint-more: #2a4150;
+    --accent: #7cc4e3;
+    --on-accent: #0b2230;
+    --full: #1f678f;
+    --full-more: #2877a3;
+    --focus: #5fb7dd;
+    --wrong: #f29a92;
+    --wrong-tint: #2f1f20;
+    --mark: #6a2f2c;
+    --s1: #3f9fd0;
+    --s4: #c08a00;
+    --s6: #8f86ea;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI",
+    Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+  font-size: 1rem;
+  line-height: 1.7;
+  -webkit-text-size-adjust: 100%;
+}
+
+:lang(zh) body {
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei",
+    "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+}
+
+:lang(ko) body {
+  font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo",
+    "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- the window */
+
+.window {
+  max-width: 45rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 3rem) clamp(1rem, 5vw, 2rem) 4rem;
+}
+
+h1 {
+  margin: 0 0 1.75rem;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.nodes {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.nodes > *, .row > * {
+  min-width: 0;
+}
+
+/* What is below a field that has no number yet is about the one before. */
+.held :is(.texts, .bigs, .table, .chart, .told) {
+  opacity: 0.4;
+  transition: opacity 0.2s 0.4s;
+}
+
+[role="tablist"] {
+  display: flex;
+  gap: 1.75rem;
+  max-width: 45rem;
+  margin: 0 auto;
+  padding: 0.75rem clamp(1rem, 5vw, 2rem) 0;
+  overflow-x: auto;
+  box-shadow: inset 0 -1px var(--line);
+}
+
+[role="tab"] {
+  flex: none;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[role="tab"]:hover {
+  color: var(--ink);
+}
+
+[role="tab"][aria-selected="true"] {
+  color: var(--ink);
+  box-shadow: inset 0 -3px var(--accent);
+}
+
+[role="tab"]:focus-visible {
+  outline-offset: -3px;
+}
+
+h2 {
+  margin: 0.5rem 0 -0.75rem;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.card {
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--part);
+}
+
+.card > h3 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.card .nodes {
+  gap: 1.25rem;
+}
+
+.card h2 {
+  margin-top: 0;
+  font-size: 1rem;
+}
+
+.texts p {
+  min-height: 1.7em;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.row > * {
+  flex: 1 1 9rem;
+}
+
+.row > .press {
+  flex: none;
+}
+
+.row:has(> .field) {
+  align-items: flex-end;
+}
+
+.row:has(> .card, > .chart, > .table) {
+  align-items: stretch;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Rows of the same form, one for each thing: lines as in a notebook. */
+.rows.list {
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+
+.rows.list > .row {
+  min-height: 3.5rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* ---------------------------------------------------------------- fields */
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  align-items: start;
+  gap: 1.25rem;
+}
+
+/* Four are two and two, and not three and one. */
+.fields:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.fields > .wide {
+  grid-column: 1 / -1;
+}
+
+.fields > :only-child:not(.wide) {
+  max-width: 20rem;
+}
+
+.label {
+  display: block;
+  margin-bottom: 0.375rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.box {
+  display: flex;
+  min-height: 3rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--field);
+  overflow: hidden;
+}
+
+.box:hover {
+  border-color: var(--quiet);
+}
+
+.box:focus-within {
+  border-color: var(--focus);
+  outline: 3px solid color-mix(in srgb, var(--focus) 30%, transparent);
+}
+
+.box :is(input, textarea, select) {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0 0.875rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+
+.box textarea {
+  padding: 0.625rem 0.875rem;
+  min-height: 7.5rem;
+  field-sizing: content;
+  resize: vertical;
+}
+
+.box.count input {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.unit {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 0.875rem;
+  border-left: 1px solid var(--line);
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+
+.unit.before {
+  border-right: 1px solid var(--line);
+  border-left: 0;
+}
+
+.box:has(select) {
+  position: relative;
+}
+
+.box:has(select)::after {
+  position: absolute;
+  top: calc(50% - 0.375rem);
+  right: 1.125rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid var(--quiet);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.box select {
+  padding-right: 2.5rem;
+  appearance: none;
+  cursor: pointer;
+}
+
+.box select option {
+  background: var(--field);
+}
+
+.problem {
+  display: none;
+  margin: 0.375rem 0 0;
+  color: var(--wrong);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.wrong .problem {
+  display: block;
+}
+
+.wrong .box {
+  border-color: var(--wrong);
+}
+
+/* Not yet while somebody is still typing. */
+.wrong:focus-within .problem {
+  animation: appear 0.2s 0.7s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.375rem 0;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0.1rem 0 0;
+  border: 1.5px solid var(--edge);
+  border-radius: 0.375rem;
+  appearance: none;
+  background: var(--field);
+  cursor: pointer;
+}
+
+.check:hover input {
+  border-color: var(--accent);
+}
+
+.check input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.check input:checked::after {
+  display: block;
+  width: 0.4375rem;
+  height: 0.8125rem;
+  margin: 0.1rem auto 0;
+  border: solid var(--on-accent);
+  border-width: 0 2.5px 2.5px 0;
+  content: "";
+  transform: rotate(42deg);
+}
+
+.slider .label, .slider .ends {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.slider .at {
+  color: var(--ink);
+  font-size: 1.25rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider .ends {
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider input {
+  --at: 0%;
+  display: block;
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+  border-radius: 0.875rem;
+  appearance: none;
+  background: linear-gradient(to right, var(--accent) var(--at), var(--tint-more) var(--at)) center / 100% 0.375rem no-repeat;
+  cursor: pointer;
+}
+
+.slider input::-webkit-slider-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  appearance: none;
+  background: var(--field);
+}
+
+.slider input::-moz-range-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--field);
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+.segments {
+  display: flex;
+  min-height: 3rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--tint);
+  overflow-x: auto;
+}
+
+.wide > .segments {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.segments label {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1rem;
+  border-radius: 0.3125rem;
+  color: var(--quiet);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segments label:hover {
+  color: var(--ink);
+}
+
+.segments label:has(:checked) {
+  background: var(--field);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+
+.segments label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+}
+
+.segments input {
+  position: absolute;
+  opacity: 0;
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.buttons, .told {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.press {
+  min-height: 3rem;
+  padding: 0 1.375rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--full);
+  color: var(--on-full);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.press:hover {
+  background: var(--full-more);
+}
+
+/* Where a number is shown large, buttons stand back. So do those for each
+   thing in a list, and all after the first. */
+.with-big .press, .row .press, .press ~ .press {
+  background: var(--tint);
+  color: var(--ink);
+}
+
+.with-big .press:hover, .row .press:hover, .press ~ .press:hover {
+  background: var(--tint-more);
+}
+
+.list .press {
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  font-size: 0.875rem;
+}
+
+.press:active {
+  transform: translateY(1px);
+}
+
+/* A text to write and the button for it are one line. */
+.entry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.entry > .told {
+  grid-column: 1 / -1;
+}
+
+.entry > .told:empty, .buttons > .told:empty {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- results */
+
+.bigs {
+  margin: 0;
+  padding: 0.25rem 1.5rem;
+  border-radius: 0.75rem;
+  background: var(--full);
+  color: var(--on-full);
+}
+
+.big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding: 1rem 0;
+}
+
+.big + .big {
+  border-top: 1px solid var(--on-full-line);
+}
+
+.big dt {
+  color: var(--on-full-quiet);
+  font-weight: 600;
+}
+
+.big dd {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: clamp(2.25rem, 8vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.bigs:has(.big + .big) dd {
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+}
+
+.big dd small {
+  margin: 0 0.25em;
+  font-size: 0.45em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.big dd small:last-child {
+  margin-right: 0;
+}
+
+/* Side by side they are columns of the same slip. */
+.row > .bigs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding: 0;
+  background: linear-gradient(var(--on-full-line), var(--on-full-line)), var(--full);
+  overflow: hidden;
+}
+
+.row > .bigs .big {
+  display: block;
+  flex: 1 1 11rem;
+  padding: 1rem 1.5rem;
+  border: 0;
+  background: var(--full);
+}
+
+.row > .bigs dd {
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  text-align: left;
+}
+
+.table {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+th {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1.5px solid var(--ink);
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+td {
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+:is(th, td):first-child {
+  padding-left: 0;
+}
+
+:is(th, td):last-child {
+  padding-right: 0;
+}
+
+:is(th, td).count {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.more {
+  margin: 0.5rem 0 0;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+/* ---------------------------------------------------------------- charts */
+
+.chart {
+  position: relative;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.keys li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.keys li::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.1875rem;
+  background: var(--color);
+  content: "";
+}
+
+.keys.lines li::before {
+  width: 1rem;
+  height: 2px;
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: fit-content(40%) 1fr;
+  align-items: center;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.bars dt {
+  padding: 0.4375rem 0.875rem 0.4375rem 0;
+  overflow-wrap: anywhere;
+}
+
+.bars dd {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0.4375rem 0;
+  background: linear-gradient(var(--edge), var(--edge)) calc((100% - var(--room)) * var(--zero)) 0 / 1px 100% no-repeat;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bars.many .bar {
+  height: 0.875rem;
+  font-size: 0.8125rem;
+}
+
+.bar i {
+  flex: none;
+  width: calc((100% - var(--room)) * var(--long));
+  margin-left: calc((100% - var(--room)) * var(--from));
+  height: 100%;
+  border-radius: 0 0.25rem 0.25rem 0;
+  background: var(--color);
+}
+
+.bar:hover i {
+  filter: brightness(1.12);
+}
+
+.bar.less i {
+  border-radius: 0.25rem 0 0 0.25rem;
+}
+
+.bar span {
+  padding-left: 0.5rem;
+}
+
+.plot {
+  position: relative;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.plot text {
+  fill: var(--quiet);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.plot .grid {
+  stroke: var(--line);
+}
+
+.plot .zero {
+  stroke: var(--edge);
+}
+
+.plot path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.plot circle {
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.card .plot circle {
+  stroke: var(--part);
+}
+
+.plot .end {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tip b {
+  font-size: 0.9375rem;
+}
+
+.tip div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tip i {
+  width: 0.75rem;
+  height: 2px;
+  background: var(--color);
+}
+
+/* ---------------------------------------------------------------- mistakes, and the end */
+
+.error {
+  padding: 1rem 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--wrong-tint);
+}
+
+.error p {
+  margin: 0;
+}
+
+.error .what {
+  color: var(--wrong);
+  font-weight: 700;
+}
+
+.error .where {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.error pre {
+  margin: 0.5rem 0;
+  overflow-x: auto;
+  font: 0.9375rem/1.7 ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono CJK JP", monospace;
+}
+
+.error mark {
+  padding: 0.1em 0;
+  border-radius: 0.1875rem;
+  background: var(--mark);
+  color: inherit;
+}
+
+.output {
+  max-width: 45rem;
+  margin: 0 auto;
+  padding: 1.5rem clamp(1rem, 5vw, 2rem) 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.output:last-child {
+  padding-bottom: 3rem;
+}
+
+.output.wrong {
+  color: var(--wrong);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono CJK JP", monospace;
+  font-size: 0.9375rem;
+}
+
+.ended {
+  position: fixed;
+  inset: auto 0 0;
+  padding: 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  text-align: center;
+}
+
+.ended ~ * {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

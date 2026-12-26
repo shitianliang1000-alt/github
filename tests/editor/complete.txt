@@ -1,0 +1,291 @@
+What can be written at the cursor, which is the sign ‸. See
+tests/language.mjs for the format.
+
+=== a function
+? complete en
+pri‸
+---
+1:1-1:4
+builtin | print | print(«») | print(a, b, …) | shows values separated by spaces, then starts a new line
+
+=== a Japanese program gets Japanese words, also by their English names
+? complete en
+表示(1)
+pri‸
+---
+2:1-2:4
+builtin | 表示 | 表示(«») | 表示(a, b, …) | 値を空白で区切って表示し、改行します
+builtin | print | print(«») | print(a, b, …) | 値を空白で区切って表示し、改行します
+
+=== an English word that is typed in full comes first
+? complete en
+表示(1)
+if‸
+---
+2:1-2:3
+keyword | if | if«»
+keyword | もし | もし«» | if
+outline | もし | もし «条件» なら {⏎  ⏎} | もし 条件 なら { … }
+outline | もし | もし «条件» なら {⏎  ⏎} でなければ {⏎  ⏎} | もし 条件 なら { … } でなければ { … }
+
+=== the program's own names come first
+? complete en
+total = 1
+tot‸
+---
+2:1-2:4
+name | total | total«»
+builtin | sum | sum(«») | sum(list, f?) | the total (quantities with units work; a text or nil among the values is an error)
+
+=== a function of the program, with its parameters and its comment
+? complete ja
+# 2倍にします
+関数 倍にする(数) { 数 * 2 を 返す }
+倍‸
+---
+3:1-3:2
+function | 倍にする | 倍にする(«») | 倍にする(数) | 2倍にします
+
+=== letters in their order: rdt is read_text
+? complete en
+rdt‸
+---
+1:1-1:4
+builtin | read_text | read_text(«») | read_text(path) | reads a whole file as text (UTF-8, Shift_JIS or UTF-16)
+builtin | random_int | random_int(«») | random_int(a, b) | a random whole number from a to b
+builtin | read_bytes | read_bytes(«») | read_bytes(path) | reads a file as a list of bytes (numbers from 0 to 255)
+
+=== no second pair of parentheses
+? complete en
+prin‸(1)
+---
+1:1-1:5
+builtin | print | print«» | print(a, b, …) | shows values separated by spaces, then starts a new line
+
+=== a sentence has no parentheses
+? complete ja
+「やあ」を 表‸
+---
+1:7-1:8
+builtin | 表示 | 表示«» | 表示(a, b, …) | 値を空白で区切って表示し、改行します
+
+=== the outline of a loop, in the order of Japanese
+? complete ja
+表示(1)
+それ‸
+---
+2:1-2:3
+keyword | それぞれ | それぞれ«» | for
+outline | それぞれ | それぞれ «要素» を リスト から {⏎  ⏎} | それぞれ 要素 を リスト から { … }
+keyword | それ以外 | それ以外«» | else
+
+=== Spanish keywords bring the line they need
+? complete es
+mient‸
+---
+1:1-1:6
+keyword | mientras | mientras«» | while | # lang: es⏎
+outline | mientras | mientras «condición» {⏎  ⏎} | mientras condición { … } | # lang: es⏎
+
+=== and do not when the program has it
+? complete es
+# lang: es
+mient‸
+---
+2:1-2:6
+keyword | mientras | mientras«» | while
+outline | mientras | mientras «condición» {⏎  ⏎} | mientras condición { … }
+
+=== units after a number
+? complete en
+x = 3 kW‸
+---
+1:7-1:9
+unit | kW | kW«»
+unit | kWh | kWh«»
+unit | KRW | KRW«»
+unit | kilowatt | kilowatt«»
+unit | kilowatts | kilowatts«»
+
+=== units of a conversion
+? complete en
+x = 5 km -> mil‸
+---
+1:13-1:16
+unit | mile | mile«»
+unit | miles | miles«»
+unit | million | million«»
+unit | milligram | milligram«»
+unit | milligrams | milligrams«»
+unit | milliliter | milliliter«»
+and 38 more
+
+=== functions and names after a point
+? complete en
+xs = [1]
+print(xs.le‸)
+---
+2:10-2:12
+builtin | len | len(«») | len(x) | the number of characters or items
+builtin | lower | lower(«») | lower(text) | to small letters
+builtin | list_files | list_files(«») | list_files(folder?) | the names in a folder, in order
+
+=== nothing in a text
+? complete en
+print("pri‸")
+---
+1:8-1:11
+
+=== nothing in a comment
+? complete en
+# pri‸
+---
+1:3-1:6
+
+=== but words in the code of a text
+? complete en
+print("{prin‸}")
+---
+1:9-1:13
+builtin | print | print(«») | print(a, b, …) | shows values separated by spaces, then starts a new line
+
+=== a function for matrices
+? complete en
+matr‸
+---
+1:1-1:5
+builtin | matrix | matrix(«») | matrix(rows) | a matrix: a table of numbers, from a list of its rows
+
+=== a program that has just begun, in another language than the page
+? complete en
+も‸
+---
+1:1-1:2
+keyword | もし | もし«» | if
+outline | もし | もし «条件» なら {⏎  ⏎} | もし 条件 なら { … }
+outline | もし | もし «条件» なら {⏎  ⏎} でなければ {⏎  ⏎} | もし 条件 なら { … } でなければ { … }
+
+=== the same in Korean
+? complete ja
+만‸
+---
+1:1-1:2
+keyword | 만약 | 만약«» | if
+outline | 만약 | 만약 «조건» {⏎  ⏎} | 만약 조건 { … }
+outline | 만약 | 만약 «조건» {⏎  ⏎} 아니면 {⏎  ⏎} | 만약 조건 { … } 아니면 { … }
+
+=== only fields and functions after a point
+? complete en
+class Person {
+  name
+  age = 1
+  fn older() { self.age += 1 }
+}
+fn oldest(people) { people[1] }
+person = Person("Ada")
+town = {nearest: "Rome", 1: "Paris"}
+print(town.‸)
+---
+9:12-9:12
+name | age | age«»
+name | name | name«»
+function | older | older()«» | older()
+function | oldest | oldest(«») | oldest(people)
+name | nearest | nearest«»
+builtin | abs | abs(«») | abs(x) | the absolute value
+and 54 more
+
+=== a name that is a keyword comes with its backticks
+? complete es
+# lang: es
+`para` = 3
+imprimir(par‸)
+---
+3:10-3:13
+name | para | `para`«»
+keyword | para | para«» | for
+outline | para | para «elemento» en elementos {⏎  ⏎} | para elemento en elementos { … }
+builtin | número | número(«») | número(text) | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error)
+
+=== after a backtick only names of the program come
+? complete es
+# lang: es
+`para` = 3
+imprimir(`par‸)
+---
+3:11-3:14
+name | para | para`«»
+
+=== the functions for windows are there in a program with a window
+? complete ja
+「割り勘」の画面 {
+  表‸
+}
+---
+2:3-2:4
+builtin | 表 | 表(«») | 表(rows) | 辞書のリスト（CSV を読んだものなど）を表にします
+builtin | 表示 | 表示(«») | 表示(a, b, …) | 値を空白で区切って表示し、改行します
+
+=== and without one, only the function that makes one
+? complete ja
+画‸
+---
+1:1-1:2
+builtin | 画面 | 画面 「«名前»」 {⏎  ⏎} | 画面(title?) { … } | 画面を作ります。ブロックに書いたものが上から順に並び、だれかが入力を変えるたびに描き直されます
+
+=== the names in the language of the program
+? complete es
+ventana "Hola" { bot‸ }
+---
+1:18-1:21
+builtin | botón | botón "«nombre»" {⏎  ⏎} | botón(label) { … } | a button: the block runs each time somebody presses it
+builtin | bit_not | bit_not(«») | bit_not(a) | flips every bit (gives -a - 1)
+
+=== after a text that says what the button is for
+? complete ja
+「メモ」の画面 {
+  「追加」ボ‸
+}
+---
+2:7-2:8
+builtin | ボタン | ボタン {⏎  «»⏎} | ボタン(label) { … } | ボタンを置きます。押すたびにブロックが動きます
+
+=== after a title
+? complete ja
+「メモ」の画‸
+---
+1:6-1:7
+builtin | 画面 | 画面 {⏎  «»⏎} | 画面(title?) { … } | 画面を作ります。ブロックに書いたものが上から順に並び、だれかが入力を変えるたびに描き直されます
+
+=== a function whose block needs nothing before it, and one that needs a time
+? complete fr
+fenêtre "Minuteur" {
+  ran‸
+}
+---
+2:3-2:6
+builtin | rangée | rangée {⏎  «»⏎} | rangée { … } | puts what the block has side by side
+builtin | aléatoire | aléatoire()«» | aléatoire() | a random number from 0 up to (not including) 1
+builtin | intervalle | intervalle(«») | intervalle(n) / range(a, b, step?) | the numbers 1 to n, or a to b (both ends included)
+builtin | entier_aléatoire | entier_aléatoire(«») | entier_aléatoire(a, b) | a random whole number from a to b
+builtin | range | range(«») | range(n) / range(a, b, step?) | the numbers 1 to n, or a to b (both ends included)
+builtin | random | random()«» | random() | a random number from 0 up to (not including) 1
+and 4 more
+
+=== a timer
+? complete zh
+窗口 "倒计时" {
+  计时‸
+}
+---
+2:3-2:5
+builtin | 计时器 | 计时器(«1»秒) {⏎  ⏎} | 计时器(time) { … } | runs the block again and again, with so much time between
+
+=== no second block
+? complete en
+window "A" {
+  but‸ "Add" { }
+}
+---
+2:3-2:6
+builtin | button | button«» | button(label) { … } | a button: the block runs each time somebody presses it
