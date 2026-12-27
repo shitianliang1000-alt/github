@@ -11,7 +11,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as crypto from "node:crypto";
 import { isatty } from "node:tty";
-import { ERRORS, localSeconds } from "./lang.mjs";
+import { ERRORS, localSeconds, startingCalls } from "./lang.mjs";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -286,22 +286,7 @@ export function nodeSystem({
       return bytes.length;
     },
     1003: localSeconds,
-    // Runs a module: its bytes, its arguments, each with a 0 after it, and
-    // its name. Returns the number that it ends with.
-    1005(call) {
-      if (!start) return -38;
-      const args = decoder.decode(call.bytes(call.number(2), call.number(3))).split("\0");
-      args.pop();
-      return start(call.bytes(call.number(0), call.number(1)), call.text(call.number(4)), args);
-    },
-    // Runs this program once more, with other arguments. Returns the number
-    // that it ends with.
-    1009(call) {
-      if (!again) return -38;
-      const args = decoder.decode(call.bytes(call.number(0), call.number(1))).split("\0");
-      args.pop();
-      return again(args);
-    },
+    ...startingCalls({ start, again }),
     // Runs a command of the shell with what it gets to read. Puts the number
     // that it ends with, and returns how many bytes it wrote; call 1011 has
     // them.

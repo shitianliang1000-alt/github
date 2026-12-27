@@ -1,13 +1,11 @@
 // Runs, tests, explains and translates programs. An installed `lang` command
-// runs them in a terminal, where they can ask for permission to use files.
-// Without one the extension runs them itself, with the module of the
-// playground. Programs with windows or matrices are compiled (see
-// compiled.js).
+// runs them in a terminal. Without one the extension runs them itself, and it
+// always does so with programs that have windows (see inside.js).
 
 import * as vscode from "vscode";
-import { canUseFiles, compileAndRun, provideCompiled } from "./compiled.js";
-import { ask, LANGUAGES, readOwn, reader, say } from "./engine.js";
-import { nameOf, node, patiently, startRun, stopRun } from "./work.js";
+import { ask, LANGUAGES, reader, say } from "./engine.js";
+import { canUseFiles, provideInside, runInside, testInside } from "./inside.js";
+import { nameOf, node, stopRun } from "./work.js";
 
 const HOME = "https://github.com/shitianliang1000-alt/github/blob/main";
 const NAMES = ["English", "日本語", "中文", "한국어", "Español", "Français", "Português"];
@@ -60,68 +58,6 @@ async function runInTerminal(command, args, document, asks) {
   await vscode.tasks.executeTask(task);
 }
 
-// -------------------------------------------------- inside the extension
-
-let context = null;
-let output = null;
-
-// Places in the program become links.
-function withLinks(text, document) {
-  if (document.isUntitled) return text;
-  return text.replace(/^( *--> )[^\s:]+(?=:\d+:\d+$)/gm, (_, arrow) => arrow + document.uri.fsPath);
-}
-
-async function askPlayground(here, document, question) {
-  const wasm = await readOwn(context, "lang_web.wasm");
-  const page = LANGUAGES.indexOf(reader());
-  const work = here.ask({ ...question, page, wasm }, () => true);
-  const said = await patiently(work, here, nameOf(document));
-  if (said.answer?.crashed) return { failed: said.answer.text };
-  return said;
-}
-
-// A line that the program asks for before it is there. It shows up in the
-// output, so that everything before it is what the program printed first.
-const NOT_YET = "\uE000\uE001\uE000";
-
-// Runs the program with the playground's module. When it asks for a line,
-// the person gives it, and the program starts over with one more line.
-async function play(document, name) {
-  const here = await startRun(context);
-  output.clear();
-  output.show(true);
-  const program = document.getText();
-  const lines = [];
-  let shown = 0;
-  for (;;) {
-    const texts = name === "run" ? [program, [...lines, NOT_YET].join("\n")] : [program];
-    const { answer, failed, stopped } = await askPlayground(here, document, { play: name, texts });
-    if (!answer) {
-      output.appendLine(stopped ? say("stopped") : say("failed", failed));
-      break;
-    }
-    const end = answer.text.indexOf(NOT_YET);
-    const text = withLinks(end < 0 ? answer.text : answer.text.slice(0, end), document);
-    output.append(text.slice(shown));
-    shown = text.length;
-    if (end < 0) {
-      if (text.trim() === "") output.appendLine(say("nothing"));
-      break;
-    }
-    const line = await vscode.window.showInputBox({
-      title: nameOf(document),
-      prompt: text.slice(text.lastIndexOf("\n") + 1).trim() || say("answer"),
-      ignoreFocusOut: true,
-    });
-    if (line === undefined) {
-      output.appendLine(`\n${say("stopped")}`);
-      break;
-    }
-    lines.push(line);
-  }
-  here.stop();
-}
-
 // ------------------------------------------------------------- commands
 
 async function offerInstalling() {
@@ -133,26 +69,24 @@ async function offerInstalling() {
 
 function runOrTest(name) {
   return async (document) => {
-    const needs = ask("needs", document) ?? {};
-    if (needs.compiler) {
-      if (name === "test") return vscode.window.showInformationMessage(say("notYet"));
-      if (needs.permissions && !canUseFiles(document)) {
-        return vscode.window.showInformationMessage(say("needsFolder"));
+    const { windows, input, permissions, imports } = ask("needs", document) ?? {};
+    if (name === "test" || !windows) {
+      const command = document.uri.scheme === "file" && vscode.workspace.isTrusted
+        && await findCommand();
+      if (command && (!document.isDirty || await document.save())) {
+        const asks = Boolean(input || permissions);
+        return runInTerminal(command, name === "test" ? ["test"] : [], document, asks);
       }
-      return compileAndRun(document);
     }
-    const command = document.uri.scheme === "file" && vscode.workspace.isTrusted
-      && await findCommand();
-    if (command && (!document.isDirty || await document.save())) {
-      const asks = Boolean(needs.input || needs.permissions);
-      return runInTerminal(command, name === "test" ? ["test"] : [], document, asks);
+    if ((permissions || imports) && !canUseFiles(document)) {
+      return node("worker_threads")
+        ? vscode.window.showInformationMessage(say("needsFolder")) : offerInstalling();
     }
-    if (needs.permissions || needs.imports) {
-      return offerInstalling();
-    }
-    return play(document, name);
+    return name === "test" ? testInside(document) : runInside(document);
   };
 }
+
+let output = null;
 
 // What a program does, in words, as a page beside it.
 const EXPLANATION = "lang-explanation";
@@ -218,8 +152,7 @@ async function translate(document) {
   }
 }
 
-export function provideRuns(given) {
-  context = given;
+export function provideRuns(context) {
   output = vscode.window.createOutputChannel("Lang");
   context.subscriptions.push(
     output,
@@ -229,6 +162,6 @@ export function provideRuns(given) {
       provideTextDocumentContent: ({ path }) => explanations.get(path) ?? "",
     }),
   );
-  provideCompiled(context, output);
+  provideInside(context, output);
   return { run: runOrTest("run"), test: runOrTest("test"), explain, translate };
 }

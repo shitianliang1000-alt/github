@@ -3,7 +3,6 @@
 //   node editors/vscode/build.mjs [folder of the compiler]
 //
 // `sh bootstrap/build.sh` makes the compiler; the default folder is build.
-// Besides Node.js this needs Rust, for the playground's module (web/).
 //
 // VS Code can open the folder at once:
 //   code --extensionDevelopmentPath=editors/vscode/dist
@@ -16,7 +15,6 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildModule } from "../../web/module.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
@@ -46,7 +44,6 @@ for (const name of readdirSync(join(root, "runtime")).filter((f) => f.endsWith("
   runtime[`runtime/${name}`] = readFileSync(join(root, "runtime", name), "utf8");
 }
 writeFileSync(join(dist, "runtime.json"), JSON.stringify(runtime));
-cpSync(buildModule(), join(dist, "lang_web.wasm"));
 
 // ----------------------------------------------------- the glue, JavaScript
 

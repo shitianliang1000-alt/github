@@ -20,7 +20,7 @@
 #   definition  {from, to}: where the word at the cursor is defined, or null
 #   symbols   [{name, kind, from, to, name_from, name_to, inside: […]}, …]:
 #             what the program defines (see symbols.lang)
-#   needs     {input, permissions, imports, compiler, windows}: true for what
+#   needs     {input, permissions, imports, windows}: true for what
 #             the program needs to run (see running.lang)
 #   explain   {text, missing}: what the program does (see explain.lang), and
 #             the files whose texts would tell more; or {problem} as below

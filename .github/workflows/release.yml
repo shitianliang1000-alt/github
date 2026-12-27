@@ -104,10 +104,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
-          rustup default stable
       - name: Build the compiler that is written in Lang
         run: sh bootstrap/build.sh build
       - name: Build, test and pack the extension

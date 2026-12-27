@@ -136,28 +136,71 @@ export function localSeconds(call) {
   return -date.getTimezoneOffset() * 60;
 }
 
-// What a program in a web page can ask the system for: what somebody typed
-// before it began, the time, and random bytes. It never waits, because the
-// page would stand still.
-//   input  the lines for input(). They are shown as if they were typed then
-//   write  shows them (see `run`)
-export function pageSystem({ input = [], write = () => {} } = {}) {
+// The time, how long the page has been there (both in milliseconds), and so
+// many random bytes.
+export const CLOCK = {
+  now: () => Date.now(),
+  since: () => performance.now(),
+  chance: (n) => crypto.getRandomValues(new Uint8Array(n)),
+};
+
+// The calls with which a program starts others: `start` gets a module, its name
+// and its arguments, and runs it; `again` runs the program itself once more,
+// with other arguments. Both return the number that it ends with.
+export function startingCalls({ start, again }) {
+  // Each argument has a 0 after it.
+  const listed = (bytes) => decoder.decode(bytes).split("\0").slice(0, -1);
+  return {
+    1005(call) {
+      if (!start) return -ERRORS.ENOSYS;
+      const args = listed(call.bytes(call.number(2), call.number(3)));
+      return start(call.bytes(call.number(0), call.number(1)), call.text(call.number(4)), args);
+    },
+    1009(call) {
+      if (!again) return -ERRORS.ENOSYS;
+      return again(listed(call.bytes(call.number(0), call.number(1))));
+    },
+  };
+}
+
+// What a program in a web page can ask the system for. All of it can be left
+// out.
+//   input      the lines for input() that somebody typed before it began
+//   more       gives the next one when these are used up, or null
+//   write      shows them, as if they were typed then (see `run`)
+//   clock      the time and chance: see CLOCK
+//   wait       waits so many milliseconds. Without it no program waits, because
+//              a page would stand still
+//   variables  those of the environment
+//   colors     whether what it shows may have colors
+//   start, again  see startingCalls
+export function pageSystem({
+  input = [], more = () => null, write = () => {}, clock = CLOCK, wait = () => {}, variables = {},
+  colors = false, start = null, again = null,
+} = {}) {
   const lines = [...input];
   let typed = new Uint8Array();
   const calls = {
     0(call) {
-      if (typed.length === 0 && lines.length > 0) {
-        typed = encoder.encode(`${lines.shift()}\n`);
-        write(1, typed);
+      if (typed.length === 0) {
+        const line = lines.length > 0 ? lines.shift() : more();
+        if (line !== null) {
+          typed = encoder.encode(`${line}\n`);
+          write(1, typed);
+        }
       }
       const part = typed.subarray(0, call.number(2));
       typed = typed.subarray(part.length);
       call.put(call.number(1), part);
       return part.length;
     },
-    35: () => 0,
+    35(call) {
+      const t = new DataView(call.bytes(call.number(0), 16).buffer);
+      wait(Number(t.getBigInt64(0, true)) * 1000 + Number(t.getBigInt64(8, true)) / 1e6);
+      return 0;
+    },
     228(call) {
-      const ms = call.number(0) === 0 ? Date.now() : performance.now();
+      const ms = call.number(0) === 0 ? clock.now() : clock.since();
       const at = new DataView(new ArrayBuffer(16));
       at.setBigInt64(0, BigInt(Math.floor(ms / 1000)), true);
       at.setBigInt64(8, BigInt(Math.floor((ms % 1000) * 1e6)), true);
@@ -165,10 +208,19 @@ export function pageSystem({ input = [], write = () => {} } = {}) {
       return 0;
     },
     318(call) {
-      call.put(call.number(0), crypto.getRandomValues(new Uint8Array(call.number(1))));
+      call.put(call.number(0), clock.chance(call.number(1)));
       return call.number(1);
     },
+    1000(call) {
+      const value = variables[call.text(call.number(0))];
+      if (value === undefined) return -1;
+      const bytes = encoder.encode(value);
+      if (bytes.length <= call.number(2)) call.put(call.number(1), bytes);
+      return bytes.length;
+    },
     1003: localSeconds,
+    1016: () => Number(colors),
+    ...startingCalls({ start, again }),
   };
   return (n, call) => (Object.hasOwn(calls, n) ? calls[n](call) : -ERRORS.ENOSYS);
 }

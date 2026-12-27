@@ -19,26 +19,13 @@ import "lib/tax.lang"
 ---
 permissions, imports
 
-=== the compiler, for matrices
-? needs en
-x = vector([1, 2]) @ y
----
-compiler
-
-=== functions of its own are not those for matrices
-? needs en
-fn shape(x) { x }
-print(shape(1))
----
-nothing
-
-=== windows, which need the compiler too
+=== windows
 ? needs ja
 画面 「割り勘」 {
   会計 = 入力(「会計」, 12800円)
 }
 ---
-input, compiler, windows
+input, windows
 
 === a function of its own is not a window
 ? needs en

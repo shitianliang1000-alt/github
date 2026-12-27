@@ -85,15 +85,10 @@ jobs:
           PYTHON=python node bench/run.mjs build/stage3.wasm
       - name: The JavaScript shown in the documents works
         run: node tests/javascript.mjs build/stage3.wasm
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
-          rustup default stable
       - name: Build, test and pack the VS Code extension
         run: |
           node editors/vscode/build.mjs
           node editors/vscode/test.mjs
-          node tests/javascript.mjs build/stage3.wasm editors/vscode/dist/lang_web.wasm
           cd editors/vscode/dist
           npx --yes @vscode/vsce@4.1.1 package --no-dependencies -o "$GITHUB_WORKSPACE/lang.vsix"
       - uses: actions/upload-artifact@v4
@@ -103,6 +98,8 @@ jobs:
           if-no-files-found: error
       - name: The Rust version runs the compiler to the same bytes
         run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
           cargo build --release
           target/release/lang --allow compiler/core.lang compiler/core.lang build/stage1-rust.wasm
           cmp build/stage1.wasm build/stage1-rust.wasm

@@ -28,11 +28,9 @@
 
 ### ファイルを使うプログラム
 
-ファイルの読み書きなど、権限が要るプログラムの実行には `lang` コマンドを使います。[入れかた](https://github.com/shitianliang1000-alt/github#はじめかた)は 1 行です。入れると、この拡張機能が見つけて、プログラムをターミナルで実行します。求めている権限は、そこで確かめてから許可できます。
+ファイルの読み書きなど、権限が要るプログラムは、何をしたいのかを見せて、許可をたずねてから始めます。使えるのは、プログラムがはじめに `必要` と書いた場所だけです。画面のあるプログラムのうち、ファイルに書くものは、▷ を押したときだけ始まり、書き換えただけでは始まりません。
 
-画面や行列を使うプログラムは、`lang` コマンドがなくても動きます。ファイルなどを使うときは、何をしたいのかを見せて、許可をたずねてから始めます。使えるのは、プログラムがはじめに `必要` と書いた場所だけです。ファイルに書くプログラムは、▷ を押したときだけ始まり、書き換えただけでは始まりません。
-
-画面を使うプログラムの説明と、画面や行列を使うプログラムのテストは、まだできません。
+`lang` コマンドが入っていると、この拡張機能が見つけて、画面のないプログラムをターミナルで実行します。[入れかた](https://github.com/shitianliang1000-alt/github#はじめかた)は 1 行です。
 
 ### 設定
 
@@ -67,11 +65,9 @@ Your programs run on this computer only. Nothing is sent anywhere.
 
 ### Programs that use files
 
-A program that needs permissions, such as reading a file, runs with the `lang` command, which [takes one line to install](https://github.com/shitianliang1000-alt/github/blob/main/README.en.md#getting-started). The extension finds it and runs the program in a terminal, where you see what the program asks for before you allow it.
+When a program needs permissions, such as reading a file, the extension shows what it asks for, and starts it when you allow that. The program can use only the places that its `needs` lines name. A program with windows that writes files starts when you press ▷, never just because you changed it.
 
-Programs with windows or matrices run without the `lang` command. When one wants to use files, the extension shows what it asks for, and starts it when you allow that. The program can use only the places that its `needs` lines name. One that writes files starts when you press ▷, never just because you changed it.
-
-The explanation of a program with windows, and `test` blocks in programs with windows or matrices, are still to come.
+If the `lang` command is installed, the extension finds it, and runs programs without windows in a terminal. It [takes one line to install](https://github.com/shitianliang1000-alt/github/blob/main/README.en.md#getting-started).
 
 ### Settings
 
@@ -82,11 +78,10 @@ The explanation of a program with windows, and `test` blocks in programs with wi
 
 ### Building it
 
-With Python 3, Node.js 22 and Rust, from the top of the repository:
+With Python 3 and Node.js 22, from the top of the repository:
 
 ```bash
 sh bootstrap/build.sh
-rustup target add wasm32-unknown-unknown
 node editors/vscode/build.mjs
 node editors/vscode/test.mjs
 cd editors/vscode/dist && npx @vscode/vsce@4.1.1 package --no-dependencies -o ../lang.vsix

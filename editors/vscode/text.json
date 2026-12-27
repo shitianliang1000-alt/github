@@ -47,13 +47,13 @@
     "es": "Programa en Lang", "fr": "Programme Lang", "pt": "Programa em Lang"
   },
   "setting.path": {
-    "en": "The `lang` command that runs programs. When this is empty, an installed one is looked for. Without one, programs run with the Lang inside the extension, which cannot open files.",
-    "ja": "プログラムを実行する `lang` コマンドの場所です。空のときは、入っている `lang` を探します。なければ、拡張機能の中の Lang で実行します（ファイルは開けません）。",
-    "zh": "用来运行程序的 `lang` 命令的位置。留空时会查找已安装的 `lang`；如果没有，就用扩展自带的 Lang 运行（不能打开文件）。",
-    "ko": "프로그램을 실행할 `lang` 명령의 위치입니다. 비워 두면 설치된 `lang`을 찾습니다. 없으면 확장에 들어 있는 Lang으로 실행합니다(파일은 열 수 없습니다).",
-    "es": "La orden `lang` que ejecuta los programas. Si está vacía, se busca una instalada. Si no la hay, los programas se ejecutan con el Lang de la extensión, que no puede abrir archivos.",
-    "fr": "La commande `lang` qui exécute les programmes. Si ce champ est vide, une commande installée est recherchée. À défaut, les programmes s'exécutent avec le Lang de l'extension, qui ne peut pas ouvrir de fichiers.",
-    "pt": "O comando `lang` que executa os programas. Se estiver vazio, procura-se um instalado. Se não houver, os programas são executados com o Lang da extensão, que não pode abrir arquivos."
+    "en": "The `lang` command that runs programs. When this is empty, an installed one is looked for. Without one, programs run with the Lang inside the extension.",
+    "ja": "プログラムを実行する `lang` コマンドの場所です。空のときは、入っている `lang` を探します。なければ、拡張機能の中の Lang で実行します。",
+    "zh": "用来运行程序的 `lang` 命令的位置。留空时会查找已安装的 `lang`；如果没有，就用扩展自带的 Lang 运行。",
+    "ko": "프로그램을 실행할 `lang` 명령의 위치입니다. 비워 두면 설치된 `lang`을 찾습니다. 없으면 확장에 들어 있는 Lang으로 실행합니다.",
+    "es": "La orden `lang` que ejecuta los programas. Si está vacía, se busca una instalada. Si no la hay, los programas se ejecutan con el Lang de la extensión.",
+    "fr": "La commande `lang` qui exécute les programmes. Si ce champ est vide, une commande installée est recherchée. À défaut, les programmes s'exécutent avec le Lang de l'extension.",
+    "pt": "O comando `lang` que executa os programas. Se estiver vazio, procura-se um instalado. Se não houver, os programas são executados com o Lang da extensão."
   },
   "setting.language": {
     "en": "The language of messages, help and suggestions. A program that is written in one of these languages gets that one.",
@@ -70,13 +70,13 @@
     "pt": "O idioma do editor"
   },
   "trust": {
-    "en": "In a folder that is not trusted, programs run with the Lang inside the extension only.",
-    "ja": "信頼していないフォルダでは、プログラムは拡張機能の中の Lang だけで実行します。",
-    "zh": "在不受信任的文件夹中，程序只用扩展自带的 Lang 运行。",
-    "ko": "신뢰하지 않는 폴더에서는 프로그램을 확장에 들어 있는 Lang으로만 실행합니다.",
-    "es": "En una carpeta que no es de confianza, los programas solo se ejecutan con el Lang de la extensión.",
-    "fr": "Dans un dossier non approuvé, les programmes s'exécutent uniquement avec le Lang de l'extension.",
-    "pt": "Em uma pasta não confiável, os programas são executados apenas com o Lang da extensão."
+    "en": "In a folder that is not trusted, programs run with the Lang inside the extension only, and cannot use files.",
+    "ja": "信頼していないフォルダでは、プログラムは拡張機能の中の Lang だけで実行し、ファイルは使えません。",
+    "zh": "在不受信任的文件夹中，程序只用扩展自带的 Lang 运行，并且不能使用文件。",
+    "ko": "신뢰하지 않는 폴더에서는 프로그램을 확장에 들어 있는 Lang으로만 실행하며, 파일은 사용할 수 없습니다.",
+    "es": "En una carpeta que no es de confianza, los programas solo se ejecutan con el Lang de la extensión y no pueden usar archivos.",
+    "fr": "Dans un dossier non approuvé, les programmes s'exécutent uniquement avec le Lang de l'extension et ne peuvent pas utiliser de fichiers.",
+    "pt": "Em uma pasta não confiável, os programas são executados apenas com o Lang da extensão e não podem usar arquivos."
   },
   "change": {
     "en": "Change to {0}", "ja": "「{0}」に直す", "zh": "改为“{0}”", "ko": "'{0}'(으)로 고치기",
@@ -104,15 +104,6 @@
   "howToInstall": {
     "en": "How to Install It", "ja": "入れかたを見る", "zh": "查看安装方法", "ko": "설치 방법 보기",
     "es": "Cómo instalarla", "fr": "Comment l'installer", "pt": "Como instalar"
-  },
-  "notYet": {
-    "en": "This cannot be done yet with a program that has windows or matrices.",
-    "ja": "画面や行列を使うプログラムでは、まだできません。",
-    "zh": "使用窗口或矩阵的程序还不能这样做。",
-    "ko": "창이나 행렬을 쓰는 프로그램에서는 아직 할 수 없습니다.",
-    "es": "Todavía no se puede hacer con un programa que tiene ventanas o matrices.",
-    "fr": "Ce n'est pas encore possible avec un programme qui a des fenêtres ou des matrices.",
-    "pt": "Ainda não dá para fazer isso com um programa que tem janelas ou matrizes."
   },
   "badPath": {
     "en": "The setting lang.path does not lead to a lang command: {0}",

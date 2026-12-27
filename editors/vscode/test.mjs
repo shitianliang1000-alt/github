@@ -210,15 +210,28 @@ const command = async (name, document) => {
     [[`running: Running ${document.uri.path}`], "1\n\nStopped.\n"]);
 }
 {
-  const [document] = write('test "sums" {\n  expect 1 + 1 == 2\n}\n');
+  const [document] = write('test "sums" {\n  expect 1 + 1 == 2\n}\ntest "more" {\n  expect 1 + 1 == 3\n}\n');
   await command("lang.test", document);
-  check("tests", editor.output.trim().split("\n").at(-1), "1 passed, 0 failed");
+  const lines = editor.output.trim().split("\n");
+  check("tests", [...lines.filter((line) => /[✓✗]/.test(line)), lines.at(-1)].map((line) => line.trim().replace(/ \([\d.]+s\)$/, "")),
+    ["✓ sums", "✗ more", "1 passed, 1 failed"]);
+}
+{
+  // A program that starts over would write the first line twice.
+  const folder = join(temporary, "list");
+  mkdirSync(folder);
+  const document = editor.open(`file:${join(folder, "list.lang")}`, 'needs files.write "."\n'
+    + 'append_text("list.txt", "bread\\n")\nappend_text("list.txt", input("And? ") + "\\n")\n'
+    + 'append_text("list.txt", input("And? ") + "\\n")\nprint("Written")\n');
+  editor.answers = ["milk", "tea"];
+  await command("lang.run", document);
+  check("a program that asks and writes", [editor.output, readFileSync(join(folder, "list.txt"), "utf8")],
+    ["And? milk\nAnd? tea\nWritten\n", "bread\nmilk\ntea\n"]);
 }
 {
   const [document] = write('needs files.read "data"\nprint(read_text("data/a.txt"))\n');
   await command("lang.run", document);
-  check("files need the command", editor.shown, [`notice: ${text.needsCommand.en}`,
-    "page: https://github.com/shitianliang1000-alt/github/blob/main/README.en.md#getting-started"]);
+  check("files need a folder", editor.shown, [`notice: ${text.needsFolder.en}`]);
   await command("lang.explain", document);
   check("an explanation", editor.shown[0].split(" (2 lines")[0],
     `${document.uri.path} (explanation): This program`);
@@ -308,8 +321,6 @@ function change(document, program) {
   await until(() => panel.pages === 2);
   check("another number of windows is a new page", seen(await panel.ask([])).slice(-2),
     ["Each: 240", "Two"]);
-  await command("lang.test", document);
-  check("tests have to wait", editor.shown, [`notice: ${text.notYet.en}`]);
   panel.dispose();
 }
 {
@@ -362,21 +373,33 @@ function change(document, program) {
   // worker.
   const said = [];
   const page = createContext({
-    TextDecoder, TextEncoder, crypto: webcrypto, performance, postMessage: (m) => said.push(m),
+    Atomics, TextDecoder, TextEncoder, WebAssembly, crypto: webcrypto, performance,
+    postMessage: (m) => said.push(m),
   });
   runInContext(readFileSync(join(dist, "worker.js"), "utf8"), page);
   const program = 'print("begins")\nwindow "One" {\n  show_big("Sum", input("A", 1) + 1)\n}\n';
-  await page.onmessage({ data: {
-    compile: "Untitled-1", program, folder: null, reader: "en",
-    compiler: new WebAssembly.Module(readFileSync(join(dist, "compiler.wasm"))),
+  const about = {
+    reader: "en", command: new WebAssembly.Module(readFileSync(join(dist, "compiler.wasm"))),
     runtime: JSON.parse(readFileSync(join(dist, "runtime.json"), "utf8")),
-  } });
+  };
+  await page.onmessage({ data: { build: "Untitled-1", program, ...about } });
   await page.onmessage({ data: { start: true } });
   await page.onmessage({ data: { events: [{ w: 1, id: "number A", v: "41" }] } });
   check("a window in the web version", said.map((m) => m.text ?? (m.windows ?? m.opened
     ? seen(m.windows ?? m.opened) : m)), [
     { needs: [] }, "begins\n", ["One", "A: 1", "Sum: 2"], ["One", "A: 41", "Sum: 42"],
   ]);
+  // There a program that wants a line starts over when it is typed.
+  said.length = 0;
+  const asks = 'x = random()\nprint("Hello")\nname = input("Name? ")\nage = input("Age? ")\n'
+    + 'append_text("a.txt", name)\nprint(name, age, x == random())\n';
+  page.onmessage({ data: { build: "Untitled-2", program: `needs files.write "."\n${asks}`, ...about } });
+  page.onmessage({ data: { start: true } });
+  page.onmessage({ data: { line: "Ada" } });
+  page.onmessage({ data: { line: "36" } });
+  const wrote = said.at(-1).wrote["a.txt"];
+  check("typing in the web version", [said.map((m) => m.text ?? "|").join(""), said.at(-1).done,
+    new TextDecoder().decode(wrote)], ["|Hello\nName? |Ada\nAge? |36\nAda 36 false\n|", 0, "Ada"]);
 }
 if (process.platform !== "win32") {
   // An installed command that only knows its version.

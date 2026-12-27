@@ -1,5 +1,5 @@
-// Runs programs that have to be compiled: those with windows or matrices.
-// The compiler is written in Lang, and works in worker.js like the program.
+// Runs programs inside the extension, with the lang command that is written in
+// Lang. Both the command and the program work in worker.js.
 //
 // Windows appear in a panel beside the program. Its page is the one that
 // browsers get (runtime/page). It asks {w, id, v} what somebody did, and gets
@@ -8,11 +8,10 @@
 // one, with what somebody has typed into the fields.
 
 import * as vscode from "vscode";
+import { both, fieldsTyped } from "../../../host/beside.mjs";
 import { reader, readOwn, say } from "./engine.js";
 import { letGoOn, nameOf, node, patiently, startRun, startWorker } from "./work.js";
 
-// A program that prints more characters than this is not meant to.
-const MOST_OUTPUT = 5_000_000;
 // How long the windows wait for the next letter, and then for the program.
 const PAUSE_MS = 300;
 const PATIENCE_MS = 5000;
@@ -21,7 +20,7 @@ const USES = { "files.read": "readsFiles", "files.write": "writesFiles", env: "r
 
 let context = null;
 let output = null;
-let compiler = null;
+let command = null;
 let runtime = null;
 
 // ------------------------------------------------------ what it may use
@@ -54,40 +53,37 @@ async function mayUse(document, needs) {
 
 // ------------------------------------------------------------- starting
 
-// Takes what a program prints until it says something else, or has printed too
-// much.
-function hearing(print) {
-  let size = 0;
-  return ({ text }) => {
-    if (text === undefined) return true;
-    print(text);
-    size += text.length;
-    return size > MOST_OUTPUT;
-  };
+// The file that a program is, or would be.
+const pathOf = (document) =>
+  (document.isUntitled ? nameOf(document) : document.uri.fsPath.replaceAll("\\", "/"));
+
+// What a worker needs to know to build a program, or to run the lang command
+// for it.
+async function about(document) {
+  command ??= await WebAssembly.compile(await readOwn(context, "compiler.wasm"));
+  runtime ??= JSON.parse(new TextDecoder().decode(await readOwn(context, "runtime.json")));
+  const folder = canUseFiles(document) ? vscode.Uri.joinPath(document.uri, "..").fsPath : null;
+  return { folder, command, runtime, reader: reader() };
 }
 
-// Compiles a program and starts it. The answer is {opened} with its windows,
-// {done}, {failed}, {stopped}, {refused}, or {text} when it printed too much.
-//   print    gets what it prints, and the compiler's messages
-//   may      whether it may use what it declares
-//   wait     for work that can take long
-async function begin(here, document, { print, may, wait = (work) => work }) {
-  compiler ??= await WebAssembly.compile(await readOwn(context, "compiler.wasm"));
-  runtime ??= JSON.parse(new TextDecoder().decode(await readOwn(context, "runtime.json")));
-  const hear = hearing(print);
-  const { fsPath } = document.uri;
-  const compiled = await wait(here.ask({
-    compile: document.isUntitled ? nameOf(document) : fsPath.replaceAll("\\", "/"),
-    program: document.getText(),
-    folder: canUseFiles(document) ? vscode.Uri.joinPath(document.uri, "..").fsPath : null,
-    compiler,
-    runtime,
-    reader: reader(),
-  }, hear));
-  const { needs } = compiled;
-  if (!needs) return compiled;
-  if (needs.length > 0 && !(await may(needs))) return { refused: true };
-  return { ...(await wait(here.ask({ start: true }, hear))), needs };
+// Compiles a program. The answer has what it declares in `needs` when it can
+// start: it has no mistake, and may use that.
+//   may    whether it may use what it declares
+//   wait   for work that can take long
+async function build(here, document, { may, wait = (work) => work }) {
+  const built = await wait(here.ask({
+    build: pathOf(document), program: document.getText(), ...await about(document),
+  }));
+  const { needs } = built;
+  return needs?.length > 0 && !(await may(needs)) ? { refused: true } : built;
+}
+
+// Starts a program, too. The answer is {opened} with its windows, {done},
+// {failed}, {stopped}, {refused} or {tooMuch}.
+async function begin(here, document, how) {
+  const { needs, ...rest } = await build(here, document, how);
+  const { wait = (work) => work } = how;
+  return needs ? { ...await wait(here.ask({ start: true })), needs } : rest;
 }
 
 // Shows what programs print, a few lines at a time.
@@ -96,9 +92,12 @@ function printer() {
   let timer = null;
   const here = {
     nothing: true,
+    // The line that is not finished yet.
+    line: "",
     print(text) {
       if (here.nothing) output.show(true);
       here.nothing = false;
+      here.line = (here.line + text).split("\n").at(-1);
       waiting += text;
       timer ??= setTimeout(here.flush, 50);
     },
@@ -112,12 +111,20 @@ function printer() {
   return here;
 }
 
-export async function compileAndRun(document) {
+// Runs a program or its tests, and shows what comes of it.
+async function inOutput(document, todo) {
   output.clear();
   const out = printer();
-  const here = await startRun(context);
-  const found = await begin(here, document, {
+  const here = await startRun(context, {
     print: out.print,
+    typed() {
+      out.flush();
+      return vscode.window.showInputBox({
+        title: nameOf(document), prompt: out.line.trim() || say("answer"), ignoreFocusOut: true,
+      });
+    },
+  });
+  const found = await todo(here, {
     may: (needs) => mayUse(document, needs),
     wait: (work) => patiently(work, here, nameOf(document)),
   });
@@ -130,13 +137,25 @@ export async function compileAndRun(document) {
   here.stop();
   if (found.refused) return;
   output.show(true);
-  if (!found.done) {
+  if (found.done === undefined) {
     const { failed, stopped } = found;
     output.appendLine(`\n${failed ? say("failed", failed) : say(stopped ? "stopped" : "tooMuch")}`);
   } else if (out.nothing) {
     output.appendLine(say("nothing"));
   }
 }
+
+export const runInside = (document) =>
+  inOutput(document, (here, how) => begin(here, document, how));
+
+export const testInside = (document) => inOutput(document, async (here, how) => {
+  const built = await build(here, document, how);
+  if (!built.needs) return built;
+  const path = pathOf(document);
+  return how.wait(here.ask({
+    run: ["test", "--allow", path], files: { [path]: document.getText() }, ...await about(document),
+  }));
+});
 
 // -------------------------------------------------------------- windows
 
@@ -145,10 +164,10 @@ let page = null;
 // The program whose windows the panel shows:
 //   document, here   the program, and its worker
 //   windows          as they were last
-//   typed            the newest event of each field that somebody changed
+//   fields           what somebody has typed
 //   follows          whether it starts anew when the program is changed
 let shown = null;
-// A newer program that is not there yet.
+// The worker of a newer program that is not there yet.
 let next = null;
 let soon = null;
 
@@ -164,8 +183,7 @@ function newPage() {
 async function show(document, here, { opened, needs }, out) {
   shown?.here.stop();
   shown = {
-    document, here, out, windows: opened.windows, typed: new Map(),
-    follows: !writes(needs),
+    document, here, out, windows: opened.windows, fields: fieldsTyped(), follows: !writes(needs),
   };
   page ??= new TextDecoder().decode(await readOwn(context, "window.html"));
   if (!panel) {
@@ -191,32 +209,20 @@ function close() {
 
 // The windows after some events; null when the program can no longer be
 // asked.
-async function windowsAfter(events, one) {
-  const { here, out, document } = one;
-  const work = here.ask({ events }, hearing(out.print));
-  const { windows, failed, text } = await patiently(work, here, nameOf(document));
+async function windowsAfter(events, { here, out, document }) {
+  const { windows, failed, tooMuch } = await patiently(here.ask({ events }), here, nameOf(document));
   if (windows) return windows;
   if (failed) out.print(`\n${say("failed", failed)}\n`);
-  if (text !== undefined) out.print(`\n${say("tooMuch")}\n`);
+  if (tooMuch) out.print(`\n${say("tooMuch")}\n`);
   here.stop();
   return null;
-}
-
-// What a field shows, as its event would say it.
-const VALUES = { field: "text", check: "on", slider: "at", select: "at" };
-
-function fieldsOf(nodes) {
-  return nodes.flatMap((node) => (node.nodes ? fieldsOf(node.nodes) : [node]))
-    .filter((node) => VALUES[node.k]);
 }
 
 // The page tells what somebody did.
 async function answer(events) {
   const one = shown;
   if (!one) return;
-  for (const event of events) {
-    if ("v" in event) one.typed.set(`${event.w} ${event.id}`, event);
-  }
+  one.fields.heard(events);
   const found = await windowsAfter(events, one);
   // A newer program answers in its place: see `follow`.
   if (one !== shown) return;
@@ -227,22 +233,8 @@ async function answer(events) {
 function note(one, { windows, ended }) {
   one.windows = windows;
   one.ended = ended !== null;
-  // What the program has changed itself is no longer what somebody typed.
-  for (const [key, { w, id, v }] of one.typed) {
-    const field = fieldsOf(windows[w - 1]?.nodes ?? []).find((node) => node.id === id);
-    if (field && field[VALUES[field.k]] !== v) one.typed.delete(key);
-  }
+  one.fields.seen(windows);
   if (one.ended) one.here.stop();
-}
-
-// One answer instead of two: the first has words for the page, and either has
-// pictures that the other does not repeat.
-function both(first, last) {
-  return last && {
-    ...first, ...last,
-    photos: { ...first.photos, ...last.photos },
-    drawings: { ...first.drawings, ...last.drawings },
-  };
 }
 
 // Starts the program anew after a change. One with a mistake does not take
@@ -251,14 +243,18 @@ async function follow() {
   const old = shown;
   if (!old) return;
   next?.stop();
-  const here = await startWorker(context);
+  let said = "";
+  let out = null;
+  const here = await startWorker(context, {
+    print(text) {
+      if (out) out.print(text);
+      else said += text;
+    },
+    typed: () => undefined,
+  });
   next = here;
   const late = setTimeout(here.stop, PATIENCE_MS);
-  let said = "";
   const found = await begin(here, old.document, {
-    print(text) {
-      said += text;
-    },
     may: async (needs) => !writes(needs) && allowed.has(requestOf(old.document, needs)),
   });
   clearTimeout(late);
@@ -269,11 +265,16 @@ async function follow() {
   }
   shown = { ...old, here, ended: false };
   old.here.stop();
-  if (said || !old.out.nothing) output.clear();
-  if (said) old.out.print(said);
+  out = old.out;
+  if (said || !out.nothing) output.clear();
+  if (said) out.print(said);
   const one = shown;
-  const now = one.typed.size > 0
-    ? both(found.opened, await windowsAfter([...one.typed.values()], one)) : found.opened;
+  let now = found.opened;
+  const events = one.fields.again();
+  if (events.length > 0) {
+    const last = await windowsAfter(events, one);
+    now = last && both(now, last);
+  }
   if (one !== shown || !now) return;
   const again = old.ended || now.windows.length !== old.windows.length;
   note(one, now);
@@ -283,7 +284,7 @@ async function follow() {
   else panel.webview.postMessage(now);
 }
 
-export function provideCompiled(given, channel) {
+export function provideInside(given, channel) {
   context = given;
   output = channel;
   context.subscriptions.push(
