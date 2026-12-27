@@ -1,623 +1,722 @@
 {
-  "title": {
-    "en": "Lang playground",
-    "ja": "Lang プレイグラウンド",
-    "zh": "Lang 在线试用",
-    "ko": "Lang 플레이그라운드",
-    "es": "Lang: pruébalo en línea",
-    "fr": "Lang : essayez-le en ligne",
-    "pt": "Lang: experimente on-line"
-  },
-  "tag": {
-    "en": "A programming language you write in your own words, with exact numbers, that shows what a program will do before it runs",
-    "ja": "自分の言葉で書けて、数が正確で、何をするかが実行前にわかるプログラミング言語",
-    "zh": "用自己的语言编写、数字精确、运行前就知道程序会做什么的编程语言",
-    "ko": "자신의 언어로 쓰고, 숫자가 정확하며, 실행 전에 무엇을 할지 알 수 있는 프로그래밍 언어",
-    "es": "Un lenguaje de programación que escribes en tu propio idioma, con números exactos, y que muestra qué hará un programa antes de ejecutarlo",
-    "fr": "Un langage de programmation qu'on écrit dans sa propre langue, aux nombres exacts, et qui montre ce qu'un programme fera avant de l'exécuter",
-    "pt": "Uma linguagem de programação que você escreve no seu próprio idioma, com números exatos, e que mostra o que um programa vai fazer antes de executá-lo"
-  },
-  "lang": {
-    "en": "Language",
-    "ja": "言語",
-    "zh": "语言",
-    "ko": "언어",
-    "es": "Idioma",
-    "fr": "Langue",
-    "pt": "Idioma"
-  },
-  "ex": {
-    "en": "Example",
-    "ja": "例",
-    "zh": "示例",
-    "ko": "예제",
-    "es": "Ejemplo",
-    "fr": "Exemple",
-    "pt": "Exemplo"
-  },
-  "run": {
-    "en": "Run",
-    "ja": "実行",
-    "zh": "运行",
-    "ko": "실행",
-    "es": "Ejecutar",
-    "fr": "Exécuter",
-    "pt": "Executar"
-  },
-  "test": {
-    "en": "Test",
-    "ja": "テスト",
-    "zh": "测试",
-    "ko": "테스트",
-    "es": "Probar",
-    "fr": "Tester",
-    "pt": "Testar"
-  },
-  "explain": {
-    "en": "Explain",
-    "ja": "説明",
-    "zh": "说明",
-    "ko": "설명",
-    "es": "Explicar",
-    "fr": "Expliquer",
-    "pt": "Explicar"
-  },
-  "translate": {
-    "en": "Translate",
-    "ja": "翻訳",
-    "zh": "翻译",
-    "ko": "번역",
-    "es": "Traducir",
-    "fr": "Traduire",
-    "pt": "Traduzir"
-  },
-  "to": {
-    "en": "Translate to",
-    "ja": "翻訳先",
-    "zh": "翻译成",
-    "ko": "번역할 언어",
-    "es": "Traducir a",
-    "fr": "Traduire en",
-    "pt": "Traduzir para"
-  },
-  "keys": {
-    "en": "Ctrl+Enter runs",
-    "ja": "Ctrl+Enter で実行",
-    "zh": "按 Ctrl+Enter 运行",
-    "ko": "Ctrl+Enter로 실행",
-    "es": "Ctrl+Enter para ejecutar",
-    "fr": "Ctrl+Entrée pour exécuter",
-    "pt": "Ctrl+Enter para executar"
-  },
-  "code": {
-    "en": "Program",
-    "ja": "プログラム",
-    "zh": "程序",
-    "ko": "프로그램",
-    "es": "Programa",
-    "fr": "Programme",
-    "pt": "Programa"
-  },
-  "inbox": {
-    "en": "Input — lines that input() reads, one at a time",
-    "ja": "入力 — 入力() / input() が 1 行ずつ読みます",
-    "zh": "输入 — 输入() / input() 一次读取一行",
-    "ko": "입력 — 입력() / input()이 한 줄씩 읽습니다",
-    "es": "Entrada — líneas que leer() / input() lee una a una",
-    "fr": "Entrée — lignes que lire() / input() lit une par une",
-    "pt": "Entrada — linhas que ler() / input() lê uma de cada vez"
-  },
-  "input": {
-    "en": "Input",
-    "ja": "入力",
-    "zh": "输入",
-    "ko": "입력",
-    "es": "Entrada",
-    "fr": "Entrée",
-    "pt": "Entrada"
-  },
-  "out": {
-    "en": "Output",
-    "ja": "出力",
-    "zh": "输出",
-    "ko": "출력",
-    "es": "Salida",
-    "fr": "Sortie",
-    "pt": "Saída"
-  },
-  "tests": {
-    "en": "Test results",
-    "ja": "テスト結果",
-    "zh": "测试结果",
-    "ko": "테스트 결과",
-    "es": "Resultados de las pruebas",
-    "fr": "Résultats des tests",
-    "pt": "Resultados dos testes"
-  },
-  "report": {
-    "en": "Explanation",
-    "ja": "説明",
-    "zh": "说明",
-    "ko": "설명",
-    "es": "Explicación",
-    "fr": "Explication",
-    "pt": "Explicação"
-  },
-  "translation": {
-    "en": "Translation",
-    "ja": "翻訳",
-    "zh": "翻译结果",
-    "ko": "번역 결과",
-    "es": "Traducción",
-    "fr": "Traduction",
-    "pt": "Tradução"
-  },
-  "use": {
-    "en": "Run this code",
-    "ja": "このコードで実行",
-    "zh": "运行这段代码",
-    "ko": "이 코드로 실행",
-    "es": "Ejecutar este código",
-    "fr": "Exécuter ce code",
-    "pt": "Executar este código"
-  },
-  "stop": {
-    "en": "Stop",
-    "ja": "止める",
-    "zh": "停止",
-    "ko": "중지",
-    "es": "Detener",
-    "fr": "Arrêter",
-    "pt": "Parar"
-  },
-  "loading": {
-    "en": "Loading…",
-    "ja": "準備中…",
-    "zh": "加载中…",
-    "ko": "준비 중…",
-    "es": "Cargando…",
-    "fr": "Chargement…",
-    "pt": "Carregando…"
-  },
-  "running": {
-    "en": "Running…",
-    "ja": "実行中…",
-    "zh": "运行中…",
-    "ko": "실행 중…",
-    "es": "Ejecutando…",
-    "fr": "Exécution…",
-    "pt": "Executando…"
-  },
-  "stopped": {
-    "en": "Stopped.",
-    "ja": "止めました。",
-    "zh": "已停止。",
-    "ko": "중지했습니다.",
-    "es": "Detenido.",
-    "fr": "Arrêté.",
-    "pt": "Parado."
-  },
-  "nothing": {
-    "en": "(nothing was printed)",
-    "ja": "（何も表示されませんでした）",
-    "zh": "（没有输出任何内容）",
-    "ko": "(출력된 내용이 없습니다)",
-    "es": "(no se mostró nada)",
-    "fr": "(rien n'a été affiché)",
-    "pt": "(nada foi mostrado)"
-  },
-  "custom": {
-    "en": "(your own program)",
-    "ja": "（自分で書いたプログラム）",
-    "zh": "（自己写的程序）",
-    "ko": "(직접 쓴 프로그램)",
-    "es": "(tu propio programa)",
-    "fr": "(votre propre programme)",
-    "pt": "(seu próprio programa)"
-  },
-  "deep": {
-    "en": "Functions cannot call each other any deeper in this page (a browser limit).\nThe lang command on your computer allows 10,000 levels.",
-    "ja": "このページでは、これ以上深く関数を呼べません（ブラウザの制限です）。\n自分のパソコンの lang なら 10,000 段まで呼べます。",
-    "zh": "在这个页面里，函数不能再更深地互相调用了（这是浏览器的限制）。\n在自己电脑上的 lang 命令可以调用到 10,000 层。",
-    "ko": "이 페이지에서는 함수를 더 깊이 호출할 수 없습니다(브라우저의 제한입니다).\n내 컴퓨터의 lang 명령으로는 10,000단계까지 호출할 수 있습니다.",
-    "es": "En esta página, las funciones no pueden llamarse unas a otras a más profundidad (es un límite del navegador).\nEl comando lang en tu equipo permite 10 000 niveles.",
-    "fr": "Dans cette page, les fonctions ne peuvent pas s'appeler plus profondément (c'est une limite du navigateur).\nLa commande lang sur votre ordinateur permet 10 000 niveaux.",
-    "pt": "Nesta página, as funções não podem se chamar com mais profundidade (é um limite do navegador).\nO comando lang no seu computador permite 10.000 níveis."
-  },
-  "crash": {
-    "en": "Internal error in Lang (not a problem in your program):",
-    "ja": "Lang の内部エラーです（あなたのプログラムのせいではありません）:",
-    "zh": "Lang 内部出错了（不是你的程序的问题）：",
-    "ko": "Lang 내부 오류입니다(작성한 프로그램의 문제가 아닙니다):",
-    "es": "Error interno de Lang (no es un problema de tu programa):",
-    "fr": "Erreur interne de Lang (ce n'est pas un problème dans votre programme) :",
-    "pt": "Erro interno do Lang (não é um problema no seu programa):"
-  },
-  "nowasm": {
-    "en": "Lang cannot run here: WebAssembly is not available in this browser or page.",
-    "ja": "このブラウザ（またはこのページの設定）では WebAssembly が使えないため、Lang を動かせません。",
-    "zh": "无法在这里运行 Lang：这个浏览器（或这个页面的设置）不能使用 WebAssembly。",
-    "ko": "이 브라우저(또는 이 페이지의 설정)에서는 WebAssembly를 쓸 수 없어서 Lang을 실행할 수 없습니다.",
-    "es": "Lang no puede funcionar aquí: WebAssembly no está disponible en este navegador o en esta página.",
-    "fr": "Lang ne peut pas fonctionner ici : WebAssembly n'est pas disponible dans ce navigateur ou cette page.",
-    "pt": "O Lang não pode rodar aqui: o WebAssembly não está disponível neste navegador ou nesta página."
-  },
-  "note": {
-    "en": "Programs in this page cannot use files or environment variables. For a program that asks for them with needs, Explain shows what it would do.",
-    "ja": "このページの中では、ファイルと環境変数は使えません。needs で権限を求めるプログラムは、「説明」で中身を確かめられます。",
-    "zh": "在这个页面里不能使用文件和环境变量。用 needs 申请权限的程序，可以按“说明”查看它会做什么。",
-    "ko": "이 페이지에서는 파일과 환경 변수를 쓸 수 없습니다. needs로 권한을 요청하는 프로그램은 '설명'으로 무엇을 하는지 확인할 수 있습니다.",
-    "es": "Los programas de esta página no pueden usar archivos ni variables de entorno. Si un programa los pide con needs, «Explicar» muestra lo que haría.",
-    "fr": "Les programmes de cette page ne peuvent utiliser ni fichiers ni variables d'environnement. Pour un programme qui les demande avec needs, « Expliquer » montre ce qu'il ferait.",
-    "pt": "Os programas desta página não podem usar arquivos nem variáveis de ambiente. Se um programa os pedir com needs, “Explicar” mostra o que ele faria."
-  },
-  "f1": {
-    "en": "Write in your own words",
-    "ja": "自分の言葉で書ける",
-    "zh": "用自己的语言写",
-    "ko": "내 언어로 쓸 수 있다",
-    "es": "Escribe en tu idioma",
-    "fr": "Écrivez dans votre langue",
-    "pt": "Escreva no seu idioma"
-  },
-  "f1p": {
-    "en": "Write in English, Japanese, Chinese, Korean, Spanish, French or Portuguese, and switch between them with Translate.",
-    "ja": "日本語・英語・中国語・韓国語・スペイン語・フランス語・ポルトガル語で書けて、「翻訳」で行き来できます。",
-    "zh": "可以用中文、英语、日语、韩语、西班牙语、法语和葡萄牙语来写，按“翻译”就能互相转换。",
-    "ko": "한국어, 영어, 일본어, 중국어, 스페인어, 프랑스어, 포르투갈어로 쓸 수 있고, '번역'으로 서로 바꿀 수 있습니다.",
-    "es": "Escribe en español, inglés, japonés, chino, coreano, francés o portugués, y pasa de uno a otro con «Traducir».",
-    "fr": "Écrivez en français, anglais, japonais, chinois, coréen, espagnol ou portugais, et passez de l'un à l'autre avec « Traduire ».",
-    "pt": "Escreva em português, inglês, japonês, chinês, coreano, espanhol ou francês, e passe de um para outro com “Traduzir”."
-  },
-  "f1c": {
-    "en": "print(\"Hello\")\n表示(\"Hello\")",
-    "ja": "表示(\"こんにちは\")\nprint(\"こんにちは\")",
-    "zh": "打印(\"你好\")\nprint(\"你好\")",
-    "ko": "출력(\"안녕하세요\")\nprint(\"안녕하세요\")",
-    "es": "imprimir(\"Hola\")\nprint(\"Hola\")",
-    "fr": "afficher(\"Bonjour\")\nprint(\"Bonjour\")",
-    "pt": "mostrar(\"Olá\")\nprint(\"Olá\")"
-  },
-  "f2": {
-    "en": "Exact numbers",
-    "ja": "数が正確",
-    "zh": "数字精确",
-    "ko": "숫자가 정확하다",
-    "es": "Números exactos",
-    "fr": "Des nombres exacts",
-    "pt": "Números exatos"
-  },
-  "f2p": {
-    "en": "0.1 + 0.2 is 0.3. Split a bill and not a cent goes missing.",
-    "ja": "0.1 + 0.2 は 0.3 です。お金を分けても 1 円もずれません。",
-    "zh": "0.1 + 0.2 就是 0.3。分账时一分钱都不会差。",
-    "ko": "0.1 + 0.2는 0.3입니다. 돈을 나눠도 1원도 어긋나지 않습니다.",
-    "es": "0.1 + 0.2 es 0.3. Divide una cuenta y no se pierde ni un centavo.",
-    "fr": "0.1 + 0.2 fait 0.3. Partagez une addition : pas un centime ne se perd.",
-    "pt": "0.1 + 0.2 é 0.3. Divida uma conta e nenhum centavo se perde."
-  },
-  "f3": {
-    "en": "Real-world units",
-    "ja": "単位がわかる",
-    "zh": "数字带单位",
-    "ko": "단위를 안다",
-    "es": "Unidades reales",
-    "fr": "De vraies unités",
-    "pt": "Unidades de verdade"
-  },
-  "f3p": {
-    "en": "Write km, kWh, $ and ¥ as they are; conversions and unit mistakes are handled for you.",
-    "ja": "km、kWh、円、$ をそのまま書けて、換算も単位の間違いも自動です。",
-    "zh": "km、kWh、元、$ 都能直接写，换算和单位错误的检查都会自动完成。",
-    "ko": "km, kWh, 원, $를 그대로 쓸 수 있고, 환산과 단위 실수 확인은 자동입니다.",
-    "es": "Escribe km, kWh, € y $ tal cual: las conversiones son automáticas y los errores de unidades se detectan solos.",
-    "fr": "Écrivez km, kWh, € et $ tels quels : les conversions sont automatiques et les erreurs d'unités détectées.",
-    "pt": "Escreva km, kWh, € e $ como são: as conversões são automáticas e os erros de unidade são detectados."
-  },
-  "f4": {
-    "en": "See what it will do",
-    "ja": "何をするかが先にわかる",
-    "zh": "运行前就知道它会做什么",
-    "ko": "무엇을 할지 먼저 알 수 있다",
-    "es": "Mira lo que hará",
-    "fr": "Voyez ce qu'il fera",
-    "pt": "Veja o que ele vai fazer"
-  },
-  "f4p": {
-    "en": "A program declares with needs any files or environment it touches, so code an AI wrote can be checked before it runs.",
-    "ja": "ファイルや環境変数に触れるなら needs で宣言。AI が書いたプログラムも、実行前に確かめられます。",
-    "zh": "程序要用文件或环境变量，就必须用 needs 声明。AI 写的代码也能在运行前检查。",
-    "ko": "파일이나 환경 변수를 쓰려면 needs로 선언해야 합니다. AI가 쓴 코드도 실행하기 전에 확인할 수 있습니다.",
-    "es": "Un programa declara con needs los archivos o el entorno que usa, así que el código escrito por una IA se puede revisar antes de ejecutarlo.",
-    "fr": "Un programme déclare avec needs les fichiers ou l'environnement qu'il utilise : le code écrit par une IA peut être vérifié avant d'être exécuté.",
-    "pt": "Um programa declara com needs os arquivos ou o ambiente que usa, então o código escrito por uma IA pode ser conferido antes de ser executado."
-  },
-  "i1": {
-    "en": "Use it on your computer",
-    "ja": "自分のパソコンで使う",
-    "zh": "在自己的电脑上使用",
-    "ko": "내 컴퓨터에서 쓰기",
-    "es": "Úsalo en tu equipo",
-    "fr": "Utilisez-le sur votre ordinateur",
-    "pt": "Use no seu computador"
-  },
-  "i1p": {
-    "en": "You need neither Rust nor Visual Studio: paste one line into a terminal, and lang is ready. On your computer, programs can read and write files too.",
-    "ja": "Rust も Visual Studio も要りません。ターミナルに 1 行貼り付けるだけで lang が使えるようになり、ファイルの読み書きもできます。",
-    "zh": "不需要 Rust，也不需要 Visual Studio：在终端里粘贴一行命令，就能使用 lang。在自己的电脑上，程序还能读写文件。",
-    "ko": "Rust도 Visual Studio도 필요 없습니다. 터미널에 한 줄을 붙여 넣으면 lang을 쓸 수 있고, 내 컴퓨터에서는 프로그램이 파일을 읽고 쓸 수도 있습니다.",
-    "es": "No necesitas Rust ni Visual Studio: pega una línea en una terminal y lang queda listo. En tu equipo, los programas también pueden leer y escribir archivos.",
-    "fr": "Ni Rust ni Visual Studio ne sont nécessaires : collez une ligne dans un terminal, et lang est prêt. Sur votre ordinateur, les programmes peuvent aussi lire et écrire des fichiers.",
-    "pt": "Você não precisa de Rust nem de Visual Studio: cole uma linha em um terminal e o lang fica pronto. No seu computador, os programas também podem ler e gravar arquivos."
-  },
-  "os.unix": {
-    "en": "macOS, Linux",
-    "ja": "macOS・Linux",
-    "zh": "macOS、Linux",
-    "ko": "macOS, Linux",
-    "es": "macOS, Linux",
-    "fr": "macOS, Linux",
-    "pt": "macOS, Linux"
-  },
-  "os.win": {
-    "en": "Windows (PowerShell)",
-    "ja": "Windows（PowerShell）",
-    "zh": "Windows（PowerShell）",
-    "ko": "Windows(PowerShell)",
-    "es": "Windows (PowerShell)",
-    "fr": "Windows (PowerShell)",
-    "pt": "Windows (PowerShell)"
-  },
-  "i2": {
-    "en": "Learn more",
-    "ja": "もっと知る",
-    "zh": "了解更多",
-    "ko": "더 알아보기",
-    "es": "Saber más",
-    "fr": "En savoir plus",
-    "pt": "Saiba mais"
-  },
-  "i2p": {
-    "en": "The guide, the design notes and every built-in function are on GitHub.",
-    "ja": "使い方の説明書、言語の設計、全関数の一覧は GitHub にあります。",
-    "zh": "使用指南（英文、日文）、设计说明和所有内置函数的列表都在 GitHub 上。",
-    "ko": "사용 안내서(영어, 일본어), 설계 설명, 모든 내장 함수 목록은 GitHub에 있습니다.",
-    "es": "La guía (en inglés y japonés), las notas de diseño y la lista de todas las funciones están en GitHub.",
-    "fr": "Le guide (en anglais et en japonais), les notes de conception et la liste de toutes les fonctions sont sur GitHub.",
-    "pt": "O guia (em inglês e japonês), as notas de design e a lista de todas as funções estão no GitHub."
-  },
-  "copy": {
-    "en": "Copy",
-    "ja": "コピー",
-    "zh": "复制",
-    "ko": "복사",
-    "es": "Copiar",
-    "fr": "Copier",
-    "pt": "Copiar"
-  },
-  "copied": {
-    "en": "Copied",
-    "ja": "コピーしました",
-    "zh": "已复制",
-    "ko": "복사했습니다",
-    "es": "Copiado",
-    "fr": "Copié",
-    "pt": "Copiado"
-  },
-  "foot": {
-    "en": "Lang is open source (MIT or Apache-2.0). This page runs programs inside your browser and sends them nowhere.",
-    "ja": "Lang はオープンソースです（MIT または Apache-2.0）。このページはプログラムをブラウザの中だけで動かし、どこにも送りません。",
-    "zh": "Lang 是开源软件（MIT 或 Apache-2.0）。这个页面只在你的浏览器里运行程序，不会把它发送到任何地方。",
-    "ko": "Lang은 오픈 소스입니다(MIT 또는 Apache-2.0). 이 페이지는 프로그램을 브라우저 안에서만 실행하며, 어디에도 보내지 않습니다.",
-    "es": "Lang es de código abierto (MIT o Apache-2.0). Esta página ejecuta los programas dentro de tu navegador y no los envía a ninguna parte.",
-    "fr": "Lang est un logiciel libre (MIT ou Apache-2.0). Cette page exécute les programmes dans votre navigateur et ne les envoie nulle part.",
-    "pt": "O Lang é de código aberto (MIT ou Apache-2.0). Esta página executa os programas dentro do seu navegador e não os envia para lugar nenhum."
-  },
-  "ex.first": {
-    "en": "Lang in one minute",
-    "ja": "1 分でわかる Lang",
-    "zh": "一分钟了解 Lang",
-    "ko": "1분 만에 알아보는 Lang",
-    "es": "Lang en un minuto",
-    "fr": "Lang en une minute",
-    "pt": "Lang em um minuto"
-  },
-  "ex.bill": {
-    "en": "A month of electricity",
-    "ja": "1 か月の電気代",
-    "zh": "一个月的电费",
-    "ko": "한 달 전기 요금",
-    "es": "La electricidad de un mes",
-    "fr": "Un mois d'électricité",
-    "pt": "Um mês de energia elétrica"
-  },
-  "ex.share": {
-    "en": "Share a bill",
-    "ja": "割り勘",
-    "zh": "AA 制",
-    "ko": "더치페이",
-    "es": "Repartir la cuenta",
-    "fr": "Partager l'addition",
-    "pt": "Rachar a conta"
-  },
-  "ex.passed": {
-    "en": "Who passed?",
-    "ja": "合格判定",
-    "zh": "谁及格了？",
-    "ko": "합격 판정",
-    "es": "¿Quién aprobó?",
-    "fr": "Qui a réussi ?",
-    "pt": "Quem passou?"
-  },
-  "ex.everyday": {
-    "en": "Everyday wording, in Japanese",
-    "ja": "ふだんの言い方",
-    "zh": "日常说法（日语）",
-    "ko": "평소에 쓰는 말 (일본어)",
-    "es": "Palabras de todos los días, en japonés",
-    "fr": "Les mots de tous les jours, en japonais",
-    "pt": "Palavras do dia a dia, em japonês"
-  },
-  "ex.exact": {
-    "en": "Exact calculations",
-    "ja": "正確な計算",
-    "zh": "精确计算",
-    "ko": "정확한 계산",
-    "es": "Cálculos exactos",
-    "fr": "Calculs exacts",
-    "pt": "Cálculos exatos"
-  },
-  "ex.fare": {
-    "en": "Train fares and season tickets",
-    "ja": "運賃と定期券",
-    "zh": "火车票价和月票",
-    "ko": "열차 운임과 정기권",
-    "es": "Billetes de tren y abonos",
-    "fr": "Billets de train et abonnements",
-    "pt": "Passagens de trem e passes mensais"
-  },
-  "ex.units": {
-    "en": "Units and unit mistakes",
-    "ja": "単位の換算と間違い",
-    "zh": "单位换算和单位错误",
-    "ko": "단위 환산과 단위 실수",
-    "es": "Unidades y errores de unidades",
-    "fr": "Unités et erreurs d'unités",
-    "pt": "Unidades e erros de unidade"
-  },
-  "ex.split": {
-    "en": "Split a bill to the yen",
-    "ja": "割り勘を 1 円単位で",
-    "zh": "精确到 1 日元的 AA 制",
-    "ko": "1엔 단위까지 정확한 더치페이",
-    "es": "Dividir una cuenta hasta el último yen",
-    "fr": "Partager une addition au yen près",
-    "pt": "Dividir uma conta até o último iene"
-  },
-  "ex.power": {
-    "en": "Electricity cost of appliances",
-    "ja": "家電の電気代",
-    "zh": "家电的电费",
-    "ko": "가전제품의 전기 요금",
-    "es": "Lo que gastan en luz los electrodomésticos",
-    "fr": "Ce que coûtent les appareils en électricité",
-    "pt": "Quanto os eletrodomésticos gastam de energia"
-  },
-  "ex.recipe": {
-    "en": "Scale a recipe",
-    "ja": "レシピの分量",
-    "zh": "按人数调整食谱",
-    "ko": "레시피 분량 조절",
-    "es": "Ajustar una receta",
-    "fr": "Adapter une recette",
-    "pt": "Ajustar uma receita"
-  },
-  "ex.trip": {
-    "en": "Fuel cost of a trip",
-    "ja": "旅の燃料費",
-    "zh": "旅行的油费",
-    "ko": "여행 연료비",
-    "es": "Costo de combustible de un viaje",
-    "fr": "Coût du carburant d'un voyage",
-    "pt": "Custo de combustível de uma viagem"
-  },
-  "ex.greet": {
-    "en": "Reading input",
-    "ja": "入力を使う",
-    "zh": "读取输入",
-    "ko": "입력 받기",
-    "es": "Leer la entrada",
-    "fr": "Lire une saisie",
-    "pt": "Ler a entrada"
-  },
-  "ex.budget": {
-    "en": "Budget from a CSV file (reads files)",
-    "ja": "家計簿 CSV（ファイルを読む）",
-    "zh": "用 CSV 文件记账（会读取文件）",
-    "ko": "CSV 가계부 (파일을 읽음)",
-    "es": "Presupuesto desde un CSV (lee archivos)",
-    "fr": "Budget à partir d'un CSV (lit des fichiers)",
-    "pt": "Orçamento a partir de um CSV (lê arquivos)"
-  },
-  "ex.natural": {
-    "en": "Natural wording (「…」を表示する)",
-    "ja": "自然な書き方（「…」を表示する）",
-    "zh": "自然写法（「…」を表示する）",
-    "ko": "자연스러운 표현 (「…」を表示する)",
-    "es": "Forma natural (「…」を表示する)",
-    "fr": "Formulation naturelle (「…」を表示する)",
-    "pt": "Forma natural (「…」を表示する)"
-  },
-  "ex.library": {
-    "en": "Lending library (class, match)",
-    "ja": "図書館の貸し出し（クラス・場合分け）",
-    "zh": "图书馆借书（类、匹配）",
-    "ko": "도서관 대출 (클래스, 분기)",
-    "es": "Préstamos de una biblioteca (clase, según)",
-    "fr": "Prêts d'une bibliothèque (classe, selon)",
-    "pt": "Empréstimos de uma biblioteca (classe, escolha)"
-  },
-  "lang.en": {
-    "en": "English",
-    "ja": "英語",
-    "zh": "英语",
-    "ko": "영어",
-    "es": "Inglés",
-    "fr": "Anglais",
-    "pt": "Inglês"
-  },
-  "lang.ja": {
-    "en": "Japanese",
-    "ja": "日本語",
-    "zh": "日语",
-    "ko": "일본어",
-    "es": "Japonés",
-    "fr": "Japonais",
-    "pt": "Japonês"
-  },
-  "lang.zh": {
-    "en": "Chinese",
-    "ja": "中国語",
-    "zh": "中文",
-    "ko": "중국어",
-    "es": "Chino",
-    "fr": "Chinois",
-    "pt": "Chinês"
-  },
-  "lang.ko": {
-    "en": "Korean",
-    "ja": "韓国語",
-    "zh": "韩语",
-    "ko": "한국어",
-    "es": "Coreano",
-    "fr": "Coréen",
-    "pt": "Coreano"
-  },
-  "lang.es": {
-    "en": "Spanish",
-    "ja": "スペイン語",
-    "zh": "西班牙语",
-    "ko": "스페인어",
-    "es": "Español",
-    "fr": "Espagnol",
-    "pt": "Espanhol"
-  },
-  "lang.fr": {
-    "en": "French",
-    "ja": "フランス語",
-    "zh": "法语",
-    "ko": "프랑스어",
-    "es": "Francés",
-    "fr": "Français",
-    "pt": "Francês"
-  },
-  "lang.pt": {
-    "en": "Portuguese",
-    "ja": "ポルトガル語",
-    "zh": "葡萄牙语",
-    "ko": "포르투갈어",
-    "es": "Portugués",
-    "fr": "Portugais",
-    "pt": "Português"
-  }
+ "title": {
+  "en": "Lang playground",
+  "ja": "Lang プレイグラウンド",
+  "zh": "Lang 在线试用",
+  "ko": "Lang 플레이그라운드",
+  "es": "Lang: pruébalo en línea",
+  "fr": "Lang : essayez-le en ligne",
+  "pt": "Lang: experimente on-line"
+ },
+ "about": {
+  "en": "A programming language you write in your own words, with exact numbers, that shows what a program will do before it runs",
+  "ja": "自分の言葉で書けて、数が正確で、何をするかが実行前にわかるプログラミング言語",
+  "zh": "用自己的语言编写、数字精确、运行前就知道程序会做什么的编程语言",
+  "ko": "자신의 언어로 쓰고, 숫자가 정확하며, 실행 전에 무엇을 할지 알 수 있는 프로그래밍 언어",
+  "es": "Un lenguaje de programación que escribes en tu propio idioma, con números exactos, y que muestra qué hará un programa antes de ejecutarlo",
+  "fr": "Un langage de programmation qu'on écrit dans sa propre langue, aux nombres exacts, et qui montre ce qu'un programme fera avant de l'exécuter",
+  "pt": "Uma linguagem de programação que você escreve no seu próprio idioma, com números exatos, e que mostra o que um programa vai fazer antes de executá-lo"
+ },
+ "short": {
+  "en": "The programming language in your own words",
+  "ja": "自分の言葉で書くプログラミング言語",
+  "zh": "用自己的话来写的编程语言",
+  "ko": "내가 쓰는 말로 쓰는 프로그래밍 언어",
+  "es": "El lenguaje de programación en tus propias palabras",
+  "fr": "Le langage de programmation dans vos propres mots",
+  "pt": "A linguagem de programação nas suas próprias palavras"
+ },
+ "strip": {
+  "en": "Language of the program",
+  "ja": "プログラムの言葉",
+  "zh": "程序所用的语言",
+  "ko": "프로그램의 언어",
+  "es": "Idioma del programa",
+  "fr": "Langue du programme",
+  "pt": "Idioma do programa"
+ },
+ "ex": {
+  "en": "Examples",
+  "ja": "例",
+  "zh": "示例",
+  "ko": "예제",
+  "es": "Ejemplos",
+  "fr": "Exemples",
+  "pt": "Exemplos"
+ },
+ "own": {
+  "en": "My program",
+  "ja": "自分のプログラム",
+  "zh": "我的程序",
+  "ko": "내 프로그램",
+  "es": "Mi programa",
+  "fr": "Mon programme",
+  "pt": "Meu programa"
+ },
+ "g.windows": {
+  "en": "With a window",
+  "ja": "画面のあるプログラム",
+  "zh": "带窗口的程序",
+  "ko": "창이 있는 프로그램",
+  "es": "Con ventana",
+  "fr": "Avec une fenêtre",
+  "pt": "Com janela"
+ },
+ "g.text": {
+  "en": "With text only",
+  "ja": "文字で答えるプログラム",
+  "zh": "只用文字的程序",
+  "ko": "글자로 답하는 프로그램",
+  "es": "Solo con texto",
+  "fr": "En texte seul",
+  "pt": "Só com texto"
+ },
+ "run": {
+  "en": "Run",
+  "ja": "実行",
+  "zh": "运行",
+  "ko": "실행",
+  "es": "Ejecutar",
+  "fr": "Exécuter",
+  "pt": "Executar"
+ },
+ "stop": {
+  "en": "Stop",
+  "ja": "止める",
+  "zh": "停止",
+  "ko": "중지",
+  "es": "Detener",
+  "fr": "Arrêter",
+  "pt": "Parar"
+ },
+ "test": {
+  "en": "Test",
+  "ja": "テスト",
+  "zh": "测试",
+  "ko": "테스트",
+  "es": "Probar",
+  "fr": "Tester",
+  "pt": "Testar"
+ },
+ "explain": {
+  "en": "Explain",
+  "ja": "説明",
+  "zh": "说明",
+  "ko": "설명",
+  "es": "Explicar",
+  "fr": "Expliquer",
+  "pt": "Explicar"
+ },
+ "code": {
+  "en": "Program",
+  "ja": "プログラム",
+  "zh": "程序",
+  "ko": "프로그램",
+  "es": "Programa",
+  "fr": "Programme",
+  "pt": "Programa"
+ },
+ "out": {
+  "en": "Result",
+  "ja": "結果",
+  "zh": "结果",
+  "ko": "결과",
+  "es": "Resultado",
+  "fr": "Résultat",
+  "pt": "Resultado"
+ },
+ "file": {
+  "en": "File",
+  "ja": "ファイル",
+  "zh": "文件",
+  "ko": "파일",
+  "es": "Archivo",
+  "fr": "Fichier",
+  "pt": "Arquivo"
+ },
+ "unreadable": {
+  "en": "{0} cannot be read.",
+  "ja": "{0} を読めません。",
+  "zh": "无法读取 {0}。",
+  "ko": "{0} 파일을 읽을 수 없습니다.",
+  "es": "No se puede leer {0}.",
+  "fr": "Impossible de lire {0}.",
+  "pt": "Não é possível ler {0}."
+ },
+ "share": {
+  "en": "Share",
+  "ja": "共有",
+  "zh": "分享",
+  "ko": "공유",
+  "es": "Compartir",
+  "fr": "Partager",
+  "pt": "Compartilhar"
+ },
+ "shared": {
+  "en": "Link copied. The program is inside the link.",
+  "ja": "リンクをコピーしました。プログラムはリンクの中に入っています。",
+  "zh": "链接已复制，程序就在链接里。",
+  "ko": "링크를 복사했습니다. 프로그램은 링크 안에 들어 있습니다.",
+  "es": "Enlace copiado. El programa va dentro del enlace.",
+  "fr": "Lien copié. Le programme est dans le lien.",
+  "pt": "Link copiado. O programa vai dentro do link."
+ },
+ "sharedhere": {
+  "en": "The address of this page is now the link to share.",
+  "ja": "このページのアドレスが、共有できるリンクになりました。",
+  "zh": "现在这个页面的网址就是可以分享的链接。",
+  "ko": "이제 이 페이지의 주소가 공유할 링크입니다.",
+  "es": "La dirección de esta página es ahora el enlace para compartir.",
+  "fr": "L’adresse de cette page est maintenant le lien à partager.",
+  "pt": "O endereço desta página agora é o link para compartilhar."
+ },
+ "save": {
+  "en": "Save",
+  "ja": "保存",
+  "zh": "保存",
+  "ko": "저장",
+  "es": "Guardar",
+  "fr": "Enregistrer",
+  "pt": "Salvar"
+ },
+ "save.lang": {
+  "en": "The program (.lang)",
+  "ja": "プログラム（.lang）",
+  "zh": "程序（.lang）",
+  "ko": "프로그램(.lang)",
+  "es": "El programa (.lang)",
+  "fr": "Le programme (.lang)",
+  "pt": "O programa (.lang)"
+ },
+ "save.html": {
+  "en": "An app that any browser opens (.html)",
+  "ja": "ブラウザで開けるアプリ（.html）",
+  "zh": "可用浏览器打开的应用（.html）",
+  "ko": "브라우저로 여는 앱(.html)",
+  "es": "Una app que abre cualquier navegador (.html)",
+  "fr": "Une appli qu’ouvre tout navigateur (.html)",
+  "pt": "Um app que qualquer navegador abre (.html)"
+ },
+ "waits": {
+  "en": "This program writes files, so it starts when you press Run.",
+  "ja": "ファイルに書き込むプログラムなので、「実行」を押すと始まります。",
+  "zh": "这个程序会写入文件，按“运行”才会开始。",
+  "ko": "파일에 쓰는 프로그램이라 ‘실행’을 누르면 시작합니다.",
+  "es": "Este programa escribe archivos, así que empieza cuando pulsas Ejecutar.",
+  "fr": "Ce programme écrit des fichiers : il démarre quand vous appuyez sur Exécuter.",
+  "pt": "Este programa grava arquivos, então começa quando você aperta Executar."
+ },
+ "answer": {
+  "en": "Type here, then press Enter",
+  "ja": "入力して Enter",
+  "zh": "输入后按回车",
+  "ko": "입력한 뒤 Enter",
+  "es": "Escribe y pulsa Intro",
+  "fr": "Écrivez, puis Entrée",
+  "pt": "Digite e aperte Enter"
+ },
+ "fix": {
+  "en": "Fix",
+  "ja": "直す",
+  "zh": "修正",
+  "ko": "고치기",
+  "es": "Corregir",
+  "fr": "Corriger",
+  "pt": "Corrigir"
+ },
+ "more": {
+  "en": "{0} more",
+  "ja": "ほか {0} 件",
+  "zh": "还有 {0} 处",
+  "ko": "{0}개 더",
+  "es": "{0} más",
+  "fr": "{0} de plus",
+  "pt": "mais {0}"
+ },
+ "blocked": {
+  "en": "Once this mistake is fixed, the program can be translated.",
+  "ja": "このまちがいを直すと、翻訳できます。",
+  "zh": "修正这个错误后，就能翻译程序。",
+  "ko": "이 부분을 고치면 프로그램을 번역할 수 있습니다.",
+  "es": "Cuando corrijas este error, el programa se podrá traducir.",
+  "fr": "Une fois cette erreur corrigée, le programme pourra être traduit.",
+  "pt": "Depois de corrigir este erro, o programa pode ser traduzido."
+ },
+ "addfile": {
+  "en": "Add files",
+  "ja": "ファイルを足す",
+  "zh": "添加文件",
+  "ko": "파일 추가",
+  "es": "Añadir archivos",
+  "fr": "Ajouter des fichiers",
+  "pt": "Adicionar arquivos"
+ },
+ "keepfile": {
+  "en": "Save {0}",
+  "ja": "{0} を保存",
+  "zh": "保存 {0}",
+  "ko": "{0} 저장",
+  "es": "Guardar {0}",
+  "fr": "Enregistrer {0}",
+  "pt": "Salvar {0}"
+ },
+ "removefile": {
+  "en": "Remove {0}",
+  "ja": "{0} を取り除く",
+  "zh": "移除 {0}",
+  "ko": "{0} 제거",
+  "es": "Quitar {0}",
+  "fr": "Retirer {0}",
+  "pt": "Remover {0}"
+ },
+ "crash": {
+  "en": "Internal error in Lang (not a problem in your program):",
+  "ja": "Lang の内部エラーです（あなたのプログラムのせいではありません）:",
+  "zh": "Lang 内部出错了（不是你的程序的问题）：",
+  "ko": "Lang 내부 오류입니다(작성한 프로그램의 문제가 아닙니다):",
+  "es": "Error interno de Lang (no es un problema de tu programa):",
+  "fr": "Erreur interne de Lang (ce n'est pas un problème dans votre programme) :",
+  "pt": "Erro interno do Lang (não é um problema no seu programa):"
+ },
+ "stopped": {
+  "en": "Stopped.",
+  "ja": "止めました。",
+  "zh": "已停止。",
+  "ko": "중지했습니다.",
+  "es": "Detenido.",
+  "fr": "Arrêté.",
+  "pt": "Parado."
+ },
+ "toomuch": {
+  "en": "Stopped: the program prints without end.",
+  "ja": "止めました。プログラムが終わりなく表示を続けています。",
+  "zh": "已停止：程序在不停地输出。",
+  "ko": "중지했습니다. 프로그램이 끝없이 출력하고 있습니다.",
+  "es": "Detenido: el programa no deja de mostrar texto.",
+  "fr": "Arrêté : le programme affiche sans fin.",
+  "pt": "Parado: o programa não para de mostrar texto."
+ },
+ "nothing": {
+  "en": "(nothing was printed)",
+  "ja": "（何も表示されませんでした）",
+  "zh": "（没有输出任何内容）",
+  "ko": "(출력된 내용이 없습니다)",
+  "es": "(no se mostró nada)",
+  "fr": "(rien n'a été affiché)",
+  "pt": "(nada foi mostrado)"
+ },
+ "nowasm": {
+  "en": "Lang cannot run here: WebAssembly is not available in this browser or page.",
+  "ja": "このブラウザ（またはこのページの設定）では WebAssembly が使えないため、Lang を動かせません。",
+  "zh": "无法在这里运行 Lang：这个浏览器（或这个页面的设置）不能使用 WebAssembly。",
+  "ko": "이 브라우저(또는 이 페이지의 설정)에서는 WebAssembly를 쓸 수 없어서 Lang을 실행할 수 없습니다.",
+  "es": "Lang no puede funcionar aquí: WebAssembly no está disponible en este navegador o en esta página.",
+  "fr": "Lang ne peut pas fonctionner ici : WebAssembly n'est pas disponible dans ce navigateur ou cette page.",
+  "pt": "O Lang não pode rodar aqui: o WebAssembly não está disponível neste navegador ou nesta página."
+ },
+ "notests": {
+  "en": "This program has no tests. They look like this:",
+  "ja": "このプログラムにはテストがありません。テストはこう書きます:",
+  "zh": "这个程序没有测试。测试可以这样写：",
+  "ko": "이 프로그램에는 테스트가 없습니다. 테스트는 이렇게 씁니다:",
+  "es": "Este programa no tiene pruebas. Se escriben así:",
+  "fr": "Ce programme n’a pas de tests. Ils s’écrivent ainsi :",
+  "pt": "Este programa não tem testes. Eles se escrevem assim:"
+ },
+ "copy": {
+  "en": "Copy",
+  "ja": "コピー",
+  "zh": "复制",
+  "ko": "복사",
+  "es": "Copiar",
+  "fr": "Copier",
+  "pt": "Copiar"
+ },
+ "copied": {
+  "en": "Copied",
+  "ja": "コピーしました",
+  "zh": "已复制",
+  "ko": "복사했습니다",
+  "es": "Copiado",
+  "fr": "Copié",
+  "pt": "Copiado"
+ },
+ "try": {
+  "en": "Try it",
+  "ja": "試す",
+  "zh": "试一试",
+  "ko": "해 보기",
+  "es": "Probarlo",
+  "fr": "Essayer",
+  "pt": "Experimentar"
+ },
+ "f1": {
+  "en": "Write in your own words",
+  "ja": "自分の言葉で書ける",
+  "zh": "用自己的语言写",
+  "ko": "내 언어로 쓸 수 있다",
+  "es": "Escribe en tu idioma",
+  "fr": "Écrivez dans votre langue",
+  "pt": "Escreva no seu idioma"
+ },
+ "f1p": {
+  "en": "Keywords and functions exist in seven languages. Press another one above the program, and the program is in that language; it does the same as before.",
+  "ja": "キーワードと関数には、7 つの言葉の名前があります。プログラムの上で別の言葉を押すと、その言葉のプログラムになります。動きは変わりません。",
+  "zh": "关键字和函数在七种语言里都有名字。点一下程序上方的另一种语言，程序就会变成那种语言，运行结果不变。",
+  "ko": "키워드와 함수에는 일곱 언어의 이름이 있습니다. 프로그램 위에서 다른 언어를 누르면 그 언어의 프로그램이 되고, 하는 일은 그대로입니다.",
+  "es": "Las palabras clave y las funciones existen en siete idiomas. Pulsa otro encima del programa y quedará en ese idioma; hace lo mismo que antes.",
+  "fr": "Les mots-clés et les fonctions existent en sept langues. Choisissez-en une autre au-dessus du programme : il passe dans cette langue et fait la même chose.",
+  "pt": "As palavras-chave e as funções existem em sete idiomas. Aperte outro acima do programa e ele passa para esse idioma; faz o mesmo de antes."
+ },
+ "f2": {
+  "en": "Exact numbers",
+  "ja": "数が正確",
+  "zh": "数字精确",
+  "ko": "숫자가 정확하다",
+  "es": "Números exactos",
+  "fr": "Des nombres exacts",
+  "pt": "Números exatos"
+ },
+ "f2p": {
+  "en": "0.1 + 0.2 is 0.3. Split a bill and not a cent goes missing.",
+  "ja": "0.1 + 0.2 は 0.3 です。お金を分けても 1 円もずれません。",
+  "zh": "0.1 + 0.2 就是 0.3。分账时一分钱都不会差。",
+  "ko": "0.1 + 0.2는 0.3입니다. 돈을 나눠도 1원도 어긋나지 않습니다.",
+  "es": "0.1 + 0.2 es 0.3. Divide una cuenta y no se pierde ni un centavo.",
+  "fr": "0.1 + 0.2 fait 0.3. Partagez une addition : pas un centime ne se perd.",
+  "pt": "0.1 + 0.2 é 0.3. Divida uma conta e nenhum centavo se perde."
+ },
+ "f3": {
+  "en": "Real-world units",
+  "ja": "単位がわかる",
+  "zh": "数字带单位",
+  "ko": "단위를 안다",
+  "es": "Unidades reales",
+  "fr": "De vraies unités",
+  "pt": "Unidades de verdade"
+ },
+ "f3p": {
+  "en": "Write km, kWh, $ and ¥ as they are; conversions and unit mistakes are handled for you.",
+  "ja": "km、kWh、円、$ をそのまま書けて、換算も単位の間違いも自動です。",
+  "zh": "km、kWh、元、$ 都能直接写，换算和单位错误的检查都会自动完成。",
+  "ko": "km, kWh, 원, $를 그대로 쓸 수 있고, 환산과 단위 실수 확인은 자동입니다.",
+  "es": "Escribe km, kWh, € y $ tal cual: las conversiones son automáticas y los errores de unidades se detectan solos.",
+  "fr": "Écrivez km, kWh, € et $ tels quels : les conversions sont automatiques et les erreurs d'unités détectées.",
+  "pt": "Escreva km, kWh, € e $ como são: as conversões são automáticas e os erros de unidade são detectados."
+ },
+ "f5": {
+  "en": "A window in a few lines",
+  "ja": "数行で画面ができる",
+  "zh": "几行就能做出窗口",
+  "ko": "몇 줄이면 창이 완성",
+  "es": "Una ventana en pocas líneas",
+  "fr": "Une fenêtre en quelques lignes",
+  "pt": "Uma janela em poucas linhas"
+ },
+ "f5p": {
+  "en": "Buttons, sliders, tables, charts and photos take a word each. The window changes while you write.",
+  "ja": "ボタン、スライダー、表、グラフ、写真は、それぞれひと言で置けます。書いているそばから画面が変わります。",
+  "zh": "按钮、滑块、表格、图表和照片，各用一个词就能放上去。边写，窗口边变。",
+  "ko": "버튼, 슬라이더, 표, 그래프, 사진을 한마디로 놓을 수 있습니다. 쓰는 동안 창이 바로 바뀝니다.",
+  "es": "Botones, deslizadores, tablas, gráficos y fotos: una palabra para cada uno. La ventana cambia mientras escribes.",
+  "fr": "Boutons, curseurs, tableaux, graphiques et photos : un mot pour chacun. La fenêtre change pendant que vous écrivez.",
+  "pt": "Botões, controles deslizantes, tabelas, gráficos e fotos: uma palavra para cada um. A janela muda enquanto você escreve."
+ },
+ "f4": {
+  "en": "See what it will do",
+  "ja": "何をするかが先にわかる",
+  "zh": "运行前就知道它会做什么",
+  "ko": "무엇을 할지 먼저 알 수 있다",
+  "es": "Mira lo que hará",
+  "fr": "Voyez ce qu'il fera",
+  "pt": "Veja o que ele vai fazer"
+ },
+ "f4p": {
+  "en": "A program declares with needs any files or environment it touches, so code an AI wrote can be checked before it runs.",
+  "ja": "ファイルや環境変数に触れるなら「必要」で宣言。AI が書いたプログラムも、実行前に確かめられます。",
+  "zh": "程序要用文件或环境变量，就必须用“需要”声明。AI 写的代码也能在运行前检查。",
+  "ko": "파일이나 환경 변수를 쓰려면 ‘필요’로 선언해야 합니다. AI가 쓴 코드도 실행하기 전에 확인할 수 있습니다.",
+  "es": "Un programa declara con «necesita» los archivos o el entorno que usa, así que el código escrito por una IA se puede revisar antes de ejecutarlo.",
+  "fr": "Un programme déclare avec « nécessite » les fichiers ou l'environnement qu'il utilise : le code écrit par une IA peut être vérifié avant d'être exécuté.",
+  "pt": "Um programa declara com “precisa” os arquivos ou o ambiente que usa, então o código escrito por uma IA pode ser conferido antes de ser executado."
+ },
+ "s1": {
+  "en": "print(\"Hello\")\n→ Hello",
+  "ja": "「こんにちは」を表示する\n→ こんにちは",
+  "zh": "打印(\"你好\")\n→ 你好",
+  "ko": "출력(\"안녕하세요\")\n→ 안녕하세요",
+  "es": "imprimir(\"Hola\")\n→ Hola",
+  "fr": "afficher(\"Bonjour\")\n→ Bonjour",
+  "pt": "mostrar(\"Olá\")\n→ Olá"
+ },
+ "s2": {
+  "en": "print(0.1 + 0.2)\n→ 0.3",
+  "ja": "表示(0.1 + 0.2)\n→ 0.3",
+  "zh": "打印(0.1 + 0.2)\n→ 0.3",
+  "ko": "출력(0.1 + 0.2)\n→ 0.3",
+  "es": "imprimir(0.1 + 0.2)\n→ 0.3",
+  "fr": "afficher(0.1 + 0.2)\n→ 0.3",
+  "pt": "mostrar(0.1 + 0.2)\n→ 0.3"
+ },
+ "s3": {
+  "en": "print(1500 W * 3 h -> kWh)\n→ 4.5 kWh",
+  "ja": "表示(1500 W * 3時間 -> kWh)\n→ 4.5 kWh",
+  "zh": "打印(1500 W * 3小时 -> kWh)\n→ 4.5 kWh",
+  "ko": "출력(1500 W * 3시간 -> kWh)\n→ 4.5 kWh",
+  "es": "imprimir(1500 W * 3 h -> kWh)\n→ 4.5 kWh",
+  "fr": "afficher(1500 W * 3 h -> kWh)\n→ 4.5 kWh",
+  "pt": "mostrar(1500 W * 3 h -> kWh)\n→ 4.5 kWh"
+ },
+ "s4": {
+  "en": "needs files.write \"data\"\nwrite_text(\"data/memo.txt\", \"Buy milk\")\n→ write files: data",
+  "ja": "必要 ファイル.書く \"data\"\nファイル書込(\"data/memo.txt\", 「牛乳を買う」)\n→ ファイルの書き込み: data",
+  "zh": "需要 文件.写入 \"data\"\n写入文件(\"data/memo.txt\", 「买牛奶」)\n→ 写入文件: data",
+  "ko": "필요 파일.쓰기 \"data\"\n파일쓰기(\"data/memo.txt\", \"우유 사기\")\n→ 파일 쓰기: data",
+  "es": "# lang: es\nnecesita archivos.escribir \"data\"\nescribir_archivo(\"data/memo.txt\", \"Comprar leche\")\n→ escribir archivos: data",
+  "fr": "# lang: fr\nnécessite fichiers.écrire \"data\"\nécrire_fichier(\"data/memo.txt\", \"Acheter du lait\")\n→ écrire des fichiers: data",
+  "pt": "# lang: pt\nprecisa arquivos.escrever \"data\"\nescrever_arquivo(\"data/memo.txt\", \"Comprar leite\")\n→ escrever arquivos: data"
+ },
+ "s5": {
+  "en": "window \"Savings\" {\n  monthly = slider(\"Each month\", [$50, $100, $200, $400], $100)\n  show_big(\"In a year\", monthly * 12)\n}",
+  "ja": "画面 「貯金」 {\n  毎月 = スライダー(「毎月」, [5000円, 10000円, 20000円, 40000円], 10000円)\n  大きく表示(「1 年で」, 毎月 * 12)\n}",
+  "zh": "窗口 \"存钱\" {\n  每月 = 滑块(\"每月\", [200元, 500元, 1000元, 2000元], 500元)\n  放大显示(\"一年后\", 每月 * 12)\n}",
+  "ko": "창 \"저금\" {\n  매달 = 슬라이더(\"매달\", [50000원, 100000원, 200000원, 400000원], 100000원)\n  크게출력(\"1년 뒤\", 매달 * 12)\n}",
+  "es": "ventana \"Ahorro\" {\n  mensual = deslizador(\"Cada mes\", [50 €, 100 €, 200 €, 400 €], 100 €)\n  mostrar_grande(\"En un año\", mensual * 12)\n}",
+  "fr": "fenêtre \"Épargne\" {\n  mensuel = curseur(\"Chaque mois\", [50 €, 100 €, 200 €, 400 €], 100 €)\n  afficher_en_grand(\"En un an\", mensuel * 12)\n}",
+  "pt": "janela \"Poupança\" {\n  mensal = controle_deslizante(\"Por mês\", [R$50, R$100, R$200, R$400], R$100)\n  mostrar_grande(\"Em um ano\", mensal * 12)\n}"
+ },
+ "i1": {
+  "en": "Use it on your computer",
+  "ja": "自分のパソコンで使う",
+  "zh": "在自己的电脑上使用",
+  "ko": "내 컴퓨터에서 쓰기",
+  "es": "Úsalo en tu equipo",
+  "fr": "Utilisez-le sur votre ordinateur",
+  "pt": "Use no seu computador"
+ },
+ "i1p": {
+  "en": "Paste one line into a terminal, and lang is ready. On your computer, programs can read and write your files too, when you allow it.",
+  "ja": "ターミナルに 1 行貼り付けるだけで、lang が使えるようになります。自分のパソコンでは、許可したファイルの読み書きもできます。",
+  "zh": "在终端里粘贴一行命令，就能使用 lang。在自己的电脑上，经你允许后，程序还能读写你的文件。",
+  "ko": "터미널에 한 줄을 붙여 넣으면 lang을 쓸 수 있습니다. 내 컴퓨터에서는 허락하면 프로그램이 내 파일을 읽고 쓸 수도 있습니다.",
+  "es": "Pega una línea en una terminal y lang queda listo. En tu equipo, los programas también pueden leer y escribir tus archivos, si tú lo permites.",
+  "fr": "Collez une ligne dans un terminal, et lang est prêt. Sur votre ordinateur, les programmes peuvent aussi lire et écrire vos fichiers, si vous l'autorisez.",
+  "pt": "Cole uma linha em um terminal e o lang fica pronto. No seu computador, os programas também podem ler e gravar seus arquivos, se você permitir."
+ },
+ "os.unix": {
+  "en": "macOS, Linux",
+  "ja": "macOS・Linux",
+  "zh": "macOS、Linux",
+  "ko": "macOS, Linux",
+  "es": "macOS, Linux",
+  "fr": "macOS, Linux",
+  "pt": "macOS, Linux"
+ },
+ "os.win": {
+  "en": "Windows (PowerShell)",
+  "ja": "Windows（PowerShell）",
+  "zh": "Windows（PowerShell）",
+  "ko": "Windows(PowerShell)",
+  "es": "Windows (PowerShell)",
+  "fr": "Windows (PowerShell)",
+  "pt": "Windows (PowerShell)"
+ },
+ "i2": {
+  "en": "Learn more",
+  "ja": "もっと知る",
+  "zh": "了解更多",
+  "ko": "더 알아보기",
+  "es": "Saber más",
+  "fr": "En savoir plus",
+  "pt": "Saiba mais"
+ },
+ "i2p": {
+  "en": "The guide, the design notes and every built-in function are on GitHub.",
+  "ja": "使い方の説明書、言語の設計、全関数の一覧は GitHub にあります。",
+  "zh": "使用指南（英文、日文）、设计说明和所有内置函数的列表都在 GitHub 上。",
+  "ko": "사용 안내서(영어, 일본어), 설계 설명, 모든 내장 함수 목록은 GitHub에 있습니다.",
+  "es": "La guía (en inglés y japonés), las notas de diseño y la lista de todas las funciones están en GitHub.",
+  "fr": "Le guide (en anglais et en japonais), les notes de conception et la liste de toutes les fonctions sont sur GitHub.",
+  "pt": "O guia (em inglês e japonês), as notas de design e a lista de todas as funções estão no GitHub."
+ },
+ "foot": {
+  "en": "Lang is open source (MIT or Apache-2.0). This page runs programs inside your browser and sends them nowhere.",
+  "ja": "Lang はオープンソースです（MIT または Apache-2.0）。このページはプログラムをブラウザの中だけで動かし、どこにも送りません。",
+  "zh": "Lang 是开源软件（MIT 或 Apache-2.0）。这个页面只在你的浏览器里运行程序，不会把它发送到任何地方。",
+  "ko": "Lang은 오픈 소스입니다(MIT 또는 Apache-2.0). 이 페이지는 프로그램을 브라우저 안에서만 실행하며, 어디에도 보내지 않습니다.",
+  "es": "Lang es de código abierto (MIT o Apache-2.0). Esta página ejecuta los programas dentro de tu navegador y no los envía a ninguna parte.",
+  "fr": "Lang est un logiciel libre (MIT ou Apache-2.0). Cette page exécute les programmes dans votre navigateur et ne les envoie nulle part.",
+  "pt": "O Lang é de código aberto (MIT ou Apache-2.0). Esta página executa os programas dentro do seu navegador e não os envia para lugar nenhum."
+ },
+ "w.share": {
+  "en": "Split a bill",
+  "ja": "割り勘",
+  "zh": "AA 制分账",
+  "ko": "더치페이",
+  "es": "Dividir la cuenta",
+  "fr": "Partager l’addition",
+  "pt": "Dividir a conta"
+ },
+ "w.pancakes": {
+  "en": "Pancakes, with a picture",
+  "ja": "ホットケーキ（絵つき）",
+  "zh": "松饼（带图片）",
+  "ko": "팬케이크(그림 포함)",
+  "es": "Tortitas, con un dibujo",
+  "fr": "Pancakes, avec une image",
+  "pt": "Panquecas, com uma imagem"
+ },
+ "w.power": {
+  "en": "Electricity bill",
+  "ja": "電気代",
+  "zh": "电费",
+  "ko": "전기 요금",
+  "es": "Factura de la luz",
+  "fr": "Facture d’électricité",
+  "pt": "Conta de luz"
+ },
+ "w.budget": {
+  "en": "Household accounts, with charts",
+  "ja": "家計簿（グラフと表）",
+  "zh": "家庭账本（带图表）",
+  "ko": "가계부(그래프와 표)",
+  "es": "Cuentas de casa, con gráficos",
+  "fr": "Comptes de la maison, avec graphiques",
+  "pt": "Contas da casa, com gráficos"
+ },
+ "w.todo": {
+  "en": "To-do list",
+  "ja": "やることリスト",
+  "zh": "待办清单",
+  "ko": "할 일 목록",
+  "es": "Lista de tareas",
+  "fr": "Liste de tâches",
+  "pt": "Lista de tarefas"
+ },
+ "ex.first": {
+  "en": "Lang in one minute",
+  "ja": "1 分でわかる Lang",
+  "zh": "一分钟了解 Lang",
+  "ko": "1분 만에 알아보는 Lang",
+  "es": "Lang en un minuto",
+  "fr": "Lang en une minute",
+  "pt": "Lang em um minuto"
+ },
+ "ex.bill": {
+  "en": "A month of electricity",
+  "ja": "1 か月の電気代",
+  "zh": "一个月的电费",
+  "ko": "한 달 전기 요금",
+  "es": "La electricidad de un mes",
+  "fr": "Un mois d'électricité",
+  "pt": "Um mês de energia elétrica"
+ },
+ "ex.share": {
+  "en": "Share a bill",
+  "ja": "割り勘",
+  "zh": "AA 制",
+  "ko": "더치페이",
+  "es": "Repartir la cuenta",
+  "fr": "Partager l'addition",
+  "pt": "Rachar a conta"
+ },
+ "ex.passed": {
+  "en": "Who passed?",
+  "ja": "合格判定",
+  "zh": "谁及格了？",
+  "ko": "합격 판정",
+  "es": "¿Quién aprobó?",
+  "fr": "Qui a réussi ?",
+  "pt": "Quem passou?"
+ },
+ "ex.everyday": {
+  "en": "Everyday wording, in Japanese",
+  "ja": "ふだんの言い方",
+  "zh": "日常说法（日语）",
+  "ko": "평소에 쓰는 말 (일본어)",
+  "es": "Palabras de todos los días, en japonés",
+  "fr": "Les mots de tous les jours, en japonais",
+  "pt": "Palavras do dia a dia, em japonês"
+ },
+ "ex.exact": {
+  "en": "Exact calculations",
+  "ja": "正確な計算",
+  "zh": "精确计算",
+  "ko": "정확한 계산",
+  "es": "Cálculos exactos",
+  "fr": "Calculs exacts",
+  "pt": "Cálculos exatos"
+ },
+ "ex.fare": {
+  "en": "Train fares and season tickets",
+  "ja": "運賃と定期券",
+  "zh": "火车票价和月票",
+  "ko": "열차 운임과 정기권",
+  "es": "Billetes de tren y abonos",
+  "fr": "Billets de train et abonnements",
+  "pt": "Passagens de trem e passes mensais"
+ },
+ "ex.split": {
+  "en": "Split a bill to the yen",
+  "ja": "割り勘を 1 円単位で",
+  "zh": "精确到 1 日元的 AA 制",
+  "ko": "1엔 단위까지 정확한 더치페이",
+  "es": "Dividir una cuenta hasta el último yen",
+  "fr": "Partager une addition au yen près",
+  "pt": "Dividir uma conta até o último iene"
+ },
+ "ex.power": {
+  "en": "Electricity cost of appliances",
+  "ja": "家電の電気代",
+  "zh": "家电的电费",
+  "ko": "가전제품의 전기 요금",
+  "es": "Lo que gastan en luz los electrodomésticos",
+  "fr": "Ce que coûtent les appareils en électricité",
+  "pt": "Quanto os eletrodomésticos gastam de energia"
+ },
+ "ex.recipe": {
+  "en": "Scale a recipe",
+  "ja": "レシピの分量",
+  "zh": "按人数调整食谱",
+  "ko": "레시피 분량 조절",
+  "es": "Ajustar una receta",
+  "fr": "Adapter une recette",
+  "pt": "Ajustar uma receita"
+ },
+ "ex.trip": {
+  "en": "Fuel cost of a trip",
+  "ja": "旅の燃料費",
+  "zh": "旅行的油费",
+  "ko": "여행 연료비",
+  "es": "Costo de combustible de un viaje",
+  "fr": "Coût du carburant d'un voyage",
+  "pt": "Custo de combustível de uma viagem"
+ },
+ "ex.budget": {
+  "en": "Budget from a CSV file (reads files)",
+  "ja": "家計簿 CSV（ファイルを読む）",
+  "zh": "用 CSV 文件记账（会读取文件）",
+  "ko": "CSV 가계부 (파일을 읽음)",
+  "es": "Presupuesto desde un CSV (lee archivos)",
+  "fr": "Budget à partir d'un CSV (lit des fichiers)",
+  "pt": "Orçamento a partir de um CSV (lê arquivos)"
+ },
+ "ex.natural": {
+  "en": "Natural wording (「…」を表示する)",
+  "ja": "自然な書き方（「…」を表示する）",
+  "zh": "自然写法（「…」を表示する）",
+  "ko": "자연스러운 표현 (「…」を表示する)",
+  "es": "Forma natural (「…」を表示する)",
+  "fr": "Formulation naturelle (「…」を表示する)",
+  "pt": "Forma natural (「…」を表示する)"
+ },
+ "ex.library": {
+  "en": "Lending library (class, match)",
+  "ja": "図書館の貸し出し（クラス・場合分け）",
+  "zh": "图书馆借书（类、匹配）",
+  "ko": "도서관 대출 (클래스, 분기)",
+  "es": "Préstamos de una biblioteca (clase, según)",
+  "fr": "Prêts d'une bibliothèque (classe, selon)",
+  "pt": "Empréstimos de uma biblioteca (classe, escolha)"
+ }
 }

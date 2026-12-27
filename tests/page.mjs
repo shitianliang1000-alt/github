@@ -9,10 +9,10 @@
 // installed. With --pictures, the pictures of the documents are made again.
 
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { end, fits, Page, pause, readable, same, test, work } from "./browser.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const words = process.argv.slice(2);
@@ -23,199 +23,6 @@ if (!module) {
   console.error("usage: node tests/page.mjs build/lang.wasm [build/lang] [--pictures FOLDER]");
   process.exit(2);
 }
-const LONG = 10_000;
-const work = mkdtempSync(join(tmpdir(), "lang-page-"));
-const pause = (ms) => new Promise((done) => { setTimeout(done, ms).unref(); });
-
-// ---------------------------------------------------------------- the browser
-
-const found = [
-  process.env.CHROME, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
-  "/opt/pw-browsers/chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-].find((file) => file && existsSync(file));
-if (!found) {
-  console.error("no browser: install Chrome or Chromium, or say in CHROME where it is.");
-  process.exit(1);
-}
-const chrome = spawn(found, [
-  "--headless=new", "--remote-debugging-pipe", `--user-data-dir=${join(work, "browser")}`,
-  "--no-first-run", "--disable-background-networking", "--lang=en",
-  // A browser of the administrator, as in containers, has no sandbox.
-  ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
-  "about:blank",
-], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
-
-// It reads and writes messages in JSON with a zero byte after each.
-const waiting = new Map();
-const listeners = new Map();
-let asked = 0;
-let rest = Buffer.alloc(0);
-chrome.stdio[4].on("data", (some) => {
-  rest = Buffer.concat([rest, some]);
-  for (let end = rest.indexOf(0); end >= 0; end = rest.indexOf(0)) {
-    const message = JSON.parse(rest.subarray(0, end).toString());
-    rest = rest.subarray(end + 1);
-    if (message.id) {
-      const { done, fail } = waiting.get(message.id);
-      waiting.delete(message.id);
-      if (message.error) fail(new Error(message.error.message));
-      else done(message.result);
-    } else {
-      listeners.get(message.sessionId)?.(message.method, message.params);
-    }
-  }
-});
-const tell = (method, params = {}, sessionId = undefined) => new Promise((done, fail) => {
-  asked += 1;
-  waiting.set(asked, { done, fail });
-  chrome.stdio[3].write(`${JSON.stringify({ id: asked, method, params, sessionId })}\0`);
-});
-
-const KEYS = {
-  Enter: { code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
-  Escape: { code: "Escape", windowsVirtualKeyCode: 27 },
-  ArrowLeft: { code: "ArrowLeft", windowsVirtualKeyCode: 37 },
-  ArrowRight: { code: "ArrowRight", windowsVirtualKeyCode: 39 },
-};
-
-class Page {
-  static async open(url, { width = 800, height = 700, dark = false, scale = 1 } = {}) {
-    const page = new Page();
-    page.troubles = [];
-    page.asked = [];
-    page.target = (await tell("Target.createTarget", { url: "about:blank" })).targetId;
-    const { sessionId } = await tell("Target.attachToTarget", { targetId: page.target, flatten: true });
-    page.tell = (method, params) => tell(method, params, sessionId);
-    listeners.set(sessionId, (method, params) => {
-      if (method === "Runtime.exceptionThrown") {
-        const { text, exception } = params.exceptionDetails;
-        page.troubles.push(exception?.description ?? text);
-      } else if (method === "Log.entryAdded" && params.entry.level === "error") {
-        page.troubles.push(params.entry.text);
-      } else if (method === "Network.requestWillBeSent") {
-        page.asked.push(params.request.url);
-      }
-    });
-    for (const part of ["Page", "Runtime", "Log", "Network", "DOM", "Accessibility"]) await page.tell(`${part}.enable`);
-    await page.size(width, height, scale);
-    await page.tell("Emulation.setEmulatedMedia", {
-      features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }],
-    });
-    await page.tell("Page.navigate", { url });
-    await page.until("document.querySelector('h1, [role=tab]')", "the window");
-    return page;
-  }
-
-  async dark(yes) {
-    await this.tell("Emulation.setEmulatedMedia", {
-      features: [{ name: "prefers-color-scheme", value: yes ? "dark" : "light" },
-        { name: "prefers-reduced-motion", value: "reduce" }],
-    });
-    await pause(50);
-  }
-
-  size(width, height, deviceScaleFactor = 1) {
-    return this.tell("Emulation.setDeviceMetricsOverride", {
-      width, height, deviceScaleFactor, mobile: false,
-    });
-  }
-
-  close() {
-    return tell("Target.closeTarget", { targetId: this.target });
-  }
-
-  // The value of an expression in the page.
-  async get(expression) {
-    const { result, exceptionDetails } = await this.tell("Runtime.evaluate", {
-      expression, awaitPromise: true, returnByValue: true,
-    });
-    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
-    return result.value;
-  }
-
-  async until(expression, what = expression) {
-    const end = Date.now() + LONG;
-    while (!await this.get(`!!(${expression})`).catch(() => false)) {
-      if (Date.now() > end) throw new Error(`waited in vain for ${what}; the page says:\n${await this.text()}`);
-      await pause(15);
-    }
-  }
-
-  text() {
-    return this.get("document.body.innerText");
-  }
-
-  shows(text) {
-    return this.until(`document.body.innerText.replace(/\\s+/g, " ").includes(${JSON.stringify(text)})`, `“${text}”`);
-  }
-
-  // Finds a part of the page as a screen reader does: by what it is and what
-  // it is called.
-  async find(role, name) {
-    const end = Date.now() + LONG;
-    for (;;) {
-      const { result } = await this.tell("Runtime.evaluate", { expression: "document" });
-      const { nodes } = await this.tell("Accessibility.queryAXTree", {
-        objectId: result.objectId, role, accessibleName: name,
-      });
-      const node = nodes.find((n) => !n.ignored);
-      if (node) return (await this.tell("DOM.resolveNode", { backendNodeId: node.backendDOMNodeId })).object.objectId;
-      if (Date.now() > end) throw new Error(`there is no ${role} called “${name}”; the page says:\n${await this.text()}`);
-      await pause(15);
-    }
-  }
-
-  async of(objectId, body) {
-    const { result } = await this.tell("Runtime.callFunctionOn", {
-      objectId, functionDeclaration: `function () { ${body} }`, returnByValue: true, awaitPromise: true,
-    });
-    return result.value;
-  }
-
-  async press(role, name) {
-    const [x, y] = await this.of(await this.find(role, name), `
-      this.scrollIntoView({ block: "center" });
-      const { left, top, width, height } = this.getBoundingClientRect();
-      return [left + width / 2, top + height / 2];`);
-    for (const type of ["mousePressed", "mouseReleased"]) {
-      await this.tell("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-  }
-
-  async key(key) {
-    const how = KEYS[key] ?? { text: key };
-    await this.tell("Input.dispatchKeyEvent", { type: "keyDown", key, ...how });
-    await this.tell("Input.dispatchKeyEvent", { type: "keyUp", key, ...how, text: undefined });
-  }
-
-  // Types into a field, over what is in it, one key after the other.
-  async type(role, name, text) {
-    await this.of(await this.find(role, name), "this.focus(); this.select?.();");
-    for (const c of text) await this.key(c);
-  }
-
-  // What has the focus: its value, and the name of its label.
-  focus() {
-    return this.get("[document.activeElement.ariaLabel, document.activeElement.value]");
-  }
-
-  // A picture of the whole page, or of what is above a heading. One with
-  // photos is smaller as a JPEG.
-  async picture(file, end) {
-    const { cssContentSize } = await this.tell("Page.getLayoutMetrics");
-    const height = end === undefined ? cssContentSize.height : await this.get(`
-      Array.from(document.querySelectorAll("h2, h3"))
-        .find((one) => one.textContent === ${JSON.stringify(end)}).getBoundingClientRect().top - 24`);
-    const { data } = await this.tell("Page.captureScreenshot", {
-      captureBeyondViewport: true,
-      ...(file.endsWith(".jpg") && { format: "jpeg", quality: 82 }),
-      clip: { x: 0, y: 0, width: await this.get("innerWidth"), height, scale: 1 },
-    });
-    writeFileSync(file, Buffer.from(data, "base64"));
-  }
-}
-
 // -------------------------------------------------------------- the programs
 
 // Starts a program that serves its own page. BROWSER keeps it from opening
@@ -258,25 +65,6 @@ if (native) {
 }
 
 // ----------------------------------------------------------------- the tests
-
-let passed = 0;
-let failed = 0;
-async function test(name, body) {
-  try {
-    const late = pause(3 * LONG).then(() => { throw new Error("it takes too long"); });
-    late.catch(() => {});
-    await Promise.race([body(), late]);
-    passed += 1;
-    console.log(`ok   ${name}`);
-  } catch (e) {
-    failed += 1;
-    console.log(`FAIL ${name}\n${e.message.replace(/^/gm, "     ")}`);
-  }
-}
-function same(got, want, what) {
-  const [a, b] = [got, want].map((x) => JSON.stringify(x));
-  if (a !== b) throw new Error(`${what}: got ${a}, not ${b}`);
-}
 
 writeFileSync(join(work, "party.lang"), `
 guests = []
@@ -564,61 +352,6 @@ for (const file of readdirSync(examples).filter((f) => f.endsWith(".lang")).sort
   });
 }
 
-// Whether everything is on the page, on a phone and on a large screen, and
-// has a name for screen readers.
-async function fits(page) {
-  for (const width of [360, 1280]) {
-    await page.size(width, 700);
-    await pause(60);
-    const wide = await page.get("document.documentElement.scrollWidth");
-    if (wide > width) throw new Error(`the page is ${wide} wide on a screen of ${width}`);
-  }
-  if ((await page.text()).includes(".lang:")) throw new Error(`there is a mistake:\n${await page.text()}`);
-  const { nodes } = await page.tell("Accessibility.getFullAXTree");
-  for (const node of nodes.filter((n) => !n.ignored)) {
-    const role = node.role?.value;
-    if (["textbox", "slider", "checkbox", "radio", "combobox", "button", "tab", "Date"].includes(role)
-      && !node.name?.value) throw new Error(`a ${role} has no name`);
-  }
-}
-
-// Whether every text stands out from what is behind it: 4.5 to 1, as the rules
-// for pages that all can read say (WCAG 2.2, 1.4.3).
-async function readable(page, where) {
-  const poor = await page.get(`(() => {
-    const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 })
-      .getContext("2d", { willReadFrequently: true });
-    const light = (layers) => {
-      for (const [color, alpha] of [["#808080", 1], ...layers]) {
-        pen.globalAlpha = alpha;
-        pen.fillStyle = color;
-        pen.fillRect(0, 0, 1, 1);
-      }
-      const [r, g, b] = Array.from(pen.getImageData(0, 0, 1, 1).data, (x) => (x /= 255) <= 0.04045
-        ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
-    };
-    const poor = [];
-    for (const node of document.querySelectorAll("body *")) {
-      const words = node.matches("input[type=text], input[type=date], textarea, select") ? node.value
-        : Array.from(node.childNodes, (one) => (one.nodeType === 3 ? one.data.trim() : "")).join("");
-      if (words === "" || node.closest(".held") || !node.checkVisibility() || node.offsetWidth === 1) continue;
-      const layers = [];
-      let alpha = 1;
-      for (let part = node; part; part = part.parentElement) {
-        const { backgroundColor, opacity } = getComputedStyle(part);
-        layers.unshift([backgroundColor, 1]);
-        alpha *= opacity;
-      }
-      const [a, b] = [light(layers), light([...layers, [getComputedStyle(node).color, alpha]])];
-      const ratio = Math.max(a, b) / Math.min(a, b);
-      if (ratio < 4.5) poor.push(words.slice(0, 20) + " " + ratio.toFixed(2));
-    }
-    return poor;
-  })()`);
-  if (poor.length > 0) throw new Error(`hard to read (${where}): ${poor.join(", ")}`);
-}
-
 // ------------------------------------------------------------- the pictures
 
 // "docs/windows.en.md: Title" is the program of this document whose window has
@@ -653,16 +386,4 @@ if (pictures) {
   }
 }
 
-chrome.kill();
-await new Promise((done) => chrome.on("exit", done));
-// The browser's other processes may write for a moment longer.
-for (let left = 50; left > 0; left -= 1) {
-  try {
-    rmSync(work, { recursive: true, force: true });
-    break;
-  } catch {
-    await new Promise((done) => setTimeout(done, 100));
-  }
-}
-console.log(`page: ${passed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+await end("page");

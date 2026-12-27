@@ -146,6 +146,7 @@ const shown = {
       ...list(s.inside, program, indent + "  "),
     ]);
   },
+  language: (answer) => [answer ?? "nobody can tell"],
   needs: (answer) => [Object.keys(answer).filter((k) => answer[k]).join(", ") || "nothing"],
   explain: ({ text, missing, problem }) => (problem ? mistake(problem)
     : [...text.split("\n"), ...missing.map((file) => `missing: ${file}`)]),

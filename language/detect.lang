@@ -5,12 +5,13 @@
 import "languages"
 import "lexer"
 import "names"
+import "windows"
 import "words"
 
 # The languages in which each name is that of a function.
 let NAMED = {}
 
-for about in words.FUNCTIONS {
+for about in words.FUNCTIONS + windows.FUNCTIONS {
   for k, name in about.names {
     language = words.LANGUAGES[k]
     if name != "" {
@@ -191,13 +192,15 @@ fn words_in(src, toks, keywords) {
   # until the other words have been counted.
   shared = []
   asked = languages.asked_for(src)
+  # What the program itself calls 単位 is no function of Lang.
+  own = names.defined_in(toks)
   for i, kind in toks.kinds {
     if kind == "kw" {
       language = language_of(src[toks.starts[i] + 1..toks.ends[i]], keywords)
       if language != nil {
         add(counts, language)
       }
-    } else if kind == "name" and has(NAMED, toks.vals[i]) {
+    } else if kind == "name" and has(NAMED, toks.vals[i]) and not has(own, toks.vals[i]) {
       # A function's name counts wherever it is when the program has keywords
       # of that language. Otherwise it has to be called, and the program must
       # not name its languages: a variable called texto makes no program

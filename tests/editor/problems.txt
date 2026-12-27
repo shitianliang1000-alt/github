@@ -485,8 +485,8 @@ window "Pets" {
 画面 { 画像「写真/{名前}.jpg」 }
 ---
 2:6-2:8 error 権限: 画像 を使うには権限の宣言が必要です（ファイルの読み取り）
-  ファイルの先頭に書きます: needs files.read "写真"
-  1:1-1:1 becomes "needs files.read \"写真\"\n"
+  ファイルの先頭に書きます: 必要 ファイル.読む "写真"
+  1:1-1:1 becomes "必要 ファイル.読む \"写真\"\n"
 
 === what is in a variable may be a drawing
 ? problems en

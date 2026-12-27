@@ -1,0 +1,305 @@
+#!/usr/bin/env node
+// Tests the playground in a real browser: what somebody sees there, writes and
+// presses.
+//
+//   node web/build.mjs && node tests/playground.mjs
+//
+// The browser is Chrome or Chromium: the one in the variable CHROME, or one
+// that is installed.
+
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { root } from "../web/tools.mjs";
+import { end, fits, Page, pause, readable, same, test, work } from "./browser.mjs";
+
+const url = pathToFileURL(join(root, "web/dist/index.html")).href;
+const TEXT = JSON.parse(readFileSync(join(root, "web/text.json"), "utf8"));
+const LANGUAGES = Object.keys(TEXT.title);
+
+const open = (options = {}) => Page.open(options.url ?? url, {
+  width: 1180, height: 760, ready: "document.body.classList.contains('moving')", ...options,
+});
+const program = (page) => page.get("document.querySelector('.code textarea').value");
+const write = (page, text) => page.paste("textbox", "Program", text);
+const results = (page) => page.get("document.querySelector('#result').innerText");
+async function resultShows(page, text) {
+  await page.until(`document.querySelector("#result").innerText.includes(${JSON.stringify(text)})`,
+    `“${text}” in the result, which is: ${await results(page)}`);
+}
+const quiet = (page) => same(page.troubles, [], "messages of the browser");
+
+const tests = {
+  async "a program runs at once, and nothing is fetched"() {
+    const page = await open();
+    await page.inside("Each person");
+    same(page.asked.filter((one) => !/^(file|blob|data|about):/.test(one)), [], "what the page asked for");
+    quiet(page);
+    await page.close();
+  },
+
+  async "windows follow what is written, and keep what was typed into them"() {
+    const page = await open();
+    const frame = await page.inside("Each person");
+    await frame.type("textbox", "Bill", "40");
+    await page.inside("$46");
+    await write(page, (await program(page)).replace("Each person", "Each of us"));
+    await page.inside("Each of us");
+    same(await page.frame.get("document.querySelector('input').value"), "40", "the field");
+    quiet(page);
+    await page.close();
+  },
+
+  async "a mistake is explained and put right"() {
+    const page = await open();
+    await write(page, "total = 40 + 2\nprnt(total)\n");
+    await page.shows("'prnt' is never defined");
+    await page.shows("did you mean 'print'?");
+    await page.press("button", "Fix");
+    await resultShows(page, "42");
+    same(await program(page), "total = 40 + 2\nprint(total)\n", "the program");
+    quiet(page);
+    await page.close();
+  },
+
+  async "words are suggested while somebody types"() {
+    const page = await open();
+    await write(page, "");
+    for (const key of "pri") await page.key(key);
+    await page.until("document.querySelector('[role=option][aria-selected=true]')?.textContent.startsWith('print')");
+    await page.key("Enter");
+    for (const key of ["4", "2", "Escape", "End", "Enter"]) await page.key(key);
+    for (const key of ["f", "o", "r", " ", "i", " ", "i", "n", " ", "1", ".", ".", "3", " ", "{", "Escape", "Enter"]) {
+      await page.key(key);
+    }
+    for (const key of ["p", "r", "i", "n", "t", "(", "i", ")", "Escape"]) await page.key(key);
+    same(await program(page), "print(42)\nfor i in 1..3 {\n  print(i)\n}", "the program");
+    await resultShows(page, "42\n1\n2\n3");
+    quiet(page);
+    await page.close();
+  },
+
+  async "a program can be read in another language"() {
+    const page = await open();
+    await page.inside("Each person");
+    const first = await program(page);
+    await page.press("radio", "日本語");
+    await page.until("document.querySelector('.code textarea').value.includes('画面 \"Split the bill\"')");
+    same(await page.get("document.querySelector('#strip [aria-checked=true]').value"), "ja", "the language");
+    await page.inside("Each person");
+    await page.press("radio", "English");
+    await page.until("document.querySelector('.code textarea').value.includes('window \"')");
+    same(await program(page), first, "the program, back in English");
+    quiet(page);
+    await page.close();
+  },
+
+  async "a program can ask for a line, and an error leads to its place"() {
+    const page = await open();
+    await write(page, 'name = input("Your name? ")\nprint("Hello, {name}!")\nprint(1 / 0)\n');
+    await page.type("textbox", TEXT.answer.en, "Ada");
+    await page.key("Enter");
+    await resultShows(page, "Your name? Ada\nHello, Ada!\n");
+    await resultShows(page, "division by zero");
+    await page.press("button", "split_bill.lang:3");
+    same(await page.get("(({ value, selectionStart }) => value.slice(0, selectionStart).split('\\n').length)(document.activeElement)"),
+      3, "the line of the cursor");
+    // What was typed is typed again for the program as it is now.
+    await write(page, 'name = input("Your name? ")\nprint("Welcome, {name}!")\n');
+    await resultShows(page, "Your name? Ada\nWelcome, Ada!\n");
+    quiet(page);
+    await page.close();
+  },
+
+  async "tests and what a program does"() {
+    const page = await open();
+    await page.choose(TEXT.ex.en, "hello.lang");
+    await resultShows(page, "Hello");
+    await page.press("button", "Test");
+    await resultShows(page, "passed, 0 failed");
+    await write(page, 'needs files.write "data"\nwrite_text("data/a.txt", "x")\n');
+    await page.press("button", "Explain");
+    await resultShows(page, "write files: data");
+    await page.press("button", "Test");
+    await resultShows(page, TEXT.notests.en);
+    quiet(page);
+    await page.close();
+  },
+
+  async "a program has its files beside it"() {
+    const page = await open();
+    await page.choose(TEXT.ex.en, "budget.lang");
+    await resultShows(page, "合計");
+    await page.press("button", "data/家計簿.csv");
+    const rows = await page.get("document.querySelector('.code:not([hidden]) textarea').value");
+    await page.paste("textbox", "File", `${rows.trimEnd()}\n2026-12-28,食費,9876543円\n`);
+    await page.until("document.querySelector('#result').innerText.replaceAll(',', '').includes('9876543')", "the new row in the result");
+    quiet(page);
+    await page.close();
+  },
+
+  async "a program that writes files starts when somebody says so"() {
+    const page = await open();
+    await page.inside("Each person");
+    await write(page, 'needs files.write "."\nwrite_text("note.txt", "milk")\nprint("written")\n');
+    await page.shows(TEXT.waits.en);
+    same(await page.get("document.querySelectorAll('.tab').length"), 1, "files so far");
+    await page.press("button", "Run");
+    await resultShows(page, "written");
+    await page.press("button", "note.txt");
+    same(await page.get("document.querySelector('.code:not([hidden]) textarea').value"), "milk", "the file");
+    quiet(page);
+    await page.close();
+  },
+
+  async "pictures of one's own"() {
+    const page = await open();
+    const { result } = await page.tell("Runtime.evaluate", { expression: "document.querySelector('#file')" });
+    await page.tell("DOM.setFileInputFiles", {
+      objectId: result.objectId, files: [join(root, "examples/windows/photos/lake.jpg")],
+    });
+    await page.shows("lake.jpg");
+    await page.press("button", "split_bill.lang");
+    await write(page, 'needs files.read "."\nwindow "Trip" {\n  image("lake.jpg", "The lake")\n}\n');
+    const frame = await page.inside("Trip");
+    await frame.until("document.querySelector('img')?.naturalWidth > 100", "the picture");
+    quiet(page);
+    await page.close();
+  },
+
+  async "a link holds a program"() {
+    const page = await open({ before: "navigator.clipboard.writeText = async (text) => { window.copied = text; };" });
+    const text = 'print("shared {1 + 1}")\n';
+    await write(page, text);
+    await page.press("button", "Share");
+    await page.until("window.copied");
+    const other = await open({ url: await page.get("window.copied") });
+    await resultShows(other, "shared 2");
+    same(await program(other), text, "the program");
+    quiet(page);
+    quiet(other);
+    await Promise.all([page.close(), other.close()]);
+  },
+
+  async "a program can be taken away, as a file and as a page"() {
+    const saved = join(work, "saved");
+    mkdirSync(saved);
+    const page = await open({ saved });
+    await page.inside("Each person");
+    const files = ["split_bill.lang", "split_bill.html"].map((name) => join(saved, name));
+    for (const [i, name] of ["save.lang", "save.html"].entries()) {
+      await page.press("button", "Save");
+      await page.press("button", TEXT[name].en);
+      for (let left = 200; left > 0 && !existsSync(files[i]); left -= 1) await pause(20);
+    }
+    same(readFileSync(files[0], "utf8"), await program(page), "the file");
+    const other = await Page.open(pathToFileURL(files[1]).href);
+    await other.shows("Each person");
+    quiet(page);
+    quiet(other);
+    await Promise.all([page.close(), other.close()]);
+  },
+
+  async "a program without an end can be stopped"() {
+    const page = await open();
+    await write(page, "n = 0\nwhile true {\n  n += 1\n}\n");
+    await page.press("button", "Run");
+    await page.press("button", "Stop");
+    await resultShows(page, TEXT.stopped.en);
+    await write(page, 'window "Loop" { button "Begin" { while true { x = 1 } } }\ntest "loop" { while true { x = 1 } }\n');
+    await (await page.inside("Begin")).press("button", "Begin");
+    await page.press("button", "Stop");
+    await resultShows(page, TEXT.stopped.en);
+    await page.press("button", "Test");
+    await page.press("button", "Stop");
+    await resultShows(page, TEXT.stopped.en);
+    await page.press("button", "Result");
+    await write(page, 'print("on we go")\n');
+    await resultShows(page, "on we go");
+    quiet(page);
+    await page.close();
+  },
+
+  async "what somebody wrote is there again the next time"() {
+    const page = await open();
+    await write(page, 'print("still here")\n');
+    await resultShows(page, "still here");
+    await page.close();
+    const next = await open({ after: page });
+    await resultShows(next, "still here");
+    await next.close();
+  },
+
+  async "a phone shows one side at a time"() {
+    const page = await open({ width: 390, height: 780 });
+    const seen = () => page.get("['#sheet', '#result'].filter((part) => document.querySelector(part).checkVisibility())");
+    same(await seen(), ["#sheet"], "what is seen first");
+    await page.press("button", "Result");
+    same(await seen(), ["#result"], "what is seen then");
+    await page.inside("Each person");
+    await page.press("button", "Program");
+    same(await seen(), ["#sheet"], "what is seen in the end");
+    quiet(page);
+    await page.close();
+  },
+
+  async "without workers, programs run in the page"() {
+    for (const before of [
+      "delete window.Worker;",
+      "window.Worker = class { constructor() { setTimeout(() => this.onerror?.(new Event('error'))); } postMessage() {} terminate() {} };",
+    ]) {
+      const page = await open({ before });
+      await page.inside("Each person");
+      await write(page, 'name = input("Who? ")\nprint("Hello, {name}!")\n');
+      await page.type("textbox", TEXT.answer.en, "Ada");
+      await page.key("Enter");
+      await resultShows(page, "Hello, Ada!");
+      quiet(page);
+      await page.close();
+    }
+  },
+
+  async "a browser that is too old is told so"() {
+    const page = await open({ before: "delete window.DecompressionStream;", ready: "document.querySelector('.note')" });
+    await page.shows(TEXT.nowasm.en);
+    quiet(page);
+    await page.close();
+  },
+};
+
+// The page in each language: its first program, what it says about Lang, and
+// whether everything can be read and has room.
+for (const language of LANGUAGES) {
+  tests[`the page in ${language}`] = async () => {
+    const page = await open();
+    await page.choose("Language", language);
+    same(await page.get("[document.documentElement.lang, document.title]"), [language, TEXT.title[language]], "the page");
+    same(await page.get("document.querySelector('#strip [aria-checked=true]').value"), language, "the language of the program");
+    await page.until("document.querySelector('iframe')");
+    await fits(page);
+    await readable(page, "light");
+    await page.dark(true);
+    await readable(page, "dark");
+    for (const [i, sample] of ["s1", "s2", "s3", "s5", "s4"].entries()) {
+      const [code, result] = TEXT[sample][language].split("\n→ ");
+      await page.get(`document.querySelectorAll(".sample button")[${i}].click()`);
+      same(await program(page), code, "the program of a sample");
+      if (result) await resultShows(page, result);
+      else await page.inside(/["「](.*?)["」]/.exec(code)[1]);
+      same(await page.get("document.querySelector('#problem').hidden"), true, `no mistake in ${code}`);
+    }
+    quiet(page);
+    await page.close();
+  };
+}
+
+// Three of them at a time.
+const names = Object.keys(tests).filter((name) => process.argv.length < 3
+  || process.argv.slice(2).some((topic) => name.includes(topic)));
+await Promise.all([1, 2, 3].map(async () => {
+  while (names.length > 0) {
+    const name = names.shift();
+    await test(name, tests[name]);
+  }
+}));
+await end("playground");

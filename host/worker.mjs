@@ -29,6 +29,7 @@
 // a program that does not use a folder. {failed} says that something went wrong
 // in here.
 
+import { noting, runCommand as command } from "./command.mjs";
 import { CLOCK, inMemory, notes, open, pageSystem } from "./lang.mjs";
 
 const MADE = "program.wasm";
@@ -81,16 +82,6 @@ export function serve(port, node = null) {
   let made = null;
   let program = null;
 
-  // Files in memory. What is written there goes into the answer.
-  function remembered(contents) {
-    const files = inMemory(contents);
-    const noted = (todo) => (name, data) => {
-      todo(name, data);
-      wrote[name] = files.read(name);
-    };
-    return { ...files, write: noted(files.write), append: noted(files.append) };
-  }
-
   // The system for a program. In a folder of this computer it is the real one,
   // but for what somebody types here and sees here.
   function systemFor(folder, options) {
@@ -100,21 +91,19 @@ export function serve(port, node = null) {
     return (n, call) => ([0, 35, 1016].includes(n) ? page : all)(n, call);
   }
 
+  // The files of a program. What it writes in memory goes into the answer.
+  const filesOf = (folder, files) => (folder ? node.disk(folder) : noting({ ...files }, wrote));
+
   // Runs the lang command. What it starts runs here too, in its place.
-  function runCommand(args, contents, { folder, files = {}, command, reader, colors = false }) {
+  function runCommand(args, contents, { folder, files = {}, command: module, reader, colors = false }) {
     const write = (_, bytes) => print(bytes);
-    const start = (bytes, name, given) => open(new WebAssembly.Module(bytes), {
-      name, args: given, write, byLine: true,
-      files: folder ? node.disk(folder) : remembered({ ...files }),
-      system: systemFor(folder, { write, wait: pause, colors, more: typed }),
-    }).code;
-    const again = (given) => open(command, { ...world, args: given }).code;
-    // By its name the command knows that it is a module, and makes such.
-    const world = {
-      name: "lang.wasm", write, byLine: true, files: node ? node.sources(contents) : inMemory(contents),
-      system: pageSystem({ variables: { LC_ALL: reader }, colors, start, again }),
-    };
-    return again(["--runtime", "runtime", ...args]);
+    return command(module, args, {
+      files: node ? node.sources(contents) : inMemory(contents), language: reader, colors, write,
+      start: (bytes, name, given) => open(new WebAssembly.Module(bytes), {
+        name, args: given, write, byLine: true, files: filesOf(folder, files),
+        system: systemFor(folder, { write, wait: pause, colors, more: typed }),
+      }).code,
+    });
   }
 
   // The next line that somebody types. A thread waits for it. A web worker gets
@@ -167,7 +156,7 @@ export function serve(port, node = null) {
     try {
       program = open(module, {
         name, write, byLine: true,
-        files: folder ? node.disk(folder) : remembered({ ...files }),
+        files: filesOf(folder, files),
         system: systemFor(folder, { input: lines, more: typed, write, clock, wait, colors }),
       });
     } catch (e) {

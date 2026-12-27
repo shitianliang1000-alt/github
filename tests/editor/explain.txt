@@ -25,7 +25,7 @@ This program (5 lines, written in English)
   $
 
 ■ Tests
-  1 (run them with the Test button)
+  1
 
 === in Japanese, with a window
 ? explain ja
@@ -46,7 +46,7 @@ This program (5 lines, written in English)
   ネットワーク: 使えません（Lang にはネットワーク機能がありません）
 
 ■ テスト
-  0 件（「テスト」ボタンで実行）
+  0
 
 === files whose texts would tell more
 ? explain en
@@ -67,7 +67,7 @@ This program (3 lines, written in English)
   • pay(x) — uses tools, and what that does is not known here
 
 ■ Tests
-  0 (run them with the Test button)
+  0
 
 ■ Imports
   • tools (cannot be read here)
@@ -93,7 +93,7 @@ This program (2 lines, written in English)
   • pay(x) — writes files
 
 ■ Tests
-  0 (run them with the Test button)
+  0
 
 ■ Imports
   • tools

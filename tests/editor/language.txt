@@ -1,0 +1,48 @@
+The language that a program is written in. See tests/language.mjs for the
+format.
+
+=== by its keywords and the names of functions
+? language en
+表示("Hello")
+---
+ja
+
+=== the words in its texts do not count
+? language ja
+print("こんにちは")
+---
+en
+
+=== the names of the program do not count, also when Lang has them in a language
+? language ja
+単位 = 10
+print(ceil(25 / 単位) * 単位)
+---
+en
+
+=== the functions for windows count
+? language en
+画面 "Hi" {
+  "OK"ボタン { }
+}
+---
+ja
+
+=== one that says it itself
+? language en
+# lang: es
+---
+es
+
+=== numbers are the same everywhere
+? language ja
+1 + 2
+---
+nobody can tell
+
+=== also with a mistake
+? language en
+만약 1 == 1 {
+  출력("하나"
+---
+ko

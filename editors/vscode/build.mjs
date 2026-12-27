@@ -13,11 +13,10 @@ import { execFileSync } from "node:child_process";
 import {
   cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
+import { bundle, pageFile, root } from "../../web/tools.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, "../..");
+const here = join(root, "editors/vscode");
 const dist = join(here, "dist");
 const [compiler, command] = ["stage3.wasm", "lang.wasm"]
   .map((name) => resolve(process.argv[2] ?? join(root, "build"), name));
@@ -47,57 +46,18 @@ writeFileSync(join(dist, "runtime.json"), JSON.stringify(runtime));
 
 // ----------------------------------------------------- the glue, JavaScript
 
-// Puts a module and all that it imports into one file, as VS Code wants it.
-// Every module becomes a function that gives what the module exports. This
-// knows the few forms of import and export that the sources use.
-function bundle(main) {
-  const done = new Map();
-  const parts = [];
-  function add(file) {
-    if (done.has(file)) return done.get(file);
-    const name = `module${done.size + 1}`;
-    done.set(file, name);
-    const text = readFileSync(file, "utf8");
-    if (file.endsWith(".json")) {
-      parts.push(`const ${name} = { default: ${JSON.stringify(JSON.parse(text))} };`);
-      return name;
-    }
-    const given = [];
-    const code = text
-      .replace(/^import \* as (\w+) from "vscode";$/gm, 'const $1 = require("vscode");')
-      .replace(/^import (?:\* as )?(\w+|\{[^}]*\}) from "(node:\w+)";$/gm,
-        (_, names, from) => `const ${names} = fromNode("${from}");`)
-      .replace(/^import (\w+) from "(\..*)" with \{ type: "json" \};$/gm,
-        (_, local, from) => `const { default: ${local} } = ${add(resolve(dirname(file), from))};`)
-      .replace(/^import (\{[^}]*\}) from "(\..*)";$/gm,
-        (_, names, from) => `const ${names} = ${add(resolve(dirname(file), from))};`)
-      .replace(/^export ((?:async )?function|const|let|class) (\w+)/gm, (_, kind, exported) => {
-        given.push(exported);
-        return `${kind} ${exported}`;
-      });
-    const left = code.match(/^(import|export)\b.*$/m);
-    if (left) throw new Error(`${file}: the bundle does not know this form: ${left[0]}`);
-    parts.push(`// ${relative(root, file).replaceAll("\\", "/")}\n`
-      + `const ${name} = (() => {\n${code}\nreturn { ${given.join(", ")} };\n})();`);
-    return name;
-  }
-  const last = add(join(here, main));
-  // What VS Code runs in a web page has no parts of Node.js, and asks for none.
-  const fromNode = parts.some((part) => part.includes("fromNode("))
-    ? 'const fromNode = (name) => (typeof require === "function" ? require(name) : {});\n\n' : "";
-  return `"use strict";\n${fromNode}${parts.join("\n\n")}\n\nif (typeof module === "object") `
-    + `module.exports = ${last};\n`;
-}
-writeFileSync(join(dist, "extension.js"), bundle("src/extension.js"));
-writeFileSync(join(dist, "worker.js"), bundle("src/worker.js"));
+// As VS Code wants a script: in one file.
+const script = (main) => bundle(join(here, main), (first) =>
+  `\nif (typeof module === "object") module.exports = ${first};\n`);
+writeFileSync(join(dist, "extension.js"), script("src/extension.js"));
+writeFileSync(join(dist, "worker.js"), script("src/worker.js"));
 
 // ------------------------------------------------- the page of the windows
 
 // The page that browsers get (compiler/page.lang), dark when VS Code is.
-const page = (name) => readFileSync(join(root, "runtime/page", name), "utf8");
 const DARK = /@media \(prefers-color-scheme: dark\) \{\n  (:root|\.tinted) \{/g;
 const BY_NIGHT = "html:has(> .vscode-dark, > .vscode-high-contrast:not(.vscode-high-contrast-light))";
-const style = page("window.css");
+const style = pageFile("window.css");
 if (style.match(/color-scheme: dark/g).length !== style.match(DARK).length) {
   throw new Error("window.css has its dark colors elsewhere");
 }
@@ -107,10 +67,10 @@ const parts = {
   style: style.replace(DARK, (_, what) => `@media all {\n  ${BY_NIGHT}${what === ":root" ? "" : ` ${what}`} {`)
     + readFileSync(join(here, "src/page.css"), "utf8"),
   program: "",
-  script: `${page("window.js").replace(/^export /gm, "")}\n${readFileSync(join(here, "src/page.js"), "utf8")}`,
+  script: `${pageFile("window.js").replace(/^export /gm, "")}\n${readFileSync(join(here, "src/page.js"), "utf8")}`,
 };
 const html = Object.entries(parts)
-  .reduce((made, [name, text]) => made.replace(`{{${name}}}`, () => text), page("window.html"))
+  .reduce((made, [name, text]) => made.replace(`{{${name}}}`, () => text), pageFile("window.html"))
   .replace('<script type="module">', '<script type="module" nonce="{{nonce}}">');
 writeFileSync(join(dist, "window.html"), html);
 

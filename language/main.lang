@@ -33,6 +33,8 @@ if question == "colors" {
   print(editor.symbol_list(src))
 } else if question == "needs" {
   print(editor.needs_json(src))
+} else if question == "language" {
+  print(editor.language_json(src))
 } else if question == "explain" {
   print(editor.explanation(src, language, args()[5..len(args())]))
 } else if question == "translate" {

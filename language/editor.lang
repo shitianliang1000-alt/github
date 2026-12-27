@@ -22,6 +22,7 @@
 #             what the program defines (see symbols.lang)
 #   needs     {input, permissions, imports, windows}: true for what
 #             the program needs to run (see running.lang)
+#   language  the code of the language that the program is written in, or null
 #   explain   {text, missing}: what the program does (see explain.lang), and
 #             the files whose texts would tell more; or {problem} as below
 #   translate  {text}: the program in another language, or {problem} with the
@@ -213,6 +214,14 @@ fn needs_json(src) {
   return json.object(map(found, (value, key) => str(value)))
 }
 
+fn language_json(src) {
+  own = detect.begin(src, "en").own
+  if own == nil {
+    return "null"
+  }
+  return json.quoted(own)
+}
+
 # `given` has names of files and after each name the text of the file.
 fn explanation(src, language, given) {
   c = check.look_at(src, language)
@@ -232,7 +241,7 @@ fn explanation(src, language, given) {
       }
       get(texts, file)
     },
-    how_test: count => messages.say("\{\} (run them with the Test button)", [count]),
+    how_test: count => str(count),
     found: counts => messages.say("\{\} and \{\}", counts)
   })
   return json.object({text: json.quoted(text), missing: json.listed(unique(missing))})
