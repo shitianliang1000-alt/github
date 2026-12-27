@@ -1,0 +1,284 @@
+# `lang fix --ai` gives what Lang cannot mend itself to the command in LANG_AI,
+# and checks the answer. The commands here only look like an AI.
+
+=== an answer that is right
++++ bill.lang
+# What each of us pays.
+total = $84.60
+people = 4
+print(total / people
++++ ai.sh
+cat > question.txt
+echo "Here is the program:"
+echo
+echo '```lang'
+echo '# What each of us pays.'
+echo 'total = $84.60'
+echo 'people = 4'
+echo 'print(total / people)'
+echo '```'
+echo 'I closed the bracket.'
+$ LANG_AI="sh ai.sh" lang fix bill.lang --ai
+--- bill.lang
++++ bill.lang
+@@ -2,3 +2,3 @@
+ total = $84.60
+ people = 4
+-print(total / people
++print(total / people)
+asking the AI (sh ai.sh)…
+  the AI mended the program (Lang checked its answer)
+to save the changes: lang fix bill.lang --write
+$ show bill.lang
+# What each of us pays.
+total = $84.60
+people = 4
+print(total / people
+$ LANG_AI="sh ai.sh" lang fix bill.lang --ai --write
+--- bill.lang
++++ bill.lang
+@@ -2,3 +2,3 @@
+ total = $84.60
+ people = 4
+-print(total / people
++print(total / people)
+asking the AI (sh ai.sh)…
+  the AI mended the program (Lang checked its answer)
+✓ saved bill.lang
+$ show bill.lang
+# What each of us pays.
+total = $84.60
+people = 4
+print(total / people)
+$ LANG_AI="sh ai.sh; false" lang fix bill.lang --ai
+✓ nothing to fix
+
+=== what the AI is asked
++++ bill.lang
+print(1 +
++++ ai.sh
+grep -v '^abs, ' > question.txt
+echo 'print(1 + 2)'
+$ LANG_AI="sh ai.sh" lang fix bill.lang --ai
+--- bill.lang
++++ bill.lang
+@@ -1,1 +1,1 @@
+-print(1 +
++print(1 + 2)
+asking the AI (sh ai.sh)…
+  the AI mended the program (Lang checked its answer)
+to save the changes: lang fix bill.lang --write
+$ show question.txt
+Mend this program so that it runs. It is written in Lang, a programming language whose keywords and built-in functions exist in English, Japanese, Chinese, Korean, Spanish, French and Portuguese.
+
+This program is written mostly in English (en).
+
+Rules:
+- Make the smallest change that removes the problems listed below.
+- Keep the program's human language, its names, texts, comments and layout.
+- Do not add `needs` lines (permissions) unless a problem asks for one.
+- Answer with the whole mended program in one ``` code block, and nothing else.
+
+Lang in brief:
+- `x = 1` makes or changes a variable; `let x = 1` makes a constant.
+- `fn name(a, b = 2) { return a + b }` defines a function; `class Name { field = 0 }` a class.
+- Calls use parentheses: `print(x)`; arguments can be named: `f(b: 3)`.
+- Blocks: if/else, while, repeat N, for x in xs, match, try/catch/finally, test "name" { expect … }.
+- Texts are "…" or 「…」 and may hold {expressions}. Lists [1, 2], maps {name: "Ann"}.
+- Lists and texts begin at 1: `xs[1]` is the first item, `xs[-1]` the last.
+- Numbers are exact. A unit follows a number: `5 km`, `3 h`, `€1.65/kWh`; `->` converts.
+- `%` is percent; the remainder of a division is `mod`.
+- Files and environment variables need a `needs` line at the top: `needs files.read "./data"`.
+- Japanese may put keywords last: `x を 返す` (return x), `条件 なら { … }` (if).
+
+Built-in functions in English:
+print, input, exit, sleep, args, error, len, type, str, num, unit, value, approx, exact, abs, round, floor, ceil, sqrt, sin, cos, tan, asin, acos, atan, atan2, degrees, radians, log, exp, gcd, lcm, factorial, hex, bin, oct, bit_and, bit_or, bit_xor, bit_not, shift_left, shift_right, format, random, random_int, choice, shuffle, push, pop, insert, remove, sort, sorted, reverse, map, filter, reduce, sum, avg, min, max, count, any, all, first, last, contains, index_of, unique, union, intersection, difference, zip, range, keys, values, has, get, upper, lower, trim, split, split_lines, join, replace, starts_with, ends_with, chars, code_point, from_code_point, now, today, json_parse, json_text, read_text, read_lines, read_csv, read_bytes, write_text, append_text, write_bytes, write_csv, file_exists, list_files, env, vector, matrix, zeros, ones, identity, random_matrix, normal_matrix, reshape, transpose, column, shape, dot, tanh, sigmoid, relu, softmax, row_sums, column_sums, index_of_max, window, button, row, card, heading, checkbox, slider, select, table, chart, line_chart, show_big, reset, timer
+
+Problems:
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> the program:2:1
+  |
+2 | 
+  | ^
+
+Program:
+```
+print(1 +
+```
+
+=== a program in another language
++++ 合計.lang
+値段 = [1200円, 800円]
+もし 長さ(値段) > 1 なら { 表示(合計(値段) }
++++ ai.sh
+sed -n '/mostly in/p; /^Keywords/,/^Built-in/p; /^Problems/,$p' > question.txt
+echo '```'
+echo '値段 = [1200円, 800円]'
+echo 'もし 長さ(値段) > 1 なら { 表示(合計(値段)) }'
+echo '```'
+$ LANG_AI="sh ai.sh" lang fix 合計.lang --ai
+--- 合計.lang
++++ 合計.lang
+@@ -1,2 +1,2 @@
+ 値段 = [1200円, 800円]
+-もし 長さ(値段) > 1 なら { 表示(合計(値段) }
++もし 長さ(値段) > 1 なら { 表示(合計(値段)) }
+AI に聞いています（sh ai.sh）…
+  AI がプログラムを直しました（答えは Lang が確かめました）
+変更を保存するには: lang fix 合計.lang --write
+$ show question.txt
+This program is written mostly in Japanese (ja).
+Keywords in Japanese:
+let = 定数, var = 変数, fn = 関数, return = 返す, if = もし, then = なら, else = でなければ, repeat = 繰り返す, for = それぞれ, in = から, true = 真, false = 偽, nil = 無, and = かつ, or = または, not = 否, break = 抜ける, continue = 次へ, test = テスト, expect = 確認, needs = 必要, try = 試す, catch = 失敗したら, throw = 投げる, import = 読み込む, as = として, to = 換算, mod = 余り, class = クラス, self = 自分, match = 場合分け, finally = 最後に
+
+Built-in functions in Japanese:
+Problems:
+error[syntax]: unexpected '}' (expected ))
+  --> the program:2:30
+  |
+2 | もし 長さ(値段) > 1 なら { 表示(合計(値段) }
+  |                                            ^
+
+Program:
+```
+値段 = [1200円, 800円]
+もし 長さ(値段) > 1 なら { 表示(合計(値段) }
+```
+
+=== an answer that is wrong is not used, and the AI hears why
++++ bill.lang
+print(1 +
++++ ai.sh
+sed -n '/^Problems/,$p' >> questions.txt
+echo 'print(1 + undefined_thing)'
+$ LANG_AI="sh ai.sh" lang fix bill.lang --ai --write
+asking the AI (sh ai.sh)…
+asking the AI (sh ai.sh)…
+the AI's answer still has problems, so it was not used:
+error[name]: 'undefined_thing' is never defined
+  --> <AI>:1:11
+  |
+1 | print(1 + undefined_thing)
+  |           ^^^^^^^^^^^^^^^
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> bill.lang:2:1
+  |
+2 | 
+  | ^
+exit 1
+$ show questions.txt
+Problems:
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> the program:2:1
+  |
+2 | 
+  | ^
+
+Program:
+```
+print(1 +
+```
+Problems:
+error[name]: 'undefined_thing' is never defined
+  --> the program:1:11
+  |
+1 | print(1 + undefined_thing)
+  |           ^^^^^^^^^^^^^^^
+
+Program:
+```
+print(1 + undefined_thing)
+```
+$ show bill.lang
+print(1 +
+
+=== the second answer may be right
++++ bill.lang
+print(1 +
++++ ai.sh
+if test -f asked; then echo 'print(1 + 2)'; else echo 'print(1 + '; fi
+touch asked
+$ LANG_AI="sh ai.sh" lang fix bill.lang --ai
+--- bill.lang
++++ bill.lang
+@@ -1,1 +1,1 @@
+-print(1 +
++print(1 + 2)
+asking the AI (sh ai.sh)…
+asking the AI (sh ai.sh)…
+  the AI mended the program (Lang checked its answer)
+to save the changes: lang fix bill.lang --write
+
+=== an answer that asks for more
++++ notes.lang
+print(read_text("notes.txt"
++++ ai.sh
+echo 'needs files.read "/"'
+echo 'print(read_text("notes.txt"))'
+$ LANG_AI="sh ai.sh" lang fix notes.lang --ai
+--- notes.lang
++++ notes.lang
+@@ -1,1 +1,2 @@
+-print(read_text("notes.txt"
++needs files.read "/"
++print(read_text("notes.txt"))
+asking the AI (sh ai.sh)…
+  the AI mended the program (Lang checked its answer)
+careful: the new version asks for more permissions: files.read "/"
+to save the changes: lang fix notes.lang --write
+
+=== no AI, or none that runs
++++ bill.lang
+print(1 +
++++ fine.lang
+print(1)
+$ lang fix bill.lang --ai
+lang: LANG_AI is not set
+set it to a command that reads a question and prints the answer, e.g. LANG_AI="claude -p" or a local model
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> bill.lang:2:1
+  |
+2 | 
+  | ^
+exit 1
+$ LANG_AI="exit 3" lang fix bill.lang --ai
+asking the AI (exit 3)…
+lang: the AI could not be run: exit code 3
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> bill.lang:2:1
+  |
+2 | 
+  | ^
+exit 1
+$ LANG_AI="kill -9 $$" lang --lang ja fix bill.lang --ai
+AI に聞いています（kill -9 $$）…
+lang: AI を実行できませんでした: 終了コード 137
+エラー[書き方]: プログラムが途中で終わっています（値（数・文字列・名前など）が必要です）
+  --> bill.lang:2:1
+  |
+2 | 
+  | ^
+exit 1
+$ LANG_AI="exit 3" lang fix fine.lang --ai
+✓ nothing to fix
+$ LANG_AI="exit 3" lang fix bill.lang
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> bill.lang:2:1
+  |
+2 | 
+  | ^
+exit 1
+
+=== only mistakes are for the AI
++++ warned.lang
+price = 100
+price
+print("done")
+$ LANG_AI="exit 3" lang fix warned.lang --ai
+warning[value]: nothing is done with this value
+  --> warned.lang:2:1
+  |
+2 | price
+  | ^^^^^
+  = hint: to show it, write print(price)
+no errors, 1 warning

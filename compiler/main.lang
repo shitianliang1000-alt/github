@@ -10,7 +10,9 @@
 #                                  in all programs in this folder
 #   lang fix FILE                  mends mistakes and shows what it changed
 #                                  (--write saves it, or -o FILE; --standard
-#                                  also writes natural wording the usual way)
+#                                  also writes natural wording the usual way,
+#                                  and --ai asks the AI of LANG_AI to mend the
+#                                  rest)
 #   lang test [FILES]              runs the `test` blocks of these files, or of
 #                                  all programs in this folder
 #   lang explain FILE              tells what a program would do, without
@@ -78,7 +80,7 @@ let WITH_VALUE = {
 }
 let ALONE = {
   "--allow": "allow", "--yes": "allow", "-y": "allow",
-  "--write": "write", "-w": "write", "--standard": "standard",
+  "--write": "write", "-w": "write", "--standard": "standard", "--ai": "ai",
   # Only this command says it, to itself (testing.lang).
   "--counted": "counted"
 }
@@ -100,7 +102,7 @@ let wrong = common.wrong
 fn read_words(words) {
   o = {
     todo: nil, file: nil, files: [], language: nil, runtime: nil, allow: false,
-    to: nil, out: nil, write: false, standard: false, counted: false,
+    to: nil, out: nil, write: false, standard: false, ai: false, counted: false,
     mistake: nil
   }
   i = 1

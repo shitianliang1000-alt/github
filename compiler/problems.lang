@@ -14,25 +14,31 @@ import "speak"
 # `p` is a problem as language/check.lang describes it, and `text` the program
 # in the file of this name.
 fn show(p, name, text) {
+  complain(described(p, name, text))
+}
+
+fn described(p, name, text) {
   head = messages.say(p.level)
   if p.kind != nil {
     head += "[" + p.kind + "]"
   }
-  complain(head + ": " + p.message)
   before = split(text[1..p.start], "\n")
   line = shown_line(text, p.start - len(before[-1]))
   number = str(len(before))
   gap = repeated(" ", len(number))
   column = min(len(before[-1]), len(line))
   marked = line[column + 1..min(column + p.end - p.start, len(line))]
-  complain(gap + " --> " + name + ":" + number + ":" + str(len(before[-1]) + 1))
-  complain(gap + " |")
-  complain(number + " | " + replace(line, "\t", "    "))
-  complain(gap + " | " + repeated(" ", width(line[1..column])) +
-    repeated("^", max(width(marked), 1)))
+  lines = [
+    head + ": " + p.message,
+    gap + " --> " + name + ":" + number + ":" + str(len(before[-1]) + 1),
+    gap + " |",
+    number + " | " + replace(line, "\t", "    "),
+    gap + " | " + repeated(" ", width(line[1..column])) + repeated("^", max(width(marked), 1))
+  ]
   if p.hint != nil {
-    complain("  = " + messages.say("hint") + ": " + p.hint)
+    push(lines, "  = " + messages.say("hint") + ": " + p.hint)
   }
+  return join(lines, "\n")
 }
 
 # Ends the command because a file is no text.

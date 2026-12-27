@@ -25,6 +25,7 @@
 //   error[permission]: …
 //   exit 1
 //   $ lang ask.lang < answers.txt         (what somebody types is in a file)
+//   $ LANG_AI="sh ai.sh" lang fix a.lang   (with more in the environment)
 //   $ show out/new.txt                    (what is in a file now)
 //   there is no such file
 //
@@ -65,7 +66,7 @@ for (const name of ["LANG_MESSAGES", "KOTOBA_LANG"]) delete env[name];
 // A line of a test file as a person reads it: with "" around words with
 // spaces.
 function wordsOf(line) {
-  return [...line.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
+  return [...line.matchAll(/(\w+=)?"([^"]*)"|(\S+)/g)].map((m) => m[3] ?? (m[1] ?? "") + m[2]);
 }
 
 function testsOf(file) {
@@ -85,7 +86,7 @@ function testsOf(file) {
     } else if (line.startsWith(">>> ") && t.calls.length === 0) {
       t.links.push(wordsOf(line.slice(4)));
       part = null;
-    } else if (/^\$ (lang|show)\b/.test(line)) {
+    } else if (/^\$ (\w+=("[^"]*"|\S*) )*(lang|show)\b/.test(line)) {
       part = { line, words: wordsOf(line.slice(2)), text: [], from: i + 1 };
       t.calls.push(part);
     } else if (part) {
@@ -104,10 +105,11 @@ function testsOf(file) {
   return tests;
 }
 
-function execute(args, folder, typed) {
+function execute(args, folder, typed, more) {
   const [first, ...rest] = [...start, ...args];
   return new Promise((done) => {
-    const child = execFile(first, rest, { cwd: folder, env, timeout: 60000 }, (e, out, err) => {
+    const world = { cwd: folder, env: { ...env, ...more }, timeout: 60000 };
+    const child = execFile(first, rest, world, (e, out, err) => {
       done({ out, err, code: e ? e.code ?? e.signal : 0 });
     });
     // The program may end before it has read everything.
@@ -140,7 +142,9 @@ async function runTest(test) {
       symlinkSync(target, join(folder, name));
     }
     for (const call of test.calls) {
-      const [what, ...args] = call.words;
+      const begin = call.words.findIndex((w) => !/^\w+=/.test(w));
+      const more = Object.fromEntries(call.words.slice(0, begin).map((w) => w.split(/=(.*)/s)));
+      const [what, ...args] = call.words.slice(begin);
       let got;
       if (what === "show") {
         got = show(args[0], folder);
@@ -148,7 +152,7 @@ async function runTest(test) {
         const from = args.indexOf("<");
         const typed = from < 0 ? "" : readFileSync(join(folder, args[from + 1]));
         const said = from < 0 ? args : args.slice(0, from);
-        const { out, err, code } = await execute(said, folder, typed);
+        const { out, err, code } = await execute(said, folder, typed, more);
         got = `${out}${err}${code ? `exit ${code}\n` : ""}`
           .replaceAll(folder, "/here").replaceAll(dirname(folder), "/around")
           // How long the tests took: (0.05s), （0.05 秒）.

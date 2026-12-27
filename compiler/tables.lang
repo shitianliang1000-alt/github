@@ -90,6 +90,7 @@ let BUILTINS = {
   ask: {"1": "command.b_ask"},
   run_program: {"3": "command.b_run_program"},
   start_again: {"1": "command.b_start_again"},
+  run_shell: {"2": "command.b_run_shell"},
   milliseconds: {"0": "command.b_milliseconds"},
   num: {"1": "numbers.b_num"},
   approx: {"1": "numbers.b_approx"},

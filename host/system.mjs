@@ -23,10 +23,11 @@ function sleep(ms) {
 //   write    gets what the program writes (nothing: it goes to the screen)
 //   start    runs a module, for call 1005
 //   again    runs this program again, for call 1009
+//   shell    runs a command of the shell, for call 1010
 //   lead     follows the links in a path, for call 1006
 //   folder   where names of files without a folder are looked for
 export function nodeSystem({
-  write = null, start = null, again = null, lead = null, folder = null,
+  write = null, start = null, again = null, shell = null, lead = null, folder = null,
 } = {}) {
   // Where names of files without a folder are looked for. The program can
   // change it; a thread of Node.js cannot change that of the process.
@@ -37,6 +38,8 @@ export function nodeSystem({
     // A / at the end asks for a folder.
     return path.resolve(here, name) + (/[/\\]$/.test(name) ? path.sep : "");
   };
+  // What the last command of the shell wrote.
+  let written = new Uint8Array(0);
   // The files that the program has open. The first three are always there.
   const open = new Map([0, 1, 2].map((fd) => [fd, { fd, at: null }]));
   const file = (n) => {
@@ -296,6 +299,23 @@ export function nodeSystem({
       const args = decoder.decode(call.bytes(call.number(0), call.number(1))).split("\0");
       args.pop();
       return again(args);
+    },
+    // Runs a command of the shell with what it gets to read. Puts the number
+    // that it ends with, and returns how many bytes it wrote; call 1011 has
+    // them.
+    1010(call) {
+      if (!shell) return -38;
+      const told = shell(call.text(call.number(0)), call.bytes(call.number(1), call.number(2)));
+      if (!told) return -2;
+      const code = new DataView(new ArrayBuffer(8));
+      code.setBigInt64(0, BigInt(told.code), true);
+      call.put(call.number(3), new Uint8Array(code.buffer));
+      written = told.output;
+      return written.length;
+    },
+    1011(call) {
+      call.put(call.number(0), written);
+      return 0;
     },
     // Where a folder leads, for the question whether a program may run.
     1006(call) {

@@ -1,10 +1,12 @@
 // What programs get when Node.js runs them: files on the disk, the screen,
 // and what else they ask the system for (system.mjs).
 
+import { spawnSync } from "node:child_process";
 import {
   appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync,
   realpathSync, rmSync, writeFileSync, writeSync,
 } from "node:fs";
+import { constants } from "node:os";
 import { basename, dirname, join, parse, resolve, sep } from "node:path";
 import { isInside, open } from "./lang.mjs";
 import { nodeSystem } from "./system.mjs";
@@ -120,7 +122,17 @@ export function openWithNode(module, { args = [], name = "", write = show, byLin
     return program.code;
   };
   const again = (itsArgs) => open(module, { ...world, name, args: itsArgs }).code;
-  world.system = nodeSystem({ write, start, again, folder, lead: (path) => whereIs(path, folder) });
+  // A program that a signal ended counts as the shell does it.
+  const shell = (command, input) => {
+    const { status, signal, stdout } = spawnSync(command, {
+      shell: true, input, cwd: folder, stdio: ["pipe", "pipe", "inherit"], maxBuffer: 2 ** 30,
+    });
+    if (!stdout) return null;
+    return { code: status ?? 128 + (constants.signals[signal] ?? 0), output: stdout };
+  };
+  world.system = nodeSystem({
+    write, start, again, shell, folder, lead: (path) => whereIs(path, folder),
+  });
   const program = open(module, { ...world, name, args });
   return shown ?? program;
 }

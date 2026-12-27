@@ -9,6 +9,7 @@ import "../language/messages"
 import "../language/permissions"
 import "../language/rewrite"
 import "../language/tree"
+import "asking"
 import "common"
 import "diff"
 import "gen"
@@ -87,9 +88,16 @@ fn fix(o) {
     text = usual
     complain("  " + messages.say("wrote natural wording the usual way"))
   }
-  left = look(text).problems
+  left = look(text)
+  if o.ai and len(left.problems) > 0 {
+    answer = asking.mend(text, o)
+    if answer != nil {
+      text = answer
+    }
+    left = look(text)
+  }
   difference = diff.unified(file, old, text)
-  if difference == "" and len(left) == 0 {
+  if difference == "" and len(left.problems) + len(left.warnings) == 0 {
     print(messages.say("✓ nothing to fix"))
     if natural {
       complain(messages.say(
@@ -106,13 +114,15 @@ fn fix(o) {
         "careful: the new version asks for more permissions: \{\}", [join(more, ", ")]))
     }
   }
-  for problem in left {
+  for problem in left.warnings + left.problems {
     problems.show(problem, file, text)
   }
   if difference != "" {
     save(text, o)
+  } else if len(left.problems) == 0 {
+    complain(messages.listed([messages.errors(0), messages.warnings(len(left.warnings))]))
   }
-  if len(left) > 0 {
+  if len(left.problems) > 0 {
     return 1
   }
   return 0

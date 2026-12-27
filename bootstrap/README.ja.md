@@ -104,6 +104,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `compiler/checking.lang` | `lang check` と `lang fix`（`language/` を使う） |
 | `compiler/diff.lang` | ファイルの新旧で違うところ |
 | `compiler/testing.lang` | `lang test`。テストのあるファイルごとに、コマンドをもう一度始める |
+| `compiler/asking.lang` | `lang fix --ai`。AI に何を聞き、答えをどう扱うか |
 | `compiler/usage.lang` | `lang --help` と、使い方がまちがっているときの言葉 |
 | `compiler/scripts.lang` | `lang` コマンドで動かす Python と C のプログラム |
 | `compiler/reader.lang` | `lang` コマンドのために、7つの言葉で書かれたプログラムを `language/` で読む |
@@ -214,7 +215,7 @@ OS も同じ方法で足していけます。それまでは、WebAssembly の�
 
 次のことには、まだ Rust 版の Lang が必要です。だいたいこの順で足していきます。
 
-- `lang fix --ai` と、対話モード
+- 対話モード
 - エラーが起きた関数の名前（`= 関数の中: …`）
 - メモリを返すこと（実行ファイルは行列のメモリを返しますが、そのほかのためのガーベジコレクタは
   まだありません。コンパイラが自分をコンパイルするときに使うのは 110 MB、実行ファイルにするときは

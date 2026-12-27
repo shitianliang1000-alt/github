@@ -12,9 +12,10 @@ Lang 0.1.0
   lang check [FILES]
       looks for mistakes without running, in these files or in all programs
       in this folder
-  lang fix FILE [--write] [-o OUTPUT] [--standard]
+  lang fix FILE [--write] [-o OUTPUT] [--standard] [--ai]
       mends mistakes and shows what changes: --write saves it, -o writes it
-      to another file, --standard also writes natural wording the usual way
+      to another file, --standard also writes natural wording the usual way,
+      --ai asks an AI to mend the rest (the command in LANG_AI)
   lang test [FILES]
       runs the tests of these files, or of all programs in this folder
   lang explain FILE
@@ -52,9 +53,10 @@ Lang 0.1.0
   lang check [ファイル…]
       動かさずにまちがいを探します。ファイルを書かなければ、このフォルダのすべ
       てのプログラムを調べます
-  lang fix ファイル [--write] [-o 出力] [--standard]
+  lang fix ファイル [--write] [-o 出力] [--standard] [--ai]
       まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファ
-      イルに書きます。--standard は、自然な書き方もいつもの書き方に直します
+      イルに書きます。--standard は、自然な書き方もいつもの書き方に直しま
+      す。--ai は、残りを AI に直させます（LANG_AI のコマンドを使います）
   lang test [ファイル…]
       ファイルの中のテストを動かします。ファイルを書かなければ、このフォルダの
       すべてのプログラムのテストを動かします
@@ -103,10 +105,11 @@ lang test [FILES]
 'test' is a keyword: test (English), テスト (日本語), 测试 / 測試 (中文), 테스트 (한국어), prueba (Español), test (Français), teste (Português)
   example: test "a sum" { expect 1 + 2 == 3 }
 $ lang --lang es help fix run
-lang fix ARCHIVO [--write] [-o SALIDA] [--standard]
+lang fix ARCHIVO [--write] [-o SALIDA] [--standard] [--ai]
   corrige los errores y muestra lo que cambia: --write lo guarda, -o lo
   escribe en otro archivo, --standard pasa además las frases naturales a la
-  forma habitual
+  forma habitual, --ai pide a una IA que corrija el resto (el comando de
+  LANG_AI)
 
 lang ARCHIVO [ARGUMENTOS]
   ejecuta un programa: .lang, .py o .c

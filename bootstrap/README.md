@@ -109,6 +109,7 @@ further out; `--runtime folder` names another one.
 | `compiler/checking.lang` | `lang check` and `lang fix`, with the help of `language/` |
 | `compiler/diff.lang` | what is different between two versions of a file |
 | `compiler/testing.lang` | `lang test`, which starts the command again for each file with tests |
+| `compiler/asking.lang` | `lang fix --ai`: what an AI is asked, and what becomes of its answer |
 | `compiler/usage.lang` | `lang --help`, and what the command says when it is used wrongly |
 | `compiler/scripts.lang` | programs in Python and C for the `lang` command |
 | `compiler/reader.lang` | reads programs in any of the seven languages with the help of `language/`, for the `lang` command |
@@ -241,7 +242,7 @@ they run the WebAssembly module.
 These still need the Rust version of Lang. They will be added in about this
 order:
 
-- `lang fix --ai` and the interactive mode
+- the interactive mode
 - the names of the functions in which an error happened (`= in function: …`)
 - giving memory back (executables take back matrices, but there is no
   garbage collector for the rest yet; the compiler compiling itself uses

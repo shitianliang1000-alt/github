@@ -665,13 +665,13 @@ es: busca errores sin ejecutar nada, en estos archivos o en todos los programas 
 fr: cherche les erreurs sans rien exécuter, dans ces fichiers ou dans tous les programmes de ce dossier
 pt: procura erros sem executar nada, nestes arquivos ou em todos os programas desta pasta
 
-en: mends mistakes and shows what changes: --write saves it, -o writes it to another file, --standard also writes natural wording the usual way
-ja: まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファイルに書きます。--standard は、自然な書き方もいつもの書き方に直します
-zh: 改正错误并显示改动：--write 保存，-o 写到另一个文件，--standard 还会把自然的说法改成通常的写法
-ko: 잘못을 고치고 바뀌는 곳을 보여 줍니다. --write는 저장하고, -o는 다른 파일에 씁니다. --standard는 자연스러운 표현도 보통 쓰는 방식으로 바꿉니다
-es: corrige los errores y muestra lo que cambia: --write lo guarda, -o lo escribe en otro archivo, --standard pasa además las frases naturales a la forma habitual
-fr: corrige les erreurs et montre ce qui change : --write l'enregistre, -o l'écrit dans un autre fichier, --standard écrit aussi les tournures naturelles de la façon habituelle
-pt: corrige os erros e mostra o que muda: --write salva, -o grava em outro arquivo, --standard também escreve as frases naturais do modo habitual
+en: mends mistakes and shows what changes: --write saves it, -o writes it to another file, --standard also writes natural wording the usual way, --ai asks an AI to mend the rest (the command in LANG_AI)
+ja: まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファイルに書きます。--standard は、自然な書き方もいつもの書き方に直します。--ai は、残りを AI に直させます（LANG_AI のコマンドを使います）
+zh: 改正错误并显示改动：--write 保存，-o 写到另一个文件，--standard 还会把自然的说法改成通常的写法，--ai 让 AI 改正其余的错误（使用 LANG_AI 中的命令）
+ko: 잘못을 고치고 바뀌는 곳을 보여 줍니다. --write는 저장하고, -o는 다른 파일에 씁니다. --standard는 자연스러운 표현도 보통 쓰는 방식으로 바꿉니다. --ai는 나머지를 AI에게 고치게 합니다 (LANG_AI의 명령을 씁니다)
+es: corrige los errores y muestra lo que cambia: --write lo guarda, -o lo escribe en otro archivo, --standard pasa además las frases naturales a la forma habitual, --ai pide a una IA que corrija el resto (el comando de LANG_AI)
+fr: corrige les erreurs et montre ce qui change : --write l'enregistre, -o l'écrit dans un autre fichier, --standard écrit aussi les tournures naturelles de la façon habituelle, --ai demande à une IA de corriger le reste (la commande de LANG_AI)
+pt: corrige os erros e mostra o que muda: --write salva, -o grava em outro arquivo, --standard também escreve as frases naturais do modo habitual, --ai pede a uma IA que corrija o resto (o comando em LANG_AI)
 
 en: runs the tests of these files, or of all programs in this folder
 ja: ファイルの中のテストを動かします。ファイルを書かなければ、このフォルダのすべてのプログラムのテストを動かします
@@ -856,3 +856,11 @@ ko: {} 파일이 없습니다
 es: no hay ningún archivo {}
 fr: il n'y a pas de fichier {}
 pt: não há nenhum arquivo {}
+
+en: exit code {}
+ja: 終了コード {}
+zh: 退出码 {}
+ko: 종료 코드 {}
+es: código de salida {}
+fr: code de sortie {}
+pt: código de saída {}

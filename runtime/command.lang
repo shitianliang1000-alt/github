@@ -278,9 +278,7 @@ fn b_start_again(arguments) {
         passed = load(numbers)
         failed = load(numbers + 8)
       }
-      while system(61, child, 0, 0, 0) == -4 {
-        # Something else woke this up.
-      }
+      wait_for(child, core.alloc(8))
     }
     system(3, from)
   } else {
@@ -298,6 +296,112 @@ fn b_start_again(arguments) {
   core.lpush(found, core.small(passed))
   core.lpush(found, core.small(failed))
   return found
+}
+
+# run_shell(command, input): runs a command of the shell, which gets the input
+# to read, and waits until it ends. Returns the number that it ends with and
+# what it wrote, or nil when it could not be started.
+fn b_run_shell(command, input) {
+  core.want_text(command, 1, named("run_shell"))
+  core.want_text(input, 2, named("run_shell"))
+  core.out_flush()
+  line = core.c_text(command)
+  given = core.utf8_encode(input)
+  size = core.BYTES
+  ending = core.alloc(8)
+  store(ending, 0)
+  p = 0
+  n = 0
+  if NATIVE == 1 {
+    # One pipe to the command and one from it. They are closed in the command
+    # itself, where they are files 0 and 1.
+    ends = core.alloc(16)
+    if system(293, real(ends), 524288) < 0 or system(293, real(ends + 8), 524288) < 0 {
+      return core.NIL
+    }
+    child = system(57)
+    if child == 0 {
+      system(33, load32(ends), 0)
+      system(33, load32(ends + 12), 1)
+      start_shell(line)
+    }
+    system(3, load32(ends))
+    system(3, load32(ends + 12))
+    if child < 0 {
+      return core.NIL
+    }
+    # The input comes from a program of its own: a command may write a lot
+    # before it reads everything.
+    writer = system(57)
+    if writer == 0 {
+      write_all(load32(ends + 4), given, size)
+      host_exit(0)
+    }
+    system(3, load32(ends + 4))
+    room = 65536
+    p = core.alloc(room)
+    while true {
+      if n == room {
+        larger = core.alloc(2 * room)
+        mem_copy(larger, p, n)
+        p = larger
+        room = 2 * room
+      }
+      k = system(0, load32(ends + 8), real(p + n), room - n)
+      if k == -4 {
+        continue
+      }
+      if k <= 0 {
+        break
+      }
+      n += k
+    }
+    system(3, load32(ends + 8))
+    wait_for(child, ending)
+    wait_for(writer, core.alloc(8))
+    # As the shell counts: a program that a signal ended has 128 more.
+    told = load32(ending)
+    if bit_and(told, 127) == 0 {
+      store(ending, bit_and(shift_right(told, 8), 255))
+    } else {
+      store(ending, 128 + bit_and(told, 127))
+    }
+  } else {
+    n = system(1010, real(line), real(given), size, real(ending))
+    if n < 0 {
+      return core.NIL
+    }
+    p = core.alloc(n)
+    system(1011, real(p))
+  }
+  found = core.list_new(2)
+  core.lpush(found, core.small(load(ending)))
+  core.lpush(found, core.utf8_decode(p, n, 1 == 0))
+  return found
+}
+
+# Goes on as the shell that runs the command, with the same environment.
+fn start_shell(line) {
+  if NATIVE == 1 {
+    words = core.alloc(32)
+    store(words, real(core.c_text("sh")))
+    store(words + 8, real(core.c_text("-c")))
+    store(words + 16, real(line))
+    store(words + 24, 0)
+    around = linux.ARGUMENTS + 8 * load(linux.ARGUMENTS) + 16
+    system(59, real(core.c_text("/bin/sh")), real(words), real(around))
+    linux.complain("error: /bin/sh cannot be started\n")
+    host_exit(126)
+  }
+}
+
+# Waits until a program that this one started has ended.
+fn wait_for(child, told) {
+  if NATIVE == 1 {
+    while system(61, child, real(told), 0, 0) == -4 {
+      # Something else woke this up.
+    }
+  }
 }
 
 # Reads n bytes of a file to p. Whether there were as many.
