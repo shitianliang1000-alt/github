@@ -305,22 +305,25 @@ export function open(
   // Runs a part of the program, and returns the number it stops with, or null
   // when it does not stop there.
   const guard = (part) => {
-    try {
+    let next = part;
+    for (let times = 0; ; times += 1) {
       try {
-        part();
+        next();
+        return null;
       } catch (e) {
-        // The stack is full: the program says so, with the line it was at.
-        if (!(e instanceof RangeError)) throw e;
-        exports.too_deep();
+        if (e instanceof Exit) return e.code;
+        if (e instanceof RangeError && times < 1000) {
+          // The stack is full: the program says so, with the line it was at.
+          // One that runs its tests goes on with the next test.
+          next = () => exports.too_deep();
+          continue;
+        }
+        if (!(e instanceof WebAssembly.RuntimeError)) throw e;
+        const where = String(e.stack).split("\n").slice(1, 12).join("\n");
+        write(2, encoder.encode(`error[crash]: ${e.message}\n${where}\n`));
+        return 1;
       }
-    } catch (e) {
-      if (e instanceof Exit) return e.code;
-      if (!(e instanceof WebAssembly.RuntimeError)) throw e;
-      const where = String(e.stack).split("\n").slice(1, 12).join("\n");
-      write(2, encoder.encode(`error[crash]: ${e.message}\n${where}\n`));
-      return 1;
     }
-    return null;
   };
 
   let code = guard(() => exports._start());

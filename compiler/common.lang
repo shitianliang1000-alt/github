@@ -52,6 +52,14 @@ fn speak_to_user(o) {
   languages.read_in(language)
 }
 
+# What is said after all files is in their language when they had only one:
+# `used` has the languages of what was said about them.
+fn speak_like(used, o) {
+  if len(used) != 1 {
+    speak_to_user(o)
+  }
+}
+
 # ---------------------------------------------------------------- the files
 
 # The whole path of a file.

@@ -41,13 +41,14 @@ let STOP = "(stop)"
 # These can be changed afterwards:
 #   given    texts that are not in files, by the paths that they are read by
 #   answers  whether the program shows the value of its last statement
+#   tests    whether the program runs its tests, and not only its statements
 #   found    for `lang check`: counts what is wrong and goes on with the next
 #            program (see checking.lang). Otherwise the command ends
 fn new_reader(asked, system, whole) {
   s = {
     asked: asked, system: system, whole: whole, writer: nil, texts: {},
     said: said, named: languages.named, word: written,
-    zero_is_one: false, given: {}, answers: false, found: nil
+    zero_is_one: false, given: {}, answers: false, tests: false, found: nil
   }
   s.read = path => read(s, path)
   s.refuse = (path, line, kind, message, values) =>
@@ -103,6 +104,7 @@ fn read(s, path) {
   }
   u = {
     text: text, whole: s.whole, names: c.names, called: {}, read_as: {}, matches: [],
+    tests: s.tests and not imported,
     # For the number of a line: where each starts, and the one found last.
     starts: line_starts(text), line: 1
   }
@@ -369,8 +371,20 @@ fn read_statement(u, s) {
     return class_parts(u, s, line)
   }
   if k == "test" {
-    # Only `lang test` runs it.
-    return {k: "pass", line: line}
+    if not u.tests {
+      return {k: "pass", line: line}
+    }
+    # A call of a function that notes it for later (runtime/tests.lang).
+    body = {
+      k: "lambda", line: line, params: [], defaults: [], needed: 0, shown: [],
+      body: statements(u, s.body)
+    }
+    return {
+      k: "expr", line: line, e: {
+        k: "call", line: line, f: {k: "name", line: line, name: "(test)"},
+        args: [{k: "text", line: line, v: s.name}, body], names: []
+      }
+    }
   }
   # break and continue.
   return {k: k, line: line}

@@ -66,6 +66,7 @@ let SPOKEN = ["said", "named", "word"]
 # those first that others import. tables.BUILTINS says which functions are in
 # which part.
 let PARTS = {
+  tests: ["tests"],
   matrix: ["matrix", "vectors", "matrices"],
   amounts: ["units", "amounts"],
   encodings: ["encodings"],
@@ -122,6 +123,11 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
   c = new_program(runtime_dir, as_native)
   c.trusted = trusted
   c.front = front
+  if front != nil and front.tests {
+    # It goes on after a test that fails.
+    c.testing = true
+    c.catches = true
+  }
   c.prelude = load(c, join_path(runtime_dir, "prelude.lang"), "prelude")
   c.runtime = false
   for s in c.prelude.stmts {
@@ -190,7 +196,7 @@ fn empty_program(as_native) {
     ids: {},
     # Whether the program uses matrices and numbers with units, and whether it
     # throws anything, and catches errors.
-    matrices: false, amounts: false, throws: false, catches: false,
+    matrices: false, amounts: false, throws: false, catches: false, testing: false,
     # Whether it has windows, and where the page for them is, and what opens
     # it.
     windows: false, hidden: {}, page: 0, open_page: 0,
@@ -256,6 +262,7 @@ fn tell_files(c) {
         copy.consts.MATRICES = one_if(c.matrices)
         copy.consts.AMOUNTS = one_if(c.amounts)
         copy.consts.CATCHES = one_if(c.catches)
+        copy.consts.TESTING = one_if(c.testing)
         copy.consts.WINDOWS = one_if(c.windows)
         copy.consts.WINDOW_PAGE = c.page
         copy.consts.WINDOW_OPENER = c.open_page
@@ -1962,21 +1969,33 @@ fn compile_start(c, fr, main) {
     call_rt(f, "core.rt_name_units")
     op(f, wasm.DROP)
   }
+  if c.testing {
+    call_rt(f, "tests.rt_ready")
+    op(f, wasm.DROP)
+  }
   if c.catches {
     # An error goes up to here when nothing in the program catches it.
     open(f, "try", wasm.TRY, wasm.NOTHING)
   }
   call(f, main.init)
   op(f, wasm.DROP)
-  if c.windows and c.native {
+  if c.windows and c.native and not c.testing {
     call_rt(f, "server.rt_serve")
     op(f, wasm.DROP)
   }
   if c.catches {
     start_catch(f)
-    call_rt(f, "core.rt_uncaught")
+    if c.testing {
+      call_rt(f, "tests.rt_failed")
+    } else {
+      call_rt(f, "core.rt_uncaught")
+    }
     op(f, wasm.DROP)
     close(f)
+  }
+  if c.testing {
+    call_rt(f, "tests.rt_run_tests")
+    op(f, wasm.DROP)
   }
   call_rt(f, "core.rt_finish")
   fr.made = true

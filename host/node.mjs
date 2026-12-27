@@ -119,7 +119,8 @@ export function openWithNode(module, { args = [], name = "", write = show, byLin
     if (program.windows) shown = program;
     return program.code;
   };
-  world.system = nodeSystem({ write, start, folder, lead: (path) => whereIs(path, folder) });
+  const again = (itsArgs) => open(module, { ...world, name, args: itsArgs }).code;
+  world.system = nodeSystem({ write, start, again, folder, lead: (path) => whereIs(path, folder) });
   const program = open(module, { ...world, name, args });
   return shown ?? program;
 }

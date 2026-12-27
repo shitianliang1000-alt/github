@@ -36,10 +36,7 @@ fn check_all(o, runtime) {
       look_at(file, o, found)
     }
   }
-  # The result is told like the mistakes when they were all in one language.
-  if len(found.languages) != 1 {
-    common.speak_to_user(o)
-  }
+  common.speak_like(found.languages, o)
   if found.errors == 0 and found.warnings == 0 {
     if messages.is_one(len(files)) {
       print(messages.say("✓ no problems found (\{\} file)", [len(files)]))

@@ -125,6 +125,9 @@ var HEAP_END = 0
 var OUT = 0
 var OUT_LEN = 0
 var OUT_FD = 1
+# Where it is kept while it does not go out (tests.lang), or 0: how much room
+# there is, how much of it is used, and at +16 the bytes.
+var KEPT = 0
 # Whether every line is shown at once, for somebody who is watching. It is
 # faster to collect them.
 var BY_LINE = 0
@@ -240,9 +243,31 @@ fn rt_by_line() {
 
 fn out_flush() {
   if OUT_LEN > 0 {
-    host_write(OUT_FD, OUT, OUT_LEN)
+    if KEPT == 0 {
+      host_write(OUT_FD, OUT, OUT_LEN)
+    } else {
+      keep_out()
+    }
     OUT_LEN = 0
   }
+}
+
+fn keep_out() {
+  used = load(KEPT + 8)
+  if used + OUT_LEN > load(KEPT) {
+    more = keeping_room(2 * (used + OUT_LEN))
+    mem_copy(more + 16, KEPT + 16, used)
+    KEPT = more
+  }
+  mem_copy(KEPT + 16 + used, OUT, OUT_LEN)
+  store(KEPT + 8, used + OUT_LEN)
+}
+
+fn keeping_room(size) {
+  p = alloc(size + 16)
+  store(p, size)
+  store(p + 8, 0)
+  return p
 }
 
 # From now on, what is written goes to this file: 1 is the output, and 2 is
@@ -1132,9 +1157,13 @@ fn new_error(kind, message, hint, value) {
   return e
 }
 
-# Whether e is what exit(code) throws, 1 or 0: nothing catches that.
+# The value of a mistake that nothing in the program can catch.
+let NO_CATCH = 8
+
+# Whether nothing in the program can catch e, 1 or 0: what exit(code) throws,
+# and calls that were nested too deeply when that is thrown (tests.lang).
 fn rt_is_end(e) {
-  if load(e + 8) == 0 {
+  if load(e + 8) == 0 or load(e + 40) == NO_CATCH {
     return 1
   }
   return 0
@@ -1155,14 +1184,19 @@ fn rt_uncaught(e) {
     host_exit(untag(load(e + 40)))
     unreachable()
   }
+  show_thrown(e)
+  host_exit(1)
+  unreachable()
+}
+
+# Shows what was thrown, and where in the program that was.
+fn show_thrown(e) {
   LINE = load(e + 32)
   message = load(e + 16)
   if message == 0 {
     message = show(load(e + 40))
   }
   show_error(load(e + 8), message, load(e + 24))
-  host_exit(1)
-  unreachable()
 }
 
 # Shows what is wrong, and where in the program.
@@ -3871,9 +3905,12 @@ fn call_back1(f, a) {
 
 # The host calls this when the calls are nested too deeply for it.
 fn rt_too_deep() {
-  # Nothing in the program can catch this one.
-  hint = said("is there a recursion that never stops? check the stopping condition")
-  show_error(said("limit"), "function calls nested too deeply", hint)
+  e = new_error(said("limit"), said("function calls nested too deeply"),
+    said("is there a recursion that never stops? check the stopping condition"), NO_CATCH)
+  if TESTING == 1 {
+    tests.rt_too_deep(e)
+  }
+  show_thrown(e)
   host_exit(1)
   unreachable()
 }

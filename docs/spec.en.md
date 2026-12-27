@@ -1003,6 +1003,11 @@ An executable or a module says itself what its program declared. One that you ge
 
 `test "name" { … }` runs only with `lang test`, after the rest of the file. It sees the variables of the file; its own do not leave it.
 
+- What the file and its tests write is shown only for a test that fails.
+- A mistake in one test does not stop the others: not even `exit(…)`, which is a mistake there, or calls that are nested too deeply.
+- When the file itself ends with a mistake, its tests do not run. That counts as one test that fails.
+- Each file runs as a program of its own, with the permissions that it asks for. The tests in the files that it imports do not run.
+
 `expect condition` is an error of the kind `test` when the condition is not true. For a comparison it shows both sides. It can stand anywhere in a program.
 
 ```lang
@@ -1034,7 +1039,7 @@ Beyond them, the error is of the kind `limit` or `math`. The playground also sto
 
 ## What compiled programs cannot do yet
 
-The [compiler that is written in Lang](../bootstrap/README.md) does everything on this page, except that it skips `test` blocks.
+The [compiler that is written in Lang](../bootstrap/README.md) does everything on this page.
 
 It can also do what the `lang` command cannot do yet: [blocks after calls](#blocks-after-calls), functions that [keep the variables of a round](#loops), [windows](windows.en.md), and [matrices and vectors](matrices.en.md) with the operator `@`.
 

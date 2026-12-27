@@ -168,14 +168,8 @@ fn b_run_program(bytes, name, arguments) {
     linux.complain("error: the program cannot be started\n")
     host_exit(126)
   } else {
-    # The host runs it: it gets the arguments one after the other, each with
-    # a 0 after it.
-    sb = core.sb_new()
-    for i in 0..<many {
-      core.sb_text(sb, core.lget(arguments, i))
-      core.sb_char(sb, 0)
-    }
-    words = core.utf8_encode(core.sb_done(sb))
+    # The host runs it.
+    words = for_host(arguments)
     size = core.BYTES
     host_exit(system(1005, data, n, words, size, real(core.c_text(name))))
   }
@@ -228,4 +222,103 @@ fn write_all(file, p, n) {
     n -= k
   }
   return 1 == 1
+}
+
+# The arguments of a program as the host gets them: one after the other, each
+# with a 0 after it. BYTES is how many bytes that is.
+fn for_host(arguments) {
+  sb = core.sb_new()
+  for i in 0..<core.llen(arguments) {
+    core.sb_text(sb, core.lget(arguments, i))
+    core.sb_char(sb, 0)
+  }
+  return core.utf8_encode(core.sb_done(sb))
+}
+
+# Starts this command again, with other arguments, and waits until it ends.
+# Returns how many tests passed and how many failed there, as a list of two
+# numbers, or nil when it did not get as far as the tests (see tests.lang).
+fn b_start_again(arguments) {
+  core.want_list(arguments, 1, named("start_again"))
+  many = core.llen(arguments)
+  for i in 0..<many {
+    core.want_text(core.lget(arguments, i), 1, named("start_again"))
+  }
+  core.out_flush()
+  passed = -1
+  failed = 0
+  if NATIVE == 1 {
+    words = core.alloc(8 * many + 16)
+    store(words, real(core.c_text("lang")))
+    for i in 0..<many {
+      store(words + 8 * i + 8, real(core.c_text(core.lget(arguments, i))))
+    }
+    store(words + 8 * many + 8, 0)
+    # The numbers come through a pipe, and file 3 is its end there.
+    ends = core.alloc(8)
+    if system(293, real(ends), 0) < 0 {
+      return core.NIL
+    }
+    from = load32(ends)
+    into = load32(ends + 4)
+    child = system(57)
+    if child == 0 {
+      if into != 3 {
+        system(33, into, 3)
+      }
+      around = linux.ARGUMENTS + 8 * load(linux.ARGUMENTS) + 16
+      system(59, real(core.c_text("/proc/self/exe")), real(words), real(around))
+      linux.complain("error: the program cannot be started\n")
+      host_exit(126)
+    }
+    system(3, into)
+    numbers = core.alloc(16)
+    if child > 0 {
+      if read_all(from, numbers, 16) {
+        passed = load(numbers)
+        failed = load(numbers + 8)
+      }
+      while system(61, child, 0, 0, 0) == -4 {
+        # Something else woke this up.
+      }
+    }
+    system(3, from)
+  } else {
+    words = for_host(arguments)
+    told = system(1009, words, core.BYTES)
+    if told >= 1073741824 {
+      passed = shift_right(told, 15) - 32768
+      failed = bit_and(told, 32767)
+    }
+  }
+  if passed < 0 {
+    return core.NIL
+  }
+  found = core.list_new(2)
+  core.lpush(found, core.small(passed))
+  core.lpush(found, core.small(failed))
+  return found
+}
+
+# Reads n bytes of a file to p. Whether there were as many.
+fn read_all(file, p, n) {
+  while n > 0 {
+    k = system(0, file, real(p), n)
+    if k == -4 {
+      continue
+    }
+    if k <= 0 {
+      return 1 == 0
+    }
+    p += k
+    n -= k
+  }
+  return 1 == 1
+}
+
+# A clock that only goes forward, in thousandths of a second.
+fn b_milliseconds() {
+  now = core.alloc(16)
+  system(228, 1, real(now))
+  return core.small(1000 * load(now) + load(now + 8) / 1000000)
 }

@@ -48,12 +48,7 @@ fn rt_about(e) {
 
 # Shows it where errors are shown, as when nothing catches it.
 fn rt_tell(e) {
-  message = load(e + 16)
-  if message == 0 {
-    message = core.show(load(e + 40))
-  }
-  core.LINE = load(e + 32)
-  core.show_error(load(e + 8), message, load(e + 24))
+  core.show_thrown(e)
   core.out_to(1)
   return core.NIL
 }

@@ -150,7 +150,9 @@ async function runTest(test) {
         const said = from < 0 ? args : args.slice(0, from);
         const { out, err, code } = await execute(said, folder, typed);
         got = `${out}${err}${code ? `exit ${code}\n` : ""}`
-          .replaceAll(folder, "/here").replaceAll(dirname(folder), "/around");
+          .replaceAll(folder, "/here").replaceAll(dirname(folder), "/around")
+          // How long the tests took: (0.05s), （0.05 秒）.
+          .replace(/\d+\.\d\d(?= ?(s|秒|초)[)）]$)/gm, "0.00");
       }
       call.got = got.split("\n");
       while (call.got.at(-1) === "") call.got.pop();

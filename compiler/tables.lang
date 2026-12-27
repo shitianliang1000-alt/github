@@ -69,6 +69,8 @@ let BUILTINS = {
   # What `lang eval` does with the value of the last statement. No program can
   # call it by this name.
   "(answer)": {"1": "core.b_answer"},
+  # What `lang test` makes of a `test` block.
+  "(test)": {"2": "tests.b_test"},
   error: {"1": "core.b_error"},
   read_text: {"1": "encodings.b_read_text"},
   read_lines: {"1": "encodings.b_read_lines"},
@@ -87,6 +89,8 @@ let BUILTINS = {
   real_folder: {"1": "command.b_real_folder"},
   ask: {"1": "command.b_ask"},
   run_program: {"3": "command.b_run_program"},
+  start_again: {"1": "command.b_start_again"},
+  milliseconds: {"0": "command.b_milliseconds"},
   num: {"1": "numbers.b_num"},
   approx: {"1": "numbers.b_approx"},
   exact: {"1": "numbers.b_exact"},

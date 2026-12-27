@@ -22,9 +22,12 @@ function sleep(ms) {
 
 //   write    gets what the program writes (nothing: it goes to the screen)
 //   start    runs a module, for call 1005
+//   again    runs this program again, for call 1009
 //   lead     follows the links in a path, for call 1006
 //   folder   where names of files without a folder are looked for
-export function nodeSystem({ write = null, start = null, lead = null, folder = null } = {}) {
+export function nodeSystem({
+  write = null, start = null, again = null, lead = null, folder = null,
+} = {}) {
   // Where names of files without a folder are looked for. The program can
   // change it; a thread of Node.js cannot change that of the process.
   let here = path.resolve(folder ?? process.cwd());
@@ -285,6 +288,14 @@ export function nodeSystem({ write = null, start = null, lead = null, folder = n
       const args = decoder.decode(call.bytes(call.number(2), call.number(3))).split("\0");
       args.pop();
       return start(call.bytes(call.number(0), call.number(1)), call.text(call.number(4)), args);
+    },
+    // Runs this program once more, with other arguments. Returns the number
+    // that it ends with.
+    1009(call) {
+      if (!again) return -38;
+      const args = decoder.decode(call.bytes(call.number(0), call.number(1))).split("\0");
+      args.pop();
+      return again(args);
     },
     // Where a folder leads, for the question whether a program may run.
     1006(call) {

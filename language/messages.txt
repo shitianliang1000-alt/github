@@ -497,6 +497,16 @@ es: elige otro nombre para el valor
 fr: choisissez un autre nom pour la valeur
 pt: escolha outro nome para o valor
 
+# ── Limits (runtime/core.lang) ─────────────────────────────────
+
+en: function calls nested too deeply
+ja: 関数の呼び出しが深くなりすぎました
+zh: 函数调用嵌套太深
+ko: 함수 호출이 너무 깊어졌습니다
+es: las llamadas a funciones se anidaron demasiado
+fr: appels de fonctions imbriqués trop profondément
+pt: chamadas de função aninhadas demais
+
 # ── The lang command (compiler/main.lang) ───────────────────────
 
 en: --allow after the file is for the program; write it before the file: lang --allow {}

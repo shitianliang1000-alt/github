@@ -108,6 +108,7 @@ further out; `--runtime folder` names another one.
 | `compiler/common.lang` | what its commands share: the files that they are about, and the language of what they say |
 | `compiler/checking.lang` | `lang check` and `lang fix`, with the help of `language/` |
 | `compiler/diff.lang` | what is different between two versions of a file |
+| `compiler/testing.lang` | `lang test`, which starts the command again for each file with tests |
 | `compiler/scripts.lang` | programs in Python and C for the `lang` command |
 | `compiler/reader.lang` | reads programs in any of the seven languages with the help of `language/`, for the `lang` command |
 | `compiler/problems.lang` | shows mistakes with the line that they are in |
@@ -123,6 +124,7 @@ further out; `--runtime folder` names another one.
 | `runtime/csv.lang`, `runtime/json.lang` | reading and writing tables and JSON |
 | `runtime/calendar.lang`, `runtime/dates.lang` | the local time, and the parts of a date with their names in seven languages |
 | `runtime/world.lang` | what comes from outside while a program runs: typed lines, chance, waiting, the names in a folder |
+| `runtime/tests.lang` | runs the tests of a program one after the other, and shows what went wrong |
 | `runtime/matrix.lang` | matrices and vectors: making, combining and showing them, taking them back, dividing the work among threads |
 | `runtime/vectors.lang` | the calculations with many numbers at once, for processors that work on 2, 4 or 8 |
 | `runtime/matrices.lang` | `sum`, `max` and others for programs that also give them matrices |
@@ -238,8 +240,7 @@ they run the WebAssembly module.
 These still need the Rust version of Lang. They will be added in about this
 order:
 
-- `lang test`, `lang explain`, `lang help NAME`, `lang fix --ai` and the
-  interactive mode
+- `lang explain`, `lang help NAME`, `lang fix --ai` and the interactive mode
 - the names of the functions in which an error happened (`= in function: …`)
 - giving memory back (executables take back matrices, but there is no
   garbage collector for the rest yet; the compiler compiling itself uses

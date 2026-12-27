@@ -34,7 +34,8 @@ let FUNCTIONS = {
   write_text: WRITE, append_text: WRITE, write_bytes: WRITE, write_csv: WRITE,
   env: ENVIRONMENT,
   complain: PROGRAMS, own_path: PROGRAMS, working_folder: PROGRAMS,
-  is_file: PROGRAMS, real_folder: PROGRAMS, ask: PROGRAMS, run_program: PROGRAMS
+  is_file: PROGRAMS, real_folder: PROGRAMS, ask: PROGRAMS, run_program: PROGRAMS,
+  start_again: PROGRAMS, milliseconds: PROGRAMS
 }
 
 # A mistake in what a program declares, and what to do about it (or nil).
