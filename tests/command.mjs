@@ -10,10 +10,8 @@
 //
 // After that, names of files in tests/command to run only those.
 //
-//   --no-callers  the command does not tell yet in which functions an error
-//                 happened: the lines that do are left out
-//   --write       fills in what the command shows, to be read through before
-//                 it is kept
+//   --write  fills in what the command shows, to be read through before it is
+//            kept
 //
 // A test is a folder with files, and command lines with what they show:
 //
@@ -50,10 +48,10 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const words = process.argv.slice(2);
-const options = { callers: !words.includes("--no-callers"), write: words.includes("--write") };
-const [command, ...topics] = words.filter((w) => w !== "--no-callers" && w !== "--write");
+const options = { write: words.includes("--write") };
+const [command, ...topics] = words.filter((w) => w !== "--write");
 if (!command) {
-  console.error("usage: node tests/command.mjs [--no-callers] [--write] COMMAND [file …]");
+  console.error("usage: node tests/command.mjs [--write] COMMAND [file …]");
   process.exit(2);
 }
 
@@ -196,12 +194,10 @@ async function runTest(test) {
   }
 }
 
-// What the command shows without the functions that an error happened in.
-function withoutCallers(text) {
-  return text.filter((l) => !/^ += in function: /.test(l)).map((l) => l.replace(/^( *--> )\.\//, "$1"));
-}
-
-const compared = (call) => [call.text, call.got].map((t) => (options.callers ? t : withoutCallers(t)));
+// The version written in Rust shows an imported file as ./shop.lang.
+const compared = (call) => [call.text, call.got].map((text) => (
+  text.map((l) => l.replace(/( --> |\(called at )\.\//, "$1"))
+));
 
 function difference(want, got) {
   const part = (lines) => lines.map((l) => `      ${l}`).join("\n");

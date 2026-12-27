@@ -77,7 +77,7 @@ build/lang build hello.lang hello
 ```
 
 The file needs nothing else: no Node.js, no C library, no linker. The one
-for `print("Hello")` has 38 KB and starts in about a quarter of a
+for `print("Hello")` has 43 KB and starts in about a quarter of a
 millisecond. If the name of the output ends in `.wasm`, it is a module.
 
 On other systems, the same command is a module that Node.js runs:
@@ -102,6 +102,7 @@ further out; `--runtime folder` names another one.
 | `compiler/wasm.lang` | how numbers, names and sections are written in a WebAssembly file |
 | `compiler/floats.lang` | the 64 bits closest to a number such as 0.1 |
 | `compiler/native.lang` | the same instructions into the processor's own, and the executable file around them |
+| `compiler/trace.lang` | the table of functions and calls that errors read (`= in function: …`) |
 | `compiler/x64.lang` | how the instructions of an x86-64 processor are written |
 | `compiler/core.lang` | the compiler by itself, for programs in the simple English that it is written in; steps 1 to 3 make it |
 | `compiler/main.lang` | the `lang` command |
@@ -129,6 +130,7 @@ further out; `--runtime folder` names another one.
 | `runtime/world.lang` | what comes from outside while a program runs: typed lines, chance, waiting, the names in a folder |
 | `runtime/keeping.lang`, `runtime/slots.lang` | hand the values of the variables from one input of the interactive mode to the next |
 | `runtime/tests.lang` | runs the tests of a program one after the other, and shows what went wrong |
+| `runtime/trace.lang` | when an error happens, finds out from the stack which functions led to it |
 | `runtime/matrix.lang` | matrices and vectors: making, combining and showing them, taking them back, dividing the work among threads |
 | `runtime/vectors.lang` | the calculations with many numbers at once, for processors that work on 2, 4 or 8 |
 | `runtime/matrices.lang` | `sum`, `max` and others for programs that also give them matrices |
@@ -244,7 +246,6 @@ they run the WebAssembly module.
 These still need the Rust version of Lang. They will be added in about this
 order:
 
-- the names of the functions in which an error happened (`= in function: …`)
 - giving memory back (executables take back matrices, but there is no
   garbage collector for the rest yet; the compiler compiling itself uses
   110 MB, and 210 MB for an executable)

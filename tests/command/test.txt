@@ -113,6 +113,7 @@ deep.lang
     1 | fn f(x) => f(x + 1) + 1
       |            ^^^^^^^^
       = hint: is there a recursion that never stops? check the stopping condition
+      = in function: f (called at deep.lang:1) ×1000+
   ✗ nothing catches it
     error[limit]: function calls nested too deeply
       --> deep.lang:1:12
@@ -120,6 +121,7 @@ deep.lang
     1 | fn f(x) => f(x + 1) + 1
       |            ^^^^^^^^
       = hint: is there a recursion that never stops? check the stopping condition
+      = in function: f (called at deep.lang:1) ×1000+
   ✓ the next one
 
 1 passed, 2 failed (0.00s)

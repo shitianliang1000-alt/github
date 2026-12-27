@@ -43,7 +43,7 @@ node tests/scripts.mjs "$out/lang.wasm"
 echo "Programs with windows:"
 node tests/windows.mjs "$out/lang.wasm"
 echo "What the lang command shows:"
-node tests/command.mjs --no-callers "$out/lang.wasm"
+node tests/command.mjs "$out/lang.wasm"
 echo "What Lang tells editors:"
 node tests/language.mjs "$out/stage3.wasm"
 
@@ -67,5 +67,5 @@ if [ "$(uname -s) $(uname -m)" = "Linux x86_64" ]; then
   echo "Programs written in Lang, Python and C, run at once:"
   node tests/run.mjs --with "$out/lang --allow" core
   node tests/scripts.mjs "$out/lang"
-  node tests/command.mjs --no-callers "$out/lang"
+  node tests/command.mjs "$out/lang"
 fi

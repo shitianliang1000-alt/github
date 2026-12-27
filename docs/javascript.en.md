@@ -9,7 +9,7 @@ There are two ways to run Lang from a web page or a Node.js program.
 | good for | running programs that your users write | building your own calculation into a page |
 | what works | all of Lang (units, seven languages, tests, explain, translate) | what [the compiler can do](../bootstrap/README.md#what-the-compiler-does-not-do-yet) |
 | speed | reads the program and carries it out step by step | runs as machine instructions, which is far faster |
-| files needed | `engine.js` and `lang_web.wasm` (about 940 KB) | `lang.mjs` and your program's `.wasm` (from 24 KB) |
+| files needed | `engine.js` and `lang_web.wasm` (about 940 KB) | `lang.mjs` and your program's `.wasm` (from 34 KB) |
 
 Either way, Lang cannot reach the network or your files. What it may reach
 is what JavaScript hands to it.

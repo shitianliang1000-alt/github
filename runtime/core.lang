@@ -41,7 +41,8 @@
 #             programs with matrices.
 #   error     what a program throws that catches errors (CATCHES == 1): +8 its
 #             kind, or 0 for exit(code), +16 the message, or 0, +24 the hint,
-#             or 0, +32 the LINE, +40 the value that was thrown, or MISSING
+#             or 0, +32 the LINE, +40 the value that was thrown, or MISSING,
+#             and +48 the calls that led to it (trace.lang), or 0
 #   object    what a class makes: +4 how many fields it has, +8 the class, from
 #             +16 their values. CLASSES == 1 is for programs that have classes.
 #   amount    a number with a unit: +4 1 if it is a percentage, +8 the number,
@@ -115,6 +116,8 @@ var HEAP_START = 0
 var FILES = 0
 var NEEDS = 0
 var LINE = 0
+# 1 while something in the program would catch an error.
+var CATCHING = 0
 # The amounts that are written in the program (a list with two things for each:
 # where it is, and the key of its unit).
 var WRITTEN = 0
@@ -1152,19 +1155,33 @@ fn fail(kind, message, hint) {
   if CATCHES == 1 {
     throw new_error(kind, message, hint, MISSING)
   }
-  show_error(kind, message, hint)
+  show_error(kind, message, hint, calls_now())
   host_exit(1)
   unreachable()
 }
 
+# The calls that led to an error, if anybody will see it.
+fn calls_now() {
+  if TRACES == 1 {
+    if CATCHING == 0 {
+      return trace.now()
+    }
+  }
+  return 0
+}
+
 fn new_error(kind, message, hint, value) {
-  e = alloc(48)
+  e = alloc(56)
   store32(e, T_ERROR)
   store(e + 8, kind)
   store(e + 16, message)
   store(e + 24, hint)
   store(e + 32, LINE)
   store(e + 40, value)
+  store(e + 48, 0)
+  if kind != 0 {
+    store(e + 48, calls_now())
+  }
   return e
 }
 
@@ -1207,11 +1224,11 @@ fn show_thrown(e) {
   if message == 0 {
     message = show(load(e + 40))
   }
-  show_error(load(e + 8), message, load(e + 24))
+  show_error(load(e + 8), message, load(e + 24), load(e + 48))
 }
 
-# Shows what is wrong, and where in the program.
-fn show_error(kind, message, hint) {
+# Shows what is wrong, where in the program, and which calls led there (or 0).
+fn show_error(kind, message, hint, calls) {
   out_flush()
   OUT_FD = 2
   out_text(said("error"))
@@ -1229,6 +1246,11 @@ fn show_error(kind, message, hint) {
     out_text(": ")
     out_text(hint)
     out_byte(10)
+  }
+  if TRACES == 1 {
+    if calls != 0 {
+      trace.show(calls)
+    }
   }
   out_flush()
   return 0
@@ -3924,6 +3946,7 @@ fn call_back1(f, a) {
 
 # The host calls this when the calls are nested too deeply for it.
 fn rt_too_deep() {
+  CATCHING = 0
   e = new_error(said("limit"), said("function calls nested too deeply"),
     said("is there a recursion that never stops? check the stopping condition"), NO_CATCH)
   if TESTING == 1 {
@@ -3949,6 +3972,19 @@ fn b_print(items) {
       }
       return windows.print_text(sb_done(b))
     }
+  }
+  if CLASSES == 1 {
+    # The text method of an object may fail, or print something itself. So the
+    # line starts when all its parts are there.
+    parts = list_new(n)
+    for i in 0..<n {
+      v = own_words(lget(items, i))
+      if not is_text(v) {
+        v = repr(v)
+      }
+      lpush(parts, v)
+    }
+    items = parts
   }
   for i in 0..<n {
     if i > 0 {

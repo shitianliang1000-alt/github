@@ -567,7 +567,7 @@ print(helper.load("data/a.txt"))
 the text
 $ lang --allow main.lang
 error[permission]: this program has no permission to read files (data/a.txt)
-  --> ./helper.lang:3:10
+  --> helper.lang:3:10
   |
 3 |   return read_text(name)
   |          ^^^^^^^^^^^^^^^
@@ -603,7 +603,7 @@ $ lang --allow main.lang
 the text
 
 error[permission]: 'main.lang' is outside the folders where this program may read files
-  --> ./helper.lang:2:10
+  --> helper.lang:2:10
   |
 2 |   return read_text(name)
   |          ^^^^^^^^^^^^^^^
@@ -612,7 +612,7 @@ error[permission]: 'main.lang' is outside the folders where this program may rea
 exit 1
 $ lang --allow save.lang
 error[permission]: this program has no permission to write files (data/a.txt)
-  --> ./helper.lang:5:3
+  --> helper.lang:5:3
   |
 5 |   write_text(name, text)
   |   ^^^^^^^^^^^^^^^^^^^^^^
@@ -623,7 +623,7 @@ $ show data/a.txt
 the text
 $ lang --allow home.lang
 error[permission]: this program has no permission to read environment variables
-  --> ./helper.lang:8:10
+  --> helper.lang:8:10
   |
 8 |   return env("LANG_TEST")
   |          ^^^^^^^^^^^^^^^^

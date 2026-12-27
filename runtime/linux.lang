@@ -157,9 +157,12 @@ fn exit(code) {
 }
 
 # The program did something invalid: `address` is the memory that it wanted
-# to use.
-fn fault(address, signal) {
+# to use, and at `moment` are its registers.
+fn fault(address, signal, moment) {
   if address >= GUARD_AT and address < GUARD_AT + GUARD {
+    if TRACES == 1 {
+      trace.FAULT = moment - real(0)
+    }
     core.rt_too_deep()
   }
   core.out_flush()

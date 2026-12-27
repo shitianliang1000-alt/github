@@ -6,7 +6,7 @@
 let HOST = [
   ["write", 3], ["exit", 1], ["arg_count", 0], ["arg_size", 1],
   ["arg_copy", 2], ["file_size", 2], ["file_read", 4], ["file_write", 4],
-  ["file_exists", 2]
+  ["file_exists", 2], ["calls", 3]
 ]
 
 # For programs in C and Python there is one more, for everything else: the
@@ -324,7 +324,7 @@ let NATIVE = {
 let NATIVE_OPS = {
   real: 245, on_fault: 246, move_bytes: 247, fill_bytes: 248,
   ask_processor: 250, kept_registers: 251, save_registers: 239,
-  start_thread: 238, take_and_add: 237
+  start_thread: 238, take_and_add: 237, return_place: 235
 }
 
 # The runtime functions for expressions that cannot fail: the program need

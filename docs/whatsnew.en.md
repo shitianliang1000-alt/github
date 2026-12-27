@@ -50,7 +50,7 @@ Today's `lang` command is written in Rust and runs a program line by line. The c
 - Only its programs have [matrices and vectors](matrices.en.md), for statistics and AI. The same page compares them with NumPy.
 - It runs [programs written in Python and C](scripts.en.md) too, just like that: `lang prices.py`, `lang mean.c`. Errors come in the words of that language, and neither Python nor a C compiler is needed.
 
-It cannot do everything yet: its errors, for one, do not name the functions that they happened in ([what is still missing](../bootstrap/README.md#what-the-compiler-does-not-do-yet)).
+It cannot do everything yet: it makes executables for Linux only, for one ([what is still missing](../bootstrap/README.md#what-the-compiler-does-not-do-yet)).
 
 ### Good to know
 

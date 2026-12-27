@@ -867,7 +867,33 @@ failed: it did not work
 tidied up
 ```
 
-An error outside `try` stops the program and shows where it happened and why.
+An error outside `try` stops the program and shows where it happened and why. If that was in a function, the last lines tell how the program got there: the function, where it was called, and the functions around that call.
+
+```lang
+fn share(total, people) {
+    total / people
+}
+
+fn show_share(names, total) {
+    print("each pays", share(total, len(names)))
+}
+
+show_share(["Ann", "Bob"], $30)
+show_share([], $30)
+```
+
+```text
+each pays $15
+error[math]: division by zero
+  --> example.lang:2:5
+  |
+2 |     total / people
+  |     ^^^^^^^^^^^^^^
+  = in function: share (called at example.lang:6)
+  = in function: show_share (called at example.lang:10)
+```
+
+Nothing is wrong with line 2 here. The last line points to the mistake: line 10 asks for the share of nobody.
 
 ## Tests
 

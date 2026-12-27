@@ -17,6 +17,30 @@ class Exit {
   }
 }
 
+// How many calls an engine remembers for an error, where that can be set.
+const MOST_CALLS = 10000;
+
+// Does something while the engine remembers that many.
+function withCalls(todo) {
+  const before = Error.stackTraceLimit;
+  Error.stackTraceLimit = MOST_CALLS;
+  try {
+    return todo();
+  } finally {
+    Error.stackTraceLimit = before;
+  }
+}
+
+// Where the functions of the module that called the host last have called
+// each other, the innermost first: places in the module, as an engine writes
+// them in the description of its stack, "…:wasm-function[12]:0x1f4". Safari
+// writes no places.
+function placesIn(stack) {
+  const found = [...stack.matchAll(/([^\s(@]*)wasm-function\[\d+\]:0x([0-9a-f]+)/g)];
+  const other = found.findIndex(([, module]) => module !== found[0][1]);
+  return found.slice(0, other < 0 ? found.length : other).map(([, , place]) => parseInt(place, 16));
+}
+
 // What the compiler says about a program:
 //   deep   whether it may call functions many levels deep, so that it needs a
 //          large stack
@@ -240,6 +264,9 @@ export function open(
   };
   // The bytes of the file that the program asked the size of, and wants next.
   let loaded = null;
+  // What the engine threw when its stack was full, until the program has asked
+  // about the calls.
+  let full = null;
 
   // What a call of the system gets: see system.mjs.
   const callWith = (number) => ({
@@ -291,6 +318,24 @@ export function open(
       return 0;
     }),
     file_exists: (p, n) => withFile("files.read", p, n, (name) => (files.exists(name) ? 1 : 0)),
+    // For errors (runtime/trace.lang): 0 is where the functions that are
+    // running have called each other, 4 bytes for each place, and 1 the table
+    // that says which lines those are. Returns how many places or bytes.
+    calls(what, ptr, room) {
+      if (what === 1) {
+        const [table] = WebAssembly.Module.customSections(module, "calls");
+        if (table && table.byteLength <= room) view().set(new Uint8Array(table), ptr >>> 0);
+        return table?.byteLength ?? 0;
+      }
+      let places = placesIn((full ?? withCalls(() => new Error())).stack ?? "");
+      // The last function that was called had no room to start.
+      if (full) places.shift();
+      full = null;
+      places = places.slice(0, room);
+      const there = new DataView(memory.buffer);
+      places.forEach((place, i) => there.setUint32((ptr >>> 0) + 4 * i, place, true));
+      return places.length;
+    },
     system(n, at) {
       const given = (i) => Number(new DataView(memory.buffer).getBigInt64((at >>> 0) + 8 * i, true));
       const result = BigInt(ask(n, given));
@@ -309,13 +354,14 @@ export function open(
     let next = part;
     for (let times = 0; ; times += 1) {
       try {
-        next();
+        withCalls(next);
         return null;
       } catch (e) {
         if (e instanceof Exit) return e.code;
-        if (e instanceof RangeError && times < 1000) {
+        if ((e instanceof RangeError || e?.name === "InternalError") && times < 1000) {
           // The stack is full: the program says so, with the line it was at.
           // One that runs its tests goes on with the next test.
+          full = e;
           next = () => exports.too_deep();
           continue;
         }

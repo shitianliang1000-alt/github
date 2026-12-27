@@ -19,6 +19,7 @@ import "page"
 import "parser"
 import "permissions"
 import "tables"
+import "trace"
 import "wasm"
 import "../language/unseen"
 
@@ -74,6 +75,7 @@ let PARTS = {
   command: ["encodings", "slots", "command"],
   world: ["calendar", "encodings", "world"],
   keeping: ["slots", "keeping"],
+  trace: ["trace"],
   dates: ["calendar", "encodings", "world", "dates"],
   json: ["json"],
   fields: ["page", "fields"],
@@ -126,6 +128,7 @@ fn refuse(c, m, line, kind, message, values) {
 #            simple English that parser.lang reads.
 fn compile(main_path, runtime_dir, as_native, trusted, front) {
   c = new_program(runtime_dir, as_native)
+  c.traced = true
   c.trusted = trusted
   c.front = front
   if front != nil {
@@ -227,6 +230,8 @@ fn empty_program(as_native) {
     # For the interactive mode (see `what_is_kept`), and the functions of the
     # program by what they are called there.
     session: nil, keyed: {},
+    # Whether its errors tell about the calls that led to them (trace.lang).
+    traced: false, line_of: line_number,
     vars: [], count: 0, lambdas: 0,
     # The functions that something uses, those of them that have no code
     # yet, and the runtime's functions by name.
@@ -282,6 +287,7 @@ fn tell_files(c) {
         copy.consts.CATCHES = one_if(c.catches)
         copy.consts.TESTING = one_if(c.testing)
         copy.consts.SESSION = one_if(c.session != nil)
+        copy.consts.TRACES = one_if(c.traced)
         copy.consts.WINDOWS = one_if(c.windows)
         copy.consts.WINDOW_PAGE = c.page
         copy.consts.WINDOW_OPENER = c.open_page
@@ -470,6 +476,9 @@ fn load_parts(c, dir) {
   if c.windows or has(used, "fields") {
     used.world = true
   }
+  if c.traced {
+    used.trace = true
+  }
   if c.session != nil {
     if c.windows {
       refuse_windows(c)
@@ -655,7 +664,7 @@ fn load(c, path, id) {
     # What the names of built-in functions in it mean (see `english`), and for
     # a program that has its text with it that text, and the places in it that
     # the code notes, each with its number.
-    called: {}, text: nil, places: {},
+    called: {}, text: nil, starts: nil, places: {},
     # Whether numbers with units are written in it.
     amounts: false
   }
@@ -746,7 +755,7 @@ fn load_wider(c, m) {
     w = {
       path: m.path, id: m.id + lanes, file: m.file, stmts: m.stmts, init: nil,
       raw: true, state: nil, imports: [], runtime: true, maker: nil, scope: nil,
-      as_map: false, as_value: nil, called: {}, text: nil, places: {},
+      as_map: false, as_value: nil, called: {}, text: nil, starts: nil, places: {},
       fns: {}, vars: {}, consts: {},
       # The files that it imports are the same ones.
       links: m.links, floats: {}, lanes: lanes, wider: []
@@ -1361,6 +1370,10 @@ fn add_function(c, name, nparams, m, def) {
     name: name, nparams: nparams, module: m, def: def, index: nil, at: nil,
     made: false, before: [], code: [], nlocals: nparams, base: {}, info: nil,
     object: nil, calls: [], calls_values: false,
+    # What errors call it (nil: they leave it out), and for each call in it
+    # {line, fr, at}: where it is in the program, what it calls, and where in
+    # the code (see trace.lang).
+    called: "", sites: [],
     # Raw mode: the expression to put where it is called (short_form), what
     # kind of number it returns there for each kind of arguments
     # (type_there), which variables are for numbers with a point ("f") or
@@ -1369,8 +1382,14 @@ fn add_function(c, name, nparams, m, def) {
   }
   if m.runtime {
     c.named[name] = fr
-  } else if c.session != nil and def != nil {
-    c.keyed[key_of(fr)] = fr
+  } else {
+    if c.session != nil and def != nil {
+      c.keyed[key_of(fr)] = fr
+    }
+    fr.called = short_name(name)
+    if starts_with(fr.called, "(") {
+      fr.called = ""
+    }
   }
   return fr
 }
@@ -1720,8 +1739,9 @@ fn new_fn(c, fr, scope) {
     # Places for values in between: those in use, and one used only for a
     # moment.
     temps: [], used: 0, spare: nil,
-    # The parts of try before a `finally` that this code is in (see try_stmt).
-    leaving: [],
+    # The parts of try before a `finally` that this code is in (see try_stmt),
+    # and those before a `catch` (try_catch).
+    leaving: [], catching: [],
     # Raw mode: what the variables stand for (a place, or in a function put
     # where it is called, its arguments), and how deep in such functions
     # this is.
@@ -1734,7 +1754,7 @@ fn new_fn(c, fr, scope) {
     base: fr.base, sure: {}, trail: [], undone: 0,
     # Whether this point is never reached, and the line that the program has
     # noted when it is here (0: not known).
-    dead: false, now: 0
+    dead: false, now: 0, line: 0
   }
 }
 
@@ -1806,10 +1826,12 @@ fn add_def(c, m, outer, d) {
     for x in d.fields {
       if x.value != nil {
         add_def(c, m, d.fr.name, x.value)
+        x.value.fr.called = nil
       }
     }
     for x in d.methods {
       add_def(c, m, d.fr.name, x)
+      x.fr.called = d.name + "." + x.name
     }
   }
 }
@@ -2440,6 +2462,12 @@ fn global(c, name) {
 }
 
 fn call(f, fr) {
+  if f.c.traced and not f.quiet and not f.raw {
+    push(f.fr.sites, {line: f.line, fr: fr, at: len(f.code)})
+    if f.c.native {
+      op_u(f, native.MARK, len(f.fr.sites))
+    }
+  }
   op_u(f, wasm.CALL, place_of(f.c, fr))
   push(f.fr.calls, fr)
 }
@@ -2506,6 +2534,7 @@ fn memory_at(f, opcode, align, offset) {
 
 # Notes the line that the program is at, for the message if it stops there.
 fn at(f, line) {
+  f.line = line
   if f.now != line and not f.quiet {
     i64c(f, place_number(f.m, line))
     global_set(f, global(f.c, "core.LINE"))
@@ -2526,8 +2555,49 @@ fn place_number(m, line) {
   return m.file * 1048576 + line
 }
 
+# The number of a line, of which this is what the program notes: see `at`.
+fn line_number(m, line) {
+  if m.text == nil {
+    return line
+  }
+  if m.starts == nil {
+    m.starts = line_starts(m.text)
+  }
+  place = floor(line / LENGTHS)
+  low = 1
+  high = len(m.starts)
+  while low < high {
+    middle = floor((low + high + 1) / 2)
+    if m.starts[middle].at <= place {
+      low = middle
+    } else {
+      high = middle - 1
+    }
+  }
+  return m.starts[low].line
+}
+
+# How many characters are before each line of a text, and its number. Each
+# input of the interactive mode has lines of its own.
+fn line_starts(text) {
+  starts = [{at: 0, line: 1}]
+  line = 1
+  between = from_code_point(30)
+  for i, ch in text {
+    if ch == "\n" {
+      line += 1
+      push(starts, {at: i, line: line})
+    } else if ch == between {
+      line = 1
+      push(starts, {at: i, line: line})
+    }
+  }
+  return starts
+}
+
 # Calls a runtime function for the expression that starts at this line.
 fn rt(f, name, line) {
+  f.line = line
   # In a program with units, 5 km == 3 is a mistake too.
   if not has(tables.SAFE, name) or f.c.amounts and starts_with(name, "core.op_") {
     at(f, line)
@@ -2740,14 +2810,26 @@ fn try_stmt(f, s) {
 fn try_catch(f, s) {
   start = len(f.trail)
   dead = f.dead
+  # An error that is caught does not tell about the calls that led to it.
+  t = {before: temp(f), at: len(f.frames) + 1}
+  global_get(f, global(f.c, "core.CATCHING"))
+  local_set(f, t.before)
+  i64c(f, 1)
+  global_set(f, global(f.c, "core.CATCHING"))
   open(f, "try", wasm.TRY, wasm.NOTHING)
+  push(f.catching, t)
   block(f, s.body)
+  if not f.dead {
+    stop_catching(f, t)
+  }
+  pop(f.catching)
   a = {dead: f.dead, now: f.now, ids: undo(f, start)}
   start_catch(f)
   f.dead = dead
   f.now = 0
   thrown = temp(f)
   local_set(f, thrown)
+  stop_catching(f, t)
   local_get(f, thrown)
   call_rt(f, "core.rt_is_end")
   op(f, wasm.WRAP)
@@ -2767,6 +2849,22 @@ fn try_catch(f, s) {
   b = {dead: f.dead, now: f.now, ids: undo(f, start)}
   close(f)
   after_ways(f, [a, b])
+}
+
+fn stop_catching(f, t) {
+  local_get(f, t.before)
+  global_set(f, global(f.c, "core.CATCHING"))
+}
+
+# Before a jump out of the frames after `outer`: whatever would catch an error
+# there no longer does.
+fn leave_catching(f, outer) {
+  for t in f.catching {
+    if t.at > outer {
+      stop_catching(f, t)
+      return nil
+    }
+  }
 }
 
 # After code of which only one part runs: what surely has a value then is what
@@ -2796,6 +2894,7 @@ fn after_ways(f, ways) {
 # The function ends with the value on the stack.
 fn give_back(f) {
   if len(f.leaving) == 0 {
+    leave_catching(f, 0)
     op(f, wasm.RETURN)
   } else {
     local_set(f, f.leaving[-1].value)
@@ -2813,6 +2912,7 @@ fn leave_to(f, kind, line) {
   if len(f.leaving) > 0 and loop < f.leaving[-1].at {
     go_by_finally(f, kind)
   } else {
+    leave_catching(f, loop)
     br_to(f, kind, line)
   }
   f.dead = true
@@ -2820,6 +2920,7 @@ fn leave_to(f, kind, line) {
 
 fn go_by_finally(f, way) {
   t = f.leaving[-1]
+  leave_catching(f, t.at)
   t.used[way] = true
   i64c(f, WAYS_OUT[way])
   local_set(f, t.how)
@@ -6018,17 +6119,29 @@ fn assemble(c, start) {
   wasm.section(out, 9, sec)
 
   sec = []
+  code = []
   wasm.u(sec, len(c.funcs))
   for fr in c.funcs {
     body = []
     local_types(body, fr)
     wasm.append(body, fr.before)
+    before = len(body)
     wasm.append(body, fr.code)
     push(body, wasm.END)
     wasm.u(sec, len(body))
+    found = []
+    for n, site in fr.sites {
+      push(found, {at: before + site.at, n: n})
+    }
+    push(code, {start: len(sec), words: 0, calls: found})
     wasm.append(sec, body)
   }
   wasm.section(out, 10, sec)
+  first = len(out) - len(sec)
+  for x in code {
+    x.start += first
+  }
+  end = len(out)
 
   parts = [{at: c.data_base, bytes: c.data}]
   if c.fixed != nil {
@@ -6067,6 +6180,13 @@ fn assemble(c, start) {
   notes = "\"deep\": " + deep + ", \"needs\": " + permissions.as_json(c.needs)
   wasm.append(sec, wasm.utf8("\{" + notes + "\}"))
   wasm.section(out, 0, sec)
+
+  if c.traced {
+    sec = []
+    wasm.name(sec, "calls")
+    wasm.append(sec, trace.table(c, code, end, line_number))
+    wasm.section(out, 0, sec)
+  }
 
   sec = []
   wasm.name(sec, "name")

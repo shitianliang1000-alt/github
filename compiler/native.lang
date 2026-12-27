@@ -26,6 +26,7 @@
 # ones; values in between take the highest one that is free.
 
 import "tables"
+import "trace"
 import "wasm"
 import "x64"
 
@@ -41,6 +42,8 @@ let START_THREAD = 238
 # Adds to a number in memory that other threads may add to as well, and
 # gives what was there before.
 let TAKE_AND_ADD = 237
+# Where the stack has the address that the function returns to.
+let RETURN_PLACE = 235
 # Arithmetic that goes to the end of a block when the result does not fit.
 let ADD_OR_LEAVE = 241
 let SUB_OR_LEAVE = 242
@@ -187,7 +190,7 @@ fn effects(leaves) {
       result = true
     } else if b == wasm.DROP or b == wasm.GLOBAL_SET {
       takes = 1
-    } else if b == wasm.GLOBAL_GET or b == ON_FAULT or b == KEPT_REGISTERS {
+    } else if b == wasm.GLOBAL_GET or b == ON_FAULT or b == KEPT_REGISTERS or b == RETURN_PLACE {
       result = true
     } else if b == SAVE_REGISTERS or b == START_THREAD {
       takes = 1
@@ -1733,6 +1736,10 @@ fn step(s, b, a) {
     ask_processor(s)
   } else if b == SAVE_REGISTERS {
     save_registers(s)
+  } else if b == RETURN_PLACE {
+    r = result_reg(s)
+    x64.address(s.code, r, x64.place(x64.RSP, -1, 0, 8 * (s.words + len(s.saved))))
+    push(stack, {k: REG, r: r})
   } else if b == START_THREAD {
     start_thread(s)
   } else if b == TAKE_AND_ADD {
@@ -3547,7 +3554,7 @@ fn lay_out(s) {
       push(calls, {at: part.start + k.at + part.sums[k.after + 1], fr: k.fr})
     }
   }
-  return {code: out, calls: calls, marks: s.marks}
+  return {code: out, calls: calls, marks: s.marks, words: s.words + len(s.saved)}
 }
 
 # Where a label is in the end.
@@ -3654,8 +3661,9 @@ fn program(c, start) {
   repeat HEADERS {
     push(out, 0)
   }
-  calls = []
-  start_code(out, calls, c, start)
+  jumps = []
+  start_code(out, jumps, c, start)
+  known = []
   for fr in c.funcs {
     while len(out) mod 16 != 0 {
       push(out, 0xCC)
@@ -3663,16 +3671,22 @@ fn program(c, start) {
     fr.at = len(out)
     made = translate(c, fr, layout)
     for k in made.calls {
-      push(calls, {at: fr.at + k.at, fr: k.fr})
+      push(jumps, {at: fr.at + k.at, fr: k.fr})
     }
+    push(known, {start: CODE_AT + fr.at, words: made.words, calls: made.marks})
     wasm.append(out, made.code)
   }
-  for k in calls {
+  for k in jumps {
     d = k.fr.at - k.at - 4
     for i in 1..4 {
       out[k.at + i] = bit_and(d, 255)
       d = shift_right(d, 8)
     }
+  }
+  if c.traced {
+    end = len(out)
+    wasm.append(out, trace.table(c, known, CODE_AT + end, c.line_of))
+    c.globals[c.global_index["trace.TABLE"] + 1].init = CODE_AT + end - layout.memory
   }
   parts = [{at: 0, address: CODE_AT, size: len(out), room: len(out), use: 5}]
   fill_page(out)
@@ -3735,9 +3749,11 @@ fn start_code(out, calls, c, start) {
     push(out, 0xCC)
   }
   # The system gives a number for what happened and where it is described:
-  # the address that the program wanted to use is 16 bytes after that.
+  # the address that the program wanted to use is 16 bytes after that. And it
+  # says where the registers are as they were.
   x64.load(out, x64.ARG_1, x64.place(x64.RSI, -1, 0, 16))
   x64.move(out, x64.ARG_1 + 1, x64.RDI)
+  x64.move(out, x64.ARG_1 + 2, x64.RDX)
   call_from(out, calls, c.named[c.on_fault])
   x64.never(out)
 }

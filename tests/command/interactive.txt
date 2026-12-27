@@ -117,6 +117,7 @@ error[math]: division by zero
   |
 2 |   a / 0
   |   ^^^^^
+  = in function: wrong (called at <input>:1)
 > fn deep(n) { deep(n + 1) + 1 }
 > deep(1)
 error[limit]: function calls nested too deeply
@@ -125,6 +126,7 @@ error[limit]: function calls nested too deeply
 1 | fn deep(n) { deep(n + 1) + 1 }
   |              ^^^^^^^^^^^
   = hint: is there a recursion that never stops? check the stopping condition
+  = in function: deep (called at <input>:1) ×1000+
 > throw "stop"
 error[thrown]: stop
   --> <input>:1:1
@@ -176,6 +178,7 @@ error[name]: 'PI2' is not defined
 1 | fn area(r) { PI2 * r * r }
   |              ^^^
   = hint: give it a value first (e.g. PI2 = 0)
+  = in function: area (called at <input>:1)
 > PI2 = 3
 > area(2)
 12
@@ -342,6 +345,7 @@ error[type]: nil and number cannot be added
 9 |   nil + 1
   |   ^^^^^^^
   = hint: nil means that there is no value, as in an empty cell of a table; check with x != nil first
+  = in function: mistake (called at <input>:1)
 > import "broken"
 this one breaks
 error[math]: division by zero

@@ -72,7 +72,7 @@ build/lang build hello.lang hello
 ```
 
 できたファイルには、ほかに何もいりません。Node.js も C のライブラリもリンカも使いません。
-`print("Hello")` の実行ファイルは 38 KB で、約 0.25 ミリ秒で動き始めます。出力の名前が `.wasm` で
+`print("Hello")` の実行ファイルは 43 KB で、約 0.25 ミリ秒で動き始めます。出力の名前が `.wasm` で
 終わるときは、モジュールになります。
 
 ほかの OS では、同じコマンドを Node.js で動かします。
@@ -97,6 +97,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `compiler/wasm.lang` | WebAssembly ファイルでの数・名前・セクションの書き方 |
 | `compiler/floats.lang` | 0.1 のような数にいちばん近い 64 ビット |
 | `compiler/native.lang` | 同じ命令をプロセッサ自身の命令にし、実行ファイルにまとめる |
+| `compiler/trace.lang` | 関数と呼び出しの表。エラーのときに読む（`= 関数の中: …`） |
 | `compiler/x64.lang` | x86-64 プロセッサの命令の書き方 |
 | `compiler/core.lang` | コンパイラだけを取り出したもの。読めるのは、コンパイラ自身を書くのに使っている、やさしい英語のプログラムです。1〜3段目で作ります |
 | `compiler/main.lang` | `lang` コマンド |
@@ -124,6 +125,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `runtime/world.lang` | 動いている間に外から来るもの：打ち込まれた行、乱数、待つこと、フォルダーの中の名前 |
 | `runtime/keeping.lang`、`runtime/slots.lang` | 対話モードで、変数の値を次の入力に渡す |
 | `runtime/tests.lang` | プログラムのテストを順に動かして、まちがいを見せる |
+| `runtime/trace.lang` | エラーが起きたとき、そこまでに呼ばれた関数をスタックから調べる |
 | `runtime/matrix.lang` | 行列とベクトル：作る、組み合わせる、表示する、メモリを返す、スレッドで分担する |
 | `runtime/vectors.lang` | たくさんの数の計算を、2個・4個・8個ずつ行う部分 |
 | `runtime/matrices.lang` | 行列も使うプログラムのための `sum`、`max` など |
@@ -217,7 +219,6 @@ OS も同じ方法で足していけます。それまでは、WebAssembly の�
 
 次のことには、まだ Rust 版の Lang が必要です。だいたいこの順で足していきます。
 
-- エラーが起きた関数の名前（`= 関数の中: …`）
 - メモリを返すこと（実行ファイルは行列のメモリを返しますが、そのほかのためのガーベジコレクタは
   まだありません。コンパイラが自分をコンパイルするときに使うのは 110 MB、実行ファイルにするときは
   210 MB です）

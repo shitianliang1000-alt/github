@@ -889,7 +889,7 @@ error[thrown]: {code: 7}
   --> example.lang:11
 ```
 
-An error that nobody catches ends the program. It is shown with its kind, the place and, if there is one, a hint. The kinds are `syntax`, `name`, `type`, `unit`, `math`, `index`, `permission`, `file`, `test`, `thrown` and `limit`. Messages are in the language of the program or of its reader, and are not part of this specification.
+An error that nobody catches ends the program. It is shown with its kind, the place, a hint if there is one, and the functions that were running, with where each was called. The kinds are `syntax`, `name`, `type`, `unit`, `math`, `index`, `permission`, `file`, `test`, `thrown` and `limit`. Messages are in the language of the program or of its reader, and are not part of this specification.
 
 These are found before the program starts: anything that does not follow the grammar, names that never get a value, and functions that need a permission the program does not declare. Then nothing of it runs.
 
