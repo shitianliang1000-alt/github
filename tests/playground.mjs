@@ -47,6 +47,7 @@ const tests = {
     await page.inside("$46");
     await write(page, (await program(page)).replace("Each person", "Each of us"));
     await page.inside("Each of us");
+    same(await page.get("document.querySelector('#ex').value"), "", "it is no example any more");
     same(await page.frame.get("document.querySelector('input').value"), "40", "the field");
     quiet(page);
     await page.close();

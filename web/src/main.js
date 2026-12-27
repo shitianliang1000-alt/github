@@ -94,6 +94,8 @@ export async function startPage() {
   let ran = 0;
   function change() {
     version += 1;
+    // An example that has been changed can be chosen again.
+    find("ex").value = work.example ?? "";
     keep();
   }
 
@@ -128,7 +130,6 @@ export async function startPage() {
 
   function open(next, side = document.body.dataset.side) {
     work = next;
-    find("ex").value = work.example ?? "";
     change();
     openTab("");
     editor.set(work.program);
