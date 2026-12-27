@@ -341,20 +341,38 @@ fn note_folder(c, node) {
   }
   if node.f.k == "name" {
     node.f.called = true
-    if len(node.args) > 0 and node.args[1].k == "text" {
-      english = function_of(c, node.f.name, reading_of(c, node.f.name))
-      if english != nil {
-        permission = permissions.needed_by(english)
-        if permission != "" and not has(c.folders, permission) {
-          folder = node.args[1].v
-          if english != "list_files" {
-            folder = folder_of(folder)
-          }
-          c.folders[permission] = folder
+    english = function_of(c, node.f.name, reading_of(c, node.f.name))
+    if len(node.args) > 0 and english != nil {
+      text = start_of(node.args[1])
+      if english == "image" {
+        # A drawing needs no permission. What is in a variable can be one, or
+        # the name of a file.
+        node.f.needs_none = text != nil and
+          (starts_with(trim(text), "<") or starts_with(text, "http"))
+        node.f.is_open = text == nil
+      }
+      permission = permissions.needed_by(english)
+      if permission != "" and text != nil and not get(node.f, "needs_none", false) and
+        not has(c.folders, permission) {
+        if english != "list_files" {
+          text = folder_of(text)
         }
+        c.folders[permission] = text
       }
     }
   }
+}
+
+# How a text begins, as far as the program says it: "photos/x" stands for
+# "photos/\{name\}.jpg", and nil for what is no text.
+fn start_of(node) {
+  if node.k == "text" {
+    return node.v
+  }
+  if node.k == "interp" and has(node.parts[1], "lit") {
+    return node.parts[1].lit + "x"
+  }
+  return nil
 }
 
 # The folder a file is in: "." for "a.txt".
@@ -556,7 +574,9 @@ fn check_node(c, node) {
   english = function_of(c, name, reading)
   if english != nil {
     permission = permissions.needed_by(english)
-    if permission != "" {
+    if get(node, "is_open", false) {
+      c.used[permission] = true
+    } else if permission != "" and not get(node, "needs_none", false) {
       use_permission(c, name, permission, node)
     }
     return nil

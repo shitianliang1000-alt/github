@@ -127,7 +127,7 @@ folders the program asks for, and runs it once you add `--allow`:
 |---|---|
 | `args` | the list of texts that `args()` gives |
 | `write(fd, bytes)` | gets the output; `fd` is 1 for usual output and 2 for error messages, `bytes` is UTF-8 |
-| `files` | `{ read, write, exists }`, each given a file's name; `inMemory({name: contents})` makes files that are only in memory, and without it there are no files |
+| `files` | `{ read, write, exists }`, each given a file's name; `inMemory({name: contents})` makes files that are only in memory, and without it there are no files. When `exists` gives numbers, 0 for no file and another one after each change, a window shows a picture anew only when its file has changed |
 | `byLine` | `true` calls `write` for every line at once, for somebody who is watching; otherwise it gets many lines together, which is faster |
 
 ### Limiting what a program can do

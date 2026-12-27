@@ -132,7 +132,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `runtime/windows.lang`、`runtime/fields.lang` | 画面：何が並んでいるか、入力欄に打たれたもの、ボタンが押されたときにすること |
 | `runtime/page.lang`、`runtime/server.lang` | 画面のページとのやりとりと、実行ファイルがページを出すための小さなサーバー |
 | `runtime/page/` | ページそのもの：見た目（CSS）と、部品を並べる JavaScript |
-| `compiler/page.lang` | 画面のあるプログラムを 1 つの HTML ファイルにする |
+| `compiler/page.lang`、`compiler/packing.lang` | 画面のあるプログラムを 1 つの HTML ファイルにし、要るファイルも中に入れる |
 | `runtime/python/`、`runtime/c/` | Python のオブジェクト・関数・モジュールと、C のライブラリ・ヘッダファイル |
 | `runtime/command.lang`、`runtime/host.lang` | できたばかりのプログラムを動かす部分と、モジュールがホストに頼むこと |
 | `host/lang.mjs` | モジュールが外から必要とするもの（Node.js とブラウザで共通） |

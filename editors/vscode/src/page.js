@@ -19,4 +19,9 @@ addEventListener("message", ({ data }) => {
   waiting = null;
   done(data);
 });
+// Another theme is another class of the page's body.
+new MutationObserver(([{ oldValue }]) => {
+  const theme = (names) => /vscode-(dark|light|high-contrast-light|high-contrast)/.exec(names)?.[0];
+  if (theme(oldValue ?? "") !== theme(document.body.className)) page.dressAnew();
+}).observe(document.body, { attributeFilter: ["class"], attributeOldValue: true });
 page.open();

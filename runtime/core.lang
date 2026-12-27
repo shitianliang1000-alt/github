@@ -4693,6 +4693,8 @@ fn fail_file(path, error, use) {
     why = said("not found")
   } else if error == -13 or error == -1 {
     why = said("permission denied")
+  } else if error == -30 {
+    why = said("nothing can be saved here")
   } else {
     why = say2("\{} (os error \{})", errnos.text(0 - error), int_text(0 - error))
     for i in 0..<tlen(path) {
@@ -4771,5 +4773,39 @@ fn b_file_exists(path) {
   if found < 0 {
     fail_file(path, found, 1)
   }
-  return truth(found)
+  return truth(found > 0)
+}
+
+# Writes n bytes in base64: 4 letters for every 3 of them. Returns the place
+# after the last one.
+fn base64(p, n, into) {
+  letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  table = alloc(64)
+  for i in 0..<64 {
+    store8(table + i, tchar(letters, i))
+  }
+  while n > 0 {
+    three = shift_left(load8(p), 16)
+    if n > 1 {
+      three += shift_left(load8(p + 1), 8)
+    }
+    if n > 2 {
+      three += load8(p + 2)
+    }
+    store8(into, load8(table + shift_right(three, 18)))
+    store8(into + 1, load8(table + bit_and(shift_right(three, 12), 63)))
+    store8(into + 2, load8(table + bit_and(shift_right(three, 6), 63)))
+    store8(into + 3, load8(table + bit_and(three, 63)))
+    # What is missing at the end is =.
+    if n < 3 {
+      store8(into + 3, 61)
+    }
+    if n < 2 {
+      store8(into + 2, 61)
+    }
+    p += 3
+    n -= 3
+    into += 4
+  }
+  return into
 }

@@ -38,7 +38,6 @@ let MAP = 9
 let PROTECT = 10
 let ON_SIGNAL = 13
 let CONTROL = 16
-let ACCESS = 21
 let YIELD = 24
 let ADVISE = 28
 let WORKING_FOLDER = 79
@@ -773,12 +772,19 @@ fn file_size(p, n) {
   return got
 }
 
+# Returns 0 when there is no such file, and otherwise a number above 0, which
+# is another one when the file has been changed.
 fn file_exists(p, n) {
   place = place_of(p, n, 1)
   if place == core.NOT_ALLOWED {
     return place
   }
-  return place > 0 and system(ACCESS, real(place), 0) == 0
+  if place <= 0 or system(STAT, real(place), real(ROOM)) < 0 {
+    return 0
+  }
+  # When it was changed last, and its size.
+  changed = 1000000007 * load(ROOM + 88) + load(ROOM + 96) + load(ROOM + 48)
+  return 1 + bit_and(changed, 1073741823)
 }
 
 # Reads some more bytes: returns how many, 0 at the end.

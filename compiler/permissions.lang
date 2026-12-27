@@ -35,7 +35,7 @@ let FUNCTIONS = {
   file_exists: READ, list_files: READ, text_or_nil: READ,
   write_text: WRITE, append_text: WRITE, write_bytes: WRITE, write_csv: WRITE,
   env: ENVIRONMENT,
-  complain: PROGRAMS, own_path: PROGRAMS, working_folder: PROGRAMS,
+  complain: PROGRAMS, own_path: PROGRAMS, working_folder: PROGRAMS, base64_of: PROGRAMS,
   is_file: PROGRAMS, real_folder: PROGRAMS, ask: PROGRAMS, run_program: PROGRAMS,
   start_again: PROGRAMS, run_shell: PROGRAMS, milliseconds: PROGRAMS,
   make_slots: PROGRAMS, slot_put: PROGRAMS, slot_text: PROGRAMS,

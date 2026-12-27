@@ -87,6 +87,8 @@ const failed = (code) => Object.assign(new Error(code), { code });
 // Files that are only in memory: {name: bytes or text}. The names say which
 // folders there are.
 export function inMemory(contents = {}) {
+  // How often something was written to each.
+  const times = new Map();
   const keyOf = (name) =>
     (Object.hasOwn(contents, name) ? name : Object.keys(contents).find((key) => tidy(key) === tidy(name)));
   const read = (name) => {
@@ -96,7 +98,9 @@ export function inMemory(contents = {}) {
     return typeof data === "string" ? encoder.encode(data) : data;
   };
   const write = (name, data) => {
-    contents[keyOf(name) ?? name] = data;
+    const key = keyOf(name) ?? name;
+    contents[key] = data;
+    times.set(key, (times.get(key) ?? 0) + 1);
   };
   return {
     contents,
@@ -109,7 +113,7 @@ export function inMemory(contents = {}) {
       all.set(data, before.length);
       write(name, all);
     },
-    exists: (name) => keyOf(name) !== undefined,
+    exists: (name) => (keyOf(name) === undefined ? 0 : 1 + (times.get(keyOf(name)) ?? 0)),
     names(name) {
       const folder = tidy(name);
       if (keyOf(name) !== undefined) throw failed("ENOTDIR");
@@ -180,12 +184,15 @@ const FOR_ALL = [35, 228, 318, 1003, 1012, 1013, 1014];
 //   write  called with 1 (output) or 2 (errors) and the bytes to show
 //   byLine  whether to write every line at once, for somebody who is
 //          watching; it is faster to collect them
-//   files  {read, write, append, exists, names}, each given a file's name; read
-//          gives bytes, or null when there is no such file, names gives the
-//          names in a folder, and all may fail with an exception. A program
-//          gets only files in the folders that it declares. When names can
-//          mean something else than their text says, because of links or
-//          because there is more than one disk, there is also
+//   files  {read, write, append, exists, names}, each given a file's name. All
+//          may fail with an exception.
+//            read    gives bytes, or null when there is no such file
+//            exists  gives 0 then, and otherwise a number that is another one
+//                    after each change of the file
+//            names   gives the names in a folder
+//          A program gets only files in the folders that it declares. When
+//          names can mean something else than their text says, because of
+//          links or because there is more than one disk, there is also
 //          within(folders, name): the name to use for the file, or null when
 //          it is not in one of the folders.
 //   input  for a web page: the lines that input() gets, one after the other
@@ -317,7 +324,7 @@ export function open(
       files.write(name, bytes(buf, size));
       return 0;
     }),
-    file_exists: (p, n) => withFile("files.read", p, n, (name) => (files.exists(name) ? 1 : 0)),
+    file_exists: (p, n) => withFile("files.read", p, n, (name) => Number(files.exists(name))),
     // For errors (runtime/trace.lang): 0 is where the functions that are
     // running have called each other, 4 bytes for each place, and 1 the table
     // that says which lines those are. Returns how many places or bytes.

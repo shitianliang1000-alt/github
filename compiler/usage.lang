@@ -18,8 +18,8 @@ let SUM = "\"1500 W * 3 h -> kWh\""
 let COMMANDS = [
   ["", "FILE [ARGUMENTS]", "runs a program: .lang, .py or .c", []],
   ["", "", "the interactive mode: runs what you type at once and shows its value", []],
-  ["build", "FILE [OUTPUT]",
-    "makes an executable; a page for browsers if \{\} ends in .html, a module if it ends in .wasm",
+  ["build", "FILE [OUTPUT] [--with FILES]",
+    "makes an executable; a page for browsers if \{\} ends in .html (--with puts files or a folder into the page), a module if it ends in .wasm",
     ["OUTPUT"]],
   ["check", "[FILES]",
     "looks for mistakes without running, in these files or in all programs in this folder", []],

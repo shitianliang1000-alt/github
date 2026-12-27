@@ -35,6 +35,18 @@ let NOW = {window: nil, holder: nil, nodes: [], used: {}, pressed: false, c: nil
 # The colors that the program has named, as the page gets them (tones.lang).
 let COLORS = {}
 
+# The pictures that the program has shown. Each has its place here as its
+# number: {type, at, size} for a photo (page.lang), or {text} for a drawing.
+# FILES has those of the files, by their names, as {version, n}, and DRAWINGS
+# the numbers of the drawings, by their texts.
+let PICTURES = []
+let FILES = {}
+let DRAWINGS = {}
+
+# Which pictures the page has, by their numbers, and those that it gets with
+# the next answer.
+let SENT = {known: {}, photos: [], drawings: {}}
+
 # Whether something has happened since the windows were made, and the number
 # that the program has ended with, or nil.
 let STATE = {changed: true, ended: nil}
@@ -207,6 +219,113 @@ fn nearest(name, names) {
   }
   return near
 }
+
+# ---------------------------------------------------------------- pictures
+
+# `source` is the name of a file, or a drawing: the text of an SVG file.
+fn b_image(source) {
+  b_image_about(source, nil)
+}
+
+# `about` says what the picture shows, for those who cannot see it. Without it
+# the page takes the name of the file.
+fn b_image_about(source, about) {
+  name = named("image")
+  want_window(name)
+  if type(source) != "string" {
+    core.rt_bad_arg(1, name, said("the name of a picture file"), source)
+  }
+  title = ""
+  if starts_with(source, "http://") or starts_with(source, "https://") {
+    core.fail(said("window"), said("a window shows no pictures from the internet"),
+      said("save the picture beside the program, and write the name of that file"))
+  }
+  if starts_with(trim(source), "<") {
+    if not contains(source, "<svg") {
+      core.fail(said("window"), said("this text is no drawing: there is no <svg> in it"),
+        core.say1(said("a drawing looks like this: \{}"),
+          "<svg viewBox='0 0 100 100'><circle cx='50' cy='50' r='40'/></svg>"))
+    }
+    n = drawing(source)
+  } else {
+    n = picture_in(source, name)
+    title = title_of(source)
+  }
+  if about == nil {
+    about = ""
+  }
+  put({k: "image", n: n, about: str(about), title: title})
+}
+
+fn drawing(text) {
+  if not has(DRAWINGS, text) {
+    push(PICTURES, {text: text})
+    DRAWINGS[text] = len(PICTURES)
+  }
+  return DRAWINGS[text]
+}
+
+# A file is read again only after it has been changed.
+fn picture_in(path, name) {
+  version = page.rt_version(path)
+  known = get(FILES, path)
+  if known == nil or known.version != version {
+    known = {version: version, n: picture_from(path, page.rt_read_picture(path, name))}
+    FILES[path] = known
+  }
+  return known.n
+}
+
+fn picture_from(path, found) {
+  kind = found[1]
+  if kind == "image/svg+xml" {
+    text = page.rt_drawing(found[2], found[3])
+    if contains(text, "<svg") {
+      return drawing(text)
+    }
+    kind = nil
+  }
+  if kind == nil or kind == "image/heic" {
+    hint = said("use a JPEG, PNG, GIF, WebP, AVIF or SVG file")
+    if kind != nil {
+      hint = said("it is a photo in the format HEIC, as phones make them: save it as JPEG first")
+    }
+    core.fail(said("file"), core.say1(said("'\{}' is no picture that browsers can show"), path), hint)
+  }
+  push(PICTURES, {type: kind, at: found[2], size: found[3]})
+  return len(PICTURES)
+}
+
+# What a picture is called when the program does not say it: "my cat" for
+# "photos/my_cat.jpg".
+fn title_of(path) {
+  file = split(replace(path, "\\", "/"), "/")[-1]
+  parts = split(file, ".")
+  if len(parts) > 1 {
+    file = join(parts[1..len(parts) - 1], ".")
+  }
+  return trim(replace(replace(file, "_", " "), "-", " "))
+}
+
+# The page has to get this picture, if it does not have it yet.
+fn send_picture(n) {
+  key = str(n)
+  if not has(SENT.known, key) {
+    SENT.known[key] = true
+    one = PICTURES[n]
+    if has(one, "text") {
+      SENT.drawings[key] = one.text
+    } else {
+      push(SENT.photos, [key, one.type, one.at, one.size])
+    }
+  }
+}
+
+fn photos() {
+  return SENT.photos
+}
+
+# ---------------------------------------------------------------- texts and buttons
 
 fn b_heading(text) {
   want_window(named("heading"))
@@ -734,10 +853,19 @@ fn press(w, id) {
 
 # The answer for the page, as JSON. No events ask for the page's own words too.
 # Each event is \{w, id, v\} for a new value
-# or \{w, id\} for a button and a timer.
+# or \{w, id\} for a button and a timer; \{picture\} asks for the picture with
+# this number again.
 fn answer(text) {
   events = json.b_json_parse(text)
-  for e in events {
+  SENT.photos = []
+  SENT.drawings = {}
+  if len(events) == 0 {
+    SENT.known = {}
+  }
+  for e in filter(events, e => has(e, "picture")) {
+    remove(SENT.known, str(e.picture))
+  }
+  for e in filter(events, e => has(e, "w")) {
     w = get_window(e.w)
     if w != nil and STATE.ended == nil {
       if has(e, "v") {
@@ -757,9 +885,13 @@ fn answer(text) {
     found.words = {
       language: said("en"), here: said("The window is here: \{}"),
       more: said("and \{} more"),
+      drawing: said("a drawing"), broken: said("This picture cannot be shown."), close: said("Close"),
       ended: said("The program has ended. You can close this page."),
       stopped: said("The program is not running any more. Start it again to go on.")
     }
+  }
+  if len(SENT.drawings) > 0 {
+    found.drawings = SENT.drawings
   }
   return json.b_json_text(found)
 }
@@ -777,6 +909,10 @@ fn get_window(i) {
 
 # A node as the page gets it: with what its field has now.
 fn for_page(node) {
+  if node.k == "image" {
+    send_picture(node.n)
+    return node
+  }
   if has(node, "s") {
     s = node.s
     made = {}

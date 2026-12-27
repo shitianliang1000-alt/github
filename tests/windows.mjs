@@ -22,6 +22,13 @@
 //
 // What has a color of its own says so: `(Delete) in #de2c25`.
 //
+// Files for the program come before the ---, each after its name, those with
+// photos in base64. `> file NAME = TEXT` changes one: the window shows it the
+// next time. What the page gets of pictures is below the windows.
+//
+//   +++ photos/dot.png
+//   iVBORw0KGgo…
+//
 // With --write, windows that are missing are filled in, to be read through
 // before they are kept. The programs in docs/windows.*.md and in the READMEs
 // are tried as well.
@@ -73,6 +80,7 @@ const LINES = {
   table: (n) => [
     ...(n.titles && n.titles.length === 0 ? ["an empty table"] : n.titles ? [n.titles.map((t, i) => (n.counts[i] ? `${t} >` : t)).join(" | ")] : []),
     ...n.rows.map((r) => r.join(" | ")), ...(n.more ? [`${n.more} more`] : [])],
+  image: (n) => [`picture ${n.n}${n.title && !n.about ? ` (${n.title})` : ""}${n.about ? ` ${n.about}` : ""}`],
   chart: (n) => [`${n.kind}${n.before || n.after ? ` (${n.before}${n.after})` : ""}${n.more ? ` ${n.more} more` : ""}`,
     ...n.series.flatMap((s) => [...(s.title ? [`  ${s.title}`] : []),
       ...n.labels.map((label, i) => `  ${label}: ${s.values[i]} ${s.texts[i]}`)])],
@@ -91,6 +99,11 @@ function asText(answer) {
   for (const w of answer.windows) {
     lines.push(`[${w.title}]${w.held ? " held" : ""}${dyed(w)}`, ...inside(w.nodes));
   }
+  for (const [n, url] of Object.entries(answer.photos ?? {})) {
+    const [, type, data] = /^data:(.*);base64,(.*)$/.exec(url);
+    lines.push(`gets ${n}: ${type}, ${Buffer.from(data, "base64").length} bytes`);
+  }
+  for (const [n, text] of Object.entries(answer.drawings ?? {})) lines.push(`gets ${n}: ${text}`);
   if (answer.ended !== null) lines.push(`ended with ${answer.ended}`);
   return lines.map((l) => `${l}\n`).join("");
 }
@@ -145,8 +158,11 @@ function build(program) {
   return { module: new WebAssembly.Module(files.contents["main.wasm"]) };
 }
 
+// Photos are written in base64.
+const contentOf = (name, text) => (/\.(svg|txt)$/.test(name) ? text : Buffer.from(text, "base64"));
+
 // What a program shows, step by step: the lines with > stay where they are.
-function play(program, steps) {
+function play(program, steps, contents = {}) {
   const { module, said } = build(program);
   if (!module) return [said];
   let printed = "";
@@ -155,10 +171,19 @@ function play(program, steps) {
     printed = "";
     return text;
   };
-  const app = open(module, { name: "main", write: (fd, bytes) => { printed += fd === 1 ? decoder.decode(bytes) : ""; } });
+  const files = inMemory(contents);
+  const app = open(module, {
+    name: "main", files, write: (fd, bytes) => { printed += fd === 1 ? decoder.decode(bytes) : ""; },
+  });
   let answer = app.windows ? app.answer([]) : { ended: app.code, windows: [] };
   const parts = [shown() + asText(answer)];
   for (const step of steps) {
+    const file = step.match(/^file (\S+) = (.*)$/);
+    if (file) {
+      files.write(file[1], contentOf(file[1], file[2]));
+      parts.push("");
+      continue;
+    }
     answer = app.answer([eventOf(step, answer)]);
     parts.push(shown() + asText(answer));
   }
@@ -178,12 +203,16 @@ for (const name of readdirSync(folder).sort()) {
   const made = tests.map((test) => {
     const at = test.indexOf("\n---\n");
     const title = test.slice(4, test.indexOf("\n"));
-    const program = test.slice(test.indexOf("\n") + 1, at + 1);
+    const [program, ...files] = test.slice(test.indexOf("\n") + 1, at + 1).split(/^\+\+\+ /m);
+    const contents = Object.fromEntries(files.map((file) => {
+      const [name] = file.split("\n", 1);
+      return [name, contentOf(name, file.slice(name.length + 1))];
+    }));
     const want = test.slice(at + 5).replace(/\n+$/, "\n");
     const steps = [...want.matchAll(/^> (.*)$/gm)].map((m) => m[1]);
     let got;
     try {
-      const parts = play(program, steps);
+      const parts = play(program, steps, contents);
       got = parts.map((part, i) => (i > 0 ? `> ${steps[i - 1]}\n${part}` : part)).join("");
     } catch (e) {
       got = `${e.message}\n`;
@@ -203,7 +232,10 @@ for (const name of readdirSync(folder).sort()) {
   if (write) writeFileSync(join(folder, name), head + made.join("").replace(/\n+$/, "\n"));
 }
 // The programs in the documents show their windows without a mistake, whatever
-// button is pressed, and the table there has every name.
+// button is pressed, and the table there has every name. Their pictures are
+// those of the examples.
+const photos = Object.fromEntries(readdirSync(join(root, "examples/windows/photos"))
+  .map((name) => [`photos/${name}`, readFileSync(join(root, "examples/windows/photos", name))]));
 for (const topic of ["windows.en", "windows.ja", "README.en", "README"]) {
   if (topics.length > 0 && !topics.includes(topic)) continue;
   const isMain = topic.startsWith("README");
@@ -214,7 +246,7 @@ for (const topic of ["windows.en", "windows.ja", "README.en", "README"]) {
     const names = [...program.matchAll(/button "(.*?)"|「([^」]*)」ボタン/g)].map((m) => m[1] ?? m[2]);
     const wrong = [[], ...names.map((name) => [`(${name})`])].flatMap((steps) => {
       try {
-        return play(program, steps).filter((part) => !part.startsWith("[") || /^\s*error\[| ! /m.test(part));
+        return play(program, steps, photos).filter((part) => !part.startsWith("[") || /^\s*error\[| ! /m.test(part));
       } catch (e) {
         // This button is not there at first.
         return e.message.startsWith("the window has nothing") ? [] : [String(e)];

@@ -66,7 +66,16 @@ To give a program to somebody, make a file of it:
 | `lang build split_bill.lang split.html` | one page. It works by opening it, on phones too, with nothing installed, and does not use the internet |
 | `lang build split_bill.lang split` | an executable (Linux on x86-64) |
 
-A program that is a page cannot read or write files.
+A page has only the files that it takes with it. [Pictures](#pictures) are in it
+when the program writes their whole names, as in `image("photos/cat.jpg")`. Add
+other files, or a folder, with `--with`:
+
+```sh
+lang build album.lang album.html --with photos
+```
+
+That is a photo album in one file. Whoever gets the page can also take the files
+out of it, so the command says which ones it put in. A page cannot save files.
 
 ## The block runs again whenever something changes
 
@@ -240,6 +249,82 @@ screen, `"black"` is white.
 The [extension for VS Code](../editors/vscode/README.md#english) lists the names
 as soon as you type the quote, and shows each color beside its name.
 
+## Pictures
+
+`image` shows a photo or a drawing from a file. The program says at its top which
+folder it reads, as with every file:
+
+```lang
+needs files.read "photos"
+
+window "Holidays" {
+  color("teal")
+  card "Three days at the lake" {
+    image("photos/lake.jpg", "A lake between mountains in the morning")
+    print "Not a cloud, and nobody around."
+  }
+  row {
+    image("photos/forest.jpg", "Fir trees in the fog")
+    image("photos/sea.jpg", "The sea on the way home")
+    image("photos/cat.jpg", "Our cat, who stayed at home")
+  }
+}
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/window-pictures-dark.jpg">
+  <img src="images/window-pictures.jpg" width="420" alt="The window “Holidays”: a card with a large photo of a lake above its title and a sentence, and below it three photos side by side, all of the same height">
+</picture>
+
+The second text says what the picture shows. It is read aloud to people who
+cannot see the picture, and stands below it when somebody presses it to see it
+large.
+
+- The file is a JPEG, PNG, GIF, WebP, AVIF or SVG. Save photos in the format of
+  phones, HEIC, as JPEG first.
+- A picture has its own size, and is never wider than the window.
+- In a `row`, pictures are equally high. Four or more go on in the next line when
+  there is no room for all.
+- A photo that comes first in a `card` reaches the edges of the card.
+- When the file has been changed, the new picture is there the next time that
+  something happens in the window.
+
+[examples/windows/album.lang](../examples/windows/album.lang) shows all photos in
+a folder.
+
+### Drawings
+
+A text that begins with `<svg` is a drawing, and needs no file. It is written in
+[SVG](https://developer.mozilla.org/docs/Web/SVG), and the program can put in what
+it has calculated:
+
+```lang
+window "Saving" {
+  color("green")
+  goal = input("Goal", $900)
+  saved = input("Saved", $612)
+  part = round(saved / goal * 100)
+  image("<svg viewBox='0 0 120 120' width='200'>
+    <g fill='none' stroke-width='13' transform='rotate(-90 60 60)'>
+      <circle cx='60' cy='60' r='52' stroke='currentColor' opacity='0.12'/>
+      <circle cx='60' cy='60' r='52' stroke='accentColor' stroke-linecap='round'
+        pathLength='100' stroke-dasharray='{part} 100'/>
+    </g>
+    <text x='60' y='69' text-anchor='middle' font-size='26' font-weight='600' fill='currentColor'>{part}%</text>
+  </svg>", "{part}% of the goal is saved")
+  print "{goal - saved} to go."
+}
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/window-drawing-dark.png">
+  <img src="images/window-drawing.png" width="420" alt="The window “Saving”: the goal is $900 and $612 are saved. Below, a green ring that is closed to 68%, and the words “$288 to go”">
+</picture>
+
+`currentColor` is the color of words, and `accentColor` that of the window. Both
+suit bright and dark screens. A drawing without a `width` is as wide as the
+window.
+
 ## Buttons
 
 The block of `button "Add" { … }` runs once each time somebody presses it.
@@ -299,7 +384,7 @@ on. Once what was typed is corrected, the window is back.
 
 ## What is still missing
 
-- Pictures, choosing a file, and sizes of your own.
+- Choosing a file, and sizes of your own.
 - While a window is open, the program does not give memory back. With a fast timer
   that runs for days, it slowly needs more.
 
@@ -314,6 +399,7 @@ Every program can use the names of every language.
 | `row` | `横並び` | `横排` | `가로줄` | `fila` | `rangée` | `fileira` |
 | `card` | `カード` | `卡片` | `카드` | `tarjeta` | `carte` | `cartão` |
 | `color` | `色` | `颜色` | `색` | `color` | `couleur` | `cor` |
+| `image` | `画像` | `图片` | `이미지` | `imagen` | `image` | `imagem` |
 | `heading` | `見出し` | `标题` | `제목` | `encabezado` | `titre` | `título` |
 | `checkbox` | `チェック` | `复选框` | `체크박스` | `casilla` | `case_à_cocher` | `caixa_de_seleção` |
 | `slider` | `スライダー` | `滑块` | `슬라이더` | `deslizador` | `curseur` | `controle_deslizante` |

@@ -649,13 +649,13 @@ es: ejecuta un programa: .lang, .py o .c
 fr: exécute un programme : .lang, .py ou .c
 pt: executa um programa: .lang, .py ou .c
 
-en: makes an executable; a page for browsers if {} ends in .html, a module if it ends in .wasm
-ja: それだけで動くファイルを作ります。{}の名前が .html で終わればブラウザ用のページ、.wasm で終わればモジュールになります
-zh: 生成可执行文件；{}的名称以 .html 结尾时生成网页，以 .wasm 结尾时生成模块
-ko: 실행 파일을 만듭니다. {} 이름이 .html로 끝나면 브라우저용 페이지, .wasm으로 끝나면 모듈이 됩니다
-es: crea un ejecutable; una página para navegadores si {} termina en .html, o un módulo si termina en .wasm
-fr: crée un exécutable ; une page pour navigateurs si {} se termine par .html, un module si c'est par .wasm
-pt: cria um executável; uma página para navegadores se {} terminar em .html, ou um módulo se terminar em .wasm
+en: makes an executable; a page for browsers if {} ends in .html (--with puts files or a folder into the page), a module if it ends in .wasm
+ja: それだけで動くファイルを作ります。{}の名前が .html で終わればブラウザ用のページ（--with のファイルやフォルダーも中に入れます）、.wasm で終わればモジュールになります
+zh: 生成可执行文件；{}的名称以 .html 结尾时生成网页（--with 把文件或文件夹放进网页），以 .wasm 结尾时生成模块
+ko: 실행 파일을 만듭니다. {} 이름이 .html로 끝나면 브라우저용 페이지(--with로 파일이나 폴더도 넣습니다), .wasm으로 끝나면 모듈이 됩니다
+es: crea un ejecutable; una página para navegadores si {} termina en .html (--with pone archivos o una carpeta en la página), o un módulo si termina en .wasm
+fr: crée un exécutable ; une page pour navigateurs si {} se termine par .html (--with met des fichiers ou un dossier dans la page), un module si c'est par .wasm
+pt: cria um executável; uma página para navegadores se {} terminar em .html (--with põe arquivos ou uma pasta na página), ou um módulo se terminar em .wasm
 
 en: looks for mistakes without running, in these files or in all programs in this folder
 ja: 動かさずにまちがいを探します。ファイルを書かなければ、このフォルダのすべてのプログラムを調べます
@@ -1064,3 +1064,131 @@ ko: 쓸 수 있는 색은 {}입니다. 다른 색은 #1a7f5c처럼 씁니다
 es: los colores son {}; cualquier otro se escribe como #1a7f5c
 fr: les couleurs sont {} ; toute autre s'écrit comme #1a7f5c
 pt: as cores são {}; qualquer outra se escreve como #1a7f5c
+
+en: the name of a picture file
+ja: 画像ファイルの名前
+zh: 图片文件的名称
+ko: 이미지 파일의 이름
+es: el nombre de un archivo de imagen
+fr: le nom d'un fichier d'image
+pt: o nome de um arquivo de imagem
+
+en: '{}' is no picture that browsers can show
+ja: 「{}」は、ブラウザで表示できる画像ではありません
+zh: “{}”不是浏览器能显示的图片
+ko: '{}'은(는) 브라우저에서 보여 줄 수 있는 이미지가 아닙니다
+es: '{}' no es una imagen que los navegadores puedan mostrar
+fr: « {} » n'est pas une image que les navigateurs savent afficher
+pt: '{}' não é uma imagem que os navegadores consigam mostrar
+
+en: use a JPEG, PNG, GIF, WebP, AVIF or SVG file
+ja: JPEG・PNG・GIF・WebP・AVIF・SVG のファイルを使ってください
+zh: 请使用 JPEG、PNG、GIF、WebP、AVIF 或 SVG 文件
+ko: JPEG, PNG, GIF, WebP, AVIF, SVG 파일을 쓰세요
+es: usa un archivo JPEG, PNG, GIF, WebP, AVIF o SVG
+fr: utilisez un fichier JPEG, PNG, GIF, WebP, AVIF ou SVG
+pt: use um arquivo JPEG, PNG, GIF, WebP, AVIF ou SVG
+
+en: it is a photo in the format HEIC, as phones make them: save it as JPEG first
+ja: スマートフォンの写真の形式（HEIC）です。先に JPEG で保存しなおしてください
+zh: 这是手机照片常用的 HEIC 格式：请先另存为 JPEG
+ko: 휴대폰 사진에 쓰는 HEIC 형식입니다. 먼저 JPEG로 저장하세요
+es: es una foto en formato HEIC, como las que hacen los teléfonos: guárdala antes como JPEG
+fr: c'est une photo au format HEIC, celui des téléphones : enregistrez-la d'abord en JPEG
+pt: é uma foto no formato HEIC, como as que os celulares fazem: salve-a antes como JPEG
+
+en: this text is no drawing: there is no <svg> in it
+ja: この文字列は図ではありません。<svg> が入っていません
+zh: 这段文字不是图形：里面没有 <svg>
+ko: 이 글은 그림이 아닙니다. 안에 <svg>가 없습니다
+es: este texto no es un dibujo: no contiene ningún <svg>
+fr: ce texte n'est pas un dessin : il ne contient pas de <svg>
+pt: este texto não é um desenho: não há <svg> nele
+
+en: a drawing looks like this: {}
+ja: 図は次のように書きます：{}
+zh: 图形要这样写：{}
+ko: 그림은 이렇게 씁니다: {}
+es: un dibujo se escribe así: {}
+fr: un dessin s'écrit ainsi : {}
+pt: um desenho se escreve assim: {}
+
+en: a drawing
+ja: 図
+zh: 图形
+ko: 그림
+es: un dibujo
+fr: un dessin
+pt: um desenho
+
+en: This picture cannot be shown.
+ja: この画像は表示できません。
+zh: 无法显示这张图片。
+ko: 이 이미지를 보여 줄 수 없습니다.
+es: No se puede mostrar esta imagen.
+fr: Cette image ne peut pas être affichée.
+pt: Não é possível mostrar esta imagem.
+
+en: Close
+ja: 閉じる
+zh: 关闭
+ko: 닫기
+es: Cerrar
+fr: Fermer
+pt: Fechar
+
+en: These files are in the page: {}
+ja: ページに入れたファイル：{}
+zh: 已放入页面的文件：{}
+ko: 페이지에 넣은 파일: {}
+es: Archivos incluidos en la página: {}
+fr: Fichiers inclus dans la page : {}
+pt: Arquivos incluídos na página: {}
+
+en: a window shows no pictures from the internet
+ja: 画面には、インターネット上の画像は出せません
+zh: 窗口不能显示互联网上的图片
+ko: 창에는 인터넷에 있는 이미지를 보여 줄 수 없습니다
+es: una ventana no muestra imágenes de internet
+fr: une fenêtre n'affiche pas d'images venues d'internet
+pt: uma janela não mostra imagens da internet
+
+en: save the picture beside the program, and write the name of that file
+ja: 画像をプログラムと同じ場所に保存し、そのファイルの名前を書いてください
+zh: 请把图片保存在程序旁边，然后写上那个文件的名称
+ko: 이미지를 프로그램 옆에 저장하고 그 파일의 이름을 쓰세요
+es: guarda la imagen junto al programa y escribe el nombre de ese archivo
+fr: enregistrez l'image à côté du programme et écrivez le nom de ce fichier
+pt: salve a imagem junto do programa e escreva o nome desse arquivo
+
+en: {} is only for pages (.html)
+ja: {} が使えるのは、ページ（.html）を作るときだけです
+zh: {} 只能用于网页（.html）
+ko: {}은(는) 페이지(.html)를 만들 때만 쓸 수 있습니다
+es: {} solo sirve para páginas (.html)
+fr: {} ne sert que pour les pages (.html)
+pt: {} só serve para páginas (.html)
+
+en: the program does not ask to read {}
+ja: プログラムは {} を読む許可を求めていません
+zh: 程序没有请求读取 {} 的权限
+ko: 프로그램이 {}을(를) 읽을 권한을 요청하지 않습니다
+es: el programa no pide leer {}
+fr: le programme ne demande pas à lire {}
+pt: o programa não pede para ler {}
+
+en: a page takes at most {} of files
+ja: ページに入れられるファイルは、合わせて {} までです
+zh: 页面最多能放入 {} 的文件
+ko: 페이지에는 파일을 {}까지 넣을 수 있습니다
+es: una página admite como máximo {} de archivos
+fr: une page accepte au plus {} de fichiers
+pt: uma página aceita no máximo {} de arquivos
+
+en: nothing can be saved here
+ja: ここには保存できません
+zh: 这里不能保存
+ko: 여기에는 저장할 수 없습니다
+es: aquí no se puede guardar nada
+fr: rien ne peut être enregistré ici
+pt: aqui não é possível salvar nada

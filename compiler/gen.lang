@@ -118,9 +118,10 @@ fn refuse(c, m, line, kind, message, values) {
 
 # ---------------------------------------------------------------- the whole program
 
-# Compiles a program: {bytes, needs}. The bytes are a WebAssembly module, or
-# with `as_native` an executable file; the needs are what the program asks
-# for (permissions.lang).
+# Compiles a program: {bytes, needs, texts}. The bytes are a WebAssembly
+# module, or with `as_native` an executable file; the needs are what the
+# program asks for (permissions.lang); and the texts are those that are written
+# out in a program that shows pictures: some of them are names of files.
 #   trusted  whether the program can be the lang command itself, and use the
 #            functions that are only for that
 #   front    what reads its files, looks for mistakes in them, and knows how
@@ -180,7 +181,12 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
   start = add_function(c, "(start)", 0, c.prelude, nil)
   place_of(c, start)
   compile_start(c, start, main)
-  return {bytes: finish(c, start), needs: asked_for}
+  bytes = finish(c, start)
+  texts = []
+  if c.windows and c.named["windows.b_image_about"].index != nil {
+    texts = keys(c.texts)
+  }
+  return {bytes: bytes, needs: asked_for, texts: texts}
 }
 
 # Reads a program and the files that it imports, and looks for all mistakes

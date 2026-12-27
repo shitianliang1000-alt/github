@@ -78,6 +78,15 @@ fn b_own_path() {
   return core.utf8_decode(p, n, 0)
 }
 
+# base64_of(path): what is in a file, written in base64.
+fn b_base64_of(path) {
+  p = core.read_file(path, named("base64_of"))
+  n = core.BYTES
+  into = core.alloc((n + 2) / 3 * 4)
+  end = core.base64(p, n, into)
+  return core.utf8_decode(into, end - into, 0)
+}
+
 # working_folder(): where names without a folder are looked for.
 fn b_working_folder() {
   p = core.alloc(8192)

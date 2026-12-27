@@ -235,6 +235,16 @@ function note(one, { windows, ended }) {
   if (one.ended) one.here.stop();
 }
 
+// One answer instead of two: the first has words for the page, and either has
+// pictures that the other does not repeat.
+function both(first, last) {
+  return last && {
+    ...first, ...last,
+    photos: { ...first.photos, ...last.photos },
+    drawings: { ...first.drawings, ...last.drawings },
+  };
+}
+
 // Starts the program anew after a change. One with a mistake does not take
 // the place of the one that works.
 async function follow() {
@@ -262,7 +272,8 @@ async function follow() {
   if (said || !old.out.nothing) output.clear();
   if (said) old.out.print(said);
   const one = shown;
-  const now = one.typed.size > 0 ? await windowsAfter([...one.typed.values()], one) : found.opened;
+  const now = one.typed.size > 0
+    ? both(found.opened, await windowsAfter([...one.typed.values()], one)) : found.opened;
   if (one !== shown || !now) return;
   const again = old.ended || now.windows.length !== old.windows.length;
   note(one, now);

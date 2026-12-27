@@ -8,9 +8,10 @@ Lang 0.1.0
       runs a program: .lang, .py or .c
   lang
       the interactive mode: runs what you type at once and shows its value
-  lang build FILE [OUTPUT]
-      makes an executable; a page for browsers if OUTPUT ends in .html, a
-      module if it ends in .wasm
+  lang build FILE [OUTPUT] [--with FILES]
+      makes an executable; a page for browsers if OUTPUT ends in .html
+      (--with puts files or a folder into the page), a module if it ends in
+      .wasm
   lang check [FILES]
       looks for mistakes without running, in these files or in all programs
       in this folder
@@ -53,9 +54,10 @@ Lang 0.1.0
       プログラムを動かします（.lang、.py、.c）
   lang
       対話モード: 入力した式や文をすぐに実行して値を表示します
-  lang build ファイル [出力]
+  lang build ファイル [出力] [--with ファイル…]
       それだけで動くファイルを作ります。出力の名前が .html で終わればブラウザ
-      用のページ、.wasm で終わればモジュールになります
+      用のページ（--with のファイルやフォルダーも中に入れます）、.wasm で終わ
+      ればモジュールになります
   lang check [ファイル…]
       動かさずにまちがいを探します。ファイルを書かなければ、このフォルダのすべ
       てのプログラムを調べます
@@ -100,9 +102,9 @@ lang check [FILES]
   looks for mistakes without running, in these files or in all programs in
   this folder
 $ lang build --help
-lang build FILE [OUTPUT]
-  makes an executable; a page for browsers if OUTPUT ends in .html, a module
-  if it ends in .wasm
+lang build FILE [OUTPUT] [--with FILES]
+  makes an executable; a page for browsers if OUTPUT ends in .html (--with
+  puts files or a folder into the page), a module if it ends in .wasm
 $ lang help 翻訳
 lang translate ファイル --to 言語 [-o 出力]
   プログラムを別の言語に書き換えます（en ja zh ko es fr pt）

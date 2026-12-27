@@ -467,3 +467,36 @@ window "A" {
 2:4-2:10 error 名前: 「みどいろ」という色はありません
   もしかして: みどり
   2:5-2:9 becomes "みどり"
+
+=== pictures: a file needs a permission, a drawing none
+? problems en
+window "Pets" {
+  image("photos/cats/momo.jpg")
+  image("<svg viewBox='0 0 9 9'></svg>")
+}
+---
+2:3-2:8 error permission: using image requires declaring a permission (read files)
+  add at the top of the file: needs files.read "photos/cats"
+  1:1-1:1 becomes "needs files.read \"photos/cats\"\n"
+
+=== the folder of a picture whose name is put together
+? problems ja
+名前 = 「猫」
+画面 { 画像「写真/{名前}.jpg」 }
+---
+2:6-2:8 error 権限: 画像 を使うには権限の宣言が必要です（ファイルの読み取り）
+  ファイルの先頭に書きます: needs files.read "写真"
+  1:1-1:1 becomes "needs files.read \"写真\"\n"
+
+=== what is in a variable may be a drawing
+? problems en
+needs files.read "photos"
+photo = "photos/cat.jpg"
+window { image(photo) }
+---
+
+=== nothing to say about a drawing from a function
+? problems en
+fn dot(size) { return "<svg viewBox='0 0 9 9'><circle r='{size}'/></svg>" }
+window { image(dot(3)) }
+---

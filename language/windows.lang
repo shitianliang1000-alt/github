@@ -52,6 +52,14 @@ let FUNCTIONS = [
     others: ["headline", "小見出し", "標題", "titulo"]
   },
   {
+    names: ["image", "画像", "图片", "이미지", "imagen", "image", "imagem"],
+    sig: "image(file, description?)", permission: "files.read",
+    ja: "画像を置きます。JPEG・PNG・GIF・WebP・AVIF・SVG のファイルの名前か、<svg …> で始まる図の文字列を渡します。2 つ目は、画像が見えない人のための説明です",
+    en: "a picture: a JPEG, PNG, GIF, WebP, AVIF or SVG file, or a drawing as a text that begins with <svg …>. The second says what it shows, for those who cannot see it",
+    example: "image(\"photos/cat.jpg\", \"Our cat\")", result: "",
+    others: ["picture", "photo", "img", "show_image", "写真", "絵", "イメージ", "画像を表示", "图像", "照片", "圖片", "圖像", "사진", "그림", "foto", "fotografía", "dibujo", "photographie", "dessin", "fotografia", "desenho"]
+  },
+  {
     names: ["checkbox", "チェック", "复选框", "체크박스", "casilla", "case_à_cocher", "caixa_de_seleção"],
     sig: "checkbox(label, on?)", permission: "",
     ja: "チェックボックスを置き、チェックが入っているかを返します",

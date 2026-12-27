@@ -74,6 +74,7 @@ const tell = (method, params = {}, sessionId = undefined) => new Promise((done, 
 
 const KEYS = {
   Enter: { code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
+  Escape: { code: "Escape", windowsVirtualKeyCode: 27 },
   ArrowLeft: { code: "ArrowLeft", windowsVirtualKeyCode: 37 },
   ArrowRight: { code: "ArrowRight", windowsVirtualKeyCode: 39 },
 };
@@ -199,7 +200,8 @@ class Page {
     return this.get("[document.activeElement.ariaLabel, document.activeElement.value]");
   }
 
-  // A picture of the whole page, or of what is above a heading.
+  // A picture of the whole page, or of what is above a heading. One with
+  // photos is smaller as a JPEG.
   async picture(file, end) {
     const { cssContentSize } = await this.tell("Page.getLayoutMetrics");
     const height = end === undefined ? cssContentSize.height : await this.get(`
@@ -207,6 +209,7 @@ class Page {
         .find((one) => one.textContent === ${JSON.stringify(end)}).getBoundingClientRect().top - 24`);
     const { data } = await this.tell("Page.captureScreenshot", {
       captureBeyondViewport: true,
+      ...(file.endsWith(".jpg") && { format: "jpeg", quality: 82 }),
       clip: { x: 0, y: 0, width: await this.get("innerWidth"), height, scale: 1 },
     });
     writeFileSync(file, Buffer.from(data, "base64"));
@@ -420,6 +423,86 @@ await test("a program ends when its page is closed", async () => {
   same(await program.ended, 0, "its number");
 });
 
+// -------------------------------------------------------------- the pictures
+
+cpSync(join(root, "examples/windows/photos"), join(work, "photos"), { recursive: true });
+writeFileSync(join(work, "pictures.lang"), `
+needs files.read "photos"
+window "Pictures" {
+  image("photos/lake.jpg", "A lake")
+  row { image("photos/cat.jpg"); image("photos/forest.jpg", "Fir trees") }
+  row { image("photos/cat.jpg", "The cat again"); print "Momo" }
+  card "The sea" { image("photos/sea.jpg", "Waves"); print "Warm" }
+  dots = slider("Dots", 1..9, 3)
+  circles = map(1..dots, i => "<circle cx='{10 * i}' cy='50' r='{10 / 3}' fill='accentColor'/>")
+  image("<svg viewBox='0 0 100 100'>{join(circles, "")}</svg>", "{dots} dots")
+  image("<svg viewBox='0 0 100 20'><title>A line</title><path d='M5 10H95' stroke='black' stroke-width='6'/></svg>")
+  image("<svg viewBox='0 0 9 9'><circle></svg>", "a broken one")
+}
+`);
+// The pictures of a page: their names, whether they are there, and how wide
+// they are.
+const shownIn = (page) => page.get(`Array.from(document.images)
+  .map((one) => [one.alt, one.naturalWidth, Math.round(one.getBoundingClientRect().width)])`);
+for (const [way, start] of Object.entries(ways)) {
+  await test(`${way}: pictures`, async () => {
+    const program = await start("pictures.lang");
+    const page = await Page.open(program.url);
+    await page.shows("This picture cannot be shown.");
+    await page.until("Array.from(document.images).filter((one) => one.naturalWidth > 0).length === 7", "the pictures");
+    same((await shownIn(page)).slice(0, 7).map(([name, natural]) => [name, natural]), [["A lake", 1200], ["cat", 800],
+      ["Fir trees", 800], ["The cat again", 800], ["Waves", 1200], ["3 dots", 100], ["A line", 100]], "the pictures");
+    const [cat, trees] = await page.get(`["cat", "Fir trees"].map((name) =>
+      Math.round(Array.from(document.images).find((one) => one.alt === name).getBoundingClientRect().height))`);
+    if (Math.abs(cat - trees) > 1) throw new Error(`side by side they are ${cat} and ${trees} high`);
+
+    await page.of(await page.find("slider", "Dots"), "this.focus();");
+    await page.key("ArrowRight");
+    await page.until("Array.from(document.images).some((one) => one.alt === '4 dots')", "another drawing");
+    const drawing = decodeURIComponent(await page.get("Array.from(document.images).find((one) => one.alt === '4 dots').src"));
+    same([drawing.match(/<circle/g).length, /…|accentColor/.test(drawing)], [4, false], "the drawing");
+
+    // The large view, without a mouse.
+    await page.of(await page.find("button", "A lake"), "this.focus();");
+    await page.key("Enter");
+    await page.find("button", "Close");
+    same((await shownIn(page)).at(-1).slice(0, 2), ["A lake", 1200], "the large picture");
+    await page.key("Escape");
+    await page.until("!document.querySelector('dialog')", "the end of the large view");
+    same(await page.get("document.activeElement.firstChild.alt"), "A lake", "the focus");
+
+    // Black lines need something light behind them.
+    await page.dark(true);
+    same(await page.get(`["A line", "A lake"].map((name) => getComputedStyle(
+      Array.from(document.images).find((one) => one.alt === name)).backgroundColor)`),
+    ["rgb(255, 255, 255)", "rgba(0, 0, 0, 0)"], "the paper");
+    await readable(page, "dark");
+    await fits(page);
+    same(page.asked.filter((url) => !/^data:|^file:/.test(url) && !url.startsWith(program.url)), [], "requests");
+    same(page.troubles, [], "messages of the browser");
+    await page.close();
+    program.stop?.();
+  });
+}
+
+await test("a page takes files with it", async () => {
+  cpSync(join(root, "examples/windows/album.lang"), join(work, "album.lang"));
+  await run(["build", "album.lang", "album.html", "--with", "photos"]);
+  const page = await Page.open(pathToFileURL(join(work, "album.html")).href, { width: 360 });
+  await page.until("document.images.length === 5 && Array.from(document.images).every((one) => one.naturalWidth > 0)", "the pictures");
+  same(await page.get("Array.from(document.querySelectorAll('option'), (one) => one.textContent)"),
+    ["cat.jpg", "forest.jpg", "lake.jpg", "sea.jpg"], "the choice");
+  await page.close();
+});
+
+await test("a page that would save something says that it cannot", async () => {
+  writeFileSync(join(work, "notes.lang"), 'needs files.write "."\nwindow { button "Save" { write_text("a.txt", "x") } }\n');
+  const page = await Page.open((await ways["as one page"]("notes.lang")).url);
+  await page.press("button", "Save");
+  await page.shows("file 'a.txt': nothing can be saved here");
+  await page.close();
+});
+
 // ---------------------------------------------------------------- the colors
 
 const HUES = ["red", "orange", "yellow", "lime", "green", "teal", "sky blue", "blue", "navy", "purple",
@@ -554,12 +637,16 @@ if (pictures) {
   mkdirSync(pictures, { recursive: true });
   for (const [name, file, end] of [["share", "share_ja.lang"], ["split", "split_bill.lang"],
     ["budget-ja", "budget_ja.lang", "記録"], ["budget", "budget.lang", "Records"],
-    ["color", "docs/windows.en.md: This month"], ["color-ja", "docs/windows.ja.md: 今月の予算"]]) {
+    ["color", "docs/windows.en.md: This month"], ["color-ja", "docs/windows.ja.md: 今月の予算"],
+    ["pictures.jpg", "docs/windows.en.md: Holidays"], ["pictures-ja.jpg", "docs/windows.ja.md: 旅行の記録"],
+    ["drawing", "docs/windows.en.md: Saving"], ["drawing-ja", "docs/windows.ja.md: 貯金"],
+    ["pancakes", "pancakes.lang"], ["pancakes-ja", "pancakes_ja.lang"]]) {
     const program = await start(ofDocument(file) ?? file, examples);
     for (const dark of [false, true]) {
       const page = await Page.open(program.url, { width: 420, height: 300, dark, scale: 2 });
       await pause(400);
-      await page.picture(join(pictures, `window-${name}${dark ? "-dark" : ""}.png`), end);
+      const [first, ending = "png"] = name.split(".");
+      await page.picture(join(pictures, `window-${first}${dark ? "-dark" : ""}.${ending}`), end);
       await page.close();
     }
     program.stop();

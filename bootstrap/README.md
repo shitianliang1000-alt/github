@@ -137,7 +137,7 @@ further out; `--runtime folder` names another one.
 | `runtime/windows.lang`, `runtime/fields.lang` | windows: what is in them, what was typed into the fields, what happens when a button is pressed |
 | `runtime/page.lang`, `runtime/server.lang` | how the page of the windows talks to the program, and the small server with which an executable shows it |
 | `runtime/page/` | that page: how it looks (CSS), and the JavaScript that puts its parts there |
-| `compiler/page.lang` | makes one HTML file of a program with windows |
+| `compiler/page.lang`, `compiler/packing.lang` | makes one HTML file of a program with windows, and puts the files into it that it needs |
 | `runtime/python/`, `runtime/c/` | the objects, functions and modules of Python, and the library and header files of C |
 | `runtime/command.lang`, `runtime/host.lang` | running a program that was just made, and what modules ask their host for |
 | `host/lang.mjs` | what a module needs from outside, for Node.js and browsers alike |

@@ -336,6 +336,28 @@ function change(document, program) {
   check("a program without a folder has no files", editor.shown, [`notice: ${text.needsFolder.en}`]);
 }
 {
+  // Pictures come once, and all of them again when the program has changed.
+  const folder = join(temporary, "pets");
+  mkdirSync(join(folder, "photos"), { recursive: true });
+  const photo = readFileSync(join(root, "examples/windows/photos/cat.jpg"));
+  writeFileSync(join(folder, "photos/cat.jpg"), photo);
+  const program = 'needs files.read "photos"\nwindow "Pets" {\n  image("photos/cat.jpg")\n'
+    + '  n = input("Number", 1)\n  image("<svg><!-- {n} --></svg>")\n}\n';
+  const document = editor.open(`file:${join(folder, "pets.lang")}`, program);
+  await command("lang.run", document);
+  const pictures = ({ photos, drawings }) => [Object.entries(photos ?? {})
+    .map(([n, url]) => [n, url === `data:image/jpeg;base64,${photo.toString("base64")}`]), drawings];
+  check("the pictures of a window", pictures(await editor.panel.ask([])),
+    [[["1", true]], { 2: "<svg><!-- 1 --></svg>" }]);
+  check("only the new one", pictures(await editor.panel.ask([{ w: 1, id: "number Number", v: "5" }])),
+    [[], { 3: "<svg><!-- 5 --></svg>" }]);
+  change(document, program.replace("Pets", "Animals"));
+  await until(() => editor.panel.pushed.length > 0);
+  check("the pictures of the changed program", pictures(editor.panel.pushed.pop()),
+    [[["1", true]], { 2: "<svg><!-- 1 --></svg>", 3: "<svg><!-- 5 --></svg>" }]);
+  editor.panel.dispose();
+}
+{
   // Where VS Code is a web page there is no Node.js, and worker.js is a web
   // worker.
   const said = [];

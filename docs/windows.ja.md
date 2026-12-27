@@ -61,7 +61,15 @@ node host/run.mjs --allow build/lang.wasm examples/windows/share_ja.lang
 | `lang build share_ja.lang share.html` | 1 つのページ。何も入れていない人も、スマートフォンでも、開くだけで使えます。インターネットにはつながりません |
 | `lang build share_ja.lang share` | 実行ファイル（x86-64 の Linux） |
 
-ページにしたプログラムは、ファイルを読んだり書いたりできません。
+ページのプログラムが使えるのは、ページの中に入れたファイルだけです。`画像("photos/cat.jpg")` のように
+名前をすべて書いた[画像](#画像)は、ひとりでに入ります。ほかのファイルやフォルダーは、`--with` で入れます。
+
+```sh
+lang build album_ja.lang album.html --with photos
+```
+
+これで、写真のアルバムが 1 つのファイルになります。ページをもらった人は中のファイルも取り出せるので、
+何を入れたかはコマンドが知らせます。ページからファイルに保存することはできません。
 
 ## 画面のブロックは、何かが変わるたびに動く
 
@@ -231,6 +239,77 @@ node host/run.mjs --allow build/lang.wasm examples/windows/share_ja.lang
 [VS Code の拡張機能](../editors/vscode/README.md)では、かぎかっこを打つと名前の一覧が出て、名前の横に
 その色が見えます。
 
+## 画像
+
+`画像` は、ファイルの写真や図を見せます。ファイルを読むので、いつものように、どのフォルダーを読むのかを
+先頭に書きます。
+
+```lang
+必要 ファイル.読む "photos"
+
+画面 「旅行の記録」 {
+  色「青緑」
+  カード 「湖で過ごした 3 日間」 {
+    画像("photos/lake.jpg", 「山に囲まれた朝の湖」)
+    表示 「雲ひとつなく、だれもいませんでした。」
+  }
+  横並び {
+    画像("photos/forest.jpg", 「霧の中のモミの木」)
+    画像("photos/sea.jpg", 「帰り道に見た海」)
+    画像("photos/cat.jpg", 「留守番をしていた猫」)
+  }
+}
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/window-pictures-ja-dark.jpg">
+  <img src="images/window-pictures-ja.jpg" width="420" alt="「旅行の記録」の画面。カードの上に湖の写真が大きく、その下に見出しと文。さらに下に、高さのそろった写真が 3 枚並んでいる">
+</picture>
+
+2 つ目は、画像の説明です。画像が見えない人には、これが読み上げられます。画像を押して大きくしたときも、
+下に出ます。
+
+- 使えるファイルは、JPEG、PNG、GIF、WebP、AVIF、SVG です。スマートフォンの HEIC の写真は、先に JPEG で
+  保存しなおします。
+- 画像は、もとの大きさで出ます。画面より大きければ、画面の幅に収まります。
+- `横並び` の中では、高さがそろいます。4 枚からは、入りきらない分が次の行に続きます。
+- `カード` のいちばん上に置いた写真は、カードの端まで広がります。
+- ファイルを別の画像に替えると、次に画面で何かが起きたときに、新しい画像になります。
+
+フォルダーの写真をすべて見せるプログラムは、[examples/windows/album_ja.lang](../examples/windows/album_ja.lang) に
+あります。
+
+### 図をかく
+
+`<svg` で始まる文字列は、図になります。ファイルは要りません。
+[SVG](https://developer.mozilla.org/ja/docs/Web/SVG) という書き方で、計算した数も入れられます。
+
+```lang
+画面 「貯金」 {
+  色「緑」
+  目標 = 入力(「目標」, 90000円)
+  貯まった = 入力(「貯まったお金」, 61200円)
+  割合 = 四捨五入(貯まった / 目標 * 100)
+  画像("<svg viewBox='0 0 120 120' width='200'>
+    <g fill='none' stroke-width='13' transform='rotate(-90 60 60)'>
+      <circle cx='60' cy='60' r='52' stroke='currentColor' opacity='0.12'/>
+      <circle cx='60' cy='60' r='52' stroke='accentColor' stroke-linecap='round'
+        pathLength='100' stroke-dasharray='{割合} 100'/>
+    </g>
+    <text x='60' y='69' text-anchor='middle' font-size='26' font-weight='600' fill='currentColor'>{割合}%</text>
+  </svg>", 「目標の {割合}% が貯まった」)
+  表示 「あと {目標 - 貯まった}です。」
+}
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/window-drawing-ja-dark.png">
+  <img src="images/window-drawing-ja.png" width="420" alt="「貯金」の画面。目標は 90,000円、貯まったお金は 61,200円。その下に、68% まで進んだ緑の輪と「あと 28800円です。」">
+</picture>
+
+`currentColor` は文字の色、`accentColor` は画面の色で、どちらも明るい画面と暗い画面に合います。`width` を
+書かない図は、画面の幅いっぱいになります。
+
 ## ボタン
 
 `「追加」ボタン { … }` のブロックは、押されるたびに 1 回動きます。`ボタン 「追加」 { … }` とも書けます。
@@ -287,7 +366,7 @@ node host/run.mjs --allow build/lang.wasm examples/windows/share_ja.lang
 
 ## まだできないこと
 
-- 画像を出すこと、ファイルを選んでもらうこと、文字の大きさを自分で決めること。
+- ファイルを選んでもらうこと、文字や画像の大きさを自分で決めること。
 - 画面を開いているあいだに使ったメモリーは、閉じるまで返しません。短い間隔のタイマーを何日も
   動かすと、少しずつ増えます。
 
@@ -302,6 +381,7 @@ node host/run.mjs --allow build/lang.wasm examples/windows/share_ja.lang
 | `row` | `横並び` | `横排` | `가로줄` | `fila` | `rangée` | `fileira` |
 | `card` | `カード` | `卡片` | `카드` | `tarjeta` | `carte` | `cartão` |
 | `color` | `色` | `颜色` | `색` | `color` | `couleur` | `cor` |
+| `image` | `画像` | `图片` | `이미지` | `imagen` | `image` | `imagem` |
 | `heading` | `見出し` | `标题` | `제목` | `encabezado` | `titre` | `título` |
 | `checkbox` | `チェック` | `复选框` | `체크박스` | `casilla` | `case_à_cocher` | `caixa_de_seleção` |
 | `slider` | `スライダー` | `滑块` | `슬라이더` | `deslizador` | `curseur` | `controle_deslizante` |

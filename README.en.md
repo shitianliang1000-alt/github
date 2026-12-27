@@ -162,10 +162,15 @@ window "Split the bill" {
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-split-dark.png">
-  <img src="docs/images/window-split.png" width="400" alt="The window “Split the bill”: the bill is $86.50, the tip 15 percent, and there are 3 people. Below, in large numbers: with the tip $99.48, each person $33.16">
+  <img src="docs/images/window-split.png" width="400" align="top" alt="The window “Split the bill”: the bill is $86.50, the tip 15 percent, and there are 3 people. Below, in large numbers: with the tip $99.48, each person $33.16">
 </picture>
 
-That is all of it. The results change while somebody types, and Lang takes care of the layout and the colors. It opens in the browser, or becomes one HTML file to give to others ([programs with windows](docs/windows.en.md)). So far only the [new compiler](bootstrap/README.md) can do this; it comes to the `lang` command when that is replaced.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-pancakes-dark.png">
+  <img src="docs/images/window-pancakes.png" width="400" align="top" alt="The window “Pancakes”: a drawing of a pile of pancakes with butter and berries, and below it a slider for the number of people, a table of the ingredients, and how to make them">
+</picture>
+
+The program above is all of “Split the bill”. The results change while somebody types, and Lang takes care of the layout and the colors. A photo or a drawing is one line more. The other window is a [recipe for pancakes](examples/windows/pancakes.lang): it says how much of everything is needed for the number of people. A window opens in the browser, or becomes one HTML file to give to others ([programs with windows](docs/windows.en.md)). So far only the [new compiler](bootstrap/README.md) can do this; it comes to the `lang` command when that is replaced.
 
 ### Safe to run
 
@@ -290,7 +295,7 @@ code --install-extension lang.vsix
 - [Specification](docs/spec.en.md): exactly what a program means
 - [Compatibility](docs/compatibility.en.md): what will stay the same, and how anything else may change
 - [Design](docs/design.en.md): why the language is the way it is
-- [Programs with windows](docs/windows.en.md): fields, buttons, tables and charts (only in compiled programs so far)
+- [Programs with windows](docs/windows.en.md): fields, buttons, tables, charts, pictures and colors (only in compiled programs so far)
 - [Matrices and vectors](docs/matrices.en.md): statistics and AI calculations (only in compiled programs so far)
 - [Programs in Python and C](docs/scripts.en.md): the `lang` command of the new compiler runs them, with errors in the words of that language
 - [From JavaScript](docs/javascript.en.md): two ways to run Lang from a web page or a Node.js program

@@ -14,8 +14,11 @@ export function start({ answer, title = "" }) {
   let over = false;
   let chosen = 0;
   let colors = [];
+  // The pictures that the program has sent, by their numbers: {url, title,
+  // fills}.
+  const pictures = new Map();
   const timers = new Map();
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => dress());
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", dressAnew);
 
   // Sends what somebody did. While the program is busy, it waits, and a newer
   // text in the same field takes the place of the older one.
@@ -44,6 +47,79 @@ export function start({ answer, title = "" }) {
   const setText = (node, text) => {
     if (node.textContent !== text) node.textContent = text;
   };
+
+  // Takes the pictures that came with the windows. Each comes only once; a
+  // program that has just started sends all that it shows.
+  function take({ words: isNew, photos = {}, drawings = {} }) {
+    if (isNew) pictures.clear();
+    for (const [n, url] of Object.entries(photos)) pictures.set(n, { url });
+    for (const [n, text] of Object.entries(drawings)) pictures.set(n, drawn(text));
+  }
+
+  // A drawing is an SVG file in the text. Browsers want some words in it that
+  // are easily forgotten.
+  function drawn(text) {
+    const tag = /<svg\b[^>]*>/.exec(text)?.[0] ?? "";
+    const said = (name) => new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`, "s").exec(tag)?.[2];
+    const [, , width, height] = (said("viewBox") ?? "").trim().split(/[\s,]+/);
+    // One that has no size of its own takes the room that there is.
+    const size = said("width") ?? said("height") ?? "100%";
+    const fills = Boolean(height) && size.includes("%");
+    const more = {
+      ...(said("xmlns") === undefined && { xmlns: NS }),
+      ...(text.includes("xlink:") && said("xmlns:xlink") === undefined && { "xmlns:xlink": "http://www.w3.org/1999/xlink" }),
+      ...(fills && { width, height }),
+    };
+    const open = (fills ? tag.replace(/\s(width|height)\s*=\s*(["']).*?\2/gs, "") : tag)
+      .replace("<svg", ["<svg", ...Object.entries(more).map(([name, value]) => `${name}="${value}"`)].join(" "));
+    return {
+      fills,
+      // It gets these from the page, if it does not say them itself.
+      lacks: ["color", "font-family"].filter((name) => said(name) === undefined),
+      title: /<title\b[^>]*>([^<]*)</.exec(text)?.[1].trim(),
+      whole: text.replace(/^\s*<\?xml.*?\?>/s, "").trim().replace(tag, () => open)
+        // Lang writes a third as 0.333333333333…
+        .replace(/<[^>]+>/g, (one) => one.replace(/(\d)…/g, "$1")),
+    };
+  }
+
+  // What the picture is for the browser. In a drawing, currentColor is the
+  // color of the words around it, and accentColor that of the window. Its
+  // words look like those of the page.
+  function urlOf(picture, made) {
+    if (picture.url) return picture.url;
+    const look = getComputedStyle(made);
+    const more = picture.lacks.map((name) => ` ${name}="${look.getPropertyValue(name).replaceAll('"', "'")}"`);
+    const text = picture.whole.replace("<svg", () => `<svg${more.join("")}`)
+      .replace(/\baccentcolor\b/gi, look.getPropertyValue("--accent").trim());
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
+  }
+
+  // Whether something black would be lost on a dark screen, because the
+  // picture has no ground of its own: it gets a sheet of paper there. One with
+  // the colors of the page needs none.
+  function wantsPaper(img) {
+    const size = 48;
+    const canvas = el("canvas");
+    [canvas.width, canvas.height] = [size, size];
+    const pen = canvas.getContext("2d", { willReadFrequently: true });
+    let data;
+    try {
+      pen.drawImage(img, 0, 0, size, size);
+      ({ data } = pen.getImageData(0, 0, size, size));
+    } catch {
+      // Some browsers do not let anyone look at drawings.
+      return false;
+    }
+    let [clear, dark, all] = [0, 0, 0];
+    for (let i = 0; i < data.length; i += 4) {
+      const opaque = data[i + 3] / 255;
+      if (opaque < 0.1) clear += 1;
+      all += opaque;
+      if (0.3 * data[i] + 0.6 * data[i + 1] + 0.1 * data[i + 2] < 72) dark += opaque;
+    }
+    return clear > 0.03 * size * size && dark > 0.08 * all;
+  }
 
   // Gives a part of the page a color of its own. The program's colors come as
   // six of each: a surface, what is written on it, and ink, by day and by
@@ -340,11 +416,16 @@ export function start({ answer, title = "" }) {
     },
 
     card: {
-      make: () => el("section", "card", el("h3"), el("div", "nodes")),
+      make: () => el("section", "card", el("div", "cover"), el("h3"), el("div", "nodes")),
       update(made, node, w) {
-        setText(made.firstChild, node.title);
-        made.firstChild.hidden = node.title === "";
-        fill(made.lastChild, grouped(node.nodes), w);
+        // A photo that comes first is above the title.
+        const [first] = node.nodes;
+        const isCover = first?.k === "image" && !pictures.get(String(first.n))?.whole;
+        const [cover, title, nodes] = made.children;
+        fill(cover, isCover ? [first] : [], w);
+        setText(title, node.title);
+        title.hidden = node.title === "";
+        fill(nodes, grouped(isCover ? node.nodes.slice(1) : node.nodes), w);
       },
     },
 
@@ -356,6 +437,7 @@ export function start({ answer, title = "" }) {
           if (one.k === "text") return [{ k: "texts", nodes: [one] }];
           return one.k === "button" ? [one, ...toldBy([one])] : [one];
         });
+        made.classList.toggle("pictures", parts.length > 1 && parts.every((one) => one.k === "image"));
         fill(made, grouped(parts, ["big"]), w);
       },
     },
@@ -364,9 +446,56 @@ export function start({ answer, title = "" }) {
       make: () => el("div", "rows"),
       update(made, node, w) {
         const isList = node.nodes.length > 1 && node.nodes.every((row) =>
-          row.nodes.every((one) => ["text", "check", "button"].includes(one.k)));
+          row.nodes.every((one) => ["text", "check", "button", "image"].includes(one.k))
+          && row.nodes.some((one) => one.k !== "image"));
         made.classList.toggle("list", isList);
         fill(made, node.nodes, w);
+      },
+    },
+
+    // -------------------------------------------------------------- pictures
+
+    image: {
+      make() {
+        const img = el("img");
+        const made = el("button", "picture", img);
+        made.type = "button";
+        const note = el("span", "note");
+        made.append(note);
+        img.addEventListener("load", () => {
+          made.classList.remove("broken");
+          note.replaceChildren();
+          const { whole = "" } = pictures.get(String(made.n)) ?? {};
+          made.classList.toggle("paper", !img.src.startsWith("data:image/jpeg")
+            && !/currentcolor|accentcolor/i.test(whole) && wantsPaper(img));
+          settle(made);
+        });
+        img.addEventListener("error", () => {
+          made.classList.add("broken");
+          letPress(made, false);
+          note.replaceChildren(words.broken, el("small", "", mistakeIn(pictures.get(String(made.n))?.whole)));
+        });
+        made.addEventListener("click", () => enlarge(made));
+        new ResizeObserver(() => settle(made)).observe(made);
+        return made;
+      },
+      update(made, node) {
+        const picture = pictures.get(String(node.n));
+        if (!picture) {
+          // Another page has got it. This one asks for it.
+          send({ picture: node.n });
+          return;
+        }
+        const img = made.firstChild;
+        made.about = node.about || picture.title || "";
+        img.alt = made.about || node.title || words.drawing;
+        if (made.n === node.n) return;
+        made.n = node.n;
+        made.classList.toggle("fills", Boolean(picture.fills));
+        made.redraw = () => {
+          img.src = urlOf(picture, made);
+        };
+        made.redraw();
       },
     },
 
@@ -443,6 +572,51 @@ export function start({ answer, title = "" }) {
       },
     },
   };
+
+  // One that is shown smaller than it can be, or not all of it, can be
+  // pressed.
+  function settle(made) {
+    const img = made.firstChild;
+    const { naturalWidth, naturalHeight, clientWidth, clientHeight } = img;
+    if (!naturalWidth || !clientWidth || made.classList.contains("broken")) return;
+    const ratio = naturalWidth / naturalHeight;
+    made.style.setProperty("--ratio", ratio.toFixed(4));
+    made.classList.toggle("small", clientWidth < 160);
+    made.classList.toggle("wide", clientWidth * 2 > made.parentElement.clientWidth);
+    const fills = made.classList.contains("fills");
+    if (!fills) made.style.setProperty("--width", `${naturalWidth}px`);
+    const most = fills ? Math.min(innerWidth - 32, (innerHeight - 112) * ratio) : naturalWidth;
+    letPress(made, most > clientWidth * 1.25 || Math.abs(clientWidth / clientHeight / ratio - 1) > 0.02);
+  }
+
+  // What cannot be pressed is only a picture, also for screen readers.
+  function letPress(made, can) {
+    made.disabled = !can;
+    made.role = can ? null : "none";
+  }
+
+  function enlarge(made) {
+    const img = el("img", made.classList.contains("fills") ? "fills" : "");
+    img.src = made.firstChild.src;
+    img.alt = made.firstChild.alt;
+    img.style.setProperty("--ratio", made.style.getPropertyValue("--ratio"));
+    const close = el("button", "close");
+    close.type = "button";
+    close.ariaLabel = words.close;
+    const viewer = el("dialog", "viewer", img, ...(made.about ? [el("p", "", made.about)] : []), close);
+    viewer.ariaLabel = img.alt;
+    viewer.addEventListener("click", () => viewer.close());
+    viewer.addEventListener("close", () => viewer.remove());
+    document.body.append(viewer);
+    viewer.showModal();
+  }
+
+  // What is wrong with a drawing, as the browser says it.
+  function mistakeIn(text) {
+    if (!text) return "";
+    const found = new DOMParser().parseFromString(text, "image/svg+xml").querySelector("parsererror");
+    return ((found?.querySelector("div") ?? found)?.textContent ?? "").replaceAll(`{${NS}}`, "").trim();
+  }
 
   // Whether all of them have room on a phone. Each is as wide as the longest.
   const roomFor = (items) => items.length * (Math.max(...items.map(lengthOf)) + 1.5);
@@ -676,6 +850,7 @@ export function start({ answer, title = "" }) {
       words = found.words;
       document.documentElement.lang = words.language;
     }
+    take(found);
     const { windows } = found;
     for (const timer of timers.values()) timer.there = false;
     if (windows.length > 1 && !app.querySelector("[role=tablist]")) addTabs(windows);
@@ -710,6 +885,12 @@ export function start({ answer, title = "" }) {
       }
     }
     if (found.ended !== null) end(windows.length > 0 ? words.ended : "");
+  }
+
+  // It is night now, or day.
+  function dressAnew() {
+    dress();
+    for (const made of app.querySelectorAll(".picture")) made.redraw?.();
   }
 
   // The page has the color of the window that is in view.
@@ -778,6 +959,8 @@ export function start({ answer, title = "" }) {
   return {
     // Shows windows that nobody asked for: the program is another one now.
     show,
+    // The page has become dark or light without the browser knowing it.
+    dressAnew,
     // Shows the windows for the first time.
     async open() {
       show(await answer([]));

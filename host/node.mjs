@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync,
-  realpathSync, rmSync, writeFileSync, writeSync,
+  realpathSync, rmSync, statSync, writeFileSync, writeSync,
 } from "node:fs";
 import { constants } from "node:os";
 import { basename, dirname, join, parse, resolve, sep } from "node:path";
@@ -102,7 +102,14 @@ export function disk(folder = ".") {
       makeFolder(place(name));
       appendFileSync(place(name), data);
     },
-    exists: (name) => existsSync(place(name)),
+    exists(name) {
+      try {
+        const { mtimeMs, size } = statSync(place(name));
+        return 1 + ((Math.round(mtimeMs * 1000) + size) % 0x3fffffff);
+      } catch {
+        return 0;
+      }
+    },
     names: (name) => readdirSync(place(name)),
   };
 }

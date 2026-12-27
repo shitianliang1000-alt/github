@@ -1,0 +1,53 @@
+What `lang build` makes for browsers. That a page works is tested in
+../page.mjs.
+
+=== a page takes the pictures with it that the program names
++++ pets.lang
+needs files.read "photos"
+window "Pets" {
+  image("photos/cat.svg")
+  image("photos/dog.svg", "gone")
+  image("<svg></svg>")
+  print "secret.svg"
+}
++++ photos/cat.svg
+<svg></svg>
++++ photos/fish.svg
+<svg></svg>
++++ secret.svg
+<svg></svg>
+$ lang build pets.lang pets.html
+lang: there is no file photos/dog.svg
+These files are in the page: photos/cat.svg
+
+=== more files and folders for a page, from another folder
++++ app/album.lang
+needs files.read "photos"
+needs files.read "../shared"
+window "Album" {
+  for file in list_files("photos") { image("photos/{file}") }
+}
++++ app/photos/cat.svg
+<svg></svg>
++++ app/photos/summer/sea.svg
+<svg></svg>
++++ app/photos/.hidden
+x
++++ shared/prices.csv
+name,price
++++ other/x.txt
+x
+$ lang build app/album.lang album.html --with app/photos --with=shared/prices.csv
+These files are in the page: photos/cat.svg, photos/summer/sea.svg, ../shared/prices.csv
+$ lang build app/album.lang album.html --with app/photos/cat.svg --with other
+lang: the program does not ask to read other
+exit 2
+$ lang build app/album.lang album.html --with app/nothing
+lang: there is no file app/nothing
+exit 2
+$ lang build app/album.lang album --with app/photos
+lang: --with is only for pages (.html)
+exit 2
+$ lang --lang ja build app/album.lang album.html --with other/x.txt
+lang: プログラムは other/x.txt を読む許可を求めていません
+exit 2

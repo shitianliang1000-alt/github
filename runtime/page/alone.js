@@ -2,7 +2,15 @@
 // makes it. What comes before this is ../../host/lang.mjs and window.js.
 
 const about = document.getElementById("program");
-const bytes = Uint8Array.from(atob(about.textContent), (c) => c.charCodeAt(0));
+const unpacked = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+const bytes = unpacked(about.textContent);
+// The files that it takes with it: its pictures, and what --with added.
+const added = JSON.parse(document.getElementById("files")?.textContent ?? "{}");
+const files = inMemory(Object.fromEntries(Object.entries(added).map(([name, text]) => [name, unpacked(text)])));
+// What a page wrote would be lost when it is closed.
+files.write = files.append = () => {
+  throw Object.assign(new Error("a page saves nothing"), { code: "EROFS" });
+};
 const decoders = [null, new TextDecoder(), new TextDecoder()];
 let page = null;
 let early = [];
@@ -13,7 +21,7 @@ const write = (fd, data) => {
   else if (fd === 1) page.print(text);
 };
 WebAssembly.compile(bytes).then((module) => {
-  const program = open(module, { name: about.dataset.name, write });
+  const program = open(module, { name: about.dataset.name, write, files });
   page = start({ answer: (events) => program.answer(events), title: about.dataset.name });
   for (const [text, isWrong] of early) page.print(text, isWrong);
   early = [];

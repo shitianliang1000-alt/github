@@ -2,16 +2,26 @@
 # ../runtime/page/. It never loads anything from elsewhere: the policy at its
 # top forbids that.
 
+import "permissions"
+
 let POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"
 let LETTERS = split("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", "")
 
 # A page with the program in it, as a module of these bytes, and with what
-# runs it: one file for any browser. `file` is the program's.
-fn with_program(bytes, file, runtime) {
+# runs it: one file for any browser. `file` is the program's, and `files` are
+# those that it takes with it: their names, and what is in them in base64.
+fn with_program(bytes, file, files, runtime) {
   script = plain(part(runtime, "../host/lang.mjs")) + "\n" +
     plain(part(runtime, "page/window.js")) + "\n" + part(runtime, "page/alone.js")
   program = "<script type=\"application/wasm\" id=\"program\" data-name=\"" + safe(title_of(file)) + "\">" +
     base64(bytes) + "</script>"
+  if len(files) > 0 {
+    inside = []
+    for name in keys(files) {
+      push(inside, "\"" + replace(permissions.escaped(name), "<", "\\u003c") + "\":\"" + files[name] + "\"")
+    }
+    program += "\n<script type=\"application/json\" id=\"files\">\{" + join(inside, ",") + "\}</script>"
+  }
   policy = replace(POLICY, "script-src", "script-src 'wasm-unsafe-eval'")
   return page(file, policy, program, script, runtime)
 }
