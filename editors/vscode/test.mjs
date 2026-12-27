@@ -121,8 +121,8 @@ const { providers } = editor;
   editor.settings["lang.language"] = "es";
   const [document, place] = write("#!/usr/bin/env lang\nmient‸");
   const [first] = providers.suggestions.provideCompletionItems(document, place).items;
-  check("a word that needs a line at the top", first.additionalTextEdits,
-    [{ position: { line: 1, character: 0 }, text: "# lang: es\n" }]);
+  check("a word in the language of messages", [first.label.label, first.insertText.value],
+    ["mientras", "mientras$0"]);
   delete editor.settings["lang.language"];
 }
 {

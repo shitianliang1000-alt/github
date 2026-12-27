@@ -15,8 +15,9 @@
 // programs can read them. "$ lang …" lines in a block of their own are run
 // where they stand, with the files shown so far, and a block marked
 // "from=NAME" is what the programs so far have written into this file. The
-// folder is /home/you/project there. "compiled-only" marks a program with
-// windows: tests/windows.mjs has it.
+// folder is /home/you/project there. "compiled-only" marks what the version
+// in Rust cannot do: programs with windows, which tests/windows.mjs has, and
+// "$ lang …" lines, which run here.
 //
 // docs/reference.md has an example for nearly every function, and what it
 // gives. All are run in each of the seven languages.
@@ -146,8 +147,9 @@ async function documentWorks(name) {
         mkdirSync(dirname(join(folder, as)), { recursive: true });
         writeFileSync(join(folder, as), `${lines.join("\n")}\n`);
       };
-      if (words.includes("compiled-only") || block.done) continue;
+      if (block.done) continue;
       if (words[0] === "lang") {
+        if (words.includes("compiled-only")) continue;
         const saved = file ?? "example.lang";
         save(saved);
         const next = blocks[i + 1];
@@ -163,7 +165,7 @@ async function documentWorks(name) {
       } else if (from) {
         const have = readFileSync(join(folder, from), "utf8").replace(/^\ufeff/, "").replaceAll("\r\n", "\n");
         compare(`${place}: what is in ${from}`, lines.join("\n"), have);
-      } else if (words.join() === "text" && lines[0]?.startsWith("$ lang")) {
+      } else if (words[0] === "text" && lines[0]?.startsWith("$ lang")) {
         await run(block);
       }
     }

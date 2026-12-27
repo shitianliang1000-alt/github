@@ -231,19 +231,13 @@ export function newEditor({ label, isProgram, onChange, onProblems = () => {}, o
 
   function accept(i) {
     const { from, to, items } = offered;
-    const { insert, select, head } = items[i];
+    const { insert, select } = items[i];
     closeWords();
     // The lines after the first are as far in as the one where it goes.
     const text = area.value;
     const indent = /^[ \t]*/.exec(text.slice(text.lastIndexOf("\n", from - 1) + 1, from))[0];
     const moved = (at) => at + indent.length * (insert.slice(0, at).split("\n").length - 1);
     replace(from, to, insert.replaceAll("\n", `\n${indent}`), select.map(moved));
-    if (head) {
-      const at = area.selectionStart;
-      const first = text.startsWith("#!") ? text.indexOf("\n") + 1 : 0;
-      replace(first, first, head);
-      area.setSelectionRange(at + head.length, at + head.length);
-    }
     if (select[0] === select[1] && QUOTES.includes(insert[select[0] - 1])) offer();
     else if (/[(（]/.test(insert)) showShape();
   }

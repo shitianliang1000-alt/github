@@ -124,7 +124,7 @@ const shown = {
     ...answer.items.slice(0, MOST).map((i) => {
       const [from, to] = i.select;
       const insert = `${i.insert.slice(0, from)}«${i.insert.slice(from, to)}»${i.insert.slice(to)}`;
-      return [i.kind, i.label, insert, i.detail, i.doc, i.head].filter((s) => s !== "")
+      return [i.kind, i.label, insert, i.detail, i.doc].filter((s) => s !== "")
         .map((s) => s.replaceAll("\n", "⏎")).join(" | ");
     }),
     ...(answer.items.length > MOST ? [`and ${answer.items.length - MOST} more`] : []),

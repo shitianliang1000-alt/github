@@ -24,7 +24,7 @@ In September 2026, AI agents opened more than 40% of the pull requests on GitHub
 Keywords and built-in functions have names in seven languages: English, Japanese, Chinese, Korean, Spanish, French and Portuguese. All the names are in one table (`src/keywords.rs`).
 
 - English is always understood. Japanese, Chinese and Korean are recognized from their scripts, so their keywords can never be confused with English names.
-- Spanish, French and Portuguese keywords are ordinary words (`si`, `para`, `en`, `pour`) that people also use as names. A program in one of them says so on a first line such as `# lang: es`.
+- Spanish, French and Portuguese keywords are ordinary words (`si`, `para`, `en`, `pour`) that people also use as names. So such a word counts as a keyword only where nothing else explains it, and never when the program has a name like it. A first line such as `# lang: es` settles the language for good.
 - One program can mix languages: `print` and `表示` are the same function.
 - `lang translate` translates keywords and built-in names only. Names and text written by people stay as they are, so a translated program does exactly the same thing. The tests run every example of the reference in all seven languages.
 - Error messages come in all seven languages. A program gets messages in the language its words are in, so a program written in Spanish gets Spanish messages. When its words do not decide, its `# lang:` line or the system's language does, and `--lang` or `LANG_MESSAGES` chooses outright. Hints spell keywords the way the program does.

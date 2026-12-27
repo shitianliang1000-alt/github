@@ -1,12 +1,11 @@
 # What can be written where the cursor is: the words that fit what is being
 # typed there, the best ones first.
 #
-# Each is an item {label, kind, insert, select, detail, doc, head}. The list
-# shows `label`; `insert` is written in place of the word being typed, and
-# then the characters from select[1] to select[2] of it are selected. `detail`
-# is a signature, the shape of an outline or an English word, and `doc` says
-# what the item is for. `head` is a line the program needs at its top as well
-# (# lang: es, for Spanish, French and Portuguese keywords).
+# Each is an item {label, kind, insert, select, detail, doc}. The list shows
+# `label`; `insert` is written in place of the word being typed, and then the
+# characters from select[1] to select[2] of it are selected. `detail` is a
+# signature, the shape of an outline or an English word, and `doc` says what
+# the item is for.
 #
 # Kinds: keyword outline builtin function class name constant unit color.
 
@@ -29,8 +28,6 @@ import "words"
 
 # The list is not longer than this.
 let MOST = 60
-# Languages whose keywords only work in a program that names them.
-let TO_BE_NAMED = ["es", "fr", "pt"]
 
 # The items for the place after `at` characters, for a reader of `page`:
 # {start, end, items}. They replace src[start + 1..end].
@@ -60,7 +57,7 @@ fn suggest(src, at, page) {
     quoted: quoted, close: at == len(src) or lexer.usual(src[at + 1]) != lexer.QUOTE,
     after_number: around.number or glued, for_unit: around.unit, dot: around.dot,
     parens: around.parens, labelled: around.labelled, blocks: ends_here(src, at),
-    language: program.own, head: "", found: []
+    language: program.own, found: []
   }
   if s.language == nil {
     # A program that has just begun: the first letters can tell.
@@ -69,9 +66,6 @@ fn suggest(src, at, page) {
     if len(used) > 0 and not (page in used) {
       s.language = used[1]
     }
-  }
-  if s.language in TO_BE_NAMED and not (s.language in program.keywords.languages) {
-    s.head = "# lang: " + s.language + "\n"
   }
   named = swatches.typed_from(d, at)
   if named != nil {
@@ -180,7 +174,7 @@ fn offer(s, label, kind, aliases, shy, rank, more) {
   if fit != nil {
     item = {
       label: label, kind: kind, insert: label, select: [len(label), len(label)],
-      detail: "", doc: "", head: ""
+      detail: "", doc: ""
     } + more
     order = ((fit * 2 + one_if(shy)) * 10 + rank) * 1000000 + len(label)
     push(s.found, {order: order, item: item})
@@ -273,7 +267,7 @@ fn offer_keywords(s) {
     english = languages.spellings(keyword, "en")
     more = {}
     if s.language != "en" {
-      more = {detail: join(english, " / "), head: s.head}
+      more = {detail: join(english, " / ")}
     }
     for n, word in languages.spellings(keyword, s.language) {
       offer(s, word, "keyword", english, n > 1 or s.after_number, 1, more)
@@ -289,7 +283,7 @@ fn offer_keywords(s) {
 fn offer_outlines(s) {
   for o in outlines.outlines_in(s.language) {
     offer(s, o.word, "outline", [languages.spelled_in(o.keyword, "en")], false, 2,
-      {insert: o.text, select: o.select, detail: o.shape, head: s.head})
+      {insert: o.text, select: o.select, detail: o.shape})
   }
 }
 

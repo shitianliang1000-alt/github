@@ -1097,7 +1097,7 @@ for score in scores {
 }
 ```
 
-```text
+```text compiled-only
 $ lang translate grades.lang --to ja
 scores = [72, 45, 90]
 それぞれ score を scores から {
@@ -1108,7 +1108,6 @@ scores = [72, 45, 90]
     }
 }
 $ lang translate grades.lang --to es
-# lang: es
 scores = [72, 45, 90]
 para score en scores {
     si score >= 60 {
@@ -1119,7 +1118,7 @@ para score en scores {
 }
 ```
 
-The languages are Japanese (`ja`), English (`en`), Chinese (`zh`), Korean (`ko`), Spanish (`es`), French (`fr`) and Portuguese (`pt`). Lang tells Japanese, Chinese, Korean and English programs apart by the words of their code. A Spanish, French or Portuguese program says which it is in a first line such as `# lang: es`.
+The languages are Japanese (`ja`), English (`en`), Chinese (`zh`), Korean (`ko`), Spanish (`es`), French (`fr`) and Portuguese (`pt`). Lang finds out from the words of the code which of them a program is in. A first line such as `# lang: es` settles it.
 
 One program may mix languages: `print` and `表示` are the same function. `lang help print` explains a function and gives its name in all seven languages.
 
@@ -1130,9 +1129,8 @@ si = "the seventh note"
 print(si)
 ```
 
-```text
+```text compiled-only
 $ lang translate notes.lang --to es
-# lang: es
 `si` = "the seventh note"
 imprimir(`si`)
 ```

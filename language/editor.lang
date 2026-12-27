@@ -149,8 +149,7 @@ fn item_json(item) {
     label: json.quoted(item.label), kind: json.quoted(item.kind),
     insert: json.quoted(item.insert),
     select: json.listed(map(item.select, i => place(places, i))),
-    detail: json.quoted(item.detail), doc: json.quoted(item.doc),
-    head: json.quoted(item.head)
+    detail: json.quoted(item.detail), doc: json.quoted(item.doc)
   })
 }
 
@@ -214,8 +213,8 @@ fn needs_json(src) {
   return json.object(map(found, (value, key) => str(value)))
 }
 
-fn language_json(src) {
-  own = detect.begin(src, "en").own
+fn language_json(src, language) {
+  own = detect.seen_language(src, language)
   if own == nil {
     return "null"
   }

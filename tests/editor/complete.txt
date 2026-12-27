@@ -79,20 +79,21 @@ keyword | それぞれ | それぞれ«» | for
 outline | それぞれ | それぞれ «要素» を リスト から {⏎  ⏎} | それぞれ 要素 を リスト から { … }
 keyword | それ以外 | それ以外«» | else
 
-=== Spanish keywords bring the line they need
+=== Spanish keywords in a program that has just begun
 ? complete es
 mient‸
 ---
 1:1-1:6
-keyword | mientras | mientras«» | while | # lang: es⏎
-outline | mientras | mientras «condición» {⏎  ⏎} | mientras condición { … } | # lang: es⏎
+keyword | mientras | mientras«» | while
+outline | mientras | mientras «condición» {⏎  ⏎} | mientras condición { … }
 
-=== and do not when the program has it
-? complete es
-# lang: es
+=== and in one that has them, for a reader of any language
+? complete en
+x = 3
+si x > 2 { imprimir(x) }
 mient‸
 ---
-2:1-2:6
+3:1-3:6
 keyword | mientras | mientras«» | while
 outline | mientras | mientras «condición» {⏎  ⏎} | mientras condición { … }
 

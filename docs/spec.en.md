@@ -78,8 +78,9 @@ A name starts with a letter of any script or with `_`, and goes on with letters,
 
 Keywords and built-in functions have a name in each of seven languages, listed in the [reference](reference.md). The names of functions and the English keywords work in every program. The other keywords work in programs of their language, so that `si` can be a name in all others:
 
-- A line such as `# lang: es` or `# lang: fr, ja`, among the first 30, names the languages (`en` `ja` `zh` `ko` `es` `fr` `pt`). Spanish, French and Portuguese need it.
+- A line such as `# lang: es` or `# lang: fr, ja`, among the first 30, names the languages (`en` `ja` `zh` `ko` `es` `fr` `pt`).
 - Without one, the words of the code tell the language. Hiragana or katakana mean Japanese, and hangul Korean. Where there are only Chinese characters, the keywords and functions among the words show whether they are Chinese (`打印`), Japanese (`表示`) or may be both.
+- Spanish, French and Portuguese have the letters of English, so a word counts as one of their keywords only where nothing else explains it. It never does when the program has a name like it: `si = 3` makes `si` a variable, whatever follows. Otherwise one such word is enough if it stands right beside a value or another word (`si x > 2`), or if nobody would take it for a name (`mientras`). A word that could also be a name somebody forgot to define, as `no` in `print(no)`, needs company: more words of that language than English ones. When what is there fits two of the three equally well, the keywords of both work.
 
 Only code counts for this, not texts, comments, the keys of maps or what follows a `.`. What a program says never decides what it means.
 
@@ -943,8 +944,7 @@ Keywords, names of built-in functions and names of permissions are translated, a
 
 Below is the Spanish translation of `si = 3` and `if si > 2 { print(si) }`.
 
-```lang
-# lang: es
+```lang compiled-only
 `si` = 3
 si `si` > 2 { imprimir(`si`) }
 ```

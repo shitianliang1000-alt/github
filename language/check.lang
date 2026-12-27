@@ -12,6 +12,7 @@ import "languages"
 import "lexer"
 import "matrices"
 import "messages"
+import "names"
 import "natural"
 import "parser"
 import "permissions"
@@ -123,7 +124,15 @@ fn look_at_inputs(inputs, page, asked = nil) {
   if before.reader != nil {
     page = before.reader
   }
-  c = detect.begin(last.text, page, asked, last.languages)
+  # The keywords of each input, and the names that it may have from others.
+  read = []
+  defined = {}
+  for x in inputs {
+    keywords = detect.keywords_of(x.text, x.languages, defined)
+    push(read, keywords)
+    defined = defined + names.defined_in(lexer.tokenize(x.text, 0, len(x.text), keywords).toks)
+  }
+  c = detect.begin(last.text, page, asked, last.languages, defined)
   if c.own == nil and before.own != nil {
     languages.written_in(before.own)
   }
@@ -140,12 +149,8 @@ fn look_at_inputs(inputs, page, asked = nil) {
   for k, x in inputs {
     c.start = start
     end = start + len(x.text)
-    keywords = c.keywords
-    if k < len(inputs) {
-      keywords = detect.keywords_of(x.text, x.languages)
-    }
-    toks = lexer.tokenize(src, start, end, keywords).toks
-    found = parser.parse(src, toks, keywords, known)
+    toks = lexer.tokenize(src, start, end, read[k]).toks
+    found = parser.parse(src, toks, read[k], known)
     if found.mistake != nil {
       c.mistake = in_input(found.mistake, start)
       add_mistake(c)

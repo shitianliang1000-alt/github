@@ -3,9 +3,9 @@
 <!-- このファイルは src/reference.rs から生成されます。直接編集せず、`UPDATE_DOCS=1 cargo test --test docs` で作り直してください。 -->
 <!-- Generated from src/reference.rs: do not edit by hand; run `UPDATE_DOCS=1 cargo test --test docs`. -->
 
-英語のキーワードと関数名は、どの言語で書いたプログラムでも使えます。日本語・中国語・韓国語の言葉は文字から自動で有効になり、スペイン語・フランス語・ポルトガル語の言葉は1行目に `# lang: es` のように書くと有効になります。
+英語のキーワードと関数名は、どの言語で書いたプログラムでも使えます。ほかの6つの言語の言葉は、プログラムに出てくる言葉から自動で有効になります。1行目に `# lang: es` のように書いて、言語を決めておくこともできます。
 
-English keywords and function names work in every program. Japanese, Chinese and Korean words switch on by themselves when the program uses those scripts; Spanish, French and Portuguese words need a first line such as `# lang: es`.
+English keywords and function names work in every program. The words of the other six languages switch on by themselves, from the words that a program uses. A first line such as `# lang: es` settles the language.
 
 - [キーワード / Keywords](#キーワード--keywords)
 - [組み込み関数 / Built-in functions](#組み込み関数--built-in-functions)

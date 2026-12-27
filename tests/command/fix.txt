@@ -70,7 +70,7 @@ $ lang fix many.lang
 --- many.lang
 +++ many.lang
 @@ -1,5 +1,6 @@
-+needs files.read "."
++必要 ファイル.読む "."
  もし 3 > 2 { 見せる "abc" }
  print(read_text("a.txt"))
 -prnt(1)
@@ -79,16 +79,16 @@ $ lang fix many.lang
 -もし x = 3 { print(xx) }
 +もし x == 3 { print(x) }
   5 行目: 「=」→「==」
-  1 行目: 「needs files.read "."」を追加
+  1 行目: 「必要 ファイル.読む "."」を追加
   3 行目: 「prnt」→「print」
   5 行目: 「xx」→「x」
-注意: 新しい版は元より多くの権限を求めています: files.read "."
+注意: 新しい版は元より多くの権限を求めています: ファイル.読む "."
 変更を保存するには: lang fix many.lang --write
 $ lang --lang en fix many.lang
 --- many.lang
 +++ many.lang
 @@ -1,5 +1,6 @@
-+needs files.read "."
++必要 ファイル.読む "."
  もし 3 > 2 { 見せる "abc" }
  print(read_text("a.txt"))
 -prnt(1)
@@ -97,10 +97,10 @@ $ lang --lang en fix many.lang
 -もし x = 3 { print(xx) }
 +もし x == 3 { print(x) }
   line 5: '=' → '=='
-  line 1: added 'needs files.read "."'
+  line 1: added '必要 ファイル.読む "."'
   line 3: 'prnt' → 'print'
   line 5: 'xx' → 'x'
-careful: the new version asks for more permissions: files.read "."
+careful: the new version asks for more permissions: ファイル.読む "."
 to save the changes: lang fix many.lang --write
 
 === permissions that are missing are added, and it says so

@@ -4,10 +4,14 @@
 # maps. That is enough to take apart words written without spaces, like
 # リストに5 (リスト, に, 5), also in a program that is half written.
 
+import "tree"
+
 let BEFORE_NAME = ["let", "var", "fn", "for", "catch", "as", "class"]
 let BEFORE_FIELD = ["\{", ",", "let", "var"]
 
-# The names, as the keys of a map.
+# The names, as the keys of a map. Its values are true, "key" for one that is
+# only written like the key of a map (x: 1), and "arrow" for one that only
+# stands before => without parentheses.
 fn defined_in(toks) {
   names = {}
   kinds = toks.kinds
@@ -20,8 +24,14 @@ fn defined_in(toks) {
     val = vals[i]
     if kind == "name" {
       next = sign_at(toks, i + 1)
-      if next == "=" or next == ":" or next == "=>" {
+      if next == "=" {
         names[val] = true
+      } else if next == ":" {
+        names[val] = get(names, val, "key")
+      } else if next == "=>" {
+        if get(names, val) != true {
+          names[val] = "arrow"
+        }
       } else if len(classes) > 0 and classes[-1] == depth and i > 1 {
         # クラス 口座 { 持ち主, 残高 = 0 }
         if kinds[i - 1] == "nl" or vals[i - 1] in BEFORE_FIELD {
@@ -112,4 +122,39 @@ fn note_parameters(toks, i, names) {
       names[name] = true
     }
   }
+}
+
+# The names of the files a program imports, tax for import "lib/tax.lang" or
+# what is after `as`, and the token of each.
+fn imported(toks) {
+  found = {}
+  for i, kind in toks.kinds {
+    if kind == "text" and i > 1 {
+      parts = toks.vals[i]
+      if toks.kinds[i - 1] == "kw" and toks.vals[i - 1] == "import" and
+          len(parts) == 1 and parts[1][1] == "lit" {
+        alias = nil
+        at = i
+        if i + 2 <= len(toks.kinds) and toks.vals[i + 1] == "as" {
+          alias = toks.vals[i + 2]
+          at = i + 2
+        }
+        found[tree.import_name({path: parts[1][2], alias: alias})] = at
+      }
+    }
+  }
+  return found
+}
+
+# The names right after a keyword.
+fn after(toks, keyword) {
+  found = {}
+  for i, kind in toks.kinds {
+    if kind == "name" and i > 1 {
+      if toks.kinds[i - 1] == "kw" and toks.vals[i - 1] == keyword {
+        found[toks.vals[i]] = true
+      }
+    }
+  }
+  return found
 }

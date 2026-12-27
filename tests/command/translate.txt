@@ -25,7 +25,6 @@ while si > 0 {
   si -= 1
 }
 $ lang translate a.lang --to es
-# lang: es
 `si` = 3
 mientras `si` > 0 {
   imprimir(`si`)

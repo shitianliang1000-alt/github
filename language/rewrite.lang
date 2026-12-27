@@ -779,7 +779,7 @@ fn rewrite_possessive(t, p) {
 }
 
 # Turns on the keywords of the new language, with a `# lang:` line where the
-# words alone do not show it (Spanish, French and Portuguese).
+# words alone do not show it.
 fn with_pragma(text, into) {
   lines = split(text, "\n")
   for i in 1..len(lines) - 1 {
@@ -802,7 +802,7 @@ fn with_pragma(text, into) {
   if any(lines, l => len(l) >= 2 and l[-2] == "\r") {
     end = "\r\n"
   }
-  if into == "en" or into in detect.languages_of(join(lines)) {
+  if detect.is_clear(join(lines), into) {
     return join(lines)
   }
   at = old

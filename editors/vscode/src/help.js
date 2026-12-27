@@ -171,7 +171,7 @@ const suggestions = {
     const range = rangeOf(document, answer);
     const typed = document.getText(range.with({ end: position }));
     const items = answer.items.map((entry, i) => {
-      const { label, kind, detail, doc, head } = entry;
+      const { label, kind, detail, doc } = entry;
       const meaning = kind === "keyword" || kind === "outline" ? detail : doc;
       const [cursor, end] = entry.select;
       const item = new vscode.CompletionItem(
@@ -184,10 +184,6 @@ const suggestions = {
       // They fit already, and in this order.
       item.filterText = typed;
       item.sortText = String(i).padStart(3, "0");
-      if (head !== "") {
-        const first = document.lineAt(0).text.startsWith("#!") ? 1 : 0;
-        item.additionalTextEdits = [vscode.TextEdit.insert(new vscode.Position(first, 0), head)];
-      }
       if (cursor === end && QUOTES.includes(entry.insert[cursor - 1])) {
         item.command = { title: "", command: "editor.action.triggerSuggest" };
       } else if (/[(（]/.test(entry.insert)) {

@@ -46,3 +46,93 @@ nobody can tell
   출력("하나"
 ---
 ko
+
+=== Spanish by its keywords
+? language en
+x = 3
+si x > 2 { imprimir(x) }
+---
+es
+
+=== French by its keywords
+? language en
+pour x dans [1, 2] { afficher(x) }
+---
+fr
+
+=== Portuguese by its keywords
+? language en
+função dobro(n) { retornar n * 2 }
+---
+pt
+
+=== a function that Spanish and Portuguese share: the texts tell, Spanish
+? language en
+mostrar("Hola")
+---
+es
+
+=== a function that Spanish and Portuguese share: the texts tell, Portuguese
+? language en
+mostrar("Olá")
+---
+pt
+
+=== when nothing tells, it is the language of the reader
+? language pt
+mostrar(1)
+---
+pt
+
+=== other words for a function
+? language ja
+show "Hello"
+---
+en
+
+=== a sentence
+? language en
+「こんにちは」を表示する
+---
+ja
+
+=== Chinese characters that both could be: the reader tells
+? language zh
+出力("a")
+---
+zh
+
+=== numbers alone are in no language
+? language ja
+1280 * 0.9
+---
+nobody can tell
+
+=== the comments tell when no word does
+? language en
+# El precio con descuento
+1280 * 0.9
+---
+es
+
+=== names that are keywords elsewhere do not count
+? language ja
+si = 3
+no = si + 1
+print(no)
+for en in [1, 2] { print(en) }
+---
+en
+
+=== keys, fields and named arguments do not count
+? language ja
+x = {para: 3, si: 4}
+print(x.para + x.si, f(sino: 3))
+---
+en
+
+=== a word in English that is nowhere defined is no keyword
+? language es
+print(no)
+---
+en
