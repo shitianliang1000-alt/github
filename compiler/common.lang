@@ -2,6 +2,7 @@
 # and the language of what they say.
 
 import "../language/languages"
+import "../language/messages"
 import "gen"
 import "problems"
 import "speak"
@@ -13,8 +14,8 @@ let ENDINGS = [".lang", ".ktb"]
 let NOT_OURS = ["target", "node_modules"]
 
 # Something is wrong with how the command was used.
-fn wrong(text) {
-  complain("lang: " + text)
+fn wrong(text, values = []) {
+  complain("lang: " + messages.say(text, values))
   exit(2)
 }
 
@@ -73,9 +74,9 @@ fn full_path(path) {
 fn text_of(path) {
   if not is_file(path) {
     if file_exists(path) {
-      wrong(path + " is a folder")
+      wrong("\{\} is a folder", [path])
     }
-    wrong("there is no file " + path)
+    wrong("there is no file \{\}", [path])
   }
   text = text_or_nil(path)
   if text == nil {

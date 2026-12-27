@@ -73,3 +73,36 @@ exit 2
 $ lang fix hello.lang another.lang
 lang: what is another.lang for? See lang --help
 exit 2
+
+=== the same in the language of messages
++++ hello.lang
+print("hello")
++++ add.py
+print(1 + 2)
+$ lang --lang ja eval
+lang: 計算する式がありません。例: lang eval "1500 W * 3 h -> kWh"
+exit 2
+$ lang --lang ja fix
+lang: lang fix にはファイルの名前が必要です。使い方は lang --help にあります
+exit 2
+$ lang --lang zh translate hello.lang --to
+lang: --to 后面还需要写内容
+exit 2
+$ lang --lang ko --fast hello.lang
+lang: --fast 옵션은 없습니다
+exit 2
+$ lang --lang es nothere.lang
+lang: no hay ningún archivo nothere.lang
+exit 2
+$ lang --lang fr explain hello.lang another.lang
+lang: à quoi sert another.lang ? Voir lang --help
+exit 2
+$ lang --lang pt fix add.py
+lang: lang fix é para programas em Lang, e add.py não é um deles
+exit 2
+$ lang --lang ja translate hello.lang --to xx
+lang: --to の後ろには次のどれかを書きます: en ja zh ko es fr pt
+exit 2
+$ lang --lang zh explain .
+lang: . 是文件夹
+exit 2

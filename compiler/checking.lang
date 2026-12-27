@@ -73,7 +73,7 @@ fn fix(o) {
   file = o.file
   old = common.text_of(file)
   if scripts.kind(file, old) != nil {
-    common.wrong("lang fix is for programs in Lang, and " + file + " is none")
+    common.wrong("lang \{\} is for programs in Lang, and \{\} is none", ["fix", file])
   }
   look = text => check.look_at(text, common.system_language(), common.asked(o))
   mended = mend.mend(old, common.system_language(), common.asked(o))

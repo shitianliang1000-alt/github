@@ -18,6 +18,8 @@
 #   lang eval CODE                 runs a line of code and shows its value
 #   lang translate FILE --to CODE  writes a .lang program in another language:
 #                                  en ja zh ko es fr pt (-o FILE saves it)
+#   lang help NAME                 tells about a function, a keyword, a unit or
+#                                  a command, by its name in any language
 #
 # Before the file there may be:
 #
@@ -39,6 +41,7 @@ needs programs.run
 import "../language/check" as check
 import "../language/detect" as detect
 import "../language/explain" as explain
+import "../language/help" as help
 import "../language/unseen" as unseen
 import "../language/languages" as languages
 import "../language/messages" as messages
@@ -54,30 +57,7 @@ import "reader"
 import "scripts"
 import "speak"
 import "testing"
-
-let VERSION = "0.1.0"
-
-let USAGE = "Lang " + VERSION + "
-
-  lang FILE [arguments]       run a program: .lang, .py or .c
-  lang build FILE [OUTPUT]    make an executable; a page for browsers if
-                              OUTPUT ends in .html, a module if in .wasm
-  lang check [FILES]          only look for mistakes, in these files or in all
-                              programs in this folder
-  lang fix FILE [--write]     mend mistakes; --standard also writes natural
-                              wording the usual way, -o FILE saves it there
-  lang test [FILES]           run the tests of these files, or of all programs
-                              in this folder
-  lang explain FILE           tell what a program would do before it runs
-  lang eval CODE              calculate: lang eval \"1500 W * 3 h -> kWh\"
-  lang translate FILE --to CODE [-o FILE]
-                              write it in another language: en ja zh ko es fr pt
-  lang --version
-
-Options, before FILE:
-  --allow, -y                 let the program do what it asks for (needs)
-  --lang LANGUAGE             explain mistakes in: en ja zh ko es fr pt none
-  --runtime FOLDER            where the runtime of Lang is"
+import "usage"
 
 # The words that say what to do. A file with such a name is ./run.
 let COMMANDS = {
@@ -86,6 +66,7 @@ let COMMANDS = {
   check: "check", "チェック": "check", "確認": "check",
   fix: "fix", "直す": "fix", "修正": "fix",
   explain: "explain", "説明": "explain",
+  help: "help", "ヘルプ": "help",
   eval: "eval", "計算": "eval",
   translate: "translate", "翻訳": "translate"
 }
@@ -113,11 +94,14 @@ let YES = [
 let wrong = common.wrong
 
 # What the words after `lang` mean: {todo, file, files, language, runtime,
-# allow, …}. `files` are all words that are no options.
+# allow, …}. `files` are all words that are no options. `mistake` is what is
+# wrong with them, as a message and its values: it is said when their language
+# is known.
 fn read_words(words) {
   o = {
     todo: nil, file: nil, files: [], language: nil, runtime: nil, allow: false,
-    to: nil, out: nil, write: false, standard: false, counted: false
+    to: nil, out: nil, write: false, standard: false, counted: false,
+    mistake: nil
   }
   i = 1
   while i <= len(words) {
@@ -128,24 +112,28 @@ fn read_words(words) {
       o[WITH_VALUE[parts[1]]] = join(parts[2..-1], "=")
     } else if has(WITH_VALUE, w) {
       if i > len(words) {
-        wrong(w + " needs something after it")
+        mistaken(o, "\{\} needs something after it", [w])
+        break
       }
       o[WITH_VALUE[w]] = words[i]
       i += 1
     } else if has(ALONE, w) {
       o[ALONE[w]] = true
     } else if w == "--version" or w == "-V" {
-      print("Lang " + VERSION)
+      print("Lang " + usage.VERSION)
       exit(0)
     } else if w == "--help" or w == "-h" {
-      print(USAGE)
-      exit(0)
+      # lang check --help is about `check`.
+      if o.todo in values(COMMANDS) {
+        push(o.files, o.todo)
+      }
+      o.todo = "help"
     } else if w == "-e" and o.todo == nil {
       o.todo = "eval"
     } else if o.todo == nil and has(COMMANDS, w) {
       o.todo = COMMANDS[w]
     } else if looks_like_option(w) {
-      wrong("there is no option " + w)
+      mistaken(o, "there is no option \{\}", [w])
     } else {
       push(o.files, w)
       if o.todo in [nil, "run"] {
@@ -164,24 +152,30 @@ fn read_words(words) {
   } else if o.language != speak.NONE {
     o.language = speak.called(o.language)
     if o.language == nil {
-      wrong("--lang is one of " + join(speak.LANGUAGES, " ") + " " + speak.NONE)
+      mistaken(o, "\{\} is one of \{\}", ["--lang", usage.CODES + " " + speak.NONE])
     }
   }
   if len(o.files) > 0 {
     o.file = o.files[1]
   } else if o.todo in [nil, "run"] {
-    print(USAGE)
-    exit(2)
+    o.todo = nil
   } else if o.todo == "eval" {
-    wrong("lang eval needs something to calculate, as in: lang eval \"1500 W * 3 h -> kWh\"")
-  } else if not (o.todo in ["check", "test"]) {
-    wrong("lang " + o.todo + " needs the name of a file. See lang --help")
+    mistaken(o, "lang eval needs something to calculate, as in: lang eval \{\}", [usage.SUM])
+  } else if not (o.todo in ["check", "test", "help"]) {
+    mistaken(o, "lang \{\} needs the name of a file. See lang --help", [o.todo])
   }
   most = get({build: 2, explain: 1, fix: 1, translate: 1}, o.todo)
   if most != nil and len(o.files) > most {
-    wrong("what is " + o.files[most + 1] + " for? See lang --help")
+    mistaken(o, "what is \{\} for? See lang --help", [o.files[most + 1]])
   }
   return o
+}
+
+# Only the first mistake counts.
+fn mistaken(o, text, values) {
+  if o.mistake == nil {
+    o.mistake = [text, values]
+  }
 }
 
 # --what and -w look like options; -5 and -$5 are for `lang eval`.
@@ -202,7 +196,7 @@ fn runtime_folder(asked) {
       return gen.tidy_path(place)
     }
   }
-  wrong("the runtime of Lang is not next to " + own_path() + ": say where it is with --runtime")
+  wrong("the runtime of Lang is not next to \{\}: say where it is with --runtime", [own_path()])
 }
 
 # ---------------------------------------------------------------- compiling
@@ -318,7 +312,7 @@ fn explain_file(o) {
   file = o.file
   text = common.text_of(file)
   if scripts.kind(file, text) != nil {
-    wrong("lang explain is for programs in Lang, and " + file + " is none")
+    wrong("lang \{\} is for programs in Lang, and \{\} is none", ["explain", file])
   }
   c = check.look_at(text, common.system_language(), common.asked(o))
   if c.mistake != nil {
@@ -343,7 +337,7 @@ fn place_in(text, at) {
 
 fn translate(o) {
   if not (o.to in languages.words.LANGUAGES) {
-    wrong("--to is one of " + join(languages.words.LANGUAGES, " "))
+    wrong("\{\} is one of \{\}", ["--to", usage.CODES])
   }
   text = common.text_of(o.file)
   detect.begin(text, common.system_language())
@@ -367,10 +361,52 @@ fn translate(o) {
   }
 }
 
+# ---------------------------------------------------------------- helping
+
+# Tells about each name; returns the number that the command ends with.
+fn tell_about(names, o) {
+  ending = 0
+  said = false
+  for name in names {
+    common.speak_to_user(o)
+    command = get(COMMANDS, name, name)
+    if command != name and common.asked(o) == nil {
+      languages.read_in("ja")
+    }
+    parts = filter([usage.about(command), help.topic(name, common.asked(o) != nil)], part => part != nil)
+    if len(parts) == 0 {
+      complain("lang: " + help.not_known(name))
+      ending = 2
+    }
+    for part in parts {
+      if said {
+        print("")
+      }
+      print(part)
+      said = true
+    }
+  }
+  return ending
+}
+
 # ---------------------------------------------------------------- what to do
 
 o = read_words(args())
 common.speak_to_user(o)
+if o.mistake != nil {
+  wrong(o.mistake[1], o.mistake[2])
+}
+if o.todo == nil {
+  usage.show_all()
+  exit(2)
+}
+if o.todo == "help" {
+  if len(o.files) > 0 {
+    exit(tell_about(o.files, o))
+  }
+  usage.show_all()
+  exit(0)
+}
 if o.todo == "translate" {
   translate(o)
   exit(0)

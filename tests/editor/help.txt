@@ -82,6 +82,7 @@ x = 3 ‸万円
 ---
 1:15-1:17
 「返す」はキーワードです: return (English), 返す / 戻す (日本語), 返回 (中文), 반환 (한국어), devolver / retornar (Español), retourner / renvoyer (Français), retornar / devolver (Português)
+  例: 関数 double(x) { x * 2 を 返す }
 
 === a variable
 ? help en

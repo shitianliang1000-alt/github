@@ -8,12 +8,51 @@ import "languages"
 import "messages"
 import "permissions"
 import "natural"
+import "rewrite"
+import "spelling"
 import "translate"
 import "../runtime/units"
 import "words"
 
 # The languages by their own names, in the order of words.LANGUAGES.
 let NAMES = ["English", "日本語", "中文", "한국어", "Español", "Français", "Português"]
+
+# How the keywords are used.
+let EXAMPLES = {
+  let: "let rate = 10%",
+  var: "var total = 0",
+  fn: "fn double(x) \{ return x * 2 \}",
+  if: "if x > 3 \{ print(\"big\") \} else \{ print(\"small\") \}",
+  then: "if x > 3 then \{ print(\"big\") \}",
+  while: "while x < 10 \{ x += 1 \}",
+  repeat: "repeat 3 \{ print(\"hello\") \}",
+  for: "for x in [1, 2, 3] \{ print(x) \}",
+  true: "done = true",
+  false: "done = false",
+  nil: "answer = nil",
+  and: "x > 0 and x < 10",
+  or: "x < 0 or x > 10",
+  not: "if not done \{ print(\"wait\") \}",
+  break: "for x in [1, 2, 3] \{ if x == 2 \{ break \}; print(x) \}",
+  continue: "for x in [1, 2, 3] \{ if x == 2 \{ continue \}; print(x) \}",
+  test: "test \"a sum\" \{ expect 1 + 2 == 3 \}",
+  needs: "needs files.read \"./data\"",
+  try: "try \{ print(1 / 0) \} catch problem \{ print(problem) \}",
+  throw: "throw \"there is no such day\"",
+  import: "import \"shop.lang\" as shop",
+  to: "1500 W * 3 h to kWh",
+  mod: "7 mod 3",
+  class: "class Counter \{ n = 0; fn up() \{ self.n += 1 \} \}",
+  match: "match day \{ \"Sat\", \"Sun\" => print(\"day off\"); else => print(\"work\") \}",
+  finally: "try \{ print(1 / 0) \} finally \{ print(\"done\") \}"
+}
+# Japanese has no word for `while`: x < 10 の間 { … }.
+let SAME = {while: "の間", "の間": "while"}
+# Keywords that are shown at work in the example of another one.
+let WITH = {
+  "return": "fn", "else": "if", "の間": "while", "in": "for", "を": "for", expect: "test",
+  catch: "try", as: "import", self: "class"
+}
 
 # The word that the place after `at` characters is in, or right after:
 # {start, end, text}. nil when there is nothing to say about it.
@@ -29,18 +68,95 @@ fn describe(src, at, page) {
   end = toks.ends[i]
   val = toks.vals[i]
   if toks.kinds[i] == "kw" {
-    text = about_keyword(val, src[start + 1..end])
+    text = about_keyword(val, src[start + 1..end], own_or(program.own, page))
   } else {
-    language = program.own
-    if language == nil {
-      language = page
-    }
+    language = own_or(program.own, page)
     text = about_name(d, val, colors.color_at(d, toks, start, end, at), language)
   }
   if text == nil {
     return nil
   }
   return {start: start, end: end, text: text}
+}
+
+# What `lang help NAME` says about a function, a keyword, a constant or a unit,
+# by its name in any language or by another word for it; nil if there is none.
+# Japanese, Chinese and Korean words are explained in their language, unless
+# somebody has `chosen` one.
+fn topic(name, chosen) {
+  if name == "" {
+    return nil
+  }
+  english = languages.canonical(name)
+  keyword = nil
+  language = nil
+  for code in words.LANGUAGES {
+    if keyword == nil and languages.keyword_in(name, code) != nil {
+      keyword = languages.keyword_in(name, code)
+      language = code
+    }
+  }
+  if english == nil and keyword == nil {
+    known = natural.resolve(name, {})
+    if known != nil {
+      english = known.name
+    }
+  }
+  if english != nil {
+    language = language_of(name, languages.ABOUT[english])
+  }
+  letters = languages.letters_of(name)
+  if language == nil and len(letters) == 1 {
+    language = letters[1]
+  }
+  if language in ["ja", "zh", "ko"] and not chosen {
+    languages.read_in(language)
+  }
+  if language == nil {
+    language = languages.NOW.reader
+  }
+  parts = []
+  if english != nil {
+    push(parts, about_function(languages.ABOUT[english], language))
+  }
+  if keyword != nil {
+    push(parts, about_keyword(keyword, name, language))
+  }
+  if len(parts) == 0 {
+    if languages.is_constant(name) {
+      return about_constant(name)
+    }
+    if units.resolve(name).unit == nil or units.is_known(name) {
+      return about_unit(name)
+    }
+    return nil
+  }
+  return join(parts, "\n")
+}
+
+# The language that a function has this name in.
+fn language_of(name, about) {
+  for k, own in about.names {
+    if own == name {
+      return words.LANGUAGES[k]
+    }
+  }
+}
+
+# That nothing is called so, and what may have been meant: a name in English
+# or in a language that the reader or the word has.
+fn not_known(name) {
+  known = []
+  for language in unique([languages.ENGLISH, languages.NOW.reader] + languages.letters_of(name)) {
+    known = known + keys(languages.keywords_in([language]).words) +
+      map(languages.FUNCTIONS, about => languages.name_in(about.names[1], language))
+  }
+  meant = spelling.closest(name, known)
+  if meant == nil {
+    return messages.say("there is no function or keyword called '\{\}'", [name])
+  }
+  return messages.say("there is no function or keyword called '\{\}' (did you mean \{\}?)",
+    [name, meant])
 }
 
 # The name or keyword at a place, or right before it.
@@ -59,15 +175,28 @@ fn word_at(toks, at) {
   return found
 }
 
-fn about_keyword(keyword, word) {
+fn own_or(own, page) {
+  if own == nil {
+    return page
+  }
+  return own
+}
+
+# A keyword in all languages, and an example in one of them.
+fn about_keyword(keyword, word, language) {
   found = []
-  for k, language in words.LANGUAGES {
-    own = languages.spellings(keyword, language)
+  for k, code in words.LANGUAGES {
+    own = languages.spellings(keyword, code) +
+      languages.spellings(get(SAME, keyword, keyword), code)
     if len(own) > 0 {
-      push(found, join(own, " / ") + " (" + NAMES[k] + ")")
+      push(found, join(unique(own), " / ") + " (" + NAMES[k] + ")")
     }
   }
-  return messages.say("'\{\}' is a keyword: \{\}", [word, join(found, ", ")])
+  example = rewrite.translate(EXAMPLES[get(WITH, keyword, keyword)], language, file => nil, "").text
+  # Without the line that says in which language it is.
+  example = join(filter(split(example, "\n"), line => line != "" and line[1] != "#"), "\n")
+  return messages.say("'\{\}' is a keyword: \{\}", [word, join(found, ", ")]) + "\n  " +
+    messages.say("example: \{\}", [example])
 }
 
 # `color` is the one the word has in the editor.
@@ -79,7 +208,7 @@ fn about_name(d, name, color, language) {
     return about_own(d, name)
   }
   if languages.is_constant(name) {
-    return name + " = π = 3.14159265358979…"
+    return about_constant(name)
   }
   english = languages.canonical(name)
   if english == nil {
@@ -90,6 +219,10 @@ fn about_name(d, name, color, language) {
     english = known.name
   }
   return about_function(languages.ABOUT[english], language)
+}
+
+fn about_constant(name) {
+  return name + " = π = 3.14159265358979…"
 }
 
 fn about_unit(name) {
