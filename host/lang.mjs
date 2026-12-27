@@ -334,6 +334,8 @@ export function open(
         if (table && table.byteLength <= room) view().set(new Uint8Array(table), ptr >>> 0);
         return table?.byteLength ?? 0;
       }
+      // Whether errors may have colors, when they go to this file.
+      if (what === 2) return Number(system(1016, callWith(() => ptr)) === 1);
       let places = placesIn((full ?? withCalls(() => new Error())).stack ?? "");
       // The last function that was called had no room to start.
       if (full) places.shift();

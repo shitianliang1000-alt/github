@@ -366,6 +366,10 @@ fn b_is_terminal(n) {
   return core.truth(is_screen(core.untag(n)))
 }
 
+fn b_has_colors(n) {
+  return core.truth(core.has_colors(core.untag(n)))
+}
+
 # read_typed(prompt): the next line that comes in, without its end. nil when
 # there is none, and false when Ctrl-C was pressed. It takes nothing of what
 # comes after the line: that may be for a program that runs next.

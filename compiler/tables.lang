@@ -98,6 +98,7 @@ let BUILTINS = {
   slot_text: {"1": "command.b_slot_text"},
   swap_slots: {"2": "command.b_swap_slots"},
   is_terminal: {"1": "command.b_is_terminal"},
+  has_colors: {"1": "command.b_has_colors"},
   read_typed: {"1": "command.b_read_typed"},
   start_input: {"1": "command.b_start_input"},
   run_shell: {"2": "command.b_run_shell"},

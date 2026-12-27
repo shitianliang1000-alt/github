@@ -477,6 +477,27 @@ fn environment(name) {
   return 0
 }
 
+# What a program asks its host (see ../host/lang.mjs), as far as an executable
+# asks it: with 2, whether what goes to this file (1 or 2) may have colors. It
+# may when it goes to a terminal and the environment does not say no;
+# FORCE_COLOR=1 always says yes.
+fn calls(what, file, room) {
+  forced = environment("FORCE_COLOR=")
+  if forced != 0 and load8(forced) != 0 {
+    return load8(forced) != 48
+  }
+  none = environment("NO_COLOR=")
+  if none != 0 and load8(none) != 0 {
+    return 0
+  }
+  kind = environment("TERM=")
+  if kind != 0 and load32(kind) == 1651340644 and load8(kind + 4) == 0 {
+    # A terminal that calls itself dumb has none.
+    return 0
+  }
+  return system(CONTROL, file, 21505, real(ROOM)) == 0
+}
+
 # ---------------------------------------------------------------- arguments and output
 
 # The arguments after the program's own name.

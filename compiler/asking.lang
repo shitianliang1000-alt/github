@@ -83,7 +83,7 @@ fn mend(text, o) {
 fn question(text) {
   reader = languages.NOW.reader
   found = check.look_at(text, "en", "en")
-  listed = join(map(found.problems, p => problems.described(p, "the program", text)), "\n")
+  listed = join(map(found.problems, p => problems.described(p, "the program", text, (what, how) => what)), "\n")
   languages.read_in(reader)
   language = found.own
   if language == nil {

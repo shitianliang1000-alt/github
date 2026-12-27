@@ -27,6 +27,7 @@ fn b_test(name, body) {
 fn rt_ready() {
   TESTS = core.list_new(12)
   ROOM = core.keeping_room(4096)
+  core.ERRORS_ON = 1
   keep()
   return core.NIL
 }
@@ -50,7 +51,7 @@ fn kept() {
 # The program itself did not get to its end: e says why.
 fn rt_failed(e) {
   kept()
-  core.out_text("  ✗ ")
+  out_mark("31", "✗")
   core.out_text(said("the file itself failed before the tests"))
   core.out_byte(10)
   if load(e + 8) == 0 {
@@ -88,10 +89,10 @@ fn done(e) {
   written = kept()
   if e == 0 {
     PASSED += 1
-    about_test("  ✓ ")
+    about_test("32", "✓")
   } else {
     FAILED += 1
-    about_test("  ✗ ")
+    about_test("31", "✗")
     show_mistake(e)
     if core.tlen(written) > 0 {
       core.out_text("    ")
@@ -105,10 +106,19 @@ fn done(e) {
   RUNNING += 3
 }
 
-fn about_test(mark) {
-  core.out_text(mark)
+fn about_test(color, mark) {
+  out_mark(color, mark)
   core.out_text(core.lget(TESTS, RUNNING))
   core.out_byte(10)
+}
+
+fn out_mark(color, mark) {
+  core.PAINTS = core.has_colors(1)
+  core.out_text("  ")
+  core.paint(color)
+  core.out_text(mark)
+  core.paint("0")
+  core.out_byte(32)
 }
 
 # What goes wrong in a test, or 0.

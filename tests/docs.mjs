@@ -1,0 +1,228 @@
+#!/usr/bin/env node
+// Runs what the documents show with the lang command, and compares it with
+// what they say.
+//
+//   node tests/docs.mjs build/lang            (or build/lang.wasm)
+//
+// In the READMEs and the guides, the blocks marked lang are programs:
+//
+// - a block marked text right after one holds what running it prints or, with
+//   "$ lang …" lines, what these commands print;
+// - without one, or marked no-run, the program must pass `lang check`.
+//
+// "file=NAME" names the file that a block is saved as (example.lang if not
+// given). Other blocks have it too, a CSV file for example, and then the
+// programs can read them. "$ lang …" lines in a block of their own are run
+// where they stand, with the files shown so far, and a block marked
+// "from=NAME" is what the programs so far have written into this file. The
+// folder is /home/you/project there. "compiled-only" marks a program with
+// windows: tests/windows.mjs has it.
+//
+// docs/reference.md has an example for nearly every function, and what it
+// gives. All are run in each of the seven languages.
+//
+// The examples of the other documents are in tests/run.mjs, tests/windows.mjs,
+// tests/scripts.mjs and tests/javascript.mjs.
+
+import { spawn } from "node:child_process";
+import {
+  closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const [command] = process.argv.slice(2);
+if (!command) {
+  console.error("usage: node tests/docs.mjs COMMAND");
+  process.exit(2);
+}
+
+// How to start the command: a module needs a program that runs it.
+const program = resolve(command);
+const start = program.endsWith(".wasm")
+  ? [process.execPath, join(root, "host/run.mjs"), "--allow", program]
+  : [program];
+const env = { ...process.env, LANG: "C", LC_ALL: "C", NO_COLOR: "1" };
+delete env.LANG_MESSAGES;
+
+let passed = 0;
+let failed = 0;
+
+function compare(place, want, got) {
+  const [a, b] = [want, got].map((text) => text.trimEnd());
+  if (a === b) {
+    passed += 1;
+    return;
+  }
+  failed += 1;
+  const part = (text) => text.split("\n").map((l) => `      ${l}`).join("\n");
+  console.log(`FAIL ${place}\n    wanted:\n${part(a)}\n    but got:\n${part(b)}`);
+}
+
+// Runs the command. What it prints and what it says about mistakes go to one
+// file, so that they come in the order in which a terminal shows them.
+function lang(folder, args) {
+  const shown = join(dirname(folder), "shown.txt");
+  const file = openSync(shown, "w");
+  const [first, ...rest] = [...start, ...args];
+  return new Promise((done) => {
+    const child = spawn(first, rest, { cwd: folder, env, timeout: 60000, stdio: ["ignore", file, file] });
+    child.on("close", (code, signal) => {
+      closeSync(file);
+      done({ code: code ?? signal, text: readFileSync(shown, "utf8") });
+    });
+  });
+}
+
+async function inFolder(work) {
+  const temporary = mkdtempSync(join(tmpdir(), "lang-docs-"));
+  const folder = join(realpathSync(temporary), "project");
+  mkdirSync(folder);
+  try {
+    await work(folder);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------- programs and commands
+
+function blocksOf(markdown) {
+  const blocks = [];
+  let block = null;
+  let between = "";
+  markdown.split("\n").forEach((line, i) => {
+    if (block) {
+      if (line.startsWith("```")) block = null;
+      else block.lines.push(line);
+    } else if (line.startsWith("```")) {
+      const words = line.slice(3).split(/\s+/).filter(Boolean);
+      const named = (name) => words.find((w) => w.startsWith(`${name}=`))?.slice(name.length + 1);
+      block = {
+        line: i + 1, words, lines: [], file: named("file"), from: named("from"),
+        // Nothing stands between it and the block before.
+        follows: blocks.length > 0 && between === "",
+      };
+      blocks.push(block);
+      between = "";
+    } else {
+      between += line.trim();
+    }
+  });
+  return blocks;
+}
+
+// How long the tests took: (0.05s), （0.05 秒）.
+const withoutTimes = (text) => text.replace(/\d+\.\d\d(?= ?(s|秒)[)）]$)/gm, "0.00");
+
+// The commands of a block, each with what it prints. Without a "$ lang" line
+// the block is what running the file prints.
+function commandsOf(lines, file) {
+  if (!lines[0].startsWith("$ lang")) return [{ args: [file], text: lines }];
+  const commands = [];
+  for (const line of lines) {
+    const shown = /^\$ lang\s*(.*)$/.exec(line);
+    if (shown) commands.push({ args: shown[1].split(/\s+/).filter(Boolean), text: [] });
+    else commands.at(-1).text.push(line);
+  }
+  return commands;
+}
+
+async function documentWorks(name) {
+  const blocks = blocksOf(readFileSync(join(root, name), "utf8"));
+  await inFolder(async (folder) => {
+    const run = async (block, file) => {
+      for (const { args, text } of commandsOf(block.lines, file)) {
+        const got = (await lang(folder, args)).text.replaceAll(folder, "/home/you/project");
+        compare(`${name}:${block.line}: lang ${args.join(" ")}`, withoutTimes(text.join("\n")), withoutTimes(got));
+      }
+    };
+    for (const [i, block] of blocks.entries()) {
+      const { words, lines, file, from } = block;
+      const place = `${name}:${block.line}`;
+      const save = (as) => {
+        mkdirSync(dirname(join(folder, as)), { recursive: true });
+        writeFileSync(join(folder, as), `${lines.join("\n")}\n`);
+      };
+      if (words.includes("compiled-only") || block.done) continue;
+      if (words[0] === "lang") {
+        const saved = file ?? "example.lang";
+        save(saved);
+        const next = blocks[i + 1];
+        if (next?.follows && next.words.join() === "text" && !words.includes("no-run")) {
+          next.done = true;
+          await run(next, saved);
+        } else {
+          const { code, text } = await lang(folder, ["check", saved]);
+          compare(`${place}: lang check ${saved}`, "0", code === 0 ? "0" : text);
+        }
+      } else if (file) {
+        save(file);
+      } else if (from) {
+        const have = readFileSync(join(folder, from), "utf8").replace(/^\ufeff/, "").replaceAll("\r\n", "\n");
+        compare(`${place}: what is in ${from}`, lines.join("\n"), have);
+      } else if (words.join() === "text" && lines[0]?.startsWith("$ lang")) {
+        await run(block);
+      }
+    }
+  });
+}
+
+// ------------------------------------------------------------ the reference
+
+const LANGUAGES = ["en", "ja", "zh", "ko", "es", "fr", "pt"];
+
+// The rows of the tables of functions: | `len(x)` | … | … | `len("a")` | `1` |
+function examplesOf(markdown) {
+  const from = markdown.indexOf("\n## 組み込み関数");
+  const until = markdown.indexOf("\n## ", from + 1);
+  return markdown.slice(from, until).split("\n").filter((l) => l.startsWith("| `")).map((row) => {
+    const cells = row.slice(2, -2).split(/ \| (?=(?:[^`]*`[^`]*`)*[^`]*$)/);
+    const [example, result] = cells.slice(3).map((c) => c.replace(/^`+ ?|\s?`+$/g, "").replaceAll("\\|", "|"));
+    return { name: cells[0], example, result, permission: /🔒`([^`]+)`/.exec(cells[0])?.[1] };
+  }).filter((row) => row.example);
+}
+
+async function referenceWorks(name) {
+  const examples = examplesOf(readFileSync(join(root, name), "utf8"));
+  // Each example is a function of one program. Time, chance and files vary:
+  // where the reference shows no result, the example is only looked through.
+  const permissions = [...new Set(examples.map((e) => e.permission).filter(Boolean))];
+  const lines = permissions.map((p) => `needs ${p}`);
+  const wanted = examples.filter((e) => e.result);
+  examples.forEach(({ example, result }, i) => {
+    const parts = example.split("; ");
+    const last = parts.pop();
+    const shows = !result || last.startsWith("print");
+    lines.push(`fn example_${i}() { ${[...parts, shows ? last : `print([${last}])`].join("; ")} }`);
+  });
+  for (const e of wanted) lines.push(`example_${examples.indexOf(e)}()`);
+  await inFolder(async (folder) => {
+    writeFileSync(join(folder, "all.lang"), `${lines.join("\n")}\n`);
+    const { code, text } = await lang(folder, ["check", "all.lang"]);
+    compare(`${name}: lang check`, "0", code === 0 ? "0" : text);
+    for (const to of LANGUAGES) {
+      let file = "all.lang";
+      if (to !== "en") {
+        const translated = await lang(folder, ["translate", file, "--to", to]);
+        file = `${to}.lang`;
+        writeFileSync(join(folder, file), translated.text);
+      }
+      const got = (await lang(folder, ["--allow", file])).text.split("\n");
+      wanted.forEach(({ example, result }, i) => {
+        const shows = example.split("; ").at(-1).startsWith("print");
+        const line = got[i] ?? "";
+        compare(`${name}: ${example} in ${to}`, result, shows ? line : line.replace(/^\[(.*)\]$/, "$1"));
+      });
+    }
+  });
+}
+
+await Promise.all([
+  ...["README.md", "README.en.md", "docs/guide.ja.md", "docs/guide.en.md"].map(documentWorks),
+  referenceWorks("docs/reference.md"),
+]);
+console.log(`documents: ${passed} passed, ${failed} failed`);
+process.exitCode = failed > 0 ? 1 : 0;

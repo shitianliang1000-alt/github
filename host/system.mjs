@@ -338,6 +338,18 @@ export function nodeSystem({
       slots.set(b, had ?? new Uint8Array(0));
       return 0;
     },
+    // Whether what goes to a file (1 or 2) may have colors: it goes to a
+    // terminal, and the environment does not say no. FORCE_COLOR=1 always says
+    // yes.
+    1016(call) {
+      const { FORCE_COLOR: forced, NO_COLOR: none, TERM: kind } = process.env;
+      if (forced) return forced === "0" ? 0 : 1;
+      const n = call.number(0);
+      if (none || kind === "dumb" || !isatty(n)) return 0;
+      // Asked for this, Node.js also gets the terminals of Windows ready. In a
+      // thread of its own it does not know.
+      return (n === 1 ? process.stdout : process.stderr).hasColors?.() ?? true ? 1 : 0;
+    },
     // Where a folder leads, for the question whether a program may run.
     1006(call) {
       if (!lead) return -38;

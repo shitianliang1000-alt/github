@@ -14,8 +14,9 @@
 # lang.wasm. tests/run.mjs runs the tests that say what Lang means: all of
 # them compiled with lang.wasm, and tests/core with lang0 too.
 # tests/scripts.mjs runs the programs in Python and C, and tests/windows.mjs
-# those with windows. tests/language.mjs tests language/, the part of Lang
-# that answers editors.
+# those with windows. tests/command.mjs and tests/docs.mjs compare what the
+# command shows with what the tests and the documents say. tests/language.mjs
+# tests language/, the part of Lang that answers editors.
 #
 # On Linux with an x86-64 processor there is one more step: the lang command
 # as an executable file that needs neither Node.js nor anything else
@@ -44,6 +45,7 @@ echo "Programs with windows:"
 node tests/windows.mjs "$out/lang.wasm"
 echo "What the lang command shows:"
 node tests/command.mjs "$out/lang.wasm"
+node tests/docs.mjs "$out/lang.wasm"
 echo "What Lang tells editors:"
 node tests/language.mjs "$out/stage3.wasm"
 
@@ -68,4 +70,5 @@ if [ "$(uname -s) $(uname -m)" = "Linux x86_64" ]; then
   node tests/run.mjs --with "$out/lang --allow" core
   node tests/scripts.mjs "$out/lang"
   node tests/command.mjs "$out/lang"
+  node tests/docs.mjs "$out/lang"
 fi

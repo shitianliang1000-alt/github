@@ -1227,22 +1227,50 @@ fn show_thrown(e) {
   show_error(load(e + 8), message, load(e + 24), load(e + 48))
 }
 
+# Where errors are shown: among the errors (2), or as output (1).
+var ERRORS_ON = 2
+# Whether they are shown in colors.
+var PAINTS = 0
+
+# Whether what goes to this file (1 or 2) may have colors: somebody sees it in
+# a terminal, or wants it (see linux.lang and ../host/system.mjs).
+fn has_colors(file) {
+  return host_calls(2, file, 0) == 1
+}
+
+# What follows looks like this: "1;31" is bold and red, "0" as usual again.
+fn paint(how) {
+  if PAINTS == 1 {
+    out_byte(27)
+    out_byte(91)
+    out_text(how)
+    out_byte(109)
+  }
+}
+
 # Shows what is wrong, where in the program, and which calls led there (or 0).
 fn show_error(kind, message, hint, calls) {
   out_flush()
   OUT_FD = 2
+  PAINTS = has_colors(ERRORS_ON)
+  paint("1;31")
   out_text(said("error"))
   out_byte(91)
   out_text(kind)
-  out_text("]: ")
+  out_byte(93)
+  paint("0;1")
+  out_text(": ")
   out_text(message)
+  paint("0")
   out_byte(10)
   if LINE != 0 {
     show_place(LINE)
   }
   if hint != 0 {
     out_text("  = ")
+    paint("1;36")
     out_text(said("hint"))
+    paint("0")
     out_text(": ")
     out_text(hint)
     out_byte(10)
@@ -1263,7 +1291,9 @@ fn show_place(place) {
   k = bit_and(place, 1048575)
   source = lget(FILES, file + 1)
   if source == 0 {
-    out_text("  --> ")
+    out_text("  ")
+    out_blue("-->")
+    out_byte(32)
     out_text(lget(FILES, file))
     out_byte(58)
     out_int(k)
@@ -1356,17 +1386,22 @@ fn show_source(name, t, start, size) {
   # The numbers of the lines are as wide as this one.
   gutter = tlen(int_text(line))
   out_many(32, gutter + 1)
-  out_text("--> ")
+  out_blue("-->")
+  out_byte(32)
   out_text(name)
   out_byte(58)
   out_int(line)
   out_byte(58)
   out_int(start - from + 1)
   out_byte(10)
-  out_many(32, gutter)
-  out_text(" |\n")
+  out_many(32, gutter + 1)
+  out_blue("|")
+  out_byte(10)
+  paint("34")
   out_int(line)
-  out_text(" | ")
+  out_text(" |")
+  paint("0")
+  out_byte(32)
   for i in from..<until {
     c = tchar(t, i)
     if c == 9 {
@@ -1376,15 +1411,24 @@ fn show_source(name, t, start, size) {
     }
   }
   out_byte(10)
-  out_many(32, gutter)
-  out_text(" | ")
-  out_many(32, width_of(t, from, start))
+  out_many(32, gutter + 1)
+  out_blue("|")
+  out_many(32, 1 + width_of(t, from, start))
   marks = width_of(t, start, end)
   if marks == 0 {
     marks = 1
   }
+  paint("1;31")
   out_many(94, marks)
+  paint("0")
   out_byte(10)
+}
+
+# The frame around a line of the program.
+fn out_blue(t) {
+  paint("34")
+  out_text(t)
+  paint("0")
 }
 
 fn out_many(b, n) {

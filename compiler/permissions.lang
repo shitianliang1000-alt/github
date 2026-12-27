@@ -39,7 +39,7 @@ let FUNCTIONS = {
   is_file: PROGRAMS, real_folder: PROGRAMS, ask: PROGRAMS, run_program: PROGRAMS,
   start_again: PROGRAMS, run_shell: PROGRAMS, milliseconds: PROGRAMS,
   make_slots: PROGRAMS, slot_put: PROGRAMS, slot_text: PROGRAMS,
-  swap_slots: PROGRAMS, is_terminal: PROGRAMS, read_typed: PROGRAMS,
+  swap_slots: PROGRAMS, is_terminal: PROGRAMS, has_colors: PROGRAMS, read_typed: PROGRAMS,
   start_input: PROGRAMS
 }
 

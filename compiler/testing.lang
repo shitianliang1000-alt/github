@@ -60,12 +60,14 @@ fn test_all(o) {
     print(messages.say("No tests found."))
     return 0
   }
+  told = messages.say("\{\} passed, \{\} failed (\{\}s)",
+    [passed, failed, in_seconds(milliseconds() - start)])
   print("")
-  print(messages.say("\{\} passed, \{\} failed (\{\}s)",
-    [passed, failed, in_seconds(milliseconds() - start)]))
   if failed > 0 {
+    print(problems.bad(told))
     return 1
   }
+  print(problems.good(told))
   return 0
 }
 

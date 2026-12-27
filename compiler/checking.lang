@@ -39,11 +39,11 @@ fn check_all(o, runtime) {
   }
   common.speak_like(found.languages, o)
   if found.errors == 0 and found.warnings == 0 {
+    told = messages.say("✓ no problems found (\{\} files)", [len(files)])
     if messages.is_one(len(files)) {
-      print(messages.say("✓ no problems found (\{\} file)", [len(files)]))
-    } else {
-      print(messages.say("✓ no problems found (\{\} files)", [len(files)]))
+      told = messages.say("✓ no problems found (\{\} file)", [len(files)])
     }
+    print(problems.good(told))
     return 0
   }
   complain(messages.listed([messages.errors(found.errors), messages.warnings(found.warnings)]))
@@ -98,7 +98,7 @@ fn fix(o) {
   }
   difference = diff.unified(file, old, text)
   if difference == "" and len(left.problems) + len(left.warnings) == 0 {
-    print(messages.say("✓ nothing to fix"))
+    print(problems.good(messages.say("✓ nothing to fix")))
     if natural {
       complain(messages.say(
         "natural wording in this program runs as it is; to write it the usual way: lang fix \{\} --standard",
@@ -107,11 +107,11 @@ fn fix(o) {
     return 0
   }
   if difference != "" {
-    print(difference)
+    print(join(map(split(difference, "\n"), in_color), "\n"))
     more = new_permissions(look(old), look(text))
     if len(more) > 0 {
-      complain(messages.say(
-        "careful: the new version asks for more permissions: \{\}", [join(more, ", ")]))
+      complain(problems.bad(messages.say(
+        "careful: the new version asks for more permissions: \{\}", [join(more, ", ")]), 2))
     }
   }
   for problem in left.warnings + left.problems {
@@ -149,7 +149,24 @@ fn save(text, o) {
     complain(messages.say("error") + "[" + messages.say("file") + "]: " + reason)
     exit(1)
   }
-  complain(messages.say("✓ saved \{\}", [target]))
+  complain(problems.good(messages.say("✓ saved \{\}", [target]), 2))
+}
+
+# A line of the differences: what comes in is green, and what goes is red.
+fn in_color(line) {
+  if starts_with(line, "---") or starts_with(line, "+++") {
+    return problems.painted(line, "1", 1)
+  }
+  if starts_with(line, "@@") {
+    return problems.painted(line, "36", 1)
+  }
+  if starts_with(line, "+") {
+    return problems.good(line)
+  }
+  if starts_with(line, "-") {
+    return problems.bad(line)
+  }
+  return line
 }
 
 # The program with natural wording written the usual way, in the language `own`

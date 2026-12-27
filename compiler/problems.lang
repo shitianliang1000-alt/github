@@ -14,13 +14,18 @@ import "speak"
 # `p` is a problem as language/check.lang describes it, and `text` the program
 # in the file of this name.
 fn show(p, name, text) {
-  complain(described(p, name, text))
+  complain(described(p, name, text, (what, how) => painted(what, how, 2)))
 }
 
-fn described(p, name, text) {
+# `paint` gives a text its color.
+fn described(p, name, text, paint) {
   head = messages.say(p.level)
   if p.kind != nil {
     head += "[" + p.kind + "]"
+  }
+  color = RED
+  if p.level == "warning" {
+    color = YELLOW
   }
   before = split(text[1..p.start], "\n")
   line = shown_line(text, p.start - len(before[-1]))
@@ -28,17 +33,43 @@ fn described(p, name, text) {
   gap = repeated(" ", len(number))
   column = min(len(before[-1]), len(line))
   marked = line[column + 1..min(column + p.end - p.start, len(line))]
+  bar = paint("|", BLUE)
   lines = [
-    head + ": " + p.message,
-    gap + " --> " + name + ":" + number + ":" + str(len(before[-1]) + 1),
-    gap + " |",
-    number + " | " + replace(line, "\t", "    "),
-    gap + " | " + repeated(" ", width(line[1..column])) + repeated("^", max(width(marked), 1))
+    paint(head, color) + paint(": " + p.message, "1"),
+    gap + " " + paint("-->", BLUE) + " " + name + ":" + number + ":" + str(len(before[-1]) + 1),
+    gap + " " + bar,
+    paint(number + " |", BLUE) + " " + replace(line, "\t", "    "),
+    gap + " " + bar + " " + repeated(" ", width(line[1..column])) +
+      paint(repeated("^", max(width(marked), 1)), color)
   ]
   if p.hint != nil {
-    push(lines, "  = " + messages.say("hint") + ": " + p.hint)
+    push(lines, "  = " + paint(messages.say("hint"), "1;36") + ": " + p.hint)
   }
   return join(lines, "\n")
+}
+
+# Colors of a terminal, the first two bold.
+let RED = "1;31"
+let YELLOW = "1;33"
+let BLUE = "34"
+
+# A text with a color, when what goes to the errors (2) or the output (1) may
+# have one.
+fn painted(text, color, file) {
+  if not has_colors(file) {
+    return text
+  }
+  escape = from_code_point(27)
+  return escape + "[" + color + "m" + text + escape + "[0m"
+}
+
+# What went well is green, and what did not is red.
+fn good(text, file = 1) {
+  return painted(text, "32", file)
+}
+
+fn bad(text, file = 1) {
+  return painted(text, "31", file)
 }
 
 # Ends the command because a file is no text.

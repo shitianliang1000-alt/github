@@ -31,6 +31,8 @@
 //   $ show out/new.txt                    (what is in a file now)
 //   there is no such file
 //
+// \e stands for the character with which colors begin.
+//
 // The files and links come before the command lines: after these, a line such
 // as "+++ program.lang" is shown by the command. The folder is shown as /here,
 // and the one around it as /around. A line that starts with # before the first
@@ -62,9 +64,9 @@ const start = program.endsWith(".wasm")
   : [program];
 
 const env = {
-  ...process.env, LANG: "C", LC_ALL: "C", TZ: "UTC", NO_COLOR: "1", LANG_TEST: "a value of the environment",
+  ...process.env, LANG: "C", LC_ALL: "C", TZ: "UTC", LANG_TEST: "a value of the environment",
 };
-for (const name of ["LANG_MESSAGES", "KOTOBA_LANG"]) delete env[name];
+for (const name of ["LANG_MESSAGES", "KOTOBA_LANG", "FORCE_COLOR", "NO_COLOR"]) delete env[name];
 
 // A line of a test file as a person reads it: with "" around words with
 // spaces.
@@ -182,9 +184,9 @@ async function runTest(test) {
         const run = args.includes("-i") ? executeInOrder : execute;
         const { out, err, code } = await run(said, folder, typed, more);
         got = `${out}${err}${code ? `exit ${code}\n` : ""}`
-          .replaceAll(folder, "/here").replaceAll(dirname(folder), "/around")
+          .replaceAll(folder, "/here").replaceAll(dirname(folder), "/around").replaceAll("\x1b", "\\e")
           // How long the tests took: (0.05s), （0.05 秒）.
-          .replace(/\d+\.\d\d(?= ?(s|秒|초)[)）]$)/gm, "0.00");
+          .replace(/\d+\.\d\d(?= ?(s|秒|초)[)）](\\e\[0m)?$)/gm, "0.00");
       }
       call.got = got.split("\n");
       while (call.got.at(-1) === "") call.got.pop();

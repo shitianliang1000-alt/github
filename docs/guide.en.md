@@ -1274,6 +1274,8 @@ error[nombre]: «totl» no está definido en ninguna parte
 
 Hints show code the way the program writes it, in any message language: for a program in Japanese, a hint in Spanish still says `表示`, not `print`.
 
+In a terminal, messages have colors. The environment variable `NO_COLOR=1` turns them off, and `FORCE_COLOR=1` keeps them when they go somewhere else, a file for example.
+
 Every message is in [src/messages.txt](../src/messages.txt): its English, then one line for each other language. Anyone who knows a language can fix a message there without touching the code, and `cargo test` checks that every message is in every language.
 
 ## If you know other programming languages
