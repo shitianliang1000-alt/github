@@ -232,3 +232,31 @@ print(vector([1, 2]) mod vector([1, 0]))
 -40584.155657 13802.928662
 error[math]: division by zero
   line 23
+=== matrices that only an object, a loop's variable or something thrown has
+class Box { m }
+box = Box(ones(200, 200) * 3)
+fs = []
+for i in 1..2 {
+  k = ones(200, 200) * i
+  push(fs, () => k[1][1])
+}
+k = ones(200, 200) * 7
+fn work() {
+  for i in 1..40 {
+    x = ones(200, 200) * i
+  }
+  return x[200][200]
+}
+print(work(), box.m[1][1], k[200][200], map(fs, f => f()))
+try {
+  try {
+    error({m: ones(200, 200) * 9})
+  } finally {
+    work()
+  }
+} catch thrown {
+  print(thrown.m[200][1])
+}
+---
+40 3 7 [1, 2]
+9

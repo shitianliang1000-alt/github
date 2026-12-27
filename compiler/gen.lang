@@ -329,7 +329,9 @@ fn finish(c, start) {
   files_addr = static_list(c, files)
   needs_addr = needs_list(c)
   c.globals[global(c, "core.WRITTEN") + 1].init = static_list(c, c.units)
-  c.globals[global(c, "core.HEAP_START") + 1].init = c.data_base + len(c.data)
+  data_end = c.data_base + len(c.data)
+  c.globals[global(c, "core.DATA_END") + 1].init = data_end
+  c.globals[global(c, "core.HEAP_START") + 1].init = data_end
   c.globals[global(c, "core.FILES") + 1].init = files_addr
   c.globals[global(c, "core.NEEDS") + 1].init = needs_addr
   if c.native {

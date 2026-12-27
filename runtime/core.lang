@@ -42,8 +42,8 @@
 #   error     what a program throws that catches errors (CATCHES == 1): +8 its
 #             kind, or 0 for exit(code), +16 the message, or 0, +24 the hint,
 #             or 0, +32 the LINE, +40 the value that was thrown, or MISSING
-#   object    what a class makes: +8 the class, from +16 the values of its
-#             fields. CLASSES == 1 is for programs that have classes.
+#   object    what a class makes: +4 how many fields it has, +8 the class, from
+#             +16 their values. CLASSES == 1 is for programs that have classes.
 #   amount    a number with a unit: +4 1 if it is a percentage, +8 the number,
 #             +16 the unit (see amounts.lang). AMOUNTS == 1 is for programs
 #             that use units.
@@ -103,10 +103,12 @@ let MAX_SHIFT = 100000
 let MAX_REPEAT = 100000000
 let TWO_60 = 1152921504606846976
 
-# The compiler sets these: where free memory starts; the program's files (a
-# list with three things for each, see show_place); what the program may use
-# (a list with three things for each need, see may); and the place in the
-# program that runs now: file * 2^20 + line.
+# The compiler sets these: where the program's data ends and where free memory
+# starts; the program's files (a list with three things for each, see
+# show_place); what the program may use (a list with three things for each
+# need, see may); and the place in the program that runs now:
+# file * 2^20 + line.
+var DATA_END = 0
 var HEAP_START = 0
 var FILES = 0
 var NEEDS = 0
@@ -3372,7 +3374,7 @@ fn class_of(f) {
 fn object_new(class_here, size) {
   o = alloc(size)
   store32(o, T_OBJECT)
-  store32(o + 4, 0)
+  store32(o + 4, shift_right(size, 3) - 2)
   store(o + 8, class_here)
   return o
 }

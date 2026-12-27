@@ -245,8 +245,8 @@ fn place_for(size) {
 
 # What follows takes back the matrices that the program can no longer reach.
 # The program can reach what is on its stack, in the processor's registers
-# and in its variables, and what is in the lists, maps and functions that it
-# can reach. Nothing says which of these numbers are values. So any number
+# and in its variables, and what is in the lists, maps, functions and objects
+# that it can reach. Nothing says which of these numbers are values. So any number
 # that is the address of a matrix keeps that matrix: a wrong one costs a
 # little memory, but is no error. Other objects are only looked through, and
 # stay where they are.
@@ -278,6 +278,7 @@ fn collect() {
   mem_fill(SEEN, 0, size)
   LOOKED = 0
   look_through(linux.VARIABLES - real(0), 0)
+  look_through_cells(linux.VARIABLES - real(0), 0)
   registers = ROOM + 1984
   stack = save_registers(registers) - real(0)
   look_through(registers, registers + 48)
@@ -299,6 +300,20 @@ fn look_through(p, stop) {
   }
 }
 
+# A variable of a file that functions keep from the rounds of a loop has a cell
+# that is not in the heap, but in the program's data.
+fn look_through_cells(p, stop) {
+  while p < stop {
+    v = load(p)
+    if bit_and(v, 7) == 0 and v > 0 and v < core.DATA_END - 8 {
+      if load32(v) == core.T_CELL {
+        look_through(v + 8, v + 16)
+      }
+    }
+    p += 8
+  }
+}
+
 # v is an address in the heap. What is there?
 fn look_at(v) {
   kind = load32(v)
@@ -311,7 +326,8 @@ fn look_at(v) {
     }
     return 0
   }
-  if kind == core.T_LIST or kind == core.T_MAP or kind == core.T_FUNC or kind == core.T_CELL {
+  if kind == core.T_LIST or kind == core.T_MAP or kind == core.T_FUNC or kind == core.T_CELL or
+      kind == core.T_OBJECT or kind == core.T_ERROR {
     n = shift_right(v - START, 3)
     p = SEEN + shift_right(n, 3)
     bit = shift_left(1, bit_and(n, 7))
@@ -328,18 +344,26 @@ fn look_at(v) {
   }
 }
 
-# Looks at all that is in a list, a map, a function or a variable.
+# Looks at all that is in a list, a map, a function, an object, a variable or
+# what was thrown.
 fn look_inside(v) {
   kind = load32(v)
   n = load32(v + 4)
   p = load(v + 16)
   if kind == core.T_MAP {
     n = 2 * n
-  } else if kind == core.T_FUNC {
+    others = load32(v + 12)
+    if others >= START and others < END {
+      look_at(others)
+    }
+  } else if kind == core.T_FUNC or kind == core.T_OBJECT {
     p = v + 16
   } else if kind == core.T_CELL {
     n = 1
     p = v + 8
+  } else if kind == core.T_ERROR {
+    n = 1
+    p = v + 40
   }
   # If v was no such object after all, these can be anything.
   if p >= START and p <= END and n <= shift_right(END - p, 3) {
