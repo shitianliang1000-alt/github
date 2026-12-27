@@ -105,32 +105,32 @@ error[math]: division by zero
   = … 3 more calls
 exit 1
 
-=== functions that call each other without end
+=== functions that call each other, more often than is noted
 +++ steps.lang
 fn left(n) {
   right(n + 1) + 1
 }
 
 fn right(n) {
+  if n > 3000 { error("too far") }
   left(n + 1) + 1
 }
 
 left(1)
 $ lang steps.lang
-error[limit]: function calls nested too deeply
-  --> steps.lang:2:3
+error[thrown]: too far
+  --> steps.lang:6:17
   |
-2 |   right(n + 1) + 1
-  |   ^^^^^^^^^^^^
-  = hint: is there a recursion that never stops? check the stopping condition
-  = in function: left (called at steps.lang:6)
+6 |   if n > 3000 { error("too far") }
+  |                 ^^^^^^^^^^^^^^^^
   = in function: right (called at steps.lang:2)
-  = in function: left (called at steps.lang:6)
+  = in function: left (called at steps.lang:7)
   = in function: right (called at steps.lang:2)
-  = in function: left (called at steps.lang:6)
+  = in function: left (called at steps.lang:7)
   = in function: right (called at steps.lang:2)
-  = in function: left (called at steps.lang:6)
+  = in function: left (called at steps.lang:7)
   = in function: right (called at steps.lang:2)
+  = in function: left (called at steps.lang:7)
   = … 992+ more calls
 exit 1
 
