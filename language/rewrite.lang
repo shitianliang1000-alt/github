@@ -162,7 +162,7 @@ fn add_imports(n, statements, load, folder, seen) {
     if s.k != "import" {
       continue
     }
-    file = beside(folder, s.path)
+    file = tree.beside(folder, s.path)
     if has(seen, file) {
       continue
     }
@@ -184,25 +184,8 @@ fn add_imports(n, statements, load, folder, seen) {
     add_all(n.members, keys(tree.defined_in(parsed.tree)))
     add_all(n.members, keys(tree.members_of(parsed.tree, true)))
     add_special(n, parsed.tree)
-    pieces = split(file, "/")
-    inner = ""
-    if len(pieces) > 1 {
-      inner = join(pieces[1..len(pieces) - 1], "/") + "/"
-    }
-    add_imports(n, parsed.tree, load, inner, seen)
+    add_imports(n, parsed.tree, load, tree.before_name(file), seen)
   }
-}
-
-# The file that an import in a folder names. `folder` is "" or ends in "/".
-fn beside(folder, path) {
-  pieces = split(path, "/")
-  if not ("." in pieces[-1]) {
-    path = path + ".lang"
-  }
-  if starts_with(path, "/") {
-    return path
-  }
-  return folder + path
 }
 
 # ------------------------------------------------------------------ edits

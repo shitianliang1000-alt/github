@@ -20,6 +20,7 @@ import "parser"
 import "permissions"
 import "tables"
 import "wasm"
+import "../language/unseen"
 
 let NIL = 0
 let FALSE = 2
@@ -378,7 +379,7 @@ fn needs_list(c) {
     folder = permissions.folder_of(need)
     push(items, 2 * need.use + 1)
     push(items, text_addr(c, folder))
-    push(items, text_addr(c, permissions.visible(folder)))
+    push(items, text_addr(c, unseen.visible(folder)))
   }
   return static_list(c, items)
 }
@@ -3126,17 +3127,18 @@ fn candidates(f, name) {
   return {vars: found, sure: false}
 }
 
-# The value a name has here. `want` is what for: "value", "fn" for a call, or
-# "any" when having no value (MISSING) is no error.
+# The value a name has here. `want` is what for: "value", "fn" for a call,
+# "any" when having no value (MISSING) is no error, or "own" when besides no
+# built-in function can be meant.
 fn get_name(f, name, line, want) {
   read_name(f, name, candidates(f, name), 1, line, want)
 }
 
 fn read_name(f, name, ch, i, line, want) {
   if i > len(ch.vars) {
-    if has_built_in(f.c, english(f.m, name)) {
+    if want != "own" and has_built_in(f.c, english(f.m, name)) {
       i64c(f, builtin_object(f.c, english(f.m, name)))
-    } else if want == "any" {
+    } else if want in ["any", "own"] {
       i64c(f, MISSING)
     } else {
       now = f.now
@@ -3170,7 +3172,7 @@ fn read_name(f, name, ch, i, line, want) {
   op(f, wasm.ELSE)
   read_name(f, name, ch, i + 1, line, want)
   close(f)
-  if len(ch.vars) == 1 and want != "any" and not has_built_in(f.c, english(f.m, name)) {
+  if len(ch.vars) == 1 and not (want in ["any", "own"] or has_built_in(f.c, english(f.m, name))) {
     mark(f, v)
   }
 }
@@ -4953,7 +4955,10 @@ fn field(f, e) {
   }
   name = names.function_meant(e)
   found = known_function(f, name)
-  if found == nil and len(candidates(f, name).vars) == 0 {
+  # x.now cannot be now(x), which takes nothing.
+  built_in = has_built_in(f.c, english(f.m, name)) and
+    fits({def: nil, ways: ways_of(f.c, english(f.m, name))}, 1, [])
+  if len(candidates(f, name).vars) == 0 and not built_in {
     field_only(f, e, "core.op_field")
     return nil
   }
@@ -4984,7 +4989,11 @@ fn field(f, e) {
   try_field(f, e)
   expr(f, x)
   text_const(f, e.name)
-  get_name(f, name, e.line, "any")
+  if built_in {
+    get_name(f, name, e.line, "any")
+  } else {
+    get_name(f, name, e.line, "own")
+  }
   rt(f, "core.op_field_or", e.line)
 }
 

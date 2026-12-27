@@ -2,7 +2,7 @@
 // thread of Node.js, or in a web worker where the editor is a web page. The
 // editor sends one message for each run:
 //
-//   {play: "run" | "test" | "explain" | "translate", texts, page, wasm}
+//   {play: "run" | "test", texts, page, wasm}
 //     calls the module of the playground (web/engine.js). Answers {answer}.
 //     The same again, with more input, starts the program over; it finds the
 //     same time and the same chance numbers as before.

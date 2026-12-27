@@ -55,6 +55,37 @@ fn is_one(count) {
   return count == 1 or (count == 0 and languages.NOW.reader == "fr")
 }
 
+# "no errors", "1 error", "2 errors".
+fn errors(count) {
+  if count == 0 {
+    return say("no errors")
+  }
+  if count == 1 {
+    return say("1 error")
+  }
+  return say("\{\} errors", [count])
+}
+
+fn warnings(count) {
+  if count == 0 {
+    return say("no warnings")
+  }
+  if count == 1 {
+    return say("1 warning")
+  }
+  return say("\{\} warnings", [count])
+}
+
+fn problems(count) {
+  if count == 0 {
+    return say("no problems")
+  }
+  if count == 1 {
+    return say("1 problem")
+  }
+  return say("\{\} problems", [count])
+}
+
 # Things one after another, the way the reader's language lists them.
 fn listed(items) {
   if languages.NOW.reader in ["ja", "zh"] {

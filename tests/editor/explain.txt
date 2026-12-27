@@ -1,0 +1,105 @@
+What a program does. See tests/language.mjs for the format; tests/command has
+more, also about files that are imported.
+
+=== a small program
+? explain en
+total = 0
+fn add(x) { total += x }
+add($3.50)
+print(total)
+test "adds" { add(1); expect total == 4.5 }
+---
+This program (5 lines, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  • prints to the screen
+  network: never (Lang has no network access)
+
+■ Functions
+  • add(x) — changes the outer variable total
+
+■ Units used
+  $
+
+■ Tests
+  1 (run them with the Test button)
+
+=== in Japanese, with a window
+? explain ja
+必要 ファイル.読む 「データ」
+画面 「メモ」 {
+  表示(読む(「データ/メモ.txt」))
+}
+---
+このプログラム（4 行、書かれている言語: 日本語）
+
+■ 権限（必要）
+  • ファイルの読み取り: データ
+
+■ 全体として
+  • ファイルを読む
+  • 画面に表示する
+  • 画面（ウィンドウ）を開く
+  ネットワーク: 使えません（Lang にはネットワーク機能がありません）
+
+■ テスト
+  0 件（「テスト」ボタンで実行）
+
+=== files whose texts would tell more
+? explain en
+import "tools"
+import "lib/shop.lang" as shop
+fn pay(x) => tools.save(x)
+---
+This program (3 lines, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  • uses tools, shop, and what that does is not known here
+  network: never (Lang has no network access)
+
+■ Functions
+  • pay(x) — uses tools, and what that does is not known here
+
+■ Tests
+  0 (run them with the Test button)
+
+■ Imports
+  • tools (cannot be read here)
+  • lib/shop.lang (cannot be read here)
+missing: tools.lang
+missing: lib/shop.lang
+
+=== a text of such a file is given
+? explain en tools.lang fn⎵save(x)⎵{⎵write_text("a",⎵x)⎵}
+import "tools"
+fn pay(x) => tools.save(x)
+---
+This program (2 lines, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  it only computes; it does nothing outside.
+  network: never (Lang has no network access)
+
+■ Functions
+  • pay(x) — writes files
+
+■ Tests
+  0 (run them with the Test button)
+
+■ Imports
+  • tools
+
+=== a mistake is in the way
+? explain fr
+print(1
+---
+1:8 fin inattendue du programme (il fallait ))

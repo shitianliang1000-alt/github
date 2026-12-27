@@ -1,0 +1,341 @@
+# `lang explain` tells what a program would do, from its text alone.
+
+=== what a program asks for, and what it does
++++ sales.lang
+needs files.read "./data"
+needs files.write "./out"
+sales = read_csv("data/sales.csv")
+total = sum(sales, row => row.price)
+print("total {total}, that is {total -> $}")
+write_text("out/total.txt", str(total))
+test "a sum" { expect 1.5 h + 30 min == 2 h }
+$ lang explain sales.lang
+sales.lang (7 lines, written in English)
+
+■ Permissions (needs)
+  • read files: ./data  (/here/data)
+  • write files: ./out  (/here/out)
+
+■ When run
+  • reads files
+  • writes files
+  • prints to the screen
+  network: never (Lang has no network access)
+
+■ Units used
+  $  h  min
+
+■ Tests
+  1 (run with: lang test sales.lang)
+$ lang --lang ja explain sales.lang
+sales.lang（7 行、書かれている言語: English）
+
+■ 権限（needs）
+  • ファイルの読み取り: ./data  (/here/data)
+  • ファイルの書き込み: ./out  (/here/out)
+
+■ 全体として
+  • ファイルを読む
+  • ファイルに書き込む
+  • 画面に表示する
+  ネットワーク: 使えません（Lang にはネットワーク機能がありません）
+
+■ 使っている単位
+  $  h  min
+
+■ テスト
+  1 件（lang test sales.lang で実行）
+$ lang 説明 sales.lang --lang es
+sales.lang (7 líneas, escrito en: English)
+
+■ Permisos (needs)
+  • leer archivos: ./data  (/here/data)
+  • escribir archivos: ./out  (/here/out)
+
+■ Al ejecutarse
+  • lee archivos
+  • escribe archivos
+  • muestra texto en pantalla
+  red: nunca (Lang no tiene acceso a la red)
+
+■ Unidades usadas
+  $  h  min
+
+■ Pruebas
+  1 (ejecútalas con: lang test sales.lang)
+
+=== every kind of effect
++++ all.lang
+needs env
+print(env("HOME"))
+name = input("Your name? ")
+print(random_int(1, 6), now())
+if name == "" { exit(1) }
+window "Hello" { print name }
+$ lang explain all.lang
+all.lang (6 lines, written in English)
+
+■ Permissions (needs)
+  • read environment variables
+
+■ When run
+  • reads environment variables
+  • reads keyboard input
+  • prints to the screen
+  • shows windows
+  • uses randomness
+  • uses the clock
+  • may stop the program
+  network: never (Lang has no network access)
+
+■ Tests
+  0 (run with: lang test all.lang)
+
+=== what functions do to variables that are not their own
++++ functions.lang
+rate = 10%
+total = 0
+names = []
+last = nil
+fn tax(x) => x * rate
+fn add(x) { total += x }
+fn show_total() => total
+fn note(name) { push(names, name) }
+fn count_names() => len(names)
+fn twice(x) { add(x); add(x) }
+fn fresh() { xs = []; push(xs, 1); xs[1] = 2; return xs }
+fn grow(xs) { push(xs, 1); return xs }
+fn grow_own() { mine = [1]; grow(mine); return mine }
+fn grow_names() { grow(names) }
+fn rename(p) { p.name = "x" }
+fn alias() { ys = names; push(ys, 1) }
+fn copy_of(xs) { ys = sorted(xs); push(ys, 1); return ys }
+fn first_of(xs) { x = first(xs); x.n = 1 }
+fn counter() { n = 0; fn up() { n = n + 1; return n }; return up }
+fn adder(n) { fn plus(x) => x + n; return plus }
+fn shadow(total) { total = 5; return total }
+fn local() { let total = 1; total = total + 1; return total }
+fn is_last(x) => x == last
+fn each(xs) { for x in xs { x.n = 0 } }
+fn apply(f, x) => f(x)
+fn even(n) { if n == 0 { return true }; return odd(n - 1) }
+fn odd(n) { if n == 0 { return false }; return even(n - 1) }
+class Stack {
+  items = []
+  fn put(x) { push(self.items, x) }
+  fn take() => pop(self.items)
+  fn size() => len(self.items)
+  fn both(x) { self.put(x); self.put(x) }
+}
+fn stack_of(x) { s = Stack(); s.put(x); return s }
+main = Stack()
+fn put_main(x) { main.put(x) }
+fn main_size() => main.size()
+for x in [1, 2] { last = x }
+$ lang explain functions.lang
+functions.lang (39 lines, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  it only computes; it does nothing outside.
+  network: never (Lang has no network access)
+
+■ Functions
+  • tax(x) — pure: same input, same result
+  • add(x) — changes the outer variable total
+  • show_total() — depends on the outer variable total
+  • note(name) — changes the outer variable names
+  • count_names() — depends on the outer variable names
+  • twice(x) — changes the outer variable total
+  • fresh() — pure: same input, same result
+  • grow(xs) — changes a list, map or object that it is given
+  • grow_own() — pure: same input, same result
+  • grow_names() — changes the outer variable names
+  • rename(p) — changes a list, map or object that it is given
+  • alias() — changes the outer variable names
+  • copy_of(xs) — pure: same input, same result
+  • first_of(xs) — changes a list, map or object that it is given
+  • counter() — pure: same input, same result
+  • up() — changes the outer variable n
+  • adder(n) — pure: same input, same result
+  • plus(x) — pure: same input, same result
+  • shadow(total) — pure: same input, same result
+  • local() — pure: same input, same result
+  • is_last(x) — depends on the outer variable last
+  • each(xs) — changes a list, map or object that it is given
+  • apply(f, x) — pure: same input, same result
+  • even(n) — pure: same input, same result
+  • odd(n) — pure: same input, same result
+  • Stack.put(x) — changes the object itself
+  • Stack.take() — changes the object itself
+  • Stack.size() — pure: same input, same result
+  • Stack.both(x) — changes the object itself
+  • stack_of(x) — pure: same input, same result
+  • put_main(x) — changes the outer variable main
+  • main_size() — depends on the outer variable main
+
+■ Units used
+  %
+
+■ Tests
+  0 (run with: lang test functions.lang)
+
+=== what imported files do is part of it
++++ main.lang
+import "lib/tools"
+import "lib/shop" as shops
+import "missing"
+print("starts")
+fn keep(x) { tools.save(x) }
+fn so_far() => tools.saved
+account = shops.Account("Ann")
+fn pay_in() { account.deposit(5) }
+fn other() => missing.value
++++ lib/tools.lang
+saved = 0
+fn save(x) { saved += 1; append_text("log.txt", str(x)) }
++++ lib/shop.lang
+import "tools"
+print("the shop is open")
+class Account {
+  name = ""
+  fn deposit(n) { tools.save(n) }
+}
+$ lang explain main.lang
+main.lang (9 lines, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  • prints to the screen
+  • uses missing, and what that does is not known here
+  network: never (Lang has no network access)
+
+■ Functions
+  • keep(x) — writes files, changes the outer variable tools.saved
+  • so_far() — depends on the outer variable tools.saved
+  • pay_in() — writes files, changes the outer variable shops.tools.saved
+  • other() — uses missing, and what that does is not known here
+
+■ Tests
+  0 (run with: lang test main.lang)
+
+■ Imports
+  • lib/tools
+  • lib/shop
+  • missing (cannot be read here)
+
+=== files that import each other
++++ one.lang
+import "two"
+fn a() => two.b()
++++ two.lang
+import "one"
+fn b() { print("b") }
+$ lang explain one.lang
+one.lang (2 lines, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  it only computes; it does nothing outside.
+  network: never (Lang has no network access)
+
+■ Functions
+  • a() — prints to the screen
+
+■ Tests
+  0 (run with: lang test one.lang)
+
+■ Imports
+  • two
+
+=== the smallest programs
++++ empty.lang
++++ one.lang
+x = 1
++++ es.lang
+# lang: es
+x = 1
+$ lang explain empty.lang
+empty.lang (0 lines, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  it only computes; it does nothing outside.
+  network: never (Lang has no network access)
+
+■ Tests
+  0 (run with: lang test empty.lang)
+$ lang explain one.lang
+one.lang (1 line, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  it only computes; it does nothing outside.
+  network: never (Lang has no network access)
+
+■ Tests
+  0 (run with: lang test one.lang)
+$ lang explain es.lang
+es.lang (2 líneas, escrito en: Español)
+
+■ Permisos (necesita)
+  ninguno — no puede tocar archivos ni variables de entorno.
+
+■ Al ejecutarse
+  solo calcula; no hace nada fuera del programa.
+  red: nunca (Lang no tiene acceso a la red)
+
+■ Pruebas
+  0 (ejecútalas con: lang test es.lang)
+
+=== mistakes, and other files
++++ names.lang
+print(totl)
+total = 1
++++ syntax.lang
+print(1 +
++++ add.py
+print(1 + 2)
+$ lang explain names.lang
+names.lang (2 lines, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  • prints to the screen
+  network: never (Lang has no network access)
+
+■ Tests
+  0 (run with: lang test names.lang)
+
+⚠ 1 problem and no warnings (see: lang check names.lang)
+$ lang explain syntax.lang
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> syntax.lang:2:1
+  |
+2 | 
+  | ^
+exit 1
+$ lang explain add.py
+lang: lang explain is for programs in Lang, and add.py is none
+exit 2
+$ lang explain nothere.lang
+lang: there is no file nothere.lang
+exit 2
+$ lang explain
+lang: lang explain needs the name of a file. See lang --help
+exit 2
+$ lang explain names.lang syntax.lang
+lang: what is syntax.lang for? See lang --help
+exit 2

@@ -240,7 +240,7 @@ they run the WebAssembly module.
 These still need the Rust version of Lang. They will be added in about this
 order:
 
-- `lang explain`, `lang help NAME`, `lang fix --ai` and the interactive mode
+- `lang help NAME`, `lang fix --ai` and the interactive mode
 - the names of the functions in which an error happened (`= in function: …`)
 - giving memory back (executables take back matrices, but there is no
   garbage collector for the rest yet; the compiler compiling itself uses

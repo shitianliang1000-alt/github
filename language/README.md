@@ -26,6 +26,7 @@ node host/run.mjs build/language.wasm problems ja 0 '表じ("こんにちは")'
 | `definition` | カーソルの位置の言葉が定義されている場所 |
 | `symbols` | プログラムが定義しているもの |
 | `needs` | 実行に必要なもの（入力・権限・ほかのファイル・コンパイラ） |
+| `explain` | プログラムが何をするかを言葉で |
 
 答えの細かい形は [`editor.lang`](editor.lang) に書いてあります。どの質問も、書きかけのプログラムや、まちがいのあるプログラムで使えます。
 
@@ -43,6 +44,7 @@ node host/run.mjs build/language.wasm problems ja 0 '表じ("こんにちは")'
 | [`rewrite.lang`](rewrite.lang) | `lang translate`：プログラムをほかの言語に訳す |
 | [`meaning.lang`](meaning.lang) | プログラムの意味（訳しても変わらないことを確かめるため） |
 | [`check.lang`](check.lang) [`permissions.lang`](permissions.lang) [`spelling.lang`](spelling.lang) [`mend.lang`](mend.lang) | まちがい探しと、その直し方 |
+| [`explain.lang`](explain.lang) [`effects.lang`](effects.lang) [`unseen.lang`](unseen.lang) | `lang explain`：プログラムと関数が何をするかを、動かす前に説明する |
 | [`draft.lang`](draft.lang) [`colors.lang`](colors.lang) [`complete.lang`](complete.lang) [`outlines.lang`](outlines.lang) [`help.lang`](help.lang) [`signature.lang`](signature.lang) [`symbols.lang`](symbols.lang) [`running.lang`](running.lang) | 書きかけのプログラムのための部分 |
 | [`editor.lang`](editor.lang) [`main.lang`](main.lang) | エディタからの質問 |
 

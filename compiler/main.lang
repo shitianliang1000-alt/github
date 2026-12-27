@@ -13,6 +13,8 @@
 #                                  also writes natural wording the usual way)
 #   lang test [FILES]              runs the `test` blocks of these files, or of
 #                                  all programs in this folder
+#   lang explain FILE              tells what a program would do, without
+#                                  running it
 #   lang eval CODE                 runs a line of code and shows its value
 #   lang translate FILE --to CODE  writes a .lang program in another language:
 #                                  en ja zh ko es fr pt (-o FILE saves it)
@@ -34,15 +36,20 @@ needs files.write "/"
 needs env
 needs programs.run
 
+import "../language/check" as check
 import "../language/detect" as detect
+import "../language/explain" as explain
+import "../language/unseen" as unseen
 import "../language/languages" as languages
 import "../language/messages" as messages
 import "../language/rewrite" as rewrite
+import "../language/tree" as tree
 import "checking"
 import "common"
 import "gen"
 import "page"
 import "permissions"
+import "problems"
 import "reader"
 import "scripts"
 import "speak"
@@ -61,6 +68,7 @@ let USAGE = "Lang " + VERSION + "
                               wording the usual way, -o FILE saves it there
   lang test [FILES]           run the tests of these files, or of all programs
                               in this folder
+  lang explain FILE           tell what a program would do before it runs
   lang eval CODE              calculate: lang eval \"1500 W * 3 h -> kWh\"
   lang translate FILE --to CODE [-o FILE]
                               write it in another language: en ja zh ko es fr pt
@@ -77,6 +85,7 @@ let COMMANDS = {
   test: "test", "テスト": "test",
   check: "check", "チェック": "check", "確認": "check",
   fix: "fix", "直す": "fix", "修正": "fix",
+  explain: "explain", "説明": "explain",
   eval: "eval", "計算": "eval",
   translate: "translate", "翻訳": "translate"
 }
@@ -168,7 +177,7 @@ fn read_words(words) {
   } else if not (o.todo in ["check", "test"]) {
     wrong("lang " + o.todo + " needs the name of a file. See lang --help")
   }
-  most = get({build: 2, fix: 1, translate: 1}, o.todo)
+  most = get({build: 2, explain: 1, fix: 1, translate: 1}, o.todo)
   if most != nil and len(o.files) > most {
     wrong("what is " + o.files[most + 1] + " for? See lang --help")
   }
@@ -274,9 +283,7 @@ fn approve(wanted, o) {
     use = permissions.USES[need.use]
     line = "  • " + messages.say(use.about)
     if use.folder {
-      folder = permissions.folder_of(need)
-      line += ": " + permissions.visible(folder) + "  (" +
-        permissions.visible(real_folder(folder)) + ")"
+      line += ": " + shown_folder(permissions.folder_of(need))
     }
     complain(line)
   }
@@ -300,6 +307,32 @@ fn approve(wanted, o) {
   exit(3)
 }
 
+# A folder as the program names it, and where that is.
+fn shown_folder(folder) {
+  return unseen.visible(folder) + "  (" + unseen.visible(real_folder(folder)) + ")"
+}
+
+# ---------------------------------------------------------------- explaining
+
+fn explain_file(o) {
+  file = o.file
+  text = common.text_of(file)
+  if scripts.kind(file, text) != nil {
+    wrong("lang explain is for programs in Lang, and " + file + " is none")
+  }
+  c = check.look_at(text, common.system_language(), common.asked(o))
+  if c.mistake != nil {
+    problems.show(c.problems[1], file, text)
+    exit(1)
+  }
+  print(explain.report(c, {
+    name: file, load: common.text_if_there, folder: tree.before_name(file),
+    where: shown_folder,
+    how_test: count => messages.say("\{\} (run with: lang test \{\})", [count, file]),
+    found: counts => messages.say("\{\} and \{\} (see: lang check \{\})", counts + [file])
+  }))
+}
+
 # ---------------------------------------------------------------- translating
 
 # The line and the column of a place in a text, both from 1.
@@ -317,7 +350,7 @@ fn translate(o) {
   if common.asked(o) != nil {
     languages.read_in(o.language)
   }
-  result = rewrite.translate(text, o.to, common.text_if_there, common.before_names(o.file))
+  result = rewrite.translate(text, o.to, common.text_if_there, tree.before_name(o.file))
   if result.mistake != nil {
     m = result.mistake
     complain(messages.say("error") + "[" + messages.say("syntax") + "]: " + m.message)
@@ -340,6 +373,10 @@ o = read_words(args())
 common.speak_to_user(o)
 if o.todo == "translate" {
   translate(o)
+  exit(0)
+}
+if o.todo == "explain" {
+  explain_file(o)
   exit(0)
 }
 if o.todo == "fix" {

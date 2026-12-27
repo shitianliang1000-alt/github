@@ -45,7 +45,7 @@ fn check_all(o, runtime) {
     }
     return 0
   }
-  complain(messages.listed([errors(found.errors), warnings(found.warnings)]))
+  complain(messages.listed([messages.errors(found.errors), messages.warnings(found.warnings)]))
   if found.errors > 0 {
     return 1
   }
@@ -63,27 +63,6 @@ fn look_at(file, o, found) {
     }
   }
   found.languages[languages.NOW.reader] = true
-}
-
-# "no errors", "1 error", "2 errors".
-fn errors(count) {
-  if count == 0 {
-    return messages.say("no errors")
-  }
-  if count == 1 {
-    return messages.say("1 error")
-  }
-  return messages.say("\{\} errors", [count])
-}
-
-fn warnings(count) {
-  if count == 0 {
-    return messages.say("no warnings")
-  }
-  if count == 1 {
-    return messages.say("1 warning")
-  }
-  return messages.say("\{\} warnings", [count])
 }
 
 # ---------------------------------------------------------------- lang fix
@@ -172,7 +151,7 @@ fn usual_form(text, own, file) {
     language = "en"
   }
   written = rewrite.translate(
-    text, language, common.text_if_there, common.before_names(file), true)
+    text, language, common.text_if_there, tree.before_name(file), true)
   if written.mistake != nil {
     return text
   }

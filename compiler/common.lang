@@ -91,15 +91,6 @@ fn text_if_there(file) {
   }
 }
 
-# The folder of a file as it is written before a name: "", or "one/two/".
-fn before_names(file) {
-  folder = gen.folder_of(file)
-  if folder == "" and not starts_with(file, "/") {
-    return ""
-  }
-  return folder + "/"
-}
-
 # The programs that somebody names: files, folders with programs in them, or
 # nothing for all programs in the folder where the command runs.
 fn programs(named) {

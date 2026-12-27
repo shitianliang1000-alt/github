@@ -200,6 +200,25 @@ const command = async (name, document) => {
     `${document.uri.path} (explanation): This program`);
 }
 {
+  const folder = join(temporary, "shop");
+  mkdirSync(join(folder, "lib"), { recursive: true });
+  writeFileSync(join(folder, "lib/tools.lang"), 'fn save(x) { write_text("a.txt", x) }\n');
+  const program = 'import "lib/tools"\nimport "lib/missing"\nfn keep(x) { tools.save(x) }\n'
+    + 'window "Keep" { button "Now" { keep("1") } }\n';
+  await command("lang.explain", editor.open(`file:${join(folder, "main.lang")}`, program));
+  const lines = editor.shown[0].split("\n");
+  check("an explanation with the files that a program imports",
+    lines.filter((line) => /•/.test(line)).map((line) => line.trim()),
+    ["• writes files", "• shows windows", "• uses missing, and what that does is not known here",
+      "• keep(x) — writes files", "• lib/tools", "• lib/missing (cannot be read here)"]);
+}
+{
+  const [document] = write("print(1 +\n");
+  await command("lang.explain", document);
+  check("no explanation of a program with a mistake", editor.output, `${document.uri.path}:2:1: `
+    + "unexpected end of program (expected a value (number, string, name, …))\n");
+}
+{
   const [document] = write("if 1 < 2 { print(3) }\n");
   editor.answers = ["日本語"];
   await command("lang.translate", document);

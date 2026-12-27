@@ -120,6 +120,27 @@ fn import_name(node) {
   return join(pieces[1..len(pieces) - 1], ".")
 }
 
+# The file that an import in a folder names. `folder` is "" or ends in "/".
+fn beside(folder, path) {
+  pieces = split(path, "/")
+  if not ("." in pieces[-1]) {
+    path = path + ".lang"
+  }
+  if starts_with(path, "/") {
+    return path
+  }
+  return folder + path
+}
+
+# What is written before the name of a file: "", or "one/two/".
+fn before_name(file) {
+  pieces = split(file, "/")
+  if len(pieces) == 1 {
+    return ""
+  }
+  return join(pieces[1..len(pieces) - 1], "/") + "/"
+}
+
 # Every name a program defines anywhere, as the keys of a map: variables,
 # functions, parameters, loop variables and imports.
 fn defined_in(tree) {

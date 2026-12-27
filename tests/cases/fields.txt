@@ -97,3 +97,14 @@ m.a += nil
 ---
 error[type]: number and nil cannot be added
   line 2
+=== a field that is called like a function without arguments
+fn f(x) { now = x.NOW; return now }
+print(f({NOW: 3}))
+fn g(x) { today = 1; return x.today }
+print(g({today: 4}))
+fn h(x) { double = y => y * 2; return x.double }
+print(h(4), h({double: 7}))
+---
+3
+4
+8 7

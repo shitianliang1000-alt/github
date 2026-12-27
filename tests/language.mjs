@@ -14,15 +14,16 @@
 //   'total' is defined on line 1
 //
 // A question names the language of the person reading; the sign ‸ is the
-// cursor. The answers of the program are JSON, and written here so that
-// people can read them. With --write, answers that are missing are filled
-// in, to be read through before they are kept.
+// cursor, and ⎵ a space in what a question is given besides the program. The
+// answers of the program are JSON, and written here so that people can read
+// them. With --write, answers that are missing are filled in, to be read
+// through before they are kept.
 //
 // Then the examples and the tests are translated into all seven languages:
-// none may change what it means. After that come checks of the tables: language/words.lang is what
-// language/make_words.lang writes, and docs/units.md what
-// language/make_units.lang writes, the letters are those of Unicode, and the
-// examples have no problems.
+// none may change what it means. After that come checks of the tables:
+// language/words.lang is what language/make_words.lang writes, and
+// docs/units.md what language/make_units.lang writes, the letters are those
+// of Unicode, and the examples have no problems.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -144,10 +145,14 @@ const shown = {
     ]);
   },
   needs: (answer) => [Object.keys(answer).filter((k) => answer[k]).join(", ") || "nothing"],
-  translate: ({ text, problem }) => (problem
-    ? [`${problem.line}:${problem.col} ${problem.message}`, ...(problem.hint ? [`  ${problem.hint}`] : [])]
-    : text.split("\n")),
+  explain: ({ text, missing, problem }) => (problem ? mistake(problem)
+    : [...text.split("\n"), ...missing.map((file) => `missing: ${file}`)]),
+  translate: ({ text, problem }) => (problem ? mistake(problem) : text.split("\n")),
 };
+
+function mistake({ line, col, message, hint }) {
+  return [`${line}:${col} ${message}`, ...(hint ? [`  ${hint}`] : [])];
+}
 
 for (const file of readdirSync(join(root, "tests/editor")).sort()) {
   const path = join(root, "tests/editor", file);
@@ -155,7 +160,7 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
   const done = tests.map((test) => {
     const [title, first] = test.split("\n");
     const [body, want] = test.slice(title.length + first.length + 2).split(/^---\n/m);
-    const [, question, language, ...more] = first.split(" ");
+    const [, question, language, ...more] = first.split(" ").map((s) => s.replaceAll("⎵", " "));
     const program = body.replace(/\n$/, "");
     const place = Math.max(program.indexOf("‸"), 0);
     const answer = ask(question, language, place, program.replace("‸", ""), ...more);

@@ -20,6 +20,8 @@
 #             what the program defines (see symbols.lang)
 #   needs     {input, permissions, imports, compiler, windows}: true for what
 #             the program needs to run (see running.lang)
+#   explain   {text, missing}: what the program does (see explain.lang), and
+#             the files whose texts would tell more; or {problem} as below
 #   translate  {text}: the program in another language, or {problem} with the
 #             line, col, message and hint of the mistake that is in the way
 
@@ -28,13 +30,16 @@ import "colors"
 import "complete"
 import "detect"
 import "draft"
+import "explain"
 import "help"
 import "json"
 import "mend"
+import "messages"
 import "rewrite"
 import "running"
 import "signature"
 import "symbols"
+import "unseen"
 
 # How many characters JavaScript counts before each place of a text; nil
 # when that is the place itself.
@@ -197,13 +202,41 @@ fn needs_json(src) {
   return json.object(map(found, (value, key) => str(value)))
 }
 
+# `given` has names of files and after each name the text of the file.
+fn explanation(src, language, given) {
+  c = check.look_at(src, language)
+  if c.mistake != nil {
+    return mistake_json(src, c.problems[1])
+  }
+  texts = {}
+  for i in 1..floor(len(given) / 2) {
+    texts[given[2 * i - 1]] = given[2 * i]
+  }
+  missing = []
+  text = explain.report(c, {
+    name: nil, folder: "", where: unseen.visible,
+    load: file => {
+      if not has(texts, file) {
+        push(missing, json.quoted(file))
+      }
+      get(texts, file)
+    },
+    how_test: count => messages.say("\{\} (run them with the Test button)", [count]),
+    found: counts => messages.say("\{\} and \{\}", counts)
+  })
+  return json.object({text: json.quoted(text), missing: json.listed(unique(missing))})
+}
+
 fn translation(src, language, into) {
   detect.begin(src, language)
   made = rewrite.translate(src, into, file => nil, "")
-  m = made.mistake
-  if m == nil {
-    return json.object({text: json.quoted(made.text)})
+  if made.mistake != nil {
+    return mistake_json(src, made.mistake)
   }
+  return json.object({text: json.quoted(made.text)})
+}
+
+fn mistake_json(src, m) {
   lines = split(src[1..m.start], "\n")
   return json.object({problem: json.object({
     line: len(lines), col: len(lines[-1]) + 1, message: json.quoted(m.message),

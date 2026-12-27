@@ -33,6 +33,7 @@ counts the characters of a string.
 | `definition` | where the word at the cursor is defined |
 | `symbols` | what the program defines |
 | `needs` | what the program needs to run: input, permissions, other files, the compiler |
+| `explain` | what the program does, in words |
 
 [`editor.lang`](editor.lang) describes the answers in detail. Programs do not
 have to be finished or right for any of these.
@@ -51,6 +52,7 @@ have to be finished or right for any of these.
 | [`rewrite.lang`](rewrite.lang) | `lang translate`: a program in another language |
 | [`meaning.lang`](meaning.lang) | what a program means, to check that translating keeps it |
 | [`check.lang`](check.lang) [`permissions.lang`](permissions.lang) [`spelling.lang`](spelling.lang) [`mend.lang`](mend.lang) | problems, and mending them |
+| [`explain.lang`](explain.lang) [`effects.lang`](effects.lang) [`unseen.lang`](unseen.lang) | `lang explain`: what a program and its functions do, before it runs |
 | [`draft.lang`](draft.lang) [`colors.lang`](colors.lang) [`complete.lang`](complete.lang) [`outlines.lang`](outlines.lang) [`help.lang`](help.lang) [`signature.lang`](signature.lang) [`symbols.lang`](symbols.lang) [`running.lang`](running.lang) | programs that are still being written |
 | [`editor.lang`](editor.lang) [`main.lang`](main.lang) | the questions of an editor |
 

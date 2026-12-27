@@ -29,7 +29,7 @@ async function findCommand() {
     const said = await new Promise((found) => {
       processes.execFile(place, ["--version"], { timeout: 5000 }, (e, out) => found(e ? "" : out));
     });
-    if (/^lang \d/.test(said)) return place;
+    if (/^lang \d/i.test(said)) return place;
   }
   if (chosen) vscode.window.showWarningMessage(say("badPath", chosen));
   return null;
@@ -160,22 +160,48 @@ const explanations = new Map();
 const explained = new vscode.EventEmitter();
 
 async function explain(document) {
-  if (ask("needs", document)?.windows) {
-    vscode.window.showInformationMessage(say("notYet"));
-    return;
-  }
-  const here = await startRun(context);
-  const question = { play: "explain", texts: [document.getText()] };
-  const { answer, failed, stopped } = await askPlayground(here, document, question);
-  here.stop();
-  if (stopped) return;
+  // The files that it imports, and those that they import: null for what
+  // cannot be read.
+  const files = new Map();
+  let answer;
+  let missing;
+  do {
+    const known = [...files].filter(([, text]) => text !== null).flat();
+    answer = ask("explain", document, null, ...known) ?? {};
+    missing = (answer.missing ?? []).filter((name) => !files.has(name));
+    for (const name of missing) files.set(name, await textBeside(document, name));
+  } while (missing.length > 0);
+  if (answer.problem) showProblem(document, answer.problem);
+  if (!answer.text) return;
   const path = `${document.uri.path} (${say("explanation")})`;
   const uri = document.uri.with({ scheme: EXPLANATION, path });
-  explanations.set(uri.path, answer ? withLinks(answer.text, document) : say("failed", failed));
+  explanations.set(uri.path, answer.text);
   explained.fire(uri);
   await vscode.window.showTextDocument(uri, {
     viewColumn: vscode.ViewColumn.Beside, preserveFocus: true, preview: true,
   });
+}
+
+// The text of a file that a program names, or null.
+async function textBeside(document, name) {
+  if (document.isUntitled) return null;
+  const { uri } = document;
+  const file = name.startsWith("/") ? uri.with({ path: name }) : vscode.Uri.joinPath(uri, "..", name);
+  try {
+    const bytes = await vscode.workspace.fs.readFile(file);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+// What keeps a program from being read.
+function showProblem(document, { line, col, message, hint }) {
+  output.clear();
+  output.show(true);
+  const file = document.isUntitled ? nameOf(document) : document.uri.fsPath;
+  output.appendLine(`${file}:${line}:${col}: ${message}`);
+  if (hint) output.appendLine(`  ${hint}`);
 }
 
 // The program in another language, in a new document beside it.
@@ -185,11 +211,7 @@ async function translate(document) {
   const language = LANGUAGES[NAMES.indexOf(chosen)];
   const { text, problem } = ask("translate", document, null, language) ?? {};
   if (problem) {
-    output.clear();
-    output.show(true);
-    const file = document.isUntitled ? nameOf(document) : document.uri.fsPath;
-    output.appendLine(`${file}:${problem.line}:${problem.col}: ${problem.message}`);
-    if (problem.hint) output.appendLine(`  ${problem.hint}`);
+    showProblem(document, problem);
   } else if (text !== undefined) {
     const made = await vscode.workspace.openTextDocument({ language: "lang", content: text });
     await vscode.window.showTextDocument(made, vscode.ViewColumn.Beside);

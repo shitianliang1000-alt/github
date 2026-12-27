@@ -155,6 +155,37 @@ fn past_mistakes(src, found, end, keywords) {
 # The language that most of a program's words are in; nil when it uses none
 # and does not name one.
 fn main_language(src, toks, keywords) {
+  best = nil
+  counts = words_in(src, toks, keywords)
+  for language, count in counts {
+    if best == nil or count > counts[best] {
+      best = language
+    }
+  }
+  if best == nil {
+    asked = languages.asked_for(src)
+    if asked != nil {
+      return asked[1]
+    }
+  }
+  return best
+}
+
+# The languages that the words of a program are in, the first word's first.
+# `c` is what begin returned, and has no mistake.
+fn languages_used(c) {
+  used = keys(words_in(c.src, c.toks, c.keywords))
+  if len(used) > 0 {
+    return used
+  }
+  if c.own != nil {
+    return [c.own]
+  }
+  return ["en"]
+}
+
+# How many words of a program are in each language.
+fn words_in(src, toks, keywords) {
   counts = {}
   # Names that several languages use (ordenar is Spanish and Portuguese) wait
   # until the other words have been counted.
@@ -187,16 +218,7 @@ fn main_language(src, toks, keywords) {
   for found in shared {
     add(counts, sorted(found, l => -get(counts, l, 0))[1])
   }
-  best = nil
-  for language, count in counts {
-    if best == nil or count > counts[best] {
-      best = language
-    }
-  }
-  if best == nil and asked != nil {
-    return asked[1]
-  }
-  return best
+  return counts
 }
 
 fn add(counts, language) {
