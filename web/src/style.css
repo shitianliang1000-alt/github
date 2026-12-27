@@ -1,7 +1,7 @@
 /* The look of the playground. It is that of the windows that Lang programs
    have (../../runtime/page/window.css): white sheets on a quiet ground, with
    one color for what can be pressed. What stands out are the corner brackets
-   of the icon: they are around the language that the program is written in. */
+   「 」: they are around the language that the program is written in. */
 
 :root {
   color-scheme: light dark;
@@ -135,47 +135,53 @@ a {
   stroke-linejoin: round;
 }
 
-/* ---------------------------------------------------------- the header */
-
-header {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 0.75rem 1.25rem 0.5rem;
-}
-
-h1 {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
+/* For those who hear the page. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-h1 svg {
-  width: 2rem;
-  height: 2rem;
-}
-
-header p {
-  flex: 1;
-  margin: 0;
-  color: var(--quiet);
-  font-size: 0.9375rem;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  clip-path: inset(50%);
 }
 
-.tools {
+/* ------------------------------------------------------- the two sides */
+
+main {
+  display: grid;
+  grid-template: "program bar" 3.75rem "sheet result" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 1.25rem;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 30rem;
+  max-height: 64rem;
+  padding: 0 1.25rem 1.25rem;
+}
+
+#program { grid-area: program; }
+#bar { grid-area: bar; }
+#sheet { grid-area: sheet; }
+#result { grid-area: result; }
+
+.sheet {
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--sheet);
+  box-shadow: var(--edge);
+}
+
+#sheet, #result {
+  display: flex;
+  flex-direction: column;
+}
+
+#program, #bar {
   display: flex;
   align-items: center;
   gap: 0.375rem;
 }
 
-.tools button, .pick select {
+#share, #save, .menu button, .pick select {
   min-height: 2.25rem;
   padding: 0.25rem 0.75rem;
   border: 0;
@@ -184,14 +190,20 @@ header p {
   font-size: 0.9375rem;
 }
 
-.tools > button {
+#share, #save {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0.375rem;
+  white-space: nowrap;
 }
 
-.tools > button:hover {
+#share:hover, #save:hover {
   background: var(--fill);
+}
+
+#share, .globe {
+  margin-inline-start: auto;
 }
 
 .pick {
@@ -208,6 +220,7 @@ header p {
 }
 
 .pick > span {
+  flex: none;
   padding-left: 0.875rem;
   color: var(--quiet);
 }
@@ -219,6 +232,15 @@ header p {
   appearance: none;
   field-sizing: content;
   text-overflow: ellipsis;
+}
+
+.pick:has(#ex) {
+  flex: 0 1 auto;
+  min-width: 6rem;
+}
+
+#ex {
+  min-width: 0;
 }
 
 .pick:has(:focus-visible) {
@@ -250,7 +272,6 @@ header p {
 
 .menu {
   position: fixed;
-  inset: 3.75rem 1.25rem auto auto;
   margin: 0;
   padding: 0.375rem;
   border: 0;
@@ -270,43 +291,6 @@ header p {
 .menu button:hover, .menu button:focus-visible {
   background: var(--accent);
   color: var(--on-accent);
-}
-
-/* ------------------------------------------------------- the two sides */
-
-main {
-  display: grid;
-  grid-template: "strip bar" 3rem "sheet result" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 1.25rem;
-  height: calc(100vh - 3.75rem);
-  height: calc(100dvh - 3.75rem);
-  min-height: 30rem;
-  max-height: 60rem;
-  padding: 0 1.25rem 1.25rem;
-}
-
-#strip { grid-area: strip; }
-#bar { grid-area: bar; }
-#sheet { grid-area: sheet; }
-#result { grid-area: result; }
-
-.sheet {
-  overflow: hidden;
-  border-radius: var(--round);
-  background: var(--sheet);
-  box-shadow: var(--edge);
-}
-
-#sheet, #result {
-  display: flex;
-  flex-direction: column;
-}
-
-#bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
 }
 
 .modes {
@@ -392,60 +376,66 @@ main {
 
 /* ------------------------------------ the language of the program: 「 」 */
 
-#strip {
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin: 0 -0.25rem;
-  padding: 0 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
+/* It is found by itself. The menu to translate the program is above it, and
+   cannot be seen. */
+.auto {
+  flex: none;
+  min-height: 2.25rem;
+  padding-right: 2rem;
 }
 
-#strip button {
-  flex: none;
-  padding: 0.25rem 0.8125rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: none;
-  color: var(--quiet);
-  font-size: 0.9375rem;
+.auto b {
+  position: relative;
+  margin-left: 0.5rem;
+  padding: 0.0625rem 0.5rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-#strip button:hover {
-  color: var(--ink);
-}
-
-#strip button:focus-visible {
-  outline-offset: -3px;
-}
-
-#strip [aria-checked="true"] {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-#strip::before, #strip::after {
+.auto b::before, .auto b::after {
   content: "";
   position: absolute;
-  left: 0;
-  width: 0.5rem;
-  height: 0.875rem;
+  width: 0.4375rem;
+  height: 0.75rem;
   border: solid var(--brand);
-  pointer-events: none;
 }
 
-#strip::before {
-  top: 0.5625rem;
-  border-width: 2.5px 0 0 2.5px;
-  transform: translateX(calc(var(--from, 0px) + 0.0625rem));
+.auto b::before {
+  top: 0;
+  left: 0;
+  border-width: 2px 0 0 2px;
 }
 
-#strip::after {
-  bottom: 0.5625rem;
-  border-width: 0 2.5px 2.5px 0;
-  transform: translateX(calc(var(--from, 0px) + var(--wide, 0px) - 0.5625rem));
+.auto b::after {
+  right: 0;
+  bottom: 0;
+  border-width: 0 2px 2px 0;
+}
+
+.auto select, .globe select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  opacity: 0;
+}
+
+.globe {
+  flex: none;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: none;
+}
+
+.globe .icon {
+  padding: 0;
+  color: inherit;
+}
+
+.globe::after {
+  content: none;
 }
 
 /* -------------------------------------------------------------- the code */
@@ -776,7 +766,7 @@ main {
   border: 0;
 }
 
-.output, .report {
+.output {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -784,7 +774,7 @@ main {
   padding: 1rem 1.25rem;
 }
 
-.output:focus-visible, .report:focus-visible {
+.output:focus-visible {
   outline-offset: -3px;
 }
 
@@ -853,26 +843,6 @@ main {
   background: var(--fill);
   color: var(--ink);
   font-family: var(--mono);
-}
-
-.report p, .report ul {
-  margin: 0 0 0.75rem;
-}
-
-.report h3 {
-  margin: 1.25rem 0 0.375rem;
-  font-size: 1rem;
-}
-
-.report ul {
-  padding: 0;
-  list-style: none;
-}
-
-.report li {
-  padding: 0.4375rem 0;
-  border-top: 1px solid var(--hair);
-  white-space: pre-wrap;
 }
 
 #waits {
@@ -1004,93 +974,62 @@ footer {
 
 /* --------------------------------------------------------- small screens */
 
-@media (max-width: 1100px) {
-  header p {
-    visibility: hidden;
-  }
-
-  .tools > button > span:last-child {
+@media (max-width: 1180px) {
+  #share > span:last-child, #save > span:last-child {
     display: none;
   }
 
-  .tools > button {
+  #share, #save {
     padding: 0.25rem 0.5rem;
   }
 }
 
+/* On a phone: an example, the sides, and what belongs to the program. */
 @media (max-width: 800px) {
-  header {
-    flex-wrap: wrap;
-    gap: 0.25rem 0.75rem;
-    padding: 0.625rem 1rem 0.5rem;
-  }
-
-  /* The name, an example and the buttons; below that what Lang is, and the
-     language of the page. */
-  .tools {
-    display: contents;
-  }
-
-  .pick:has(#ex) {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .pick #ex {
-    flex: 1;
-    min-width: 0;
-    max-width: none;
-  }
-
-  header p {
-    visibility: visible;
-    order: 1;
-    flex: 1 1 50%;
-    font-size: 0.875rem;
-  }
-
-  .pick:has(#ui) {
-    order: 2;
-    background: none;
-  }
-
-  .pick #ui {
-    min-height: 1.75rem;
-    color: var(--quiet);
-    font-size: 0.875rem;
-  }
-
-  .menu {
-    inset: 3.25rem 1rem auto auto;
-  }
-
   main {
-    grid-template: "bar" 3rem "strip" auto "sheet" minmax(0, 1fr) / minmax(0, 1fr);
-    height: calc(100vh - 5rem);
-    height: calc(100dvh - 5rem);
+    grid-template:
+      "ex ex ui" 3.25rem
+      "modes modes run" 2.25rem
+      "auto share save" auto
+      "sheet sheet sheet" minmax(0, 1fr) / minmax(0, 1fr) 2.25rem 2.25rem;
+    align-items: center;
+    column-gap: 0.25rem;
     max-height: none;
     padding: 0 0.75rem 0.75rem;
   }
 
-  #strip {
-    min-height: 2.75rem;
+  #program, #bar {
+    display: contents;
+  }
+
+  .pick:has(#ex) { grid-area: ex; }
+  .globe { grid-area: ui; }
+  .modes { grid-area: modes; }
+  .main { grid-area: run; }
+  .auto { grid-area: auto; justify-self: start; }
+  #share { grid-area: share; }
+  #save { grid-area: save; }
+
+  #ex {
+    flex: 1;
+    max-width: none;
+  }
+
+  .auto, #share, #save {
+    margin-block: 0.5rem;
+  }
+
+  #sheet, #result {
+    align-self: stretch;
   }
 
   #result {
     grid-area: sheet;
+    margin-top: 0.75rem;
   }
 
-  [data-side="code"] #result, [data-side="result"] :is(#sheet, #strip) {
+  [data-side="code"] #result, [data-side="result"] :is(#sheet, .auto, #share, #save) {
     display: none;
-  }
-
-  #bar {
-    gap: 0.5rem;
-  }
-
-  #modes {
-    flex: 1;
-    min-width: 0;
   }
 
   #modes button[value] {
@@ -1144,20 +1083,29 @@ footer {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .moving #strip::before, .moving #strip::after {
-    transition: transform 0.38s cubic-bezier(0.3, 1.15, 0.4, 1);
+/* Another language has been found. */
+.moving .new::before, .moving .new::after {
+  animation: found 0.42s cubic-bezier(0.3, 1.3, 0.4, 1);
+}
+
+@keyframes found {
+  from {
+    transform: translateX(var(--from));
+    opacity: 0;
   }
 }
 
+.auto b::before { --from: 0.75rem; }
+.auto b::after { --from: -0.75rem; }
+
 @media (prefers-reduced-motion: reduce) {
-  .turned :is(.k, .b) {
-    animation: none;
+  .turned :is(.k, .b), .new::before, .new::after {
+    animation: none !important;
   }
 }
 
 @media (forced-colors: active) {
-  .modes button[aria-pressed="true"], .word[aria-selected="true"], #strip [aria-checked="true"] {
+  .modes button[aria-pressed="true"], .word[aria-selected="true"] {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;

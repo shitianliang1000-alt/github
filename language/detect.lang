@@ -165,10 +165,7 @@ fn languages_of(src, defined = {}) {
   if len(found) > 0 {
     found = languages_by_letters(src)
   }
-  if len(found) == 0 {
-    found = read_latin(src, defined).used
-  }
-  return found
+  return found + read_latin(src, defined).used
 }
 
 fn languages_by_letters(src) {
@@ -198,9 +195,7 @@ fn languages_by_letters(src) {
 # several do, as si does in Spanish and French. A word is a keyword of theirs
 # only when nothing else explains it. The program would be wrong without that,
 # so a program in English never changes its meaning: si = 3 stays what it is.
-# `taken` has the names that would be such keywords, `missed` tells whether
-# there are words that may be some, but not surely, and `latin` is as in
-# words_of.
+# `taken` has the names that would be such keywords.
 fn read_latin(src, defined) {
   if LAST.src == src and len(defined) == 0 {
     return LAST.found
@@ -242,9 +237,7 @@ fn read_latin(src, defined) {
       used = filter(LATIN, l => get(clues, l, 0) == most)
     }
   }
-  read = {
-    used: used, taken: taken, missed: len(clues) > 0 and len(used) == 0, latin: found.latin
-  }
+  read = {used: used, taken: taken}
   if len(defined) == 0 {
     LAST.src = src
     LAST.found = read
@@ -263,20 +256,39 @@ fn is_also_keyword(found, name) {
 let LAST = {src: nil, found: nil}
 
 # Whether the words of a program show by themselves that it is in a language,
-# so that it needs no line # lang: es.
+# and it means the same as with a line # lang: es, so that it needs none.
 fn is_clear(src, language) {
-  if not (language in LATIN) {
-    return language == "en" or language in languages_of(src)
-  }
-  read = read_latin(src, {})
-  if read.missed or
-      any(read.latin, c => has(read.taken, c.word) and language in LATIN_KEYWORDS[c.word]) {
+  keywords = keywords_of(src)
+  if not reads_alike(src, 0, len(src), keywords, languages.keywords_in([language])) {
     return false
   }
-  keywords = keywords_of(src)
-  found = lexer.tokenize(src, 0, len(src), keywords)
-  return main_language(src, past_mistakes(src, found, len(src), keywords), keywords) == language and
-    (language in keywords.languages or len(keywords.languages) == 1)
+  if not (language in LATIN) {
+    return language == "en" or language in keywords.languages
+  }
+  return main_language(src, lexer.tokenize(src, 0, len(src), keywords).toks, keywords) == language
+}
+
+# Whether a program without mistakes has the same tokens with other keywords.
+fn reads_alike(src, start, end, keywords, others) {
+  a = lexer.tokenize(src, start, end, keywords)
+  b = lexer.tokenize(src, start, end, others)
+  if a.mistake != nil or b.mistake != nil or a.toks.kinds != b.toks.kinds {
+    return false
+  }
+  for i, kind in a.toks.kinds {
+    if kind != "text" {
+      if a.toks.vals[i] != b.toks.vals[i] {
+        return false
+      }
+    } else {
+      for part in a.toks.vals[i] {
+        if part[1] == "code" and not reads_alike(src, part[2], part[3], keywords, others) {
+          return false
+        }
+      }
+    }
+  }
+  return true
 }
 
 # The words in the code of a program, read with the keywords of a language,

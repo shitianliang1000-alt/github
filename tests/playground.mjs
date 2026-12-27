@@ -27,6 +27,8 @@ async function resultShows(page, text) {
   await page.until(`document.querySelector("#result").innerText.includes(${JSON.stringify(text)})`,
     `“${text}” in the result, which is: ${await results(page)}`);
 }
+// The language that the page has found for the program.
+const found = (page) => page.get("document.querySelector('#found').lang");
 const quiet = (page) => same(page.troubles, [], "messages of the browser");
 
 const tests = {
@@ -45,6 +47,20 @@ const tests = {
     await page.inside("$46");
     await write(page, (await program(page)).replace("Each person", "Each of us"));
     await page.inside("Each of us");
+    same(await page.frame.get("document.querySelector('input').value"), "40", "the field");
+    quiet(page);
+    await page.close();
+  },
+
+  async "the windows are still there after a look at the tests"() {
+    const page = await open();
+    const frame = await page.inside("Each person");
+    await frame.type("textbox", "Bill", "40");
+    await page.inside("$46");
+    await page.press("button", "Test");
+    await resultShows(page, TEXT.notests.en);
+    await page.press("button", "Result");
+    await page.inside("$46");
     same(await page.frame.get("document.querySelector('input').value"), "40", "the field");
     quiet(page);
     await page.close();
@@ -83,11 +99,11 @@ const tests = {
     const page = await open();
     await page.inside("Each person");
     const first = await program(page);
-    await page.press("radio", "日本語");
+    await page.choose(TEXT.strip.en, "ja");
     await page.until("document.querySelector('.code textarea').value.includes('画面 \"Split the bill\"')");
-    same(await page.get("document.querySelector('#strip [aria-checked=true]').value"), "ja", "the language");
+    same(await found(page), "ja", "the language");
     await page.inside("Each person");
-    await page.press("radio", "English");
+    await page.choose(TEXT.strip.en, "en");
     await page.until("document.querySelector('.code textarea').value.includes('window \"')");
     same(await program(page), first, "the program, back in English");
     quiet(page);
@@ -111,16 +127,33 @@ const tests = {
     await page.close();
   },
 
-  async "tests and what a program does"() {
+  async "the language of a program is found while somebody writes"() {
+    const page = await open();
+    for (const [text, language] of [
+      ["もし 3 > 2 なら { 表示(「はい」) }", "ja"],
+      ["x = 3\nsi x > 2 { imprimir(x) }", "es"],
+      ["pour x dans 1..3 { afficher(x) }", "fr"],
+      ["se 3 > 2 { mostrar(\"Olá\") }", "pt"],
+      ["만약 3 > 2 { 출력(3) }", "ko"],
+      ["如果 3 > 2 { 打印(3) }", "zh"],
+      ["si = 3\nprint(si)", "en"],
+    ]) {
+      await write(page, text);
+      await page.until(`document.querySelector("#found").lang === ${JSON.stringify(language)}`, language);
+      same(await page.get("document.querySelector('#into').value"), language, "the menu");
+      same(await page.get("document.querySelector('#problem').hidden"), true, `no mistake in ${text}`);
+    }
+    quiet(page);
+    await page.close();
+  },
+
+  async "tests of a program"() {
     const page = await open();
     await page.choose(TEXT.ex.en, "hello.lang");
     await resultShows(page, "Hello");
     await page.press("button", "Test");
     await resultShows(page, "passed, 0 failed");
-    await write(page, 'needs files.write "data"\nwrite_text("data/a.txt", "x")\n');
-    await page.press("button", "Explain");
-    await resultShows(page, "write files: data");
-    await page.press("button", "Test");
+    await write(page, "print(1)\n");
     await resultShows(page, TEXT.notests.en);
     quiet(page);
     await page.close();
@@ -143,6 +176,7 @@ const tests = {
     await page.inside("Each person");
     await write(page, 'needs files.write "."\nwrite_text("note.txt", "milk")\nprint("written")\n');
     await page.shows(TEXT.waits.en);
+    await page.inside("Each person");
     same(await page.get("document.querySelectorAll('.tab').length"), 1, "files so far");
     await page.press("button", "Run");
     await resultShows(page, "written");
@@ -274,7 +308,7 @@ for (const language of LANGUAGES) {
     const page = await open();
     await page.choose("Language", language);
     same(await page.get("[document.documentElement.lang, document.title]"), [language, TEXT.title[language]], "the page");
-    same(await page.get("document.querySelector('#strip [aria-checked=true]').value"), language, "the language of the program");
+    same(await found(page), language, "the language of the program");
     await page.until("document.querySelector('iframe')");
     await fits(page);
     await readable(page, "light");

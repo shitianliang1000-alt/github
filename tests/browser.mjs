@@ -342,7 +342,7 @@ export async function readable(page, where) {
     for (const node of document.querySelectorAll("body *")) {
       const words = node.matches("input[type=text], input[type=date], textarea, select") ? node.value
         : Array.from(node.childNodes, (one) => (one.nodeType === 3 ? one.data.trim() : "")).join("");
-      if (words === "" || node.closest(".held") || !node.checkVisibility() || node.offsetWidth === 1
+      if (words === "" || node.closest(".held") || !node.checkVisibility({ checkOpacity: true }) || node.offsetWidth === 1
         || getComputedStyle(node).color === "rgba(0, 0, 0, 0)") continue;
       const layers = [];
       let alpha = 1;

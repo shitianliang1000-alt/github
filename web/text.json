@@ -17,15 +17,6 @@
   "fr": "Un langage de programmation qu'on écrit dans sa propre langue, aux nombres exacts, et qui montre ce qu'un programme fera avant de l'exécuter",
   "pt": "Uma linguagem de programação que você escreve no seu próprio idioma, com números exatos, e que mostra o que um programa vai fazer antes de executá-lo"
  },
- "short": {
-  "en": "The programming language in your own words",
-  "ja": "自分の言葉で書くプログラミング言語",
-  "zh": "用自己的话来写的编程语言",
-  "ko": "내가 쓰는 말로 쓰는 프로그래밍 언어",
-  "es": "El lenguaje de programación en tus propias palabras",
-  "fr": "Le langage de programmation dans vos propres mots",
-  "pt": "A linguagem de programação nas suas próprias palavras"
- },
  "strip": {
   "en": "Language of the program",
   "ja": "プログラムの言葉",
@@ -34,6 +25,33 @@
   "es": "Idioma del programa",
   "fr": "Langue du programme",
   "pt": "Idioma do programa"
+ },
+ "auto": {
+  "en": "Auto",
+  "ja": "自動",
+  "zh": "自动",
+  "ko": "자동",
+  "es": "Auto",
+  "fr": "Auto",
+  "pt": "Auto"
+ },
+ "found": {
+  "en": "Found by itself",
+  "ja": "自動で見分けた言葉",
+  "zh": "自动识别的语言",
+  "ko": "자동으로 알아낸 언어",
+  "es": "Reconocido",
+  "fr": "Reconnue",
+  "pt": "Reconhecido"
+ },
+ "into": {
+  "en": "Translate into",
+  "ja": "この言葉に翻訳",
+  "zh": "翻译成",
+  "ko": "이 언어로 번역",
+  "es": "Traducir a",
+  "fr": "Traduire en",
+  "pt": "Traduzir para"
  },
  "ex": {
   "en": "Examples",
@@ -97,15 +115,6 @@
   "es": "Probar",
   "fr": "Tester",
   "pt": "Testar"
- },
- "explain": {
-  "en": "Explain",
-  "ja": "説明",
-  "zh": "说明",
-  "ko": "설명",
-  "es": "Explicar",
-  "fr": "Expliquer",
-  "pt": "Explicar"
  },
  "code": {
   "en": "Program",
@@ -205,6 +214,15 @@
   "es": "Este programa escribe archivos, así que empieza cuando pulsas Ejecutar.",
   "fr": "Ce programme écrit des fichiers : il démarre quand vous appuyez sur Exécuter.",
   "pt": "Este programa grava arquivos, então começa quando você aperta Executar."
+ },
+ "waitsin": {
+  "en": "This program writes files in {0}. It starts when you press Run.",
+  "ja": "{0} にファイルを書き込むプログラムです。「実行」を押すと始まります。",
+  "zh": "这个程序会把文件写入 {0}。按“运行”才会开始。",
+  "ko": "{0}에 파일을 쓰는 프로그램입니다. ‘실행’을 누르면 시작합니다.",
+  "es": "Este programa escribe archivos en {0}. Empieza cuando pulsas Ejecutar.",
+  "fr": "Ce programme écrit des fichiers dans {0}. Il démarre quand vous appuyez sur Exécuter.",
+  "pt": "Este programa grava arquivos em {0}. Começa quando você aperta Executar."
  },
  "answer": {
   "en": "Type here, then press Enter",
@@ -360,13 +378,13 @@
   "pt": "Escreva no seu idioma"
  },
  "f1p": {
-  "en": "Keywords and functions exist in seven languages. Press another one above the program, and the program is in that language; it does the same as before.",
-  "ja": "キーワードと関数には、7 つの言葉の名前があります。プログラムの上で別の言葉を押すと、その言葉のプログラムになります。動きは変わりません。",
-  "zh": "关键字和函数在七种语言里都有名字。点一下程序上方的另一种语言，程序就会变成那种语言，运行结果不变。",
-  "ko": "키워드와 함수에는 일곱 언어의 이름이 있습니다. 프로그램 위에서 다른 언어를 누르면 그 언어의 프로그램이 되고, 하는 일은 그대로입니다.",
-  "es": "Las palabras clave y las funciones existen en siete idiomas. Pulsa otro encima del programa y quedará en ese idioma; hace lo mismo que antes.",
-  "fr": "Les mots-clés et les fonctions existent en sept langues. Choisissez-en une autre au-dessus du programme : il passe dans cette langue et fait la même chose.",
-  "pt": "As palavras-chave e as funções existem em sete idiomas. Aperte outro acima do programa e ele passa para esse idioma; faz o mesmo de antes."
+  "en": "Keywords and functions exist in seven languages. The page finds out which one you are writing in, and translates the program when you choose another; it does the same as before.",
+  "ja": "キーワードと関数には、7 つの言葉の名前があります。どの言葉で書いたかは自動で見分けます。別の言葉を選べば翻訳でき、動きは変わりません。",
+  "zh": "关键字和函数在七种语言里都有名字。页面会自动识别您用的是哪一种。选择另一种语言就会翻译程序，运行结果不变。",
+  "ko": "키워드와 함수에는 일곱 언어의 이름이 있습니다. 어느 언어로 썼는지는 자동으로 알아냅니다. 다른 언어를 고르면 프로그램이 번역되고, 하는 일은 그대로입니다.",
+  "es": "Las palabras clave y las funciones existen en siete idiomas. La página reconoce en cuál escribes y, si eliges otro, traduce el programa; hace lo mismo que antes.",
+  "fr": "Les mots-clés et les fonctions existent en sept langues. La page reconnaît celle que vous utilisez et, si vous en choisissez une autre, traduit le programme ; il fait la même chose.",
+  "pt": "As palavras-chave e as funções existem em sete idiomas. A página reconhece em qual você escreve e, se você escolher outro, traduz o programa; ele faz o mesmo de antes."
  },
  "f2": {
   "en": "Exact numbers",
@@ -468,13 +486,13 @@
   "pt": "mostrar(1500 W * 3 h -> kWh)\n→ 4.5 kWh"
  },
  "s4": {
-  "en": "needs files.write \"data\"\nwrite_text(\"data/memo.txt\", \"Buy milk\")\n→ write files: data",
-  "ja": "必要 ファイル.書く \"data\"\nファイル書込(\"data/memo.txt\", 「牛乳を買う」)\n→ ファイルの書き込み: data",
-  "zh": "需要 文件.写入 \"data\"\n写入文件(\"data/memo.txt\", 「买牛奶」)\n→ 写入文件: data",
-  "ko": "필요 파일.쓰기 \"data\"\n파일쓰기(\"data/memo.txt\", \"우유 사기\")\n→ 파일 쓰기: data",
-  "es": "# lang: es\nnecesita archivos.escribir \"data\"\nescribir_archivo(\"data/memo.txt\", \"Comprar leche\")\n→ escribir archivos: data",
-  "fr": "# lang: fr\nnécessite fichiers.écrire \"data\"\nécrire_fichier(\"data/memo.txt\", \"Acheter du lait\")\n→ écrire des fichiers: data",
-  "pt": "# lang: pt\nprecisa arquivos.escrever \"data\"\nescrever_arquivo(\"data/memo.txt\", \"Comprar leite\")\n→ escrever arquivos: data"
+  "en": "needs files.write \"data\"\nwrite_text(\"data/memo.txt\", \"Buy milk\")\n→ This program writes files in data.",
+  "ja": "必要 ファイル.書く \"data\"\nファイル書込(\"data/memo.txt\", 「牛乳を買う」)\n→ data にファイルを書き込むプログラムです。",
+  "zh": "需要 文件.写入 \"data\"\n写入文件(\"data/memo.txt\", 「买牛奶」)\n→ 这个程序会把文件写入 data。",
+  "ko": "필요 파일.쓰기 \"data\"\n파일쓰기(\"data/memo.txt\", \"우유 사기\")\n→ data에 파일을 쓰는 프로그램입니다.",
+  "es": "necesita archivos.escribir \"data\"\nescribir_archivo(\"data/memo.txt\", \"Comprar leche\")\n→ Este programa escribe archivos en data.",
+  "fr": "nécessite fichiers.écrire \"data\"\nécrire_fichier(\"data/memo.txt\", \"Acheter du lait\")\n→ Ce programme écrit des fichiers dans data.",
+  "pt": "precisa arquivos.escrever \"data\"\nescrever_arquivo(\"data/memo.txt\", \"Comprar leite\")\n→ Este programa grava arquivos em data."
  },
  "s5": {
   "en": "window \"Savings\" {\n  monthly = slider(\"Each month\", [$50, $100, $200, $400], $100)\n  show_big(\"In a year\", monthly * 12)\n}",

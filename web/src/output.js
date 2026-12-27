@@ -121,22 +121,3 @@ export function newOutput(onPlace) {
   };
   return out;
 }
-
-// The report on a program (see ../../language/explain.lang) as parts of a page.
-export function reportParts(text) {
-  const parts = [];
-  for (const line of text.split("\n")) {
-    const item = /^ {2}• (.*)$/.exec(line);
-    if (line.startsWith("■ ")) {
-      parts.push(make("h3", {}, line.slice(2)));
-    } else if (item) {
-      if (parts.at(-1)?.tagName !== "UL") parts.push(make("ul"));
-      parts.at(-1).append(make("li", {}, item[1]));
-    } else if (/^ {4,}\S/.test(line) && parts.at(-1)?.tagName === "UL") {
-      parts.at(-1).lastChild.append(`\n${line.trim()}`);
-    } else if (line.trim() !== "") {
-      parts.push(make("p", {}, line.trim()));
-    }
-  }
-  return parts;
-}

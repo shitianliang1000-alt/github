@@ -3,7 +3,7 @@
 import { serve } from "../../host/worker.mjs";
 import { newEditor } from "./editor.js";
 import { ask, loadLanguage, loadTools, tools } from "./engine.js";
-import { newOutput, reportParts } from "./output.js";
+import { newOutput } from "./output.js";
 import { find, icon, make } from "./parts.js";
 import { newRunner, runCommand } from "./runner.js";
 import { fromLink, handOver, linkOf } from "./share.js";
@@ -22,7 +22,7 @@ export async function startPage() {
   let work = null;
   // The file that is open; "" is the program.
   let tab = "";
-  // What the right side shows: run, test or explain.
+  // What the right side shows: run or test.
   let mode = "run";
   let ready = false;
 
@@ -33,7 +33,7 @@ export async function startPage() {
     onChange() {
       work.program = editor.text;
       work.example = null;
-      keep();
+      change();
       if (location.hash) history.replaceState(null, "", location.href.split("#")[0]);
     },
     onProblems: showProblems,
@@ -44,7 +44,7 @@ export async function startPage() {
     onChange() {
       work.files[tab] = table.text;
       work.example = null;
-      keep();
+      change();
       soon();
     },
     onRun: runNow,
@@ -62,9 +62,8 @@ export async function startPage() {
     showSide("code");
     editor.jump(line, column);
   });
-  const report = make("div.report", { tabindex: "0" });
   const stage = make("div.stage");
-  find("result").append(output.element, stage, tests.element, report);
+  find("result").append(output.element, stage, tests.element);
 
   // ------------------------------------------------------------- the words
 
@@ -80,12 +79,23 @@ export async function startPage() {
     editor.rename(say("code"));
     table.rename(say("file"));
     find("ui").value = language;
+    if (frame) frame.title = say("out");
     listExamples();
     showTabs();
+    showLanguage();
     showFeatures();
   }
 
   // ----------------------------------------------------------- the program
+
+  // How often somebody has changed the program or its files, and which of
+  // these versions the result is of.
+  let version = 0;
+  let ran = 0;
+  function change() {
+    version += 1;
+    keep();
+  }
 
   function keep() {
     const files = Object.entries(work.files)
@@ -116,16 +126,17 @@ export async function startPage() {
     };
   }
 
-  function open(next, view = "run", side = document.body.dataset.side) {
+  function open(next, side = document.body.dataset.side) {
     work = next;
     find("ex").value = work.example ?? "";
-    keep();
+    change();
     openTab("");
     editor.set(work.program);
     showLanguage();
-    const isSame = mode === view;
-    showMode(view, side);
-    if (isSame) run(true);
+    mode = "run";
+    showSide(side);
+    show();
+    run("opened");
   }
 
   function listExamples() {
@@ -143,59 +154,53 @@ export async function startPage() {
 
   // ------------------------------------------------- the language of it
 
-  const strip = find("strip");
-  strip.append(...LANGUAGES.map((language) => make("button", {
-    type: "button", role: "radio", lang: language, value: language, "aria-checked": "false",
-    onclick: () => translate(language),
-  }, examples.languages[language])));
-  strip.addEventListener("keydown", (e) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const all = [...strip.querySelectorAll("button")];
-    const next = all[(all.indexOf(document.activeElement) + step + all.length) % all.length];
-    next.focus();
-    next.click();
-  });
+  // It is found from what is written. Choosing another one translates.
+  const into = find("into");
+  let shown = "";
 
-  function showLanguage(language = ask("language", work.program) ?? readerNow()) {
-    let now = null;
-    for (const button of strip.querySelectorAll("button")) {
-      const isIt = button.value === language;
-      if (isIt) now = button;
-      button.setAttribute("aria-checked", String(isIt));
-      button.tabIndex = isIt ? 0 : -1;
-    }
-    strip.style.setProperty("--from", `${now.offsetLeft}px`);
-    strip.style.setProperty("--wide", `${now.offsetWidth}px`);
-    strip.scrollTo?.({ left: now.offsetLeft - (strip.clientWidth - now.offsetWidth) / 2, behavior: "smooth" });
+  function showLanguage() {
+    const now = ask("language", work.program) ?? readerNow();
+    if (shown === `${now} ${readerNow()}`) return;
+    shown = `${now} ${readerNow()}`;
+    const option = (language) => make("option", { value: language, lang: language }, examples.languages[language]);
+    into.replaceChildren(
+      make("optgroup", { label: say("found") }, option(now)),
+      make("optgroup", { label: say("into") }, ...LANGUAGES.filter((language) => language !== now).map(option)),
+    );
+    into.value = now;
+    const name = find("found");
+    if (name.lang === now) return;
+    name.lang = now;
+    name.textContent = examples.languages[now];
+    again(name, "new");
   }
 
-  function translate(language) {
+  // Lets the motion of a class start from its beginning.
+  function again(element, name) {
+    element.classList.remove(name);
+    void element.offsetWidth;
+    element.classList.add(name);
+  }
+
+  into.addEventListener("change", () => {
     openTab("");
-    const made = ask("translate", editor.text, 0, language);
+    const made = ask("translate", editor.text, 0, into.value);
     if (!made?.text) {
-      const problem = made?.problem;
+      into.value = find("found").lang;
       tell(say("blocked"));
-      if (problem) editor.jump(problem.line, problem.col);
+      if (made?.problem) editor.jump(made.problem.line, made.problem.col);
       return;
     }
-    const name = work.name;
     const { example } = work;
-    editor.element.classList.remove("turned");
     if (made.text !== editor.text) {
       editor.become(made.text);
-      void editor.element.offsetWidth;
-      editor.element.classList.add("turned");
+      again(editor.element, "turned");
     }
-    work.name = name;
     work.example = example;
     find("ex").value = example ?? "";
-    showLanguage(language);
-    document.activeElement?.blur?.();
-    strip.querySelector("[aria-checked=true]").focus({ preventScroll: true });
-    run(false);
-  }
+    showLanguage();
+    run("changed");
+  });
 
   // ------------------------------------------------------------- mistakes
 
@@ -226,13 +231,13 @@ export async function startPage() {
     }
     if (!work) return;
     showLanguage();
-    if (ready && !found.some(({ level }) => level === "error")) run(false);
+    if (ready && !found.some(({ level }) => level === "error")) run("changed");
   }
 
   let timer = null;
   function soon() {
     clearTimeout(timer);
-    timer = setTimeout(() => run(false), 400);
+    timer = setTimeout(() => run("changed"), 400);
   }
 
   // -------------------------------------------------------------- running
@@ -323,8 +328,12 @@ export async function startPage() {
       keep();
       showTabs();
     },
-    waits() {
+    waits(folders) {
+      const named = folders.filter((folder) => folder !== ".").join(", ");
+      find("waits").firstElementChild.textContent = named ? say("waitsin", named) : say("waits");
       find("waits").hidden = false;
+      forget();
+      show();
     },
   });
   addEventListener("message", async ({ source, data }) => {
@@ -347,28 +356,25 @@ export async function startPage() {
     output.element.hidden = !isRun || (output.isEmpty && Boolean(frame));
     output.element.classList.toggle("beside", Boolean(frame));
     tests.element.hidden = mode !== "test";
-    report.hidden = mode !== "explain";
   }
 
   // Somebody wants to see it run.
   function runNow() {
-    if (mode === "explain") {
-      showMode("run");
-      return;
-    }
     editor.check();
     showSide("result");
-    run(true);
+    run("run");
   }
 
-  // `byHand` says that it starts from the beginning; otherwise it has changed,
-  // and what somebody typed for it stays.
-  function run(byHand) {
+  // `why` is run, opened or changed: see runner.js.
+  function run(why) {
     if (!ready) return;
     clearTimeout(timer);
-    if (mode === "test") during(runTests());
-    else if (mode === "explain") explain();
-    else during(runner.start({ name: work.name, program: work.program, files: work.files }, byHand));
+    if (mode === "test") {
+      during(runTests());
+      return;
+    }
+    ran = version;
+    during(runner.start({ name: work.name, program: work.program, files: work.files }, why));
   }
 
   // The worker that the newest tests run in.
@@ -392,20 +398,13 @@ export async function startPage() {
     }
   }
 
-  function explain() {
-    const texts = Object.entries(work.files).filter(([name]) => name.endsWith(".lang")).flat();
-    const made = ask("explain", work.program, 0, ...texts);
-    if (made?.text) report.replaceChildren(...reportParts(made.text));
-    else report.replaceChildren(make("p.note", {}, made?.problem?.message ?? ""));
-  }
-
-  function showMode(next, side = "result") {
+  function showMode(next) {
     const isSame = mode === next;
     mode = next;
-    showSide(side);
+    showSide("result");
     if (isSame) return;
     show();
-    run(mode === "run");
+    if (mode === "test" || ran !== version) run("changed");
   }
 
   // On a phone there is room for one side at a time: `side` is code or result.
@@ -453,17 +452,16 @@ export async function startPage() {
   function remove(name) {
     delete work.files[name];
     work.example = null;
-    keep();
+    change();
     openTab("");
-    run(false);
+    run("changed");
   }
 
   find("add").addEventListener("click", () => find("file").click());
   find("file").addEventListener("change", async () => {
     for (const file of find("file").files) await take(file);
     find("file").value = "";
-    keep();
-    run(false);
+    run("changed");
   });
 
   async function take(file) {
@@ -487,6 +485,7 @@ export async function startPage() {
     }
     work.files[file.name] = data;
     work.example = null;
+    change();
     openTab(file.name);
   }
   // A file can be dropped anywhere.
@@ -497,10 +496,10 @@ export async function startPage() {
     if (!e.dataTransfer?.files.length) return;
     e.preventDefault();
     for (const file of e.dataTransfer.files) await take(file);
-    run(false);
+    run("changed");
   });
 
-  // ------------------------------------------------------------ the header
+  // -------------------------------------------- what is above the two sides
 
   const notice = find("notice");
   let gone = null;
@@ -540,6 +539,11 @@ export async function startPage() {
     }
   });
   const saving = find("saving");
+  // It opens below its button.
+  saving.addEventListener("beforetoggle", () => {
+    const { bottom, right } = find("save").getBoundingClientRect();
+    saving.style.inset = `${bottom + 6}px ${Math.max(document.documentElement.clientWidth - right, 0)}px auto auto`;
+  });
   find("save.lang").addEventListener("click", () => {
     saving.hidePopover();
     handOver(work.name, work.program);
@@ -571,7 +575,7 @@ export async function startPage() {
     if (wasFirst) open(exampleWork(examples.first[readerNow()]));
     else {
       editor.check();
-      run(true);
+      run("changed");
     }
   });
 
@@ -592,7 +596,7 @@ export async function startPage() {
         make("button.small", {
           type: "button",
           onclick() {
-            open({ name: "app.lang", program: code, files: {}, example: null }, part.dataset.mode, "result");
+            open({ name: "app.lang", program: code, files: {}, example: null }, "result");
             scrollTo({ top: 0, behavior: "smooth" });
           },
         }, say("try")));
@@ -636,5 +640,5 @@ export async function startPage() {
   document.body.classList.add("moving");
   await loadTools();
   ready = true;
-  run(true);
+  run("opened");
 }

@@ -49,7 +49,7 @@ async function firstAnswer(hear, message, made) {
   return firstAnswer(hear, message, made);
 }
 
-const writes = (needs) => needs.some(([use]) => use === "files.write");
+const writes = (needs) => needs.filter(([use]) => use === "files.write").map(([, folder]) => folder);
 
 // `page` shows what comes of programs:
 //   started()          a program takes the place of the one before
@@ -59,7 +59,8 @@ const writes = (needs) => needs.some(([use]) => use === "files.write");
 //   changed(windows)   the windows, for the page that shows them already
 //   done(answer)       the program has ended: see worker.mjs and `talk`
 //   wrote(files)       these files were written
-//   waits()            it has changed, but does not start by itself
+//   waits(folders)     it has changed, but does not start by itself: it writes
+//                      files in these
 export function newRunner(page) {
   // The program that is shown: {here, name, windows, ended, fields}.
   let shown = null;
@@ -80,15 +81,21 @@ export function newRunner(page) {
     else shown?.here.stop();
   }
 
-  // Starts the program. `byHand` says that somebody wants it to start from
-  // the beginning; otherwise it has changed, and what they typed is kept.
+  // Starts the program, `why` being one of these:
+  //   run      somebody has pressed Run
+  //   opened   it is another program than before: one that writes files waits
+  //            until somebody presses Run
+  //   changed  it is the same with a change: it waits as well, what they
+  //            typed for it is kept, and as long as it has a mistake the page
+  //            stays as it is
   // Gives false when it has a mistake.
-  async function start({ name, program, files }, byHand) {
+  async function start({ name, program, files }, why) {
+    const isNew = why !== "changed";
     next?.stop();
     let said = "";
     let live = false;
     let given = 0;
-    if (byHand) lines = [];
+    if (isNew) lines = [];
     let over = false;
     const mine = {
       stop() {
@@ -135,25 +142,30 @@ export function newRunner(page) {
     if (over) return true;
     // Once the program has begun, what it printed so far can be seen.
     let late = null;
-    if (built.needs && !byHand) {
-      if (writes(built.needs)) {
+    if (built.needs && why !== "run") {
+      const folders = writes(built.needs);
+      if (folders.length > 0) {
+        if (isNew) {
+          take();
+          shown = null;
+        }
         here.stop();
         next = null;
-        page.waits();
+        page.waits(folders);
         return true;
       }
-      late = setTimeout(() => mine.end({ stopped: true }), PATIENCE_MS);
+      if (!isNew) late = setTimeout(() => mine.end({ stopped: true }), PATIENCE_MS);
     }
     if (!built.needs) {
       here.stop();
       next = null;
-      if (byHand) {
+      if (isNew) {
         take();
         page.done(built);
       }
       return false;
     }
-    if (byHand) take();
+    if (isNew) take();
     const answer = noted(await here.ask({ start: true, colors: true }));
     clearTimeout(late);
     if (over) return true;
@@ -168,7 +180,7 @@ export function newRunner(page) {
     }
     shown = {
       here, ended: false, windows: answer.opened.windows,
-      fields: byHand || !old?.fields ? fieldsTyped() : old.fields,
+      fields: isNew || !old?.fields ? fieldsTyped() : old.fields,
     };
     const one = shown;
     let now = answer.opened;
@@ -180,7 +192,7 @@ export function newRunner(page) {
     }
     if (!now) return true;
     note(one, now);
-    if (!byHand && old?.fields && !old.ended && old.windows.length === now.windows.length) page.changed(now);
+    if (!isNew && old?.fields && !old.ended && old.windows.length === now.windows.length) page.changed(now);
     else page.opened(now);
     return true;
   }
