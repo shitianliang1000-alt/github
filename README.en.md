@@ -276,7 +276,7 @@ Exit codes: 0 success, 1 an error or a failing test, 2 wrong usage, 3 permission
 
 ### Try it in the browser
 
-The playground in [web/](web/README.md) runs Lang in the browser, compiled to WebAssembly. Pick an example and press Run, Test, Explain or Translate; programs are sent nowhere. The page speaks all seven languages too: it opens in the visitor's own, with an example written in it. `node web/build.mjs` builds it as one HTML file you can pass around.
+The playground in [web/](web/README.md) is a page that works inside your browser alone. Write a program on the left, and the result on the right changes while you write, windows included. The page suggests words, shows how to mend a mistake, and finds out by itself which of the seven languages a program is in. Programs are sent nowhere. The page speaks all seven languages too: it opens in the visitor's own, with an example written in it. Once `sh bootstrap/build.sh` has built the compiler, `node web/build.mjs` makes one HTML file of it that you can pass around.
 
 ### Write it in VS Code
 

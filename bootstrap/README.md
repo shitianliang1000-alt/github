@@ -54,6 +54,7 @@ node tests/run.mjs build/lang.wasm
 node tests/run.mjs --native build/lang
 node tests/run.mjs --with "target/release/lang --allow"
 node tests/page.mjs build/lang.wasm build/lang   # programs with windows, in Chrome or Chromium
+node web/build.mjs && node tests/playground.mjs   # the playground, in the browser as well
 ```
 
 ## Compiling a program

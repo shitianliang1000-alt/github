@@ -1,6 +1,5 @@
 /target
 **/*.rs.bk
-/web/target
 /web/dist
 /editors/vscode/dist
 *.vsix

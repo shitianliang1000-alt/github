@@ -992,9 +992,8 @@ Permissions do not limit how long a program runs or how much memory it takes. A 
 | an executable from `lang build` | the same | no: whoever builds it has said yes |
 | a WebAssembly module, with `node host/run.mjs` | `host/lang.mjs`, by what the module says was declared | yes |
 | a module in [your own JavaScript](javascript.en.md) | the same; besides, it gets only the files that you hand to it | no |
-| the playground, and programs without `needs` lines in VS Code | nothing is allowed there | no |
-| a program with windows or matrices, and `needs` lines, started in VS Code | the extension, with `host/lang.mjs` | yes |
-| any other program with `needs` lines, started in VS Code | the `lang` command, in the terminal | yes |
+| the [playground](../web/README.md) | `host/lang.mjs`; its files are only those in the page | no, but a program that writes files waits until you press Run |
+| Run in VS Code | the extension, with `host/lang.mjs` | yes, when there are `needs` lines |
 | programs written in [Python and C](scripts.en.md) | **nobody**: as with python3 and gcc, they can do all that you can | no |
 
 An executable or a module says itself what its program declared. One that you get from somebody else is therefore like any other program from somebody else. Ask for the `.lang` file and run that.
@@ -1029,13 +1028,13 @@ error[test]: expectation failed: half(3) == 1
 
 | | at most |
 |---|---|
-| calls inside each other | 10,000 (300 in the playground) |
+| calls inside each other | 10,000 (in a browser, as many as it allows) |
 | a power with a whole exponent | about 8,000,000 bits |
 | the digits of a number written with an exponent | 20,000 |
 | a repeated text or list | 100,000,000 bytes or items |
 | `range(…)` with a step | 50,000,000 numbers |
 
-Beyond them, the error is of the kind `limit` or `math`. The playground also stops a program that takes very many steps. The limits are not part of [what stays the same](compatibility.en.md): another version can have others.
+Beyond them, the error is of the kind `limit` or `math`. The playground also stops a program that it runs while you write, when it has not ended after 5 seconds. The limits are not part of [what stays the same](compatibility.en.md): another version can have others.
 
 ## What compiled programs cannot do yet
 

@@ -7,35 +7,37 @@
 | | プログラムの文字列を渡す | コンパイルしておいたものを動かす |
 |---|---|---|
 | 向いていること | 使う人が書いたプログラムを動かす | 自分で書いた計算を組み込む |
-| 使えるもの | Lang のすべて（単位、7 つの言語、テスト、説明、翻訳） | [コンパイラができること](../bootstrap/README.ja.md#コンパイラがまだできないこと)まで |
-| 速さ | 1 行ずつ読んで動かす | 機械の命令になって動くので、ずっと速い |
-| 必要なファイル | `engine.js` と `lang_web.wasm`（約 940 KB） | `lang.mjs` と、自分のプログラムの `.wasm`（34 KB から） |
+| できること | `lang` コマンドのすべて（実行、テスト、説明、翻訳、まちがいの直し） | プログラムの実行 |
+| 速さ | 先にコンパイルするので、約 0.1 秒かかる | すぐに始まる |
+| 必要なファイル | `command.mjs`、`lang.mjs`、`lang.wasm`（3.2 MB）、`runtime.json`（0.6 MB） | `lang.mjs` と、自分のプログラムの `.wasm`（34 KB から） |
 
 どちらも、Lang からネットワークやファイルには触れません。触れてよいものは、JavaScript の側から渡します。
 
 ## プログラムの文字列を渡す
 
-[プレイグラウンド](../web/README.md)が使っているのと同じしくみです。まず、Rust（WebAssembly 用のターゲット付き）と
-Node.js で `lang_web.wasm` を作ります。
+[プレイグラウンド](../web/README.md)が使っているのと同じしくみで、Lang で書いた `lang` コマンドを丸ごと動かします。
+Python 3 と Node.js で作ります。
 
 ```sh
-rustup target add wasm32-unknown-unknown
+sh bootstrap/build.sh
 node web/build.mjs
 ```
 
-できあがった `web/target/wasm32-unknown-unknown/release/lang_web.wasm` と [web/engine.js](../web/engine.js) を、
-自分のプロジェクトにコピーします。
+`web/dist` の `lang.wasm` と `runtime.json`、`host` の [command.mjs](../host/command.mjs) と
+[lang.mjs](../host/lang.mjs) を、自分のプロジェクトにコピーします。
 
 ウェブページでは、こう書きます。
 
 ```js
-import { langEngine } from "./engine.js";
+import { langCommand } from "./command.mjs";
 
-const response = await fetch("lang_web.wasm");
-const call = await langEngine(await response.arrayBuffer());
+const module = await WebAssembly.compileStreaming(fetch("lang.wasm"));
+const runtime = await (await fetch("runtime.json")).json();
+const lang = langCommand(module, runtime);
 
-const result = await call("run", ["表示(0.1 + 0.2)", ""], 1);
-console.log(result.text); // 0.3
+const files = { "計算.lang": "表示(0.1 + 0.2)" };
+const { code, output } = lang(["計算.lang"], { files });
+console.log(output); // 0.3
 ```
 
 Node.js では、`fetch` の代わりにファイルから読みます。
@@ -43,28 +45,40 @@ Node.js では、`fetch` の代わりにファイルから読みます。
 ```js
 import { readFile } from "node:fs/promises";
 
-const call = await langEngine(await readFile("lang_web.wasm"));
+const module = await WebAssembly.compile(await readFile("lang.wasm"));
+const runtime = JSON.parse(await readFile("runtime.json", "utf8"));
 ```
 
-`call` に渡せるものは 4 つです。
+リストには、コマンドラインで `lang` のあとに書くものを並べます。
 
 | 呼び方 | すること |
 |---|---|
-| `call("run", [プログラム, 入力], 言語)` | 動かす。`入力` は `入力()` が 1 行ずつ読む文字列で、なければ `""` |
-| `call("test", [プログラム], 言語)` | `テスト` を動かす |
-| `call("explain", [プログラム], 言語)` | 何をするプログラムかを説明する |
-| `call("translate", [プログラム, "en"], 言語)` | ほかの言語に訳す（`en` `ja` `zh` `ko` `es` `fr` `pt`） |
+| `lang(["計算.lang"], { files })` | 動かす |
+| `lang(["test", "計算.lang"], { files })` | `テスト` を動かす |
+| `lang(["check", "計算.lang"], { files })` | 動かさずに、まちがいを探す |
+| `lang(["explain", "計算.lang"], { files })` | 何をするプログラムかを説明する |
+| `lang(["translate", "計算.lang", "--to", "en"], { files })` | ほかの言語に訳す（`en` `ja` `zh` `ko` `es` `fr` `pt`） |
 
-最後の数は、メッセージの言語です。0 から順に、英語、日本語、中国語、韓国語、スペイン語、フランス語、ポルトガル語です。
+リストのあとには、次のものを渡せます。どれも省けます。
 
-返ってくるのは `{ ok, text, notes }` です。`ok` は、最後まで動いたか（テストなら全部通ったか）。`text` は、出力とエラーメッセージ。
-`notes` は、プログラムについての注意で、なければ `""` です。
+| 名前 | 中身 |
+|---|---|
+| `files` | あるファイルを、名前をキーにして。中身は文字列かバイト列 |
+| `input` | `入力()` が受け取る行を順に: `["花子", "36"]` |
+| `language` | プログラムからわからないときの、メッセージの言語。`"ja"` など。省くと英語です |
+| `colors` | `true` なら、ターミナルのようにエラーに色が付きます |
+| `write(fd, bytes)` | 1 行ごとにすぐ受け取ります。`fd` は、ふつうの出力なら 1、エラーメッセージなら 2 |
+
+返ってくるのは `{ code, output, files }` です。`code` は、うまくいけば 0、エラーや通らなかったテストがあれば 1、許可が必要なら 3。
+`output` は表示したものすべて、`files` はプログラムが書いたファイルです（名前をキーにしたバイト列）。
 
 動かすプログラムには、次のきまりがあります。
 
-- 権限はありません。ファイルや環境変数を使おうとすると、エラーになります。
-- 500 万ステップを超えるか、関数の呼び出しが 300 段を超えると、メッセージを出して止まります。
+- 使えるのは、渡したファイルのうち、プログラムが `必要` で宣言したフォルダにあるものだけです。宣言のあるプログラムは、
+  `lang(["--allow", "計算.lang"], { files })` のように許可するまで動きません。
 - `待つ()` は待ちません。出力は、プログラムが終わったときにまとめて返るからです。
+- プログラムは、終わるまで動き続けます。終わらないかもしれないものは、[下のように](#できることを限る)
+  Worker で動かして、外から止めてください。
 
 ## コンパイルしておいたものを動かす
 

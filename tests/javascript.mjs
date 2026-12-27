@@ -1,9 +1,9 @@
 // Runs the JavaScript shown in docs/javascript.en.md and docs/javascript.ja.md,
 // with the files it needs next to it, and checks what the pages say it gives.
 //
-//   node tests/javascript.mjs build/stage3.wasm [lang_web.wasm]
+//   node tests/javascript.mjs build/stage3.wasm [web/dist]
 //
-// Without lang_web.wasm (node web/build.mjs makes it), the part about handing
+// Without the folder that `node web/build.mjs` makes, the part about handing
 // over the text of a program is left out.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,9 +12,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const [compiler, engine] = process.argv.slice(2);
+const [compiler, dist] = process.argv.slice(2);
 if (!compiler) {
-  console.error("usage: node tests/javascript.mjs compiler.wasm [lang_web.wasm]");
+  console.error("usage: node tests/javascript.mjs compiler.wasm [web/dist]");
   process.exit(2);
 }
 const dir = mkdtempSync(join(tmpdir(), "lang-js-"));
@@ -31,13 +31,13 @@ globalThis.fetch = async (name) => new Response(readFileSync(new URL(name, impor
 `;
 const node = (name, code) => {
   writeFileSync(join(dir, name), code);
-  return execFileSync(process.execPath, [join(dir, name)], { encoding: "utf8" });
+  return execFileSync(process.execPath, [name], { encoding: "utf8", cwd: dir });
 };
 
 try {
   copyFileSync(join(root, "host/lang.mjs"), join(dir, "lang.mjs"));
-  copyFileSync(join(root, "web/engine.js"), join(dir, "engine.js"));
-  if (engine) copyFileSync(engine, join(dir, "lang_web.wasm"));
+  copyFileSync(join(root, "host/command.mjs"), join(dir, "command.mjs"));
+  if (dist) for (const name of ["lang.wasm", "runtime.json"]) copyFileSync(join(dist, name), join(dir, name));
   for (const page of ["docs/javascript.en.md", "docs/javascript.ja.md"]) {
     const text = readFileSync(join(root, page), "utf8").replaceAll("\r\n", "\n");
     const blocks = (kind) => [...text.matchAll(new RegExp("```" + kind + "\n([^]*?)```", "g"))].map((m) => m[1]);
@@ -51,8 +51,23 @@ try {
     check(`${page}: a compiled program`,
       node("compiled.mjs", fetchHere + js(["run(module", "Hanako"]) + show),
       "0 Hello, Hanako!\nfrom JavaScript\n written by Lang\n");
-    if (engine) {
-      check(`${page}: the text of a program`, node("engine.mjs", fetchHere + js(["langEngine", "fetch"])), "0.3\n\n");
+    if (dist) {
+      const code = js(["langCommand", "fetch"]);
+      check(`${page}: the text of a program`, node("text.mjs", fetchHere + code), "0.3\n\n");
+      const [inNode] = blocks("js").filter((b) => b.includes("readFile("));
+      check(`${page}: the same in Node.js`, node("node.mjs", `${inNode}
+        import { langCommand } from "./command.mjs";
+        const lang = langCommand(module, runtime);
+        const program = 'needs files.read "."\\nneeds files.write "."\\nname = input()\\n' +
+          'write_text("b.txt", read_text("a.txt") + name)\\ntest "2 + 3" { expect 2 + 3 == 5 }\\n';
+        const files = { "a.lang": program, "a.txt": "Hello, " };
+        const run = lang(["--allow", "a.lang"], { files, input: ["Ada"] });
+        console.log(lang(["a.lang"], { files }).code, run.code, new TextDecoder().decode(run.files["b.txt"]));
+        console.log(lang(["test", "--allow", "a.lang"], { files }).output.includes("1 passed"),
+          lang(["translate", "b.lang", "--to", "ja"], { files: { "b.lang": "print(1)" } }).output.trim(),
+          lang(["check", "b.lang"], { files: { "b.lang": "pritn(1)" }, language: "ja" }).output.includes("もしかして: print"),
+          lang(["explain", "b.lang"], { files: { "b.lang": "print(1)" } }).code);
+      `), "3 0 Hello, Ada\ntrue 表示(1) true 0\n");
     }
   }
 } finally {

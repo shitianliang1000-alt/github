@@ -23,15 +23,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Rust
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build the compiler
+        run: sh bootstrap/build.sh build
+      - name: Build the page and try it in a browser
         run: |
-          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
-          rustup default stable
-      - name: Build the page and test it in Node
-        run: node web/build.mjs --check
+          node web/build.mjs
+          node tests/playground.mjs
+          mkdir page
+          cp web/dist/index.html page/
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: web/dist
+          path: page
 
   deploy:
     name: Publish it on GitHub Pages

@@ -4,60 +4,71 @@
 
 ## 日本語
 
-Lang をまるごと WebAssembly にして、ブラウザの中で動かすページです。例を選ぶか自分で書いて、「実行」「テスト」「説明」「翻訳」を押します。プログラムはどこにも送られません。
+ブラウザの中だけで Lang を動かすページです。1 つの HTML ファイルに、Lang で書いた `lang` コマンドが丸ごと入っています。ネットにつながっていなくても動き、プログラムはどこにも送られません。
 
-ページの文は 7 つの言語（日本語・英語・中国語・韓国語・スペイン語・フランス語・ポルトガル語）で表示できます。ブラウザの言語で開き、最初の例もその言語で書いたものです。ページの上の地球のマークの横で切り替えられ、選んだ言語は次に開いたときも使われます。例の一覧は、書かれている言語ごとに分かれています。
+- 書いているそばから動きます。画面のあるプログラムは、入れた値を残したまま変わります。
+- 使える言葉の候補、まちがいとその直し方、関数の説明が出ます。
+- どの言葉で書いたプログラムかを、自動で見分けます。その表示から別の言葉を選ぶと、翻訳できます。
+- 「テスト」は、プログラムの中のテストを動かします。
+- 写真や CSV などのファイルを足せます。プログラムが読み書きするのは、ページに足したファイルだけです。
+- 「共有」はプログラムの入ったリンクを作ります。「保存」は `.lang` のファイルか、どのブラウザでも開ける 1 つのページ（`.html`）を作ります。
+
+ページの文は 7 つの言語（日本語・英語・中国語・韓国語・スペイン語・フランス語・ポルトガル語）で表示できます。ブラウザの言語で開き、最初の例もその言語で書いたものです。地球のマークのメニューで切り替えられます。選んだ言語と書きかけのプログラムは、次に開いたときも残っています。
 
 ### 作りかた
 
-Rust（WebAssembly 用のターゲット付き）と Node.js 18 以降を入れてから、リポジトリの一番上で:
+必要なのは Python 3 と Node.js 22 です。リポジトリの一番上で:
 
 ```bash
-rustup target add wasm32-unknown-unknown
+sh bootstrap/build.sh
 node web/build.mjs
+node tests/playground.mjs
 ```
 
-`web/dist/index.html` ができます。約 1 MB の 1 つのファイルで、ネットにつながっていなくても動きます。ブラウザで開くか、そのままウェブサーバーに置いてください。
-
-`node web/build.mjs --check` は、ページと同じやり方でモジュールを読み込み、`examples/` のすべての例が `.out` ファイルとまったく同じ出力になること（7 つの言語に訳しても同じこと）、ページの制限が働くこと、ページの文（`text.json`）がすべての言語にそろっていることを確かめます（`web/test.mjs`）。
+1 行目がコンパイラを、2 行目がページを作ります。`web/dist/index.html`（約 1.9 MB）を、ブラウザで開くか、そのままウェブサーバーに置いてください。3 行目は、そのページを Chrome か Chromium で開いて確かめます。
 
 ### ページの中でのきまり
 
-- 権限はありません。ファイルや環境変数は使えません（`needs` の中身は「説明」で見られます）。
-- `入力()` / `input()` は、「入力」欄を 1 行ずつ読みます。
-- 500 万ステップを超えるか、関数の呼び出しが 300 段を超えると、メッセージを出して止まります（ブラウザのスタックは約 1 MB です）。途中で「止める」も押せます。
-- `待つ()` / `sleep()` は待ちません。出力はプログラムが終わったときにまとめて出るからです。
+- プログラムが使えるファイルは、ページに足したもののうち、`必要` の行で宣言したフォルダのものだけです。環境変数はありません。
+- ファイルに書き込むプログラムは、「実行」を押すまで始まりません。
+- 書いているそばから動かしたプログラムは、5 秒たっても終わらなければ止まります。「実行」を押したものは、「止める」を押すまで動き続けます。
 
 ## English
 
-The whole Lang language compiled to WebAssembly, running in a web page. Pick an example or write a program, then press Run, Test, Explain or Translate. Nothing is sent anywhere.
+A page that runs Lang inside the browser alone. One HTML file holds the whole `lang` command, which is written in Lang. It works offline, and programs are sent nowhere.
 
-The page's own text comes in all seven languages: English, Japanese, Chinese, Korean, Spanish, French and Portuguese. It opens in the browser's language, with a first example written in that language; the menu by the globe at the top switches it, and the page remembers the choice. Examples are listed by the language their code is written in.
+- A program runs while you write it. One with windows changes and keeps what you typed into them.
+- The page suggests words, shows mistakes and how to mend them, and says what a function does.
+- It finds out by itself which language a program is in. Choose another one where it says so, and the program is translated.
+- Test runs the tests in the program.
+- You can add files, such as photos and CSV files. A program reads and writes only the files that you add to the page.
+- Share makes a link that has the program inside. Save makes a `.lang` file, or a page (`.html`) that any browser opens.
+
+The page's own text comes in all seven languages: English, Japanese, Chinese, Korean, Spanish, French and Portuguese. It opens in the browser's language, with a first example written in it. The menu with the globe switches it. The page remembers that choice and the program you were writing.
 
 ### Build
 
-With Rust (and its WebAssembly target) and Node.js 18 or later, from the top of the repository:
+With Python 3 and Node.js 22, from the top of the repository:
 
 ```bash
-rustup target add wasm32-unknown-unknown
+sh bootstrap/build.sh
 node web/build.mjs
+node tests/playground.mjs
 ```
 
-This writes `web/dist/index.html`: one self-contained file of about 1 MB that works offline. Open it in a browser, or put it on any web server.
-
-`node web/build.mjs --check` also runs `web/test.mjs`, which loads the module the way the page does and checks that every example in `examples/` prints exactly its `.out` file (also after translation into all seven languages), that the page's limits hold, and that `text.json` has every word of the page in all seven languages.
+The first line builds the compiler, the second the page: `web/dist/index.html`, about 1.9 MB. Open it in a browser, or put it on any web server. The third line tries the page out in Chrome or Chromium.
 
 ### Inside the page
 
-- Programs get no permissions: no files, no environment variables (Explain still shows what a program asks for with `needs`).
-- `input()` reads the Input box, one line at a time.
-- A program stops with a message after 5 million steps, or when functions nest more than 300 deep (a browser gives a page about 1 MB of stack). Stop ends it sooner.
-- `sleep()` does not wait, since the output shows when the program ends.
+- A program can use only files that were added to the page, and of those the ones in folders that it declares with `needs`. There are no environment variables.
+- One that writes files does not start until you press Run.
+- One that runs while you write is stopped when it has not ended after 5 seconds. One that you started with Run goes on until you press Stop.
 
 ### Files
 
-- `lib.rs` — the functions the page calls, over `src/playground.rs` in the lang library.
-- `engine.js` — loads the module and passes text in and out.
-- `page.html` — the page. The engine runs in a Web Worker, so a long program never freezes the page.
-- `text.json` — the page's own words, each in all seven languages. To change a word, change it here.
-- `build.mjs`, `module.mjs`, `test.mjs` — build the page; build the module, which the [VS Code extension](../editors/vscode) uses too; test it in Node.
+- `page.html` and `src/`: the page. Programs run in a Web Worker, so a long one never freezes the page. `src/engine.js` asks [language/](../language/README.md) what the editor shows, and `src/runner.js` runs programs with [host/worker.mjs](../host/worker.mjs).
+- `text.json`: the page's own words, each in all seven languages. To change a word, change it here. The build stops when one is missing.
+- `examples.mjs`: which of the [examples](../examples) the page has.
+- `build.mjs`, `tools.mjs`: put everything into one file. The [VS Code extension](../editors/vscode) uses `tools.mjs` too.
+
+To run Lang in a page of your own, see [Using Lang from JavaScript](../docs/javascript.en.md).

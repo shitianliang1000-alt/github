@@ -6,9 +6,10 @@ Statistics, pictures, simulations and neural networks do the same thing to
 many numbers at once. Lang has matrices and vectors for that. They are part
 of the language, so there is nothing to install or import.
 
-Only compiled programs have them so far. The `lang` command and the
-playground, which run a program step by step, do not know them yet. This is
-how to compile a program and run it
+They work in the [playground](../web/README.md) and in the
+[extension for VS Code](../editors/vscode/README.md) just like that. The
+`lang` command written in Rust does not know them yet. This is how to compile
+a program with the compiler written in Lang, and run it
 ([more about the compiler](../bootstrap/README.md)):
 
 ```sh

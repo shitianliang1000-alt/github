@@ -50,6 +50,7 @@ node tests/run.mjs build/lang.wasm
 node tests/run.mjs --native build/lang
 node tests/run.mjs --with "target/release/lang --allow"
 node tests/page.mjs build/lang.wasm build/lang   # 画面のあるプログラム。ChromeかChromiumで試します
+node web/build.mjs && node tests/playground.mjs   # ブラウザで試すページ。これもブラウザで試します
 ```
 
 ## プログラムをコンパイルする

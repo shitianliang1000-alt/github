@@ -108,10 +108,9 @@ Every error names its kind, shows the line with the exact place marked, says wha
 
 ## What could come next
 
-- Growing the compiler written in Lang until it does what the Rust version does: units, keywords and messages in seven languages, classes, `match`, `try`, and giving back memory that is no longer used (a garbage collector). Then it replaces the Rust version.
-- Building screens (GUIs) by putting parts together, namespaces, and a standard library.
+- Replacing the Rust version with the `lang` command written in Lang. The [playground](../web/README.md) and the [extension for VS Code](../editors/vscode/README.md) already run on it. What is left: executables for macOS and Windows, a shorter start, and giving back memory that is no longer used (a garbage collector).
+- Namespaces and a standard library.
 - Packages: using what other people wrote, with permissions of its own for each package.
-- A [playground](../web/README.md) that helps you write, with colors, suggestions and mended mistakes, as the [extension for VS Code](../editors/vscode/README.md) already does. It could also read files you pick in the page, only when you allow it, as the `lang` command does.
 - The same help in other editors, through the Language Server Protocol.
 - Network access as a permission limited to named hosts, such as `needs net "api.example.com"`.
 - Keywords, messages and the playground page in more languages.

@@ -48,7 +48,7 @@ cargo run --release -- --allow editors/vscode/grammar.lang
    |---|---|
    | `src/`（いまの `lang` コマンド） | `cargo test`、`cargo clippy --all-targets -- -D warnings`、`cargo fmt --all --check` |
    | `compiler/` `runtime/` `language/`（Lang で書かれた部分） | `sh bootstrap/build.sh`（Python 3 と Node.js 22 で約 1 分） |
-   | `web/`（プレイグラウンド） | `node web/build.mjs --check` |
+   | `web/`（プレイグラウンド） | `sh bootstrap/build.sh` のあとで、`node web/build.mjs` と `node tests/playground.mjs`（Chrome か Chromium が要ります） |
    | `editors/vscode/` | `node editors/vscode/build.mjs`、`node editors/vscode/test.mjs` |
 
 3. 使う人が気づく変更なら、[新しいこと](../docs/whatsnew.ja.md)（日本語と英語）に 1 行書きます。
@@ -113,7 +113,7 @@ For anything large, open an issue first, so that no work is lost.
    |---|---|
    | `src/` (today's `lang` command) | `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --all --check` |
    | `compiler/`, `runtime/`, `language/` (written in Lang) | `sh bootstrap/build.sh` (about a minute, with Python 3 and Node.js 22) |
-   | `web/` (the playground) | `node web/build.mjs --check` |
+   | `web/` (the playground) | after `sh bootstrap/build.sh`: `node web/build.mjs` and `node tests/playground.mjs` (they need Chrome or Chromium) |
    | `editors/vscode/` | `node editors/vscode/build.mjs`, `node editors/vscode/test.mjs` |
 
 3. If people who use Lang will notice the change, add a line to [What's new](../docs/whatsnew.en.md), in English and Japanese.

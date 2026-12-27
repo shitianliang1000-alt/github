@@ -7,69 +7,83 @@ There are two ways to run Lang from a web page or a Node.js program.
 | | hand over the text of a program | run a program compiled before |
 |---|---|---|
 | good for | running programs that your users write | building your own calculation into a page |
-| what works | all of Lang (units, seven languages, tests, explain, translate) | what [the compiler can do](../bootstrap/README.md#what-the-compiler-does-not-do-yet) |
-| speed | reads the program and carries it out step by step | runs as machine instructions, which is far faster |
-| files needed | `engine.js` and `lang_web.wasm` (about 940 KB) | `lang.mjs` and your program's `.wasm` (from 34 KB) |
+| what works | all that the `lang` command does: run, test, explain, translate, mend | running the program |
+| speed | compiles the program first, in about 0.1 seconds | starts at once |
+| files needed | `command.mjs`, `lang.mjs`, `lang.wasm` (3.2 MB) and `runtime.json` (0.6 MB) | `lang.mjs` and your program's `.wasm` (from 34 KB) |
 
 Either way, Lang cannot reach the network or your files. What it may reach
 is what JavaScript hands to it.
 
 ## Handing over the text of a program
 
-This is what the [playground](../web/README.md) does. First build
-`lang_web.wasm`, with Rust (and its WebAssembly target) and Node.js:
+This is what the [playground](../web/README.md) does: it has the whole `lang`
+command, which is written in Lang. Build it with Python 3 and Node.js:
 
 ```sh
-rustup target add wasm32-unknown-unknown
+sh bootstrap/build.sh
 node web/build.mjs
 ```
 
-Copy `web/target/wasm32-unknown-unknown/release/lang_web.wasm` and
-[web/engine.js](../web/engine.js) into your project.
+Copy `lang.wasm` and `runtime.json` from `web/dist`, and
+[command.mjs](../host/command.mjs) and [lang.mjs](../host/lang.mjs) from
+`host`, into your project.
 
 In a web page:
 
 ```js
-import { langEngine } from "./engine.js";
+import { langCommand } from "./command.mjs";
 
-const response = await fetch("lang_web.wasm");
-const call = await langEngine(await response.arrayBuffer());
+const module = await WebAssembly.compileStreaming(fetch("lang.wasm"));
+const runtime = await (await fetch("runtime.json")).json();
+const lang = langCommand(module, runtime);
 
-const result = await call("run", ["print(0.1 + 0.2)", ""], 0);
-console.log(result.text); // 0.3
+const files = { "hello.lang": "print(0.1 + 0.2)" };
+const { code, output } = lang(["hello.lang"], { files });
+console.log(output); // 0.3
 ```
 
-In Node.js, read the file instead of fetching it:
+In Node.js, read the two files instead of fetching them:
 
 ```js
 import { readFile } from "node:fs/promises";
 
-const call = await langEngine(await readFile("lang_web.wasm"));
+const module = await WebAssembly.compile(await readFile("lang.wasm"));
+const runtime = JSON.parse(await readFile("runtime.json", "utf8"));
 ```
 
-`call` does four things:
+The list has what stands after `lang` on a command line:
 
 | call | what it does |
 |---|---|
-| `call("run", [program, input], language)` | runs it; `input` is the text that `input()` reads line by line, or `""` |
-| `call("test", [program], language)` | runs its `test` blocks |
-| `call("explain", [program], language)` | says what the program does |
-| `call("translate", [program, "ja"], language)` | translates it (`en` `ja` `zh` `ko` `es` `fr` `pt`) |
+| `lang(["hello.lang"], { files })` | runs the program |
+| `lang(["test", "hello.lang"], { files })` | runs its `test` blocks |
+| `lang(["check", "hello.lang"], { files })` | looks for mistakes without running it |
+| `lang(["explain", "hello.lang"], { files })` | says what the program does |
+| `lang(["translate", "hello.lang", "--to", "ja"], { files })` | translates it (`en` `ja` `zh` `ko` `es` `fr` `pt`) |
 
-The last number is the language of messages: 0 to 6 for English, Japanese,
-Chinese, Korean, Spanish, French and Portuguese.
+After the list come any of these:
 
-The result is `{ ok, text, notes }`. `ok` says whether it went well to the
-end (for tests, whether all passed), `text` holds the output and any error
-message, and `notes` holds remarks about the program, or `""`.
+| name | what it is |
+|---|---|
+| `files` | the files that there are, by name: texts, or bytes |
+| `input` | the lines that `input()` gets, one after the other: `["Ada", "36"]` |
+| `language` | the language of messages where the program does not tell, such as `"ja"`; it is English otherwise |
+| `colors` | `true` shows errors in the colors of a terminal |
+| `write(fd, bytes)` | gets each line at once; `fd` is 1 for usual output and 2 for error messages |
+
+You get `{ code, output, files }`. `code` is 0 when all went well, 1 after an
+error or a test that failed, and 3 when the program needs a permission.
+`output` is all that was shown, and `files` has what the program wrote, as
+bytes by name.
 
 These rules hold for the programs:
 
-- They have no permissions: using a file or an environment variable is an
-  error.
-- A program stops with a message after 5 million steps, or when functions
-  nest more than 300 deep.
+- They can use only the files that you give them, in the folders that they
+  declare with `needs`. `lang` does not run such a program until you allow it:
+  `lang(["--allow", "hello.lang"], { files })`.
 - `sleep()` does not wait, since the output comes back when the program ends.
+- A program runs until it ends. For one that may not, use a worker and stop it
+  from outside, [as below](#limiting-what-a-program-can-do).
 
 ## Running a program compiled before
 
