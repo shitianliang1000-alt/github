@@ -29,16 +29,25 @@ let ORDERS = {
   desc: ["desc", "降順", "降序", "내림차순", "descendente", "décroissant", "decrescente"]
 }
 
+# What ends the look at a program when it has mistakes and the command goes on
+# (see `found` below).
+let STOP = "(stop)"
+
 # What gen.compile takes as `front`: a map with the functions it calls.
 #   asked   the language for messages that the user wants, or nil
 #   system  the language of the system, for programs that do not tell theirs
 #   whole   whether the program has its text with it when it runs, so that
 #           messages can show the line that they are about
+# These can be changed afterwards:
+#   given    texts that are not in files, by the paths that they are read by
+#   answers  whether the program shows the value of its last statement
+#   found    for `lang check`: counts what is wrong and goes on with the next
+#            program (see checking.lang). Otherwise the command ends
 fn new_reader(asked, system, whole) {
   s = {
     asked: asked, system: system, whole: whole, writer: nil, texts: {},
     said: said, named: languages.named, word: written,
-    zero_is_one: false
+    zero_is_one: false, given: {}, answers: false, found: nil
   }
   s.read = path => read(s, path)
   s.refuse = (path, line, kind, message, values) =>
@@ -50,7 +59,10 @@ fn new_reader(asked, system, whole) {
 # program has it with it. The first file is the program itself: its language is
 # that of all messages.
 fn read(s, path) {
-  text = text_or_nil(path)
+  text = get(s.given, path)
+  if text == nil {
+    text = text_or_nil(path)
+  }
   if text == nil {
     problems.no_text(path)
   }
@@ -69,7 +81,18 @@ fn read(s, path) {
     s.writer = languages.NOW.writer
     s.zero_is_one = languages.NOW.reader == "fr"
   }
-  if len(found) > 0 {
+  if s.found != nil {
+    note_problems(s.found, found, path, text)
+    if not imported {
+      for p in sorted(c.warnings, w => w.start) {
+        problems.show(p, path, text)
+      }
+      s.found.warnings += len(c.warnings)
+    }
+    if len(found) > 0 {
+      error(STOP)
+    }
+  } else if len(found) > 0 {
     for p in found {
       problems.show(p, path, text)
     }
@@ -84,12 +107,39 @@ fn read(s, path) {
     starts: line_starts(text), line: 1
   }
   stmts = statements(u, c.tree)
+  if s.answers and not imported and len(stmts) > 0 {
+    show_value(stmts[-1])
+  }
   languages.written_in(s.writer)
   kept = nil
   if s.whole {
     kept = text
   }
   return {stmts: stmts, called: u.called, text: kept}
+}
+
+# Shows the mistakes of a file unless that was done before, and counts them.
+fn note_problems(found, problems_there, path, text) {
+  if has(found.shown, path) {
+    return nil
+  }
+  for p in problems_there {
+    problems.show(p, path, text)
+  }
+  if len(problems_there) > 0 {
+    found.shown[path] = true
+    found.errors += len(problems_there)
+  }
+}
+
+# The last statement of a program shows its value.
+fn show_value(s) {
+  if s.k == "expr" {
+    s.e = {
+      k: "call", line: s.e.line, f: {k: "name", line: s.e.line, name: "(answer)"},
+      args: [s.e], names: []
+    }
+  }
 }
 
 # Shows why a program cannot be compiled. `kind` is the kind of mistake, or
@@ -110,6 +160,10 @@ fn refuse(s, path, line, kind, message, values) {
     starts = line_starts(text)
     p.start = starts[line]
     p.end = p.start + len(problems.shown_line(text, p.start))
+  }
+  if s.found != nil {
+    note_problems(s.found, [p], path, text)
+    error(STOP)
   }
   problems.show(p, path, text)
 }

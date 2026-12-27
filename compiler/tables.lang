@@ -66,6 +66,9 @@ let BUILTINS = {
   bit_not: {"1": "core.b_bit_not"},
   args: {"0": "core.b_args"},
   exit: {"0": "core.b_exit0", "1": "core.b_exit"},
+  # What `lang eval` does with the value of the last statement. No program can
+  # call it by this name.
+  "(answer)": {"1": "core.b_answer"},
   error: {"1": "core.b_error"},
   read_text: {"1": "encodings.b_read_text"},
   read_lines: {"1": "encodings.b_read_lines"},

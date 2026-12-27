@@ -105,6 +105,10 @@ further out; `--runtime folder` names another one.
 | `compiler/x64.lang` | how the instructions of an x86-64 processor are written |
 | `compiler/core.lang` | the compiler by itself, for programs in the simple English that it is written in; steps 1 to 3 make it |
 | `compiler/main.lang` | the `lang` command |
+| `compiler/common.lang` | what its commands share: the files that they are about, and the language of what they say |
+| `compiler/checking.lang` | `lang check` and `lang fix`, with the help of `language/` |
+| `compiler/diff.lang` | what is different between two versions of a file |
+| `compiler/scripts.lang` | programs in Python and C for the `lang` command |
 | `compiler/reader.lang` | reads programs in any of the seven languages with the help of `language/`, for the `lang` command |
 | `compiler/problems.lang` | shows mistakes with the line that they are in |
 | `compiler/python/`, `compiler/c/` | read programs written in Python and C, and make the same kind of code from them |
@@ -234,7 +238,7 @@ they run the WebAssembly module.
 These still need the Rust version of Lang. They will be added in about this
 order:
 
-- `lang test`, `check`, `explain`, `translate`, `fix` and `eval`, and the
+- `lang test`, `lang explain`, `lang help NAME`, `lang fix --ai` and the
   interactive mode
 - the names of the functions in which an error happened (`= in function: …`)
 - giving memory back (executables take back matrices, but there is no

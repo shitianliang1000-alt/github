@@ -159,10 +159,30 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
   return {bytes: finish(c, start), needs: c.needs}
 }
 
+# Reads a program and the files that it imports, and looks for all mistakes
+# that can be found without making code.
+fn look_over(main_path, front) {
+  c = empty_program(false)
+  c.front = front
+  c.runtime = false
+  load(c, main_path, nil)
+  names.settle(c)
+  classes.settle(c, refuse)
+}
+
 # What the generator knows about a program, with the parts of the runtime
 # that every program needs. The compiler for each language starts with this,
 # adds the program's functions, and calls `finish`.
 fn new_program(runtime_dir, as_native) {
+  c = empty_program(as_native)
+  load(c, join_path(runtime_dir, "core.lang"), "core")
+  if as_native {
+    load(c, join_path(runtime_dir, "linux.lang"), "linux")
+  }
+  return c
+}
+
+fn empty_program(as_native) {
   c = {
     native: as_native,
     modules: {}, order: [], files: [], runtime: true, prelude: nil,
@@ -211,10 +231,6 @@ fn new_program(runtime_dir, as_native) {
     for h in tables.HOST {
       type_of(c, "i", h[2])
     }
-  }
-  load(c, join_path(runtime_dir, "core.lang"), "core")
-  if as_native {
-    load(c, join_path(runtime_dir, "linux.lang"), "linux")
   }
   return c
 }
@@ -544,7 +560,8 @@ fn load(c, path, id) {
   if has(c.modules, path) {
     return c.modules[path]
   }
-  if not file_exists(path) {
+  given = c.front != nil and has(c.front.given, path)
+  if not given and not file_exists(path) {
     print("error: cannot find " + path)
     exit(1)
   }

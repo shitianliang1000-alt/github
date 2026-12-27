@@ -37,6 +37,7 @@ int main(void) { puts("hello"); return 0; }
 $ lang build hello.c
 $ lang build hello.c hello.wasm
 $ lang check hello.c
+✓ no problems found (1 file)
 $ lang build hello.c a b
 lang: what is b for? See lang --help
 exit 2
@@ -49,6 +50,7 @@ print("this does not run either")
 if True
     pass
 $ lang check stop.py
+✓ no problems found (1 file)
 $ lang check --lang none wrong.py
   File "wrong.py", line 2
     if True

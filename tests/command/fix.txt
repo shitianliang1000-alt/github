@@ -1,0 +1,232 @@
+# `lang fix` mends what it can. It shows what is different, and changes the
+# file only when somebody says so.
+
+=== a misspelled name
++++ oops.lang
+total = 0
+for x in [1, 2, 3] {
+    total += x
+}
+print(totl)
+$ lang fix oops.lang
+--- oops.lang
++++ oops.lang
+@@ -3,3 +3,3 @@
+     total += x
+ }
+-print(totl)
++print(total)
+  line 5: 'totl' → 'total'
+to save the changes: lang fix oops.lang --write
+$ show oops.lang
+total = 0
+for x in [1, 2, 3] {
+    total += x
+}
+print(totl)
+$ lang fix oops.lang --write
+--- oops.lang
++++ oops.lang
+@@ -3,3 +3,3 @@
+     total += x
+ }
+-print(totl)
++print(total)
+  line 5: 'totl' → 'total'
+✓ saved oops.lang
+$ show oops.lang
+total = 0
+for x in [1, 2, 3] {
+    total += x
+}
+print(total)
+$ lang fix oops.lang
+✓ nothing to fix
+
+=== the result in another file
++++ oops.lang
+prnt("hello")
+$ lang fix -o new.lang oops.lang
+--- oops.lang
++++ oops.lang
+@@ -1,1 +1,1 @@
+-prnt("hello")
++print("hello")
+  line 1: 'prnt' → 'print'
+✓ saved new.lang
+$ show oops.lang
+prnt("hello")
+$ show new.lang
+print("hello")
+
+=== several mistakes, one after the other
++++ many.lang
+もし 3 > 2 { 見せる "abc" }
+print(read_text("a.txt"))
+prnt(1)
+x = 3
+もし x = 3 { print(xx) }
+$ lang fix many.lang
+--- many.lang
++++ many.lang
+@@ -1,5 +1,6 @@
++needs files.read "."
+ もし 3 > 2 { 見せる "abc" }
+ print(read_text("a.txt"))
+-prnt(1)
++print(1)
+ x = 3
+-もし x = 3 { print(xx) }
++もし x == 3 { print(x) }
+  5 行目: 「=」→「==」
+  1 行目: 「needs files.read "."」を追加
+  3 行目: 「prnt」→「print」
+  5 行目: 「xx」→「x」
+注意: 新しい版は元より多くの権限を求めています: files.read "."
+変更を保存するには: lang fix many.lang --write
+$ lang --lang en fix many.lang
+--- many.lang
++++ many.lang
+@@ -1,5 +1,6 @@
++needs files.read "."
+ もし 3 > 2 { 見せる "abc" }
+ print(read_text("a.txt"))
+-prnt(1)
++print(1)
+ x = 3
+-もし x = 3 { print(xx) }
++もし x == 3 { print(x) }
+  line 5: '=' → '=='
+  line 1: added 'needs files.read "."'
+  line 3: 'prnt' → 'print'
+  line 5: 'xx' → 'x'
+careful: the new version asks for more permissions: files.read "."
+to save the changes: lang fix many.lang --write
+
+=== permissions that are missing are added, and it says so
++++ copy.lang
+write_text("out/b.txt", read_text("data/a.txt"))
+$ lang fix copy.lang
+--- copy.lang
++++ copy.lang
+@@ -1,1 +1,3 @@
++needs files.write "out"
++needs files.read "data"
+ write_text("out/b.txt", read_text("data/a.txt"))
+  line 1: added 'needs files.write "out"'
+  line 1: added 'needs files.read "data"'
+careful: the new version asks for more permissions: files.write "out", files.read "data"
+to save the changes: lang fix copy.lang --write
+
+=== natural wording, the usual way
++++ natural.lang
+show "hello"
+fruit = ["apple"]
+fruit.append("orange")
+say size(fruit)
+display fruit
++++ natural_ja.lang
+「こんにちは」を表示する
+果物 = [「りんご」]
+果物に「みかん」を追加する
+見せる 果物
+$ lang fix natural.lang
+✓ nothing to fix
+natural wording in this program runs as it is; to write it the usual way: lang fix natural.lang --standard
+$ lang fix natural.lang --standard
+--- natural.lang
++++ natural.lang
+@@ -1,5 +1,5 @@
+-show "hello"
++print("hello")
+ fruit = ["apple"]
+-fruit.append("orange")
+-say size(fruit)
+-display fruit
++fruit.push("orange")
++print(len(fruit))
++print(fruit)
+  wrote natural wording the usual way
+to save the changes: lang fix natural.lang --write
+$ lang fix natural_ja.lang --standard
+--- natural_ja.lang
++++ natural_ja.lang
+@@ -1,4 +1,4 @@
+-「こんにちは」を表示する
++表示(「こんにちは」)
+ 果物 = [「りんご」]
+-果物に「みかん」を追加する
+-見せる 果物
++追加(果物, 「みかん」)
++表示(果物)
+  自然な書き方をいつもの書き方にしました
+変更を保存するには: lang fix natural_ja.lang --write
+
+=== changes that are far from each other
++++ far.lang
+fn f(a) {
+  prnt(a)
+}
+
+
+
+
+
+
+f(1)
+
+prnt(3)
+$ lang fix far.lang
+--- far.lang
++++ far.lang
+@@ -1,4 +1,4 @@
+ fn f(a) {
+-  prnt(a)
++  print(a)
+ }
+ 
+@@ -10,3 +10,3 @@
+ f(1)
+ 
+-prnt(3)
++print(3)
+  line 2: 'prnt' → 'print'
+  line 12: 'prnt' → 'print'
+to save the changes: lang fix far.lang --write
+
+=== it cannot write where a file is in the way
++++ oops.lang
+prnt("hello")
+$ lang fix -o oops.lang/new.lang oops.lang
+--- oops.lang
++++ oops.lang
+@@ -1,1 +1,1 @@
+-prnt("hello")
++print("hello")
+  line 1: 'prnt' → 'print'
+error[file]: file 'oops.lang/new.lang': Not a directory (os error 20)
+exit 1
+
+=== what it cannot mend stays
++++ open.lang
+print(1
+$ lang fix open.lang
+error[syntax]: unexpected end of program (expected ))
+  --> open.lang:2:1
+  |
+2 | 
+  | ^
+exit 1
+
+=== only programs in Lang
++++ add.py
+print(1 + 2)
+$ lang fix add.py
+lang: lang fix is for programs in Lang, and add.py is none
+exit 2
+$ lang fix add.lang
+lang: there is no file add.lang
+exit 2
+$ lang fix
+lang: lang fix needs the name of a file. See lang --help
+exit 2

@@ -28,7 +28,9 @@
 //   $ show out/new.txt                    (what is in a file now)
 //   there is no such file
 //
-// The folder is shown as /here, and the one around it as /around. A line that starts with # before the first
+// The files and links come before the command lines: after these, a line such
+// as "+++ program.lang" is shown by the command. The folder is shown as /here,
+// and the one around it as /around. A line that starts with # before the first
 // test is a remark.
 
 import { execFile } from "node:child_process";
@@ -77,10 +79,10 @@ function testsOf(file) {
       part = null;
     } else if (!t) {
       // A remark.
-    } else if (line.startsWith("+++ ")) {
+    } else if (line.startsWith("+++ ") && t.calls.length === 0) {
       part = { name: line.slice(4), text: [] };
       t.files.push(part);
-    } else if (line.startsWith(">>> ")) {
+    } else if (line.startsWith(">>> ") && t.calls.length === 0) {
       t.links.push(wordsOf(line.slice(4)));
       part = null;
     } else if (/^\$ (lang|show)\b/.test(line)) {

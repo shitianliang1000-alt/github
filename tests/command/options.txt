@@ -1,0 +1,75 @@
+# How the command is used, and what it says when it is used wrongly.
+
+=== options are before the file, and what comes after it is for the program
++++ words.lang
+print(args())
+$ lang words.lang one --two -3 "four five"
+["one", "--two", "-3", "four five"]
+$ lang --lang ja words.lang --lang fr
+["--lang", "fr"]
+$ lang run words.lang check
+["check"]
+
+=== permission is given before the file, too
++++ note.txt
+hello
++++ read.lang
+needs files.read "."
+print(read_text("note.txt"), args())
+$ lang --allow read.lang
+hello
+ []
+$ lang read.lang --allow
+This program asks for permission to:
+  • read files: .  (/here)
+--allow after the file is for the program; write it before the file: lang --allow read.lang
+exit 3
+$ lang --lang ja read.lang -y
+このプログラムは次の権限を求めています:
+  • ファイルの読み取り: .  (/here)
+ファイル名より後の --allow はプログラムに渡されます。ファイル名の前に書いてください: lang --allow read.lang
+exit 3
+
+=== other commands take their options anywhere
++++ hello.lang
+print("hello")
+$ lang check hello.lang --lang=pt
+✓ nenhum problema encontrado (1 arquivo)
+$ lang --lang pt check hello.lang
+✓ nenhum problema encontrado (1 arquivo)
+
+=== a file that is called like a command
++++ check
+print("I am a file")
+$ lang ./check
+I am a file
+$ lang run check
+I am a file
+
+=== what is missing or not known
++++ hello.lang
+print("hello")
+$ lang eval
+lang: lang eval needs something to calculate, as in: lang eval "1500 W * 3 h -> kWh"
+exit 2
+$ lang fix
+lang: lang fix needs the name of a file. See lang --help
+exit 2
+$ lang translate --to
+lang: --to needs something after it
+exit 2
+$ lang --fast hello.lang
+lang: there is no option --fast
+exit 2
+$ lang --lang xx hello.lang
+lang: --lang is one of en ja zh ko es fr pt none
+exit 2
+$ lang nothere.lang
+lang: there is no file nothere.lang
+exit 2
+$ lang build hello.lang hello another
+lang: what is another for? See lang --help
+exit 2
+$ lang fix hello.lang another.lang
+lang: what is another.lang for? See lang --help
+exit 2

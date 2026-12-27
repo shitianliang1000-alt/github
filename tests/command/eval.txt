@@ -1,0 +1,87 @@
+# `lang eval CODE` runs a line of code and shows the value of its last
+# statement.
+
+=== a line of code shows its value
+$ lang eval "1500 W * 3 h -> kWh"
+4.5 kWh
+$ lang eval 1 + 2
+3
+$ lang -e "$100 / 3"
+$33.333333333333…
+$ lang eval -5 + 3
+-2
+$ lang eval "[1, 2, 3]"
+[1, 2, 3]
+$ lang eval "x = 3; x * 2"
+6
+$ lang eval "match 3 { 3 => 'three', _ => 'other' }"
+three
+$ lang eval "表示(3 + 4)"
+7
+$ lang 計算 "3 + 4"
+7
+
+=== what has no value shows none
+$ lang eval "x = 5"
+$ lang eval nil
+$ lang eval "print(5)"
+5
+$ lang eval "fn f(x) => x * 2"
+
+=== mistakes are shown as in a file
+$ lang eval "1 / 0"
+error[math]: division by zero
+  --> <eval>:1:1
+  |
+1 | 1 / 0
+  | ^^^^^
+exit 1
+$ lang eval "sqrtt(4)"
+error[name]: 'sqrtt' is never defined
+  --> <eval>:1:1
+  |
+1 | sqrtt(4)
+  | ^^^^^
+  = hint: did you mean 'sqrt'?
+not run: 1 problem found.
+exit 1
+$ lang eval "[1, 2] |"
+error[syntax]: unexpected character '|'
+  --> <eval>:1:8
+  |
+1 | [1, 2] |
+  |        ^
+  = hint: for 'and' write and or &&; for 'or' write or or ||
+exit 1
+$ lang --lang ja eval "5 km + 3 kg"
+エラー[単位]: 単位が合いません: 5 km（長さ）と 3 kg（重さ）は足せません
+  --> <eval>:1:1
+  |
+1 | 5 km + 3 kg
+  | ^^^^^^^^^^^
+exit 1
+
+=== it asks for permissions like every program
++++ note.txt
+hello
+$ lang eval "read_text('note.txt')"
+error[permission]: using read_text requires declaring a permission (read files)
+  --> <eval>:1:1
+  |
+1 | read_text('note.txt')
+  | ^^^^^^^^^
+  = hint: add at the top of the file: needs files.read "."
+not run: 1 problem found.
+exit 1
+$ lang eval "needs files.read '.'; read_text('note.txt')"
+This program asks for permission to:
+  • read files: .  (/here)
+To allow this, run again with --allow.
+exit 3
+$ lang --allow eval "needs files.read '.'; read_text('note.txt')"
+hello
+
+=== without code there is nothing to calculate
+$ lang eval
+lang: lang eval needs something to calculate, as in: lang eval "1500 W * 3 h -> kWh"
+exit 2

@@ -6,40 +6,51 @@ import "check"
 # One fix can show the next problem, but it has to end.
 let ROUNDS = 20
 
-# The program with everything mended that can be: {text, changes}, where
-# `changes` is how many changes it took.
-fn mend(src, language) {
-  changes = 0
+# The program with everything mended that can be: {text, made}, where `made`
+# are the changes that it took, each {line, before, after}. `page` and `asked`
+# are the languages for messages, as in check.look_at.
+fn mend(src, page, asked = nil) {
+  made = []
   for round in 1..ROUNDS {
     fixes = []
-    for problem in check.problems_of(src, language) {
-      if problem.level == "error" {
-        fixes = fixes + problem.fixes
-      }
+    for problem in check.look_at(src, page, asked).problems {
+      fixes = fixes + problem.fixes
     }
-    made = apply(src, fixes)
-    if made.text == src {
+    next = apply(src, fixes)
+    if next.text == src {
       break
     }
-    src = made.text
-    changes += made.changes
+    src = next.text
+    made = made + next.made
   }
-  return {text: src, changes: changes}
+  return {text: src, made: made}
 }
 
-# The text with the fixes made, but for those that overlap others.
+# The text with the fixes made, but for those that overlap others. A change
+# says the line that it is in, what was there, and what is there now.
 fn apply(src, fixes) {
   out = []
   at = 0
-  count = 0
+  made = []
   for fix in sorted(fixes, f => f.start * 1000000000 + f.end) {
     if fix.start >= at {
       push(out, src[at + 1..fix.start])
       push(out, fix.text)
+      push(made, {
+        line: len(split(src[1..fix.start], "\n")), before: src[fix.start + 1..fix.end],
+        after: without_end(fix.text)
+      })
       at = fix.end
-      count += 1
     }
   }
   push(out, src[at + 1..len(src)])
-  return {text: join(out), changes: count}
+  return {text: join(out), made: made}
+}
+
+# A new line of the program without the end of the line.
+fn without_end(text) {
+  while ends_with(text, "\n") {
+    text = text[1..-2]
+  }
+  return text
 }

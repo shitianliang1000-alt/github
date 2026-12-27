@@ -54,6 +54,10 @@ fn described(permission) {
 # How a program in a language asks for a permission, without the folder:
 # needs files.read, 必要 ファイル.読む.
 fn line_for(permission, language) {
-  return languages.spellings("needs", language)[1] + " " +
-    NAMES[permission][languages.place(language)]
+  return languages.spellings("needs", language)[1] + " " + name_of(permission, language)
+}
+
+# The same without the keyword: files.read, ファイル.読む.
+fn name_of(permission, language) {
+  return NAMES[permission][languages.place(language)]
 }

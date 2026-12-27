@@ -1,0 +1,203 @@
+# lang check and lang fix: look for mistakes in programs without running them,
+# and mend those that they can.
+
+import "../language/check"
+import "../language/detect"
+import "../language/languages"
+import "../language/mend"
+import "../language/messages"
+import "../language/permissions"
+import "../language/rewrite"
+import "../language/tree"
+import "common"
+import "diff"
+import "gen"
+import "problems"
+import "reader"
+import "scripts"
+
+# ---------------------------------------------------------------- lang check
+
+# Looks at the programs that are named, or at all of them in this folder, and
+# returns the number that the command ends with. `runtime` is the folder of
+# the runtime.
+fn check_all(o, runtime) {
+  files = common.programs(o.files)
+  # What is found; `shown` are the files whose mistakes have been shown
+  # already, because another program imports them, and `languages` are those
+  # of the messages.
+  found = {errors: 0, warnings: 0, shown: {}, languages: {}}
+  for file in files {
+    text = common.text_of(file)
+    if scripts.kind(file, text) != nil {
+      # Its mistakes end the command.
+      scripts.compile(file, text, o.language, runtime, false)
+    } else {
+      look_at(file, o, found)
+    }
+  }
+  # The result is told like the mistakes when they were all in one language.
+  if len(found.languages) != 1 {
+    common.speak_to_user(o)
+  }
+  if found.errors == 0 and found.warnings == 0 {
+    if messages.is_one(len(files)) {
+      print(messages.say("✓ no problems found (\{\} file)", [len(files)]))
+    } else {
+      print(messages.say("✓ no problems found (\{\} files)", [len(files)]))
+    }
+    return 0
+  }
+  complain(messages.listed([errors(found.errors), warnings(found.warnings)]))
+  if found.errors > 0 {
+    return 1
+  }
+  return 0
+}
+
+fn look_at(file, o, found) {
+  front = reader.new_reader(common.asked(o), common.system_language(), true)
+  front.found = found
+  try {
+    gen.look_over(file, front)
+  } catch reason {
+    if reason != reader.STOP {
+      error(reason)
+    }
+  }
+  found.languages[languages.NOW.reader] = true
+}
+
+# "no errors", "1 error", "2 errors".
+fn errors(count) {
+  if count == 0 {
+    return messages.say("no errors")
+  }
+  if count == 1 {
+    return messages.say("1 error")
+  }
+  return messages.say("\{\} errors", [count])
+}
+
+fn warnings(count) {
+  if count == 0 {
+    return messages.say("no warnings")
+  }
+  if count == 1 {
+    return messages.say("1 warning")
+  }
+  return messages.say("\{\} warnings", [count])
+}
+
+# ---------------------------------------------------------------- lang fix
+
+# Mends the program o.file, shows what is different, and writes it only when
+# the user says so. Returns the number that the command ends with.
+fn fix(o) {
+  file = o.file
+  old = common.text_of(file)
+  if scripts.kind(file, old) != nil {
+    common.wrong("lang fix is for programs in Lang, and " + file + " is none")
+  }
+  look = text => check.look_at(text, common.system_language(), common.asked(o))
+  mended = mend.mend(old, common.system_language(), common.asked(o))
+  text = mended.text
+  for change in mended.made {
+    complain("  " + about_change(change))
+  }
+  usual = usual_form(text, look(text).own, file)
+  natural = usual != text
+  if natural and o.standard {
+    text = usual
+    complain("  " + messages.say("wrote natural wording the usual way"))
+  }
+  left = look(text).problems
+  difference = diff.unified(file, old, text)
+  if difference == "" and len(left) == 0 {
+    print(messages.say("✓ nothing to fix"))
+    if natural {
+      complain(messages.say(
+        "natural wording in this program runs as it is; to write it the usual way: lang fix \{\} --standard",
+        [file]))
+    }
+    return 0
+  }
+  if difference != "" {
+    print(difference)
+    more = new_permissions(look(old), look(text))
+    if len(more) > 0 {
+      complain(messages.say(
+        "careful: the new version asks for more permissions: \{\}", [join(more, ", ")]))
+    }
+  }
+  for problem in left {
+    problems.show(problem, file, text)
+  }
+  if difference != "" {
+    save(text, o)
+  }
+  if len(left) > 0 {
+    return 1
+  }
+  return 0
+}
+
+fn about_change(change) {
+  if change.before == "" {
+    return messages.say("line \{\}: added '\{\}'", [change.line, change.after])
+  }
+  return messages.say("line \{\}: '\{\}' → '\{\}'", [change.line, change.before, change.after])
+}
+
+fn save(text, o) {
+  if o.out == nil and not o.write {
+    return complain(messages.say("to save the changes: lang fix \{\} --write", [o.file]))
+  }
+  target = o.file
+  if o.out != nil {
+    target = o.out
+  }
+  try {
+    write_text(target, text)
+  } catch reason {
+    complain(messages.say("error") + "[" + messages.say("file") + "]: " + reason)
+    exit(1)
+  }
+  complain(messages.say("✓ saved \{\}", [target]))
+}
+
+# The program with natural wording written the usual way, in the language `own`
+# that its words are in, or that of its letters. It stays as it is when it
+# cannot be read.
+fn usual_form(text, own, file) {
+  language = detect.message_language(text, own)
+  if language == nil {
+    language = "en"
+  }
+  written = rewrite.translate(
+    text, language, common.text_if_there, common.before_names(file), true)
+  if written.mistake != nil {
+    return text
+  }
+  return written.text
+}
+
+# What the new version asks for and the old one does not, as it is written in
+# the program. Both are what check.look_at finds out.
+fn new_permissions(old, new) {
+  before = map(needs_of(old), need => [need.what, need.folder])
+  writer = languages.NOW.writer
+  return map(filter(needs_of(new), need => not ([need.what, need.folder] in before)), need => {
+    name = permissions.name_of(need.what, writer)
+    if need.folder == nil { name } else { name + " \"" + need.folder + "\"" }
+  })
+}
+
+fn needs_of(c) {
+  if c.mistake != nil {
+    return []
+  }
+  return map(filter(c.tree, node => node.k == "needs"), node => {
+    what: permissions.known(node.permission), folder: node.folder
+  })
+}

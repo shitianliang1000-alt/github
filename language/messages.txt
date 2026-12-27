@@ -496,3 +496,13 @@ ko: 값에는 다른 이름을 붙이세요
 es: elige otro nombre para el valor
 fr: choisissez un autre nom pour la valeur
 pt: escolha outro nome para o valor
+
+# ── The lang command (compiler/main.lang) ───────────────────────
+
+en: --allow after the file is for the program; write it before the file: lang --allow {}
+ja: ファイル名より後の --allow はプログラムに渡されます。ファイル名の前に書いてください: lang --allow {}
+zh: 文件名后面的 --allow 会传给程序，请写在文件名前面: lang --allow {}
+ko: 파일 이름 뒤의 --allow는 프로그램에 전달됩니다. 파일 이름 앞에 쓰세요: lang --allow {}
+es: --allow después del archivo es para el programa; escríbelo antes del archivo: lang --allow {}
+fr: --allow après le fichier est pour le programme ; écrivez-le avant le fichier : lang --allow {}
+pt: --allow depois do arquivo é para o programa; escreva-o antes do arquivo: lang --allow {}

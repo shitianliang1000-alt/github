@@ -4374,6 +4374,16 @@ fn b_exit0() {
   return b_exit(1)
 }
 
+# Shows the value of what `lang eval` was given, if it has one.
+fn b_answer(v) {
+  if v == NIL {
+    return NIL
+  }
+  items = list_new(1)
+  lpush(items, v)
+  return b_print(items)
+}
+
 fn b_exit(code) {
   k = want_int(code, 1, named("exit"))
   if CATCHES == 1 {

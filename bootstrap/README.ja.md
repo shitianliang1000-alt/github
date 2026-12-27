@@ -100,6 +100,10 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `compiler/x64.lang` | x86-64 プロセッサの命令の書き方 |
 | `compiler/core.lang` | コンパイラだけを取り出したもの。読めるのは、コンパイラ自身を書くのに使っている、やさしい英語のプログラムです。1〜3段目で作ります |
 | `compiler/main.lang` | `lang` コマンド |
+| `compiler/common.lang` | コマンドどうしで共有するもの：対象のファイルと、メッセージの言葉 |
+| `compiler/checking.lang` | `lang check` と `lang fix`（`language/` を使う） |
+| `compiler/diff.lang` | ファイルの新旧で違うところ |
+| `compiler/scripts.lang` | `lang` コマンドで動かす Python と C のプログラム |
 | `compiler/reader.lang` | `lang` コマンドのために、7つの言葉で書かれたプログラムを `language/` で読む |
 | `compiler/problems.lang` | まちがいを、その行といっしょに見せる |
 | `compiler/python/`、`compiler/c/` | Python と C で書いたプログラムを読んで、同じ形のコードにする |
@@ -207,7 +211,7 @@ OS も同じ方法で足していけます。それまでは、WebAssembly の�
 
 次のことには、まだ Rust 版の Lang が必要です。だいたいこの順で足していきます。
 
-- `lang test`・`check`・`explain`・`translate`・`fix`・`eval` と、対話モード
+- `lang test`・`lang explain`・`lang help 名前`・`lang fix --ai` と、対話モード
 - エラーが起きた関数の名前（`= 関数の中: …`）
 - メモリを返すこと（実行ファイルは行列のメモリを返しますが、そのほかのためのガーベジコレクタは
   まだありません。コンパイラが自分をコンパイルするときに使うのは 110 MB、実行ファイルにするときは

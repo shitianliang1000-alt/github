@@ -300,6 +300,7 @@ fn statement(p) {
       advance(p)
       s.name = name(p)
       s.handler = block(p)
+      s.finally = nil
       return s
     }
     if w == "expect" {

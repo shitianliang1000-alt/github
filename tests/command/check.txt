@@ -1,0 +1,220 @@
+# `lang check` looks for mistakes without running the programs.
+
+=== nothing is wrong
++++ hello.lang
+print("hello")
+$ lang check hello.lang
+✓ no problems found (1 file)
+$ lang チェック hello.lang
+✓ no problems found (1 file)
+$ lang --lang fr check hello.lang
+✓ aucun problème trouvé (1 fichier)
+
+=== mistakes with their places and hints
++++ oops.lang
+total = 0
+for x in [1, 2, 3] {
+    total += x
+}
+print(totl)
+$ lang check oops.lang
+error[name]: 'totl' is never defined
+  --> oops.lang:5:7
+  |
+5 | print(totl)
+  |       ^^^^
+  = hint: did you mean 'total'?
+1 error, no warnings
+exit 1
+$ lang check --lang es oops.lang
+error[nombre]: «totl» no está definido en ninguna parte
+  --> oops.lang:5:7
+  |
+5 | print(totl)
+  |       ^^^^
+  = sugerencia: ¿quisiste decir «total»?
+1 error, ninguna advertencia
+exit 1
+
+=== a program is not run
++++ note.lang
+needs files.write "."
+write_text("note.txt", "x")
+print(1 / 0)
+$ lang check note.lang
+✓ no problems found (1 file)
+$ show note.txt
+there is no such file
+
+=== warnings are no reason to stop
++++ slips.lang
+x = 1
++ 2
+print(x * 100%)
+$ lang check slips.lang
+warning[value]: nothing is done with this value
+  --> slips.lang:2:1
+  |
+2 | + 2
+  | ^^^
+  = hint: to go on with the line before, put the '+' at its end
+warning[unit]: 100% of a number is the number itself
+  --> slips.lang:3:7
+  |
+3 | print(x * 100%)
+  |       ^^^^^^^^
+  = hint: to show it as a percentage, write x -> %
+no errors, 2 warnings
+
+=== all programs in the folder, or those that are named
++++ a.lang
+print(aa)
++++ sub/b.lang
+print(bb + cc)
++++ sub/c.ktb
+print("from the time of Kotoba")
++++ .hidden/d.lang
+print(dd)
++++ node_modules/e.lang
+print(ee)
++++ notes.txt
+print(ff)
+$ lang check
+error[name]: 'aa' is never defined
+  --> a.lang:1:7
+  |
+1 | print(aa)
+  |       ^^
+error[name]: 'bb' is never defined
+  --> sub/b.lang:1:7
+  |
+1 | print(bb + cc)
+  |       ^^
+error[name]: 'cc' is never defined
+  --> sub/b.lang:1:12
+  |
+1 | print(bb + cc)
+  |            ^^
+  = hint: to use it as a unit, write it right after a number (e.g. 5 cc, €1.65/cc)
+3 errors, no warnings
+exit 1
+$ lang check sub
+error[name]: 'bb' is never defined
+  --> sub/b.lang:1:7
+  |
+1 | print(bb + cc)
+  |       ^^
+error[name]: 'cc' is never defined
+  --> sub/b.lang:1:12
+  |
+1 | print(bb + cc)
+  |            ^^
+  = hint: to use it as a unit, write it right after a number (e.g. 5 cc, €1.65/cc)
+2 errors, no warnings
+exit 1
+$ lang check sub/c.ktb a.lang
+error[name]: 'aa' is never defined
+  --> a.lang:1:7
+  |
+1 | print(aa)
+  |       ^^
+1 error, no warnings
+exit 1
+
+=== mistakes in imported files, each of them once
++++ main.lang
+import "lib/shop"
+print(shop.price(3))
++++ lib/shop.lang
+fn price(n) => n * unitprice
+$ lang check main.lang
+error[name]: 'unitprice' is never defined
+  --> lib/shop.lang:1:20
+  |
+1 | fn price(n) => n * unitprice
+  |                    ^^^^^^^^^
+1 error, no warnings
+exit 1
+$ lang check main.lang lib/shop.lang
+error[name]: 'unitprice' is never defined
+  --> lib/shop.lang:1:20
+  |
+1 | fn price(n) => n * unitprice
+  |                    ^^^^^^^^^
+1 error, no warnings
+exit 1
+$ lang check
+error[name]: 'unitprice' is never defined
+  --> lib/shop.lang:1:20
+  |
+1 | fn price(n) => n * unitprice
+  |                    ^^^^^^^^^
+1 error, no warnings
+exit 1
+
+=== an imported file that is not there
++++ main.lang
+import "shop"
+print(shop.price(3))
+$ lang check main.lang
+error[file]: cannot import 'shop.lang': No such file or directory
+  --> main.lang:1:1
+  |
+1 | import "shop"
+  | ^^^^^^^^^^^^^
+1 error, no warnings
+exit 1
+
+=== classes that cannot be
++++ circle.lang
+class A(B) { x }
+class B(A) { y }
++++ parent.lang
+x = 5
+class C(x) { y }
+$ lang check circle.lang parent.lang
+error[type]: a class cannot come from itself (A → B → A)
+  --> circle.lang:2:9
+  |
+2 | class B(A) { y }
+  |         ^
+error[type]: the parent of a class has to be the name of a class
+  --> parent.lang:2:9
+  |
+2 | class C(x) { y }
+  |         ^
+2 errors, no warnings
+exit 1
+
+=== the result of programs in one language, and in several
++++ ja.lang
+表示(「こんにちは」)
++++ en.lang
+print("hello")
+$ lang check ja.lang
+✓ 問題は見つかりませんでした（1 ファイル）
+$ lang check ja.lang en.lang
+✓ no problems found (2 files)
+$ lang check --lang ja ja.lang en.lang
+✓ 問題は見つかりませんでした（2 ファイル）
+
+=== programs in Python and C
++++ add.py
+print(1 + 2)
++++ broken.py
+print(1 +
++++ add.c
+int main(void) { return 0; }
+$ lang check add.py add.c
+✓ no problems found (2 files)
+$ lang check broken.py
+  File "/here/broken.py", line 1
+    print(1 +
+         ^
+SyntaxError: '(' was never closed
+exit 1
+
+=== a file that is not there
+$ lang check nothere.lang
+lang: there is no file nothere.lang
+exit 2

@@ -114,7 +114,7 @@ fn problem_json(src, places, p) {
 
 fn mended(src, language) {
   made = mend.mend(src, language)
-  return json.object({text: json.quoted(made.text), changes: made.changes})
+  return json.object({text: json.quoted(made.text), changes: len(made.made)})
 }
 
 fn completion(src, language, at) {
