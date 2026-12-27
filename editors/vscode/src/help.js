@@ -144,6 +144,7 @@ const KINDS = {
   name: CompletionItemKind.Variable,
   constant: CompletionItemKind.Constant,
   unit: CompletionItemKind.Unit,
+  color: CompletionItemKind.Color,
 };
 
 // The text to insert: the selected part is typed over first, and then the
@@ -159,15 +160,20 @@ function snippetOf({ insert, select: [from, to] }) {
   return new vscode.SnippetString(`${plain(insert.slice(0, from))}\${1:${chosen}}${rest}`);
 }
 
+// In a text there is something to suggest only where it names a color.
+const QUOTES = ["\"", "「"];
+
 const suggestions = {
-  provideCompletionItems(document, position) {
+  provideCompletionItems(document, position, _, { triggerCharacter } = {}) {
     const answer = ask("complete", document, position);
     if (!answer) return null;
+    if (QUOTES.includes(triggerCharacter) && answer.items[0]?.kind !== "color") return null;
     const range = rangeOf(document, answer);
     const typed = document.getText(range.with({ end: position }));
     const items = answer.items.map((entry, i) => {
       const { label, kind, detail, doc, head } = entry;
       const meaning = kind === "keyword" || kind === "outline" ? detail : doc;
+      const [cursor, end] = entry.select;
       const item = new vscode.CompletionItem(
         { label, description: meaning.split("\n")[0] }, KINDS[kind],
       );
@@ -182,13 +188,32 @@ const suggestions = {
         const first = document.lineAt(0).text.startsWith("#!") ? 1 : 0;
         item.additionalTextEdits = [vscode.TextEdit.insert(new vscode.Position(first, 0), head)];
       }
-      if (/[(（]/.test(entry.insert)) {
+      if (cursor === end && QUOTES.includes(entry.insert[cursor - 1])) {
+        item.command = { title: "", command: "editor.action.triggerSuggest" };
+      } else if (/[(（]/.test(entry.insert)) {
         item.command = { title: "", command: "editor.action.triggerParameterHints" };
       }
       return item;
     });
     // Another letter can bring other words.
     return new vscode.CompletionList(items, true);
+  },
+};
+
+// ------------------------------------------------------------- swatches
+
+// A small square of the color before its name: color("green"). It opens the
+// editor's own color picker.
+const swatches = {
+  provideDocumentColors(document) {
+    return (ask("swatches", document) ?? []).map(([from, to, color]) => new vscode.ColorInformation(
+      rangeOf(document, { from, to }),
+      new vscode.Color(...[1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255), 1),
+    ));
+  },
+  provideColorPresentations({ red, green, blue }) {
+    const digits = [red, green, blue].map((x) => Math.round(x * 255).toString(16).padStart(2, "0"));
+    return [new vscode.ColorPresentation(`#${digits.join("")}`)];
   },
 };
 
@@ -263,7 +288,8 @@ export function provideHelp(context) {
     languages.registerCodeActionsProvider(LANG, fixes, {
       providedCodeActionKinds: [vscode.CodeActionKind.QuickFix, FIX_ALL],
     }),
-    languages.registerCompletionItemProvider(LANG, suggestions, "."),
+    languages.registerCompletionItemProvider(LANG, suggestions, ".", ...QUOTES),
+    languages.registerColorProvider(LANG, swatches),
     languages.registerHoverProvider(LANG, help),
     languages.registerSignatureHelpProvider(LANG, parameters, "(", ",", "（"),
     languages.registerDefinitionProvider(LANG, definitions),

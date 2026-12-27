@@ -444,3 +444,26 @@ show([1, 2]); print(other(1))
 ---
 2:1-2:3 warning 名称: 这里会把函数 '面积' 替换掉
   请给这个值取别的名字
+
+=== a color that nobody knows
+? problems en
+window "A" {
+  color("gren")
+  color(["red", "nothing like it"]) { print "x" }
+}
+---
+2:9-2:15 error name: there is no color 'gren'
+  did you mean 'green'?
+  2:10-2:14 becomes "green"
+3:17-3:34 error name: there is no color 'nothing like it'
+  the colors are red, orange, yellow, lime, green, teal, sky blue, blue, navy, purple, pink, brown, gray, black, white; any other is written like #1a7f5c
+
+=== the same in Japanese
+? problems ja
+画面 {
+  色「みどいろ」 { 表示「あ」 }
+}
+---
+2:4-2:10 error 名前: 「みどいろ」という色はありません
+  もしかして: みどり
+  2:5-2:9 becomes "みどり"

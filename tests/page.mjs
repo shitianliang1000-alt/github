@@ -9,7 +9,7 @@
 // installed. With --pictures, the pictures of the documents are made again.
 
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -104,6 +104,14 @@ class Page {
     await page.tell("Page.navigate", { url });
     await page.until("document.querySelector('h1, [role=tab]')", "the window");
     return page;
+  }
+
+  async dark(yes) {
+    await this.tell("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value: yes ? "dark" : "light" },
+        { name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await pause(50);
   }
 
   size(width, height, deviceScaleFactor = 1) {
@@ -412,6 +420,43 @@ await test("a program ends when its page is closed", async () => {
   same(await program.ended, 0, "its number");
 });
 
+// ---------------------------------------------------------------- the colors
+
+const HUES = ["red", "orange", "yellow", "lime", "green", "teal", "sky blue", "blue", "navy", "purple",
+  "pink", "brown", "gray", "black", "white", "light green", "dark red"];
+writeFileSync(join(work, "hues.lang"), `
+window "None" { print "The window has its own color."; button "Go" { }; button "Stop" { } }
+for name in ${JSON.stringify(HUES)} {
+  window name {
+    color(name)
+    heading "Heading"
+    size = select("Size", ["Small", "Large"], "Large")
+    number = input("Number", 3)
+    level = slider("Level", 0..10, 4)
+    on = checkbox("On", true)
+    color(name) { heading "Words"; print "These words have the color." }
+    show_big("Number", number)
+    button "Go" { print "Gone." }
+    card "Card" { color(name); print "Text in a card"; button "Again" { } }
+    card "Other" { button "Main" { }; button "Second" { } }
+    chart({a: 1, b: 2})
+  }
+}
+`);
+await test("every color can be read by day and by night", async () => {
+  const program = await ways["as one page"]("hues.lang");
+  const page = await Page.open(program.url);
+  for (const dark of [false, true]) {
+    await page.dark(dark);
+    for (const name of ["None", ...HUES]) {
+      await page.press("tab", name);
+      await readable(page, `${name}, ${dark ? "dark" : "light"}`);
+    }
+  }
+  same(page.troubles, [], "messages of the browser");
+  await page.close();
+});
+
 // ------------------------------------------------------------- the examples
 
 // They work in a copy of their folder: two of them write files.
@@ -427,6 +472,9 @@ for (const file of readdirSync(examples).filter((f) => f.endsWith(".lang")).sort
       await fits(page);
     }
     await fits(page);
+    await readable(page, "light");
+    await page.dark(true);
+    await readable(page, "dark");
     same(page.troubles, [], "messages of the browser");
     await page.close();
     program.stop();
@@ -451,13 +499,63 @@ async function fits(page) {
   }
 }
 
+// Whether every text stands out from what is behind it: 4.5 to 1, as the rules
+// for pages that all can read say (WCAG 2.2, 1.4.3).
+async function readable(page, where) {
+  const poor = await page.get(`(() => {
+    const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 })
+      .getContext("2d", { willReadFrequently: true });
+    const light = (layers) => {
+      for (const [color, alpha] of [["#808080", 1], ...layers]) {
+        pen.globalAlpha = alpha;
+        pen.fillStyle = color;
+        pen.fillRect(0, 0, 1, 1);
+      }
+      const [r, g, b] = Array.from(pen.getImageData(0, 0, 1, 1).data, (x) => (x /= 255) <= 0.04045
+        ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+    };
+    const poor = [];
+    for (const node of document.querySelectorAll("body *")) {
+      const words = node.matches("input[type=text], input[type=date], textarea, select") ? node.value
+        : Array.from(node.childNodes, (one) => (one.nodeType === 3 ? one.data.trim() : "")).join("");
+      if (words === "" || node.closest(".held") || !node.checkVisibility() || node.offsetWidth === 1) continue;
+      const layers = [];
+      let alpha = 1;
+      for (let part = node; part; part = part.parentElement) {
+        const { backgroundColor, opacity } = getComputedStyle(part);
+        layers.unshift([backgroundColor, 1]);
+        alpha *= opacity;
+      }
+      const [a, b] = [light(layers), light([...layers, [getComputedStyle(node).color, alpha]])];
+      const ratio = Math.max(a, b) / Math.min(a, b);
+      if (ratio < 4.5) poor.push(words.slice(0, 20) + " " + ratio.toFixed(2));
+    }
+    return poor;
+  })()`);
+  if (poor.length > 0) throw new Error(`hard to read (${where}): ${poor.join(", ")}`);
+}
+
 // ------------------------------------------------------------- the pictures
+
+// "docs/windows.en.md: Title" is the program of this document whose window has
+// the title.
+function ofDocument(name) {
+  const [file, title] = name.split(": ");
+  if (!title) return undefined;
+  const text = readFileSync(join(root, file), "utf8");
+  const program = Array.from(text.matchAll(/^```lang\n(.*?)^```$/gms), ([, one]) => one)
+    .find((one) => one.includes(title));
+  writeFileSync(join(examples, "document.lang"), program);
+  return "document.lang";
+}
 
 if (pictures) {
   mkdirSync(pictures, { recursive: true });
   for (const [name, file, end] of [["share", "share_ja.lang"], ["split", "split_bill.lang"],
-    ["budget-ja", "budget_ja.lang", "記録"], ["budget", "budget.lang", "Records"]]) {
-    const program = await start(file, examples);
+    ["budget-ja", "budget_ja.lang", "記録"], ["budget", "budget.lang", "Records"],
+    ["color", "docs/windows.en.md: This month"], ["color-ja", "docs/windows.ja.md: 今月の予算"]]) {
+    const program = await start(ofDocument(file) ?? file, examples);
     for (const dark of [false, true]) {
       const page = await Page.open(program.url, { width: 420, height: 300, dark, scale: 2 });
       await pause(400);

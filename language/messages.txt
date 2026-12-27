@@ -1040,3 +1040,27 @@ ko: 파일이나 다른 프로그램에서 오는 줄도 대화형 모드로 실
 es: el modo interactivo también para líneas de un archivo o de otro programa
 fr: le mode interactif aussi pour des lignes d'un fichier ou d'un autre programme
 pt: o modo interativo também para linhas de um arquivo ou de outro programa
+
+en: the name of a color
+ja: 色の名前
+zh: 颜色的名称
+ko: 색 이름
+es: el nombre de un color
+fr: le nom d'une couleur
+pt: o nome de uma cor
+
+en: there is no color '{}'
+ja: 「{}」という色はありません
+zh: 没有“{}”这种颜色
+ko: '{}'이라는 색은 없습니다
+es: no hay ningún color '{}'
+fr: il n'y a pas de couleur « {} »
+pt: não há nenhuma cor '{}'
+
+en: the colors are {}; any other is written like #1a7f5c
+ja: 使える色は {} です。ほかの色は #1a7f5c のように書きます
+zh: 可用的颜色有 {}；其他颜色写成 #1a7f5c 这样
+ko: 쓸 수 있는 색은 {}입니다. 다른 색은 #1a7f5c처럼 씁니다
+es: los colores son {}; cualquier otro se escribe como #1a7f5c
+fr: les couleurs sont {} ; toute autre s'écrit comme #1a7f5c
+pt: as cores são {}; qualquer outra se escreve como #1a7f5c

@@ -12,6 +12,7 @@ import "core"
 import "fields"
 import "json"
 import "page"
+import "tones"
 import "world"
 
 # The windows of the program:
@@ -22,12 +23,17 @@ import "world"
 #   order        the fields that it shows now
 #   blocks       those of its buttons and timers, by their ids
 #   told         what these showed when they ran last, by their ids
+#   c            its colors, if the program gives it one
 let WINDOWS = []
 
-# What is being made now: the window, the list for its nodes, how often each
-# id has been used, and whether it is the block of a button that runs, and
-# not that of the window.
-let NOW = {window: nil, nodes: [], used: {}, pressed: false}
+# What is being made now: the window, what holds the nodes (the window, a card
+# or a row) and the list for them, how often each id has been used, whether it
+# is the block of a button that runs, and not that of the window, and the
+# colors that the program has asked for.
+let NOW = {window: nil, holder: nil, nodes: [], used: {}, pressed: false, c: nil}
+
+# The colors that the program has named, as the page gets them (tones.lang).
+let COLORS = {}
 
 # Whether something has happened since the windows were made, and the number
 # that the program has ended with, or nil.
@@ -43,6 +49,9 @@ fn is_drawing() {
 }
 
 fn put(node) {
+  if NOW.c != nil {
+    node.c = NOW.c
+  }
   push(NOW.nodes, node)
 }
 
@@ -77,12 +86,17 @@ fn want_block(block, i, name) {
   }
 }
 
-# Runs a block that makes the nodes in this list.
-fn fill(nodes, block) {
-  before = NOW.nodes
-  NOW.nodes = nodes
+# Runs a block that makes the nodes in this one. The color of the node is
+# theirs too.
+fn fill(node, block) {
+  before = [NOW.holder, NOW.nodes, NOW.c]
+  NOW.holder = node
+  NOW.nodes = node.nodes
+  NOW.c = nil
   wrong = page.rt_run(block)
-  NOW.nodes = before
+  NOW.holder = before[1]
+  NOW.nodes = before[2]
+  NOW.c = before[3]
   if wrong != nil {
     page.rt_again(wrong)
   }
@@ -100,7 +114,7 @@ fn b_window(title, block) {
   want_block(block, 2, name)
   push(WINDOWS, {
     title: title, body: block, nodes: [], wrong: false, states: {}, order: [],
-    blocks: {}, told: {}
+    blocks: {}, told: {}, c: nil
   })
 }
 
@@ -113,7 +127,7 @@ fn b_row(block) {
   want_block(block, 1, named("row"))
   node = {k: "row", nodes: []}
   put(node)
-  fill(node.nodes, block)
+  fill(node, block)
 }
 
 fn b_card(title, block) {
@@ -121,13 +135,77 @@ fn b_card(title, block) {
   want_block(block, 2, named("card"))
   node = {k: "card", title: str(title), nodes: []}
   put(node)
-  fill(node.nodes, block)
+  fill(node, block)
 }
 
 fn b_card_only(block) {
   want_window(named("card"))
   want_block(block, 1, named("card"))
   b_card("", block)
+}
+
+# The color of the window, the card or the row that this is in.
+fn b_color(c) {
+  want_drawing(named("color"))
+  NOW.holder.c = colors_of(c)
+}
+
+# The color of what the block shows.
+fn b_color_in(c, block) {
+  want_window(named("color"))
+  want_block(block, 2, named("color"))
+  before = NOW.c
+  NOW.c = colors_of(c)
+  wrong = page.rt_run(block)
+  NOW.c = before
+  if wrong != nil {
+    page.rt_again(wrong)
+  }
+}
+
+# A list has a color for each line or bar of a chart.
+fn colors_of(c) {
+  if type(c) == "list" and len(c) > 0 {
+    return map(c, color_of)
+  }
+  return [color_of(c)]
+}
+
+fn color_of(c) {
+  if type(c) != "string" {
+    core.rt_bad_arg(1, named("color"), said("the name of a color"), c)
+  }
+  if not has(COLORS, c) {
+    lab = tones.find(c)
+    if lab == nil {
+      # Those that are offered in the language of the reader come first.
+      offered = tones.names_in(said("en"))
+      between = ", "
+      if said("en") in ["ja", "zh"] {
+        between = "、"
+      }
+      hint = core.say1(said("the colors are \{}; any other is written like #1a7f5c"),
+        join(offered, between))
+      near = nearest(lower(c), offered)
+      if near == nil {
+        near = nearest(lower(c), tones.names_of(nil))
+      }
+      if near != nil {
+        hint = core.say1(said("did you mean '\{}'?"), near)
+      }
+      core.fail(said("name"), core.say1(said("there is no color '\{}'"), c), hint)
+    }
+    COLORS[c] = tones.tones(lab)
+  }
+  return COLORS[c]
+}
+
+fn nearest(name, names) {
+  near = nil
+  for other in names {
+    near = core.nearer(name, other, near)
+  }
+  return near
 }
 
 fn b_heading(text) {
@@ -247,8 +325,14 @@ fn b_input_or(label, value) {
   }
   s = state_of(kind, label, value, name)
   marks = fields.marks_of(value)
-  put({k: "field", kind: kind, s: s, before: marks[1], after: marks[2]})
+  put({k: "field", kind: kind, s: s, before: marks[1], after: marks[2],
+    blank: kind == "text" and value == "", steps: kind == "number" and is_step(value)})
   return s.value
+}
+
+# Whether one more or one less makes a difference, as for a number of people.
+fn is_step(n) {
+  return n >= 0 and n <= 50 and floor(n) == n
 }
 
 fn b_checkbox(label) {
@@ -555,6 +639,7 @@ fn draw(w) {
   order = w.order
   w.order = []
   w.blocks = {}
+  w.c = nil
   nodes = []
   wrong = run(w, nodes, w.body, false)
   w.nodes = nodes
@@ -573,9 +658,11 @@ fn draw(w) {
 # it, in the list. Returns whether something did.
 fn run(w, nodes, block, pressed) {
   NOW.window = w
+  NOW.holder = w
   NOW.nodes = nodes
   NOW.used = {}
   NOW.pressed = pressed
+  NOW.c = nil
   wrong = page.rt_run(block)
   NOW.window = nil
   if wrong == nil {
@@ -678,7 +765,7 @@ fn answer(text) {
 }
 
 fn shown_window(w) {
-  return {title: w.title, held: is_held(w), nodes: map(w.nodes, for_page)}
+  return {title: w.title, held: is_held(w), c: w.c, nodes: map(w.nodes, for_page)}
 }
 
 fn get_window(i) {

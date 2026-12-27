@@ -190,6 +190,7 @@ let BUILTINS = {
   button: {"1": "windows.b_button_only", "2": "windows.b_button"},
   row: {"1": "windows.b_row"},
   card: {"1": "windows.b_card_only", "2": "windows.b_card"},
+  color: {"1": "windows.b_color", "2": "windows.b_color_in"},
   heading: {"1": "windows.b_heading"},
   checkbox: {"1": "windows.b_checkbox", "2": "windows.b_checkbox_or"},
   slider: {"2": "windows.b_slider", "3": "windows.b_slider_from"},

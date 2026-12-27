@@ -8,7 +8,7 @@
 # what the item is for. `head` is a line the program needs at its top as well
 # (# lang: es, for Spanish, French and Portuguese keywords).
 #
-# Kinds: keyword outline builtin function class name constant unit.
+# Kinds: keyword outline builtin function class name constant unit color.
 
 import "colors"
 import "detect"
@@ -20,8 +20,10 @@ import "windows"
 import "names"
 import "natural"
 import "outlines"
+import "swatches"
 import "symbols"
 import "translate"
+import "../runtime/tones"
 import "../runtime/units"
 import "words"
 
@@ -71,7 +73,13 @@ fn suggest(src, at, page) {
   if s.language in TO_BE_NAMED and not (s.language in program.keywords.languages) {
     s.head = "# lang: " + s.language + "\n"
   }
-  if quoted {
+  named = swatches.typed_from(d, at)
+  if named != nil {
+    # color("gr
+    start = named
+    s.typed = lower(src[start + 1..at])
+    offer_colors(s)
+  } else if quoted {
     offer_own_names(s, src[start + 1..at])
   } else if not around.silent {
     if s.for_unit or s.after_number {
@@ -252,6 +260,12 @@ fn offer_units(s) {
   }
 }
 
+fn offer_colors(s) {
+  for i, one in tones.colors() {
+    offer(s, tones.names_in(s.language)[i], "color", tones.names_of(one), false, i, {detail: one[1]})
+  }
+}
+
 # Those of the program's language, and the English ones, which work in every
 # program, once they are typed.
 fn offer_keywords(s) {
@@ -385,7 +399,11 @@ fn for_windows(s) {
 
 fn offer_function(s, about, name, aliases, shy) {
   more = call_of(name, not contains(about.sig, "()"), s.parens)
-  if contains(about.sig, "\{ … \}") and s.parens and not s.dot {
+  if about.names[1] == "color" and s.parens and not s.dot {
+    # The next thing is to choose one.
+    quotes = quotes_in(s.language)
+    more = {insert: name + "(" + quotes[1] + quotes[2] + ")", select: [len(name) + 2, len(name) + 2]}
+  } else if contains(about.sig, "\{ … \}") and s.parens and not s.dot {
     more = {}
     if s.blocks {
       more = with_block(s, name, about.sig)
@@ -415,6 +433,13 @@ fn call_of(name, takes, parens) {
   return {insert: name + "()", select: [at, at]}
 }
 
+fn quotes_in(language) {
+  if language == "ja" {
+    return ["「", "」"]
+  }
+  return ["\"", "\""]
+}
+
 # A function with a block after it, to be filled in: button "name" \{ … }.
 fn with_block(s, name, sig) {
   head = name
@@ -423,10 +448,7 @@ fn with_block(s, name, sig) {
     head += "(" + outlines.blank("1 s", s.language) + ")"
     select = [len(name) + 1, len(name) + 2]
   } else if contains(sig, "(") and not s.labelled {
-    quotes = ["\"", "\""]
-    if s.language == "ja" {
-      quotes = ["「", "」"]
-    }
+    quotes = quotes_in(s.language)
     word = outlines.blank("name", s.language)
     head += " " + quotes[1] + word + quotes[2]
     select = [len(name) + 2, len(name) + 2 + len(word)]

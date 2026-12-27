@@ -3,8 +3,8 @@
 [日本語](windows.ja.md)
 
 A few lines make a window with fields and buttons. You write only what there is
-to see. Lang takes care of where things go, of the colors, and of how it looks
-on a phone or on a dark screen.
+to see. Lang takes care of where things go, and of how it looks on a phone or on
+a dark screen. It chooses the colors too, unless [you do](#colors).
 
 ```lang
 window "Split the bill" {
@@ -97,7 +97,7 @@ window "Count" {
 | You write | What it makes | What it gives |
 |---|---|---|
 | `input("Name")` | a field with one line | a text |
-| `input("People", 4)` | a field for a number; `4` is what it has at first | a number |
+| `input("People", 4)` | a field for a number; `4` is what it has at first. A small whole number has − and + beside it | a number |
 | `input("Bill", $86.50)` | a field for a number with a unit | an amount like `$86.50` |
 | `input("Date", today())` | a field for a date | a text like `"2026-12-26"` |
 | `input("Notes", "first line\nsecond line")` | a field with many lines, when the first value has more than one | a text |
@@ -181,11 +181,72 @@ window "To do" {
 }
 ```
 
+## Colors
+
+A window is blue. If you would like another color, say so in it. A block after
+`color` gives the color only to what the block shows:
+
+```lang
+window "This month" {
+  color("green")
+  budget = input("Budget", $600)
+  spent = input("Spent", $432)
+  if spent <= budget {
+    show_big("Left", budget - spent)
+  } else {
+    color("red") { show_big("Too much", spent - budget) }
+  }
+}
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/window-color-dark.png">
+  <img src="images/window-color.png" width="420" alt="The window “This month”: the budget is $600 and $432 are spent. Below, in large numbers on green: left $168">
+</picture>
+
+| You write | What has the color |
+|---|---|
+| `color("green")` | the window; in a `card` or a `row`, only that |
+| `color("red") { … }` | what the block shows: numbers, buttons, words, cards |
+| `color(["red", "blue"]) { line_chart(…) }` | the lines or bars of a chart, one after the other |
+
+There are 15 names in each language, and `light` and `dark` go with all of them:
+`"light green"`. Any other color is written as on web pages: `"#1a7f5c"`.
+
+| English | 日本語 | 中文 | 한국어 | Español | Français | Português |
+|---|---|---|---|---|---|---|
+| `red` | `赤` | `红色` | `빨강` | `rojo` | `rouge` | `vermelho` |
+| `orange` | `オレンジ` | `橙色` | `주황` | `naranja` | `orange` | `laranja` |
+| `yellow` | `黄色` | `黄色` | `노랑` | `amarillo` | `jaune` | `amarelo` |
+| `lime` | `黄緑` | `黄绿色` | `연두` | `lima` | `vert citron` | `verde limão` |
+| `green` | `緑` | `绿色` | `초록` | `verde` | `vert` | `verde` |
+| `teal` | `青緑` | `蓝绿色` | `청록` | `turquesa` | `turquoise` | `turquesa` |
+| `sky blue` | `水色` | `天蓝色` | `하늘색` | `celeste` | `bleu ciel` | `azul claro` |
+| `blue` | `青` | `蓝色` | `파랑` | `azul` | `bleu` | `azul` |
+| `navy` | `紺` | `深蓝色` | `남색` | `azul marino` | `bleu marine` | `azul marinho` |
+| `purple` | `紫` | `紫色` | `보라` | `morado` | `violet` | `roxo` |
+| `pink` | `ピンク` | `粉色` | `분홍` | `rosa` | `rose` | `rosa` |
+| `brown` | `茶色` | `棕色` | `갈색` | `marrón` | `marron` | `marrom` |
+| `gray` | `灰色` | `灰色` | `회색` | `gris` | `gris` | `cinza` |
+| `black` | `黒` | `黑色` | `검정` | `negro` | `noir` | `preto` |
+| `white` | `白` | `白色` | `하양` | `blanco` | `blanc` | `branco` |
+| `light …` | `薄い…` | `浅…` | `연한 …` | `… claro` | `… clair` | `… claro` |
+| `dark …` | `濃い…` | `深…` | `진한 …` | `… oscuro` | `… foncé` | `… escuro` |
+
+Where a color would make words hard to read, Lang makes it a little darker or
+lighter. So one color is enough for bright and for dark screens. On a dark
+screen, `"black"` is white.
+
+The [extension for VS Code](../editors/vscode/README.md#english) lists the names
+as soon as you type the quote, and shows each color beside its name.
+
 ## Buttons
 
 The block of `button "Add" { … }` runs once each time somebody presses it.
 
 - Enter in a field presses the next button.
+- A button right after an empty field for a text shares its line, as in the list
+  above.
 - What the block prints appears below the button and stays there until something
   changes.
 - `exit()` ends the program.
@@ -238,7 +299,7 @@ on. Once what was typed is corrected, the window is back.
 
 ## What is still missing
 
-- Pictures, choosing a file, and colors or sizes of your own.
+- Pictures, choosing a file, and sizes of your own.
 - While a window is open, the program does not give memory back. With a fast timer
   that runs for days, it slowly needs more.
 
@@ -252,6 +313,7 @@ Every program can use the names of every language.
 | `button` | `ボタン` | `按钮` | `버튼` | `botón` | `bouton` | `botão` |
 | `row` | `横並び` | `横排` | `가로줄` | `fila` | `rangée` | `fileira` |
 | `card` | `カード` | `卡片` | `카드` | `tarjeta` | `carte` | `cartão` |
+| `color` | `色` | `颜色` | `색` | `color` | `couleur` | `cor` |
 | `heading` | `見出し` | `标题` | `제목` | `encabezado` | `titre` | `título` |
 | `checkbox` | `チェック` | `复选框` | `체크박스` | `casilla` | `case_à_cocher` | `caixa_de_seleção` |
 | `slider` | `スライダー` | `滑块` | `슬라이더` | `deslizador` | `curseur` | `controle_deslizante` |

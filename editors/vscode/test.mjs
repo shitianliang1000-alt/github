@@ -126,6 +126,30 @@ const { providers } = editor;
   delete editor.settings["lang.language"];
 }
 {
+  // The names of colors come up with the quote, and nothing does in other texts.
+  const [document, place] = write('window { color("‸") }');
+  const typed = { triggerCharacter: '"' };
+  const { items } = providers.suggestions.provideCompletionItems(document, place, null, typed);
+  check("colors", items.slice(0, 2).map((i) => [i.label.label, i.kind, i.detail, `${i.range}`]), [
+    ["red", "Color", "#e5352c", "1:17-1:17"], ["orange", "Color", "#f26a0d", "1:17-1:17"],
+  ]);
+  const [other, inside] = write('window { print("a"‸) }');
+  check("no colors in other texts",
+    providers.suggestions.provideCompletionItems(other, inside, null, typed), null);
+  const [start, here] = write("window { colo‸ }");
+  const [first] = providers.suggestions.provideCompletionItems(start, here).items;
+  check("the function for colors asks for one", [first.insertText.value, first.command.command],
+    ['color("$0")', "editor.action.triggerSuggest"]);
+}
+{
+  const [document] = write('window { color("green"); color("#ffcc00") { print "Sun" } }‸');
+  const { swatches } = providers;
+  const found = swatches.provideDocumentColors(document);
+  check("swatches", found.map(({ range, color }) => [`${range}`, swatches.provideColorPresentations(color)]), [
+    ["1:17-1:22", [{ label: "#1c9c4c" }]], ["1:33-1:40", [{ label: "#ffcc00" }]],
+  ]);
+}
+{
   const [document, place] = write("print(ro‸und(2.5))");
   const { contents, range } = providers.help.provideHover(document, place);
   check("help", `${range} ${contents.value.split("\n").slice(0, 2).join(" / ")}`,

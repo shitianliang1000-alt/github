@@ -110,6 +110,8 @@ function range(program, part) {
 const shown = {
   colors: (answer, program) =>
     answer.map(([from, to, color]) => `${COLORS[color]} ${program.slice(from, to)}`),
+  swatches: (answer, program) =>
+    answer.map(([from, to, color]) => `${range(program, { from, to })} ${color}`),
   problems: (answer, program) =>
     answer.flatMap((p) => [
       `${range(program, p)} ${p.level} ${p.kind}: ${p.message}`,

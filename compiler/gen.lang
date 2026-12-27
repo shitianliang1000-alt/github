@@ -79,7 +79,7 @@ let PARTS = {
   dates: ["calendar", "encodings", "world", "dates"],
   json: ["json"],
   fields: ["page", "fields"],
-  windows: ["json", "page", "fields", "windows"],
+  windows: ["json", "page", "fields", "tones", "windows"],
   csv: ["encodings", "csv"]
 }
 # They are loaded after the program's own files, like this one, which asks the

@@ -1,0 +1,70 @@
+# The colors that a program names: color("green"). An editor shows each one
+# beside its name, and offers the names while somebody writes one.
+
+import "draft"
+import "languages"
+import "natural"
+import "../runtime/tones"
+
+# The colors of a program, given as a draft, with their places between the
+# quotes: [[start, end, "#rrggbb"], …].
+fn swatches_in(d) {
+  toks = d.toks
+  found = []
+  for i, kind in toks.kinds {
+    if kind == "text" and is_color(d, i - 1) {
+      start = toks.starts[i] + 1
+      end = toks.ends[i] - 1
+      lab = tones.find(d.src[start + 1..end])
+      if lab != nil {
+        push(found, [start, end, tones.digits_of(lab)])
+      }
+    }
+  }
+  return found
+}
+
+# Where the name of a color starts that is being written at a place, or nil.
+fn typed_from(d, at) {
+  toks = d.toks
+  for i, kind in toks.kinds {
+    if kind == "text" and toks.starts[i] < at and at < toks.ends[i] and is_color(d, i - 1) {
+      return toks.starts[i] + 1
+    }
+  }
+  for part in d.broken {
+    # The text has no end yet.
+    if part[3] == "s" and part[1] < at and at <= part[2] {
+      i = len(toks.kinds)
+      while i > 0 and toks.ends[i] > part[1] {
+        i -= 1
+      }
+      if is_color(d, i) {
+        return part[1] + 1
+      }
+    }
+  }
+  return nil
+}
+
+# Whether a text after token i names a color, alone or in a list:
+# color("red"), color "red" \{ … }, color(["red", "yellow"]).
+fn is_color(d, i) {
+  toks = d.toks
+  while i > 0 and (toks.kinds[i] == "text" or toks.kinds[i] == "op" and toks.vals[i] in ["(", "[", ","]) {
+    i -= 1
+  }
+  return i > 0 and toks.kinds[i] == "name" and not has(d.own, toks.vals[i]) and
+    meant_by(toks.vals[i]) == "color"
+}
+
+fn meant_by(name) {
+  english = languages.canonical(name)
+  if english == nil {
+    reading = natural.resolve(name, {})
+    if reading != nil {
+      english = reading.name
+    }
+  }
+  return english
+}

@@ -289,3 +289,45 @@ window "A" {
 ---
 2:3-2:6
 builtin | button | button«» | button(label) { … } | a button: the block runs each time somebody presses it
+
+=== the name of a color
+? complete en
+window "A" {
+  color("‸")
+}
+---
+2:10-2:10
+color | red | red«» | #e5352c
+color | orange | orange«» | #f26a0d
+color | yellow | yellow«» | #f8c400
+color | lime | lime«» | #8fc31f
+color | green | green«» | #1c9c4c
+color | teal | teal«» | #0b8f94
+and 9 more
+
+=== the same in Japanese, where the reading and the English name find it as well
+? complete ja
+画面 {
+  色「みど‸
+}
+---
+2:5-2:7
+color | 緑 | 緑«» | #1c9c4c
+
+=== a name with a space in a list
+? complete fr
+fenêtre {
+  couleur(["rouge", "bleu m‸"])
+}
+---
+2:22-2:28
+color | bleu marine | bleu marine«» | #1f3b73
+
+=== the function itself
+? complete en
+window "A" {
+  colo‸
+}
+---
+2:3-2:7
+builtin | color | color("«»") | color(name) / color(name) { … } | the color of the window or the card; with a block, only what the block has gets the color. It is a name ("green", "light blue") or written like "#1a7f5c"

@@ -90,7 +90,7 @@ node host/run.mjs --allow build/lang.wasm examples/windows/share_ja.lang
 | 書き方 | できるもの | 返すもの |
 |---|---|---|
 | `入力(「名前」)` | 1 行の欄 | 文字列 |
-| `入力(「人数」, 4)` | 数の欄。`4` は、はじめの値 | 数 |
+| `入力(「人数」, 4)` | 数の欄。`4` は、はじめの値。小さな整数なら、横に − と ＋ が付きます | 数 |
 | `入力(「会計」, 12800円)` | 単位のついた数の欄 | `12800円` のような量 |
 | `入力(「日付」, 今日())` | 日付の欄 | `"2026-12-26"` のような文字列 |
 | `入力(「メモ」, "1行目\n2行目")` | 何行も書ける欄。はじめの値に改行があると、こうなります | 文字列 |
@@ -173,11 +173,70 @@ node host/run.mjs --allow build/lang.wasm examples/windows/share_ja.lang
 }
 ```
 
+## 色
+
+画面は、ふつうは青です。ほかの色にしたいときは、画面の中に 1 行書きます。`色` のあとにブロックを
+続けると、その中のものだけに色が付きます。
+
+```lang
+画面 「今月の予算」 {
+  色「緑」
+  予算 = 入力(「予算」, 60000円)
+  支出 = 入力(「使ったお金」, 43200円)
+  もし 支出 <= 予算 {
+    大きく表示(「残り」, 予算 - 支出)
+  } でなければ {
+    色「赤」 { 大きく表示(「使いすぎ」, 支出 - 予算) }
+  }
+}
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/window-color-ja-dark.png">
+  <img src="images/window-color-ja.png" width="420" alt="「今月の予算」の画面。予算は 60,000円、使ったお金は 43,200円で、緑の地に大きく「残り 16,800円」と出ている">
+</picture>
+
+| 書き方 | 色が付くもの |
+|---|---|
+| `色「緑」`、`色(「緑」)` | 画面の全体。`カード` や `横並び` の中に書くと、そこだけ |
+| `色「赤」 { … }` | ブロックの中の数字、ボタン、文、カード |
+| `色([「赤」, 「青」]) { 折れ線グラフ(…) }` | グラフの線や棒に、書いた順に 1 つずつ |
+
+名前は 15 色あり、どれにも `薄い` と `濃い` を付けられます（`「薄い緑」`）。ほかの色は、ホームページと
+同じ書き方で `「#1a7f5c」` のように書きます。
+
+| English | 日本語 | 中文 | 한국어 | Español | Français | Português |
+|---|---|---|---|---|---|---|
+| `red` | `赤` | `红色` | `빨강` | `rojo` | `rouge` | `vermelho` |
+| `orange` | `オレンジ` | `橙色` | `주황` | `naranja` | `orange` | `laranja` |
+| `yellow` | `黄色` | `黄色` | `노랑` | `amarillo` | `jaune` | `amarelo` |
+| `lime` | `黄緑` | `黄绿色` | `연두` | `lima` | `vert citron` | `verde limão` |
+| `green` | `緑` | `绿色` | `초록` | `verde` | `vert` | `verde` |
+| `teal` | `青緑` | `蓝绿色` | `청록` | `turquesa` | `turquoise` | `turquesa` |
+| `sky blue` | `水色` | `天蓝色` | `하늘색` | `celeste` | `bleu ciel` | `azul claro` |
+| `blue` | `青` | `蓝色` | `파랑` | `azul` | `bleu` | `azul` |
+| `navy` | `紺` | `深蓝色` | `남색` | `azul marino` | `bleu marine` | `azul marinho` |
+| `purple` | `紫` | `紫色` | `보라` | `morado` | `violet` | `roxo` |
+| `pink` | `ピンク` | `粉色` | `분홍` | `rosa` | `rose` | `rosa` |
+| `brown` | `茶色` | `棕色` | `갈색` | `marrón` | `marron` | `marrom` |
+| `gray` | `灰色` | `灰色` | `회색` | `gris` | `gris` | `cinza` |
+| `black` | `黒` | `黑色` | `검정` | `negro` | `noir` | `preto` |
+| `white` | `白` | `白色` | `하양` | `blanco` | `blanc` | `branco` |
+| `light …` | `薄い…` | `浅…` | `연한 …` | `… claro` | `… clair` | `… claro` |
+| `dark …` | `濃い…` | `深…` | `진한 …` | `… oscuro` | `… foncé` | `… escuro` |
+
+そのままでは文字が読みにくくなる色は、Lang が少しだけ濃く、または薄くします。だから、明るい画面用と
+暗い画面用に 2 色選ぶ必要はありません。暗い画面では、`「黒」` は白になります。
+
+[VS Code の拡張機能](../editors/vscode/README.md)では、かぎかっこを打つと名前の一覧が出て、名前の横に
+その色が見えます。
+
 ## ボタン
 
 `「追加」ボタン { … }` のブロックは、押されるたびに 1 回動きます。`ボタン 「追加」 { … }` とも書けます。
 
 - 欄で Enter を押すと、次のボタンを押したのと同じになります。
+- 空の文字の欄のすぐあとに書いたボタンは、上の「やることリスト」のように、欄と同じ行に並びます。
 - ブロックの中の `表示` は、ボタンの下に出て、次に何かが変わるまで残ります。
 - `終了()` でプログラムが終わります。
 
@@ -228,7 +287,7 @@ node host/run.mjs --allow build/lang.wasm examples/windows/share_ja.lang
 
 ## まだできないこと
 
-- 画像を出すこと、ファイルを選んでもらうこと、色や文字の大きさを自分で決めること。
+- 画像を出すこと、ファイルを選んでもらうこと、文字の大きさを自分で決めること。
 - 画面を開いているあいだに使ったメモリーは、閉じるまで返しません。短い間隔のタイマーを何日も
   動かすと、少しずつ増えます。
 
@@ -242,6 +301,7 @@ node host/run.mjs --allow build/lang.wasm examples/windows/share_ja.lang
 | `button` | `ボタン` | `按钮` | `버튼` | `botón` | `bouton` | `botão` |
 | `row` | `横並び` | `横排` | `가로줄` | `fila` | `rangée` | `fileira` |
 | `card` | `カード` | `卡片` | `카드` | `tarjeta` | `carte` | `cartão` |
+| `color` | `色` | `颜色` | `색` | `color` | `couleur` | `cor` |
 | `heading` | `見出し` | `标题` | `제목` | `encabezado` | `titre` | `título` |
 | `checkbox` | `チェック` | `复选框` | `체크박스` | `casilla` | `case_à_cocher` | `caixa_de_seleção` |
 | `slider` | `スライダー` | `滑块` | `슬라이더` | `deslizador` | `curseur` | `controle_deslizante` |

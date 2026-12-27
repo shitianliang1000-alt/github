@@ -98,14 +98,16 @@ writeFileSync(join(dist, "worker.js"), bundle("src/worker.js"));
 
 // The page that browsers get (compiler/page.lang), dark when VS Code is.
 const page = (name) => readFileSync(join(root, "runtime/page", name), "utf8");
-const DARK = "@media (prefers-color-scheme: dark) {\n  :root {";
+const DARK = /@media \(prefers-color-scheme: dark\) \{\n  (:root|\.tinted) \{/g;
+const BY_NIGHT = "html:has(> .vscode-dark, > .vscode-high-contrast:not(.vscode-high-contrast-light))";
 const style = page("window.css");
-if (style.split(DARK).length !== 2) throw new Error("window.css has its dark colors elsewhere");
+if (style.match(/color-scheme: dark/g).length !== style.match(DARK).length) {
+  throw new Error("window.css has its dark colors elsewhere");
+}
 const parts = {
   policy: "default-src 'none'; script-src 'nonce-{{nonce}}'; style-src 'unsafe-inline'; img-src data:",
   title: "Lang",
-  style: style.replace(DARK, "@media all {\n  "
-    + "body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light) {")
+  style: style.replace(DARK, (_, what) => `@media all {\n  ${BY_NIGHT}${what === ":root" ? "" : ` ${what}`} {`)
     + readFileSync(join(here, "src/page.css"), "utf8"),
   program: "",
   script: `${page("window.js").replace(/^export /gm, "")}\n${readFileSync(join(here, "src/page.js"), "utf8")}`,

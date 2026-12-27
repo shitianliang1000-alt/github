@@ -18,6 +18,7 @@ import "permissions"
 import "slips"
 import "spelling"
 import "tree"
+import "../runtime/tones"
 import "../runtime/units"
 import "words"
 
@@ -241,6 +242,7 @@ fn check_tree(c) {
   c.reported = {}
   tree.walk(c.tree, node => note_folder(c, node))
   tree.walk(c.tree, node => check_node(c, node))
+  tree.walk(c.tree, node => check_colors(c, node))
   c.places = tree.places_of(c.tree)
   c.own_units = {}
   c.unknown_units = {}
@@ -570,6 +572,44 @@ fn check_node(c, node) {
     c.reported["name:" + name] = unknown_name(c, name, node)
   } else if known.text != nil {
     push(known.problem.fixes, {start: node.start, end: node.end, text: known.text})
+  }
+}
+
+# The names of colors: color("green"), color(["green", "red"]).
+fn check_colors(c, node) {
+  if node.k != "call" or node.f.k != "name" or len(node.args) == 0 {
+    return nil
+  }
+  if function_of(c, node.f.name, reading_of(c, node.f.name)) != "color" {
+    return nil
+  }
+  named = [node.args[1]]
+  if named[1].k == "list" {
+    named = named[1].items
+  }
+  for e in named {
+    if e.k == "text" and tones.find(e.v) == nil {
+      unknown_color(c, e)
+    }
+  }
+}
+
+fn unknown_color(c, e) {
+  # Those that are offered in the language of the program come first.
+  offered = tones.names_in(languages.NOW.writer)
+  meant = spelling.closest(lower(e.v), offered)
+  if meant == nil {
+    meant = spelling.closest(lower(e.v), tones.names_of(nil))
+  }
+  hint = messages.say("the colors are \{\}; any other is written like #1a7f5c",
+    [messages.listed(offered)])
+  if meant != nil {
+    hint = messages.say("did you mean '\{\}'?", [meant])
+  }
+  problem = add_problem(c, "error", "name", messages.say("there is no color '\{\}'", [e.v]),
+    hint, e.start, e.end)
+  if meant != nil and e.end - e.start == len(e.v) + 2 {
+    push(problem.fixes, {start: e.start + 1, end: e.end - 1, text: meant})
   }
 }
 

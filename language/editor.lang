@@ -3,6 +3,8 @@
 # characters of a string.
 #
 #   colors    [[from, to, color], …], in order (see colors.lang)
+#   swatches  [[from, to, "#rrggbb"], …]: the names of colors in the program,
+#             and the colors
 #   problems  [{from, to, line, col, level, kind, message, hint, fixes: [{from,
 #             to, text}, …]}, …], with level "error" or "warning", hint null
 #             when there is none, and line and col counted from 1
@@ -38,6 +40,7 @@ import "messages"
 import "rewrite"
 import "running"
 import "signature"
+import "swatches"
 import "symbols"
 import "unseen"
 
@@ -82,9 +85,17 @@ fn character_at(places, at, size) {
 }
 
 fn color_list(src) {
+  return parts_json(src, colors.paint(draft.new_draft(src)))
+}
+
+fn swatch_list(src) {
+  return parts_json(src, swatches.swatches_in(draft.new_draft(src)))
+}
+
+fn parts_json(src, parts) {
   places = places_of(src)
-  return json.listed(map(colors.paint(draft.new_draft(src)), c =>
-    "[" + place(places, c[1]) + "," + place(places, c[2]) + ",\"" + c[3] + "\"]"
+  return json.listed(map(parts, p =>
+    "[" + place(places, p[1]) + "," + place(places, p[2]) + ",\"" + p[3] + "\"]"
   ))
 }
 

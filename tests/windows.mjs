@@ -20,6 +20,8 @@
 //   > every 1 second    the time of a timer has come
 //   > 2: Label = 5      the same in the second window
 //
+// What has a color of its own says so: `(Delete) in #de2c25`.
+//
 // With --write, windows that are missing are filled in, to be read through
 // before they are kept. The programs in docs/windows.*.md and in the READMEs
 // are tried as well.
@@ -52,6 +54,9 @@ for (const entry of readdirSync(join(root, "runtime"), { recursive: true, withFi
 
 const marked = (node, text) => `${node.before}${text}${node.after === "" ? "" : ` ${node.after}`}`;
 
+// The colors that a part has, as they are by day.
+const dyed = ({ c }) => (c ? ` in ${c.map(([surface]) => surface).join(" ")}` : "");
+
 const LINES = {
   text: (n) => n.text.split("\n"),
   head: (n) => [`# ${n.text}`],
@@ -75,13 +80,16 @@ const LINES = {
 };
 
 function inside(nodes) {
-  return nodes.flatMap((n) => LINES[n.k](n)).map((line) => `  ${line}`.trimEnd());
+  return nodes.flatMap((n) => {
+    const [first, ...more] = LINES[n.k](n);
+    return [first + dyed(n), ...more];
+  }).map((line) => `  ${line}`.trimEnd());
 }
 
 function asText(answer) {
   const lines = [];
   for (const w of answer.windows) {
-    lines.push(`[${w.title}]${w.held ? " held" : ""}`, ...inside(w.nodes));
+    lines.push(`[${w.title}]${w.held ? " held" : ""}${dyed(w)}`, ...inside(w.nodes));
   }
   if (answer.ended !== null) lines.push(`ended with ${answer.ended}`);
   return lines.map((l) => `${l}\n`).join("");
@@ -225,6 +233,15 @@ for (const topic of ["windows.en", "windows.ja", "README.en", "README"]) {
     if (!text.includes(`\n${row}\n`)) {
       failed += 1;
       console.log(`FAILED ${topic}: the table of names should have this row:\n${row}`);
+    }
+  }
+  const tones = readFileSync(join(root, "runtime/tones.lang"), "utf8");
+  for (const [, names] of tones.matchAll(/^    \["#\w{6}", "(.*)"\],?$/gm)) {
+    const first = names.split(" | ").map((some) => some.split(" ")[0].replaceAll("_", " "));
+    const row = `| \`${first.join("` | `")}\` |`;
+    if (!text.includes(`\n${row}\n`)) {
+      failed += 1;
+      console.log(`FAILED ${topic}: the table of colors should have this row:\n${row}`);
     }
   }
 }

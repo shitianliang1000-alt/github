@@ -17,6 +17,7 @@
 - **使い方を見る** — 言葉にマウスを重ねると説明が出ます。かっこの中では、次に書くものが分かります。
 - **実行する前に確かめる** — ▷ の横のメニューから、そのプログラムが何をするのかを文章で読めます。
 - **翻訳・テスト** — 同じメニューから、プログラムを 7 つの言葉（日本語・英語・中国語・韓国語・スペイン語・フランス語・ポルトガル語）に訳したり、`テスト` ブロックを実行したりできます。
+- **色を選ぶ** — 画面の `色(「` まで打つと、色の名前が見本つきで並びます。書いた名前の横にもその色が見え、押すと色を作れます。
 - **色分け** — Markdown の中の ` ```lang ` にも色が付きます。アウトラインと「定義へ移動」（F12）も使えます。
 
 ![「並」と打つと、「並べ替え」と「並べ替えた」が説明つきで出る](https://raw.githubusercontent.com/shitianliang1000-alt/github/main/editors/vscode/assets/suggest-ja.png)
@@ -55,7 +56,8 @@ To begin, open a file whose name ends in `.lang`, or choose File → New File…
 - **Look things up** — hold the mouse over a word to read what it is. Inside brackets you see what comes next.
 - **Know before you run** — the menu beside ▷ has an explanation, in sentences, of what the program does.
 - **Translate and test** — the same menu translates a program into any of the seven languages (English, Japanese, Chinese, Korean, Spanish, French and Portuguese) and runs its `test` blocks.
-- **Colors** — also for ` ```lang ` in Markdown. The outline and Go to Definition (F12) work too.
+- **Choose a color** — type `color("` for a window, and the colors are listed with their names. Each one shows beside its name in the program; click it to mix another.
+- **Coloring** — also for ` ```lang ` in Markdown. The outline and Go to Definition (F12) work too.
 
 ![After "so", the functions sort, sorted, sum and softmax are listed with what they do](https://raw.githubusercontent.com/shitianliang1000-alt/github/main/editors/vscode/assets/suggest-en.png)
 
