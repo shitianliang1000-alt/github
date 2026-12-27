@@ -138,7 +138,8 @@ fn at(lx, k) {
 }
 
 # The tokens of src[start + 1..end], up to the first mistake: {toks,
-# mistake, start}. `mistake` is nil or {message, hint, start, end}, and
+# mistake, start}. `mistake` is nil or {message, hint, start, end}, with
+# `open` when the text ends in the middle of a string, and
 # `start` is where the token that has it starts. Without a mistake the last
 # token is "eof".
 fn tokenize(src, start, end, keywords) {
@@ -526,6 +527,7 @@ fn text_at(lx, open) {
       wrong(lx, start, start + 1,
         messages.say("unterminated string (missing \{\})", [close]),
         messages.say("add \{\} at the end of the string", [close]))
+      lx.mistake.open = true
       return nil
     }
     lx.i += 1

@@ -6,6 +6,8 @@ Lang 0.1.0
 
   lang FILE [ARGUMENTS]
       runs a program: .lang, .py or .c
+  lang
+      the interactive mode: runs what you type at once and shows its value
   lang build FILE [OUTPUT]
       makes an executable; a page for browsers if OUTPUT ends in .html, a
       module if it ends in .wasm
@@ -37,6 +39,8 @@ Options, to be written before FILE:
       Python or gcc says
   --runtime FOLDER
       where the runtime of Lang is, if not beside the command
+  -i
+      the interactive mode also for lines from a file or another program
   --version, -V
       shows the version of Lang
 
@@ -47,6 +51,8 @@ Lang 0.1.0
 
   lang ファイル [引数…]
       プログラムを動かします（.lang、.py、.c）
+  lang
+      対話モード: 入力した式や文をすぐに実行して値を表示します
   lang build ファイル [出力]
       それだけで動くファイルを作ります。出力の名前が .html で終わればブラウザ
       用のページ、.wasm で終わればモジュールになります
@@ -80,6 +86,8 @@ Lang 0.1.0
   --runtime フォルダ
       Lang のプログラムが動くのに要る部品（runtime）の場所。コマンドのそばにあ
       れば、書かなくてかまいません
+  -i
+      ファイルやほかのプログラムから来る行も、対話モードで実行します
   --version, -V
       Lang のバージョンを表示します
 

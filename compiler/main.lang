@@ -2,6 +2,9 @@
 # out of them that run without it, and looks for mistakes in them.
 #
 #   lang FILE [arguments]          runs a program: .lang, .py or .c
+#   lang                           runs what is typed, line by line, and shows
+#                                  its value (session.lang); what comes from
+#                                  another program or a file is one program
 #   lang build FILE [OUTPUT]       makes an executable for Linux on x86-64, a
 #                                  page for browsers when OUTPUT ends in
 #                                  .html, or a WebAssembly module when it ends
@@ -30,6 +33,7 @@
 #   --lang ja            the language of messages: en ja zh ko es fr pt, or
 #                        none for only what Python or gcc says
 #   --runtime FOLDER     where the parts are that programs need (runtime/)
+#   -i                   runs line by line also what is not typed
 #
 # It ends with the number that the program ends with, or with 1 for mistakes
 # in the program, 2 for a mistake in how the command was used, and 3 when the
@@ -57,6 +61,7 @@ import "permissions"
 import "problems"
 import "reader"
 import "scripts"
+import "session"
 import "speak"
 import "testing"
 import "usage"
@@ -81,11 +86,14 @@ let WITH_VALUE = {
 let ALONE = {
   "--allow": "allow", "--yes": "allow", "-y": "allow",
   "--write": "write", "-w": "write", "--standard": "standard", "--ai": "ai",
-  # Only this command says it, to itself (testing.lang).
-  "--counted": "counted"
+  "--interactive": "interactive", "-i": "interactive",
+  # Only this command says these, to itself (testing.lang, session.lang).
+  "--counted": "counted", "--session": "session"
 }
-# What a program is called that comes from the command line.
+# What a program is called that comes from the command line, and one that comes
+# in from somewhere else.
 let CODE = "<eval>"
+let TYPED = "<stdin>"
 
 # What people answer when a program may run, in lower case.
 let YES = [
@@ -103,7 +111,7 @@ fn read_words(words) {
   o = {
     todo: nil, file: nil, files: [], language: nil, runtime: nil, allow: false,
     to: nil, out: nil, write: false, standard: false, ai: false, counted: false,
-    mistake: nil
+    interactive: false, session: false, mistake: nil
   }
   i = 1
   while i <= len(words) {
@@ -166,7 +174,8 @@ fn read_words(words) {
   } else if not (o.todo in ["check", "test", "help"]) {
     mistaken(o, "lang \{\} needs the name of a file. See lang --help", [o.todo])
   }
-  most = get({build: 2, explain: 1, fix: 1, translate: 1}, o.todo)
+  # Whoever says nothing about what to do gets the interactive mode.
+  most = get({build: 2, explain: 1, fix: 1, translate: 1}, str(o.todo))
   if most != nil and len(o.files) > most {
     mistaken(o, "what is \{\} for? See lang --help", [o.files[most + 1]])
   }
@@ -254,11 +263,23 @@ fn run(program, name, arguments, o) {
   run_program(program.bytes, name, arguments)
 }
 
-fn calculate(o, runtime) {
+# Runs a text that is in no file. With `answers` it shows its value.
+fn run_text(name, text, answers, o, runtime) {
   front = reader.new_reader(common.asked(o), common.system_language(), true)
-  front.given[CODE] = join(o.files, " ")
-  front.answers = true
-  run(gen.compile(CODE, runtime, NATIVE, false, front), CODE, [], o)
+  front.given[name] = text
+  front.answers = answers
+  run(gen.compile(name, runtime, NATIVE, false, front), name, [], o)
+}
+
+# All that comes in, up to its end.
+fn all_typed() {
+  lines = []
+  line = read_typed("")
+  while line != nil {
+    push(lines, line + "\n")
+    line = read_typed("")
+  }
+  return join(lines)
 }
 
 # Goes on as the program o.file, which runs its tests and tells how many there
@@ -398,7 +419,19 @@ common.speak_to_user(o)
 if o.mistake != nil {
   wrong(o.mistake[1], o.mistake[2])
 }
+if o.session {
+  input = session.compiled(o, runtime_folder(o.runtime), NATIVE)
+  run(input.program, input.name, [], o)
+}
 if o.todo == nil {
+  runtime = runtime_folder(o.runtime)
+  if o.interactive or is_terminal(0) {
+    exit(session.talk(o, tell_about))
+  }
+  text = all_typed()
+  if trim(text) != "" {
+    run_text(TYPED, text, false, o, runtime)
+  }
   usage.show_all()
   exit(2)
 }
@@ -431,7 +464,7 @@ if o.todo == "build" {
 } else if o.todo == "test" {
   count_tests(o, runtime)
 } else if o.todo == "eval" {
-  calculate(o, runtime)
+  run_text(CODE, join(o.files, " "), true, o, runtime)
 } else {
   run(compiled(o, runtime, NATIVE), o.file, o.files[2..len(o.files)], o)
 }

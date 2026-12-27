@@ -29,8 +29,8 @@ for about in words.FUNCTIONS {
 # reader knows: {src, keywords, toks, mistake, own}, where `own` is the
 # program's language, or nil. Messages are in `asked` when that is given,
 # whatever the program tells.
-fn begin(src, page, asked = nil) {
-  keywords = keywords_of(src)
+fn begin(src, page, asked = nil, also = []) {
+  keywords = keywords_of(src, also)
   found = lexer.tokenize(src, 0, len(src), keywords)
   own = main_language(src, past_mistakes(src, found, len(src), keywords), keywords)
   reader = asked
@@ -54,8 +54,8 @@ fn begin(src, page, asked = nil) {
 }
 
 # The keywords of a program (see languages.keywords_in).
-fn keywords_of(src) {
-  return languages.keywords_in(languages_of(src))
+fn keywords_of(src, also = []) {
+  return languages.keywords_in(unique(languages_of(src) + also))
 }
 
 # The languages whose keywords a program can use, besides English: those that

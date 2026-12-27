@@ -44,11 +44,17 @@ let STOP = "(stop)"
 #   tests    whether the program runs its tests, and not only its statements
 #   found    for `lang check`: counts what is wrong and goes on with the next
 #            program (see checking.lang). Otherwise the command ends
+#   session  for the interactive mode: what gen.what_is_kept returns, with
+#              path    what is given to gen.compile
+#              shown   how messages call the inputs, as soon as they are read
+#              inputs  all that count (see check.look_at_inputs)
+#              part    how many there are
 fn new_reader(asked, system, whole) {
   s = {
     asked: asked, system: system, whole: whole, writer: nil, texts: {},
     said: said, named: languages.named, word: written,
-    zero_is_one: false, given: {}, answers: false, tests: false, found: nil
+    zero_is_one: false, given: {}, answers: false, tests: false, found: nil,
+    session: nil
   }
   s.read = path => read(s, path)
   s.refuse = (path, line, kind, message, values) =>
@@ -60,6 +66,9 @@ fn new_reader(asked, system, whole) {
 # program has it with it. The first file is the program itself: its language is
 # that of all messages.
 fn read(s, path) {
+  if s.session != nil and path == s.session.path {
+    return read_inputs(s, path)
+  }
   text = get(s.given, path)
   if text == nil {
     text = text_or_nil(path)
@@ -102,15 +111,10 @@ fn read(s, path) {
     }
     exit(1)
   }
-  u = {
-    text: text, whole: s.whole, names: c.names, called: {}, read_as: {}, matches: [],
-    tests: s.tests and not imported,
-    # For the number of a line: where each starts, and the one found last.
-    starts: line_starts(text), line: 1
-  }
+  u = writer_of(c, text, s.whole, s.tests and not imported)
   stmts = statements(u, c.tree)
   if s.answers and not imported and len(stmts) > 0 {
-    show_value(stmts[-1])
+    show_value(stmts[-1], "(answer)")
   }
   languages.written_in(s.writer)
   kept = nil
@@ -118,6 +122,41 @@ fn read(s, path) {
     kept = text
   }
   return {stmts: stmts, called: u.called, text: kept}
+}
+
+# What the functions below know about the program whose tree they write anew.
+fn writer_of(c, text, whole, tests) {
+  return {
+    text: text, whole: whole, names: c.names, called: {}, read_as: {}, matches: [],
+    tests: tests,
+    # For the number of a line: where each starts, and the one found last.
+    starts: line_starts(text), line: 1
+  }
+}
+
+# The same for the inputs of the interactive mode, which are one program. Each
+# statement has the number of its input, `part`. The last one shows its value.
+fn read_inputs(s, path) {
+  c = check.look_at_inputs(s.session.inputs, s.system, s.asked)
+  s.session.shown = messages.say("<input>")
+  s.writer = languages.NOW.writer
+  s.zero_is_one = languages.NOW.reader == "fr"
+  if len(c.problems) > 0 {
+    for p in c.problems {
+      problems.show(p, s.session.shown, s.session.inputs[-1].text)
+    }
+    exit(1)
+  }
+  s.texts[path] = c.src
+  s.session.start = c.start
+  u = writer_of(c, c.src, true, false)
+  stmts = statements(u, c.tree)
+  for i, node in c.tree {
+    stmts[i].part = node.part
+  }
+  show_value(stmts[-1], "(shown)")
+  languages.written_in(s.writer)
+  return {stmts: stmts, called: u.called, text: c.src}
 }
 
 # Shows the mistakes of a file unless that was done before, and counts them.
@@ -134,11 +173,11 @@ fn note_problems(found, problems_there, path, text) {
   }
 }
 
-# The last statement of a program shows its value.
-fn show_value(s) {
+# The last statement of a program shows its value, with this function.
+fn show_value(s, shows) {
   if s.k == "expr" {
     s.e = {
-      k: "call", line: s.e.line, f: {k: "name", line: s.e.line, name: "(answer)"},
+      k: "call", line: s.e.line, f: {k: "name", line: s.e.line, name: shows},
       args: [s.e], names: []
     }
   }
@@ -166,6 +205,13 @@ fn refuse(s, path, line, kind, message, values) {
   if s.found != nil {
     note_problems(s.found, [p], path, text)
     error(STOP)
+  }
+  if s.session != nil and path == s.session.path {
+    # Only the last input can have one.
+    p.start -= s.session.start
+    p.end -= s.session.start
+    path = s.session.shown
+    text = s.session.inputs[-1].text
   }
   problems.show(p, path, text)
 }

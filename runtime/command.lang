@@ -6,6 +6,7 @@
 
 import "core"
 import "encodings"
+import "slots"
 
 # is_file(path): whether it can be read (a folder cannot).
 fn b_is_file(path) {
@@ -119,10 +120,10 @@ fn b_real_folder(path) {
 fn b_ask(t) {
   core.want_text(t, 1, named("ask"))
   core.out_flush()
-  room = core.alloc(1024)
-  if system(16, 0, 21505, real(room)) < 0 or system(16, 2, 21505, real(room)) < 0 {
+  if not is_screen(0) or not is_screen(2) {
     return 0
   }
+  room = core.alloc(1024)
   p = core.utf8_encode(t)
   host_write(2, p, core.BYTES)
   n = 0
@@ -136,6 +137,11 @@ fn b_ask(t) {
     n += 1
   }
   return core.utf8_decode(room, n, 0)
+}
+
+# Whether this file is what somebody sees and types on.
+fn is_screen(file) {
+  return system(16, file, 21505, real(core.alloc(64))) >= 0
 }
 
 # run_program(bytes, name, arguments): goes on as this program, which gets
@@ -248,12 +254,7 @@ fn b_start_again(arguments) {
   passed = -1
   failed = 0
   if NATIVE == 1 {
-    words = core.alloc(8 * many + 16)
-    store(words, real(core.c_text("lang")))
-    for i in 0..<many {
-      store(words + 8 * i + 8, real(core.c_text(core.lget(arguments, i))))
-    }
-    store(words + 8 * many + 8, 0)
+    words = words_of(arguments)
     # The numbers come through a pipe, and file 3 is its end there.
     ends = core.alloc(8)
     if system(293, real(ends), 0) < 0 {
@@ -266,10 +267,7 @@ fn b_start_again(arguments) {
       if into != 3 {
         system(33, into, 3)
       }
-      around = linux.ARGUMENTS + 8 * load(linux.ARGUMENTS) + 16
-      system(59, real(core.c_text("/proc/self/exe")), real(words), real(around))
-      linux.complain("error: the program cannot be started\n")
-      host_exit(126)
+      go_on_as_command(words)
     }
     system(3, into)
     numbers = core.alloc(16)
@@ -297,6 +295,180 @@ fn b_start_again(arguments) {
   core.lpush(found, core.small(failed))
   return found
 }
+
+# The words that the command starts with, for Linux.
+fn words_of(arguments) {
+  many = core.llen(arguments)
+  words = core.alloc(8 * many + 16)
+  store(words, real(core.c_text("lang")))
+  for i in 0..<many {
+    store(words + 8 * i + 8, real(core.c_text(core.lget(arguments, i))))
+  }
+  store(words + 8 * many + 8, 0)
+  return words
+}
+
+fn go_on_as_command(words) {
+  if NATIVE == 1 {
+    around = linux.ARGUMENTS + 8 * load(linux.ARGUMENTS) + 16
+    system(59, real(core.c_text("/proc/self/exe")), real(words), real(around))
+    linux.complain("error: the program cannot be started\n")
+    host_exit(126)
+  }
+}
+
+# ---------------------------------------------------------------- the interactive mode
+
+# For ../compiler/session.lang. Ctrl-C ends what runs, but not the session: so
+# that does not end by it, but asks the file CALLS whether it was pressed.
+var CALLS = -1
+# The signal of Ctrl-C, as a set of signals.
+var ENDING = 0
+
+# make_slots(): the places for what the inputs hand on (slots.lang). Whether
+# there are any.
+fn b_make_slots() {
+  if NATIVE == 1 {
+    if is_screen(0) {
+      ENDING = core.alloc(8)
+      store(ENDING, 2)
+      system(14, 0, real(ENDING), 0, 8)
+      CALLS = system(289, -1, real(ENDING), 8, 526336)
+    }
+  }
+  return core.truth(slots.ready())
+}
+
+fn b_slot_put(n, t) {
+  slots.put_text(core.untag(n), t)
+  return core.NIL
+}
+
+fn b_slot_text(n) {
+  return slots.text_in(core.untag(n))
+}
+
+fn b_swap_slots(a, b) {
+  slots.swap(core.untag(a), core.untag(b))
+  return core.NIL
+}
+
+fn b_is_terminal(n) {
+  return core.truth(is_screen(core.untag(n)))
+}
+
+# read_typed(prompt): the next line that comes in, without its end. nil when
+# there is none, and false when Ctrl-C was pressed. It takes nothing of what
+# comes after the line: that may be for a program that runs next.
+fn b_read_typed(prompt) {
+  core.want_text(prompt, 1, named("read_typed"))
+  core.out_text(prompt)
+  core.out_flush()
+  room = 1024
+  p = core.alloc(room)
+  n = 0
+  while true {
+    if n == room {
+      larger = core.alloc(2 * room)
+      mem_copy(larger, p, n)
+      p = larger
+      room = 2 * room
+    }
+    if ended_by_hand() {
+      return core.FALSE
+    }
+    k = system(0, 0, real(p + n), 1)
+    if k == -4 {
+      continue
+    }
+    if k <= 0 {
+      if n == 0 {
+        return core.NIL
+      }
+      break
+    }
+    if load8(p + n) == 10 {
+      break
+    }
+    n += 1
+  }
+  if n > 0 {
+    if load8(p + n - 1) == 13 {
+      n -= 1
+    }
+  }
+  return core.utf8_decode(p, n, 1 == 0)
+}
+
+# Waits until something is typed. Whether that is Ctrl-C.
+fn ended_by_hand() {
+  if NATIVE == 1 {
+    if CALLS >= 0 {
+      # Two files, each with what it is asked for and then what there is.
+      asked = core.alloc(16)
+      store32(asked, 0)
+      store32(asked + 4, 1)
+      store32(asked + 8, CALLS)
+      store32(asked + 12, 1)
+      system(7, real(asked), 2, -1)
+      pressed = load32(asked + 12) > 65535
+      core.give_back(asked)
+      if pressed {
+        forget_calls()
+      }
+      return pressed
+    }
+  }
+  return 1 == 0
+}
+
+fn forget_calls() {
+  if NATIVE == 1 {
+    p = core.alloc(128)
+    while system(0, CALLS, real(p), 128) > 0 {
+      # There may be more than one.
+    }
+    core.give_back(p)
+  }
+}
+
+# start_input(arguments): starts this command again for one input, and waits
+# until that has ended.
+fn b_start_input(arguments) {
+  core.want_list(arguments, 1, named("start_input"))
+  for i in 0..<core.llen(arguments) {
+    core.want_text(core.lget(arguments, i), 1, named("start_input"))
+  }
+  core.out_flush()
+  if NATIVE == 1 {
+    words = words_of(arguments)
+    child = system(57)
+    if child == 0 {
+      if CALLS >= 0 {
+        system(14, 1, real(ENDING), 0, 8)
+      }
+      go_on_as_command(words)
+    }
+    told = core.alloc(8)
+    store(told, 0)
+    if child > 0 {
+      wait_for(child, told)
+    }
+    if CALLS >= 0 {
+      forget_calls()
+    }
+    if bit_and(load32(told), 127) == 2 {
+      # The next line starts after the ^C.
+      core.out_byte(10)
+    }
+  } else {
+    words = for_host(arguments)
+    system(1009, words, core.BYTES)
+  }
+  return core.NIL
+}
+
+# ---------------------------------------------------------------- other commands
 
 # run_shell(command, input): runs a command of the shell, which gets the input
 # to read, and waits until it ends. Returns the number that it ends with and

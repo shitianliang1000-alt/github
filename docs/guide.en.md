@@ -39,7 +39,26 @@ $ lang hello.lang
 Hello, world
 ```
 
-The README explains [how to install Lang](../README.en.md#getting-started). Typing just `lang` starts the REPL, where you can try one line at a time and see the result at once.
+The README explains [how to install Lang](../README.en.md#getting-started).
+
+### Trying things line by line
+
+Typing just `lang` starts the interactive mode. What you type runs at once and shows its value:
+
+```text
+> price = $20
+> price + 15%
+$23
+> fn share(people) {
+…   (price + 15%) / people
+… }
+> share(4)
+$5.75
+```
+
+Names, functions and imported files stay until you leave, and you can define them again at any time. A mistake is explained, and then you go on. While a bracket or a text is still open, `…` waits for the next line.
+
+Commands start with a colon. `:help` lists them, `:help sorted` tells about a function, `:units` shows the units, `:reset` forgets everything, and `:quit` leaves. Ctrl+C stops what is running. For messages in Japanese, type `:lang ja`; keywords work in every language anyway.
 
 ### Comments
 
@@ -331,7 +350,7 @@ print(500 MB * 3 -> GB)
 1.5 GB
 ```
 
-Type `:units` in the REPL to see their signs.
+Type `:units` in the interactive mode to see their signs.
 
 ### Counting things
 

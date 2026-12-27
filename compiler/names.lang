@@ -39,12 +39,14 @@ let SELF = "(self)"
 #   keeps     the variables that it has from a round of a loop, by their ids
 #   stmts     all of its statements, and how often each name is in them once
 #             somebody has asked (`counts`)
+#   parts     for a file: the same of its first inputs (see `so_far`)
 fn new_scope(c, parent, m, file) {
   c.count += 1
   return {
     id: c.count, parent: parent, m: m, file: file, names: {}, captured: {},
     refs: false, entry: nil, entry_at: 0, inside: false, midway: {},
-    lent: {}, loops: [], made_in: [], keeps: {}, stmts: [], counts: nil
+    lent: {}, loops: [], made_in: [], keeps: {}, stmts: [], counts: nil,
+    parts: {}
   }
 }
 
@@ -54,7 +56,8 @@ fn new_scope(c, parent, m, file) {
 #   lets      given a value by let; `others`: in some other way
 #   changed   a function inside may give it a value
 #   defs      the functions defined with this name; `imports`: the imports
-#   certain   the file always gives it a value before its end
+#   certain   the file always gives it a value before its end (in the interactive
+#             mode an error may end an input before that)
 #   boxed     functions inside use it, so it lives in a box they share
 #   shared    a file's variable that its functions or other files use
 #   value     what it always is, when it is a constant written out: let N = 5
@@ -92,8 +95,26 @@ fn function_meant(e) {
 fn resolve(c, m) {
   m.scope = new_scope(c, nil, m, true)
   m.scope.stmts = m.stmts
+  c.part = nil
   collect(c, m.scope, m.stmts, true)
+  c.part = nil
   uses(c, m.scope, m.stmts)
+}
+
+# In the interactive mode a program gets longer with each input, and the
+# statements of the file have the number of theirs: `part`. What the names in
+# an input mean for the functions made there must not change with the next
+# one. So where that depends on the rest of the file, only what was there then
+# counts.
+fn so_far(scope, part) {
+  if part == nil or not scope.file {
+    return scope
+  }
+  key = str(part)
+  if not has(scope.parts, key) {
+    scope.parts[key] = {stmts: filter(scope.stmts, s => s.part <= part), counts: nil}
+  }
+  return scope.parts[key]
 }
 
 # ---------------------------------------------------------------- the variables of a scope
@@ -105,6 +126,9 @@ fn collect(c, scope, stmts, top) {
   for s in stmts {
     k = s.k
     v = nil
+    if has(s, "part") {
+      c.part = s.part
+    }
     if has(s, "matches") {
       collect_cases(c, scope, s.matches)
     }
@@ -173,7 +197,7 @@ fn collect(c, scope, stmts, top) {
         collect(c, scope, s.finally, false)
       }
     }
-    if top and v != nil {
+    if top and v != nil and c.part == nil {
       v.certain = true
     }
   }
@@ -217,7 +241,7 @@ fn collect_block(c, scope, d) {
   for name, constant in found {
     if has(scope.lent, name) {
       d.lent[name] = true
-    } else if has(scope.names, name) or inside[name] < times(scope, name) {
+    } else if has(scope.names, name) or inside[name] < times(so_far(scope, c.part), name) {
       d.lent[name] = true
       v = own(c, scope, name)
       v.others = true
@@ -377,6 +401,9 @@ fn function_scope(c, parent, def) {
 fn uses(c, scope, stmts) {
   for s in stmts {
     k = s.k
+    if has(s, "part") {
+      c.part = s.part
+    }
     if k == "expr" or k == "expect" {
       uses_in(c, scope, s.e)
     } else if k == "let" or k == "throw" {
@@ -426,7 +453,10 @@ fn uses(c, scope, stmts) {
         uses_in(c, scope, s.iter)
       }
       around = scope.loops
-      s.rounds = {of: scope, vars: {}, names: [], stmts: s.body, counts: nil, first: nil}
+      s.rounds = {
+        of: scope, vars: {}, names: [], stmts: s.body, counts: nil, first: nil,
+        part: c.part
+      }
       if k == "for" {
         s.rounds.names = [s.a, s.b]
       }
@@ -649,13 +679,10 @@ fn take_along(v, inside) {
 # `inside` are the functions that use the variable v of the scope `owner`: the
 # innermost first, each in the next one.
 fn keep_rounds(v, owner, inside) {
-  if len(v.imports) > 0 or any(v.defs, d => d.hoisted) {
-    return nil
-  }
   k = len(inside)
   while k > 0 {
     for loop in inside[k].made_in {
-      if gives(loop, v, owner) {
+      if not is_defined(v, loop.part) and gives(loop, v, owner) {
         loop.vars[v.id] = v
         v.kept = true
         v.boxed = true
@@ -669,6 +696,12 @@ fn keep_rounds(v, owner, inside) {
   }
 }
 
+# Whether v is a function from the start, or a file.
+fn is_defined(v, part) {
+  return any(v.imports + v.defs, d => (d.k == "import" or d.hoisted) and
+    (part == nil or get(d, "part", 0) <= part))
+}
+
 # Whether each round of a loop gives v a value of its own.
 fn gives(loop, v, owner) {
   if loop.of.id == owner.id and v.name in loop.names {
@@ -679,7 +712,7 @@ fn gives(loop, v, owner) {
     first_given(loop.stmts, loop.first, {})
   }
   return has(loop.first, v.name) or
-    (not v.param and times(loop, v.name) == times(owner, v.name))
+    (not v.param and times(loop, v.name) == times(so_far(owner, loop.part), v.name))
 }
 
 # The names that statements give a value to before they do anything else with
@@ -811,6 +844,26 @@ fn settle(c) {
           }
         }
 
+      }
+    }
+  }
+}
+
+# In the interactive mode the variables of all files go from one input to the
+# next (runtime/keeping.lang): each has a place of its own, and what is known
+# about it does not depend on what the inputs so far have done with it.
+fn keep_all(c, main) {
+  for m in values(c.modules) {
+    if not m.runtime {
+      if m.id != main.id {
+        need_map(c, m)
+      }
+      for v in values(m.scope.names) {
+        v.shared = true
+        v.value = nil
+        if v.lets {
+          v.flagged = true
+        }
       }
     }
   }

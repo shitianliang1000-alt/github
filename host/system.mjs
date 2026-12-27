@@ -40,6 +40,8 @@ export function nodeSystem({
   };
   // What the last command of the shell wrote.
   let written = new Uint8Array(0);
+  // What the inputs of the interactive mode hand on (runtime/slots.lang).
+  const slots = new Map();
   // The files that the program has open. The first three are always there.
   const open = new Map([0, 1, 2].map((fd) => [fd, { fd, at: null }]));
   const file = (n) => {
@@ -315,6 +317,25 @@ export function nodeSystem({
     },
     1011(call) {
       call.put(call.number(0), written);
+      return 0;
+    },
+    // The slots of runtime/slots.lang: puts bytes in one, tells how many there
+    // are in one, copies them, and swaps two.
+    1012(call) {
+      slots.set(call.number(0), call.bytes(call.number(1), call.number(2)).slice());
+      return 0;
+    },
+    1013: (call) => slots.get(call.number(0))?.length ?? 0,
+    1014(call) {
+      const bytes = slots.get(call.number(0));
+      if (bytes) call.put(call.number(1), bytes);
+      return 0;
+    },
+    1015(call) {
+      const [a, b] = [call.number(0), call.number(1)];
+      const had = slots.get(a);
+      slots.set(a, slots.get(b) ?? new Uint8Array(0));
+      slots.set(b, had ?? new Uint8Array(0));
       return 0;
     },
     // Where a folder leads, for the question whether a program may run.

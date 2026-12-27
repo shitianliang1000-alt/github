@@ -34,7 +34,12 @@ fn read_on() {
   if TYPED == 0 {
     TYPED = core.alloc(TYPED_SIZE)
   }
-  n = system(READ, 0, real(TYPED), TYPED_SIZE)
+  many = TYPED_SIZE
+  if SESSION == 1 {
+    # What comes after this line is for the next inputs.
+    many = 1
+  }
+  n = system(READ, 0, real(TYPED), many)
   if n < 0 {
     n = 0
   }

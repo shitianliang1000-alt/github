@@ -71,8 +71,9 @@ let PARTS = {
   matrix: ["matrix", "vectors", "matrices"],
   amounts: ["units", "amounts"],
   encodings: ["encodings"],
-  command: ["encodings", "command"],
+  command: ["encodings", "slots", "command"],
   world: ["calendar", "encodings", "world"],
+  keeping: ["slots", "keeping"],
   dates: ["calendar", "encodings", "world", "dates"],
   json: ["json"],
   fields: ["page", "fields"],
@@ -82,6 +83,9 @@ let PARTS = {
 # They are loaded after the program's own files, like this one, which asks the
 # host for more.
 let HOST_FILE = "host"
+# Where the heap starts in the interactive mode: at the same place in all
+# programs, far enough after their data.
+let SESSION_HEAP = 33554432
 
 fn fail(message, file, line) {
   print("error: " + message)
@@ -124,10 +128,11 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
   c = new_program(runtime_dir, as_native)
   c.trusted = trusted
   c.front = front
-  if front != nil and front.tests {
-    # It goes on after a test that fails.
-    c.testing = true
-    c.catches = true
+  if front != nil {
+    c.testing = front.tests
+    c.session = front.session
+    # It goes on after a test that fails, or with the next input.
+    c.catches = c.testing or c.session != nil
   }
   c.prelude = load(c, join_path(runtime_dir, "prelude.lang"), "prelude")
   c.runtime = false
@@ -140,6 +145,12 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
 
   main = load(c, main_path, nil)
   c.needs = permissions.declared(main.stmts, main.path, trusted)
+  asked_for = c.needs
+  if c.session != nil {
+    # The others have been allowed before.
+    now = filter(main.stmts, s => s.part == c.session.part)
+    asked_for = permissions.declared(now, main.path, trusted)
+  }
   if front == nil {
     used = filter(names.builtins_used(main), e => has_built_in(c, e.name))
     permissions.check(used, c.needs, main.path)
@@ -153,6 +164,9 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
   c.has_classes = any(c.order, m => any(m.stmts, s => s.k == "class"))
   tell_files(c)
   names.settle(c)
+  if c.session != nil {
+    names.keep_all(c, main)
+  }
   classes.settle(c, refuse)
   for m in c.order {
     m.init = add_function(c, m.id + ".(init)", 0, m, nil)
@@ -163,7 +177,7 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
   start = add_function(c, "(start)", 0, c.prelude, nil)
   place_of(c, start)
   compile_start(c, start, main)
-  return {bytes: finish(c, start), needs: c.needs}
+  return {bytes: finish(c, start), needs: asked_for}
 }
 
 # Reads a program and the files that it imports, and looks for all mistakes
@@ -210,6 +224,9 @@ fn empty_program(as_native) {
     # What the program may use (permissions.lang), whether it may be the lang
     # command, and what reads its files (see `compile`).
     needs: [], trusted: false, front: nil,
+    # For the interactive mode (see `what_is_kept`), and the functions of the
+    # program by what they are called there.
+    session: nil, keyed: {},
     vars: [], count: 0, lambdas: 0,
     # The functions that something uses, those of them that have no code
     # yet, and the runtime's functions by name.
@@ -264,6 +281,7 @@ fn tell_files(c) {
         copy.consts.AMOUNTS = one_if(c.amounts)
         copy.consts.CATCHES = one_if(c.catches)
         copy.consts.TESTING = one_if(c.testing)
+        copy.consts.SESSION = one_if(c.session != nil)
         copy.consts.WINDOWS = one_if(c.windows)
         copy.consts.WINDOW_PAGE = c.page
         copy.consts.WINDOW_OPENER = c.open_page
@@ -310,13 +328,20 @@ fn finish(c, start) {
       place_of(c, runtime_function(c, name))
     }
   }
-  while len(c.waiting) > 0 {
-    make_code(c, pop(c.waiting))
+  make_waiting(c)
+  if c.session != nil {
+    c.globals[global(c, "keeping.MEANT") + 1].init = static_list(c,
+      map(c.session.outside, called => meaning_of(c, called)))
+    make_waiting(c)
   }
   # Where the heap starts, and the files for messages.
   files = []
   for path in c.files {
-    push(files, text_addr(c, path))
+    if c.session != nil and path == c.session.path {
+      push(files, text_addr(c, c.session.shown))
+    } else {
+      push(files, text_addr(c, path))
+    }
     m = get(c.modules, path)
     if m == nil or m.text == nil {
       push(files, 0)
@@ -331,7 +356,11 @@ fn finish(c, start) {
   c.globals[global(c, "core.WRITTEN") + 1].init = static_list(c, c.units)
   data_end = c.data_base + len(c.data)
   c.globals[global(c, "core.DATA_END") + 1].init = data_end
-  c.globals[global(c, "core.HEAP_START") + 1].init = data_end
+  heap = data_end
+  if c.session != nil {
+    heap = SESSION_HEAP
+  }
+  c.globals[global(c, "core.HEAP_START") + 1].init = heap
   c.globals[global(c, "core.FILES") + 1].init = files_addr
   c.globals[global(c, "core.NEEDS") + 1].init = needs_addr
   if c.native {
@@ -386,6 +415,12 @@ fn needs_list(c) {
   return static_list(c, items)
 }
 
+fn make_waiting(c) {
+  while len(c.waiting) > 0 {
+    make_code(c, pop(c.waiting))
+  }
+}
+
 # The code of a function that something uses.
 fn make_code(c, fr) {
   m = fr.module
@@ -434,6 +469,13 @@ fn load_parts(c, dir) {
   }
   if c.windows or has(used, "fields") {
     used.world = true
+  }
+  if c.session != nil {
+    if c.windows {
+      refuse_windows(c)
+    }
+    used.world = true
+    used.keeping = true
   }
   path_of = id => join_path(dir, id + ".lang")
   links = {}
@@ -667,6 +709,10 @@ fn module_named(c, id) {
 }
 
 fn report_never_defined(c, m) {
+  if c.session != nil {
+    # A later input may define it.
+    return nil
+  }
   found = filter(names.never_defined(m), e => not is_built_in(c, m, e.name))
   for e in found {
     if c.front != nil and not m.runtime {
@@ -1323,6 +1369,8 @@ fn add_function(c, name, nparams, m, def) {
   }
   if m.runtime {
     c.named[name] = fr
+  } else if c.session != nil and def != nil {
+    c.keyed[key_of(fr)] = fr
   }
   return fr
 }
@@ -1514,6 +1562,7 @@ fn fn_info(c, fr) {
     what = A_METHOD
   }
   fr.info = info_data(c, direct, entry, what, def.needed, n, name, text_addr(c, shown), static_list(c, params))
+  note_key(c, fr.info, fr)
   if what == A_CLASS {
     data_put(c, fr.info + 20, def.least, 4)
     data_put(c, fr.info + 48, class_data(c, def), 8)
@@ -1522,7 +1571,11 @@ fn fn_info(c, fr) {
 }
 
 fn info_data(c, direct, entry, what, needed, most, name, shown, params) {
-  addr = data_alloc(c, 56)
+  size = 56
+  if c.session != nil {
+    size = 72
+  }
+  addr = data_alloc(c, size)
   data_put(c, addr, direct, 4)
   data_put(c, addr + 4, len(c.table), 4)
   data_put(c, addr + 8, what, 4)
@@ -1622,7 +1675,9 @@ fn builtin_object(c, name) {
     call_rt(f, "core.rt_bad_count")
   }
   fr.made = true
-  c.builtins[name] = object_data(c, info_data(c, AS_LIST, fr, A_BUILT_IN, 0, 0, shown, shown, 0))
+  info = info_data(c, AS_LIST, fr, A_BUILT_IN, 0, 0, shown, shown, 0)
+  note_key(c, info, fr)
+  c.builtins[name] = object_data(c, info)
   return c.builtins[name]
 }
 
@@ -1716,6 +1771,9 @@ fn spare(f) {
 # name. The others are local to the code of the file's own statements.
 fn give_places(c, m) {
   m.state = add_global(c, m.id + ".(state)", 0)
+  if c.session != nil and has(c.session.loaded, m.path) {
+    c.globals[m.state + 1].init = 2
+  }
   if m.as_map {
     m.as_value = add_global(c, m.id + ".(value)", NIL)
   }
@@ -1790,7 +1848,14 @@ fn compile_file(c, m) {
       mark(f, v)
     }
   }
-  block(f, m.stmts)
+  if c.session != nil and m.path == c.session.path {
+    bring_back(f, m)
+    # What the inputs before this one have made may run from here on.
+    note_use(f)
+    block(f, filter(m.stmts, s => s.part == c.session.part))
+  } else {
+    block(f, m.stmts)
+  }
   note_use(f)
   if m.as_map {
     file_value(f, m)
@@ -1889,8 +1954,9 @@ fn begin(f, def) {
     for d in v.defs {
       add_def(c, f.m, f.fr.name, d)
     }
-    # x = 1 makes no variable here when one further out surely has a value.
-    if not v.declared and outer_is_sure(f, v.name) {
+    # x = 1 makes no variable here when one further out surely has a value. In
+    # the interactive mode that may change, but not what a function has with it.
+    if not v.declared and c.session == nil and outer_is_sure(f, v.name) {
       v.dropped = true
     }
   }
@@ -1976,6 +2042,10 @@ fn compile_start(c, fr, main) {
     call_rt(f, "tests.rt_ready")
     op(f, wasm.DROP)
   }
+  if c.session != nil {
+    call_rt(f, "keeping.rt_ready")
+    op(f, wasm.DROP)
+  }
   if c.catches {
     # An error goes up to here when nothing in the program catches it.
     open(f, "try", wasm.TRY, wasm.NOTHING)
@@ -1990,6 +2060,8 @@ fn compile_start(c, fr, main) {
     start_catch(f)
     if c.testing {
       call_rt(f, "tests.rt_failed")
+    } else if c.session != nil {
+      call_rt(f, "keeping.rt_failed")
     } else {
       call_rt(f, "core.rt_uncaught")
     }
@@ -2000,8 +2072,234 @@ fn compile_start(c, fr, main) {
     call_rt(f, "tests.rt_run_tests")
     op(f, wasm.DROP)
   }
+  if c.session != nil {
+    leave_values(f, main)
+  }
   call_rt(f, "core.rt_finish")
   fr.made = true
+}
+
+# ---------------------------------------------------------------- the interactive mode
+
+# Each input of the interactive mode (session.lang) is compiled together with
+# all inputs before it, as one program, but only its own statements run: those
+# whose `part` is the last one. The variables start with what they had when the
+# program before this one ended (../runtime/keeping.lang).
+#
+# `called` is what that program wrote about its values: the names of the
+# variables that have them,
+#
+#   x        a variable of the inputs; file#x one of a file that they import
+#   x!       whether what it has is a constant (let)
+#   file#2   how far the file got: to its end
+#   file#=   the file as a value
+#
+# and after them what the values need from outside (see `meaning_of`).
+fn what_is_kept(called) {
+  parts = split(called, from_code_point(30)) + [""]
+  kept = []
+  loaded = {}
+  for name in split(parts[1], from_code_point(31)) {
+    i = len(name)
+    while i > 0 and name[i] != "#" {
+      i -= 1
+    }
+    x = {path: name[1..max(i - 1, 0)], name: name[i + 1..len(name)], what: "value"}
+    if ends_with(name, "#2") {
+      loaded[x.path] = true
+    }
+    if x.path != "" and contains("=012", x.name) {
+      x.what = x.name
+    } else if ends_with(name, "!") {
+      x.what = "flag"
+      x.name = x.name[1..len(x.name) - 1]
+    }
+    push(kept, x)
+  }
+  outside = filter(split(parts[2], from_code_point(31)), text => text != "")
+  return {kept: kept, loaded: loaded, outside: outside}
+}
+
+# The variables get what they had. One that this input defines as a function or
+# a class is that from the start.
+fn bring_back(f, main) {
+  c = f.c
+  for i, x in c.session.kept {
+    m = main
+    if x.path != "" {
+      m = get(c.modules, x.path)
+    }
+    if m == nil {
+      continue
+    }
+    if x.what == "=" {
+      if m.as_map {
+        kept_value(f, i)
+        global_set(f, m.as_value)
+      }
+      continue
+    }
+    v = get(m.scope.names, x.name)
+    if v == nil or names.always_function(v) {
+      continue
+    }
+    if x.what == "flag" {
+      if v.flagged {
+        kept_value(f, i)
+        global_set(f, v.flag)
+      }
+    } else if x.what == "value" {
+      if not any(v.defs, d => d.hoisted and get(d, "part", 0) == c.session.part) {
+        kept_value(f, i)
+        store_var(f, v)
+      }
+    }
+  }
+}
+
+fn kept_value(f, i) {
+  i64c(f, i - 1)
+  call_rt(f, "keeping.rt_kept")
+}
+
+# Leaves what the variables have now for the next input.
+fn leave_values(f, main) {
+  c = f.c
+  called = []
+  values_of = []
+  for m in [main] + filter(c.order, m => not m.runtime and m.id != main.id) {
+    before = ""
+    if m.id != main.id {
+      before = m.path + "#"
+      push(called, before)
+      push(values_of, m.state)
+      push(called, before + "=")
+      push(values_of, m.as_value)
+    }
+    for name, v in m.scope.names {
+      if not names.always_function(v) {
+        push(called, before + name)
+        push(values_of, v)
+        if v.flagged {
+          push(called, before + name + "!")
+          push(values_of, v.flag)
+        }
+      }
+    }
+  }
+  i64c(f, len(called))
+  call_rt(f, "core.list_of")
+  there = new_local(f)
+  local_set(f, there)
+  for i, x in values_of {
+    local_get(f, there)
+    op(f, wasm.WRAP)
+    if type(x) == "map" {
+      load_var(f, x)
+    } else {
+      global_get(f, x)
+    }
+    memory_at(f, wasm.STORE, 3, LIST_ITEMS + 8 * (i - 1))
+  }
+  local_get(f, there)
+  i64c(f, static_list(c, map(called, name => text_addr(c, name))))
+  call_rt(f, "keeping.rt_keep")
+  op(f, wasm.DROP)
+}
+
+# What a function is called for the next input: the file it is in, its place
+# there, and its name, as the value of a field may be a function at the same
+# place.
+fn key_of(fr) {
+  if fr.def == nil {
+    return fr.name
+  }
+  name = short_name(fr.name)
+  if starts_with(name, "(") {
+    name = ""
+  }
+  return fr.module.path + "|" + fr.def.line + "|" + name
+}
+
+# The end of what is known about a function (see info_data) is for the
+# interactive mode: +56 what it is called, and then room for keeping.lang.
+fn note_key(c, info, fr) {
+  if c.session != nil {
+    data_put(c, info + 56, text_addr(c, key_of(fr)), 4)
+  }
+}
+
+# What a name means that keeping.lang has given to something: its address.
+fn meaning_of(c, called) {
+  kind = called[1]
+  key = called[2..len(called)]
+  if kind == "u" {
+    return text_addr(c, key) + 1
+  }
+  if starts_with(key, "(builtin ") {
+    return builtin_object(c, key[10..len(key) - 1])
+  }
+  if not has(c.keyed, key) {
+    # It is made in another function, which has no code yet.
+    make_everything(c)
+  }
+  if not has(c.keyed, key) {
+    fail("nothing is called " + key + " any more", c.session.path, 1)
+  }
+  fr = c.keyed[key]
+  if kind == "f" {
+    return fn_object(c, fr)
+  }
+  if kind == "i" {
+    return fn_info(c, fr)
+  }
+  return class_data(c, fr.def)
+}
+
+# Makes the code of all functions, also of those that only values from earlier
+# inputs may still have.
+fn make_everything(c) {
+  for m in c.order {
+    if not m.runtime {
+      place_of(c, m.init)
+      for v in values(m.scope.names) {
+        for d in v.defs {
+          place_of(c, d.fr)
+        }
+      }
+    }
+  }
+  make_waiting(c)
+  # The functions in the statements of those inputs, too. The statements do not
+  # run again: nothing uses this code.
+  main = c.modules[c.session.path]
+  f = new_fn(c, add_function(c, "(before)", 0, main, nil), main.scope)
+  input = 0
+  start = len(f.trail)
+  for s in main.stmts {
+    if s.part != input {
+      undo(f, start)
+      input = s.part
+    }
+    if input < c.session.part and not (s.k in ["fn", "class", "import"]) {
+      stmt(f, s)
+    }
+  }
+  make_waiting(c)
+}
+
+fn refuse_windows(c) {
+  for m in c.order {
+    if not m.runtime {
+      for e in names.builtins_used(m) {
+        ways = get(tables.BUILTINS, english(m, e.name), {})
+        if any(values(ways), place => starts_with(str(place), "windows.")) {
+          refuse(c, m, e.line, nil,
+            "the interactive mode has no windows: write the program in a file and run that", [])
+        }
+      }
+    }
+  }
 }
 
 # ---------------------------------------------------------------- what surely has a value
@@ -5011,7 +5309,11 @@ fn class_data(c, s) {
   if s.up != nil {
     data_put(c, s.data + 8, class_data(c, s.up), 8)
   }
-  data_put(c, s.data + 16, len(s.all), 8)
+  data_put(c, s.data + 16, len(s.all), 4)
+  if c.session != nil {
+    # Where the function is that makes its objects, for keeping.lang.
+    data_put(c, s.data + 20, fn_info(c, s.fr), 4)
+  }
   # The fields come first, in their order, as in every object.
   called = s.params + filter(keys(s.members), name => s.members[name].method != nil)
   data_put(c, s.data + 24, static_list(c, map(called, name => text_addr(c, name))), 8)

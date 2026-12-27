@@ -43,7 +43,7 @@ fn test_all(o) {
     if tests {
       print(file)
       nothing = false
-      told = start_again(["test", "--counted"] + handed_on(o) + [file])
+      told = start_again(["test", "--counted"] + common.handed_on(o) + [file])
       if told == nil {
         # It did not get as far as the tests, and has said why.
         failed += 1
@@ -67,21 +67,6 @@ fn test_all(o) {
     return 1
   }
   return 0
-}
-
-# The options that also count for each file.
-fn handed_on(o) {
-  words = []
-  if o.allow {
-    push(words, "--allow")
-  }
-  if o.language != nil {
-    words = words + ["--lang", o.language]
-  }
-  if o.runtime != nil {
-    words = words + ["--runtime", o.runtime]
-  }
-  return words
 }
 
 # 1234 as 1.23.

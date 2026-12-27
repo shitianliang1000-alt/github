@@ -46,12 +46,14 @@ let MONEY_WORDS = ["hundred", "thousand", "million", "billion", "trillion"]
 
 # The tree of a program: {tree, mistake, info}, where `mistake` is nil or
 # {message, hint, start, end}, and `info` notes how things were written (see
-# new_info). `toks` are its tokens (see lexer.lang), all of them.
-fn parse(src, toks, keywords) {
-  own = names.defined_in(toks)
+# new_info). `toks` are its tokens (see lexer.lang), all of them. In the
+# interactive mode the names in `known` have been defined before; `own` has
+# them and those of this text.
+fn parse(src, toks, keywords, known = {}) {
+  own = known + names.defined_in(toks)
   p = reader(src, split_objects(src, toks, own, keywords), keywords, own)
   tree = program(p)
-  return {tree: tree, mistake: p.mistake, info: p.info}
+  return {tree: tree, mistake: p.mistake, info: p.info, own: own}
 }
 
 # What a translation needs besides the tree, by where things start:

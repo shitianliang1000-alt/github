@@ -105,6 +105,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `compiler/diff.lang` | ファイルの新旧で違うところ |
 | `compiler/testing.lang` | `lang test`。テストのあるファイルごとに、コマンドをもう一度始める |
 | `compiler/asking.lang` | `lang fix --ai`。AI に何を聞き、答えをどう扱うか |
+| `compiler/session.lang` | 対話モード。入力ごとにコマンドをもう一度始めて、それまでの入力を知っている（でも、もう一度は動かさない）プログラムにする |
 | `compiler/usage.lang` | `lang --help` と、使い方がまちがっているときの言葉 |
 | `compiler/scripts.lang` | `lang` コマンドで動かす Python と C のプログラム |
 | `compiler/reader.lang` | `lang` コマンドのために、7つの言葉で書かれたプログラムを `language/` で読む |
@@ -121,6 +122,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `runtime/csv.lang`、`runtime/json.lang` | 表と JSON の読み書き |
 | `runtime/calendar.lang`、`runtime/dates.lang` | その土地の時刻と、日付の各部分の 7 つの言語での名前 |
 | `runtime/world.lang` | 動いている間に外から来るもの：打ち込まれた行、乱数、待つこと、フォルダーの中の名前 |
+| `runtime/keeping.lang`、`runtime/slots.lang` | 対話モードで、変数の値を次の入力に渡す |
 | `runtime/tests.lang` | プログラムのテストを順に動かして、まちがいを見せる |
 | `runtime/matrix.lang` | 行列とベクトル：作る、組み合わせる、表示する、メモリを返す、スレッドで分担する |
 | `runtime/vectors.lang` | たくさんの数の計算を、2個・4個・8個ずつ行う部分 |
@@ -215,7 +217,6 @@ OS も同じ方法で足していけます。それまでは、WebAssembly の�
 
 次のことには、まだ Rust 版の Lang が必要です。だいたいこの順で足していきます。
 
-- 対話モード
 - エラーが起きた関数の名前（`= 関数の中: …`）
 - メモリを返すこと（実行ファイルは行列のメモリを返しますが、そのほかのためのガーベジコレクタは
   まだありません。コンパイラが自分をコンパイルするときに使うのは 110 MB、実行ファイルにするときは

@@ -17,6 +17,7 @@ let SUM = "\"1500 W * 3 h -> kWh\""
 # in every language, too.
 let COMMANDS = [
   ["", "FILE [ARGUMENTS]", "runs a program: .lang, .py or .c", []],
+  ["", "", "the interactive mode: runs what you type at once and shows its value", []],
   ["build", "FILE [OUTPUT]",
     "makes an executable; a page for browsers if \{\} ends in .html, a module if it ends in .wasm",
     ["OUTPUT"]],
@@ -39,6 +40,7 @@ let OPTIONS = [
   ["--lang LANGUAGE",
     "the language of messages: \{\}, or none for only what Python or gcc says", [CODES]],
   ["--runtime FOLDER", "where the runtime of Lang is, if not beside the command", []],
+  ["-i", "the interactive mode also for lines from a file or another program", []],
   ["--version, -V", "shows the version of Lang", []]
 ]
 
@@ -110,15 +112,16 @@ fn with_names(form) {
 }
 
 # A text in lines that begin with `indent` and are not too wide. A line ends
-# at a space, or between two Japanese or Chinese letters.
-fn broken(text, indent) {
+# at a space, or between two Japanese or Chinese letters unless the text is a
+# list of `words`.
+fn broken(text, indent, words = false) {
   lines = []
   line = ""
   # How much of the line there is up to the last place where it can end.
   end = 0
   before = " "
   for c in text {
-    if c != " " and can_end(before, c) {
+    if c != " " and (before == " " or not words and can_end(before, c)) {
       end = len(line)
     }
     line += c

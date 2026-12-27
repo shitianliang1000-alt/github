@@ -864,3 +864,179 @@ ko: 종료 코드 {}
 es: código de salida {}
 fr: code de sortie {}
 pt: código de saída {}
+
+en: there is no memory for the interactive mode
+ja: 対話モードに使うメモリを確保できません
+zh: 没有可供交互模式使用的内存
+ko: 대화형 모드에 쓸 메모리가 없습니다
+es: no hay memoria para el modo interactivo
+fr: il n'y a pas de mémoire pour le mode interactif
+pt: não há memória para o modo interativo
+
+en: the interactive mode has no windows: write the program in a file and run that
+ja: 対話モードではウィンドウを使えません。プログラムをファイルに書いて実行してください
+zh: 交互模式不能显示窗口：请把程序写进文件再运行
+ko: 대화형 모드에서는 창을 쓸 수 없습니다. 프로그램을 파일에 써서 실행하세요
+es: el modo interactivo no tiene ventanas: escribe el programa en un archivo y ejecútalo
+fr: le mode interactif n'a pas de fenêtres : écrivez le programme dans un fichier et lancez-le
+pt: o modo interativo não tem janelas: escreva o programa em um arquivo e execute-o
+
+en: ask for it first: {}
+ja: 先にこう入力して許可を求めます: {}
+zh: 请先输入这一行来申请权限：{}
+ko: 먼저 이렇게 입력해 권한을 요청합니다: {}
+es: pídelo antes: {}
+fr: demandez-la d'abord : {}
+pt: peça antes: {}
+
+en: What you type runs at once and shows its value. For example:
+ja: 入力した式や文はすぐに実行され、値が表示されます。例:
+zh: 输入的内容会立即运行并显示它的值。例如：
+ko: 입력한 내용은 바로 실행되고 값이 표시됩니다. 예:
+es: Lo que escribes se ejecuta enseguida y muestra su valor. Por ejemplo:
+fr: Ce que vous tapez s'exécute aussitôt et montre sa valeur. Par exemple :
+pt: O que você digita é executado na hora e mostra o seu valor. Por exemplo:
+
+en: decimals are exact
+ja: 小数も正確です
+zh: 小数也是精确的
+ko: 소수도 정확합니다
+es: los decimales son exactos
+fr: les décimales sont exactes
+pt: os decimais são exatos
+
+en: with units
+ja: 単位つきの計算
+zh: 带单位的计算
+ko: 단위가 있는 계산
+es: con unidades
+fr: avec des unités
+pt: com unidades
+
+en: a block can have several lines
+ja: 波かっこの中は何行でも書けます
+zh: 花括号里可以写多行
+ko: 중괄호 안은 여러 줄로 쓸 수 있습니다
+es: un bloque puede tener varias líneas
+fr: un bloc peut avoir plusieurs lignes
+pt: um bloco pode ter várias linhas
+
+en: Commands:
+ja: コマンド:
+zh: 命令：
+ko: 명령:
+es: Comandos:
+fr: Commandes :
+pt: Comandos:
+
+en: this help
+ja: このヘルプ
+zh: 显示这份帮助
+ko: 이 도움말
+es: esta ayuda
+fr: cette aide
+pt: esta ajuda
+
+en: tells about a function, a keyword or a unit
+ja: 関数・キーワード・単位の説明を表示します
+zh: 说明一个函数、关键字或单位
+ko: 함수, 키워드, 단위를 설명합니다
+es: explica una función, una palabra clave o una unidad
+fr: explique une fonction, un mot-clé ou une unité
+pt: explica uma função, uma palavra-chave ou uma unidade
+
+en: shows the units that Lang knows
+ja: 使える単位の一覧を表示します
+zh: 显示可以使用的单位
+ko: 쓸 수 있는 단위를 보여 줍니다
+es: muestra las unidades que conoce Lang
+fr: montre les unités que Lang connaît
+pt: mostra as unidades que o Lang conhece
+
+en: the language of messages and keywords: {}
+ja: メッセージとキーワードの言語を選びます: {}
+zh: 选择消息和关键字的语言：{}
+ko: 메시지와 키워드의 언어를 고릅니다: {}
+es: el idioma de los mensajes y de las palabras clave: {}
+fr: la langue des messages et des mots-clés : {}
+pt: o idioma das mensagens e das palavras-chave: {}
+
+en: forgets all variables
+ja: 変数をすべて消します
+zh: 清除所有变量
+ko: 변수를 모두 지웁니다
+es: olvida todas las variables
+fr: oublie toutes les variables
+pt: esquece todas as variáveis
+
+en: leaves; Ctrl+D does so, too
+ja: 終了します（Ctrl+D でも終わります）
+zh: 退出（也可以按 Ctrl+D）
+ko: 끝냅니다 (Ctrl+D로도 끝납니다)
+es: sale; Ctrl+D también
+fr: quitte ; Ctrl+D aussi
+pt: sai; Ctrl+D também
+
+en: stops what is running
+ja: 実行中の入力を止めます
+zh: 停止正在运行的输入
+ko: 실행 중인 입력을 멈춥니다
+es: detiene lo que se está ejecutando
+fr: arrête ce qui est en cours
+pt: interrompe o que está em execução
+
+en: Units are written right after a number, and -> converts them. Lang knows:
+ja: 単位は数のすぐ後に書き、-> で変換します。使える単位:
+zh: 单位紧跟在数字后面，用 -> 换算。可以使用的单位：
+ko: 단위는 숫자 바로 뒤에 쓰고 ->로 바꿉니다. 쓸 수 있는 단위:
+es: Las unidades se escriben justo después de un número, y -> las convierte. Lang conoce:
+fr: Les unités s'écrivent juste après un nombre, et -> les convertit. Lang connaît :
+pt: As unidades são escritas logo depois de um número, e -> as converte. O Lang conhece:
+
+en: money
+ja: お金
+zh: 货币
+ko: 돈
+es: dinero
+fr: argent
+pt: dinheiro
+
+en: parts
+ja: 割合
+zh: 比例
+ko: 비율
+es: partes
+fr: parts
+pt: partes
+
+en: One kind of money is never turned into another by itself.
+ja: 通貨どうしが自動で換算されることはありません。
+zh: 不同货币之间不会自动换算。
+ko: 서로 다른 화폐는 자동으로 바뀌지 않습니다.
+es: Una moneda nunca se convierte sola en otra.
+fr: Une monnaie n'est jamais convertie d'elle-même en une autre.
+pt: Uma moeda nunca é convertida em outra por conta própria.
+
+en: Every other word can be a unit, too: {}
+ja: ほかの言葉も単位になります: {}
+zh: 其他词也可以当作单位：{}
+ko: 다른 낱말도 단위가 됩니다: {}
+es: Cualquier otra palabra también puede ser una unidad: {}
+fr: Tout autre mot peut aussi être une unité : {}
+pt: Qualquer outra palavra também pode ser uma unidade: {}
+
+en: the interactive mode: runs what you type at once and shows its value
+ja: 対話モード: 入力した式や文をすぐに実行して値を表示します
+zh: 交互模式：立即运行输入的内容并显示它的值
+ko: 대화형 모드: 입력한 내용을 바로 실행하고 값을 보여 줍니다
+es: el modo interactivo: ejecuta enseguida lo que escribes y muestra su valor
+fr: le mode interactif : exécute aussitôt ce que vous tapez et montre sa valeur
+pt: o modo interativo: executa na hora o que você digita e mostra o seu valor
+
+en: the interactive mode also for lines from a file or another program
+ja: ファイルやほかのプログラムから来る行も、対話モードで実行します
+zh: 对来自文件或其他程序的各行也使用交互模式
+ko: 파일이나 다른 프로그램에서 오는 줄도 대화형 모드로 실행합니다
+es: el modo interactivo también para líneas de un archivo o de otro programa
+fr: le mode interactif aussi pour des lignes d'un fichier ou d'un autre programme
+pt: o modo interativo também para linhas de um arquivo ou de outro programa

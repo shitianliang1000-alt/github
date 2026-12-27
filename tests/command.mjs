@@ -25,6 +25,10 @@
 //   error[permission]: …
 //   exit 1
 //   $ lang ask.lang < answers.txt         (what somebody types is in a file)
+//   $ lang -i                             (or here, after > and …)
+//   > x = 2
+//   > x * 3
+//   6
 //   $ LANG_AI="sh ai.sh" lang fix a.lang   (with more in the environment)
 //   $ show out/new.txt                    (what is in a file now)
 //   there is no such file
@@ -32,12 +36,13 @@
 // The files and links come before the command lines: after these, a line such
 // as "+++ program.lang" is shown by the command. The folder is shown as /here,
 // and the one around it as /around. A line that starts with # before the first
-// test is a remark.
+// test is a remark. Of the interactive mode (-i) the tests leave out the first
+// line, and the > at the end.
 
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import {
-  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync,
-  statSync, symlinkSync, writeFileSync,
+  closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync,
+  rmSync, statSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -118,6 +123,30 @@ function execute(args, folder, typed, more) {
   });
 }
 
+// The same for the interactive mode: its answers and errors in the order in
+// which they came.
+function executeInOrder(args, folder, typed, more) {
+  const [first, ...rest] = [...start, ...args];
+  const shown = join(dirname(folder), "shown.txt");
+  const file = openSync(shown, "w");
+  return new Promise((done) => {
+    const child = spawn(first, rest, {
+      cwd: folder, env: { ...env, ...more }, timeout: 60000, stdio: ["pipe", file, file],
+    });
+    child.stdin.on("error", () => {});
+    child.stdin.end(typed);
+    child.on("close", (code, signal) => {
+      closeSync(file);
+      const lines = readFileSync(shown, "utf8").split("\n").slice(1).map((l) => l.replace(/^([>…]) $/, "$1"));
+      if (lines.at(-2) === ">" && lines.at(-1) === "") lines.splice(-2, 1);
+      done({ out: lines.join("\n"), err: "", code: code ?? signal });
+    });
+  });
+}
+
+// What is typed there: the lines after > and ….
+const typedIn = (text) => text.filter((l) => /^[>…]( |$)/.test(l)).map((l) => `${l.slice(2)}\n`).join("");
+
 function show(name, folder) {
   const path = join(folder, name);
   if (!existsSync(path)) return "there is no such file\n";
@@ -150,9 +179,10 @@ async function runTest(test) {
         got = show(args[0], folder);
       } else {
         const from = args.indexOf("<");
-        const typed = from < 0 ? "" : readFileSync(join(folder, args[from + 1]));
+        const typed = from < 0 ? typedIn(call.text) : readFileSync(join(folder, args[from + 1]));
         const said = from < 0 ? args : args.slice(0, from);
-        const { out, err, code } = await execute(said, folder, typed, more);
+        const run = args.includes("-i") ? executeInOrder : execute;
+        const { out, err, code } = await run(said, folder, typed, more);
         got = `${out}${err}${code ? `exit ${code}\n` : ""}`
           .replaceAll(folder, "/here").replaceAll(dirname(folder), "/around")
           // How long the tests took: (0.05s), （0.05 秒）.

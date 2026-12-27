@@ -69,6 +69,8 @@ let BUILTINS = {
   # What `lang eval` does with the value of the last statement. No program can
   # call it by this name.
   "(answer)": {"1": "core.b_answer"},
+  # The same in the interactive mode.
+  "(shown)": {"1": "core.b_shown"},
   # What `lang test` makes of a `test` block.
   "(test)": {"2": "tests.b_test"},
   error: {"1": "core.b_error"},
@@ -90,6 +92,13 @@ let BUILTINS = {
   ask: {"1": "command.b_ask"},
   run_program: {"3": "command.b_run_program"},
   start_again: {"1": "command.b_start_again"},
+  make_slots: {"0": "command.b_make_slots"},
+  slot_put: {"2": "command.b_slot_put"},
+  slot_text: {"1": "command.b_slot_text"},
+  swap_slots: {"2": "command.b_swap_slots"},
+  is_terminal: {"1": "command.b_is_terminal"},
+  read_typed: {"1": "command.b_read_typed"},
+  start_input: {"1": "command.b_start_input"},
   run_shell: {"2": "command.b_run_shell"},
   milliseconds: {"0": "command.b_milliseconds"},
   num: {"1": "numbers.b_num"},

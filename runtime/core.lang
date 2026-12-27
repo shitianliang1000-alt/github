@@ -56,14 +56,16 @@
 # parameters (a list). A parameter that is not given is MISSING, and the
 # function gives it its default value. The first parameter of a method is the
 # object. For a class, whose parameters are its fields: +20 how many have no
-# default value (+12 is how many of them come first), and +48 the class.
+# default value (+12 is how many of them come first), and +48 the class. +56
+# to +71 are only there in the interactive mode: see keeping.lang.
 #
 # A class: +0 its name, +8 the class it is made from, or 0, +16 how many
-# fields it has, +24 the names of its fields and then of its methods (a list),
-# +32 the method that says how to show an object, or 0, and from +40, 4 bytes
-# for each number that gen.lang gave to the name of a member of any class: 0
-# when this class has none, 8i + 1 for its field i (from 0), 8i + 3 when that
-# is constant, and for a method the function + 2.
+# fields it has (4 bytes), +20 in the interactive mode what is known about the
+# function that makes its objects, +24 the names of its fields and then of its
+# methods (a list), +32 the method that says how to show an object, or 0, and
+# from +40, 4 bytes for each number that gen.lang gave to the name of a member
+# of any class: 0 when this class has none, 8i + 1 for its field i (from 0),
+# 8i + 3 when that is constant, and for a method the function + 2.
 #
 # Memory is taken in order and never given back yet.
 
@@ -174,15 +176,19 @@ fn grow() {
   }
   if memory_grow(more) < 0 {
     if memory_grow(need) < 0 {
-      out_flush()
-      OUT_FD = 2
-      out_text("error[memory]: the program ran out of memory\n")
-      out_flush()
-      host_exit(1)
-      unreachable()
+      no_more_memory()
     }
   }
   HEAP_END = memory_pages() * 65536
+}
+
+fn no_more_memory() {
+  out_flush()
+  OUT_FD = 2
+  out_text("error[memory]: the program ran out of memory\n")
+  out_flush()
+  host_exit(1)
+  unreachable()
 }
 
 # k copies of the size bytes at `from`, one after the other.
@@ -211,6 +217,9 @@ fn least(a, b) {
 fn rt_memory() {
   HEAP = HEAP_START
   HEAP_END = memory_pages() * 65536
+  if SESSION == 1 {
+    keeping.bring_back()
+  }
   OUT = alloc(OUT_SIZE)
   return NIL
 }
@@ -1256,13 +1265,21 @@ fn find_place(t, start, size) {
   line = 1
   from = 0
   for i in 0..<start {
-    if tchar(t, i) == 10 {
+    c = tchar(t, i)
+    if c == 10 {
       line += 1
       from = i + 1
     }
+    if SESSION == 1 {
+      # Here the next input starts, with a line 1 of its own.
+      if c == 30 {
+        line = 1
+        from = i + 1
+      }
+    }
   }
   until = from
-  while until < tlen(t) and tchar(t, until) != 10 {
+  while until < tlen(t) and tchar(t, until) != 10 and tchar(t, until) != 30 {
     until += 1
   }
   while until > from and tchar(t, until - 1) == 13 {
@@ -2671,7 +2688,7 @@ fn same_object(a, b) {
   if load(a + 8) != load(b + 8) {
     return false
   }
-  n = load(load(a + 8) + 16)
+  n = load32(a + 4)
   for i in 0..<n {
     if not equal(load(a + 16 + 8 * i), load(b + 16 + 8 * i)) {
       return false
@@ -3495,7 +3512,7 @@ fn fail_member(k, message, name, only_fields) {
   names = load(k + 24)
   n = llen(names)
   if only_fields {
-    n = load(k + 16)
+    n = load32(k + 16)
   }
   near = 0
   for i in 0..<n {
@@ -3512,7 +3529,7 @@ fn fail_member(k, message, name, only_fields) {
 fn object_fields(o) {
   k = load(o + 8)
   m = map_new()
-  for i in 0..<load(k + 16) {
+  for i in 0..<load32(k + 16) {
     map_set(m, lget(load(k + 24), i), load(o + 16 + 8 * i))
   }
   return m
@@ -3522,7 +3539,7 @@ fn sb_object(b, o, depth) {
   k = load(o + 8)
   sb_text(b, load(k))
   sb_char(b, 40)
-  for i in 0..<load(k + 16) {
+  for i in 0..<load32(k + 16) {
     if i > 0 {
       sb_text(b, ", ")
     }
@@ -4421,6 +4438,15 @@ fn b_answer(v) {
   items = list_new(1)
   lpush(items, v)
   return b_print(items)
+}
+
+# The same in the interactive mode, where a text has its quotes.
+fn b_shown(v) {
+  if v != NIL {
+    out_text(repr(v))
+    out_byte(10)
+  }
+  return NIL
 }
 
 fn b_exit(code) {

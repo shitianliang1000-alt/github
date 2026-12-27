@@ -146,8 +146,9 @@ export function pageSystem({ input = [], write = () => {} } = {}) {
 }
 
 // The calls of the system that every program may make, whatever it declares:
-// to wait, the time, random bytes and the time zone.
-const FOR_ALL = [35, 228, 318, 1003];
+// to wait, the time, random bytes, the time zone, and what an input of the
+// interactive mode hands on to the next one.
+const FOR_ALL = [35, 228, 318, 1003, 1012, 1013, 1014];
 
 // Runs a compiled module and returns the number it stops with.
 //   args   what the program gets from args()

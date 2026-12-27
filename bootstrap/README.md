@@ -110,6 +110,7 @@ further out; `--runtime folder` names another one.
 | `compiler/diff.lang` | what is different between two versions of a file |
 | `compiler/testing.lang` | `lang test`, which starts the command again for each file with tests |
 | `compiler/asking.lang` | `lang fix --ai`: what an AI is asked, and what becomes of its answer |
+| `compiler/session.lang` | the interactive mode: starts the command again for each input, as a program in which the earlier inputs are known but do not run again |
 | `compiler/usage.lang` | `lang --help`, and what the command says when it is used wrongly |
 | `compiler/scripts.lang` | programs in Python and C for the `lang` command |
 | `compiler/reader.lang` | reads programs in any of the seven languages with the help of `language/`, for the `lang` command |
@@ -126,6 +127,7 @@ further out; `--runtime folder` names another one.
 | `runtime/csv.lang`, `runtime/json.lang` | reading and writing tables and JSON |
 | `runtime/calendar.lang`, `runtime/dates.lang` | the local time, and the parts of a date with their names in seven languages |
 | `runtime/world.lang` | what comes from outside while a program runs: typed lines, chance, waiting, the names in a folder |
+| `runtime/keeping.lang`, `runtime/slots.lang` | hand the values of the variables from one input of the interactive mode to the next |
 | `runtime/tests.lang` | runs the tests of a program one after the other, and shows what went wrong |
 | `runtime/matrix.lang` | matrices and vectors: making, combining and showing them, taking them back, dividing the work among threads |
 | `runtime/vectors.lang` | the calculations with many numbers at once, for processors that work on 2, 4 or 8 |
@@ -242,7 +244,6 @@ they run the WebAssembly module.
 These still need the Rust version of Lang. They will be added in about this
 order:
 
-- the interactive mode
 - the names of the functions in which an error happened (`= in function: …`)
 - giving memory back (executables take back matrices, but there is no
   garbage collector for the rest yet; the compiler compiling itself uses

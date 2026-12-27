@@ -132,6 +132,10 @@ fn get_memory() {
   system(SYSINFO, real(ROOM))
   size = bit_and(load(ROOM + 32) * load32(ROOM + 104), -BIG_PAGE)
   first = bit_and(real(core.HEAP_START) + PAGE - 1, -PAGE)
+  if SESSION == 1 {
+    # The data ends long before that.
+    first -= PAGE
+  }
   # As above, and right at this address (1048576).
   while system(MAP, first, size, 3, 1064994, -1, 0) != first {
     size = bit_and(shift_right(size, 1), -BIG_PAGE)

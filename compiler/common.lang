@@ -19,6 +19,21 @@ fn wrong(text, values = []) {
   exit(2)
 }
 
+# The options that also count when the command starts itself again.
+fn handed_on(o) {
+  words = []
+  if o.allow {
+    push(words, "--allow")
+  }
+  if o.language != nil {
+    words = words + ["--lang", o.language]
+  }
+  if o.runtime != nil {
+    words = words + ["--runtime", o.runtime]
+  }
+  return words
+}
+
 # ---------------------------------------------------------------- the language
 
 # The language for messages that the user wants, or nil.

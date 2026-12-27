@@ -70,6 +70,9 @@ fn complete(c, s, waiting, refuse) {
   found = {}
   if s.parent != nil {
     p = meant(c, s.home, s.parent)
+    if p == nil and c.session != nil {
+      p = meant_then(c, s)
+    }
     if p == nil {
       refuse(c, s.home, s.parent.line, "type",
         "the parent of a class has to be the name of a class", [])
@@ -126,6 +129,35 @@ fn complete(c, s, waiting, refuse) {
 
 fn twice(c, s, x, refuse) {
   refuse(c, s.home, x.line, "name", "'\{}' is already defined in this class", [x.name])
+}
+
+# The parent of a class in the interactive mode, where its name may have got
+# another meaning since: the last class or file of that name before it.
+fn meant_then(c, s) {
+  e = s.parent
+  kind = "class"
+  name = get(e, "name")
+  if e.k == "field" and e.a.k == "name" {
+    kind = "import"
+    name = e.a.name
+  } else if e.k != "name" {
+    return nil
+  }
+  found = nil
+  after = false
+  for x in s.home.stmts {
+    if x.k == "class" and x.scope.id == s.scope.id {
+      after = true
+    } else if x.k == kind and (found == nil or not after) {
+      if get(x, "alias", get(x, "name")) == name {
+        found = x
+      }
+    }
+  }
+  if found == nil or kind == "class" {
+    return found
+  }
+  return of_variable(get(c.modules[found.module].scope.names, e.name))
 }
 
 # The class that an expression always means: its name, or file.Name. Otherwise
