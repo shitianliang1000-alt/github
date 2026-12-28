@@ -500,3 +500,36 @@ window { image(photo) }
 fn dot(size) { return "<svg viewBox='0 0 9 9'><circle r='{size}'/></svg>" }
 window { image(dot(3)) }
 ---
+
+=== a word in kana whose kanji nobody has chosen
+? problems ja
+合計 = 1200円
+ひょうじ(ごうけい / 4)
+---
+2:1-2:5 error 名前: 「ひょうじ」という名前はどこにも定義されていません
+  もしかして: 表示
+  2:1-2:5 becomes "表示"
+2:6-2:10 error 名前: 「ごうけい」という名前はどこにも定義されていません
+  もしかして: 合計
+  2:6-2:10 becomes "合計"
+
+=== misspelled functions of a window
+? problems en
+windw "Shop" {
+  buton "Buy" { print "Thank you!" }
+}
+---
+1:1-1:6 error name: 'windw' is never defined
+  did you mean 'window'?
+  1:1-1:6 becomes "window"
+2:3-2:8 error name: 'buton' is never defined
+  did you mean 'button'?
+  2:3-2:8 becomes "button"
+
+=== they are not meant in a program that has no window
+? problems en
+print(rowt)
+---
+1:7-1:11 error name: 'rowt' is never defined
+  did you mean 'sort'?
+  1:7-1:11 becomes "sort"

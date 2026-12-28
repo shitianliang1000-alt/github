@@ -165,6 +165,10 @@ builtin | matrix | matrix(«») | matrix(rows) | a matrix: a table of numbers, f
 keyword | もし | もし«» | if
 outline | もし | もし «条件» なら {⏎  ⏎} | もし 条件 なら { … }
 outline | もし | もし «条件» なら {⏎  ⏎} でなければ {⏎  ⏎} | もし 条件 なら { … } でなければ { … }
+builtin | 持つ | 持つ(«») | 持つ(map, key) | キーがあるか
+builtin | 文字列 | 文字列(«») | 文字列(x) | 文字列にします
+builtin | 文字一覧 | 文字一覧(«») | 文字一覧(text) | 1文字ずつのリスト
+and 1 more
 
 === the same in Korean
 ? complete ja
@@ -332,3 +336,27 @@ window "A" {
 ---
 2:3-2:7
 builtin | color | color("«»") | color(name) / color(name) { … } | the color of the window or the card; with a block, only what the block has gets the color. It is a name ("green", "light blue") or written like "#1a7f5c"
+
+=== a word is found by how it is read, before its kanji are chosen
+? complete ja
+ひょう‸
+---
+1:1-1:4
+builtin | 表示 | 表示(«») | 表示(a, b, …) | 値を空白で区切って表示し、改行します
+
+=== and in a window, one in katakana too
+? complete ja
+画面「貯金」{
+  ぼた‸
+}
+---
+2:3-2:5
+builtin | ボタン | ボタン 「«名前»」 {⏎  ⏎} | ボタン(label) { … } | ボタンを置きます。押すたびにブロックが動きます
+
+=== also the names of the program
+? complete ja
+合計 = 3
+表示 ごう‸
+---
+2:4-2:6
+name | 合計 | 合計«»

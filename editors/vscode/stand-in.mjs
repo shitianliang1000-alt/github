@@ -37,6 +37,12 @@ class Range {
   }
 }
 
+class Selection extends Range {
+  get active() {
+    return this.end;
+  }
+}
+
 class Uri {
   constructor(scheme, path) {
     Object.assign(this, { scheme, path });
@@ -142,7 +148,7 @@ const kind = (value) => ({
 export function standIn() {
   const editor = {
     shown: [], output: "", commands: {}, providers: {}, contents: {}, tasks: [], problems: {},
-    settings: {}, answers: [], language: "en", documents: [],
+    settings: {}, answers: [], language: "en", documents: [], views: [],
     opened: new EventEmitter(), changed: new EventEmitter(), closed: new EventEmitter(),
   };
   const nothing = { dispose() {} };
@@ -198,7 +204,7 @@ export function standIn() {
     return document;
   };
   editor.vscode = {
-    Position, Range, Uri, EventEmitter, WorkspaceEdit,
+    Position, Range, Selection, Uri, EventEmitter, WorkspaceEdit,
     CodeAction: record("title", "kind"),
     CodeActionKind: { QuickFix: kind("quickfix"), SourceFixAll: kind("source.fixAll") },
     Color: record("red", "green", "blue", "alpha"),
@@ -224,6 +230,7 @@ export function standIn() {
     ParameterInformation: record("label"),
     ProcessExecution: record("command", "args", "options"),
     ProgressLocation: names,
+    QuickPickItemKind: names,
     SemanticTokensBuilder: class {
       tokens = [];
       push(range, type) {
@@ -283,6 +290,28 @@ export function standIn() {
       },
     },
     window: {
+      get visibleTextEditors() {
+        return editor.views;
+      },
+      // Somebody types into the list, if they want, and takes what has a name.
+      createQuickPick() {
+        const [changed, taken, hidden] = [new EventEmitter(), new EventEmitter(), new EventEmitter()];
+        return {
+          ...nothing,
+          onDidChangeValue: changed.event, onDidAccept: taken.event, onDidHide: hidden.event,
+          show() {
+            editor.list = [...this.items];
+            const { type, take } = editor.answers.shift();
+            if (type) changed.fire(type);
+            editor.found = this.items.map(({ label }) => label);
+            this.selectedItems = this.items.filter(({ label }) => label === take);
+            if (this.selectedItems.length > 0) taken.fire();
+            else this.hide();
+          },
+          hide: () => hidden.fire(),
+        };
+      },
+      showOpenDialog: async () => editor.answers.shift(),
       createOutputChannel: (name, options) => ({
         ...nothing,
         append(text) {

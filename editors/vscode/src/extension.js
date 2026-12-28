@@ -4,6 +4,7 @@
 import * as vscode from "vscode";
 import { loadEngine, say } from "./engine.js";
 import { mendAll, provideHelp } from "./help.js";
+import { library } from "./library.js";
 import { provideRuns } from "./run.js";
 
 // The program a command is for: the one whose button was pressed, or the one
@@ -30,7 +31,7 @@ async function newFile() {
 export async function activate(context) {
   await loadEngine(context);
   provideHelp(context);
-  const commands = { ...provideRuns(context), fixAll };
+  const commands = { ...provideRuns(context), fixAll, library };
   for (const [name, start] of Object.entries(commands)) {
     context.subscriptions.push(vscode.commands.registerCommand(`lang.${name}`, async (uri) => {
       const document = await documentFor(uri);

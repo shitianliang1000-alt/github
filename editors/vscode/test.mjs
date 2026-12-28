@@ -107,13 +107,13 @@ const { providers } = editor;
 }
 
 {
-  const [document, place] = write("人数 = 3\nも‸");
+  const [document, place] = write("人数 = 3\nもし‸");
   const { items, isIncomplete } = providers.suggestions.provideCompletionItems(document, place);
   const about = (i) => [i.label.label, i.kind, i.insertText.value, i.filterText];
   check("suggestions", items.map(about), [
-    ["もし", "Keyword", "もし$0", "も"],
-    ["もし", "Snippet", "もし ${1:条件} なら {\n\t$0\n\\}", "も"],
-    ["もし", "Snippet", "もし ${1:条件} なら {\n\t$0\n\\} でなければ {\n\t\n\\}", "も"],
+    ["もし", "Keyword", "もし$0", "もし"],
+    ["もし", "Snippet", "もし ${1:条件} なら {\n\t$0\n\\}", "もし"],
+    ["もし", "Snippet", "もし ${1:条件} なら {\n\t$0\n\\} でなければ {\n\t\n\\}", "もし"],
   ]);
   check("more letters can bring other words", isIncomplete, true);
 }
@@ -272,6 +272,64 @@ const command = async (name, document) => {
   await command("lang.translate", document);
   check("no translation of a program with a mistake", editor.output,
     `${document.uri.path}:2:1: unexpected end of program (expected ))\n`);
+}
+
+// -------------------------------------------------------- the library
+
+{
+  // An editor with the program, and what is selected in it.
+  const view = (program) => {
+    const [document, place] = write(program);
+    const { Selection } = editor.vscode;
+    const seen = { document, selection: new Selection(place, place), revealRange() {} };
+    editor.views = [seen];
+    return seen;
+  };
+  const put = async ({ document }, ...answers) => {
+    editor.answers = answers;
+    await command("lang.library", document);
+    return document.text;
+  };
+  const chosen = ({ document, selection }) => document.getText(selection);
+
+  const shop = view('window "Shop" {\n  ‸\n}\n');
+  const button = '  button "Press" {\n    print "Thank you!"\n  }\n';
+  check("a part", await put(shop, { type: "press", take: "Button" }), `window "Shop" {\n${button}}\n`);
+  check("what to write first is selected", chosen(shop), "Press");
+  const Kind = editor.vscode.QuickPickItemKind;
+  check("the list begins with a title", [editor.list[0].kind, editor.list[1].label],
+    [Kind.Separator, "Window"]);
+  const names = editor.list.filter(({ kind }) => !kind).map(({ id }) => id);
+  check("everything is there once", names.length, new Set(names).size);
+
+  // The next one goes below it. A picture has the name that it has from the
+  // program's folder, and the program asks to read the folder that it is in.
+  const { file } = editor.vscode.Uri;
+  shop.document.uri = file("/home/ana/shop/shop.lang");
+  check("no photo", await put(shop, { take: "Photo" }, undefined), `window "Shop" {\n${button}}\n`);
+  await put(shop, { take: "Photo" }, [file("/home/ana/shop/sea.png")]);
+  check("a photo", shop.document.text,
+    `needs files.read "."\n\nwindow "Shop" {\n${button}  image("sea.png", "sea")\n}\n`);
+  await put(shop, { take: "Photo" }, [file("/home/ana/2026/hills.png")]);
+  check("a photo from another folder", shop.document.text,
+    `needs files.read "../2026"\nneeds files.read "."\n\nwindow "Shop" {\n${button}`
+    + '  image("sea.png", "sea")\n  image("../2026/hills.png", "hills")\n}\n');
+
+  // Unless somebody goes elsewhere first.
+  const { Selection } = editor.vscode;
+  const start = shop.document.positionAt(shop.document.text.indexOf("Thank"));
+  shop.selection = new Selection(start, start);
+  await put(shop, { take: "Heading" });
+  check("a part goes to the cursor", shop.document.text.split("\n").slice(3, 8).join("\n"),
+    `window "Shop" {\n${button}  heading "Heading"`);
+
+  editor.language = "ja";
+  const words = view("合計 = ‸\n");
+  await put(words, { type: "まるめる", take: undefined });
+  check("everyday words find it", editor.found.slice(0, 3), ["四捨五入", "切り捨て", "切り上げ"]);
+  check("nothing is chosen, and nothing changes", words.document.text, "合計 = \n");
+  editor.language = "en";
+  editor.views = [];
 }
 
 // ------------------------------------------------------------ windows

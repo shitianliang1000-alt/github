@@ -9,6 +9,7 @@
 
 import "designing"
 import "detect"
+import "kana"
 import "languages"
 import "lexer"
 import "matrices"
@@ -23,6 +24,7 @@ import "tree"
 import "../runtime/designs"
 import "../runtime/tones"
 import "../runtime/units"
+import "windows"
 import "words"
 
 # Stands between the inputs of the interactive mode: nothing that anybody types.
@@ -273,14 +275,25 @@ fn check_tree(c) {
 }
 
 # The names of functions in the languages of the program: only those are
-# suggested for a name that is misspelled.
+# suggested for a name that is misspelled. Those for windows are among them when
+# something in the program has a block, as they do.
 fn known_functions(c) {
   found = []
   used = c.keywords.languages
   if c.own != nil {
     used = unique(used + [c.own])
   }
-  for about in words.FUNCTIONS {
+  blocks = []
+  tree.walk(c.tree, node => {
+    if has(node, "block") {
+      push(blocks, node)
+    }
+  })
+  functions = words.FUNCTIONS
+  if len(blocks) > 0 {
+    functions += windows.FUNCTIONS
+  }
+  for about in functions {
     english = about.names[1]
     for language in used {
       name = languages.name_in(english, language)
@@ -738,10 +751,15 @@ fn unknown_color(c, e) {
 # The problem with a name that is never defined, and what to write in its
 # place, if that is clear.
 fn unknown_name(c, name, node) {
-  meant = spelling.closest(name, keys(c.names) + c.known)
+  offered = keys(c.names) + c.known
+  meant = kana.word_read(name, offered)
+  is_read = meant != nil
+  if not is_read {
+    meant = spelling.closest(name, offered)
+  }
   # Functions that few programs use have to be closer.
   rare = spelling.closest(name, MATRIX_FUNCTIONS)
-  if rare != nil and rare[1] == name[1] {
+  if not is_read and rare != nil and rare[1] == name[1] {
     away = spelling.distance(name, rare)
     if away * 3 <= len(name) and (meant == nil or away < spelling.distance(name, meant)) {
       meant = rare

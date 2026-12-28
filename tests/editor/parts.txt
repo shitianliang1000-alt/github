@@ -253,6 +253,40 @@ window "Photos" {
   image("photo.jpg", "«Photo»")‸
 }
 
+=== a photo from another folder needs a permission of its own
+? add en part:photo ../sea.png
+needs files.read "photos"
+window "Photos" {
+}‸
+---
+needs files.read ".."
+needs files.read "photos"
+window "Photos" {
+  image("../sea.png", "«sea»")‸
+}
+
+=== a photo further inside of the folder does not
+? add ja part:photo photos/2026/sea.png
+必要 ファイル.読む 「./photos/」
+画面「写真」{
+}‸
+---
+必要 ファイル.読む 「./photos/」
+画面「写真」{
+  画像(「photos/2026/sea.png」, 「«sea»」)‸
+}
+
+=== and neither does one in a folder that is around the program's
+? add en part:photo ../sea.png
+needs files.read "../.."
+window "Photos" {
+}‸
+---
+needs files.read "../.."
+window "Photos" {
+  image("../sea.png", "«sea»")‸
+}
+
 === without a window there will be one
 ? add en part:checkbox
 price = 5

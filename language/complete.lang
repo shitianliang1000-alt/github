@@ -14,6 +14,7 @@ import "colors"
 import "designing"
 import "detect"
 import "draft"
+import "kana"
 import "languages"
 import "lexer"
 import "matrices"
@@ -215,7 +216,7 @@ fn fit_of(label, aliases, typed, shy) {
   if shy {
     return nil
   }
-  if any(aliases, alias => starts_with(lower(alias), typed)) {
+  if any(aliases, alias => starts_with(lower(alias), typed)) or is_read_like(label, typed) {
     return 2
   }
   # The letters typed, in their order: rdt is read_text.
@@ -232,6 +233,15 @@ fn fit_of(label, aliases, typed, shy) {
     return 3
   }
   return nil
+}
+
+# Whether a word is read as it is typed: 画面 as がめん.
+fn is_read_like(label, typed) {
+  if not kana.is_kana(typed) {
+    return false
+  }
+  read = kana.in_hiragana(typed)
+  return any(kana.readings(label), reading => starts_with(reading, read))
 }
 
 # The items in order, each only once.

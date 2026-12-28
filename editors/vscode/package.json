@@ -115,6 +115,7 @@
       { "command": "lang.explain", "title": "%explain%", "category": "Lang", "icon": "$(info)" },
       { "command": "lang.translate", "title": "%translate%", "category": "Lang", "icon": "$(globe)" },
       { "command": "lang.fixAll", "title": "%fixAll%", "category": "Lang", "icon": "$(wand)" },
+      { "command": "lang.library", "title": "%library%", "category": "Lang", "icon": "$(library)" },
       { "command": "lang.newFile", "title": "%newFile%", "category": "Lang" }
     ],
     "keybindings": [
@@ -129,13 +130,16 @@
         { "command": "lang.translate", "when": "resourceLangId == lang", "group": "2_more@2" },
         { "command": "lang.fixAll", "when": "resourceLangId == lang", "group": "2_more@3" }
       ],
+      "editor/title": [{ "command": "lang.library", "when": "resourceLangId == lang", "group": "navigation" }],
+      "editor/context": [{ "command": "lang.library", "when": "editorLangId == lang", "group": "1_modification" }],
       "file/newFile": [{ "command": "lang.newFile", "group": "file" }],
       "commandPalette": [
         { "command": "lang.run", "when": "editorLangId == lang" },
         { "command": "lang.test", "when": "editorLangId == lang" },
         { "command": "lang.explain", "when": "editorLangId == lang" },
         { "command": "lang.translate", "when": "editorLangId == lang" },
-        { "command": "lang.fixAll", "when": "editorLangId == lang" }
+        { "command": "lang.fixAll", "when": "editorLangId == lang" },
+        { "command": "lang.library", "when": "editorLangId == lang" }
       ]
     }
   }

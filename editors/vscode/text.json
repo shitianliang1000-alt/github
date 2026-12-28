@@ -46,6 +46,23 @@
     "en": "Lang Program", "ja": "Lang プログラム", "zh": "Lang 程序", "ko": "Lang 프로그램",
     "es": "Programa en Lang", "fr": "Programme Lang", "pt": "Programa em Lang"
   },
+  "library": {
+    "en": "Insert a Part or a Word", "ja": "部品や言葉を選んで入れる", "zh": "插入部件或词语", "ko": "부품이나 낱말 넣기",
+    "es": "Insertar una pieza o una palabra", "fr": "Insérer un élément ou un mot", "pt": "Inserir uma peça ou uma palavra"
+  },
+  "putHint": {
+    "en": "Find a part or a word. What you choose goes in where the cursor is.",
+    "ja": "部品や言葉をさがす。選ぶと、カーソルの場所に入ります。",
+    "zh": "查找部件或词语。选中的内容会放到光标所在处。",
+    "ko": "부품이나 낱말을 찾으세요. 고르면 커서 자리에 들어갑니다.",
+    "es": "Busca una pieza o una palabra. Lo que elijas entra donde está el cursor.",
+    "fr": "Cherchez un élément ou un mot. Votre choix entre là où est le curseur.",
+    "pt": "Procure uma peça ou uma palavra. O que você escolher entra onde está o cursor."
+  },
+  "pictures": {
+    "en": "Pictures", "ja": "画像", "zh": "图片", "ko": "그림",
+    "es": "Imágenes", "fr": "Images", "pt": "Imagens"
+  },
   "setting.path": {
     "en": "The `lang` command that runs programs. When this is empty, an installed one is looked for. Without one, programs run with the Lang inside the extension.",
     "ja": "プログラムを実行する `lang` コマンドの場所です。空のときは、入っている `lang` を探します。なければ、拡張機能の中の Lang で実行します。",

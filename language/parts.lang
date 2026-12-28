@@ -15,6 +15,7 @@
 #   color:green
 
 import "designing"
+import "kana"
 import "languages"
 import "matrices"
 import "messages"
@@ -546,7 +547,11 @@ fn found_by(id, words) {
       words = words + split(row[2])
     }
   }
-  return lower(join(unique(words), " "))
+  read = []
+  for word in words {
+    read += kana.readings(word)
+  }
+  return lower(join(unique(words + read), " "))
 }
 
 fn shown_look(one, language) {
@@ -683,7 +688,7 @@ fn shown_units(kind, language) {
   own = []
   for names in rows_of(kind[1]) {
     columns = map(split(names, "|"), split)
-    every = join(map(columns, column => join(column, " ")), " ")
+    every = found_by("", reduce(columns, (all, column) => all + column, []))
     if len(columns[1]) > 0 {
       push(signs, [columns[1][1], every])
     }

@@ -4,14 +4,10 @@
 // comes from language/parts.lang, and where it goes from language/placing.lang.
 
 import { ask } from "./engine.js";
+import { everything, found } from "./finding.js";
 import { find, make } from "./parts.js";
 import { drawing } from "./pictures.js";
 import { memory, readerNow, say } from "./words.js";
-
-// A text as it is compared: ボタン is found by ぼたん, and botón by boton.
-const plain = (text) => text.normalize("NFD").replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
-  .normalize("NFKC").toLowerCase()
-  .replace(/[ァ-ヶ]/g, (letter) => String.fromCharCode(letter.charCodeAt(0) - 0x60));
 
 //   editor     the one with the program
 //   language   gives the language of the program
@@ -106,40 +102,16 @@ export function newLibrary({ editor, language, putIn, askPhoto }) {
     ];
   }
 
-  function everything() {
-    return [
-      ...all.parts.flatMap((group) => group.items), ...all.looks.items,
-      ...all.words.flatMap((group) => group.items).filter(({ id }) => !id.startsWith("part:")
-        || id === "part:color" || id === "part:design"),
-      ...all.units.items.flatMap((one) => one.items), ...all.colors.items,
-    ];
-  }
-
-  // How well something fits the words that somebody looks for: 1 when they are
-  // names of it, 2 when names begin with them, 3 when they are inside of names,
-  // 4 when they are in its explanation, and 0 when one of them is nowhere.
-  function fit(item, asked) {
-    const names = plain([item.name ?? "", item.word, item.find ?? ""].join(" "));
-    const first = names.split(/[ _]/);
-    return asked.reduce((worst, word) => {
-      const now = first.includes(word) ? 1 : first.some((name) => name.startsWith(word)) ? 2
-        : names.includes(word) ? 3 : item.about && plain(item.about).includes(word) ? 4 : 0;
-      return worst === 0 || now === 0 ? 0 : Math.max(worst, now);
-    }, 1);
-  }
-
   // What fits well comes before what only speaks of it.
   function results(asked) {
     const isTile = ({ id }) => /^(part|look):/.test(id) && !/^part:(color|design)$/.test(id);
-    const words = plain(asked).trim().split(/\s+/);
-    const all = everything().map((item) => [fit(item, words), item]).filter(([how]) => how > 0)
-      .sort(([a], [b]) => a - b);
+    const list = found(all, asked);
     const shown = [[1], [2, 3], [4]].flatMap((good) => {
-      const found = all.filter(([how]) => good.includes(how)).map(([, item]) => item);
-      const [tiles, chips] = [found.filter(isTile), found.filter((one) => !one.about)];
+      const fits = list.filter(([how]) => good.includes(how)).map(([, item]) => item);
+      const [tiles, chips] = [fits.filter(isTile), fits.filter((one) => !one.about)];
       return [
         ...(tiles.length > 0 ? [make("div.tiles", {}, ...tiles.map(tile))] : []),
-        ...found.filter((one) => !isTile(one) && one.about).map(row),
+        ...fits.filter((one) => !isTile(one) && one.about).map(row),
         ...(chips.length > 0 ? [make("div.chips", {}, ...chips.map(chip))] : []),
       ];
     });
@@ -147,7 +119,7 @@ export function newLibrary({ editor, language, putIn, askPhoto }) {
   }
 
   function show() {
-    for (const item of everything()) items[item.id] = item;
+    for (const item of everything(all)) items[item.id] = item;
     const asked = search.value.trim();
     for (const one of kinds.children) one.setAttribute("aria-pressed", String(asked === "" && one.value === kind));
     shelf.replaceChildren(...(asked ? results(asked) : sections()));

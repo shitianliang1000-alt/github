@@ -465,7 +465,7 @@ fn add_part(p, part, given) {
   }
   if home == nil {
     if has(part, "permission") {
-      ask_for(p, part.permission, file)
+      ask_for(p, part.permission, file, given != nil)
     }
     # A new window with the part.
     around = parts.part_with("window")
@@ -486,7 +486,7 @@ fn add_part(p, part, given) {
       write_above(p, top_of(p, home.open)[1], parts.code_in(part, "before", p.language, own))
     }
     if has(part, "permission") {
-      ask_for(p, part.permission, file)
+      ask_for(p, part.permission, file, given != nil)
     }
     write_in(p, home, code, chosen)
   }
@@ -603,13 +603,15 @@ fn write_above(p, first, code) {
 }
 
 # needs files.read ".", unless the program asks for the permission already.
-# The folder is that of a file, or nil.
-fn ask_for(p, permission, file) {
+# The folder is that of a file, or nil. A file that somebody has chosen has to
+# be in a folder that the program asks for; another one is only an example.
+fn ask_for(p, permission, file, is_chosen = false) {
   toks = p.toks
   for i, kind in toks.kinds {
     if kind == "kw" and toks.vals[i] == "needs" and i < len(toks.kinds) {
       line = p.src[toks.starts[i + 1] + 1..line_end(p.src, toks.starts[i + 1])]
-      if permissions.known(trim(split(split(line, "\"")[1], "「")[1])) == permission {
+      if permissions.known(trim(split(split(line, "\"")[1], "「")[1])) == permission and
+          (not is_chosen or is_in(file, folder_after(toks, i))) {
         return nil
       }
     }
@@ -628,6 +630,43 @@ fn ask_for(p, permission, file) {
     line += "\n"
   }
   change(p, at, at, line)
+}
+
+# The folder of a line with `needs`: the text in it.
+fn folder_after(toks, i) {
+  while i <= len(toks.kinds) and toks.kinds[i] != "nl" {
+    if toks.kinds[i] == "text" {
+      return join(map(toks.vals[i], part => part[2]), "")
+    }
+    i += 1
+  }
+  return "."
+}
+
+# Whether a file is in a folder, both as seen from the program's own folder.
+fn is_in(file, folder) {
+  of_file = steps(file)
+  of_folder = steps(folder)
+  if all(of_folder, step => step == "..") and of_file[1] != "/" {
+    return len(filter(of_file, step => step == "..")) <= len(of_folder)
+  }
+  return len(of_file) >= len(of_folder) and of_file[1..len(of_folder)] == of_folder
+}
+
+# The folders on the way to a file, and its name: "./a/../b/c.png" is b, c.png.
+fn steps(path) {
+  way = []
+  if starts_with(path, "/") {
+    push(way, "/")
+  }
+  for step in split(path, "/") {
+    if step == ".." and len(way) > 0 and not (way[-1] in ["..", "/"]) {
+      pop(way)
+    } else if step != "" and step != "." {
+      push(way, step)
+    }
+  }
+  return way
 }
 
 # After the comments that the file begins with.
