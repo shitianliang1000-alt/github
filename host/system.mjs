@@ -38,6 +38,24 @@ export function nodeSystem({
     // A / at the end asks for a folder.
     return path.resolve(here, name) + (/[/\\]$/.test(name) ? path.sep : "");
   };
+  // Whether a file is where one of the folders of this path should be.
+  const inTheWay = (folder) => {
+    const found = fs.statSync(folder, { throwIfNoEntry: false });
+    if (found) return !found.isDirectory();
+    const above = path.dirname(folder);
+    return above !== folder && inTheWay(above);
+  };
+  const opened = (name, how, mode) => {
+    try {
+      return fs.openSync(name, how, mode);
+    } catch (e) {
+      // Windows only says that nothing is there.
+      if (e.code !== "ENOENT" || !inTheWay(path.dirname(name))) throw e;
+      throw Object.assign(new Error("a file"), { code: "ENOTDIR" });
+    }
+  };
+  // Programs in Lang get paths with /, on Windows too.
+  const slashes = (name) => name.replaceAll(path.sep, "/");
   // What the last command of the shell wrote.
   let written = new Uint8Array(0);
   // What the inputs of the interactive mode hand on (runtime/slots.lang).
@@ -121,7 +139,7 @@ export function nodeSystem({
       if (flags & 512) how |= c.O_TRUNC;
       if (flags & 1024) how |= c.O_APPEND;
       const name = place(call, 0);
-      const fd = fs.openSync(name, how, call.number(2) || 0o666);
+      const fd = opened(name, how, call.number(2) || 0o666);
       const s = fs.fstatSync(fd);
       if (s.isDirectory() && (flags & 3) !== 0) {
         fs.closeSync(fd);
@@ -189,7 +207,7 @@ export function nodeSystem({
     },
     // getcwd: how many bytes, with the 0
     79(call) {
-      const name = encoder.encode(here.replaceAll(path.sep, "/") + "\0");
+      const name = encoder.encode(slashes(here) + "\0");
       if (name.length > call.number(1)) return -34;
       call.put(call.number(0), name);
       return name.length;
@@ -222,7 +240,7 @@ export function nodeSystem({
       return 0;
     },
     89(call) {
-      const name = encoder.encode(fs.readlinkSync(place(call, 0))).subarray(0, call.number(2));
+      const name = encoder.encode(slashes(fs.readlinkSync(place(call, 0)))).subarray(0, call.number(2));
       call.put(call.number(1), name);
       return name.length;
     },
@@ -338,7 +356,7 @@ export function nodeSystem({
     // Where a folder leads, for the question whether a program may run.
     1006(call) {
       if (!lead) return -38;
-      const bytes = encoder.encode(lead(call.text(call.number(0))));
+      const bytes = encoder.encode(slashes(lead(call.text(call.number(0)))));
       if (bytes.length <= call.number(2)) call.put(call.number(1), bytes);
       return bytes.length;
     },

@@ -250,19 +250,23 @@ error[syntax]: unexpected end of program (expected a value (number, string, name
 2 | 
   | ^
 exit 1
-$ LANG_AI="kill -9 $$" lang --lang ja fix bill.lang --ai
-AI に聞いています（kill -9 $$）…
-lang: AI を実行できませんでした: 終了コード 137
-エラー[書き方]: プログラムが途中で終わっています（値（数・文字列・名前など）が必要です）
+$ LANG_AI="exit 3" lang fix fine.lang --ai
+✓ nothing to fix
+$ LANG_AI="exit 3" lang fix bill.lang
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
   --> bill.lang:2:1
   |
 2 | 
   | ^
 exit 1
-$ LANG_AI="exit 3" lang fix fine.lang --ai
-✓ nothing to fix
-$ LANG_AI="exit 3" lang fix bill.lang
-error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+
+=== an AI that a signal ends (not on Windows, which has no signals)
++++ bill.lang
+print(1 +
+$ LANG_AI="kill -9 $$" lang --lang ja fix bill.lang --ai
+AI に聞いています（kill -9 $$）…
+lang: AI を実行できませんでした: 終了コード 137
+エラー[書き方]: プログラムが途中で終わっています（値（数・文字列・名前など）が必要です）
   --> bill.lang:2:1
   |
 2 | 

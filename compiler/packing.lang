@@ -21,7 +21,7 @@ fn files_of(program, file, added) {
   found = {}
   for text in sorted(program.texts) {
     place = whole(home + "/" + text)
-    if starts_with(text, "/") {
+    if common.is_whole(text) {
       place = whole(text)
     }
     if is_picture(text) and may_read(program.needs, home, place) {
@@ -60,28 +60,31 @@ fn is_picture(text) {
   return len(parts) > 1 and parts[-1] in PICTURES
 }
 
-# A path from "/", and without ".", ".." and "//".
+# A path from the top, and without ".", ".." and "//".
 fn whole(path) {
+  steps = split(common.full_path(path), "/")
   parts = []
-  for part in split(common.full_path(path), "/") {
+  for part in steps[2..-1] {
     if part == ".." and len(parts) > 0 {
       pop(parts)
     } else if not (part in ["", ".", ".."]) {
       push(parts, part)
     }
   }
-  return "/" + join(parts, "/")
+  return steps[1] + "/" + join(parts, "/")
 }
 
 fn may_read(declared, home, place) {
   for need in declared {
     folder = permissions.folder_of(need)
-    if not starts_with(folder, "/") {
+    if not common.is_whole(folder) {
       folder = home + "/" + folder
     }
     folder = whole(folder)
-    if need.use == permissions.READ and (folder in ["/", place] or
-      starts_with(place, folder + "/")) {
+    if not ends_with(folder, "/") {
+      folder += "/"
+    }
+    if need.use == permissions.READ and starts_with(place + "/", folder) {
       return true
     }
   }

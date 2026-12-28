@@ -31,7 +31,8 @@
 //   $ show out/new.txt                    (what is in a file now)
 //   there is no such file
 //
-// \e stands for the character with which colors begin.
+// \e stands for the character with which colors begin. A test with "(not on
+// Windows" in its name is about something that Windows does not have.
 //
 // The files and links come before the command lines: after these, a line such
 // as "+++ program.lang" is shown by the command. The folder is shown as /here,
@@ -46,7 +47,7 @@ import {
   rmSync, statSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, parse, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { characters, visible } from "./characters.mjs";
 
@@ -156,18 +157,16 @@ function show(name, folder) {
   return readFileSync(path, "utf8");
 }
 
-// The folders of a test as the tests write them. Windows writes them with \ or /.
+// The folders of a test as the tests write them. The top is C:/ on Windows.
 function shortened(text, folder) {
-  for (const [path, name] of [[folder, "/here"], [dirname(folder), "/around"]]) {
-    text = text.replaceAll(path, name).replaceAll(path.replaceAll("\\", "/"), name);
-  }
-  return process.platform === "win32" ? text.replace(/(?<=\/(?:here|around)\S*)\\/g, "/") : text;
+  const names = [[folder, "/here"], [dirname(folder), "/around"], [`(${parse(folder).root}`, "(/"]];
+  return names.reduce((t, [path, name]) => t.replaceAll(path.replaceAll("\\", "/"), name), text);
 }
 
 async function runTest(test) {
   const temporary = mkdtempSync(join(tmpdir(), "lang-command-"));
   // Links in the folder's own name are not what the tests are about.
-  const folder = join(realpathSync(temporary), "here");
+  const folder = join(realpathSync.native(temporary), "here");
   mkdirSync(folder);
   try {
     for (const { name, text } of test.files) {
@@ -219,9 +218,12 @@ const names = readdirSync(join(here, "command")).filter((f) => f.endsWith(".txt"
   .filter((f) => topics.length === 0 || topics.includes(basename(f, ".txt")));
 let passed = 0;
 let failed = 0;
+let others = 0;
 for (const name of names) {
   const file = join(here, "command", name);
-  const tests = testsOf(file);
+  const all = testsOf(file);
+  const tests = all.filter((t) => process.platform !== "win32" || !t.name.includes("(not on Windows"));
+  others += all.length - tests.length;
   const waiting = [...tests];
   await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, async () => {
     while (waiting.length > 0) await runTest(waiting.shift());
@@ -252,5 +254,5 @@ for (const name of names) {
     }
   }
 }
-console.log(`${passed} passed, ${failed} failed`);
+console.log(`${passed} passed, ${failed} failed${others ? `, ${others} not for Windows` : ""}`);
 process.exitCode = failed > 0 ? 1 : 0;

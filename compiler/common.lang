@@ -78,9 +78,23 @@ fn speak_like(used, o) {
 
 # ---------------------------------------------------------------- the files
 
+# The drive that names of files are looked for on: "C:" on Windows, and ""
+# elsewhere.
+fn drive() {
+  return split(working_folder(), "/")[1]
+}
+
+# Whether a path starts at the top, and not in the working folder.
+fn is_whole(path) {
+  return starts_with(path, "/") or (drive() != "" and len(path) > 1 and path[2] == ":")
+}
+
 # The whole path of a file.
 fn full_path(path) {
   if starts_with(path, "/") {
+    return drive() + path
+  }
+  if is_whole(path) {
     return path
   }
   return working_folder() + "/" + path
