@@ -6,7 +6,7 @@
 
 ブラウザの中だけで Lang を動かすページです。1 つの HTML ファイルに、Lang で書いた `lang` コマンドが丸ごと入っています。ネットにつながっていなくても動き、プログラムはどこにも送られません。
 
-- 書いているそばから動きます。画面のあるプログラムは、入れた値を残したまま変わります。
+- 書いているそばから動きます。画面のあるプログラムは、入れた値を残したまま変わります。結果の右下の「見た目」で、iPhone や Windows など、ほかの端末で開いたところも見られます。
 - 使える言葉の候補、まちがいとその直し方、関数の説明が出ます。
 - どの言葉で書いたプログラムかを、自動で見分けます。その表示から別の言葉を選ぶと、翻訳できます。
 - 「テスト」は、プログラムの中のテストを動かします。
@@ -37,7 +37,7 @@ node tests/playground.mjs
 
 A page that runs Lang inside the browser alone. One HTML file holds the whole `lang` command, which is written in Lang. It works offline, and programs are sent nowhere.
 
-- A program runs while you write it. One with windows changes and keeps what you typed into them.
+- A program runs while you write it. One with windows changes and keeps what you typed into them. “As on”, below the result, shows them as on another device, such as an iPhone or a computer with Windows.
 - The page suggests words, shows mistakes and how to mend them, and says what a function does.
 - It finds out by itself which language a program is in. Choose another one where it says so, and the program is translated.
 - Test runs the tests in the program.

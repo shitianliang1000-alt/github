@@ -63,7 +63,12 @@ export async function startPage() {
     showSide("code");
     editor.jump(line, column);
   });
-  const stage = make("div.stage");
+  // The windows, and a choice of devices to see them as on another one.
+  const stage = find("stage");
+  const device = find("device");
+  device.addEventListener("change", () => {
+    if (frame) frame.srcdoc = windowPage();
+  });
   find("result").append(output.element, stage, tests.element);
 
   const library = newLibrary({
@@ -308,7 +313,9 @@ export async function startPage() {
     const words = {
       policy: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:",
       title: "Lang", style: part("devices.css") + part("window.css"), program: "",
-      script: `${part("window.js").replace(/^export /gm, "")}\n${tools.runtime["frame.js"]}`,
+      script: `const chosen = ${JSON.stringify(device.value)};
+${part("window.js").replace(/^export /gm, "")}
+${tools.runtime["frame.js"]}`,
     };
     return Object.entries(words)
       .reduce((page, [name, text]) => page.replace(`{{${name}}}`, () => text), part("window.html"));
@@ -333,7 +340,7 @@ export async function startPage() {
     opened() {
       frame?.remove();
       frame = make("iframe", { sandbox: "allow-scripts allow-modals", title: say("out"), srcdoc: windowPage() });
-      stage.append(frame);
+      stage.prepend(frame);
       isOld = false;
       show();
     },

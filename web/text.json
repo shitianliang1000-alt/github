@@ -287,6 +287,24 @@
   "fr": "Ce programme écrit des fichiers dans {0}. Il démarre quand vous appuyez sur Exécuter.",
   "pt": "Este programa grava arquivos em {0}. Começa quando você aperta Executar."
  },
+ "as": {
+  "en": "As on",
+  "ja": "見た目",
+  "zh": "外观",
+  "ko": "모양",
+  "es": "Como en",
+  "fr": "Comme sur",
+  "pt": "Como em"
+ },
+ "here": {
+  "en": "this device",
+  "ja": "この端末",
+  "zh": "本设备",
+  "ko": "이 기기",
+  "es": "este dispositivo",
+  "fr": "cet appareil",
+  "pt": "este dispositivo"
+ },
  "answer": {
   "en": "Type here, then press Enter",
   "ja": "入力して Enter",

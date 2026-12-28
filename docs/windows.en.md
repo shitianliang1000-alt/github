@@ -224,7 +224,8 @@ What the program says about [colors](#colors) and [design](#design) is always do
 as it says, and the rest stays as on the device.
 
 The picture shows six designs on one computer. On the devices themselves, the
-letters are theirs too.
+letters are theirs too. In the [playground](../web/README.md), “As on” below the
+result shows your window as on another device at any time.
 
 ## Colors
 

@@ -59,6 +59,26 @@ const tests = {
     await page.close();
   },
 
+  async "windows can be seen as on another device"() {
+    const page = await open();
+    const frame = await page.inside("Each person");
+    await frame.type("textbox", "Bill", "40");
+    await page.inside("$46");
+    const design = () => page.frame?.get("[document.documentElement.classList[0], innerWidth]").catch(() => []);
+    const [here] = await design();
+    for (const [name, wide] of [["ios", 430], ["windows", 560], ["android", 430], [here, 560]]) {
+      await page.choose(TEXT.as.en, name === here ? "" : name);
+      const end = Date.now() + 10000;
+      while ((await design())?.[0] !== name && Date.now() < end) await pause(20);
+      const [found, width] = await design();
+      same([found, width <= wide], [name, true], `the design, ${width} wide`);
+      // What was typed is still there.
+      await page.inside("$46");
+    }
+    quiet(page);
+    await page.close();
+  },
+
   async "the windows are still there after a look at the tests"() {
     const page = await open();
     const frame = await page.inside("Each person");
