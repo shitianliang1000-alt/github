@@ -134,18 +134,20 @@ fn secret() {
 # Opens the page in a browser: page/open.sh knows which.
 fn open_page(address) {
   words = core.alloc(40)
-  store(words, real(core.c_text("sh")))
-  store(words + 8, real(core.c_text("-c")))
-  script = core.alloc(load(WINDOW_OPENER) + 1)
+  mem_fill(words, 0, 40)
+  store(words, core.c_text("sh"))
+  store(words + 8, core.c_text("-c"))
+  script = core.alloc_plain(load(WINDOW_OPENER) + 1)
   mem_copy(script, WINDOW_OPENER + 8, load(WINDOW_OPENER))
-  store(words + 16, real(script))
-  store(words + 24, real(core.c_text(address)))
-  store(words + 32, 0)
+  store8(script + load(WINDOW_OPENER), 0)
+  store(words + 16, script)
+  store(words + 24, core.c_text(address))
   if system(FORK) == 0 {
     # Not one of those that Ctrl+C in this terminal stops.
     system(NEW_SESSION)
     around = linux.ARGUMENTS + 8 * load(linux.ARGUMENTS) + 16
-    system(EXECUTE, real(core.c_text("/bin/sh")), real(words), real(around))
+    file = core.c_text("/bin/sh")
+    system(EXECUTE, real(file), linux.addresses(words), real(around))
     system(EXIT, 127)
   }
 }

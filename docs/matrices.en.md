@@ -244,7 +244,6 @@ calculations, make an executable.
   the same with any number of threads.
 - On another kind of processor, and in WebAssembly, the last digits of a
   result can differ, because more or fewer numbers are added at once.
-- An executable takes back the memory of matrices that nothing uses any
-  more. In WebAssembly only those that are steps of a calculation are taken
-  back. What was in a variable stays, so a program that runs for long needs
-  more and more memory there.
+- The memory of matrices that nothing uses any more is
+  [taken back](spec.en.md#memory). In WebAssembly that happens at the end of a
+  loop's round, so one round should not make more than fits into 4 GB.

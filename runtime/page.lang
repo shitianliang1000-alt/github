@@ -194,8 +194,15 @@ fn rt_windows() {
   return 0
 }
 
-# The page puts n bytes here.
+# The page puts n bytes here, and then calls rt_answer.
 fn rt_room(n) {
+  if COLLECTS == 1 {
+    if NATIVE == 0 {
+      # Nothing of the program runs now.
+      heap.alone()
+      heap.rt_rest()
+    }
+  }
   return core.alloc_plain(n)
 }
 

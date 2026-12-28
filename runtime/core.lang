@@ -169,14 +169,23 @@ fn alloc(size) {
     if ALWAYS > 0 {
       heap.now_and_then()
     }
+    size = bit_and(size + 15, -16)
+    p = HEAP
+    HEAP = p + size
+    if HEAP > HEAP_END {
+      p = more(p, size, BLOCK)
+    } else {
+      store8(MAP + shift_right(p, 4), BLOCK)
+    }
+    # An amount needs 24 bytes and has 32. An old address in the rest would
+    # keep what was there before, and that again what was there before it.
+    store(p + size - 8, 0)
+    return p
   }
   p = HEAP
   HEAP = p + bit_and(size + 15, -16)
   if HEAP > HEAP_END {
     return more(p, size, BLOCK)
-  }
-  if COLLECTS == 1 {
-    store8(MAP + shift_right(p, 4), BLOCK)
   }
   return p
 }
@@ -301,7 +310,31 @@ fn give_back(place) {
   HEAP = place
 }
 
+# How often there was no memory: the second time is when there is not even
+# enough to say it.
+var OUT_OF_MEMORY = 0
+
+# Ends the program. No `catch` gets this: everything that the program has is
+# in use, so it could do nothing about it.
 fn no_more_memory() {
+  if COLLECTS == 1 {
+    OUT_OF_MEMORY += 1
+    if OUT_OF_MEMORY <= 2 and heap.last_room() == 1 {
+      # The second time without the calls that led to it.
+      CATCHING = OUT_OF_MEMORY - 1
+      e = new_error(said("memory"), said("the program ran out of memory"),
+        said("is there a list or a text that grows without end?"), NO_CATCH)
+      if TESTING == 1 {
+        if OUT_OF_MEMORY == 1 {
+          tests.rt_out_of_memory(e)
+        }
+        KEPT = 0
+      }
+      show_thrown(e)
+      host_exit(1)
+      unreachable()
+    }
+  }
   out_flush()
   OUT_FD = 2
   out_text("error[memory]: the program ran out of memory\n")
@@ -1038,7 +1071,7 @@ fn own_words(v) {
     if is_obj(v, T_OBJECT) {
       method = load(load(v + 8) + 32)
       if method != 0 {
-        return call1(method, v)
+        return call_quietly(method, v)
       }
     }
   }
@@ -1953,6 +1986,7 @@ fn map_new() {
   store32(m + 4, 0)
   store32(m + 8, 0)
   store32(m + 12, 0)
+  store(m + 16, m + 40)
   store(m + 32, 0)
   return m
 }
@@ -3848,6 +3882,21 @@ fn call1(f, a) {
   return r
 }
 
+# The same for what the runtime calls while it is in the middle of something
+# else: a module does not take back memory then (compiler/frames.lang).
+fn call_quietly(f, a) {
+  if COLLECTS == 1 {
+    if NATIVE == 0 {
+      before = heap.BUSY
+      heap.BUSY = before + 1
+      r = call1(f, a)
+      heap.BUSY = before
+      return r
+    }
+  }
+  return call1(f, a)
+}
+
 fn call2(f, a, b) {
   if not takes_directly(f, 2) {
     return call_list(f, pair(a, b))
@@ -4112,6 +4161,11 @@ fn call_back1(f, a) {
 
 # The host calls this when the calls are nested too deeply for it.
 fn rt_too_deep() {
+  if COLLECTS == 1 {
+    if NATIVE == 0 {
+      heap.alone()
+    }
+  }
   CATCHING = 0
   e = new_error(said("limit"), said("function calls nested too deeply"),
     said("is there a recursion that never stops? check the stopping condition"), NO_CATCH)

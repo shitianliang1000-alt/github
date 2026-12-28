@@ -720,6 +720,18 @@ fn everywhere(i, use) {
   return core.tlen(folder) == 1 and core.tchar(folder, 0) == 47
 }
 
+# `words` has the addresses of texts, and then 0. This makes of them what the
+# system wants. From then on nothing says that the texts are in use: so the
+# next thing has to be the call of the system.
+fn addresses(words) {
+  p = words
+  while load(p) != 0 {
+    store(p, real(load(p)))
+    p += 8
+  }
+  return real(words)
+}
+
 # Finds out where the folders lead that the program declares.
 fn find_folders(count) {
   if FOLDERS != 0 {

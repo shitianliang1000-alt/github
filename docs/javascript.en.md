@@ -189,7 +189,10 @@ function runForAtMost(ms, job) {
 const result = await runForAtMost(1000, { url: "hello.wasm", args: [], files: { "in.txt": "" } });
 ```
 
-Its memory grows as it needs, up to WebAssembly's limit of 4 GB.
+Its memory grows as it needs, up to WebAssembly's limit of 4 GB. What it no
+longer needs [is used again](spec.en.md#memory). WebAssembly has no way to make
+the memory of a module smaller: JavaScript gets it back when nothing holds the
+module any more, here at the end of the worker.
 
 ### The functions a module needs
 

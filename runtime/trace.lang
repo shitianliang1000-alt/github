@@ -49,7 +49,7 @@ var CALLS = 0
 # was in a row.
 fn now() {
   t = core.alloc(24 + 32 * SHOWN)
-  mem_fill(t, 0, 24)
+  mem_fill(t, 0, 24 + 32 * SHOWN)
   KNOWN = core.alloc(48 * REMEMBERED)
   mem_fill(KNOWN, 0, 48 * REMEMBERED)
   ABOVE = 0
@@ -70,10 +70,10 @@ fn now() {
       if size == 0 {
         return t
       }
-      TABLE = core.alloc(size)
+      TABLE = core.alloc_plain(size)
       host_calls(1, TABLE, size)
     }
-    places = core.alloc(4 * MOST_PLACES)
+    places = core.alloc_plain(4 * MOST_PLACES)
     n = host_calls(0, places, MOST_PLACES)
     for i in 0..<n {
       if see(t, load32(places + 4 * i)) == 1 {

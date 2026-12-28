@@ -15,6 +15,8 @@
 //   print(1 + 1)
 //   ---
 //   2
+//
+// With "at most" before the number, there is no more memory than that for it.
 
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -41,17 +43,42 @@ function testsOf(file) {
   const [, ...parts] = readFileSync(file, "utf8").split(/^=== /m);
   return parts.map((part) => {
     const [title, ...rest] = part.split("\n");
-    const [, limit, name] = title.match(/^(\d+) MB: (.*)$/);
+    const [, most, limit, name] = title.match(/^(at most )?(\d+) MB: (.*)$/);
     const [program, wanted = ""] = rest.join("\n").split(/^---\n/m);
-    return { name, limit: Number(limit), program, wanted: wanted.trimEnd() };
+    return { name, limit: Number(limit), most: Boolean(most), program, wanted: wanted.trimEnd() };
   });
 }
 
+// A module whose memory cannot grow beyond so many MB. How much memory it has
+// is in section 5: how many there are (1), whether there is a limit (0), and
+// how many pages of 64 KB it starts with.
+function withLimit(module, limit) {
+  const number = (n) => (n < 128 ? [n] : [(n % 128) + 128, ...number(Math.floor(n / 128))]);
+  for (let at = 8; at < module.length;) {
+    const id = module[at];
+    let size = 0;
+    let start = at + 1;
+    for (let k = 1; ; k *= 128) {
+      const byte = module[start];
+      start += 1;
+      size += (byte % 128) * k;
+      if (byte < 128) break;
+    }
+    if (id === 5) {
+      const pages = module.subarray(start + 2, start + size);
+      const what = [1, 1, ...pages, ...number(limit * 16)];
+      return Buffer.concat([module.subarray(0, at), Buffer.from([5, ...number(what.length), ...what]), module.subarray(start + size)]);
+    }
+    at = start + size;
+  }
+  throw new Error("the module has no memory");
+}
+
 // Compiles a program and gives what it has shown and how much memory it had.
-async function execute(program, folder) {
+async function execute(program, folder, most) {
   const out = join(folder, asModule ? "main.wasm" : "main");
   // At the end it waits, so that somebody can look at its memory.
-  writeFileSync(join(folder, "main.lang"), asModule ? program : `${program}\ninput()\n`);
+  writeFileSync(join(folder, "main.lang"), asModule || most ? program : `${program}\ninput()\n`);
   const [first, ...rest] = start;
   const { status, stderr } = spawnSync(first, [...rest, "build", "main.lang", "-o", out], {
     cwd: folder, encoding: "utf8",
@@ -60,10 +87,17 @@ async function execute(program, folder) {
   let text = "";
   if (asModule) {
     const decoder = new TextDecoder();
-    const { size } = openWithNode(new WebAssembly.Module(readFileSync(out)), {
+    const module = most ? withLimit(readFileSync(out), most) : readFileSync(out);
+    const { size } = openWithNode(new WebAssembly.Module(module), {
       write: (_, bytes) => { text += decoder.decode(bytes, { stream: true }); },
     });
     return { text, used: size / MB };
+  }
+  if (most) {
+    const { stdout, stderr: errors } = spawnSync("sh", ["-c", `ulimit -v ${most * 1024}; exec "$0"`, out], {
+      cwd: folder, encoding: "utf8",
+    });
+    return { text: stdout + errors, used: 0 };
   }
   const child = spawn(out, { cwd: folder, stdio: ["pipe", "pipe", "pipe"] });
   child.stdout.setEncoding("utf8").on("data", (part) => { text += part; });
@@ -95,8 +129,8 @@ const folder = mkdtempSync(join(tmpdir(), "lang-memory-"));
 const files = readdirSync(join(here, "memory")).filter((f) => f.endsWith(".txt"));
 for (const file of files.filter((f) => topics.length === 0 || topics.includes(basename(f, ".txt")))) {
   const path = join(here, "memory", file);
-  for (const { name, limit, program, wanted } of testsOf(path)) {
-    const { text, used } = await execute(program, folder);
+  for (const { name, limit, most, program, wanted } of testsOf(path)) {
+    const { text, used } = await execute(program, folder, most ? limit : 0);
     const got = text.trimEnd();
     const right = got === wanted && used <= limit;
     console.log(`${right ? "ok  " : "FAIL"} ${name}: ${used.toFixed(0)} of ${limit} MB`);

@@ -12,11 +12,11 @@
 //                                                     program
 //
 // After that, names of tests to run only those: core, names, arguments …
-// With --native, "--width 0" or "--width 1" runs the programs as on a
-// processor that works on only 2 or 4 numbers at once, "--collect 7" takes
-// back what a program no longer needs at every seventh thing that it makes
-// (runtime/heap.lang), and --threads gives work with matrices to several
-// threads whenever it can be divided.
+// "--collect 7" takes back what a program no longer needs at every seventh
+// thing that it makes (runtime/heap.lang), or in a module at the next end of
+// a loop's round. With --native, "--width 0" or "--width 1" runs the programs
+// as on a processor that works on only 2 or 4 numbers at once, and --threads
+// gives work with matrices to several threads whenever it can be divided.
 //
 // tests/core has whole programs, each with what it prints in a .out file.
 // tests/cases has many small programs in one file per topic:
@@ -206,13 +206,20 @@ const decoder = new TextDecoder();
 // What to tell the command so that it makes a module.
 const BUILD = ["build", "main.lang", "main.wasm", "--runtime", "runtime"];
 const compilers = new Map();
-const runtimeFiles = {};
-for (const f of readdirSync(join(root, "runtime")).filter((f) => f.endsWith(".lang"))) {
-  runtimeFiles[`runtime/${f}`] = readFileSync(join(root, "runtime", f));
+const runtimes = new Map();
+
+// The files of the runtime, for a compiler that has its files in memory.
+function runtimeFiles(folder) {
+  if (!runtimes.has(folder)) {
+    const names = readdirSync(folder).filter((name) => name.endsWith(".lang"));
+    runtimes.set(folder, Object.fromEntries(names.map((name) =>
+      [`runtime/${name}`, readFileSync(join(folder, name))])));
+  }
+  return runtimes.get(folder);
 }
 
 // Compiles and runs a program, all in memory.
-function compileAndRun(compilerFile, sources) {
+function compileAndRun({ compiler: compilerFile, runtime }, sources) {
   if (!compilers.has(compilerFile)) {
     compilers.set(compilerFile, new WebAssembly.Module(readFileSync(compilerFile)));
   }
@@ -223,7 +230,7 @@ function compileAndRun(compilerFile, sources) {
     };
     return { texts, write };
   };
-  const files = inMemory({ ...runtimeFiles, ...sources });
+  const files = inMemory({ ...runtimeFiles(runtime), ...sources });
   const compiling = collect();
   const failed = run(compilers.get(compilerFile), { args: BUILD, write: compiling.write, files });
   if (failed) return shown("", compiling.texts[1] + compiling.texts[2], failed);
@@ -311,7 +318,7 @@ async function runAll(tests, options) {
   }
   await Promise.all(Array.from({ length: many }, () => new Promise((done, fail) => {
     const worker = new Worker(new URL(import.meta.url), {
-      workerData: resolve(options.compiler),
+      workerData: { compiler: resolve(options.compiler), runtime: options.runtime },
       resourceLimits: { stackSizeMb: 256 },
     });
     const give = () => {
@@ -342,7 +349,7 @@ const LINES = "print(1)\nprint(2)\nn = 0\nwhile WATCHED { n += 1 }\n";
 async function checkLines(options) {
   if (options.compiler) {
     const written = (byLine) => {
-      const files = inMemory({ ...runtimeFiles, "main.lang": LINES.replace("WATCHED", "false") });
+      const files = inMemory({ ...runtimeFiles(options.runtime), "main.lang": LINES.replace("WATCHED", "false") });
       const command = new WebAssembly.Module(readFileSync(options.compiler));
       run(command, { args: BUILD, write() {}, files });
       const pieces = [];
@@ -405,6 +412,8 @@ async function main() {
     else if (arg === "--collect") {
       const often = /^\d+$/.test(args[0] ?? "") ? args.shift() : "7";
       changes.push(["core.lang", "ALWAYS", often], ["linux.lang", "TO_DO_SIZE", "256"]);
+      // The same for modules, whose map is small at first.
+      changes.push(["heap.lang", "TO_DO_SIZE", "256"], ["heap.lang", "FIRST_COVERED", "65536"]);
     }
     else if (arg === "--threads") changes.push(["matrix.lang", "WORTH", 1], ["matrix.lang", "LONG", 1]);
     else if (arg === "--write") options.write = true;

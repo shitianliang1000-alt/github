@@ -95,6 +95,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `compiler/classes.lang` | それぞれのクラスの中身：項目、メソッド、親から受け継ぐもの |
 | `compiler/tables.lang` | 組み込み関数、演算子、ホストがプログラムに渡すもの |
 | `compiler/gen.lang` | 構文木を WebAssembly の命令にし、モジュールにまとめる |
+| `compiler/frames.lang` | モジュールで、不要なメモリを取り戻す前に、待っている関数が何をメモリに書いておくか |
 | `compiler/wasm.lang` | WebAssembly ファイルでの数・名前・セクションの書き方 |
 | `compiler/floats.lang` | 0.1 のような数にいちばん近い 64 ビット |
 | `compiler/native.lang` | 同じ命令をプロセッサ自身の命令にし、実行ファイルにまとめる |
@@ -219,10 +220,8 @@ OS も同じ方法で足していけます。それまでは、WebAssembly の�
 
 ## コンパイラがまだできないこと
 
-次のことには、まだ Rust 版の Lang が必要です。だいたいこの順で足していきます。
-
-- WebAssembly でメモリを取り戻すこと（実行ファイルでは、プログラムがもう使えない値のメモリを
-  取り戻します。実行ファイルになったコンパイラが自分をコンパイルするのに使うのは、約 150 MB です）
-- x86-64 の Linux 以外の実行ファイル
+- 実行ファイルを作れるのは、x86-64 の Linux だけです。ほかでは WebAssembly のモジュールとして、
+  Node.js かブラウザーで動きます。
+- Python で書いたプログラムは、Lang で書いたものと違って、動いている間にメモリを取り戻しません。
 
 

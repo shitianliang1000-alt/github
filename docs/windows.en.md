@@ -381,12 +381,13 @@ on. Once what was typed is corrected, the window is back.
   can guess, and it answers no other page. But others who are logged in to the
   same computer at the time may see the address in the list of running programs.
 - The page loads nothing from the internet, and sends nothing there.
+- A window can stay open for as long as you like. What the program made for the
+  window before is [not kept](spec.en.md#memory): after 6,000 clicks, a window
+  with a table of 60 rows still needs 3 MB.
 
 ## What is still missing
 
 - Choosing a file, and sizes of your own.
-- While a window is open, the program does not give memory back. With a fast timer
-  that runs for days, it slowly needs more.
 
 ## Names in seven languages
 

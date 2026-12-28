@@ -13,6 +13,7 @@
 
 import "classes"
 import "floats"
+import "frames"
 import "names"
 import "native"
 import "page"
@@ -224,7 +225,8 @@ fn empty_program(as_native) {
     matrices: false, amounts: false, throws: false, catches: false, testing: false,
     # Whether memory that it does not need any more is taken back while it runs
     # (../runtime/heap.lang): not for programs in C, which do that themselves.
-    collects: as_native,
+    # `saver` is the function that finds what is in a module's variables.
+    collects: true, saver: nil,
     # Whether it has windows, and where the page for them is, and what opens
     # it.
     windows: false, hidden: {}, page: 0, open_page: 0,
@@ -346,6 +348,13 @@ fn finish(c, start) {
     }
   }
   make_waiting(c)
+  rests = not c.native and c.collects and c.named["heap.rt_rest"].index != nil
+  if rests {
+    for name in ["heap.more_frames", "heap.rt_room", "heap.rt_rest_there"] {
+      place_of(c, runtime_function(c, name))
+    }
+    make_waiting(c)
+  }
   if c.session != nil {
     c.globals[global(c, "keeping.MEANT") + 1].init = static_list(c,
       map(c.session.outside, called => meaning_of(c, called)))
@@ -374,6 +383,13 @@ fn finish(c, start) {
   data_end = c.data_base + len(c.data)
   c.globals[global(c, "core.DATA_END") + 1].init = data_end
   heap = data_end
+  if not c.native and c.collects {
+    # The first piece of memory for frames is before the heap.
+    first = data_end - 1 + frames.PIECE - (data_end - 1) mod frames.PIECE
+    c.globals[global(c, "heap.FIRST_FRAMES") + 1].init = first
+    c.globals[global(c, "heap.FRAMES") + 1].init = first + 16
+    heap = first + frames.PIECE
+  }
   if c.session != nil {
     heap = SESSION_HEAP
   }
@@ -383,7 +399,38 @@ fn finish(c, start) {
   if c.native {
     return native.program(c, start)
   }
+  if rests {
+    frames.add_frames(c)
+  }
+  if c.saver != nil {
+    save_variables(c)
+  }
   return assemble(c, start)
+}
+
+# The function that stores what is in the variables of the module, one after
+# the other, from an address on, and returns where they end. It is written when
+# all of them are there.
+fn saver(c, m) {
+  if c.saver == nil {
+    c.saver = add_function(c, "(variables)", 1, m, nil)
+    c.saver.made = true
+  }
+  return c.saver
+}
+
+fn save_variables(c) {
+  c.globals[global(c, "heap.VARIABLES") + 1].init = 8 * len(c.globals)
+  f = new_fn(c, c.saver, nil)
+  for g in c.globals {
+    local_get(f, 0)
+    op(f, wasm.WRAP)
+    global_get(f, g.index)
+    memory_at(f, wasm.STORE, 3, 8 * g.index)
+  }
+  local_get(f, 0)
+  i64c(f, 8 * len(c.globals))
+  op(f, wasm.ADD)
 }
 
 # What the host calls in a program with windows (see runtime/page.lang).
@@ -1387,7 +1434,7 @@ fn add_function(c, name, nparams, m, def) {
     # What errors call it (nil: they leave it out), and for each call in it
     # {line, fr, at}: where it is in the program, what it calls, and where in
     # the code (see trace.lang).
-    called: "", sites: [],
+    called: "", sites: [], changes: nil,
     # Raw mode: the expression to put where it is called (short_form), what
     # kind of number it returns there for each kind of arguments
     # (type_there), which variables are for numbers with a point ("f") or
@@ -2666,6 +2713,7 @@ fn stmt(f, s) {
     if_stmt(f, s, false)
   } else if k == "while" {
     b = loop_start(f)
+    calls = len(f.fr.calls)
     open(f, "break", wasm.BLOCK, wasm.NOTHING)
     open(f, "loop", wasm.LOOP, wasm.NOTHING)
     cond(f, s.cond)
@@ -2675,6 +2723,7 @@ fn stmt(f, s) {
     open(f, "continue", wasm.BLOCK, wasm.NOTHING)
     block(f, s.body)
     close(f)
+    rest_point(f, calls)
     br_to(f, "loop", s.line)
     close(f)
     close(f)
@@ -3118,6 +3167,29 @@ fn br_if_to(f, kind) {
   op_u(f, wasm.BR_IF, d)
 }
 
+# At the end of a round, when nothing is half done: a module may take back
+# memory here (frames.lang). `from` is how many calls the function had before
+# the loop. Loops of the runtime do so only when they call functions of the
+# program.
+fn rest_point(f, from) {
+  if f.raw or f.c.native or not f.c.collects {
+    return nil
+  }
+  calls = f.fr.calls
+  if f.m.runtime {
+    while from < len(calls) and not starts_with(calls[from + 1].name, "core.call") {
+      from += 1
+    }
+    if from == len(calls) {
+      return nil
+    }
+  }
+  rest = runtime_function(f.c, "heap.rt_rest")
+  op_u(f, wasm.CALL, place_of(f.c, rest))
+  op(f, wasm.DROP)
+  push(calls, rest)
+}
+
 # The start of a loop that counts i up while i < n (or i <= n), both in
 # places of their own.
 fn count_start(f, i, n, inclusive) {
@@ -3135,6 +3207,7 @@ fn count_start(f, i, n, inclusive) {
 
 # Its body and its end: i goes up by `step`.
 fn count_end(f, i, step, s) {
+  calls = len(f.fr.calls)
   open(f, "continue", wasm.BLOCK, wasm.NOTHING)
   block(f, s.body)
   close(f)
@@ -3142,6 +3215,7 @@ fn count_end(f, i, step, s) {
   i64c(f, step)
   op(f, wasm.ADD)
   local_set(f, i)
+  rest_point(f, calls)
   br_to(f, "loop", s.line)
   close(f)
   close(f)
@@ -5822,6 +5896,11 @@ fn raw_call(f, name, items, line) {
     call_rt(f, "host.call")
     return nil
   }
+  if name == "save_variables" {
+    raw_args(f, items)
+    call(f, saver(f.c, f.m))
+    return nil
+  }
   if name == "place_in_table" {
     # The number of a function for call_table.
     target = f.m.fns[items[1].name]
@@ -6013,6 +6092,8 @@ fn local_types(out, fr) {
       type = wasm.F64
     } else if kind == "v" {
       type = wasm.V128
+    } else if kind == "i" {
+      type = wasm.I32
     }
     if len(runs) > 0 and runs[len(runs)].type == type {
       runs[len(runs)].n += 1
@@ -6140,15 +6221,16 @@ fn assemble(c, start) {
     local_types(body, fr)
     wasm.append(body, fr.before)
     before = len(body)
-    wasm.append(body, fr.code)
-    push(body, wasm.END)
-    wasm.u(sec, len(body))
+    wasm.u(sec, before + frames.length(fr) + 1)
+    start = len(sec)
+    wasm.append(sec, body)
+    frames.write(sec, fr)
+    push(sec, wasm.END)
     found = []
     for n, site in fr.sites {
       push(found, {at: before + site.at, n: n})
     }
-    push(code, {start: len(sec), words: 0, calls: found})
-    wasm.append(sec, body)
+    push(code, {start: start, words: 0, calls: found})
   }
   wasm.section(out, 10, sec)
   first = len(out) - len(sec)

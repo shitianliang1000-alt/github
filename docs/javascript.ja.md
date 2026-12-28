@@ -177,7 +177,9 @@ function runForAtMost(ms, job) {
 const result = await runForAtMost(1000, { url: "hello.wasm", args: [], files: { "in.txt": "" } });
 ```
 
-メモリは必要なだけ増えて、WebAssembly の上限の 4 GB で止まります。
+メモリは必要なだけ増えて、WebAssembly の上限の 4 GB で止まります。いらなくなった分は
+[使い回します](spec.ja.md#メモリ)。モジュールのメモリを小さくする方法は WebAssembly にはないので、
+JavaScript に返るのは、モジュールをだれも持っていなくなったとき、ここではワーカーが終わったときです。
 
 ### モジュールが必要とする関数
 

@@ -168,17 +168,19 @@ fn b_run_program(bytes, name, arguments) {
   many = core.llen(arguments)
   if NATIVE == 1 {
     words = core.alloc(8 * many + 24)
-    store(words, real(core.c_text(name)))
+    mem_fill(words, 0, 8 * many + 24)
+    store(words, core.c_text(name))
     for i in 0..<many {
       core.want_text(core.lget(arguments, i), 3, named("run_program"))
-      store(words + 8 * i + 8, real(core.c_text(core.lget(arguments, i))))
+      store(words + 8 * i + 8, core.c_text(core.lget(arguments, i)))
     }
     store(words + 8 * many + 8, 0)
     place = file_for(data, n)
     if place >= 0 {
       # The arguments of this program are followed by the environment.
       around = linux.ARGUMENTS + 8 * load(linux.ARGUMENTS) + 16
-      system(322, place, real(core.c_text("")), real(words), real(around), 4096)
+      file = core.c_text("")
+      system(322, place, real(file), linux.addresses(words), real(around), 4096)
     }
     linux.complain("error: the program cannot be started\n")
     host_exit(126)
@@ -305,13 +307,14 @@ fn b_start_again(arguments) {
   return found
 }
 
-# The words that the command starts with, for Linux.
+# The words that the command starts with, for `go_on_as_command`.
 fn words_of(arguments) {
   many = core.llen(arguments)
   words = core.alloc(8 * many + 16)
-  store(words, real(core.c_text("lang")))
+  mem_fill(words, 0, 8 * many + 16)
+  store(words, core.c_text("lang"))
   for i in 0..<many {
-    store(words + 8 * i + 8, real(core.c_text(core.lget(arguments, i))))
+    store(words + 8 * i + 8, core.c_text(core.lget(arguments, i)))
   }
   store(words + 8 * many + 8, 0)
   return words
@@ -320,7 +323,8 @@ fn words_of(arguments) {
 fn go_on_as_command(words) {
   if NATIVE == 1 {
     around = linux.ARGUMENTS + 8 * load(linux.ARGUMENTS) + 16
-    system(59, real(core.c_text("/proc/self/exe")), real(words), real(around))
+    file = core.c_text("/proc/self/exe")
+    system(59, real(file), linux.addresses(words), real(around))
     linux.complain("error: the program cannot be started\n")
     host_exit(126)
   }
@@ -571,12 +575,13 @@ fn b_run_shell(command, input) {
 fn start_shell(line) {
   if NATIVE == 1 {
     words = core.alloc(32)
-    store(words, real(core.c_text("sh")))
-    store(words + 8, real(core.c_text("-c")))
-    store(words + 16, real(line))
-    store(words + 24, 0)
+    mem_fill(words, 0, 32)
+    store(words, core.c_text("sh"))
+    store(words + 8, core.c_text("-c"))
+    store(words + 16, line)
     around = linux.ARGUMENTS + 8 * load(linux.ARGUMENTS) + 16
-    system(59, real(core.c_text("/bin/sh")), real(words), real(around))
+    file = core.c_text("/bin/sh")
+    system(59, real(file), linux.addresses(words), real(around))
     linux.complain("error: /bin/sh cannot be started\n")
     host_exit(126)
   }

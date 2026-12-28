@@ -1033,8 +1033,20 @@ error[test]: expectation failed: half(3) == 1
 | the digits of a number written with an exponent | 20,000 |
 | a repeated text or list | 100,000,000 bytes or items |
 | `range(…)` with a step | 50,000,000 numbers |
+| the memory of an executable, also with `lang FILE` | as much as the computer has, or as the system allows it |
+| the memory of a WebAssembly module | 4 GB, or as much as the browser allows |
 
-Beyond them, the error is of the kind `limit` or `math`. The playground also stops a program that it runs while you write, when it has not ended after 5 seconds. The limits are not part of [what stays the same](compatibility.en.md): another version can have others.
+Beyond them, the error is of the kind `limit`, `math` or [`memory`](#memory). The playground also stops a program that it runs while you write, when it has not ended after 5 seconds. The limits are not part of [what stays the same](compatibility.en.md): another version can have others.
+
+### Memory
+
+A program does not have to give memory back. Lang takes back what belongs to values that the program can no longer reach. A value can be reached when it is in a variable, or in a list, a map, an object or a function that can be reached. Everything else is taken back, also values that only know each other in a circle. When that happens is not said, and a program cannot notice it.
+
+So how long a program runs does not matter, nor how long its window is open. The memory that it needs depends on what it keeps: a list that gets one more item every second does grow.
+
+When there is no memory left, the program ends at once with an error of the kind `memory` and the exit code 1. `catch` does not get this error, and `finally` does not run after it. If the whole computer has no memory left, the system may end the program before Lang can say anything.
+
+Programs written in [Python and C](scripts.en.md) have rules of their own.
 
 ## What compiled programs cannot do yet
 

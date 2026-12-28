@@ -100,6 +100,7 @@ further out; `--runtime folder` names another one.
 | `compiler/classes.lang` | what is in each class: its fields, its methods, and those of its parent |
 | `compiler/tables.lang` | the built-in functions, the operators, and what a host gives a program |
 | `compiler/gen.lang` | the syntax tree into WebAssembly instructions, and the module around them |
+| `compiler/frames.lang` | in a module, what functions have to store in memory before others take back what is no longer needed |
 | `compiler/wasm.lang` | how numbers, names and sections are written in a WebAssembly file |
 | `compiler/floats.lang` | the 64 bits closest to a number such as 0.1 |
 | `compiler/native.lang` | the same instructions into the processor's own, and the executable file around them |
@@ -245,10 +246,7 @@ they run the WebAssembly module.
 
 ## What the compiler does not do yet
 
-These still need the Rust version of Lang. They will be added in about this
-order:
-
-- giving memory back in WebAssembly (executables take back what a program can
-  no longer reach, and the compiler as such a file needs about 150 MB for
-  itself)
-- executables for other systems than Linux on x86-64
+- It makes executables only for Linux on x86-64. On other systems a program
+  runs as a WebAssembly module, in Node.js or in a browser.
+- Programs written in Python do not give memory back while they run, as those
+  written in Lang do.

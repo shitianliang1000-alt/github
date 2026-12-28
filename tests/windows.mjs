@@ -2,7 +2,7 @@
 // Tests programs with windows, without a browser: what is in a window, and
 // what becomes of it when somebody types or presses something.
 //
-//   node tests/windows.mjs build/lang.wasm [--write] [topic…]
+//   node tests/windows.mjs build/lang.wasm [--write] [--collect [7]] [topic…]
 //
 // tests/windows has the programs, one topic per file. After --- comes the
 // window at the start, and after each line with > what it is then:
@@ -19,6 +19,8 @@
 //   > (Label)           presses a button; (Label 2) is the second one of the name
 //   > every 1 second    the time of a timer has come
 //   > 2: Label = 5      the same in the second window
+//   > 500 times (Label) presses it so often; the window is shown once
+//   > memory below 9 MB says how much memory the program has, if it has more
 //
 // What has a color of its own says so: `(Delete) in #de2c25`.
 //
@@ -30,8 +32,9 @@
 //   iVBORw0KGgo…
 //
 // With --write, windows that are missing are filled in, to be read through
-// before they are kept. The programs in docs/windows.*.md and in the READMEs
-// are tried as well.
+// before they are kept. With --collect, memory is taken back at every seventh
+// thing that a program makes, as in tests/run.mjs. The programs in
+// docs/windows.*.md and in the READMEs are tried as well.
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -42,9 +45,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
 const words = process.argv.slice(2);
 const write = words.includes("--write");
-const [compilerFile, ...topics] = words.filter((w) => w !== "--write");
+const strict = words.indexOf("--collect");
+const often = strict < 0 ? null : /^\d+$/.test(words[strict + 1] ?? "") ? words.splice(strict + 1, 1)[0] : "7";
+const [compilerFile, ...topics] = words.filter((w) => !w.startsWith("--"));
 if (!compilerFile) {
-  console.error("usage: node tests/windows.mjs build/lang.wasm [--write] [topic…]");
+  console.error("usage: node tests/windows.mjs build/lang.wasm [--write] [--collect [7]] [topic…]");
   process.exit(2);
 }
 const compiler = new WebAssembly.Module(readFileSync(compilerFile));
@@ -55,6 +60,16 @@ for (const entry of readdirSync(join(root, "runtime"), { recursive: true, withFi
     const file = join(entry.parentPath, entry.name);
     runtime[relative(root, file).replaceAll("\\", "/")] = readFileSync(file);
   }
+}
+if (often) {
+  const set = (name, constant, value) => {
+    const before = String(runtime[name]);
+    runtime[name] = Buffer.from(before.replace(new RegExp(`^let ${constant} = .*$`, "m"), `let ${constant} = ${value}`));
+    if (String(runtime[name]) === before) throw new Error(`${name} has no ${constant}`);
+  };
+  set("runtime/core.lang", "ALWAYS", often);
+  set("runtime/heap.lang", "TO_DO_SIZE", 256);
+  set("runtime/heap.lang", "FIRST_COVERED", 65536);
 }
 
 // ------------------------------------------------------------ a window as text
@@ -184,7 +199,14 @@ function play(program, steps, contents = {}) {
       parts.push("");
       continue;
     }
-    answer = app.answer([eventOf(step, answer)]);
+    const limit = step.match(/^memory below (\d+) MB$/);
+    if (limit) {
+      const used = Math.ceil(app.size / 1048576);
+      parts.push(used < Number(limit[1]) ? "" : `the program has ${used} MB of memory\n`);
+      continue;
+    }
+    const [, times, event] = step.match(/^(?:(\d+) times )?(.*)$/);
+    for (let n = Number(times ?? 1); n > 0; n -= 1) answer = app.answer([eventOf(event, answer)]);
     parts.push(shown() + asText(answer));
   }
   return parts;

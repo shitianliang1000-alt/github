@@ -45,6 +45,7 @@ Today's `lang` command is written in Rust and runs a program line by line. The c
 - It turns a program into a WebAssembly module, or into an executable file for Linux on x86-64 that needs nothing else.
 - It compiles itself. The very first time, a small translator in Python runs it; after that, Python is no longer needed. Each generation comes out the same, byte for byte.
 - Its programs are fast. They took between 2.5 and 21 times less time than the same programs in Python ([the numbers](../README.en.md#speed)).
+- They [give back the memory](spec.en.md#memory) that they no longer need while they run, so a window can stay open for days. When there is none left, the program says so in its language, with the line.
 - Its programs can have [windows](windows.en.md), made in a few lines: fields, buttons, tables, charts, [photos and drawings](windows.en.md#pictures). They look good in the browser, by day and on a dark screen, in any [color](windows.en.md#colors). `lang build split.lang split.html` makes one page of it, to give to others.
 - For these, [a block can follow a call](spec.en.md#blocks-after-calls): `button "Add" { … }`. It works with functions of your own, too.
 - Only its programs have [matrices and vectors](matrices.en.md), for statistics and AI. The same page compares them with NumPy.

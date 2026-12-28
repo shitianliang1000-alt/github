@@ -181,6 +181,20 @@ fn rt_too_deep(e) {
   go_on()
 }
 
+# There is no memory left for the other tests (core.no_more_memory).
+fn rt_out_of_memory(e) {
+  if RUNNING < 0 {
+    rt_failed(e)
+  }
+  done(e)
+  if RUNNING < core.llen(TESTS) {
+    core.out_text("  ")
+    core.out_text(said("the tests after this one did not run"))
+    core.out_byte(10)
+  }
+  tell()
+}
+
 # Tells the command how many tests passed and failed, and ends the program: an
 # executable through file 3, and a module with the number that it ends with.
 fn tell() {

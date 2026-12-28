@@ -39,6 +39,12 @@ echo "Programs run by lang0 (Python):"
 node tests/run.mjs --with "python3 bootstrap/lang0.py" core
 echo "Compiled programs:"
 node tests/run.mjs "$out/lang.wasm"
+echo "Taking back memory whenever that is possible:"
+node tests/run.mjs "$out/lang.wasm" --collect 1 blocks callbacks classes errors functions \
+  json lists loops memory text-functions units
+node tests/windows.mjs "$out/lang.wasm" --collect 1 buttons errors fields
+echo "Memory:"
+node tests/memory.mjs "$out/lang.wasm"
 echo "Programs written in Python and C:"
 node tests/scripts.mjs "$out/lang.wasm"
 echo "Programs with windows:"
@@ -63,9 +69,9 @@ if [ "$(uname -s) $(uname -m)" = "Linux x86_64" ]; then
   echo "Matrices, as on processors that work on fewer numbers at once:"
   node tests/run.mjs --native "$out/lang" --width 0 matrices
   node tests/run.mjs --native "$out/lang" --width 1 matrices
-  echo "And taking back matrices at every chance, and always with several threads:"
+  echo "Taking back memory at every seventh thing, and always with several threads:"
   node tests/run.mjs --native "$out/lang" --collect blocks callbacks classes csv errors functions \
-    json lists matrices names text-functions units
+    json lists matrices memory names text-functions units
   echo "Memory:"
   node tests/memory.mjs "$out/lang"
   LANG_THREADS=4 node tests/run.mjs --native "$out/lang" --threads matrices

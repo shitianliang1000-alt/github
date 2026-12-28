@@ -20,7 +20,16 @@
 #
 # So a program can hold on to a block only with its address, or that of a place
 # inside of it, in a number of 8 bytes at a multiple of 8, on the stack, in a
-# variable, in the program's data, or in a block that is not PLAIN.
+# variable, in the program's data, or in a block that is not PLAIN. An address
+# as the system knows it (`real`) does not count.
+#
+# An executable takes memory back when it needs some and enough was taken since
+# the last time. In a WebAssembly module nobody can see what functions have in
+# their variables. So it only notes then that it is time (DUE), and does it
+# where nothing is lost: at the end of a round of a loop (rt_rest), and before
+# the next thing that somebody does in a window (page.rt_room). What functions
+# still need there, they have stored in memory before (FRAMES;
+# ../compiler/frames.lang sees to that).
 
 import "core"
 
@@ -29,6 +38,9 @@ import "core"
 let FOUND = 8
 let LATER = 16
 
+# Memory from START to TOP is taken. In the interactive mode, what was there
+# before this program is in front of it, up to KEPT.
+var KEPT = 0
 var START = 0
 var TOP = 0
 # The free piece ends here. core.HEAP_END is at most WINDOW bytes after
@@ -75,20 +87,105 @@ var UNUSED = 0
 # How often something was taken, for the tests.
 var COUNT = 0
 
+# A module takes nothing back while it takes memory, but at the next place
+# where nothing is lost (compiler/frames.lang): DUE is 1 when it is time for
+# that. While BUSY is not 0, it does not happen.
+var DUE = 0
+var BUSY = 0
+# In a module the map is in a block of its own memory. It is for what is
+# before COVERED.
+var MAP_BLOCK = 0
+var COVERED = 0
+let FIRST_COVERED = 2097152
+let ALL_MEMORY = 4294967296
+# Nothing has used the memory from here on.
+var REACHED = 0
+# How much room TO_DO has there, and what is in the module's variables, for
+# which the compiler sets this.
+let TO_DO_SIZE = 65536
+var VARIABLES = 0
+
+# What functions still need while they wait for others is in frames, in pieces
+# of FRAMES_SIZE bytes at multiples of that. At the start of each piece is
+# where the frames before it end, and at +8 the next piece, or 0. The compiler
+# sets the first piece, and FRAMES, which is where the next frame can be.
+let FRAMES_SIZE = 16384
+let FRAMES_FULL = 16368
+var FRAMES = 0
+var FIRST_FRAMES = 0
+# How many pieces there are, and the blocks that all but the first one are in:
+# at the start of each is the address of the next one.
+var PIECES = 1
+var FRAME_BLOCKS = 0
+# Where the frames ended before rt_room.
+var BEFORE = 0
+
 # ---------------------------------------------------------------- taking memory
 
 # `start` is the first place that is free.
 fn begin(start) {
   START = bit_and(start + 15, -16)
-  TOP = START
+  KEPT = START
   ENOUGH = FEW
   if NATIVE == 1 {
     core.MAP = linux.MAP_AT - shift_right(START, 4)
     OWNERS = linux.OWNERS_AT
     TO_DO = linux.TO_DO_AT
     LIMIT = TO_DO + linux.TO_DO_SIZE
+  } else {
+    # Memory that was never used is 0.
+    TO_DO = START
+    LIMIT = TO_DO + TO_DO_SIZE
+    MAP_BLOCK = LIMIT + bit_and(VARIABLES + 15, -16)
+    START = MAP_BLOCK + map_size(FIRST_COVERED)
+    core.want(START)
+    cover(START + FIRST_COVERED)
   }
+  TOP = START
   go_on(TOP, TOP)
+}
+
+# How many bytes a map has for so many bytes of memory, and what OWNERS needs
+# after it.
+fn map_size(size) {
+  return bit_and(shift_right(size, 4) + shift_left(shift_right(size, 16), 3) + 64 + 15, -16)
+}
+
+# The map at MAP_BLOCK is for the memory from START to `end`.
+fn cover(end) {
+  core.MAP = MAP_BLOCK - shift_right(START, 4)
+  OWNERS = MAP_BLOCK + shift_right(end - START, 4) + 32 - shift_left(shift_right(START, 16), 3)
+  COVERED = end
+}
+
+# In a module: makes a larger map, for the memory up to `end` and as much
+# again. It is a block like all others.
+fn widen(end) {
+  at_top = PIECE_END == TOP
+  if at_top {
+    leave()
+  }
+  end = core.least(START + 2 * bit_and(end - START + 65535, -65536), ALL_MEMORY)
+  size = map_size(end - START)
+  p = TOP
+  core.want(p + size)
+  if REACHED > p {
+    # Memory that was never used is 0.
+    mem_fill(p, 0, core.least(size, REACHED - p))
+  }
+  mem_copy(p, MAP_BLOCK, shift_right(p - START, 4))
+  owners = OWNERS + shift_left(shift_right(START, 16), 3)
+  MAP_BLOCK = p
+  cover(end)
+  mem_copy(OWNERS + shift_left(shift_right(START, 16), 3), owners,
+    shift_left(shift_right(p, 16) - shift_right(START, 16) + 1, 3))
+  TOP = p + size
+  TAKEN += size
+  put_large(p, size, core.PLAIN)
+  if at_top {
+    go_on(TOP, TOP)
+    MOVES += 1
+  }
 }
 
 fn mark(p, what) {
@@ -105,6 +202,14 @@ fn go_on(p, end) {
 # There is no room for this block, which would be at p, up to core.HEAP_END.
 # Returns the place for it.
 fn more(p, size, what) {
+  if NATIVE == 0 {
+    if START == 0 {
+      # Before `begin` there is only what a module gives its host, when the
+      # interactive mode asks for what was there before (keeping.lang).
+      core.want(core.HEAP)
+      return p
+    }
+  }
   core.HEAP = p
   size = bit_and(size + 15, -16)
   if p + size <= PIECE_END {
@@ -128,6 +233,13 @@ fn more(p, size, what) {
         collect()
         return more(core.HEAP, size, what)
       }
+    }
+  } else {
+    if TAKEN + size > ENOUGH {
+      DUE = 1
+    }
+    if TOP + size + PIECE > COVERED {
+      widen(TOP + size + PIECE)
     }
   }
   # After all others. The free piece may end there already.
@@ -257,11 +369,109 @@ fn in_order(step) {
   return TOP
 }
 
+# There is no memory any more. To say so takes a little: it gets the room
+# that `collect` has for what is still to be looked at, because nothing is
+# taken back from now on. The end of that is its map. Whether there is any.
+fn last_room() {
+  if TOP == 0 {
+    return 0
+  }
+  ENOUGH = NEVER
+  GAPS = 0
+  LARGE_GAPS = 0
+  end = LIMIT - shift_right(LIMIT - TO_DO, 4)
+  core.MAP = end - shift_right(TO_DO, 4)
+  go_on(TO_DO, end)
+  MOVES += 1
+  return 1
+}
+
 # The tests call this before every block that is taken.
 fn now_and_then() {
   COUNT += 1
   if COUNT mod core.ALWAYS == 0 {
+    if NATIVE == 1 {
+      collect()
+    } else {
+      DUE = 1
+    }
+  }
+}
+
+# ---------------------------------------------------------------- where a module rests
+
+# The compiler makes something else of a call of this: "if DUE is 1, store
+# what is still needed in the frame, and then call it" (compiler/frames.lang).
+fn rt_rest() {
+  if BUSY == 0 {
+    DUE = 0
     collect()
+  }
+  return 0
+}
+
+# The same for a function that has no frame, with room for `size` bytes only
+# for this.
+fn rt_room(size) {
+  BEFORE = FRAMES
+  p = FRAMES
+  if bit_and(p, FRAMES_SIZE - 1) > FRAMES_FULL - size {
+    p = more_frames(size)
+  }
+  FRAMES = p + size
+  return p
+}
+
+fn rt_rest_there() {
+  rt_rest()
+  FRAMES = BEFORE
+  return 0
+}
+
+# Room for a frame in the next piece, when this one has none.
+fn more_frames(size) {
+  now = bit_and(FRAMES, -FRAMES_SIZE)
+  if load(now + 8) == 0 {
+    # As many pieces as there are already.
+    block = core.alloc_plain((PIECES + 1) * FRAMES_SIZE + 16)
+    store(block, FRAME_BLOCKS)
+    FRAME_BLOCKS = block
+    p = bit_and(block + 8 + FRAMES_SIZE - 1, -FRAMES_SIZE)
+    store(now + 8, p)
+    for i in 1..<PIECES {
+      store(p + 8, p + FRAMES_SIZE)
+      p += FRAMES_SIZE
+    }
+    store(p + 8, 0)
+    PIECES += PIECES
+  }
+  next = load(now + 8)
+  store(next, FRAMES)
+  return next + 16
+}
+
+# The host starts something in the program: no function waits.
+fn alone() {
+  FRAMES = FIRST_FRAMES + 16
+  BUSY = 0
+}
+
+fn look_at_frames() {
+  # The blocks with the frames.
+  block = FRAME_BLOCKS
+  while block != 0 {
+    store(TO_DO, block)
+    look_at_all(TO_DO, TO_DO + 8)
+    block = load(block)
+  }
+  end = FRAMES
+  while 1 == 1 {
+    piece = bit_and(end, -FRAMES_SIZE)
+    look_at_all(piece + 16, end)
+    if piece == FIRST_FRAMES {
+      return 0
+    }
+    end = load(piece)
   }
 }
 
@@ -288,6 +498,7 @@ fn collect() {
   if MATRICES == 1 {
     matrix.forget()
   }
+  REACHED = greatest(REACHED, TOP)
   # The last block ends here.
   mark(TOP, core.GAP)
   NEXT = TO_DO + 64
@@ -297,10 +508,16 @@ fn collect() {
     look_at_all(TO_DO, TO_DO + 48)
     look_at_all(stack, linux.STACK_END)
     look_at_all(linux.VARIABLES - real(0), 0)
+  } else {
+    if MAP_BLOCK > START {
+      mark(MAP_BLOCK, core.PLAIN + FOUND)
+    }
+    look_at_all(LIMIT, save_variables(LIMIT))
+    look_at_frames()
   }
   # The program's data, and in the interactive mode what was there before.
   follow(0, core.DATA_END)
-  follow(core.HEAP_START, START)
+  follow(core.HEAP_START, KEPT)
   while PUT_OFF < TOP {
     look_later()
   }

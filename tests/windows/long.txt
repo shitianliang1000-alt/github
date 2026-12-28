@@ -1,0 +1,152 @@
+Windows that stay open for long: a program takes back the memory of what
+nobody needs any more, also between two events.
+
+=== a list that grows and is cut
+notes = []
+count = 0
+window "Notes" {
+  name = input("Name", "Ann")
+  button "Add" {
+    count += 1
+    push(notes, "{name} {count}: " + "la " * 200)
+    if len(notes) > 100 { notes = notes[51..100] }
+  }
+  first_words = map(notes, note => split(note, ":")[1])
+  print len(notes), "of", count
+  print join(first_words[1..3], ", ")
+}
+---
+[Notes]
+  Name [Ann]
+  (Add)
+  0 of 0
+
+> 3000 times (Add)
+[Notes]
+  Name [Ann]
+  (Add)
+  93 of 3000
+  Ann 2907, Ann 2908, Ann 2909
+> memory below 9 MB
+> Name = Bob
+[Notes]
+  Name [Bob]
+  (Add)
+  93 of 3000
+  Ann 2907, Ann 2908, Ann 2909
+> 40 times (Add)
+[Notes]
+  Name [Bob]
+  (Add)
+  82 of 3040
+  Ann 2958, Ann 2959, Ann 2960
+> memory below 9 MB
+
+=== a new table for every event
+seed = 1
+window "Table" {
+  button "Next" { seed = (seed * 137 + 11) mod 1009 }
+  rows = map(1..60, i => {name: "row {i}", price: ((i * seed) mod 97) * 100円, share: ((i + seed) mod 50) * 1%})
+  dearest = sorted(rows, row => -row.price)
+  table(dearest[1..3])
+  print sum(map(rows, row => row.price)), seed
+}
+---
+[Table]
+  (Next)
+  name | price > | share >
+  row 60 | 6,000円 | 0.11
+  row 59 | 5,900円 | 0.1
+  row 58 | 5,800円 | 0.09
+  183000円 1
+> 1500 times (Next)
+[Table]
+  (Next)
+  name | price > | share >
+  row 59 | 7,800円 | 0.37
+  row 57 | 7,700円 | 0.35
+  row 55 | 7,600円 | 0.33
+  237000円 728
+> memory below 9 MB
+
+=== an object with a text of its own, and functions that are kept
+class Counter {
+  name
+  count = 0
+  fn add() { self.count += 1; self }
+  fn str() => "{self.name} has " + str(self.count)
+}
+counters = [Counter("left"), Counter("right")]
+undo = []
+window "Counters" {
+  for c in counters {
+    button c.name {
+      c.add()
+      push(undo, () => { c.count -= 1 })
+      if len(undo) > 20 { undo = undo[2..21] }
+    }
+  }
+  button "Undo" {
+    if len(undo) > 0 {
+      undo[-1]()
+      pop(undo)
+    }
+  }
+  for c in counters { print "{c}" }
+  print len(undo), "to undo"
+}
+---
+[Counters]
+  (left)
+  (right)
+  (Undo)
+  left has 0
+  right has 0
+  0 to undo
+> 2000 times (left)
+[Counters]
+  (left)
+  (right)
+  (Undo)
+  left has 2000
+  right has 0
+  20 to undo
+> 700 times (right)
+[Counters]
+  (left)
+  (right)
+  (Undo)
+  left has 2000
+  right has 700
+  20 to undo
+> 25 times (Undo)
+[Counters]
+  (left)
+  (right)
+  (Undo)
+  left has 2000
+  right has 680
+  0 to undo
+> memory below 9 MB
+
+=== a mistake in a window again and again
+x = 4
+window "Mistakes" {
+  button "Next" { x = (x + 1) mod 3 }
+  words = map(1..200, i => "word {i}")
+  print 12 / x, len(words)
+}
+---
+[Mistakes]
+  (Next)
+  3 200
+> 1501 times (Next)
+[Mistakes]
+  (Next)
+  6 200
+> (Next)
+[Mistakes]
+  (Next)
+  error[math]: division by zero
+    line 5
+> memory below 9 MB

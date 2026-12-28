@@ -507,6 +507,38 @@ es: las llamadas a funciones se anidaron demasiado
 fr: appels de fonctions imbriqués trop profondément
 pt: chamadas de função aninhadas demais
 
+en: memory
+ja: メモリ
+zh: 内存
+ko: 메모리
+es: memoria
+fr: mémoire
+pt: memória
+
+en: the program ran out of memory
+ja: メモリが足りなくなりました
+zh: 程序的内存不够了
+ko: 메모리가 부족해졌습니다
+es: el programa se quedó sin memoria
+fr: le programme n'a plus de mémoire
+pt: o programa ficou sem memória
+
+en: is there a list or a text that grows without end?
+ja: 終わりなく大きくなるリストや文字列はありませんか？
+zh: 有没有不断变大的列表或字符串？
+ko: 끝없이 커지는 리스트나 문자열이 있나요?
+es: ¿hay una lista o un texto que crece sin fin?
+fr: y a-t-il une liste ou un texte qui grandit sans fin ?
+pt: há uma lista ou um texto que cresce sem parar?
+
+en: the tests after this one did not run
+ja: このあとのテストは動いていません
+zh: 后面的测试没有运行
+ko: 이 뒤의 테스트는 실행되지 않았습니다
+es: las pruebas siguientes no se ejecutaron
+fr: les tests suivants n'ont pas été exécutés
+pt: os testes seguintes não foram executados
+
 # ── What a program would do (language/explain.lang) ─────────────
 
 en: shows windows

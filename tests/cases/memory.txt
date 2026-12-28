@@ -1,0 +1,238 @@
+What a function still needs is there after it has waited for others: these
+programs are for "--collect 1", which takes memory back as often as it can
+happen. `rest` makes things that nobody needs, and then comes back; `boom` does
+the same and does not come back.
+
+=== what changed in try, after catch
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn changed() {
+  x = "one " + str(1)
+  rest(x)
+  try {
+    x = "two " + str(2)
+    error("stop")
+  } catch e {
+    rest("z")
+    print(x, e)
+  }
+}
+changed()
+---
+two 2 stop
+
+=== what only the part after catch needs
+fn boom(x) { for i in 1..3 { y = [i, x] }; error("no {x}") }
+fn maybe(x) { for i in 1..3 { y = [i, x] }; if x > 1 { error("no {x}") }; x }
+fn only(f, n) {
+  x = "only " + str(n)
+  try { f(n) } catch e { print(x, e) }
+}
+fn first(n) {
+  x = "first " + str(n)
+  try { boom(n) } catch e { print(x, e) }
+}
+fn second(n) {
+  x = "second " + str(n)
+  try { maybe(n) } catch e { print(x, e) }
+}
+first(1)
+second(1)
+second(2)
+only(boom, 3)
+only(maybe, 4)
+---
+first 1 no 1
+second 2 no 2
+only 3 no 3
+only 4 no 4
+
+=== a function that catches what another one throws
+fn boom(x) { for i in 1..3 { y = [i, x] }; error("no {x}") }
+fn safe(x) {
+  try { boom(x) } catch e { return "safe" }
+  return "never"
+}
+fn keeps(n) {
+  x = "kept " + str(n)
+  safe(n)
+  print(x)
+}
+keeps(1)
+---
+kept 1
+
+=== a function that sometimes does not come back
+fn boom(x) { for i in 1..3 { y = [i, x] }; error("no {x}") }
+fn check(x) {
+  if x > 2 { boom(x) }
+  for i in 1..3 { y = [i, x] }
+  x
+}
+fn keeps(n) {
+  x = "still " + str(n)
+  check(n)
+  print(x)
+}
+keeps(1)
+try { keeps(3) } catch e { print(e) }
+---
+still 1
+no 3
+
+=== what changes in the rounds of a loop
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn grows(n) {
+  x = "a" + str(0)
+  rest(x)
+  for i in 1..n {
+    rest("b")
+    x = x + str(i)
+  }
+  x
+}
+fn twice(n) {
+  x = "a" + str(0)
+  z = rest(x)
+  for i in 1..n {
+    for j in 1..2 {
+      rest("b")
+      z = x
+      x = "{z}{j}"
+    }
+    z = z + "."
+  }
+  while n > 0 {
+    n -= 1
+    y = rest(x)
+    if n == 2 { continue }
+    if n == 1 { break }
+    x = y + z
+  }
+  [x, z]
+}
+print(grows(5), grows(2), twice(2), twice(4))
+---
+a012345 a012 ["a01212", "a0121."] ["a012121212a01212121.", "a01212121."]
+
+=== stored on one way only
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn one(n) {
+  x = "w" + str(n)
+  if n > 1 { rest(x) }
+  rest("q")
+  if n > 2 { rest("r") } else { x = x + "!" }
+  rest("s")
+  y = match n { 1 => rest("t") + x, 2 => x, else => rest(x) + "." }
+  rest("u")
+  print(x, y)
+}
+one(1)
+one(2)
+one(3)
+---
+w1! tw1!
+w2! w2!
+w3 w3.
+
+=== values that wait while others are worked out
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn name(n) => "n" + str(n)
+print([name(1) + rest("a"), name(2), rest(name(3)) + name(4)], name(5) + rest(name(6)) + rest(name(7)))
+print("{name(1)} {rest(name(2))} {name(3) + rest("{name(4)}{rest(name(5))}")}")
+print({a: name(1), b: rest(name(2)), c: [name(3), rest(name(4))]})
+print(name(1) == rest(name(1)) and name(2) == rest(name(2)), max(rest(1), 2) + rest(3) * rest(4))
+total = 10 ^ 30
+print(total + rest(10 ^ 29) - rest(10 ^ 28) * 2, (1 / 3 + rest(1 / 7)) * 21)
+---
+["n1a", "n2", "n3n4"] n5n6n7
+n1 n2 n3n4n5
+{a: "n1", b: "n2", c: ["n3", "n4"]}
+true 14
+1080000000000000000000000000000 10
+
+=== functions that others call
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+names = map(1..6, i => rest("n" + str(i)))
+print(names, filter(names, n => rest(n) != "n3"), sorted(names, n => rest(-num(n[2]))))
+print(reduce(names, (a, b) => rest(a) + rest(b), "<"), any(names, n => rest(n) == "n6"))
+fn counter(name) {
+  n = 0
+  () => { n += 1; rest(name + str(n)) }
+}
+a = counter("a")
+b = counter("b")
+print(a(), b(), a(), a(), b())
+print(map({x: "1", y: "2"}, (value, key) => rest(key + value)))
+---
+["n1", "n2", "n3", "n4", "n5", "n6"] ["n1", "n2", "n4", "n5", "n6"] ["n6", "n5", "n4", "n3", "n2", "n1"]
+<n1n2n3n4n5n6 true
+a1 b1 a2 a3 b2
+{x: "x1", y: "y2"}
+
+=== objects and the texts that they give
+class Animal {
+  name
+  sounds = []
+  fn says(sound) {
+    for i in 1..3 { y = [i, sound] }
+    push(self.sounds, self.name + ": " + sound)
+    self
+  }
+  fn str() {
+    text = "<" + self.name
+    for sound in self.sounds { text = text + " " + sound }
+    text + ">"
+  }
+}
+fn both(a, b) => [a.says("x").says("y"), b.says("z")]
+pets = both(Animal("Rex"), Animal("Tama"))
+for pet in pets { print("{pet} {len(pet.sounds)}", pet) }
+print(pets)
+---
+<Rex Rex: x Rex: y> 2 <Rex Rex: x Rex: y>
+<Tama Tama: z> 1 <Tama Tama: z>
+[Animal(name: "Rex", sounds: ["Rex: x", "Rex: y"]), Animal(name: "Tama", sounds: ["Tama: z"])]
+
+=== amounts, dates and tables
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn bill(items) {
+  total = 0円
+  for item in items {
+    total += rest(item.price) * rest(item.count)
+  }
+  total + rest(10%)
+}
+print(bill([{price: 120円, count: 3}, {price: 98円, count: 2}]), rest(5 km) + rest(300 m), rest(20 °C) + 10%)
+rows = map(1..4, i => {name: "r" + str(i), price: i * 100円})
+print(sum(map(rows, r => rest(r.price))), sorted(rows, r => -rest(r.price))[1].name)
+---
+611.6円 5.3 km 22°C
+1000円 r4
+
+=== finally, and what comes after it
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn steps(n) {
+  x = "s" + str(n)
+  out = []
+  for i in 1..3 {
+    try {
+      if i == n { error("at " + str(i)) }
+      push(out, rest(x + str(i)))
+      if i == 2 and n == 4 { return out + ["early"] }
+    } catch e {
+      x = x + "c"
+      push(out, rest(e) + x)
+    } finally {
+      x = x + "f"
+      rest("w")
+    }
+  }
+  out + [x]
+}
+print(steps(1))
+print(steps(3))
+print(steps(4))
+---
+["at 1s1c", "s1cf2", "s1cff3", "s1cfff"]
+["s31", "s3f2", "at 3s3ffc", "s3ffcf"]
+["s41", "s4f2", "early"]

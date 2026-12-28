@@ -1,0 +1,46 @@
+What a program says when there is no memory any more. It ends then: `catch`
+does not get this.
+
+=== at most 60 MB: a list that grows without end
+fn collect_all(from) {
+  found = []
+  n = from
+  while true {
+    push(found, "number {n}")
+    n += 1
+  }
+}
+print("start")
+try {
+  collect_all(1)
+} catch e {
+  print("caught", e)
+} finally {
+  print("finally")
+}
+---
+start
+error[memory]: the program ran out of memory
+  --> main.lang:5
+  = hint: is there a list or a text that grows without end?
+  = in function: collect_all (called at main.lang:11)
+=== at most 60 MB: a text that doubles, in Japanese
+# lang: ja
+文 = 「あいうえお」
+50 回 繰り返す {
+  文 = 文 + 文
+}
+表示(長さ(文))
+---
+エラー[メモリ]: メモリが足りなくなりました
+  --> main.lang:4
+  = ヒント: 終わりなく大きくなるリストや文字列はありませんか？
+=== at most 60 MB: enough for what is needed, but not for all that is made
+total = 0
+for i in 1..3000 {
+  xs = map(1..500, x => "{x} {i}")
+  total += len(join(xs, ""))
+}
+print(total)
+---
+11122500
