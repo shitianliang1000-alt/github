@@ -5,14 +5,16 @@
 #
 # This downloads the ready-made lang for this computer from the latest
 # release on GitHub, checks it against its SHA-256 checksum, puts it in
-# ~/.lang/bin and adds that folder to PATH. Nothing else is needed: no
-# Rust, no compiler.
+# ~/.lang and adds ~/.lang/bin to PATH. Nothing else is needed. (On Linux
+# with an x86-64 processor lang is one small executable file. For other
+# computers it is a module, and the Node.js that runs it is in the download.)
 #
 # Settings, all optional, as environment variables (write them before sh,
 # as in `curl … | LANG_MESSAGES=ja sh`):
 #
 #     LANG_VERSION=v0.1.0       a given release instead of the latest
-#     LANG_INSTALL_DIR=DIR      where to put lang (default: ~/.lang/bin)
+#     LANG_INSTALL_DIR=DIR      where to put lang (default: ~/.lang/bin). What
+#                               it needs goes into lib/lang beside that folder
 #     LANG_NO_MODIFY_PATH=1     leave the startup files of the shell alone
 #     LANG_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
 #     LANG_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test
@@ -28,7 +30,7 @@ set -eu
 repo=shitianliang1000-alt/github
 
 # The messages, in every language Lang speaks. install.ps1 has a copy:
-# after changing them, run  UPDATE_INSTALLER=1 cargo test --test install
+# after changing them, run  node tests/install.mjs --write
 # (French writes its apostrophe as ’, which is meant.)
 # shellcheck disable=SC1112
 text() {
@@ -49,13 +51,13 @@ text() {
     no_build.fr) t='Il n’existe pas encore de Lang prêt pour cet ordinateur (%s).' ;;
     no_build.pt) t='Ainda não há um Lang pronto para este computador (%s).' ;;
 
-    from_source.en) t='You can build it from source instead, with Rust:' ;;
-    from_source.ja) t='Rust を使って、ソースから作ることもできます:' ;;
-    from_source.zh) t='也可以用 Rust 从源代码构建：' ;;
-    from_source.ko) t='Rust로 소스에서 빌드할 수도 있습니다:' ;;
-    from_source.es) t='También puedes compilarlo desde el código fuente con Rust:' ;;
-    from_source.fr) t='Vous pouvez aussi le compiler à partir des sources avec Rust :' ;;
-    from_source.pt) t='Você também pode compilá-lo a partir do código-fonte com o Rust:' ;;
+    needs_node.en) t='Lang runs on it with Node.js 22 or newer. Install that first, then run this again: %s' ;;
+    needs_node.ja) t='Node.js 22 以降があれば使えます。先に入れてから、もう一度実行してください: %s' ;;
+    needs_node.zh) t='有 Node.js 22 或更高版本就能使用 Lang。请先安装它，然后再运行一次：%s' ;;
+    needs_node.ko) t='Node.js 22 이상이 있으면 쓸 수 있습니다. 먼저 설치한 다음 다시 실행하세요: %s' ;;
+    needs_node.es) t='Lang funciona en ella con Node.js 22 o posterior. Instálalo primero y vuelve a ejecutar esto: %s' ;;
+    needs_node.fr) t='Lang y fonctionne avec Node.js 22 ou plus récent. Installez-le d’abord, puis relancez ceci : %s' ;;
+    needs_node.pt) t='O Lang funciona nele com o Node.js 22 ou mais recente. Instale-o primeiro e execute isto de novo: %s' ;;
 
     use_powershell.en) t='On Windows, run this in PowerShell instead:' ;;
     use_powershell.ja) t='Windows では、代わりに PowerShell で次を実行してください:' ;;
@@ -96,6 +98,14 @@ text() {
     bad_checksum.es) t='La descarga no coincide con su suma de verificación, así que no se instaló nada.' ;;
     bad_checksum.fr) t='Le fichier téléchargé ne correspond pas à sa somme de contrôle : rien n’a été installé.' ;;
     bad_checksum.pt) t='O download não confere com a soma de verificação, por isso nada foi instalado.' ;;
+
+    in_the_way.en) t='There is something else in %s, so nothing was installed.' ;;
+    in_the_way.ja) t='%s に別のものがあるため、何もインストールしませんでした。' ;;
+    in_the_way.zh) t='%s 中已有其他内容，因此没有安装任何内容。' ;;
+    in_the_way.ko) t='%s에 다른 것이 있어 아무것도 설치하지 않았습니다.' ;;
+    in_the_way.es) t='Hay otra cosa en %s, así que no se instaló nada.' ;;
+    in_the_way.fr) t='Il y a autre chose dans %s : rien n’a été installé.' ;;
+    in_the_way.pt) t='Há outra coisa em %s, por isso nada foi instalado.' ;;
 
     installed.en) t='Installed %s in %s' ;;
     installed.ja) t='%s を %s にインストールしました' ;;
@@ -171,11 +181,6 @@ fail() {
   exit 1
 }
 
-from_source() {
-  say from_source >&2
-  echo "    cargo install --git https://github.com/$repo lang" >&2
-}
-
 # The language of the messages: LANG_MESSAGES, or the one the terminal uses.
 pick_language() {
   lang=${LANG_MESSAGES:-}
@@ -197,28 +202,34 @@ pick_language() {
   esac
 }
 
-# The name of the build for this computer, such as aarch64-apple-darwin.
+# The name of the build for this computer, such as macos-arm64.
 pick_target() {
   os=$(uname -s)
   machine=$(uname -m)
   case $machine in
-    x86_64 | amd64) arch=x86_64 ;;
-    aarch64 | arm64) arch=aarch64 ;;
+    x86_64 | amd64) arch=x64 ;;
+    aarch64 | arm64) arch=arm64 ;;
     *) arch= ;;
   esac
   target=
   case $os in
     Linux)
-      # Built with musl, so it runs on every Linux, whatever its C library.
-      [ -z "$arch" ] || target=$arch-unknown-linux-musl
+      # For x64 it is one file that needs no library. The Node.js for ARM64
+      # needs the C library that Alpine and Android do not have.
+      if [ "$arch" = x64 ]; then
+        target=linux-x64
+      elif [ "$arch" = arm64 ] && [ "$(uname -o 2>/dev/null)" != Android ] &&
+        ! ldd --version 2>&1 | grep -qi musl; then
+        target=linux-arm64
+      fi
       ;;
     Darwin)
       # A shell under Rosetta says x86_64 on a Mac with Apple silicon,
       # where the native lang is the better one.
-      if [ "$arch" = x86_64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
-        arch=aarch64
+      if [ "$arch" = x64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
+        arch=arm64
       fi
-      [ -z "$arch" ] || target=$arch-apple-darwin
+      [ -z "$arch" ] || target=macos-$arch
       ;;
     MINGW* | MSYS* | CYGWIN* | Windows*)
       say use_powershell >&2
@@ -227,9 +238,13 @@ pick_target() {
       ;;
   esac
   if [ -z "$target" ]; then
-    say no_build "$os $machine" >&2
-    from_source
-    exit 1
+    # Every other computer runs it with a Node.js of its own.
+    if [ "$(node -p 'parseInt(process.versions.node) >= 22' 2>/dev/null)" = true ]; then
+      target=any
+    else
+      say no_build "$os $machine" >&2
+      fail needs_node https://nodejs.org
+    fi
   fi
 }
 
@@ -336,11 +351,7 @@ main() {
 
   say downloading "$target"
   for file in "$name.tar.gz" "$name.tar.gz.sha256"; do
-    if ! fetch "$base/$file" "$tmp/$file"; then
-      say download_failed "$base/$file" >&2
-      from_source
-      exit 1
-    fi
+    fetch "$base/$file" "$tmp/$file" || fail download_failed "$base/$file"
   done
   want=$(cut -d ' ' -f 1 <"$tmp/$name.tar.gz.sha256" | tr -d '\r\n' | tr 'A-F' 'a-f')
   got=$(sha256 "$tmp/$name.tar.gz")
@@ -348,8 +359,18 @@ main() {
 
   tar -xzf "$tmp/$name.tar.gz" -C "$tmp"
   mkdir -p "$dir"
+  lib=$(cd -P "$dir/.." && pwd)/lib
+  if [ -e "$lib/lang" ] && [ ! -d "$lib/lang/runtime" ]; then
+    fail in_the_way "$lib/lang"
+  fi
+  mkdir -p "$lib"
   # Copy, then rename, so that a lang already running is never half written.
-  cp "$tmp/$name/lang" "$dir/lang.new"
+  rm -rf "$lib/lang.new" "$lib/lang.old"
+  cp -R "$tmp/$name/lib/lang" "$lib/lang.new"
+  [ ! -e "$lib/lang" ] || mv "$lib/lang" "$lib/lang.old"
+  mv "$lib/lang.new" "$lib/lang"
+  rm -rf "$lib/lang.old"
+  cp "$tmp/$name/bin/lang" "$dir/lang.new"
   chmod 755 "$dir/lang.new"
   mv -f "$dir/lang.new" "$dir/lang"
   installed=$("$dir/lang" --version 2>/dev/null || echo lang)

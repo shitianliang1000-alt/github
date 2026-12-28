@@ -90,6 +90,12 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 The command looks for the folder `runtime` next to itself and one folder
 further out; `--runtime folder` names another one.
 
+`node bootstrap/pack.mjs dist` puts together what people download: an archive
+for each kind of computer. [install.sh](../install.sh) and
+[install.ps1](../install.ps1) fetch the right one. For Linux on x86-64 it has
+`build/lang` and what that needs, for the others `build/lang.wasm` and the
+Node.js that runs it.
+
 ## The parts
 
 | file | what it does |

@@ -27,7 +27,7 @@ Lang は、プログラマーだけでなく **だれもが** 使えることを
 - **単位がわかる** — `W × h` は電力量に、`km ÷ h` は速さになります。`5 km + 3 kg` のような間違いはエラーになります。
 - **安心して実行できる** — ファイルの読み書きなどの権限は、プログラムの先頭で宣言します。宣言していないことはできません。何をするプログラムなのかは、実行する前に `lang explain` で確かめられます。ネットワークには一切つながりません。
 
-いま配っている `lang` コマンドは Rust だけで書かれていて、ほかのライブラリを使っていません。いま、Lang を Lang 自身で書き直しています。新しいコンパイラはもう自分自身をコンパイルでき、プログラムを WebAssembly か Linux の実行ファイルにします（[くわしく](bootstrap/README.ja.md)）。
+`lang` コマンドは、Lang 自身で書かれています。コンパイラは自分自身をコンパイルでき、プログラムを WebAssembly か Linux の実行ファイルにします（[くわしく](bootstrap/README.ja.md)）。はじめは Rust で書いていました。その版は、どちらでも同じ結果になることを確かめるために残してあります。
 
 ## 入門
 
@@ -228,7 +228,7 @@ AI に書いてもらったプログラムでも、`lang explain` を読めば�
 
 ## はじめかた
 
-Rust も Visual Studio も要りません。ターミナルに 1 行貼り付けるだけで入ります。
+ターミナルに 1 行貼り付けるだけで入ります。ほかに入れておくものはありません。
 
 macOS・Linux:
 
@@ -242,15 +242,9 @@ Windows（PowerShell）:
 irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex
 ```
 
-このコンピューター用にできあがっている lang を GitHub のリリースからダウンロードし、SHA-256 のチェックサムで確かめてから `~/.lang/bin`（Windows では `%LOCALAPPDATA%\lang\bin`）に置いて、PATH に加えます。Linux と Windows は x64 と ARM64、macOS は Apple シリコンと Intel のどちらでも使えます。メッセージはコンピューターの言語で出ます。[install.sh](install.sh) と [install.ps1](install.ps1) は短いので、実行する前に中身を読めます。消し方も先頭に書いてあります。
+このコンピューター用にできあがっている lang を GitHub のリリースからダウンロードし、SHA-256 のチェックサムで確かめてから `~/.lang`（Windows では `%LOCALAPPDATA%\lang`）に置いて、PATH に加えます。Linux と Windows は x64 と ARM64、macOS は Apple シリコンと Intel のどちらでも使えます。x64 の Linux では 2 MB ほどです。ほかでは、lang を動かす Node.js も一緒に入るので、50 MB ほどになります。メッセージはコンピューターの言語で出ます。[install.sh](install.sh) と [install.ps1](install.ps1) は短いので、実行する前に中身を読めます。消し方も先頭に書いてあります。
 
-Rust（1.74 以降）があれば、ソースから入れることもできます:
-
-```bash
-cargo install --git https://github.com/shitianliang1000-alt/github lang
-```
-
-クローンしたフォルダでは `cargo build --release` で `target/release/lang` ができます。
+ソースから作ることもできます。Python 3 と Node.js があれば、クローンしたフォルダで `sh bootstrap/build.sh` とすると、`build/lang`（x64 の Linux 用）と `build/lang.wasm` ができます（[くわしく](bootstrap/README.ja.md)）。
 
 ```bash
 lang
@@ -297,14 +291,14 @@ code --install-extension lang.vsix
 - [仕様](docs/spec.ja.md) — プログラムの正確な意味
 - [互換性の方針](docs/compatibility.ja.md) — これからも変えないものと、変えるときの決まり
 - [設計の考え方](docs/design.ja.md) — なぜこのような言語にしたのか
-- [画面のあるプログラム](docs/windows.ja.md) — 入力欄、ボタン、表、グラフ、写真や図、色とデザイン（いまはコンパイルしたプログラムだけ）
-- [行列とベクトル](docs/matrices.ja.md) — 統計や AI の計算（いまはコンパイルしたプログラムだけ）
-- [Python と C のプログラムを動かす](docs/scripts.ja.md) — 新しいコンパイラの `lang` コマンドで。エラーもその言語のことばで出ます
+- [画面のあるプログラム](docs/windows.ja.md) — 入力欄、ボタン、表、グラフ、写真や図、色とデザイン
+- [行列とベクトル](docs/matrices.ja.md) — 統計や AI の計算
+- [Python と C のプログラムを動かす](docs/scripts.ja.md) — `lang prices.py` のように。エラーもその言語のことばで出ます
 - [JavaScript から使う](docs/javascript.ja.md) — ウェブページや Node.js のプログラムから Lang を動かす 2 つの方法
 - [Lang を Lang で作る](bootstrap/README.ja.md) — Rust を使わず、Python から始めて Lang が自分自身をコンパイルするしくみ
 - [examples/](examples) — 電気代、割り勘、運賃と定期券、家計簿、レシピ、旅行の予算、図書館の貸し出し（クラス）、自然な書き方、7 つの言語それぞれで書いた入門、[画面のある](examples/windows)割り勘・電気代・やることリスト・家計簿
 
-このページのコード例はすべて、テスト（`cargo test`）で実際に動かして、書いてある結果になることを確かめています。
+このページのコード例はすべて、テスト（`node tests/docs.mjs build/lang`）で実際に動かして、書いてある結果になることを確かめています。
 
 ## 参加する
 

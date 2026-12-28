@@ -27,31 +27,15 @@ window "Split the bill" {
 
 This is the window on an iPhone. The results change while somebody is still typing.
 
-So far, only the [new compiler, which is written in Lang](../bootstrap/README.md),
-has windows. The `lang` command that you can download has none yet. To use them,
-build the new one once, in this folder (with Python and Node.js):
-
-```sh
-sh bootstrap/build.sh
-```
-
 ## Running it
 
-On Linux on x86-64, that makes `build/lang`:
-
 ```sh
-build/lang examples/windows/split_bill.lang
+lang examples/windows/split_bill.lang
 ```
 
 The window opens in your browser. If it does not, put the address from the
 terminal into the browser. When you close the page, the program ends. The
 environment variable `BROWSER` says which browser opens it.
-
-On other systems, Node.js runs it:
-
-```sh
-node host/run.mjs --allow build/lang.wasm examples/windows/split_bill.lang
-```
 
 The [extension for VS Code](../editors/vscode/README.md#english) opens the
 window beside the program when you press ▷. Change the program, and the window

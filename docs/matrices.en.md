@@ -6,23 +6,14 @@ Statistics, pictures, simulations and neural networks do the same thing to
 many numbers at once. Lang has matrices and vectors for that. They are part
 of the language, so there is nothing to install or import.
 
-They work in the [playground](../web/README.md) and in the
-[extension for VS Code](../editors/vscode/README.md) just like that. The
-`lang` command written in Rust does not know them yet. This is how to compile
-a program with the compiler written in Lang, and run it
-([more about the compiler](../bootstrap/README.md)):
+They work with the `lang` command, in the [playground](../web/README.md) and
+in the [extension for VS Code](../editors/vscode/README.md) just like that. A
+calculation that runs many times can also be compiled once:
 
 ```sh
-sh bootstrap/build.sh                # once; needs Python and Node.js
-build/lang build first.lang first    # on Linux with an x86-64 processor
+lang first.lang                # runs it
+lang build first.lang first    # makes an executable file, for Linux on x86-64
 ./first
-```
-
-On other systems, compile to WebAssembly and run it with Node.js:
-
-```sh
-node host/run.mjs --allow build/lang.wasm build first.lang first.wasm
-node host/run.mjs first.wasm
 ```
 
 ## First steps

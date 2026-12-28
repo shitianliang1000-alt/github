@@ -6,21 +6,13 @@
 同じことをする」計算です。Langには、そのための行列とベクトルがあります。言語の一部なので、
 何かを入れたり、読み込んだりする必要はありません。
 
-[プレイグラウンド](../web/README.md)と [VS Code の拡張機能](../editors/vscode/README.md)では、そのまま
-使えます。Rust で書いた `lang` コマンドには、まだありません。Lang で書いたコンパイラでコンパイルして
-動かすには、こうします（[コンパイラの説明](../bootstrap/README.ja.md)）。
+`lang` コマンドでも、[プレイグラウンド](../web/README.md)でも、[VS Code の拡張機能](../editors/vscode/README.md)でも、
+そのまま使えます。何度も動かす計算は、先にコンパイルしておくこともできます。
 
 ```sh
-sh bootstrap/build.sh                # 最初に1回だけ。PythonとNode.jsが必要です
-build/lang build first.lang first    # x86-64のLinuxの場合
+lang first.lang                # 動かす
+lang build first.lang first    # x86-64のLinuxの実行ファイルにする
 ./first
-```
-
-ほかのOSでは、WebAssemblyにコンパイルして、Node.jsで動かします。
-
-```sh
-node host/run.mjs --allow build/lang.wasm build first.lang first.wasm
-node host/run.mjs first.wasm
 ```
 
 ## 最初の一歩

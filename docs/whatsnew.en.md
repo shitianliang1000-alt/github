@@ -34,14 +34,14 @@ The [specification](spec.en.md) says exactly what a program means, and the page 
 ### The tools
 
 - **`lang`** runs and tests programs, finds mistakes without running them, explains what a program does, translates it, and mends it. Messages show the place and say what to write instead. Without a file it runs one line at a time.
-- **Installing** [takes one line](../README.en.md#getting-started). Neither Rust nor Visual Studio is needed.
+- **Installing** [takes one line](../README.en.md#getting-started). Nothing else is needed.
 - **[The playground](../web/README.md)** is one HTML file that works inside the browser alone. The result changes while you write, and programs with windows run too. You can put a window together from drawings of its parts. It suggests words, mends mistakes, and finds out by itself which language a program is in. Nothing you write is sent anywhere.
 - **[The extension for VS Code](../editors/vscode/README.md)** colors programs, lists the parts and words to choose from, suggests words and says what they do, underlines mistakes and mends them, and runs, tests and translates programs. A program with windows opens them beside it, and they change as you change the program. It works without the `lang` command, too.
 - **[From JavaScript](javascript.en.md)**, web pages and Node.js can run Lang in two ways.
 
-### The new compiler
+### The compiler, written in Lang
 
-Today's `lang` command is written in Rust and runs a program line by line. The compiler that will replace it is written in Lang, and so is everything its programs need while they run ([how it works](../bootstrap/README.md)).
+The `lang` command, the compiler inside it and everything that programs need while they run are written in Lang ([how it works](../bootstrap/README.md)).
 
 - It turns a program into a WebAssembly module, or into an executable file for Linux on x86-64 that needs nothing else.
 - It compiles itself. The very first time, a small translator in Python runs it; after that, Python is no longer needed. Each generation comes out the same, byte for byte.

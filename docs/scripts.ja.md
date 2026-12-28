@@ -6,8 +6,8 @@
 そのまま動かします。Python も C のコンパイラも入れておく必要はありません。
 
 ```sh
-build/lang prices.py
-build/lang mean.c
+lang prices.py
+lang mean.c
 ```
 
 まちがいがあったときは、**その言語のことば**でエラーを出します。Python のプログラムなら
@@ -15,10 +15,7 @@ Python の、C のプログラムなら gcc の形です。C では、その下�
 プログラムに書いてある文字から言葉を選び、`--lang ja` のように指定することもできます
 （`en` `ja` `zh` `ko` `es` `fr` `pt`、いらないときは `none`）。
 
-いま動くのは、x86-64 の Linux（`build/lang`）と、Node.js のあるところ
-（`node host/run.mjs --allow build/lang.wasm prices.py`）です。`build/` は
-[`sh bootstrap/build.sh`](../bootstrap/README.ja.md) で作ります。VS Code の拡張機能と
-ブラウザのプレイグラウンドは、まだ Lang だけです。
+VS Code の拡張機能とブラウザのプレイグラウンドが動かすのは、まだ Lang だけです。
 
 ## Python のエラー
 
@@ -105,9 +102,9 @@ mean.c:4:16: runtime error: division by zero
 ## 実行ファイルやモジュールにする
 
 ```sh
-build/lang build mean.c mean          # x86-64 の Linux で動く実行ファイル
-build/lang build mean.c mean.wasm     # WebAssembly のモジュール
-build/lang check mean.c               # まちがいを調べるだけ
+lang build mean.c mean          # x86-64 の Linux で動く実行ファイル
+lang build mean.c mean.wasm     # WebAssembly のモジュール
+lang check mean.c               # まちがいを調べるだけ
 ```
 
 `build` で作ったファイルには、ほかに何もいりません。

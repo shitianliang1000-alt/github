@@ -24,30 +24,14 @@
 
 iPhone で開いたところです。会計を打ちかえると、打っているそばから答えが変わります。
 
-いまは、[Lang で書いた新しいコンパイラ](../bootstrap/README.ja.md)だけで使えます。配っている
-`lang` コマンドには、まだありません。使うには、はじめに 1 回、このフォルダーで次のように作ります
-（Python と Node.js が必要です）。
-
-```sh
-sh bootstrap/build.sh
-```
-
 ## 動かす
 
-x86-64 の Linux では、できた `build/lang` を使います。
-
 ```sh
-build/lang examples/windows/share_ja.lang
+lang examples/windows/share_ja.lang
 ```
 
 ブラウザーに画面が開きます。開かなければ、ターミナルに出た住所をブラウザーに貼ります。画面を
 閉じると、プログラムも終わります。どのブラウザーで開くかは、環境変数 `BROWSER` で決められます。
-
-ほかの OS では、Node.js で動かします。
-
-```sh
-node host/run.mjs --allow build/lang.wasm examples/windows/share_ja.lang
-```
 
 [VS Code の拡張機能](../editors/vscode/README.md)では、▷ を押すと、プログラムの隣に画面が開きます。
 プログラムを書き換えると、画面もすぐ変わります。入れた値は残ったままなので、見ながら作れます。

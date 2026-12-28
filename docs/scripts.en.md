@@ -7,8 +7,8 @@ written in Python (`.py`) and C (`.c`). Neither Python nor a C compiler has
 to be installed.
 
 ```sh
-build/lang prices.py
-build/lang mean.c
+lang prices.py
+lang mean.c
 ```
 
 When something is wrong, the error comes **in the words of that language**:
@@ -17,10 +17,7 @@ the errors of C there is an explanation. Its language follows the letters
 that the program itself is written with, or `--lang en` says which one
 (`en` `ja` `zh` `ko` `es` `fr` `pt`, or `none` for no explanations).
 
-For now this works on Linux with an x86-64 processor (`build/lang`), and
-wherever there is Node.js (`node host/run.mjs --allow build/lang.wasm prices.py`).
-[`sh bootstrap/build.sh`](../bootstrap/README.md) makes `build/`. The VS
-Code extension and the playground in the browser know only Lang so far.
+The VS Code extension and the playground in the browser run only Lang so far.
 
 ## Errors in Python
 
@@ -109,9 +106,9 @@ other until the stack is full.
 ## Making an executable or a module
 
 ```sh
-build/lang build mean.c mean          # an executable for Linux on x86-64
-build/lang build mean.c mean.wasm     # a WebAssembly module
-build/lang check mean.c               # only look for mistakes
+lang build mean.c mean          # an executable for Linux on x86-64
+lang build mean.c mean.wasm     # a WebAssembly module
+lang check mean.c               # only look for mistakes
 ```
 
 The files that `build` makes need nothing else.

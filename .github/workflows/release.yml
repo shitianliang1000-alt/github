@@ -1,9 +1,10 @@
 name: Release
 
-# Builds lang for every computer that install.sh and install.ps1 know, and
-# installs those builds with them, the way the README says. It also builds
-# the VS Code extension. On a tag such as v0.1.0 it then publishes all of
-# this as a GitHub release, which is where the installers download lang from.
+# Builds lang with itself, packs it for every kind of computer
+# (bootstrap/pack.mjs), and installs those archives with install.sh and
+# install.ps1, the way the README says. It also builds the VS Code extension.
+# On a tag such as v0.1.0 it then publishes all of this as a GitHub release,
+# which is where the installers download lang from.
 
 on:
   push:
@@ -13,88 +14,16 @@ on:
       - .github/workflows/release.yml
       - install.sh
       - install.ps1
-      - Cargo.toml
-      - Cargo.lock
+      - bootstrap/pack.mjs
+      - host/**
   workflow_dispatch:
 
 permissions:
   contents: read
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
   build:
-    name: Build for ${{ matrix.target }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, runs: true }
-          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, runs: true }
-          - { target: aarch64-apple-darwin, os: macos-latest, runs: true }
-          - { target: x86_64-apple-darwin, os: macos-latest, runs: false }
-          - { target: x86_64-pc-windows-msvc, os: windows-latest, runs: true }
-          - { target: aarch64-pc-windows-msvc, os: windows-latest, runs: false }
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Rust
-        shell: bash
-        run: |
-          if ! command -v rustup >/dev/null; then
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-            echo "$HOME/.cargo/bin" >>"$GITHUB_PATH"
-            export PATH="$HOME/.cargo/bin:$PATH"
-          fi
-          rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
-          rustup default stable
-      - name: Build
-        shell: bash
-        env:
-          # The C runtime goes inside lang.exe, so Windows needs nothing else.
-          RUSTFLAGS: ${{ contains(matrix.target, 'windows') && '-C target-feature=+crt-static' || '' }}
-        run: cargo build --release --locked --target ${{ matrix.target }}
-      - name: Try it
-        if: matrix.runs
-        shell: bash
-        run: |
-          out=$(target/${{ matrix.target }}/release/lang eval '1500 W * 3 h -> kWh')
-          echo "$out"
-          test "$out" = '4.5 kWh'
-      - name: Pack it (macOS, Linux)
-        if: runner.os != 'Windows'
-        shell: bash
-        env:
-          # No ._ files from macOS in the archive.
-          COPYFILE_DISABLE: 1
-        run: |
-          name=lang-${{ matrix.target }}
-          mkdir -p "$name" dist
-          cp target/${{ matrix.target }}/release/lang LICENSE-MIT LICENSE-APACHE README.md README.en.md "$name/"
-          tar -czf "dist/$name.tar.gz" "$name"
-          cd dist
-          if command -v sha256sum >/dev/null; then sha256sum "$name.tar.gz"; else shasum -a 256 "$name.tar.gz"; fi >"$name.tar.gz.sha256"
-          cat "$name.tar.gz.sha256"
-      - name: Pack it (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $name = 'lang-${{ matrix.target }}'
-          New-Item -ItemType Directory -Force -Path $name, dist | Out-Null
-          Copy-Item -Path 'target/${{ matrix.target }}/release/lang.exe', LICENSE-MIT, LICENSE-APACHE, README.md, README.en.md -Destination $name
-          Compress-Archive -Path $name -DestinationPath "dist/$name.zip"
-          $hash = (Get-FileHash -Algorithm SHA256 -Path "dist/$name.zip").Hash.ToLowerInvariant()
-          Set-Content -Path "dist/$name.zip.sha256" -Value "$hash  $name.zip`n" -NoNewline
-          Get-Content "dist/$name.zip.sha256"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lang-${{ matrix.target }}
-          path: dist/
-          if-no-files-found: error
-
-  extension:
-    name: Build the VS Code extension
+    name: Build for every computer
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -103,22 +32,24 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
-      - name: Build the compiler that is written in Lang
+          # The version in bootstrap/pack.mjs, which goes into the archives.
+          node-version: "26.15.1"
+      - name: Build lang with itself, and test it
         run: sh bootstrap/build.sh build
-      - name: Build, test and pack the extension
+      - name: Pack it for every kind of computer
+        run: node bootstrap/pack.mjs dist
+      - name: Build, test and pack the VS Code extension
         run: |
-          mkdir -p dist
           node editors/vscode/build.mjs
           node editors/vscode/test.mjs
           cd editors/vscode/dist
           npx --yes @vscode/vsce@4.1.1 package --no-dependencies -o "$GITHUB_WORKSPACE/dist/lang.vsix"
           cd "$GITHUB_WORKSPACE/dist"
           sha256sum lang.vsix >lang.vsix.sha256
-          cat lang.vsix.sha256
+          cat *.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: lang-vscode
+          name: lang
           path: dist/
           if-no-files-found: error
 
@@ -132,10 +63,12 @@ jobs:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - uses: actions/download-artifact@v4
         with:
-          pattern: lang-*
-          merge-multiple: true
+          name: lang
           path: dist
       - name: Install with install.sh
         if: runner.os != 'Windows'
@@ -165,6 +98,9 @@ jobs:
             curl -fsSL http://127.0.0.1:8765/install.sh | SHELL=/bin/zsh sh
             zsh -ic 'lang --version'
           fi
+
+          # What it shows is the same on every computer.
+          node tests/command.mjs "$HOME/.lang/bin/lang"
       - name: Install with install.ps1
         if: runner.os == 'Windows'
         shell: pwsh
@@ -204,15 +140,19 @@ jobs:
 
             # A download that does not match its checksum is not installed.
             New-Item -ItemType Directory -Path dist/bad | Out-Null
-            Copy-Item dist/lang-x86_64-pc-windows-msvc.zip dist/bad/
-            Set-Content -Path dist/bad/lang-x86_64-pc-windows-msvc.zip.sha256 -Value ('0' * 64)
+            Copy-Item dist/lang-windows-x64.zip dist/bad/
+            Set-Content -Path dist/bad/lang-windows-x64.zip.sha256 -Value ('0' * 64)
             $env:LANG_DOWNLOAD_BASE = 'http://127.0.0.1:8765/bad'
             $env:LANG_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'lang-bad'
             $env:LANG_MESSAGES = 'en'
             pwsh -NoProfile -File install.ps1
             if ($LASTEXITCODE -ne 1) { throw "It should stop with 1, not $LASTEXITCODE" }
             if (Test-Path $env:LANG_INSTALL_DIR) { throw 'It installed a download that did not match its checksum' }
-            $global:LASTEXITCODE = 0
+
+            # What it shows is the same on every computer.
+            Remove-Item Env:LANG_MESSAGES
+            node tests/command.mjs $exe
+            if ($LASTEXITCODE) { throw 'The tests of the command line failed' }
           } finally {
             Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
           }
@@ -220,23 +160,22 @@ jobs:
   publish:
     name: Publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, extension, install]
+    needs: [build, install]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the tag is the version in Cargo.toml
+      - name: Check that the tag is the version of lang
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          version=$(sed -n 's/^let VERSION = "\(.*\)"$/\1/p' compiler/usage.lang)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml has version $version."
+            echo "::error::The tag is $GITHUB_REF_NAME, but compiler/usage.lang has version $version."
             exit 1
           fi
       - uses: actions/download-artifact@v4
         with:
-          pattern: lang-*
-          merge-multiple: true
+          name: lang
           path: dist
       - name: Publish
         env:
@@ -246,7 +185,7 @@ jobs:
           cat >notes.md <<EOF
           ## インストール / Install
 
-          Rust も Visual Studio も要りません。 You need neither Rust nor Visual Studio.
+          ほかに入れておくものはありません。 Nothing else has to be installed.
 
           macOS, Linux:
 

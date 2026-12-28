@@ -156,6 +156,14 @@ function show(name, folder) {
   return readFileSync(path, "utf8");
 }
 
+// The folders of a test as the tests write them. Windows writes them with \ or /.
+function shortened(text, folder) {
+  for (const [path, name] of [[folder, "/here"], [dirname(folder), "/around"]]) {
+    text = text.replaceAll(path, name).replaceAll(path.replaceAll("\\", "/"), name);
+  }
+  return process.platform === "win32" ? text.replace(/(?<=\/(?:here|around)\S*)\\/g, "/") : text;
+}
+
 async function runTest(test) {
   const temporary = mkdtempSync(join(tmpdir(), "lang-command-"));
   // Links in the folder's own name are not what the tests are about.
@@ -185,8 +193,7 @@ async function runTest(test) {
         const said = from < 0 ? args : args.slice(0, from);
         const run = args.includes("-i") ? executeInOrder : execute;
         const { out, err, code } = await run(said, folder, typed, more);
-        got = `${out}${err}${code ? `exit ${code}\n` : ""}`
-          .replaceAll(folder, "/here").replaceAll(dirname(folder), "/around").replaceAll("\x1b", "\\e")
+        got = shortened(`${out}${err}${code ? `exit ${code}\n` : ""}`, folder).replaceAll("\x1b", "\\e")
           // How long the tests took: (0.05s), （0.05 秒）.
           .replace(/\d+\.\d\d(?= ?(s|秒|초)[)）](\\e\[0m)?$)/gm, "0.00");
       }

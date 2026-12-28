@@ -4,20 +4,22 @@
 #
 # This downloads the ready-made lang.exe for this computer from the
 # latest release on GitHub, checks it against its SHA-256 checksum, puts it
-# in %LOCALAPPDATA%\lang\bin and adds that folder to your PATH. Nothing
-# else is needed: no Rust, no Visual Studio.
+# in %LOCALAPPDATA%\lang and adds the folder bin in there to your PATH.
+# Nothing else is needed. (lang.exe is a Node.js that runs the module in
+# lib\lang.)
 #
 # Settings, all optional, as environment variables ($env:NAME = 'value'
 # before the line above):
 #
 #     LANG_VERSION=v0.1.0       a given release instead of the latest
-#     LANG_INSTALL_DIR=DIR      where to put lang.exe
+#     LANG_INSTALL_DIR=DIR      where to put lang.exe. What it needs goes into
+#                               lib\lang beside that folder
 #     LANG_NO_MODIFY_PATH=1     leave PATH alone
 #     LANG_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
 #     LANG_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test
 #
-# To remove Lang, delete that folder, and take it out of PATH in
-# "Edit environment variables for your account".
+# To remove Lang, delete %LOCALAPPDATA%\lang, and take its bin out of PATH
+# in "Edit environment variables for your account".
 #
 # This file is plain ASCII, so that every PowerShell reads it the same way:
 # the messages in other languages are written with \u escapes. Everything
@@ -30,7 +32,7 @@ function Install-Lang {
     $ProgressPreference = 'SilentlyContinue'
     $repo = 'shitianliang1000-alt/github'
 
-    # BEGIN MESSAGES: made from install.sh by  UPDATE_INSTALLER=1 cargo test --test install
+    # BEGIN MESSAGES: made from install.sh by  node tests/install.mjs --write
     $text = @{
         'downloading.en' = 'Downloading Lang for {0}\u2026'
         'downloading.ja' = '{0} \u7528\u306e Lang \u3092\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9\u3057\u3066\u3044\u307e\u3059\u2026'
@@ -46,13 +48,13 @@ function Install-Lang {
         'no_build.es' = 'Todav\u00eda no hay un Lang listo para esta computadora ({0}).'
         'no_build.fr' = 'Il n\u2019existe pas encore de Lang pr\u00eat pour cet ordinateur ({0}).'
         'no_build.pt' = 'Ainda n\u00e3o h\u00e1 um Lang pronto para este computador ({0}).'
-        'from_source.en' = 'You can build it from source instead, with Rust:'
-        'from_source.ja' = 'Rust \u3092\u4f7f\u3063\u3066\u3001\u30bd\u30fc\u30b9\u304b\u3089\u4f5c\u308b\u3053\u3068\u3082\u3067\u304d\u307e\u3059:'
-        'from_source.zh' = '\u4e5f\u53ef\u4ee5\u7528 Rust \u4ece\u6e90\u4ee3\u7801\u6784\u5efa\uff1a'
-        'from_source.ko' = 'Rust\ub85c \uc18c\uc2a4\uc5d0\uc11c \ube4c\ub4dc\ud560 \uc218\ub3c4 \uc788\uc2b5\ub2c8\ub2e4:'
-        'from_source.es' = 'Tambi\u00e9n puedes compilarlo desde el c\u00f3digo fuente con Rust:'
-        'from_source.fr' = 'Vous pouvez aussi le compiler \u00e0 partir des sources avec Rust :'
-        'from_source.pt' = 'Voc\u00ea tamb\u00e9m pode compil\u00e1-lo a partir do c\u00f3digo-fonte com o Rust:'
+        'needs_node.en' = 'Lang runs on it with Node.js 22 or newer. Install that first, then run this again: {0}'
+        'needs_node.ja' = 'Node.js 22 \u4ee5\u964d\u304c\u3042\u308c\u3070\u4f7f\u3048\u307e\u3059\u3002\u5148\u306b\u5165\u308c\u3066\u304b\u3089\u3001\u3082\u3046\u4e00\u5ea6\u5b9f\u884c\u3057\u3066\u304f\u3060\u3055\u3044: {0}'
+        'needs_node.zh' = '\u6709 Node.js 22 \u6216\u66f4\u9ad8\u7248\u672c\u5c31\u80fd\u4f7f\u7528 Lang\u3002\u8bf7\u5148\u5b89\u88c5\u5b83\uff0c\u7136\u540e\u518d\u8fd0\u884c\u4e00\u6b21\uff1a{0}'
+        'needs_node.ko' = 'Node.js 22 \uc774\uc0c1\uc774 \uc788\uc73c\uba74 \uc4f8 \uc218 \uc788\uc2b5\ub2c8\ub2e4. \uba3c\uc800 \uc124\uce58\ud55c \ub2e4\uc74c \ub2e4\uc2dc \uc2e4\ud589\ud558\uc138\uc694: {0}'
+        'needs_node.es' = 'Lang funciona en ella con Node.js 22 o posterior. Inst\u00e1lalo primero y vuelve a ejecutar esto: {0}'
+        'needs_node.fr' = 'Lang y fonctionne avec Node.js 22 ou plus r\u00e9cent. Installez-le d\u2019abord, puis relancez ceci : {0}'
+        'needs_node.pt' = 'O Lang funciona nele com o Node.js 22 ou mais recente. Instale-o primeiro e execute isto de novo: {0}'
         'use_powershell.en' = 'On Windows, run this in PowerShell instead:'
         'use_powershell.ja' = 'Windows \u3067\u306f\u3001\u4ee3\u308f\u308a\u306b PowerShell \u3067\u6b21\u3092\u5b9f\u884c\u3057\u3066\u304f\u3060\u3055\u3044:'
         'use_powershell.zh' = '\u5728 Windows \u4e0a\uff0c\u8bf7\u6539\u4e3a\u5728 PowerShell \u4e2d\u8fd0\u884c\uff1a'
@@ -88,6 +90,13 @@ function Install-Lang {
         'bad_checksum.es' = 'La descarga no coincide con su suma de verificaci\u00f3n, as\u00ed que no se instal\u00f3 nada.'
         'bad_checksum.fr' = 'Le fichier t\u00e9l\u00e9charg\u00e9 ne correspond pas \u00e0 sa somme de contr\u00f4le : rien n\u2019a \u00e9t\u00e9 install\u00e9.'
         'bad_checksum.pt' = 'O download n\u00e3o confere com a soma de verifica\u00e7\u00e3o, por isso nada foi instalado.'
+        'in_the_way.en' = 'There is something else in {0}, so nothing was installed.'
+        'in_the_way.ja' = '{0} \u306b\u5225\u306e\u3082\u306e\u304c\u3042\u308b\u305f\u3081\u3001\u4f55\u3082\u30a4\u30f3\u30b9\u30c8\u30fc\u30eb\u3057\u307e\u305b\u3093\u3067\u3057\u305f\u3002'
+        'in_the_way.zh' = '{0} \u4e2d\u5df2\u6709\u5176\u4ed6\u5185\u5bb9\uff0c\u56e0\u6b64\u6ca1\u6709\u5b89\u88c5\u4efb\u4f55\u5185\u5bb9\u3002'
+        'in_the_way.ko' = '{0}\uc5d0 \ub2e4\ub978 \uac83\uc774 \uc788\uc5b4 \uc544\ubb34\uac83\ub3c4 \uc124\uce58\ud558\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4.'
+        'in_the_way.es' = 'Hay otra cosa en {0}, as\u00ed que no se instal\u00f3 nada.'
+        'in_the_way.fr' = 'Il y a autre chose dans {0} : rien n\u2019a \u00e9t\u00e9 install\u00e9.'
+        'in_the_way.pt' = 'H\u00e1 outra coisa em {0}, por isso nada foi instalado.'
         'installed.en' = 'Installed {0} in {1}'
         'installed.ja' = '{0} \u3092 {1} \u306b\u30a4\u30f3\u30b9\u30c8\u30fc\u30eb\u3057\u307e\u3057\u305f'
         'installed.zh' = '\u5df2\u5c06 {0} \u5b89\u88c5\u5230 {1}'
@@ -149,10 +158,6 @@ function Install-Lang {
     function Say([string]$key, [object[]]$values = @()) {
         Write-Host ([regex]::Unescape($text["$key.$lang"]) -f $values)
     }
-    function FromSource {
-        Say 'from_source'
-        Write-Host "    cargo install --git https://github.com/$repo lang"
-    }
 
     $arch = ''
     try { $arch = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() } catch { }
@@ -160,12 +165,11 @@ function Install-Lang {
         $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
     }
     if ($arch -in 'X64', 'AMD64') {
-        $target = 'x86_64-pc-windows-msvc'
+        $target = 'windows-x64'
     } elseif ($arch -eq 'Arm64') {
-        $target = 'aarch64-pc-windows-msvc'
+        $target = 'windows-arm64'
     } else {
         Say 'no_build' @("Windows $arch")
-        FromSource
         return $false
     }
 
@@ -180,6 +184,7 @@ function Install-Lang {
     }
     $dir = $env:LANG_INSTALL_DIR
     if (-not $dir) { $dir = Join-Path (Join-Path $env:LOCALAPPDATA 'lang') 'bin' }
+    $dir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($dir)
     $name = "lang-$target"
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('lang-' + [Guid]::NewGuid())
     New-Item -ItemType Directory -Path $tmp | Out-Null
@@ -192,7 +197,6 @@ function Install-Lang {
                 Invoke-WebRequest -Uri "$base/$file" -OutFile (Join-Path $tmp $file) -UseBasicParsing
             } catch {
                 Say 'download_failed' @("$base/$file")
-                FromSource
                 return $false
             }
         }
@@ -205,9 +209,22 @@ function Install-Lang {
         }
 
         Expand-Archive -Path $zip -DestinationPath $tmp -Force
-        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        $new = Join-Path $tmp $name
+        $lib = Join-Path (Split-Path -Parent $dir) 'lib'
+        $files = Join-Path $lib 'lang'
+        if ((Test-Path $files) -and -not (Test-Path (Join-Path $files 'runtime'))) {
+            Say 'in_the_way' @($files)
+            return $false
+        }
+        New-Item -ItemType Directory -Force -Path $dir, $lib | Out-Null
+        # A lang.exe that is running can be renamed, but not replaced.
         $exe = Join-Path $dir 'lang.exe'
-        Copy-Item -Path (Join-Path (Join-Path $tmp $name) 'lang.exe') -Destination $exe -Force
+        Remove-Item -Force -Path "$exe.old" -ErrorAction SilentlyContinue
+        if (Test-Path $exe) { Move-Item -Force -Path $exe -Destination "$exe.old" }
+        if (Test-Path $files) { Remove-Item -Recurse -Force -Path $files }
+        Copy-Item -Recurse -Path (Join-Path (Join-Path $new 'lib') 'lang') -Destination $files
+        Copy-Item -Path (Join-Path (Join-Path $new 'bin') 'lang.exe') -Destination $exe
+        Remove-Item -Force -Path "$exe.old" -ErrorAction SilentlyContinue
         $installed = "$(& $exe --version)"
         Say 'installed' @($installed, $dir)
 

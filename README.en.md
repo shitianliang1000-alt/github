@@ -27,7 +27,7 @@ Lang is a new programming language made for **everyone**, not only for programme
 - **Real units.** Watts times hours is energy; kilometres over hours is speed. Adding `5 km + 3 kg` is an error, not a number.
 - **Safe to run.** A program declares at the top which files it reads or writes, and it can do nothing else. `lang explain` tells you what a program does before you run it. There is no network access at all.
 
-The `lang` command that you install today is written in Rust with no dependencies. Lang is now being rewritten in Lang. The new compiler already compiles itself, and turns programs into WebAssembly or into executable files for Linux ([more](bootstrap/README.md)).
+The `lang` command is written in Lang itself. Its compiler compiles itself, and turns programs into WebAssembly or into executable files for Linux ([more](bootstrap/README.md)). At first Lang was written in Rust. That version is still here, to check that both give the same results.
 
 ## First steps
 
@@ -231,7 +231,7 @@ Even when an AI wrote the program, `lang explain` shows which files it touches b
 
 ## Getting started
 
-You need neither Rust nor Visual Studio: paste one line into a terminal.
+Paste one line into a terminal. Nothing else has to be installed.
 
 macOS and Linux:
 
@@ -245,15 +245,9 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex
 ```
 
-This downloads the ready-made lang for your computer from the latest GitHub release, checks it against its SHA-256 checksum, puts it in `~/.lang/bin` (on Windows, `%LOCALAPPDATA%\lang\bin`) and adds that folder to PATH. It works on Linux and Windows (x64 and ARM64) and on macOS (Apple silicon and Intel), and speaks the language of your computer. [install.sh](install.sh) and [install.ps1](install.ps1) are short enough to read before you run them; their first lines also say how to remove Lang.
+This downloads the ready-made lang for your computer from the latest GitHub release, checks it against its SHA-256 checksum, puts it in `~/.lang` (on Windows, `%LOCALAPPDATA%\lang`) and adds it to PATH. It works on Linux and Windows (x64 and ARM64) and on macOS (Apple silicon and Intel), and speaks the language of your computer. For Linux on x64 it is about 2 MB; for the others about 50 MB, because the Node.js that runs it comes along. [install.sh](install.sh) and [install.ps1](install.ps1) are short enough to read before you run them; their first lines also say how to remove Lang.
 
-With Rust (1.74 or later) you can build it from source instead:
-
-```bash
-cargo install --git https://github.com/shitianliang1000-alt/github lang
-```
-
-From a clone, `cargo build --release` builds `target/release/lang`.
+You can also build it from source. With Python 3 and Node.js, `sh bootstrap/build.sh` in a clone makes `build/lang` (for Linux on x64) and `build/lang.wasm` ([more](bootstrap/README.md)).
 
 ```bash
 lang
@@ -300,14 +294,14 @@ code --install-extension lang.vsix
 - [Specification](docs/spec.en.md): exactly what a program means
 - [Compatibility](docs/compatibility.en.md): what will stay the same, and how anything else may change
 - [Design](docs/design.en.md): why the language is the way it is
-- [Programs with windows](docs/windows.en.md): fields, buttons, tables, charts, pictures, colors and design (only in compiled programs so far)
-- [Matrices and vectors](docs/matrices.en.md): statistics and AI calculations (only in compiled programs so far)
-- [Programs in Python and C](docs/scripts.en.md): the `lang` command of the new compiler runs them, with errors in the words of that language
+- [Programs with windows](docs/windows.en.md): fields, buttons, tables, charts, pictures, colors and design
+- [Matrices and vectors](docs/matrices.en.md): statistics and AI calculations
+- [Programs in Python and C](docs/scripts.en.md): `lang prices.py` runs them, with errors in the words of that language
 - [From JavaScript](docs/javascript.en.md): two ways to run Lang from a web page or a Node.js program
 - [Lang in Lang](bootstrap/README.md): how Lang compiles itself, starting from Python and without Rust
 - [examples/](examples): electricity bill, splitting a bill, train fares and season tickets, household budget, recipe, travel budget, a lending library (classes), everyday Japanese wording, a first program in each of the seven languages, and [with windows](examples/windows): splitting a bill, electricity, things to do, household accounts
 
-Every code example on this page is run by the tests (`cargo test`), which check that it prints exactly what is shown.
+Every code example on this page is run by the tests (`node tests/docs.mjs build/lang`), which check that it prints exactly what is shown.
 
 ## Taking part
 

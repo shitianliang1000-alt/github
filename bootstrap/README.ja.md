@@ -85,6 +85,11 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 このコマンドは `runtime` フォルダを、自分の隣と1つ外のフォルダで探します。別の場所にあるときは
 `--runtime フォルダ` で指定します。
 
+`node bootstrap/pack.mjs dist` で、配るものができます。コンピューターの種類ごとのまとまりで、
+[install.sh](../install.sh) と [install.ps1](../install.ps1) が、合うものをダウンロードします。x86-64 の
+Linux 用には `build/lang` とそれに必要なものが、ほかの種類には `build/lang.wasm` とそれを動かす Node.js が
+入っています。
+
 ## 中身
 
 | ファイル | すること |
