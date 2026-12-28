@@ -116,19 +116,40 @@ build/lang check mean.c               # only look for mistakes
 
 The files that `build` makes need nothing else.
 
+## What Lang promises
+
+| | Python (`.py`) | C (`.c`) |
+|---|---|---|
+| The model | python3 3.13 | gcc 13 on Linux (x86-64, C17) |
+| What a correct program prints, and the number it ends with | the same as the model | the same as the model |
+| Mistakes that are found before the program starts | the same words at the same place | the same words at the same place, and an explanation below them. Of the warnings only the usual ones |
+| Mistakes while it runs | the same exceptions and tracebacks | C leaves open what happens, so this is not the same: a division by 0, a place outside of an array whose size is known or a second `free` stop the program and are shown. Others may go unnoticed |
+| What is not there yet | an error when the program comes to it: a `NotImplementedError`, an `AttributeError`, or a `ModuleNotFoundError` with "Lang does not have this module of Python yet" | an error before the program starts: "not supported by Lang yet" or "Lang does not have …" |
+| What is not promised | speed, memory, the value of `id()`, the order of a set of texts, the last digit of `math` | speed, memory, addresses, what is in a variable that was never set |
+
+What is not there yet is never passed over in silence, and nothing runs with
+another result because of it. If that happens, it is a mistake in Lang:
+[please tell us](https://github.com/shitianliang1000-alt/github/issues).
+
+The [compatibility policy](compatibility.en.md) is only about programs in
+`.lang` files. What Python and C programs do can change with every version, to
+come closer to the model. [Permissions](spec.en.md#permissions) are only for
+`.lang` files, too.
+
 ## What works, and what does not yet
 
-**Python** (following version 3.13)
+**Python**
 
 - Functions, classes, exceptions, generators, comprehensions, `match`,
   `with`, decorators, f-strings, whole numbers of any size, complex numbers,
   `bytes`, sets, files, `input()`, and `import` of other `.py` files and
   folders.
-- The modules `math`, `sys`, `time`, `string` and `random`. **Other
-  standard modules are being added**; until then they end in a
-  `ModuleNotFoundError`.
-- Not yet: `async`, `except*`, `eval` and `exec`, and packages from pip
-  such as NumPy.
+- All methods of numbers, texts, lists, tuples, dictionaries, sets and
+  `bytes`.
+- All of the module `math`, and the usual parts of `sys`, `time`, `string`
+  and `random`. **Other standard modules are being added.**
+- Not yet: `async def`, `except*`, `eval`, `exec` and `compile`,
+  `breakpoint` and `help`, and packages from pip such as NumPy.
 
 **C** (C17 and much of what gcc adds to it)
 
@@ -136,11 +157,12 @@ The files that `build` makes need nothing else.
   length, variable arguments, `goto`, the preprocessor, `_Generic`,
   statements in expressions, and many of `__attribute__` and `__builtin_`.
 - From the library `stdio.h`, `stdlib.h`, `string.h`, `math.h`, `ctype.h`,
-  `time.h`, `errno.h`, `signal.h`, `wchar.h`, `unistd.h`, `sys/stat.h` and
-  others.
+  `time.h`, `errno.h`, `signal.h`, `wchar.h`, `locale.h`, `unistd.h`,
+  `sys/stat.h` and others, with every function that they declare except
+  `setjmp` and `longjmp`.
 - Not yet: `asm` with instructions, `setjmp`, `_Complex`, functions inside
-  functions, `__int128`, threads, libraries of your own (`-l`), and more
-  than one `.c` file.
+  functions, `__int128`, threads, `stdatomic.h`, libraries of your own
+  (`-l`), and more than one `.c` file.
 
 Some differences are good to know:
 
@@ -157,7 +179,8 @@ Some differences are good to know:
 [`tests/scripts`](../tests/scripts) has small programs, and what python3 and
 gcc make of them. `tests/scripts.mjs` runs them and compares the output, the
 errors and the number that the program ends with. The examples on this page
-are tested in the same way.
+are tested in the same way. `missing.txt` shows the errors for what is not
+there yet.
 
 ```sh
 node tests/scripts.mjs build/lang

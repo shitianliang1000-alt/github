@@ -645,6 +645,15 @@ let AT_END = {
     "Lang todavía no tiene esta función de la biblioteca estándar. gcc o clang pueden ejecutar el programa",
     "Lang n'a pas encore cette fonction de la bibliothèque standard. gcc ou clang peuvent exécuter le programme",
     "o Lang ainda não tem esta função da biblioteca padrão. O gcc ou o clang podem executar o programa"
+  ],
+  no_header: [
+    "this header of C is still missing here. gcc or clang can run the program",
+    "Cのこのヘッダーには、Langはまだ対応していません。gcc や clang なら動かせます",
+    "Lang 还不支持 C 语言的这个头文件。可以用 gcc 或 clang 运行这个程序",
+    "Lang은 C의 이 헤더를 아직 지원하지 않습니다. gcc나 clang으로는 실행할 수 있습니다",
+    "Lang todavía no tiene este archivo de cabecera de C. gcc o clang pueden ejecutar el programa",
+    "Lang n'a pas encore ce fichier d'en-tête de C. gcc ou clang peuvent exécuter le programme",
+    "o Lang ainda não tem este arquivo de cabeçalho de C. O gcc ou o clang podem executar o programa"
   ]
 }
 

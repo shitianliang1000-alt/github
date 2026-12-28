@@ -1198,7 +1198,7 @@ fn builtin_value(f, e, name) {
     gen.i64c(f, TRUE)
   } else {
     note(f, e)
-    gen.i64c(f, data.text(g, name))
+    gen.i64c(f, data.text(g, name + "()"))
     gen.call_rt(f, "py.functions.not_supported")
   }
 }
@@ -4190,6 +4190,10 @@ fn source_text(f, e) {
 # ---------------------------------------------------------------- def and class
 
 fn def_statement(f, d) {
+  if d.wait {
+    not_yet(f, d, "async def")
+    return nil
+  }
   marks = keep_all(f, d.marks)
   wanted = f.g.all_names or has(f.g.reads, "__annotations__")
   notes = []

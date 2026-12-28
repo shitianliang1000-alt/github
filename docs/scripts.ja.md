@@ -112,24 +112,45 @@ build/lang check mean.c               # まちがいを調べるだけ
 
 `build` で作ったファイルには、ほかに何もいりません。
 
+## どこまで約束するか
+
+| | Python（`.py`） | C（`.c`） |
+|---|---|---|
+| 手本 | python3 3.13 | Linux の gcc 13（x86-64、C17） |
+| 正しく書いたプログラムの出力と、終わりの番号 | 手本と同じ | 手本と同じ |
+| 動かす前に見つかるまちがい | 文も場所も手本と同じ | 文と場所は手本と同じで、下に説明が付く。警告は、よくあるものだけ |
+| 動かしているときのまちがい | 例外の文も、たどった場所も手本と同じ | C では決まっていないので、手本とは違う。0 での割り算、大きさの分かる配列の外、2 回の `free` などは、場所を教えて止まる。見つけられないものもある |
+| まだできないもの | そこに来たときにエラー。`NotImplementedError` か `AttributeError` か、「Lang does not have this module of Python yet」の付いた `ModuleNotFoundError` | 動かす前に、「not supported by Lang yet」か「Lang does not have …」のエラー |
+| 約束しないもの | 速さ、使うメモリ、`id()` の値、文字列の集合の並び順、`math` の最後の 1 桁 | 速さ、使うメモリ、アドレス、値を入れていない変数の中身 |
+
+まだできないものを、黙って飛ばしたり、違う結果で動かしたりはしません。もしそうなったら、
+Lang のまちがいです。[教えてください](https://github.com/shitianliang1000-alt/github/issues)。
+
+[互換性の約束](compatibility.ja.md)に入るのは、`.lang` のプログラムだけです。Python と C の
+プログラムの動きは、手本に近づけるために、どのバージョンでも変わることがあります。
+[権限](spec.ja.md#権限)も、`.lang` のプログラムだけのものです。
+
 ## できること、まだできないこと
 
-**Python**（3.13 の決まりに合わせています）
+**Python**
 
 - 関数、クラス、例外、ジェネレータ、内包表記、`match`、`with`、デコレータ、f文字列、大きな整数、
   複素数、`bytes`、集合、ファイル、`input()`、ほかの `.py` ファイルやフォルダの `import`。
-- モジュールは `math` `sys` `time` `string` `random`。**ほかの標準モジュールは、これから
-  増やします**（いまは `ModuleNotFoundError` になります）。
-- まだできないもの: `async`、`except*`、`eval` と `exec`、pip で入れるパッケージ（NumPy など）。
+- 数、文字列、リスト、タプル、辞書、集合、`bytes` のメソッドは、全部あります。
+- モジュールは `math` の全部と、`sys` `time` `string` `random` のよく使うもの。
+  **ほかの標準モジュールは、これから増やします**。
+- まだできないもの: `async def`、`except*`、`eval` `exec` `compile`、`breakpoint` と `help`、
+  pip で入れるパッケージ（NumPy など）。
 
 **C**（C17 と、gcc の書き方の多く）
 
 - 構造体、共用体、ビットフィールド、関数ポインタ、可変長配列、可変個の引数、`goto`、
   プリプロセッサ、`_Generic`、文の式、`__attribute__` と `__builtin_` の多く。
 - ライブラリは `stdio.h` `stdlib.h` `string.h` `math.h` `ctype.h` `time.h` `errno.h`
-  `signal.h` `wchar.h` `unistd.h` `sys/stat.h` など。
+  `signal.h` `wchar.h` `locale.h` `unistd.h` `sys/stat.h` など。そこに書いてある関数は、
+  `setjmp` と `longjmp` のほかは全部使えます。
 - まだできないもの: 命令を書いた `asm`、`setjmp`、`_Complex`、関数の中の関数、`__int128`、
-  スレッド、自分のライブラリ（`-l`）、2つ以上の `.c` ファイル。
+  スレッド、`stdatomic.h`、自分のライブラリ（`-l`）、2つ以上の `.c` ファイル。
 
 知っておくとよい違いもあります。
 
@@ -143,7 +164,8 @@ build/lang check mean.c               # まちがいを調べるだけ
 
 [`tests/scripts`](../tests/scripts) に、小さなプログラムと、python3 と gcc での結果があります。
 `tests/scripts.mjs` がそれを動かして、画面への出力、エラー、終了の番号が同じかを確かめます。
-このページの例も、同じようにテストしています。
+このページの例も、同じようにテストしています。まだできないものがどんなエラーになるかは、
+`missing.txt` にあります。
 
 ```sh
 node tests/scripts.mjs build/lang

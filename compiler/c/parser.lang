@@ -342,8 +342,17 @@ fn is_unknown_type(p) {
   return false
 }
 
+# Types that gcc has and Lang does not have yet.
+let MISSING_TYPES = [
+  "__int128", "__int128_t", "__uint128_t", "_BitInt", "_Float16", "_Float128", "__float128",
+  "_Decimal32", "_Decimal64", "_Decimal128"
+]
+
 fn unknown_type(p) {
   t = p.t
+  if t.v in MISSING_TYPES {
+    source.fatal(p.s, t, "not_yet", [t.v])
+  }
   close = close_to(t.v, type_names(p))
   if close != nil {
     source.wrong(p.s, t, "unknown_type_like", [t.v, close])

@@ -1,0 +1,79 @@
+# only lang: what Python has and Lang does not have yet. Nothing of it is
+# passed over in silence.
+=== a module of Python
+print("before")
+import json
+---
+before
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    import json
+ModuleNotFoundError: No module named 'json' (Lang does not have this module of Python yet)
+--- exit 1
+=== a program that can do without it
+try:
+    import json
+except ImportError as e:
+    print(type(e).__name__, e.name)
+---
+ModuleNotFoundError json
+=== a module in a package
+import xml.etree.ElementTree
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    import xml.etree.ElementTree
+ModuleNotFoundError: No module named 'xml' (Lang does not have this module of Python yet)
+=== a package that pip would bring
+import numpy
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    import numpy
+ModuleNotFoundError: No module named 'numpy'
+=== async def
+print("before")
+async def f():
+    await g()
+---
+before
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    async def f():
+        await g()
+NotImplementedError: async def is not supported by Lang yet
+--- exit 1
+=== except*
+print("before")
+try:
+    pass
+except* ValueError:
+    pass
+---
+before
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    try:
+    ...<2 lines>...
+        pass
+NotImplementedError: except* is not supported by Lang yet
+--- exit 1
+=== eval
+print(eval("1 + 1"))
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    print(eval("1 + 1"))
+          ^^^^
+NotImplementedError: eval() is not supported by Lang yet
+=== exec
+exec("x = 1")
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    exec("x = 1")
+    ^^^^
+NotImplementedError: exec() is not supported by Lang yet

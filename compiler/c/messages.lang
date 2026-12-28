@@ -21,6 +21,7 @@ let TEXTS = {
   user_error: ["#%2 %1"],
   include_name: ["#include expects \"FILENAME\" or <FILENAME>"],
   no_file: ["%1: No such file or directory"],
+  no_header: ["Lang does not have the header '%1' yet"],
   nested_includes: ["#include nested depth 200 exceeds maximum of 200"],
   macro_params: ["expected parameter name, found something else"],
   macro_open: ["unterminated argument list invoking macro \"%1\""],

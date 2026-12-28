@@ -230,12 +230,16 @@ fn look_for(p, name) {
     return look_in(p, parent.folder, last, name)
   }
   m = lost(name)
-  m.text += "; '" + parent.name + "' is not a package"
+  m.text = "No module named '" + name + "'; '" + parent.name + "' is not a package"
   return m
 }
 
 fn lost(name) {
-  return {k: "lost", name: name, error: "ModuleNotFoundError", text: "No module named '" + name + "'"}
+  text = "No module named '" + name + "'"
+  if modules.is_standard(split(name, ".")[1]) {
+    text += " (Lang does not have this module of Python yet)"
+  }
+  return {k: "lost", name: name, error: "ModuleNotFoundError", text: text}
 }
 
 # The module `last` in a folder; `name` is its whole name.

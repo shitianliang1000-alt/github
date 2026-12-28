@@ -1376,9 +1376,10 @@ fn b_exit(code) {
   errors.raise(e)
 }
 
-# eval, exec and compile: programs are read before they run.
+# eval(), exec() and compile(), since programs are read before they run, and
+# what is not there yet: async def, except*
 fn not_supported(name) {
-  errors.fail3(kinds.NOT_IMPLEMENTED_ERROR, "", name, "() is not supported by Lang")
+  errors.fail3(kinds.NOT_IMPLEMENTED_ERROR, "", name, " is not supported by Lang yet")
 }
 
 # Whether the type c counts as the type t of collections.abc or numbers.

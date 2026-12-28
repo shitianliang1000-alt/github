@@ -21,6 +21,7 @@ These can change in any version. A program should not depend on them.
 - The wording of messages and explanations. They are often rewritten to be clearer.
 - How much time and memory something takes, and how deep function calls can be nested.
 - The digits of approximate results, such as those of `sin` and `sqrt`, beyond the ones that are shown.
+- What programs written in Python and C do. They come closer to python3 and gcc ([what Lang promises](scripts.en.md#what-lang-promises)).
 - The JSON that `language/` gives to editors, the functions inside `runtime/`, and the insides of the files that the compiler makes.
 
 ## When a meaning has to change
