@@ -34,8 +34,8 @@ The [specification](spec.en.md) says exactly what a program means, and the page 
 
 - **`lang`** runs and tests programs, finds mistakes without running them, explains what a program does, translates it, and mends it. Messages show the place and say what to write instead. Without a file it runs one line at a time.
 - **Installing** [takes one line](../README.en.md#getting-started). Neither Rust nor Visual Studio is needed.
-- **[The playground](../web/README.md)** is one HTML file that works inside the browser alone. The result changes while you write, and programs with windows run too. It suggests words, mends mistakes, and finds out by itself which language a program is in. Nothing you write is sent anywhere.
-- **[The extension for VS Code](../editors/vscode/README.md)** colors programs, suggests words and says what they do, underlines mistakes and mends them, and runs, tests and translates programs. A program with windows opens them beside it, and they change as you change the program. It works without the `lang` command, too.
+- **[The playground](../web/README.md)** is one HTML file that works inside the browser alone. The result changes while you write, and programs with windows run too. You can put a window together from drawings of its parts. It suggests words, mends mistakes, and finds out by itself which language a program is in. Nothing you write is sent anywhere.
+- **[The extension for VS Code](../editors/vscode/README.md)** colors programs, lists the parts and words to choose from, suggests words and says what they do, underlines mistakes and mends them, and runs, tests and translates programs. A program with windows opens them beside it, and they change as you change the program. It works without the `lang` command, too.
 - **[From JavaScript](javascript.en.md)**, web pages and Node.js can run Lang in two ways.
 
 ### The new compiler

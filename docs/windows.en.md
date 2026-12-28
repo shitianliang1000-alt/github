@@ -77,6 +77,25 @@ lang build album.lang album.html --with photos
 That is a photo album in one file. Whoever gets the page can also take the files
 out of it, so the command says which ones it put in. A page cannot save files.
 
+## Choose the parts from a library
+
+You can build a window without knowing what there is. Press Parts in the
+[playground](../web/README.md#english), or the book at the top right in VS Code.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/playground-dark.png">
+  <img src="images/playground.png" alt="The playground: a program for a savings plan on the left with the library of parts below it, and its window on the right, saying 12 months at $50 a month">
+</picture>
+
+What you choose goes into the window or the card that the cursor is in, in the
+right form. What to write first is selected, so you can just type. The next part
+goes below it. If there is no window yet, you get one, and a photo also brings
+the `needs` line that lets the program read the file.
+
+What is under Look goes to the part at the cursor: on the line of a `button`,
+Background adds `background: "…"` to it. After that it is a program like any
+other, for you to change as you like.
+
 ## The block runs again whenever something changes
 
 The block of a `window` runs from top to bottom once at the start, and again each

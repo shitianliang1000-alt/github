@@ -276,11 +276,16 @@ Exit codes: 0 success, 1 an error or a failing test, 2 wrong usage, 3 permission
 
 ### Try it in the browser
 
-The playground in [web/](web/README.md) is a page that works inside your browser alone. Write a program on the left, and the result on the right changes while you write, windows included. The page suggests words, shows how to mend a mistake, and finds out by itself which of the seven languages a program is in. Programs are sent nowhere. The page speaks all seven languages too: it opens in the visitor's own, with an example written in it. Once `sh bootstrap/build.sh` has built the compiler, `node web/build.mjs` makes one HTML file of it that you can pass around.
+The playground in [web/](web/README.md) is a page that works inside your browser alone. Write a program on the left, and the result on the right changes while you write, windows included. When you don't know what you can write, open Parts and choose from the drawings: what you choose goes in where the cursor is. The page suggests words, shows how to mend a mistake, and finds out by itself which of the seven languages a program is in. Programs are sent nowhere. The page speaks all seven languages too: it opens in the visitor's own, with an example written in it. Once `sh bootstrap/build.sh` has built the compiler, `node web/build.mjs` makes one HTML file of it that you can pass around.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/playground-dark.png">
+  <img src="docs/images/playground.png" alt="The playground: a program for a savings plan on the left with the library of parts below it, and its window on the right, saying 12 months at $50 a month">
+</picture>
 
 ### Write it in VS Code
 
-The [extension for VS Code](editors/vscode/README.md#english) suggests the words you can write, shows how to mend a mistake where it is made, and runs a program when you press ▷, even without the `lang` command. A program with windows opens them beside it, and they change as you change the program. Download `lang.vsix` from the releases and choose it under "…" → "Install from VSIX…" in the Extensions view, or install it with this line.
+The [extension for VS Code](editors/vscode/README.md#english) suggests the words you can write, shows how to mend a mistake where it is made, and runs a program when you press ▷, even without the `lang` command. The book at the top right opens the library of parts and words. A program with windows opens them beside it, and they change as you change the program. Download `lang.vsix` from the releases and choose it under "…" → "Install from VSIX…" in the Extensions view, or install it with this line.
 
 ```bash
 code --install-extension lang.vsix
