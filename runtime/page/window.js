@@ -7,10 +7,22 @@
 //   title   what the page is called when the first window has no title
 //   isNight whether people want a dark page: what the system says, if nobody
 //           else does
+//   device  whose design the windows have: that of the device they are on, if
+//           nobody says another one
 
 const byNight = matchMedia("(prefers-color-scheme: dark)");
 
-export function start({ answer, title = "", isNight = () => byNight.matches }) {
+// Which of the designs in devices.css is that of this device. An iPad says
+// that it is a Mac, but no Mac can be touched.
+export function deviceOf({ userAgentData, platform = "", userAgent = "", maxTouchPoints = 0 }) {
+  const about = [userAgentData?.platform, platform, userAgent].join(" ");
+  if (/android|cros\b|chrom\w+ os/i.test(about)) return "android";
+  if (/iphone|ipad|ipod|\bios\b/i.test(about)) return "ios";
+  if (/mac/i.test(about)) return maxTouchPoints > 1 ? "ios" : "mac";
+  return /win/i.test(about) ? "windows" : "linux";
+}
+
+export function start({ answer, title = "", isNight = () => byNight.matches, device = deviceOf(navigator) }) {
   const app = document.getElementById("app");
   let words = {};
   let queue = [];
@@ -24,7 +36,7 @@ export function start({ answer, title = "", isNight = () => byNight.matches }) {
   const pictures = new Map();
   const timers = new Map();
   byNight.addEventListener("change", dressAnew);
-  document.documentElement.classList.add(isNight() ? "night" : "day");
+  document.documentElement.classList.add(device, isNight() ? "night" : "day");
 
   // Sends what somebody did. While the program is busy, it waits, and a newer
   // text in the same field takes the place of the older one.
@@ -773,8 +785,9 @@ export function start({ answer, title = "", isNight = () => byNight.matches }) {
     chart: {
       make: () => el("div", "chart"),
       update(made, node) {
-        // Which of the other colors is much like the one that is in use here.
-        const like = made.closest(".tinted, .window").colors?.[0][8] ?? 1;
+        // Which of the other colors is much like the one that is in use here:
+        // on Android the usual one is violet, and blue elsewhere.
+        const like = made.closest(".tinted, .window").colors?.[0][8] ?? (device === "android" ? 6 : 1);
         const { fontFamily, fontSize } = getComputedStyle(made);
         const same = JSON.stringify([node, like, fontFamily, fontSize]);
         if (made.same === same) return;
@@ -880,9 +893,7 @@ export function start({ answer, title = "", isNight = () => byNight.matches }) {
   }
 
   function fillTrack(input) {
-    // The middle of the knob does not reach the ends.
-    const part = input.max > 0 ? input.value / input.max : 0;
-    input.style.setProperty("--at", `calc(1rem + (100% - 2rem) * ${part})`);
+    input.style.setProperty("--part", input.max > 0 ? input.value / input.max : 0);
   }
 
   // A number as people write it, once nobody is typing it.
@@ -995,7 +1006,8 @@ export function start({ answer, title = "", isNight = () => byNight.matches }) {
       ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 3 });
     const space = node.series.some((one) => one.texts.some((text) => text?.endsWith(` ${node.after}`)));
     const onScale = (v) => `${node.before}${digits.format(v)}${space ? " " : ""}${node.after}`;
-    const height = node.d?.height ?? 260;
+    // 16 of the program are as large as the letters of the device.
+    const height = (node.d?.height ?? 260) * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
     const count = node.labels.length;
     const tip = el("div", "tip");
     tip.hidden = true;

@@ -11,7 +11,7 @@ import "designs"
 import "page"
 import "tones"
 
-# The usual color of a window: see page/window.css.
+# The color that windows have on most devices: see page/devices.css.
 let USUAL = "blue"
 
 # Colors that were worked out once: tones.tones by the color and the ground, and

@@ -73,13 +73,39 @@ const KEYS = {
 // What these do with the Control key, for a page and not for the browser.
 const COMMANDS = { a: "selectAll", z: "undo", End: "moveToEndOfDocument" };
 
+// The devices whose designs windows have (runtime/page/devices.css): what a
+// browser says about each, the size of its letters, and how high its buttons
+// are. The one that these tests run on is the last.
+export const DEVICES = {
+  ios: {
+    platform: "iPhone", touches: 5, letters: 17, button: 50,
+    agent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+  },
+  mac: {
+    platform: "MacIntel", touches: 0, letters: 13, button: 28,
+    agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15",
+  },
+  windows: {
+    platform: "Win32", touches: 10, letters: 14, button: 32,
+    agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0",
+  },
+  android: {
+    platform: "Linux armv81", touches: 5, letters: 16, button: 40,
+    agent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36",
+  },
+  linux: {
+    platform: "Linux x86_64", touches: 0, letters: 14.6667, button: 34,
+    agent: "Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0",
+  },
+};
+
 export class Page {
   // `ready` is what tells that the page is there, and `before` a script that
   // runs before those of the page. Pages know nothing of each other, but for
   // what the one in `after` remembers. Files that somebody saves go to the
-  // folder `saved`.
+  // folder `saved`. `device` is one of those above.
   static async open(url, {
-    width = 800, height = 700, dark = false, scale = 1, before = null, after = null, saved = null,
+    width = 800, height = 700, dark = false, scale = 1, before = null, after = null, saved = null, device = null,
     ready = "document.querySelector('h1, [role=tab]')",
   } = {}) {
     const browserContextId = after?.visitor ?? (await tell("Target.createBrowserContext")).browserContextId;
@@ -95,6 +121,11 @@ export class Page {
       autoAttach: true, waitForDebuggerOnStart: false, flatten: true, filter: [{ type: "iframe" }],
     });
     await page.size(width, height, scale);
+    if (device) {
+      const { agent, platform, touches } = DEVICES[device];
+      await page.tell("Emulation.setUserAgentOverride", { userAgent: agent, platform });
+      if (touches > 0) await page.tell("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: touches });
+    }
     await page.tell("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }],
     });
@@ -149,6 +180,15 @@ export class Page {
         { name: "prefers-reduced-motion", value: "reduce" }],
     });
     await pause(50);
+  }
+
+  // Gives the windows the design of another device.
+  device(name) {
+    return this.get(`(() => {
+      const names = document.documentElement.classList;
+      names.remove(...${JSON.stringify(Object.keys(DEVICES))});
+      names.add(${JSON.stringify(name)});
+    })()`);
   }
 
   size(width, height, deviceScaleFactor = 1) {
@@ -271,11 +311,8 @@ export class Page {
 
   // A picture of the whole page, or of what is above a heading. One with
   // photos is smaller as a JPEG.
-  async picture(file, end) {
-    const { cssContentSize } = await this.tell("Page.getLayoutMetrics");
-    const height = end === undefined ? cssContentSize.height : await this.get(`
-      Array.from(document.querySelectorAll("h2, h3"))
-        .find((one) => one.textContent === ${JSON.stringify(end)}).getBoundingClientRect().top - 24`);
+  async picture(file, height) {
+    height ??= (await this.tell("Page.getLayoutMetrics")).cssContentSize.height;
     const { data } = await this.tell("Page.captureScreenshot", {
       captureBeyondViewport: true,
       ...(file.endsWith(".jpg") && { format: "jpeg", quality: 82 }),
@@ -289,7 +326,13 @@ export class Page {
 
 let passed = 0;
 let failed = 0;
+// With `--only WORDS` it runs only those that have these words in their names
+// (a regular expression).
+const at = process.argv.indexOf("--only");
+const wanted = new RegExp(at < 0 ? "" : process.argv.splice(at, 2)[1]);
+
 export async function test(name, body) {
+  if (!wanted.test(name)) return;
   try {
     const late = pause(3 * LONG).then(() => { throw new Error("it takes too long"); });
     late.catch(() => {});

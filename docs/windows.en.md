@@ -3,8 +3,8 @@
 [日本語](windows.ja.md)
 
 A few lines make a window with fields and buttons. You write only what there is
-to see. Lang takes care of where things go, and of how it looks on a phone or on
-a dark screen. It chooses the colors too, unless [you do](#colors).
+to see. Lang takes care of where things go, and buttons and sliders look
+[as they do on the device](#the-look-of-each-device) that the window is opened on.
 
 ```lang
 window "Split the bill" {
@@ -25,7 +25,7 @@ window "Split the bill" {
   <img src="images/window-split.png" width="420" alt="The window “Split the bill”: the bill is $86.50, the tip 15 percent, and there are 3 people. Below, in large numbers: with the tip $99.48, each person $33.16">
 </picture>
 
-The results change while somebody is still typing.
+This is the window on an iPhone. The results change while somebody is still typing.
 
 So far, only the [new compiler, which is written in Lang](../bootstrap/README.md),
 has windows. The `lang` command that you can download has none yet. To use them,
@@ -190,10 +190,47 @@ window "To do" {
 }
 ```
 
+## The look of each device
+
+A window has the standard design of the device that it is opened on. The program
+stays the same, and its buttons, sliders and switches have the shape that people
+know from there.
+
+```lang
+window "Print photos" {
+  copies = input("Copies", 12)
+  size = select("Size", ["4×6", "5×7", "A4"], "5×7")
+  brightness = slider("Brightness", 0..10, 6)
+  borderless = checkbox("Borderless", true)
+  button "Print" { print "Printing {copies} photos" }
+  button "Cancel" { print "Nothing is printed" }
+}
+```
+
+<img src="images/window-devices.png" width="830" alt="The window “Print photos” on an iPhone, on Android, on an iPhone at night, on a Mac, on Windows and on Linux. The same field, choice, slider, switch and buttons have the shapes and colors of each device">
+
+| Opened on | Design |
+|---|---|
+| iPhone, iPad, Mac | that of iOS 26 and macOS 26 |
+| Windows | Windows 11 |
+| Android, Chromebook | Material 3 |
+| Linux and others | GNOME |
+
+Windows are bright or dark, as the device is set. On all of them, words can be
+read by day and by night. That is why the blue of iPhones, Macs and GNOME is a
+little darker here than what they usually have.
+
+What the program says about [colors](#colors) and [design](#design) is always done
+as it says, and the rest stays as on the device.
+
+The picture shows six designs on one computer. On the devices themselves, the
+letters are theirs too.
+
 ## Colors
 
-A window is blue. If you would like another color, say so in it. A block after
-`color` gives the color only to what the block shows:
+Buttons and sliders have the usual color of the device, which mostly is blue. If
+you would like another one, say so in the window. A block after `color` gives the
+color only to what the block shows:
 
 ```lang
 window "This month" {
@@ -314,13 +351,14 @@ and their shadows take about ten lines of the program.
 | `theme` | `"light"`, `"dark"`, `"auto"` | whether a `window` is bright or dark |
 | `css` | a text | whatever else there is, written as for web pages: `css: "opacity: 0.6"` |
 
-Lengths are numbers, where 16 is the usual size of letters. `5 cm`, with a unit,
-works as well.
+Lengths are numbers, where 16 is the usual size of letters on the device. `5 cm`,
+with a unit, works as well.
 
-A window with a `background` or a `theme` looks the same to everybody. Any other
-window is bright or dark, as people have set their computer or phone. So if you
-write a code for `text_color`, say what is behind the words as well, and they can
-be read on both.
+What you do not say stays [as on the device](#the-look-of-each-device). A window
+with a `background` or a `theme` has the same colors by day and by night. Any
+other window is bright or dark, as people have set their computer or phone. So if
+you write a code for `text_color`, say what is behind the words as well, and they
+can be read on both.
 
 The [extension for VS Code](../editors/vscode/README.md#english) lists all of
 these, and what they do, as soon as you have written `button("Add", `.

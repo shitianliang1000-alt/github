@@ -307,7 +307,7 @@ export async function startPage() {
     const part = (name) => tools.runtime[`runtime/page/${name}`];
     const words = {
       policy: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:",
-      title: "Lang", style: part("window.css"), program: "",
+      title: "Lang", style: part("devices.css") + part("window.css"), program: "",
       script: `${part("window.js").replace(/^export /gm, "")}\n${tools.runtime["frame.js"]}`,
     };
     return Object.entries(words)

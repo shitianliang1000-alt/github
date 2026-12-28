@@ -139,7 +139,7 @@ further out; `--runtime folder` names another one.
 | `runtime/matrices.lang` | `sum`, `max` and others for programs that also give them matrices |
 | `runtime/windows.lang`, `runtime/fields.lang` | windows: what is in them, what was typed into the fields, what happens when a button is pressed |
 | `runtime/page.lang`, `runtime/server.lang` | how the page of the windows talks to the program, and the small server with which an executable shows it |
-| `runtime/page/` | that page: how it looks (CSS), and the JavaScript that puts its parts there |
+| `runtime/page/` | that page: the design of each device (`devices.css`), what is the same on all of them (`window.css`), and the JavaScript that puts its parts there |
 | `compiler/page.lang`, `compiler/packing.lang` | makes one HTML file of a program with windows, and puts the files into it that it needs |
 | `runtime/python/`, `runtime/c/` | the objects, functions and modules of Python, and the library and header files of C |
 | `runtime/command.lang`, `runtime/host.lang` | running a program that was just made, and what modules ask their host for |

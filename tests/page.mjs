@@ -2,7 +2,7 @@
 // Tests programs with windows in a real browser: what somebody sees, types
 // and presses there, for each way to run such a program.
 //
-//   node tests/page.mjs build/lang.wasm [build/lang] [--pictures FOLDER]
+//   node tests/page.mjs build/lang.wasm [build/lang] [--pictures FOLDER] [--only WORDS]
 //
 // build/lang is the command as an executable, where there is one. The browser
 // is Chrome or Chromium: the one in the variable CHROME, or one that is
@@ -12,7 +12,7 @@ import { spawn } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { end, fits, Page, pause, readable, same, test, work } from "./browser.mjs";
+import { DEVICES, end, fits, Page, pause, readable, same, test, work } from "./browser.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const words = process.argv.slice(2);
@@ -317,15 +317,108 @@ for name in ${JSON.stringify(HUES)} {
 await test("every color can be read by day and by night", async () => {
   const program = await ways["as one page"]("hues.lang");
   const page = await Page.open(program.url);
-  for (const dark of [false, true]) {
-    await page.dark(dark);
-    for (const name of ["None", ...HUES]) {
-      await page.press("tab", name);
-      await readable(page, `${name}, ${dark ? "dark" : "light"}`);
-    }
-  }
+  await readableEverywhere(page, ["None", ...HUES]);
   same(page.troubles, [], "messages of the browser");
   await page.close();
+});
+
+// Whether the words of these windows can be read with the design of every
+// device, by day and by night.
+async function readableEverywhere(page, names) {
+  const poor = [];
+  for (const dark of [false, true]) {
+    await page.dark(dark);
+    for (const name of names) {
+      await page.press("tab", name);
+      for (const device of Object.keys(DEVICES)) {
+        await page.device(device);
+        await readable(page, `${name}, ${device}, ${dark ? "dark" : "light"}`).catch((e) => poor.push(e.message));
+      }
+    }
+  }
+  if (poor.length > 0) throw new Error(poor.join("\n"));
+}
+
+// ---------------------------------------------------------------- devices
+
+globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
+const { deviceOf } = await import("../runtime/page/window.js");
+await test("a browser says which device it is on", async () => {
+  for (const [name, { agent, platform, touches }] of Object.entries(DEVICES)) {
+    same(deviceOf({ userAgent: agent, platform, maxTouchPoints: touches }), name, name);
+  }
+  // An iPad says that it is a Mac.
+  same(deviceOf({ userAgent: DEVICES.mac.agent, platform: "MacIntel", maxTouchPoints: 5 }), "ios", "an iPad");
+  same(deviceOf({
+    userAgent: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    platform: "Linux x86_64",
+  }), "android", "a Chromebook");
+  for (const [platform, name] of [["macOS", "mac"], ["Windows", "windows"], ["Android", "android"],
+    ["Chrome OS", "android"], ["Linux", "linux"], ["iOS", "ios"]]) {
+    same(deviceOf({ userAgentData: { platform } }), name, platform);
+  }
+  same(deviceOf({}), "linux", "one that says nothing");
+});
+
+// Every part that windows have, each with something to see.
+writeFileSync(join(work, "parts.lang"), `
+left = ["Milk", "Bread"]
+window "Parts" {
+  next = input("What to buy")
+  button "Add" { push(left, next) }
+  for one in left {
+    row { checkbox(one); button "Remove" { print one } }
+  }
+  people = input("People", 4)
+  price = input("Price", $12)
+  name = input("Name", "Ana")
+  note = input("Note", "Two\\nlines")
+  day = input("Day", today())
+  size = select("Size", ["S", "M", "L"], "M")
+  place = select("Place", ["Rome", "Paris", "Tokyo", "Seoul", "Lima", "Cairo", "Oslo", "Berlin"])
+  much = slider("Much", 1..10, 4)
+  gift = checkbox("A gift", true)
+  button "Send" { print "Sent." }
+  button "Later" { print "Later." }
+}
+window "Other" { print "Nothing yet." }
+`);
+await test("windows look like the programs of the device they are on", async () => {
+  const program = await ways["as one page"]("parts.lang");
+  const seen = new Set();
+  for (const [name, { letters, button }] of Object.entries(DEVICES)) {
+    const page = await Page.open(program.url, { width: 420, device: name });
+    await page.type("textbox", "People", "x");
+    const look = await page.get(`(() => {
+      const of = (selector) => getComputedStyle(document.querySelector(selector));
+      const button = Array.from(document.querySelectorAll(".press")).find((one) => one.textContent === "Send");
+      return {
+        letters: Number.parseFloat(getComputedStyle(document.body).fontSize), button: button.offsetHeight,
+        all: ["--thumb", "--thumb-high", "--track", "--switch", "--round"].map((n) => of(":root").getPropertyValue(n))
+          .concat(of("body").backgroundColor, getComputedStyle(button).backgroundColor, of(".slider input").getPropertyValue("--groove")),
+        // Names that no design gives a value.
+        lost: Array.from(document.querySelectorAll("body, body *")).filter((one) => one.checkVisibility()
+          && ["--accent", "--ink", "--quiet", "--sheet", "--field", "--rest", "--off", "--knob", "--lift", "--wrong"]
+            .some((n) => getComputedStyle(one).getPropertyValue(n) === "")).length,
+      };
+    })()`);
+    same([Math.round(look.letters * 100) / 100, look.button, look.lost], [Math.round(letters * 100) / 100, button, 0], name);
+    seen.add(JSON.stringify(look.all));
+    for (const dark of [false, true]) {
+      await page.dark(dark);
+      await readable(page, `${name}, ${dark ? "dark" : "light"}`);
+      await fits(page);
+    }
+    // What is moved and pressed works with each.
+    await page.type("textbox", "People", "7");
+    await page.press("button", "Send");
+    await page.shows("Sent.");
+    await page.press("tab", "Other");
+    await page.shows("Nothing yet.");
+    same(page.troubles, [], "messages of the browser");
+    await page.close();
+  }
+  same(seen.size, Object.keys(DEVICES).length, "how many designs there are");
 });
 
 // ---------------------------------------------------------------- designs
@@ -349,7 +442,8 @@ window("Keys", columns: 4, gap: 10, width: 336) {
 `);
 await test("a design is what the program says, by day and by night", async () => {
   const program = await ways["as one page"]("own.lang");
-  const page = await Page.open(program.url, { width: 700 });
+  // Where the letters are as large as in the numbers of a program: 16.
+  const page = await Page.open(program.url, { width: 700, device: "android" });
   // The things with these words: one of their styles, or that of a part around them.
   const style = (words, names, part = "*") => page.get(`(() => {
     const found = Array.from(document.querySelectorAll("body *")).filter((one) =>
@@ -423,15 +517,7 @@ window("Buttons") {
 await test("words can be read on every ground", async () => {
   const program = await ways["as one page"]("grounds.lang");
   const page = await Page.open(program.url);
-  const poor = [];
-  for (const dark of [false, true]) {
-    await page.dark(dark);
-    for (const name of [...GROUNDS, "Buttons"]) {
-      await page.press("tab", name);
-      await readable(page, `${name}, ${dark ? "dark" : "light"}`).catch((e) => poor.push(e.message));
-    }
-  }
-  if (poor.length > 0) throw new Error(poor.join("\n"));
+  await readableEverywhere(page, [...GROUNDS, "Buttons"]);
   same(page.troubles, [], "messages of the browser");
   await page.close();
 });
@@ -474,6 +560,26 @@ function ofDocument(name) {
   return "document.lang";
 }
 
+// The letters of these systems are not free, or not here. These are much alike,
+// and GNOME's own are made from the first.
+const LETTERS = { ios: "Inter", mac: "Inter", windows: "Open Sans", android: "Roboto", linux: "Inter" };
+
+// The picture of a program's window on a device, down to where a heading begins,
+// or all of it.
+async function pictureOf(url, file, { device, width, ending, dark }) {
+  const page = await Page.open(url, { width, height: 300, scale: 2, device, dark });
+  await page.get(`document.documentElement.style.setProperty("--sans", '"${LETTERS[device]}", "Noto Sans CJK JP", sans-serif')`);
+  let height;
+  if (ending) {
+    height = Math.round(await page.get(`Array.from(document.querySelectorAll("h2, h3"))
+      .find((one) => one.textContent === ${JSON.stringify(ending)}).getBoundingClientRect().bottom`));
+    await page.size(width, height, 2);
+  }
+  await pause(400);
+  await page.picture(file, height);
+  await page.close();
+}
+
 if (pictures) {
   mkdirSync(pictures, { recursive: true });
   for (const [name, file, end] of [["share", "share_ja.lang"], ["split", "split_bill.lang"],
@@ -489,13 +595,39 @@ if (pictures) {
     const same = /^(design|calculator)/.test(name);
     for (const dark of same ? [false] : [false, true]) {
       const width = name.startsWith("calculator") ? 336 : 420;
-      const page = await Page.open(program.url, { width, height: 300, dark, scale: 2 });
-      await pause(400);
-      const [first, ending = "png"] = name.split(".");
-      await page.picture(join(pictures, `window-${first}${dark ? "-dark" : ""}.${ending}`), end);
-      await page.close();
+      const [first, format = "png"] = name.split(".");
+      await pictureOf(program.url, join(pictures, `window-${first}${dark ? "-dark" : ""}.${format}`),
+        { width, dark, device: "ios", ending: end });
     }
     program.stop();
+  }
+
+  // One window on every device, side by side.
+  for (const [name, file, dark] of [["devices", "docs/windows.en.md: Print photos", "iPhone, dark"],
+    ["devices-ja", "docs/windows.ja.md: 写真を印刷", "iPhone（暗い画面）"]]) {
+    const program = await start(ofDocument(file), examples);
+    const tiles = [["iPhone", "ios"], ["Android", "android"], [dark, "ios"], ["Mac", "mac"], ["Windows", "windows"],
+      ["Linux", "linux"]];
+    for (const [i, [title, device]] of tiles.entries()) {
+      await pictureOf(program.url, join(work, `tile${i}.png`), { width: 344, dark: title === dark, device });
+    }
+    program.stop();
+    const all = join(work, `${name}.html`);
+    writeFileSync(all, `<!DOCTYPE html><meta charset="utf-8"><style>
+      body {
+        display: grid; grid-template-columns: repeat(3, 344px); gap: 32px; margin: 0; padding: 28px 40px 40px;
+        background: #dce3ed; color: #333c4d; font: 600 17px Inter, "Noto Sans CJK JP", sans-serif;
+      }
+      figure { margin: 0; }
+      figcaption { margin-bottom: 12px; text-align: center; line-height: 26px; }
+      img { display: block; width: 100%; border-radius: 16px; box-shadow: 0 1px 2px #1a2a4a30, 0 12px 32px #1a2a4a2e; }
+    </style>${tiles.map(([title], i) => `<figure><figcaption>${title}</figcaption><img src="tile${i}.png"></figure>`).join("")}`);
+    const page = await Page.open(pathToFileURL(all).href, {
+      width: 1176, height: 300, scale: 1.5,
+      ready: "document.images.length === 6 && Array.from(document.images).every((one) => one.complete)",
+    });
+    await page.picture(join(pictures, `window-${name}.png`));
+    await page.close();
   }
 }
 

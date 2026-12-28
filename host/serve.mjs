@@ -19,7 +19,7 @@ function pageFor(title) {
   const parts = {
     policy: POLICY,
     title: title.replace(/&/g, "&amp;").replace(/</g, "&lt;"),
-    style: part("window.css"),
+    style: part("devices.css") + part("window.css"),
     program: "",
     script: `${part("window.js").replace(/^export /gm, "")}\n${part("served.js")}`,
   };

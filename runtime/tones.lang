@@ -255,6 +255,12 @@ fn moved(lab, other, least, step) {
 let WHITE = lab_of_digits("ffffff")
 let BLACK = lab_of_digits("17181c")
 let NIGHT = lab_of_digits("1d1f23")
+# What windows are made of differs from device to device (page/devices.css).
+# Words are read on what makes it hardest: by day the sheets of Android and the
+# gray buttons of iPhones, by night the sheets of Linux.
+let SHEET_BY_DAY = lab_of_digits("f3edf7")
+let GRAY_BY_DAY = lab_of_digits("e1e1e6")
+let SHEET_BY_NIGHT = lab_of_digits("343437")
 
 # The colors that the page needs for the one that `text` names. By day a
 # surface, what is written on it, ink for the words that Lang puts in this
@@ -268,40 +274,41 @@ fn tones(text, ground) {
   code = code_of(text)
   if ground != nil {
     if on(ground) == WHITE {
-      half = by_night(lab, code, ground)
+      half = by_night(lab, code, ground, ground)
     } else {
-      half = by_day(lab, code, ground, ground)
+      half = by_day(lab, code, ground, ground, ground)
     }
     return half + half + [like(lab), code != nil]
   }
-  # Words stand on sheets, and on the ground of the window, which is a little
-  # gray by day.
-  return by_day(lab, code, WHITE, lab_of_digits("eff1f5")) + by_night(lab, code, NIGHT) +
-    [like(lab), code != nil]
+  return by_day(lab, code, WHITE, SHEET_BY_DAY, GRAY_BY_DAY) +
+    by_night(lab, code, NIGHT, SHEET_BY_NIGHT) + [like(lab), code != nil]
 }
 
-fn by_day(lab, code, sheet, ground) {
-  surface = surface_of(lab, sheet)
-  # Buttons have ink on a sheet with a breath of the same color.
-  ink = moved(surface, breathed(surface, sheet), 4.6, -0.01)
-  return four(surface, moved(ink, ground, 4.6, -0.01), code)
+# The surface stands out from `behind`, and words from `sheet`. A card with a
+# color has a breath of it, and buttons that stand back have more, or are `gray`.
+fn by_day(lab, code, behind, sheet, gray) {
+  surface = surface_of(lab, behind)
+  words = moved(surface, breathed(surface, sheet, 0.1), 4.6, -0.01)
+  ink = moved(moved(words, breathed(surface, sheet, 0.18), 4.6, -0.01), gray, 4.6, -0.01)
+  return four(surface, ink, words, code)
 }
 
-fn by_night(lab, code, sheet) {
+fn by_night(lab, code, behind, sheet) {
   surface = surface_of(lab, WHITE)
   if is_gray(lab) and lab[1] < 0.4 {
     # Black by day is white by night.
     lab = [0.96, lab[2], lab[3]]
     surface = lab
-  } else if contrast(surface, sheet) < 1.8 {
-    surface = moved(surface, sheet, 1.8, 0.01)
+  } else if contrast(surface, behind) < 1.8 {
+    surface = moved(surface, behind, 1.8, 0.01)
   }
-  return four(surface, moved(lab, breathed(surface, sheet), 5, 0.01), code)
+  ink = moved(lab, breathed(surface, sheet, 0.17), 5, 0.01)
+  return four(surface, ink, ink, code)
 }
 
-fn four(surface, ink, code) {
+fn four(surface, ink, words, code) {
   if code == nil {
-    return [digits_of(surface), digits_of(on(surface)), digits_of(ink), digits_of(ink)]
+    return [digits_of(surface), digits_of(on(surface)), digits_of(ink), digits_of(words)]
   }
   return [code, digits_of(on(lab_of_digits(code[2..7]))), digits_of(ink), code]
 }
@@ -376,10 +383,10 @@ fn accent_on(lab) {
   return digits_of([light, lab[2] * much, lab[3] * much])
 }
 
-# The sheet that a button is, in this color: see .press in page/window.css.
-fn breathed(lab, sheet) {
+# A sheet with some of this color in it: see .press in page/window.css.
+fn breathed(lab, sheet, much) {
   parts = map(lights(lab), part_of)
-  return lab_of(map(lights(sheet), (light, i) => part_of(light) * 0.83 + parts[i] * 0.17))
+  return lab_of(map(lights(sheet), (light, i) => part_of(light) * (1 - much) + parts[i] * much))
 }
 
 # Bright colors have dark letters on them, and the others white ones. On a

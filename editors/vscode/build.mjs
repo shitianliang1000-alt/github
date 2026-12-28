@@ -58,7 +58,7 @@ writeFileSync(join(dist, "worker.js"), script("src/worker.js"));
 const parts = {
   policy: "default-src 'none'; script-src 'nonce-{{nonce}}'; style-src 'unsafe-inline'; img-src data:",
   title: "Lang",
-  style: pageFile("window.css") + readFileSync(join(here, "src/page.css"), "utf8"),
+  style: pageFile("devices.css") + pageFile("window.css") + readFileSync(join(here, "src/page.css"), "utf8"),
   program: "",
   script: `${pageFile("window.js").replace(/^export /gm, "")}\n${readFileSync(join(here, "src/page.js"), "utf8")}`,
 };

@@ -35,13 +35,18 @@ fn for_server(file, runtime) {
 fn page(file, policy, program, script, runtime) {
   text = part(runtime, "page/window.html")
   for place in [
-    ["policy", policy], ["title", safe(title_of(file))], ["style", part(runtime, "page/window.css")],
+    ["policy", policy], ["title", safe(title_of(file))], ["style", styles(runtime)],
     ["program", program], ["script", script]
   ] {
     pieces = split(text, "\{\{" + place[1] + "\}\}")
     text = pieces[1] + place[2] + pieces[2]
   }
   return text
+}
+
+# The design of each device, and then what all of them share.
+fn styles(runtime) {
+  return part(runtime, "page/devices.css") + part(runtime, "page/window.css")
 }
 
 # What a program is called whose windows have no titles: its file, without

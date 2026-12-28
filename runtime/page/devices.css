@@ -1,0 +1,1413 @@
+/* The design of each system: a window looks like the programs that come with
+   the device it is on, with its colors, its letters and its sliders. window.js
+   finds out which one that is (see deviceOf there), and window.css, which
+   comes after this file, has what all of them share.
+
+   Sizes are those of the system's own controls, for letters of its usual size:
+   17 points on an iPhone, 13 on a Mac, 14 on Windows, 16 on Android, and 11 pt
+   on a desktop with Linux. All of them grow with the letters that somebody has
+   chosen. Only colors differ where the system's own are too pale for words: a
+   word has a contrast of 4.5 to 1 with its ground, or more. */
+
+.ios {
+  font-size: 106.25%;
+  --pt: calc(1rem / 17);
+}
+
+.mac {
+  font-size: 81.25%;
+  --pt: calc(1rem / 13);
+}
+
+.windows {
+  font-size: 87.5%;
+  --pt: calc(1rem / 14);
+}
+
+.android {
+  font-size: 100%;
+  --pt: calc(1rem / 16);
+}
+
+.linux {
+  font-size: 91.6667%;
+  --pt: calc(1rem / 14.6667);
+}
+
+/* The size of letters in the settings of an iPhone or a Mac. */
+@supports (font: -apple-system-body) {
+  .ios, .mac {
+    font: -apple-system-body;
+  }
+}
+
+/* Numbers begin where words do, and their units follow them at once. Apple's
+   are at the end of their row. */
+:is(.windows, .android, .linux) {
+  --shade: none;
+
+  & .box.count {
+    justify-content: flex-start;
+  }
+
+  & .box.count input {
+    padding-inline: calc(10 * var(--pt));
+    text-align: left;
+  }
+
+  & .box .unit.before + input {
+    padding-left: calc(4 * var(--pt));
+  }
+
+  @supports (field-sizing: content) {
+    & .box:has(.unit:not(.before)) input {
+      flex: 0 1 auto;
+      width: auto;
+      min-width: 1.5em;
+      padding-right: calc(4 * var(--pt));
+      field-sizing: content;
+    }
+
+    & .box.steps .unit {
+      flex: 1;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- iPhone and iPad */
+
+.ios {
+  --round: calc(26 * var(--pt));
+  --inner: calc(12 * var(--pt));
+  --pill: calc(25 * var(--pt));
+  --side: calc(20 * var(--pt));
+  --row: calc(52 * var(--pt));
+  --control: calc(36 * var(--pt));
+  --press: calc(50 * var(--pt));
+  --press-side: calc(24 * var(--pt));
+  --press-heavy: 600;
+  --second-heavy: 500;
+  --h1: 2em;
+  --h1-heavy: 700;
+  --h2: 1.2941em;
+  --h2-heavy: 700;
+  --track: calc(6 * var(--pt));
+  --thumb: calc(38 * var(--pt));
+  --thumb-high: calc(24 * var(--pt));
+  --switch: calc(63 * var(--pt));
+  --switch-high: calc(28 * var(--pt));
+  --knob-wide: calc(38 * var(--pt));
+  --knob-gap: calc(1.5 * var(--pt));
+  --tick: calc(24 * var(--pt));
+  --tick-round: 50%;
+  --segment: calc(36 * var(--pt));
+  --thin: 0.5px;
+}
+
+:where(.ios) {
+  &.day, & .day {
+    --accent: #1e6ef4;
+    --on-accent: #ffffff;
+    --accent-ink: #0a58d0;
+    --switched: #34c759;
+    --base: #f2f2f7;
+    --sheet: #ffffff;
+    --solid: #ffffff;
+    --ink: #000000;
+    --quiet: #66666b;
+    --hair: rgb(60 60 67 / 0.29);
+    --fill: rgb(118 118 128 / 0.12);
+    --fill-more: rgb(120 120 128 / 0.2);
+    --rest: rgb(120 120 128 / 0.2);
+    --off: rgb(120 120 128 / 0.2);
+    --field: rgb(118 118 128 / 0.12);
+    --second: rgb(118 118 128 / 0.14);
+    --second-hover: rgb(120 120 128 / 0.2);
+    --knob: #ffffff;
+    --raised: #ffffff;
+    --glass: rgb(255 255 255 / 0.7);
+    --edge: none;
+    --lift: 0 0.5px 4px rgb(0 0 0 / 0.12), 0 4px 13px rgb(0 0 0 / 0.12);
+    --float: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 8px 40px rgb(0 0 0 / 0.16);
+    --wrong: #d70015;
+  }
+
+  &.night, & .night {
+    --accent: #1e6ef4;
+    --on-accent: #ffffff;
+    --accent-ink: #5cb8ff;
+    --switched: #30d158;
+    --base: #000000;
+    --sheet: #1c1c1e;
+    --solid: #1c1c1e;
+    --ink: #ffffff;
+    --quiet: #aeaeb2;
+    --hair: rgb(84 84 88 / 0.6);
+    --fill: rgb(118 118 128 / 0.24);
+    --fill-more: rgb(120 120 128 / 0.36);
+    --rest: rgb(120 120 128 / 0.36);
+    --off: rgb(120 120 128 / 0.36);
+    --field: rgb(118 118 128 / 0.24);
+    --second: rgb(118 118 128 / 0.16);
+    --second-hover: rgb(120 120 128 / 0.26);
+    --knob: #ffffff;
+    --raised: #636366;
+    --glass: rgb(44 44 48 / 0.7);
+    --edge: none;
+    --lift: 0 0.5px 4px rgb(0 0 0 / 0.24), 0 4px 13px rgb(0 0 0 / 0.24);
+    --float: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 8px 40px rgb(0 0 0 / 0.5);
+    --wrong: #ff7075;
+  }
+}
+
+.ios {
+  /* What was chosen from a menu stands at the end of its row. */
+  & .fields .box:has(select):not(.own, .lined) {
+    width: auto;
+    background: none;
+  }
+
+  & .fields .box:not(.own, .lined) select {
+    padding: 0 1.375rem 0 0;
+    color: var(--quiet);
+    text-align: right;
+    text-align-last: right;
+  }
+
+  & .box:has(select)::after {
+    right: 0.25rem;
+  }
+
+  /* One less and one more are two halves of a pill beside the number. */
+  & .box.steps:not(.own, .lined) {
+    width: auto;
+    background: none;
+  }
+
+  & .box.steps input {
+    width: 4rem;
+    padding: 0 0.875rem 0 0;
+    text-align: right;
+  }
+
+  & .step {
+    order: 1;
+    width: calc(47 * var(--pt));
+    border-radius: var(--pill) 0 0 var(--pill);
+    background: var(--fill);
+    color: var(--ink);
+  }
+
+  & .step.plus {
+    order: 2;
+    border-radius: 0 var(--pill) var(--pill) 0;
+    box-shadow: inset 0.5px 0 var(--hair);
+  }
+
+  & .step:active {
+    background: var(--fill-more);
+  }
+
+  /* A text to write and the button for it are one line, as in Messages. */
+  & .entry {
+    gap: 0.375rem;
+    padding: 0.375rem;
+    border-radius: calc(var(--pill) * 1.24);
+    background: var(--sheet);
+    box-shadow: var(--edge);
+  }
+
+  & .entry .box:not(.own, .lined) {
+    min-height: calc(44 * var(--pt));
+    background: none;
+    box-shadow: none;
+  }
+
+  & .entry .box input {
+    padding: 0 1rem;
+  }
+
+  & .entry .press {
+    min-height: calc(44 * var(--pt));
+  }
+}
+
+/* On a phone the windows of a program are chosen below, where the thumb is. */
+@media (max-width: 40rem) {
+  .ios [role="tablist"] {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+    left: 0;
+  }
+
+  .ios [role="tablist"] ~ .window {
+    padding-bottom: 8rem;
+  }
+}
+
+/* ---------------------------------------------------------------- Mac */
+
+.mac {
+  --round: calc(12 * var(--pt));
+  --inner: calc(6 * var(--pt));
+  --pill: calc(14 * var(--pt));
+  --side: calc(12 * var(--pt));
+  --row: calc(40 * var(--pt));
+  --control: calc(24 * var(--pt));
+  --press: calc(28 * var(--pt));
+  --press-side: calc(14 * var(--pt));
+  --press-heavy: 500;
+  --second-heavy: 400;
+  --h1: 1.6923em;
+  --h1-heavy: 700;
+  --h2: 1.1539em;
+  --h2-heavy: 650;
+  --track: calc(5 * var(--pt));
+  --thumb: calc(24 * var(--pt));
+  --thumb-high: calc(16 * var(--pt));
+  --switch: calc(42 * var(--pt));
+  --switch-high: calc(20 * var(--pt));
+  --knob-wide: calc(25 * var(--pt));
+  --knob-gap: calc(1.5 * var(--pt));
+  --tick: calc(16 * var(--pt));
+  --tick-round: calc(4.5 * var(--pt));
+  --segment: calc(26 * var(--pt));
+  --thin: 0.5px;
+}
+
+:where(.mac) {
+  &.day, & .day {
+    --accent: #1e6ef4;
+    --on-accent: #ffffff;
+    --accent-ink: #0a58d0;
+    --base: #ffffff;
+    --sheet: #f5f5f6;
+    --solid: #ffffff;
+    --ink: #262626;
+    --quiet: #65656a;
+    --hair: rgb(0 0 0 / 0.16);
+    --fill: rgb(0 0 0 / 0.07);
+    --fill-more: rgb(0 0 0 / 0.12);
+    --rest: rgb(0 0 0 / 0.12);
+    --off: rgb(0 0 0 / 0.16);
+    --field: #ffffff;
+    --field-edge: inset 0 0 0 0.5px rgb(0 0 0 / 0.24), 0 0.5px 1px rgb(0 0 0 / 0.08);
+    --second: rgb(0 0 0 / 0.08);
+    --second-hover: rgb(0 0 0 / 0.12);
+    --second-ink: #262626;
+    --knob: #ffffff;
+    --raised: #ffffff;
+    --glass: rgb(250 250 251 / 0.78);
+    --edge: 0 0 0 0.5px rgb(0 0 0 / 0.07);
+    --lift: 0 0 0 0.5px rgb(0 0 0 / 0.09), 0 0.5px 2.5px rgb(0 0 0 / 0.28);
+    --float: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 8px 30px rgb(0 0 0 / 0.18);
+    --wrong: #cf0014;
+  }
+
+  &.night, & .night {
+    --accent: #1e6ef4;
+    --on-accent: #ffffff;
+    --accent-ink: #6cbcff;
+    --base: #1e1e1f;
+    --sheet: #2a2a2c;
+    --solid: #2a2a2c;
+    --ink: #e4e4e6;
+    --quiet: #a4a4a9;
+    --hair: rgb(255 255 255 / 0.12);
+    --fill: rgb(255 255 255 / 0.1);
+    --fill-more: rgb(255 255 255 / 0.18);
+    --rest: rgb(255 255 255 / 0.2);
+    --off: rgb(255 255 255 / 0.2);
+    --field: rgb(255 255 255 / 0.07);
+    --field-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.18);
+    --second: rgb(255 255 255 / 0.14);
+    --second-hover: rgb(255 255 255 / 0.2);
+    --second-ink: #e4e4e6;
+    --knob: #ffffff;
+    --raised: #5c5c61;
+    --glass: rgb(46 46 48 / 0.78);
+    --edge: 0 0 0 0.5px rgb(255 255 255 / 0.08);
+    --lift: 0 0 0 0.5px rgb(0 0 0 / 0.3), 0 0.5px 2.5px rgb(0 0 0 / 0.5);
+    --float: 0 0 0 0.5px rgb(255 255 255 / 0.16), 0 8px 30px rgb(0 0 0 / 0.5);
+    --wrong: #ff7a7e;
+  }
+}
+
+.mac {
+  & :is(.fields, .rows.list) > * + *::before {
+    right: var(--side);
+  }
+
+  & .box:focus-within {
+    box-shadow: var(--field-edge), 0 0 0 calc(3.5 * var(--pt)) color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  & .box :is(input, textarea) {
+    padding-inline: calc(8 * var(--pt));
+  }
+
+  & .box:has(select):not(.own, .lined) {
+    background: var(--second, var(--fill));
+    box-shadow: none;
+  }
+
+  & .box select {
+    padding: 0 calc(24 * var(--pt)) 0 calc(10 * var(--pt));
+  }
+
+  & .box:has(select)::after {
+    right: calc(8 * var(--pt));
+    background: var(--ink);
+  }
+
+  /* The two arrows stand beside the field. */
+  & .box.steps {
+    display: grid;
+    grid-template: 1fr 1fr / minmax(0, 1fr) auto calc(16 * var(--pt));
+    column-gap: calc(5 * var(--pt));
+    overflow: visible;
+  }
+
+  & .box.steps:not(.own, .lined) {
+    background: none;
+    box-shadow: none;
+  }
+
+  & .box.steps :is(input, .unit) {
+    grid-row: 1 / 3;
+  }
+
+  & .box.steps .unit {
+    padding: 0;
+  }
+
+  & .box.steps input {
+    padding: 0 calc(8 * var(--pt));
+    text-align: right;
+  }
+
+  & .box.steps:not(.own, .lined) input {
+    border-radius: var(--inner);
+    background: var(--field);
+    box-shadow: var(--field-edge);
+  }
+
+  & .field:not(.wrong) .box.steps:not(.own, .lined) input:focus {
+    box-shadow: var(--field-edge), 0 0 0 calc(3.5 * var(--pt)) color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  & .field.wrong .box.steps:not(.own, .lined) input {
+    box-shadow: inset 0 0 0 1.5px var(--wrong), 0 0 0 calc(3 * var(--pt)) color-mix(in srgb, var(--wrong) 25%, transparent);
+  }
+
+  & .step {
+    grid-area: 2 / 3;
+    width: auto;
+    border-radius: 0 0 calc(5 * var(--pt)) calc(5 * var(--pt));
+    background: var(--second, var(--fill));
+    color: var(--ink);
+  }
+
+  & .step.plus {
+    grid-area: 1 / 3;
+    border-radius: calc(5 * var(--pt)) calc(5 * var(--pt)) 0 0;
+  }
+
+  & .step::before {
+    width: calc(9 * var(--pt));
+    height: auto;
+    border-radius: 0;
+    -webkit-mask: var(--down) center / contain no-repeat;
+    mask: var(--down) center / contain no-repeat;
+  }
+
+  & .step.plus::before {
+    -webkit-mask-image: var(--up);
+    mask-image: var(--up);
+  }
+
+  & .step.plus::after {
+    display: none;
+  }
+
+  & .row .check input:not(:checked) {
+    border: 0;
+    background: var(--field);
+    box-shadow: var(--field-edge);
+  }
+
+  & .check {
+    gap: calc(8 * var(--pt));
+  }
+
+  & .list .press:not(.tinted, .own, .bare) {
+    min-height: calc(24 * var(--pt));
+    padding: 0 calc(10 * var(--pt));
+    background: var(--second, var(--fill));
+    color: var(--second-ink, var(--ink));
+  }
+
+  & .segments label {
+    font-weight: 400;
+  }
+
+  & .segments label:has(:checked) {
+    font-weight: 500;
+  }
+
+  /* The windows of a program are the parts of one control. */
+  & [role="tablist"] {
+    padding: calc(2 * var(--pt));
+    border-radius: var(--pill);
+    box-shadow: var(--float);
+  }
+
+  & [role="tab"] {
+    min-height: calc(26 * var(--pt));
+    padding: 0 calc(16 * var(--pt));
+    border-radius: calc(var(--pill) - 2 * var(--pt));
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  & [role="tab"][aria-selected="true"] {
+    background: var(--raised);
+    box-shadow: var(--lift);
+    color: var(--ink);
+  }
+
+  & .own [role="tab"][aria-selected="true"] {
+    background: var(--fill);
+    box-shadow: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Windows */
+
+.windows {
+  --round: calc(8 * var(--pt));
+  --inner: calc(4 * var(--pt));
+  --pill: calc(4 * var(--pt));
+  --side: calc(16 * var(--pt));
+  --row: calc(52 * var(--pt));
+  --control: calc(32 * var(--pt));
+  --press: calc(32 * var(--pt));
+  --press-side: calc(12 * var(--pt));
+  --press-heavy: 400;
+  --h1: 2em;
+  --h1-heavy: 600;
+  --h2: 1.4286em;
+  --h2-heavy: 600;
+  --track: calc(4 * var(--pt));
+  --thumb: calc(20 * var(--pt));
+  --thumb-high: calc(20 * var(--pt));
+  --switch: calc(40 * var(--pt));
+  --switch-high: calc(20 * var(--pt));
+  --knob-wide: calc(12 * var(--pt));
+  --knob-gap: calc(4 * var(--pt));
+  --tick: calc(20 * var(--pt));
+  --tick-round: calc(4 * var(--pt));
+  --segment: calc(32 * var(--pt));
+}
+
+:where(.windows) {
+  &.day, & .day {
+    --accent: #005fb8;
+    --on-accent: #ffffff;
+    --accent-ink: #003e92;
+    --base: #f3f3f3;
+    --sheet: #fbfbfb;
+    --solid: #fbfbfb;
+    --ink: #1b1b1b;
+    --quiet: #5d5d5d;
+    --hair: rgb(0 0 0 / 0.08);
+    --fill: rgb(0 0 0 / 0.045);
+    --fill-more: rgb(0 0 0 / 0.08);
+    --strong: rgb(0 0 0 / 0.4458);
+    --rest: rgb(0 0 0 / 0.4458);
+    --off: rgb(0 0 0 / 0.024);
+    --field: #ffffff;
+    --field-edge: inset 0 0 0 1px rgb(0 0 0 / 0.0578), inset 0 -1px rgb(0 0 0 / 0.4458);
+    --second: #ffffff;
+    --second-hover: #f6f6f6;
+    --second-ink: #1b1b1b;
+    --second-edge: inset 0 0 0 1px rgb(0 0 0 / 0.0578), inset 0 -1px rgb(0 0 0 / 0.1);
+    --first-edge: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 -1px rgb(0 0 0 / 0.4);
+    --knob: #ffffff;
+    --raised: #ffffff;
+    --glass: rgb(249 249 249 / 0.85);
+    --edge: 0 0 0 1px rgb(0 0 0 / 0.0578);
+    --lift: 0 0 0 1px rgb(0 0 0 / 0.0578), 0 1px 1px rgb(0 0 0 / 0.12);
+    --float: 0 0 0 1px rgb(0 0 0 / 0.0578), 0 8px 16px rgb(0 0 0 / 0.14);
+    --wrong: #c42b1c;
+  }
+
+  &.night, & .night {
+    --accent: #60cdff;
+    --on-accent: #000000;
+    --accent-ink: #99ebff;
+    --base: #202020;
+    --sheet: #2b2b2b;
+    --solid: #2b2b2b;
+    --ink: #ffffff;
+    --quiet: #cfcfcf;
+    --hair: rgb(255 255 255 / 0.0837);
+    --fill: rgb(255 255 255 / 0.0605);
+    --fill-more: rgb(255 255 255 / 0.1);
+    --strong: rgb(255 255 255 / 0.5442);
+    --rest: rgb(255 255 255 / 0.5442);
+    --off: rgb(0 0 0 / 0.1);
+    --field: rgb(255 255 255 / 0.0605);
+    --field-edge: inset 0 0 0 1px rgb(255 255 255 / 0.0698), inset 0 -1px rgb(255 255 255 / 0.5442);
+    --second: rgb(255 255 255 / 0.0605);
+    --second-hover: rgb(255 255 255 / 0.0837);
+    --second-ink: #ffffff;
+    --second-edge: inset 0 0 0 1px rgb(255 255 255 / 0.0698), inset 0 1px rgb(255 255 255 / 0.05);
+    --first-edge: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 -1px rgb(0 0 0 / 0.14);
+    --knob: #454545;
+    --raised: rgb(255 255 255 / 0.1);
+    --glass: rgb(44 44 44 / 0.85);
+    --edge: 0 0 0 1px rgb(0 0 0 / 0.3);
+    --lift: 0 0 0 1px rgb(0 0 0 / 0.3), 0 1px 1px rgb(0 0 0 / 0.3);
+    --float: 0 0 0 1px rgb(0 0 0 / 0.4), 0 8px 16px rgb(0 0 0 / 0.26);
+    --wrong: #ff99a4;
+  }
+}
+
+.windows {
+  & :focus-visible:not(.box *) {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+
+  /* As in the settings, each row is a card. */
+  & .nodes > .fields {
+    display: flex;
+    flex-direction: column;
+    gap: calc(4 * var(--pt));
+    background: none;
+    box-shadow: none;
+  }
+
+  & .nodes > .fields:not(.own, .lined) > * {
+    border-radius: var(--inner);
+    background: var(--sheet);
+    box-shadow: var(--edge);
+  }
+
+  & .nodes > .fields:not(.own, .lined) > *::before {
+    display: none;
+  }
+
+  & .card > .nodes > .fields {
+    display: block;
+  }
+
+  & .card > .nodes > .fields > * {
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  & .card > .nodes > .fields > * + *::before {
+    display: block;
+  }
+
+  & .box :is(input, textarea) {
+    padding-inline: calc(11 * var(--pt));
+  }
+
+  & .box:focus-within {
+    box-shadow: inset 0 0 0 1px var(--fill), inset 0 -2px var(--accent);
+  }
+
+  & .wrong :is(.box, .box:focus-within) {
+    box-shadow: inset 0 0 0 1px var(--fill), inset 0 -2px var(--wrong);
+  }
+
+  & .box:has(select):not(.own, .lined) {
+    background: var(--second, var(--field));
+    box-shadow: var(--second-edge, var(--field-edge));
+  }
+
+  & .box select {
+    padding: 0 calc(34 * var(--pt)) 0 calc(12 * var(--pt));
+  }
+
+  & .box:has(select)::after {
+    right: calc(12 * var(--pt));
+    width: calc(12 * var(--pt));
+    -webkit-mask-image: var(--down);
+    mask-image: var(--down);
+  }
+
+  /* One more and one less are arrows at the end of the field. */
+  & .step {
+    order: 2;
+    width: calc(28 * var(--pt));
+    margin: calc(4 * var(--pt)) calc(4 * var(--pt)) calc(4 * var(--pt)) 0;
+    color: var(--quiet);
+  }
+
+  & .step.plus {
+    order: 1;
+  }
+
+  & .step::before {
+    width: calc(12 * var(--pt));
+    height: auto;
+    border-radius: 0;
+    -webkit-mask: var(--down) center / contain no-repeat;
+    mask: var(--down) center / contain no-repeat;
+  }
+
+  & .step.plus::before {
+    -webkit-mask-image: var(--up);
+    mask-image: var(--up);
+  }
+
+  & .step.plus::after {
+    display: none;
+  }
+
+  /* The switch: a small knob that grows when somebody points at it. */
+  & .fields .check input:not(:checked) {
+    box-shadow: inset 0 0 0 1px var(--strong);
+  }
+
+  & .fields .check input::after {
+    background: var(--quiet);
+    box-shadow: none;
+    transition: transform 0.17s cubic-bezier(0, 0, 0, 1), scale 0.1s;
+  }
+
+  & .fields .check input:checked::after {
+    background: var(--on-accent);
+  }
+
+  & .fields .check:hover input::after {
+    scale: 1.1667;
+  }
+
+  & .row .check input {
+    border: 1px solid var(--strong);
+    background: var(--off);
+  }
+
+  & .row .check input:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  & .check {
+    gap: calc(8 * var(--pt));
+  }
+
+  /* The thumb has a dot in the color of the window. */
+  & .slider input {
+    --dot: calc(6 * var(--pt));
+    --handle: radial-gradient(circle, var(--accent) calc(var(--dot) - 0.5px), var(--knob) calc(var(--dot) + 0.5px));
+  }
+
+  & .slider input:hover {
+    --dot: calc(7 * var(--pt));
+  }
+
+  & .slider input:active {
+    --dot: calc(5 * var(--pt));
+  }
+
+  /* A few choices are circles beside each other. */
+  & .segments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 calc(20 * var(--pt));
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  & .segments:is(.own, .lined) {
+    padding: 0 calc(10 * var(--pt));
+  }
+
+  & .segments::before {
+    display: none;
+  }
+
+  & .segments label {
+    gap: calc(8 * var(--pt));
+    min-height: var(--segment);
+    padding: 0;
+    border-radius: var(--inner);
+    font-size: 1em;
+    font-weight: 400;
+    white-space: normal;
+  }
+
+  & .segments input {
+    position: static;
+    flex: none;
+    width: calc(20 * var(--pt));
+    height: calc(20 * var(--pt));
+    margin: 0;
+    border: 1px solid var(--strong);
+    border-radius: 50%;
+    opacity: 1;
+    appearance: none;
+    background: var(--off);
+    transition: border-width 0.1s;
+  }
+
+  & .segments input:checked {
+    border: calc(5 * var(--pt)) solid var(--accent);
+    background: var(--on-accent);
+  }
+
+  & .segments label:hover input:checked {
+    border-width: calc(4 * var(--pt));
+  }
+
+  & .segments label:has(:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  & .segments input:focus-visible {
+    outline: none;
+  }
+
+  & .press {
+    transition: background 0.08s, filter 0.08s;
+  }
+
+  & .press:active {
+    transform: none;
+    opacity: 0.8;
+  }
+
+  & .list .press:not(.tinted, .own, .bare) {
+    min-height: var(--control);
+    padding: 0 var(--press-side);
+    background: var(--second, var(--fill));
+    box-shadow: var(--second-edge, none);
+    color: var(--second-ink, var(--ink));
+    font-size: 1em;
+    font-weight: 400;
+  }
+
+  /* The window that is in view has a line below its name. */
+  & [role="tablist"] {
+    grid-auto-columns: auto;
+    width: 100%;
+    max-width: 44rem;
+    margin: 0 auto;
+    top: 0;
+    padding: calc(4 * var(--pt)) clamp(0.25rem, 3vw, 1.25rem) 0;
+    justify-content: start;
+    border-radius: 0;
+    background: var(--page, var(--base));
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  & [role="tab"] {
+    min-height: calc(40 * var(--pt));
+    padding: 0 calc(12 * var(--pt));
+    border-radius: var(--inner);
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  & [role="tab"][aria-selected="true"] {
+    background: none;
+    color: var(--ink);
+  }
+
+  & [role="tab"][aria-selected="true"]::after {
+    position: absolute;
+    inset: auto calc(50% - 8 * var(--pt)) calc(4 * var(--pt));
+    height: calc(3 * var(--pt));
+    border-radius: calc(1.5 * var(--pt));
+    background: var(--accent);
+    content: "";
+  }
+}
+
+/* ---------------------------------------------------------------- Android */
+
+.android {
+  --round: calc(12 * var(--pt));
+  --inner: calc(4 * var(--pt));
+  --pill: calc(20 * var(--pt));
+  --side: calc(16 * var(--pt));
+  --row: calc(56 * var(--pt));
+  --control: calc(56 * var(--pt));
+  --press: calc(40 * var(--pt));
+  --press-side: calc(20 * var(--pt));
+  --press-heavy: 500;
+  --h1: 1.75em;
+  --h1-heavy: 400;
+  --h2: 1.375em;
+  --h2-heavy: 400;
+  --track: calc(16 * var(--pt));
+  --thumb: calc(4 * var(--pt));
+  --thumb-high: calc(44 * var(--pt));
+  --switch: calc(52 * var(--pt));
+  --switch-high: calc(32 * var(--pt));
+  --knob-wide: calc(24 * var(--pt));
+  --knob-gap: calc(4 * var(--pt));
+  --tick: calc(18 * var(--pt));
+  --tick-round: calc(2 * var(--pt));
+  --tick-edge: 2px solid var(--quiet);
+  --segment: calc(40 * var(--pt));
+}
+
+:where(.android) {
+  &.day, & .day {
+    --accent: #6750a4;
+    --on-accent: #ffffff;
+    --accent-ink: #6750a4;
+    --base: #fef7ff;
+    --sheet: #f3edf7;
+    --solid: #f3edf7;
+    --ink: #1d1b20;
+    --quiet: #49454f;
+    --strong: #79747e;
+    --hair: #cac4d0;
+    --fill: rgb(103 80 164 / 0.09);
+    --fill-more: #e8def8;
+    --rest: #e8def8;
+    --off: #e6e0e9;
+    --field: #e6e0e9;
+    --second: #e8def8;
+    --second-hover: #ded3f0;
+    --second-ink: #4a4458;
+    --knob: #ffffff;
+    --raised: #ffffff;
+    --glass: rgb(243 237 247 / 0.88);
+    --edge: none;
+    --lift: none;
+    --float: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+    --wrong: #b3261e;
+  }
+
+  &.night, & .night {
+    --accent: #d0bcff;
+    --on-accent: #381e72;
+    --accent-ink: #d0bcff;
+    --base: #141218;
+    --sheet: #211f26;
+    --solid: #211f26;
+    --ink: #e6e0e9;
+    --quiet: #cac4d0;
+    --strong: #938f99;
+    --hair: #49454f;
+    --fill: rgb(208 188 255 / 0.1);
+    --fill-more: #4a4458;
+    --rest: #4a4458;
+    --off: #36343b;
+    --field: #36343b;
+    --second: #4a4458;
+    --second-hover: #575166;
+    --second-ink: #e8def8;
+    --knob: #381e72;
+    --raised: #4a4458;
+    --glass: rgb(33 31 38 / 0.88);
+    --edge: none;
+    --lift: none;
+    --float: 0 1px 2px rgb(0 0 0 / 0.6), 0 2px 6px 2px rgb(0 0 0 / 0.3);
+    --wrong: #f2b8b5;
+  }
+
+  /* All colors come from the one that the program chose. */
+  & .tinted {
+    --rest: color-mix(in srgb, var(--accent) 22%, var(--solid));
+    --fill: color-mix(in srgb, var(--accent) 10%, transparent);
+    --fill-more: color-mix(in srgb, var(--accent) 22%, var(--solid));
+    --second: initial;
+    --second-hover: initial;
+    --second-ink: initial;
+    --much: 18%;
+  }
+}
+
+.android {
+  /* What somebody writes in has its name inside, small and at the top. */
+  & .fields:not(.own, .lined) {
+    background: none;
+    box-shadow: none;
+  }
+
+  & .fields > *::before {
+    display: none;
+  }
+
+  & .fields > :is(.field + *, * + .field) {
+    margin-top: calc(16 * var(--pt));
+  }
+
+  & .fields:is(.own, .lined) {
+    padding: calc(12 * var(--pt));
+  }
+
+  & .card > .nodes > .fields {
+    margin: 0;
+  }
+
+  & :is(.field, .field.wide, .field.long) {
+    display: grid;
+    grid-template: auto calc(32 * var(--pt)) auto / minmax(0, 1fr);
+    min-height: 0;
+    padding: 0;
+  }
+
+  & .field.long {
+    grid-template-rows: auto auto auto;
+  }
+
+  & .field .label {
+    z-index: 1;
+    grid-area: 1 / 1;
+    margin: 0;
+    padding: calc(8 * var(--pt)) var(--side) 0;
+    color: var(--quiet);
+    font-size: 0.75em;
+    line-height: 1.3333;
+    pointer-events: none;
+  }
+
+  & .field:focus-within .label {
+    color: var(--accent-ink);
+  }
+
+  & .field.wrong .label {
+    color: var(--wrong);
+  }
+
+  & .field .box {
+    grid-area: 1 / 1 / 3 / 2;
+    align-items: flex-end;
+    width: auto;
+    min-height: calc(56 * var(--pt));
+    border-radius: var(--inner) var(--inner) 0 0;
+    box-shadow: inset 0 -1px var(--quiet);
+  }
+
+  & .field .box:focus-within {
+    box-shadow: inset 0 -2px var(--accent);
+  }
+
+  & .field.wrong :is(.box, .box:focus-within) {
+    box-shadow: inset 0 -2px var(--wrong);
+  }
+
+  & .field :is(input, select, .unit) {
+    height: calc(32 * var(--pt));
+    padding-top: 0;
+    padding-bottom: calc(8 * var(--pt));
+  }
+
+  & .field .box :is(input, textarea, select) {
+    padding-inline: var(--side);
+  }
+
+  & .field textarea {
+    padding-block: calc(24 * var(--pt)) calc(8 * var(--pt));
+  }
+
+  & .field .unit {
+    padding-right: var(--side);
+  }
+
+  & .field .unit.before {
+    padding: 0 0 calc(8 * var(--pt)) var(--side);
+  }
+
+  & .field .box .unit.before + input {
+    padding-left: calc(4 * var(--pt));
+  }
+
+  & .entry .field .box input {
+    height: calc(56 * var(--pt));
+    padding-block: 0;
+  }
+
+  & .problem {
+    grid-area: 3 / 1;
+    margin: calc(4 * var(--pt)) var(--side) 0;
+    font-size: 0.75em;
+  }
+
+  & .box:has(select)::after {
+    right: calc(18 * var(--pt));
+    width: calc(10 * var(--pt));
+    background: var(--quiet);
+    -webkit-mask: none;
+    mask: none;
+    clip-path: polygon(0 calc(50% - 2.5 * var(--pt)), 100% calc(50% - 2.5 * var(--pt)), 50% calc(50% + 2.5 * var(--pt)));
+  }
+
+  & .step {
+    order: 1;
+    align-self: center;
+    width: calc(40 * var(--pt));
+    height: calc(40 * var(--pt));
+    border-radius: 50%;
+    color: var(--quiet);
+  }
+
+  & .step.plus {
+    order: 2;
+    margin-right: calc(8 * var(--pt));
+  }
+
+  /* A row alone has no sheet: the page is one. */
+  & .fields > :is(.check, .slider, .segmented) {
+    padding-block: 0;
+  }
+
+  & .slider .label {
+    padding-top: 0;
+  }
+
+  /* The switch: its knob grows when it is on. */
+  & .fields .check input {
+    margin-right: 0;
+  }
+
+  & .fields .check input:not(:checked) {
+    box-shadow: inset 0 0 0 2px var(--strong);
+  }
+
+  & .fields .check input::after {
+    background: var(--strong);
+    scale: 0.6667;
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), scale 0.2s cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  & .fields .check input:checked::after {
+    background: var(--on-accent);
+    scale: 1;
+  }
+
+  /* A thick track, with room around a handle that is a line. */
+  & .slider input {
+    --groove:
+      radial-gradient(circle at calc(100% - var(--track) / 2), var(--accent) calc(2 * var(--pt)), transparent calc(2 * var(--pt) + 0.5px)),
+      linear-gradient(to right, var(--accent) calc(var(--at) - 8 * var(--pt)), transparent 0 calc(var(--at) + 8 * var(--pt)), var(--rest) 0);
+    --handle: var(--accent);
+  }
+
+  & .slider .end {
+    align-self: center;
+  }
+
+  /* A few choices are buttons that belong together. */
+  & .segments {
+    gap: 2px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  & .segments::before {
+    display: none;
+  }
+
+  & .segments label {
+    border-radius: calc(8 * var(--pt));
+    background: var(--second, var(--rest));
+    color: var(--second-ink, var(--ink));
+    font-size: 0.875em;
+    transition: border-radius 0.2s, background 0.2s;
+  }
+
+  & .segments label:first-of-type {
+    border-start-start-radius: var(--pill);
+    border-end-start-radius: var(--pill);
+  }
+
+  & .segments label:last-of-type {
+    border-start-end-radius: var(--pill);
+    border-end-end-radius: var(--pill);
+  }
+
+  & .segments label:has(:checked) {
+    border-radius: var(--pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 500;
+  }
+
+  & .press {
+    font-size: 0.875em;
+    transition: border-radius 0.15s, background 0.15s, filter 0.15s;
+  }
+
+  & .press:active {
+    border-radius: calc(8 * var(--pt));
+    transform: none;
+  }
+
+  & .entry .press {
+    min-height: calc(56 * var(--pt));
+    border-radius: calc(16 * var(--pt));
+  }
+
+  & .row > :is(.field, .slider, .segmented) {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  & .row > .field {
+    display: grid;
+  }
+
+  /* Each thing in a list has a sheet, and those at the ends are rounder. */
+  & .rows.list:not(.own, .lined) {
+    gap: 2px;
+    background: none;
+  }
+
+  & .rows.list > .row {
+    border-radius: var(--inner);
+    background: var(--sheet);
+  }
+
+  & .rows.list > .row:first-child {
+    border-start-start-radius: calc(16 * var(--pt));
+    border-start-end-radius: calc(16 * var(--pt));
+  }
+
+  & .rows.list > .row:last-child {
+    border-end-start-radius: calc(16 * var(--pt));
+    border-end-end-radius: calc(16 * var(--pt));
+  }
+
+  & .rows.list > .row::before {
+    display: none;
+  }
+
+  /* The window that is in view has a line below its name. */
+  & [role="tablist"] {
+    top: 0;
+    width: 100%;
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 0;
+    border-radius: 0;
+    background: var(--page, var(--base));
+    box-shadow: inset 0 -1px var(--hair);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  & [role="tab"] {
+    min-height: calc(48 * var(--pt));
+    padding: 0 calc(16 * var(--pt));
+    border-radius: 0;
+    color: var(--quiet);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  & .own [role="tab"] {
+    color: var(--ink);
+  }
+
+  & [role="tab"][aria-selected="true"] {
+    background: none;
+    color: var(--accent-ink);
+  }
+
+  & [role="tab"][aria-selected="true"]::after {
+    position: absolute;
+    inset: auto calc(16 * var(--pt)) 0;
+    height: calc(3 * var(--pt));
+    border-radius: calc(3 * var(--pt)) calc(3 * var(--pt)) 0 0;
+    background: var(--accent);
+    content: "";
+  }
+}
+
+/* ---------------------------------------------------------------- Linux, with GNOME */
+
+.linux {
+  --round: calc(12 * var(--pt));
+  --inner: calc(9 * var(--pt));
+  --pill: calc(9 * var(--pt));
+  --side: calc(12 * var(--pt));
+  --row: calc(50 * var(--pt));
+  --control: calc(34 * var(--pt));
+  --press: calc(34 * var(--pt));
+  --press-side: calc(17 * var(--pt));
+  --press-heavy: 700;
+  --h1: 1.8182em;
+  --h1-heavy: 800;
+  --h2: 1.3636em;
+  --h2-heavy: 800;
+  --track: calc(10 * var(--pt));
+  --thumb: calc(20 * var(--pt));
+  --thumb-high: calc(20 * var(--pt));
+  --switch: calc(46 * var(--pt));
+  --switch-high: calc(26 * var(--pt));
+  --knob-wide: calc(20 * var(--pt));
+  --knob-gap: calc(3 * var(--pt));
+  --tick: calc(20 * var(--pt));
+  --tick-round: calc(6 * var(--pt));
+  --tick-edge: 2px solid var(--off);
+  --segment: calc(34 * var(--pt));
+}
+
+:where(.linux) {
+  &.day, & .day {
+    --accent: #1c71d8;
+    --on-accent: #ffffff;
+    --accent-ink: #1a5fb4;
+    --base: #fafafb;
+    --sheet: #ffffff;
+    --solid: #ffffff;
+    --ink: #333338;
+    --quiet: #626267;
+    --hair: rgb(0 0 6 / 0.1);
+    --fill: rgb(0 0 6 / 0.08);
+    --fill-more: rgb(0 0 6 / 0.12);
+    --rest: rgb(0 0 6 / 0.12);
+    --off: rgb(0 0 6 / 0.16);
+    --field: rgb(0 0 6 / 0.07);
+    --second: rgb(0 0 6 / 0.08);
+    --second-hover: rgb(0 0 6 / 0.12);
+    --second-ink: #333338;
+    --knob: #ffffff;
+    --raised: #ffffff;
+    --glass: rgb(250 250 251 / 0.85);
+    --edge: 0 0 0 1px rgb(0 0 6 / 0.03), 0 1px 3px 1px rgb(0 0 6 / 0.07), 0 2px 6px 2px rgb(0 0 6 / 0.03);
+    --lift: 0 0 0 1px rgb(0 0 6 / 0.04), 0 2px 4px rgb(0 0 6 / 0.2);
+    --float: 0 0 0 1px rgb(0 0 6 / 0.05), 0 2px 8px 2px rgb(0 0 6 / 0.13), 0 4px 16px 4px rgb(0 0 6 / 0.08);
+    --wrong: #c01c28;
+  }
+
+  &.night, & .night {
+    --accent: #1c71d8;
+    --on-accent: #ffffff;
+    --accent-ink: #99c1f1;
+    --base: #222226;
+    --sheet: #2d2d31;
+    --solid: #2d2d31;
+    --ink: #ffffff;
+    --quiet: #b8b8bc;
+    --hair: rgb(255 255 255 / 0.1);
+    --fill: rgb(255 255 255 / 0.1);
+    --fill-more: rgb(255 255 255 / 0.15);
+    --rest: rgb(255 255 255 / 0.15);
+    --off: rgb(255 255 255 / 0.22);
+    --field: rgb(255 255 255 / 0.1);
+    --second: rgb(255 255 255 / 0.1);
+    --second-hover: rgb(255 255 255 / 0.15);
+    --second-ink: #ffffff;
+    --knob: #e9e9ec;
+    --raised: #66666c;
+    --glass: rgb(46 46 50 / 0.85);
+    --edge: 0 0 0 1px rgb(0 0 6 / 0.2);
+    --lift: 0 0 0 1px rgb(0 0 6 / 0.1), 0 2px 4px rgb(0 0 6 / 0.3);
+    --float: 0 0 0 1px rgb(0 0 6 / 0.6), 0 2px 8px 2px rgb(0 0 6 / 0.4);
+    --wrong: #ff8a90;
+  }
+}
+
+.linux {
+  & :focus-visible:not(.box *) {
+    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline-offset: 1px;
+  }
+
+  & .box:focus-within {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 65%, transparent);
+  }
+
+  & .box :is(input, textarea) {
+    padding-inline: calc(9 * var(--pt));
+  }
+
+  & .box select {
+    padding: 0 calc(32 * var(--pt)) 0 calc(12 * var(--pt));
+    font-weight: 700;
+  }
+
+  & .box:has(select)::after {
+    right: calc(10 * var(--pt));
+    width: calc(14 * var(--pt));
+    background: var(--ink);
+    -webkit-mask-image: var(--down);
+    mask-image: var(--down);
+  }
+
+  /* One less and one more are at the end of the field. */
+  & .step {
+    order: 1;
+    width: calc(34 * var(--pt));
+    border-radius: 0;
+    color: var(--ink);
+    box-shadow: inset 1px 0 var(--hair);
+  }
+
+  & .step.plus {
+    order: 2;
+  }
+
+  & .check {
+    gap: calc(12 * var(--pt));
+  }
+
+  & .segments label {
+    font-size: 1em;
+    font-weight: 700;
+  }
+
+  & .list .press:not(.tinted, .own, .bare) {
+    min-height: var(--control);
+    color: var(--second-ink, var(--ink));
+    font-size: 1em;
+    font-weight: 700;
+  }
+
+  & .press:active {
+    transform: none;
+  }
+
+  /* The windows of a program, as at the top of its own. */
+  & [role="tablist"] {
+    top: 0;
+    width: 100%;
+    max-width: 44rem;
+    grid-auto-columns: auto;
+    gap: calc(4 * var(--pt));
+    margin: 0 auto;
+    padding: calc(6 * var(--pt)) 0.5rem;
+    justify-content: safe center;
+    border-radius: 0;
+    background: var(--page, var(--base));
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  & [role="tab"] {
+    min-height: var(--control);
+    padding: 0 calc(16 * var(--pt));
+    border-radius: var(--pill);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  & [role="tab"][aria-selected="true"] {
+    background: var(--fill);
+    color: var(--ink);
+  }
+}

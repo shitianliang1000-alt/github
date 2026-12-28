@@ -341,10 +341,12 @@ a heading
 ? problems en
 window "Menu" {
   heading("Tea", text_color: "#5b3a1e")
-  if 1 < 2 { card { print("$3", text_color: "#777") } }
+  if 1 < 2 { card { print("$3", text_color: "#777"); print("$4", text_color: "#888") } }
 }
 ---
 2:30-2:39 warning design: words in '#5b3a1e' can hardly be read on a dark screen
+  say what is behind them with background, or choose a bright or a dark window with theme
+3:45-3:51 warning design: words in '#777' can hardly be read on a dark screen
   say what is behind them with background, or choose a bright or a dark window with theme
 
 === the same in Japanese, on a bright screen

@@ -15,8 +15,9 @@ let EVENTS = ["button", "timer"]
 # The things in a window that are filled with a color of their own.
 let FILLED = ["button", "show_big"]
 # What is behind the words of a window that says nothing about it, by day and
-# by night (see --sheet in ../runtime/page/window.css).
-let SHEETS = ["#ffffff", "#1d1f23"]
+# by night: the sheets on which they are hardest to read (see --sheet in
+# ../runtime/page/devices.css).
+let SHEETS = ["#f3edf7", "#343437"]
 # How much words have to stand out: 3 times for large ones.
 let READABLE = 3
 # The statements that can go on in the next line.

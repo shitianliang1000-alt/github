@@ -427,7 +427,7 @@ let ALSO = [
 
 # How to begin with a color, a font, …, so that one sees a difference.
 let FIRST = {
-  color: "\"#d2477c\"", text_color: "\"#d2477c\"", background: "\"#d8f0e3\"", size: "28", corners: "4",
+  color: "\"#d2477c\"", text_color: "\"#de578b\"", background: "\"#d8f0e3\"", size: "28", corners: "4",
   border: "[2, \"#1b5e9e\"]", shadow: "12", padding: "32", margin: "24", gap: "24", line_height: "2",
   letter_spacing: "3", width: "50%", height: "120"
 }

@@ -1,7 +1,8 @@
-/* The look of the playground. It is that of the windows that Lang programs
-   have (../../runtime/page/window.css): white sheets on a quiet ground, with
-   one color for what can be pressed. What stands out are the corner brackets
-   「 」: they are around the language that the program is written in. */
+/* The look of the playground: white sheets on a quiet ground, with one color for
+   what can be pressed. The windows of programs have another one, that of the
+   device they are on (../../runtime/page/devices.css). What stands out are the
+   corner brackets 「 」: they are around the language that the program is
+   written in. */
 
 :root {
   color-scheme: light dark;
@@ -1031,7 +1032,7 @@ main {
 
 /* ------------------------------------------------ the drawings of parts */
 
-/* They look like the windows: see ../../runtime/page/window.css. */
+/* What windows have on most devices, drawn simply. */
 .draw {
   --blue: #0a6cd6;
   --blue-tint: #d6e6fa;

@@ -167,7 +167,7 @@ true
   <img src="docs/images/window-pancakes-ja.png" width="400" align="top" alt="「ホットケーキ」の画面。バターとベリーをのせたホットケーキの絵の下に、人数のスライダー、材料の表、作り方が並んでいる">
 </picture>
 
-「割り勘」は、上のプログラムで全部です。打っているそばから答えが変わり、並べ方も色も Lang が整えます。写真や図も 1 行で入ります。色を `「#24504b」` のような番号で決めたり、書体・大きさ・角の丸み・余白を変えたりと、[見た目は自由に作れます](docs/windows.ja.md#デザイン)（[電卓の例](examples/windows/calculator_ja.lang)）。もう 1 つの画面は[ホットケーキのレシピ](examples/windows/pancakes_ja.lang)で、人数を変えると材料の量が変わります。ブラウザで開くほか、1 つの HTML ファイルにして人に渡せます（[画面のあるプログラム](docs/windows.ja.md)）。いまは[新しいコンパイラ](bootstrap/README.ja.md)だけでできることで、`lang` コマンドが置き換わると、そのまま使えるようになります。
+「割り勘」は、上のプログラムで全部です。打っているそばから答えが変わり、並べ方は Lang が整えます。ボタンやスライダーは、iPhone でも Windows でも Android でも、[画面を開いた端末の標準のデザイン](docs/windows.ja.md#端末の標準の見た目)になります（上の絵は iPhone です）。写真や図も 1 行で入ります。色を `「#24504b」` のような番号で決めたり、書体・大きさ・角の丸み・余白を変えたりと、[見た目は自由に作れます](docs/windows.ja.md#デザイン)（[電卓の例](examples/windows/calculator_ja.lang)）。もう 1 つの画面は[ホットケーキのレシピ](examples/windows/pancakes_ja.lang)で、人数を変えると材料の量が変わります。ブラウザで開くほか、1 つの HTML ファイルにして人に渡せます（[画面のあるプログラム](docs/windows.ja.md)）。いまは[新しいコンパイラ](bootstrap/README.ja.md)だけでできることで、`lang` コマンドが置き換わると、そのまま使えるようになります。
 
 ### 安心して実行できる
 
