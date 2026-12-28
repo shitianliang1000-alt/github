@@ -254,5 +254,30 @@ for (const name of names) {
     }
   }
 }
+
+// `lang forever.lang | head -1`: when nobody reads any more what a program
+// writes, it stops and says nothing. Returns what is wrong, or nothing.
+async function closedPipe() {
+  const folder = mkdtempSync(join(tmpdir(), "lang-command-"));
+  writeFileSync(join(folder, "forever.lang"), "n = 0\nwhile true { n += 1; print(n) }\n");
+  const [first, ...rest] = [...start, "forever.lang"];
+  const child = spawn(first, rest, { cwd: folder, env, stdio: ["ignore", "pipe", "pipe"], timeout: 30000 });
+  let said = "";
+  child.stderr.on("data", (data) => { said += data; });
+  child.stdout.once("data", () => child.stdout.destroy());
+  const ended = await new Promise((done) => {
+    child.on("close", (code, signal) => done(signal ?? code));
+  });
+  rmSync(folder, { recursive: true, force: true });
+  return ["SIGPIPE", 128 + 13].includes(ended) && said === "" ? "" : `it ended with ${ended}, and said: ${said}`;
+}
+
+if (topics.length === 0 && !options.write) {
+  const wrong = await closedPipe();
+  if (wrong) console.log(`FAIL output that nobody reads: ${wrong}`);
+  if (wrong) failed += 1;
+  else passed += 1;
+}
+
 console.log(`${passed} passed, ${failed} failed${others ? `, ${others} not for Windows` : ""}`);
 process.exitCode = failed > 0 ? 1 : 0;

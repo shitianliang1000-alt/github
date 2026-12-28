@@ -123,12 +123,23 @@ export function disk(folder = ".") {
 export function openWithNode(module, { args = [], name = "", write = show, byLine = false, folder } = {}) {
   const world = { write, byLine, files: disk(folder) };
   let shown = null;
+  // When nobody reads what a program writes any more (`lang a.lang | head`),
+  // it ends as if the system had ended it: with the number that the shell has
+  // for the signal SIGPIPE.
+  const opened = (wasm, itsWorld) => {
+    try {
+      return open(wasm, itsWorld);
+    } catch (e) {
+      if (e.code !== "EPIPE") throw e;
+      return { code: 128 + 13 };
+    }
+  };
   const start = (bytes, itsName, itsArgs) => {
-    const program = open(new WebAssembly.Module(bytes), { ...world, name: itsName, args: itsArgs });
+    const program = opened(new WebAssembly.Module(bytes), { ...world, name: itsName, args: itsArgs });
     if (program.windows) shown = program;
     return program.code;
   };
-  const again = (itsArgs) => open(module, { ...world, name, args: itsArgs }).code;
+  const again = (itsArgs) => opened(module, { ...world, name, args: itsArgs }).code;
   // A program that a signal ended counts as the shell does it.
   const shell = (command, input) => {
     const { status, signal, stdout } = spawnSync(command, {
@@ -140,7 +151,7 @@ export function openWithNode(module, { args = [], name = "", write = show, byLin
   world.system = nodeSystem({
     write, start, again, shell, folder, lead: (path) => whereIs(path, folder),
   });
-  const program = open(module, { ...world, name, args });
+  const program = opened(module, { ...world, name, args });
   return shown ?? program;
 }
 

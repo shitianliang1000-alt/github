@@ -20,14 +20,17 @@
 // "$ lang …" lines, which run here.
 //
 // docs/reference.md has an example for nearly every function, and what it
-// gives. All are run in each of the seven languages.
+// gives. All are run in each of the seven languages. docs/units.md says what
+// every unit is worth, and tests/units.lang checks that. The programs in
+// examples/ print what the files beside them say.
 //
 // The examples of the other documents are in tests/run.mjs, tests/windows.mjs,
 // tests/scripts.mjs and tests/javascript.mjs.
 
 import { spawn } from "node:child_process";
 import {
-  closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  closeSync, cpSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync,
+  rmSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -222,9 +225,35 @@ async function referenceWorks(name) {
   });
 }
 
+// A program in examples/ prints what the file beside it says, its tests pass,
+// and `lang check` finds nothing in it.
+async function exampleWorks(file) {
+  await inFolder(async (folder) => {
+    cpSync(join(root, "examples"), folder, { recursive: true });
+    const want = readFileSync(join(folder, file.replace(/lang$/, "out")), "utf8");
+    compare(`examples/${file}`, want, (await lang(folder, ["--allow", file])).text);
+    for (const words of [["--allow", "test"], ["check"]]) {
+      const { code, text } = await lang(folder, [...words, file]);
+      compare(`examples/${file}: lang ${words.at(-1)}`, "0", code === 0 ? "0" : text);
+    }
+  });
+}
+
+// Every unit is worth what docs/units.md says.
+async function unitsWork() {
+  await inFolder(async (folder) => {
+    cpSync(join(root, "docs"), join(folder, "docs"), { recursive: true });
+    cpSync(join(root, "tests/units.lang"), join(folder, "units.lang"));
+    const { code, text } = await lang(folder, ["--allow", "units.lang"]);
+    compare("docs/units.md", "0", code === 0 ? "0" : text);
+  });
+}
+
 await Promise.all([
   ...["README.md", "README.en.md", "docs/guide.ja.md", "docs/guide.en.md"].map(documentWorks),
   referenceWorks("docs/reference.md"),
+  ...readdirSync(join(root, "examples")).filter((file) => file.endsWith(".lang")).map(exampleWorks),
+  unitsWork(),
 ]);
 console.log(`documents: ${passed} passed, ${failed} failed`);
 process.exitCode = failed > 0 ? 1 : 0;

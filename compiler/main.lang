@@ -159,6 +159,10 @@ fn read_words(words) {
   }
   if o.language == nil {
     asked = env("LANG_MESSAGES")
+    if asked == nil {
+      # From the time when Lang was called Kotoba.
+      asked = env("KOTOBA_LANG")
+    }
     if asked != nil {
       o.language = speak.called(asked)
     }

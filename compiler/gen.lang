@@ -752,10 +752,16 @@ fn load(c, path, id) {
   }
   for s in m.imports {
     file = s.path
-    if not ends_with(file, ".lang") {
+    old = nil
+    if not (ends_with(file, ".lang") or ends_with(file, ".ktb")) {
+      # From the time when Lang was called Kotoba.
+      old = join_path(folder_of(path), file + ".ktb")
       file = file + ".lang"
     }
     child = join_path(folder_of(path), file)
+    if old != nil and not file_exists(child) and file_exists(old) {
+      child = old
+    }
     if not file_exists(child) {
       refuse(c, m, s.line, "file", "cannot import '\{}': \{}", [child, "No such file or directory"])
     }
