@@ -71,6 +71,69 @@
   "fr": "Mon programme",
   "pt": "Meu programa"
  },
+ "new": {
+  "en": "New program",
+  "ja": "新しいプログラム",
+  "zh": "新程序",
+  "ko": "새 프로그램",
+  "es": "Programa nuevo",
+  "fr": "Nouveau programme",
+  "pt": "Programa novo"
+ },
+ "empty": {
+  "en": "Write here, or choose from Parts below.",
+  "ja": "ここに書くか、下の「部品」から選びます。",
+  "zh": "在这里编写，或从下面的“部件”中选择。",
+  "ko": "여기에 쓰거나 아래의 ‘부품’에서 고르세요.",
+  "es": "Escribe aquí o elige abajo, en Piezas.",
+  "fr": "Écrivez ici, ou choisissez plus bas dans Éléments.",
+  "pt": "Escreva aqui ou escolha abaixo, em Peças."
+ },
+ "parts": {
+  "en": "Parts",
+  "ja": "部品",
+  "zh": "部件",
+  "ko": "부품",
+  "es": "Piezas",
+  "fr": "Éléments",
+  "pt": "Peças"
+ },
+ "words": {
+  "en": "Words",
+  "ja": "言葉",
+  "zh": "词语",
+  "ko": "낱말",
+  "es": "Palabras",
+  "fr": "Mots",
+  "pt": "Palavras"
+ },
+ "search": {
+  "en": "Find",
+  "ja": "さがす",
+  "zh": "查找",
+  "ko": "찾기",
+  "es": "Buscar",
+  "fr": "Chercher",
+  "pt": "Procurar"
+ },
+ "nofound": {
+  "en": "Nothing found. You can look for a word in any of the seven languages.",
+  "ja": "見つかりませんでした。7つのどの言語の言葉でも探せます。",
+  "zh": "没有找到。可以用七种语言中的任何一种来查找。",
+  "ko": "찾지 못했습니다. 일곱 언어의 어떤 낱말로도 찾을 수 있습니다.",
+  "es": "No se ha encontrado nada. Puedes buscar palabras en cualquiera de los siete idiomas.",
+  "fr": "Rien trouvé. Vous pouvez chercher un mot dans chacune des sept langues.",
+  "pt": "Nada encontrado. Você pode procurar palavras em qualquer um dos sete idiomas."
+ },
+ "puthint": {
+  "en": "What you choose goes in where the cursor is.",
+  "ja": "選ぶと、カーソルの場所に入ります。",
+  "zh": "选中的内容会放到光标所在处。",
+  "ko": "고르면 커서 자리에 들어갑니다.",
+  "es": "Lo que elijas entra donde está el cursor.",
+  "fr": "Votre choix entre là où est le curseur.",
+  "pt": "O que você escolher entra onde está o cursor."
+ },
  "g.windows": {
   "en": "With a window",
   "ja": "画面のあるプログラム",

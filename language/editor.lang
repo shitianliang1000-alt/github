@@ -25,6 +25,14 @@
 #   language  the code of the language that the program is written in, or null
 #   explain   {text, missing}: what the program does (see explain.lang), and
 #             the files whose texts would tell more; or {problem} as below
+#   parts     {parts, looks, words, units, colors}: what there is to choose from
+#             and to put into a program in a language (see parts.lang)
+#   add       {edits: [{from, to, text}, …], select: [from, to], after}: how
+#             one of these gets into the program, where the cursor is; what to
+#             select in the new program, and where the next one can go (see
+#             placing.lang)
+#   look      what a design would be for at the cursor, in the words of the
+#             reader; null when there is no window
 #   translate  {text}: the program in another language, or {problem} with the
 #             line, col, message and hint of the mistake that is in the way
 
@@ -36,8 +44,11 @@ import "draft"
 import "explain"
 import "help"
 import "json"
+import "languages"
 import "mend"
 import "messages"
+import "parts"
+import "placing"
 import "rewrite"
 import "running"
 import "signature"
@@ -253,6 +264,37 @@ fn translation(src, language, into) {
     return mistake_json(src, made.mistake)
   }
   return json.object({text: json.quoted(made.text)})
+}
+
+fn library_json(language, reader) {
+  languages.read_in(reader)
+  return json.written(parts.library(language))
+}
+
+# `files` is a list with the name of a file, or an empty one.
+fn addition_json(src, language, at, id, files) {
+  places = places_of(src)
+  file = nil
+  if len(files) > 0 {
+    file = files[1]
+  }
+  made = placing.added(src, character_at(places, at, len(src)), id, language, file)
+  text = src
+  for e in reverse(made.edits) {
+    text = text[1..e.start] + e.text + text[e.end + 1..len(text)]
+  }
+  edits = map(made.edits, e => json.object({
+    from: place(places, e.start), "to": place(places, e.end), text: json.quoted(e.text)
+  }))
+  places = places_of(text)
+  return json.object({
+    edits: json.listed(edits), select: json.listed(map(made.select, i => place(places, i))),
+    after: place(places, made.after)
+  })
+}
+
+fn look_json(src, language, at) {
+  return json.quoted(placing.look_name(src, character_at(places_of(src), at, len(src)), language))
 }
 
 fn mistake_json(src, m) {

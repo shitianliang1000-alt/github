@@ -20,6 +20,18 @@ $ lang build pets.lang pets.html
 lang: there is no file photos/dog.svg
 These files are in the page: photos/cat.svg
 
+=== a text is the name of a picture only when it ends like one
++++ sea.lang
+needs files.read "."
+window "Sea" {
+  image("sea.svg")
+  print "PNG"
+}
++++ sea.svg
+<svg></svg>
+$ lang build sea.lang sea.html
+These files are in the page: sea.svg
+
 === more files and folders for a page, from another folder
 +++ app/album.lang
 needs files.read "photos"

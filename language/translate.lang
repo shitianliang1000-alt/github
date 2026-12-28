@@ -53,9 +53,18 @@ fn translated_word(kind, val, language, more) {
   }
   # A text that is one word: test "name".
   if kind == "text" and len(val) == 1 and val[1][1] == "lit" and has(more, val[1][2]) {
-    return "\"" + more[val[1][2]] + "\""
+    return quoted(more[val[1][2]], language)
   }
   return nil
+}
+
+# A text the way it is written in a program in this language.
+fn quoted(text, language) {
+  text = replace(replace(text, "\\", "\\\\"), "\{", "\\\{")
+  if language == "ja" and not contains(text, "」") {
+    return "「" + text + "」"
+  }
+  return "\"" + replace(text, "\"", "\\\"") + "\""
 }
 
 fn pi_in(language) {

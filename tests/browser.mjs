@@ -66,7 +66,9 @@ const KEYS = {
   Home: { code: "Home", windowsVirtualKeyCode: 36 },
   End: { code: "End", windowsVirtualKeyCode: 35 },
   ArrowLeft: { code: "ArrowLeft", windowsVirtualKeyCode: 37 },
+  ArrowUp: { code: "ArrowUp", windowsVirtualKeyCode: 38 },
   ArrowRight: { code: "ArrowRight", windowsVirtualKeyCode: 39 },
+  ArrowDown: { code: "ArrowDown", windowsVirtualKeyCode: 40 },
 };
 // What these do with the Control key, for a page and not for the browser.
 const COMMANDS = { a: "selectAll", z: "undo", End: "moveToEndOfDocument" };

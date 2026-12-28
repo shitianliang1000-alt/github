@@ -891,6 +891,19 @@ let FUNCTIONS = [
   }
 ]
 
+# Which of them belong together.
+let GROUPS = [
+  ["Output and input", ["print", "input", "exit", "sleep", "args", "error"]],
+  ["Kinds and conversion", ["len", "type", "str", "num", "unit", "value", "approx", "exact"]],
+  ["Numbers", ["abs", "round", "floor", "ceil", "sqrt", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "degrees", "radians", "log", "exp", "gcd", "lcm", "factorial", "hex", "bin", "oct", "bit_and", "bit_or", "bit_xor", "bit_not", "shift_left", "shift_right", "format", "random", "random_int", "choice", "shuffle"]],
+  ["Lists", ["push", "pop", "insert", "remove", "sort", "sorted", "reverse", "map", "filter", "reduce", "sum", "avg", "min", "max", "count", "any", "all", "first", "last", "contains", "index_of", "unique", "union", "intersection", "difference", "zip", "range"]],
+  ["Maps", ["keys", "values", "has", "get"]],
+  ["Text", ["upper", "lower", "trim", "split", "split_lines", "join", "replace", "starts_with", "ends_with", "chars", "code_point", "from_code_point"]],
+  ["Date and time", ["now", "today"]],
+  ["Data formats", ["json_parse", "json_text"]],
+  ["Files and environment", ["read_text", "read_lines", "read_csv", "read_bytes", "write_text", "append_text", "write_bytes", "write_csv", "file_exists", "list_files", "env"]]
+]
+
 # What Lang says: the English text, and the same in the other languages.
 let MESSAGES = {
   "syntax": ["書き方", "语法", "문법", "sintaxis", "syntaxe", "sintaxe"],

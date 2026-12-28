@@ -410,11 +410,11 @@ fn main_language(src, toks, keywords, page = nil) {
 
 # Which of several languages a program is in: that of the wording of its texts
 # and names, or else its reader's, or else the first.
-fn likeliest(found, src, page) {
+fn likeliest(found, src, page, own = {}) {
   if len(found) == 1 {
     return found[1]
   }
-  told = wording_of(src)
+  told = wording_of(src, own)
   best = nil
   most = -1
   for language in found {
@@ -431,8 +431,9 @@ fn likeliest(found, src, page) {
 }
 
 # How much the letters and words of a whole program, with its texts and
-# comments, speak for each language.
-fn wording_of(src) {
+# comments, speak for each language. The names in `own` say nothing: y = 3 is
+# not Spanish.
+fn wording_of(src, own = {}) {
   told = {}
   for language in languages.letters_of(src) {
     add(told, language)
@@ -446,7 +447,7 @@ fn wording_of(src) {
   })) + " "
   for language, wording in WORDING {
     for part in wording {
-      if contains(text, part) {
+      if contains(text, part) and not has(own, trim(part)) {
         add(told, language)
       }
     }
@@ -457,15 +458,16 @@ fn wording_of(src) {
 # The language of a program for somebody who looks at it: when none of its
 # words is one of Lang, that of its texts and names. nil when nothing tells.
 fn seen_language(src, page) {
-  own = begin(src, page).own
-  if own != nil {
-    return own
+  read = begin(src, page)
+  if read.own != nil {
+    return read.own
   }
-  told = wording_of(src)
+  own = names.defined_in(read.toks)
+  told = wording_of(src, own)
   if len(told) == 0 {
     return nil
   }
-  return likeliest(keys(told), src, page)
+  return likeliest(keys(told), src, page, own)
 }
 
 # The languages that the words of a program are in, the first word's first.
@@ -531,12 +533,14 @@ fn add(counts, language) {
 }
 
 # The languages of a program that have a keyword written this way. One that is
-# English too (test in French) counts for the others. None when it is written
-# in full-width letters, which says nothing.
+# English too (test in French) counts for the others, and one that Spanish has
+# from English (mod, and) for whichever the other words tell. None when it is
+# written in full-width letters, which says nothing.
 fn languages_with(word, keywords) {
   found = filter(keywords.languages, l => l != "en" and languages.keyword_in(word, l) != nil)
-  if len(found) == 0 and languages.keyword_in(word, "en") != nil {
-    return ["en"]
+  keyword = languages.keyword_in(word, "en")
+  if len(found) == 0 and keyword != nil {
+    return ["en"] + filter(LATIN, l => languages.spelled_in(keyword, l) == word)
   }
   return found
 }

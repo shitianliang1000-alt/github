@@ -24,7 +24,7 @@ fn files_of(program, file, added) {
     if starts_with(text, "/") {
       place = whole(text)
     }
-    if split(lower(text), ".")[-1] in PICTURES and may_read(program.needs, home, place) {
+    if is_picture(text) and may_read(program.needs, home, place) {
       if is_file(place) {
         found[text] = place
       } else {
@@ -52,6 +52,12 @@ fn files_of(program, file, added) {
     }
   }
   return found
+}
+
+# Whether a text is the name of a picture: "sea.jpg", and not "PNG".
+fn is_picture(text) {
+  parts = split(lower(text), ".")
+  return len(parts) > 1 and parts[-1] in PICTURES
 }
 
 # A path from "/", and without ".", ".." and "//".

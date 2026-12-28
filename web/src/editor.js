@@ -40,14 +40,15 @@ function painted(text, colors, marks) {
 }
 
 //   label      what the editor is called, for a screen reader
+//   hint       what it says while there is no text
 //   isProgram  whether the text is a program, or only a text
 //   onChange   is called when the text has changed
 //   onProblems gets the mistakes that are found, or null while somebody types
 //   onRun      is called when somebody presses Ctrl and Enter
-export function newEditor({ label, isProgram, onChange, onProblems = () => {}, onRun = () => {} }) {
+export function newEditor({ label, hint = "", isProgram, onChange, onProblems = () => {}, onRun = () => {} }) {
   const area = make("textarea", {
     spellcheck: "false", autocapitalize: "off", autocomplete: "off", autocorrect: "off",
-    "aria-label": label, "data-gramm": "false",
+    "aria-label": label, placeholder: hint, "data-gramm": "false",
   });
   const paint = make("div.paint", { "aria-hidden": "true" });
   const paper = make("div.paper", {}, paint, area);
@@ -429,6 +430,26 @@ export function newEditor({ label, isProgram, onChange, onProblems = () => {}, o
     replace,
     become,
     check,
+    // Selects a part of the text, and shows from there to `end`. The lines
+    // that are new light up for a moment.
+    select(from, to, end = to, news = []) {
+      area.setSelectionRange(from, to);
+      const text = area.value;
+      const row = (at) => text.slice(0, at).split("\n").length - 1;
+      const rows = [row(from), row(end)].map((i) => paint.children[i].getBoundingClientRect());
+      const { top, bottom } = box.getBoundingClientRect();
+      if (rows[1].bottom > bottom - 12) box.scrollTop += rows[1].bottom - bottom + 24;
+      const above = top + 12 - paint.children[row(from)].getBoundingClientRect().top;
+      if (above > 0) box.scrollTop -= above;
+      for (const [first, last] of news) {
+        for (let i = row(first); i <= row(last); i += 1) paint.children[i].classList.add("put");
+      }
+    },
+    // While something else is where a phone has its keyboard.
+    withoutKeyboard(yes) {
+      if (yes) area.setAttribute("inputmode", "none");
+      else area.removeAttribute("inputmode");
+    },
     repaint: show,
     focus: () => area.focus(),
     // Goes to a line and a column, counted from 1.
@@ -441,8 +462,9 @@ export function newEditor({ label, isProgram, onChange, onProblems = () => {}, o
       area.setSelectionRange(at, at + (row[column - 1] ?? "").length);
       paint.children[line - 1]?.scrollIntoView({ block: "center" });
     },
-    rename(name) {
+    rename(name, words = "") {
       area.setAttribute("aria-label", name);
+      area.placeholder = words;
     },
   };
 }

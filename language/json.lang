@@ -26,6 +26,24 @@ fn hex_digits(n) {
   return digits[floor(n / 16) + 1] + digits[n mod 16 + 1]
 }
 
+# Any value of texts, numbers, lists and maps.
+fn written(value) {
+  if value == nil {
+    return "null"
+  }
+  kind = type(value)
+  if kind == "string" {
+    return quoted(value)
+  }
+  if kind == "list" {
+    return listed(map(value, one => written(one)))
+  }
+  if kind == "map" {
+    return object(map(value, (one, key) => written(one)))
+  }
+  return str(value)
+}
+
 # [a,b,c] of values that are JSON already.
 fn listed(values) {
   return "[" + join(values, ",") + "]"

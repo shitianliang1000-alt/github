@@ -3,6 +3,7 @@
 import { serve } from "../../host/worker.mjs";
 import { newEditor } from "./editor.js";
 import { ask, loadLanguage, loadTools, tools } from "./engine.js";
+import { newLibrary } from "./library.js";
 import { newOutput } from "./output.js";
 import { find, icon, make } from "./parts.js";
 import { newRunner, runCommand } from "./runner.js";
@@ -29,7 +30,7 @@ export async function startPage() {
   // ------------------------------------------------------------ the parts
 
   const editor = newEditor({
-    label: say("code"), isProgram: true,
+    label: say("code"), hint: say("empty"), isProgram: true,
     onChange() {
       work.program = editor.text;
       work.example = null;
@@ -65,6 +66,37 @@ export async function startPage() {
   const stage = make("div.stage");
   find("result").append(output.element, stage, tests.element);
 
+  const library = newLibrary({
+    editor,
+    language: () => ask("language", work.program) ?? readerNow(),
+    putIn({ edits, select, after }) {
+      openTab("");
+      let text = editor.text;
+      let more = 0;
+      const news = edits.map(({ from, to, text: put }) => {
+        const start = from + more;
+        more += put.length - (to - from);
+        // Without the ends of lines around it.
+        return [start + /^\n*/.exec(put)[0].length, start + put.trimEnd().length];
+      });
+      for (const { from, to, text: put } of edits.toReversed()) text = text.slice(0, from) + put + text.slice(to);
+      editor.become(text);
+      editor.check();
+      editor.select(...select, after, news.filter(([from, to]) => from < to));
+    },
+    askPhoto: () => new Promise((answer) => {
+      const input = find("photo");
+      input.onchange = async () => {
+        const [file] = input.files;
+        input.value = "";
+        if (!file || !(await take(file, false))) answer(null);
+        else answer(file.name);
+      };
+      input.oncancel = () => answer(null);
+      input.click();
+    }),
+  });
+
   // ------------------------------------------------------------- the words
 
   function speak() {
@@ -75,8 +107,9 @@ export async function startPage() {
     for (const part of document.querySelectorAll("[data-label]")) {
       part.setAttribute("aria-label", say(part.dataset.label));
       if (part.tagName === "BUTTON") part.title = say(part.dataset.label);
+      if (part.tagName === "INPUT") part.placeholder = say(part.dataset.label);
     }
-    editor.rename(say("code"));
+    editor.rename(say("code"), say("empty"));
     table.rename(say("file"));
     find("ui").value = language;
     if (frame) frame.title = say("out");
@@ -84,6 +117,7 @@ export async function startPage() {
     showTabs();
     showLanguage();
     showFeatures();
+    library.refresh();
   }
 
   // ----------------------------------------------------------- the program
@@ -133,6 +167,7 @@ export async function startPage() {
     change();
     openTab("");
     editor.set(work.program);
+    library.forget();
     showLanguage();
     mode = "run";
     showSide(side);
@@ -149,7 +184,8 @@ export async function startPage() {
         ?? examples.programs[name].title.en)));
       return group;
     });
-    list.replaceChildren(make("option", { value: "", hidden: true }, say("own")), ...groups);
+    list.replaceChildren(make("option", { value: "", hidden: true }, say("own")),
+      make("option", { value: "new" }, say("new")), ...groups);
     list.value = work?.example ?? "";
   }
 
@@ -163,6 +199,7 @@ export async function startPage() {
     const now = ask("language", work.program) ?? readerNow();
     if (shown === `${now} ${readerNow()}`) return;
     shown = `${now} ${readerNow()}`;
+    library.refresh();
     const option = (language) => make("option", { value: language, lang: language }, examples.languages[language]);
     into.replaceChildren(
       make("optgroup", { label: say("found") }, option(now)),
@@ -465,14 +502,15 @@ export async function startPage() {
     run("changed");
   });
 
-  async function take(file) {
+  // Whether the file can be read. It is shown then, unless `isShown` is false.
+  async function take(file, isShown = true) {
     let bytes;
     try {
       bytes = new Uint8Array(await file.arrayBuffer());
     } catch {
       // A folder, or a file that is gone.
       tell(say("unreadable", file.name));
-      return;
+      return false;
     }
     let data = bytes;
     try {
@@ -482,12 +520,13 @@ export async function startPage() {
     }
     if (file.name.endsWith(".lang") && typeof data === "string" && !/\bimport\b/.test(work.program)) {
       open({ name: file.name, program: data, files: work.files, example: null });
-      return;
+      return true;
     }
     work.files[file.name] = data;
     work.example = null;
     change();
-    openTab(file.name);
+    if (isShown) openTab(file.name);
+    return true;
   }
   // A file can be dropped anywhere.
   addEventListener("dragover", (e) => {
@@ -513,7 +552,16 @@ export async function startPage() {
     }, 3500);
   }
 
-  find("ex").addEventListener("change", () => open(exampleWork(find("ex").value)));
+  find("ex").addEventListener("change", () => {
+    if (find("ex").value !== "new") {
+      open(exampleWork(find("ex").value));
+      return;
+    }
+    // An empty one, and what can be put into it.
+    open({ name: "app.lang", program: "", files: {}, example: null }, "code");
+    library.open(true, false);
+    editor.focus();
+  });
   // Its label opens it, too.
   find("ex").previousElementSibling.addEventListener("click", () => {
     try {
@@ -638,6 +686,7 @@ export async function startPage() {
   openTab("");
   editor.check();
   showLanguage();
+  if (library.wasOpen) library.open(true);
   document.body.classList.add("moving");
   await loadTools();
   ready = true;

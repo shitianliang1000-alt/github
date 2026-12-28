@@ -38,10 +38,24 @@
   </div>
   <section id="sheet" class="sheet" data-label="code">
     <div id="problem" role="status" hidden></div>
+    <section id="library" data-label="parts" hidden>
+      <div class="finder">
+        <div id="kinds" class="modes" role="group">
+          <button type="button" value="parts" data-t="parts"></button>
+          <button type="button" value="words" data-t="words"></button>
+        </div>
+        <label class="search"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></span><input type="search" id="search" data-label="search" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div id="groups"></div>
+      <div id="shelf"></div>
+      <p id="saying"></p>
+    </section>
     <div class="files">
       <div id="tabs"></div>
       <button type="button" id="add" class="tool" data-label="addfile"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
       <input type="file" id="file" multiple hidden>
+      <input type="file" id="photo" accept="image/*,.svg" hidden>
+      <button type="button" id="parts" class="small" aria-expanded="false" aria-controls="library"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.75"/><rect x="4" y="13.5" width="7" height="7" rx="1.75"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.75"/><path d="M17 4v7M13.5 7.5h7"/></svg></span><span data-t="parts"></span></button>
     </div>
   </section>
   <section id="result" class="sheet" data-label="out">

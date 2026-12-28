@@ -27,6 +27,12 @@ async function resultShows(page, text) {
   await page.until(`document.querySelector("#result").innerText.includes(${JSON.stringify(text)})`,
     `“${text}” in the result, which is: ${await results(page)}`);
 }
+// What is selected in the program.
+const selected = (page) => page.get(`(({ value, selectionStart, selectionEnd }) =>
+  value.slice(selectionStart, selectionEnd))(document.querySelector(".code textarea"))`);
+// Which things the library shows, by their ids.
+const offered = (page) => page.get("[...document.querySelectorAll('#shelf [data-id]')].map((one) => one.dataset.id)");
+const choose = (page, id) => page.get(`document.querySelector('#shelf [data-id="${id}"]').click()`);
 // The language that the page has found for the program.
 const found = (page) => page.get("document.querySelector('#found').lang");
 const quiet = (page) => same(page.troubles, [], "messages of the browser");
@@ -265,6 +271,108 @@ const tests = {
     await next.close();
   },
 
+  async "parts put a window together, one after the other"() {
+    const page = await open();
+    await page.choose(TEXT.ex.en, "new");
+    same(await program(page), "", "a new program");
+    await page.press("button", "Money");
+    await page.inside("My window");
+    same(await selected(page), "Price", "what to write first");
+    // What is typed goes there, and the next part after the last.
+    await page.paste("textbox", "Program", "x");
+    await page.key("Control+z");
+    await page.press("button", "Counter");
+    same(await selected(page), "Count", "the label of the button");
+    same(await program(page), `times = 0
+
+window "My window" {
+  price = input("Price", $12)
+  button "Count" { times += 1 }
+  show_big("Times", times)
+}
+`, "the program");
+    const frame = await page.inside("Count");
+    await frame.press("button", "Count");
+    await frame.until("document.body.innerText.includes('1')", "one press in the window");
+    quiet(page);
+    await page.close();
+  },
+
+  async "a design is for what the cursor is at, and colors change with each press"() {
+    const page = await open();
+    await page.choose(TEXT.ex.en, "new");
+    await page.press("button", "Button");
+    await page.until("document.querySelector('#for')?.textContent === 'Button \"Press\"'", "what a design is for");
+    await page.press("button", "Corners");
+    same(await selected(page), "4", "the corners");
+    await choose(page, "look:color");
+    same((await program(page)).split("\n")[1], '  button("Press", corners: 4, color: "#d2477c") {', "the button");
+    await page.press("button", "Words");
+    await choose(page, "color:green");
+    await choose(page, "color:sky_blue");
+    same((await program(page)).split("\n")[1], '  button("Press", corners: 4, color: "sky blue") {', "the button");
+    quiet(page);
+    await page.close();
+  },
+
+  async "everyday words find what there is"() {
+    const page = await open();
+    await page.press("button", "Parts");
+    for (const [asked, ...wanted] of [
+      ["dice", "word:random", "word:random_int"], ["サイコロ", "word:random"], ["ボタン", "part:button"], ["ぼたん", "part:button"],
+      ["boton", "part:button"], ["round corners", "look:corners"], ["multiply", "sign:*"], ["kilogramo", "unit:kg"],
+      ["red", "color:red"], ["저장", "word:write_text"],
+    ]) {
+      await page.paste("searchbox", TEXT.search.en, asked);
+      const got = (await offered(page)).slice(0, 6);
+      same(wanted.filter((id) => !got.includes(id)), [], `what is missing for ${asked} in ${got.join(", ")}`);
+    }
+    await page.paste("searchbox", TEXT.search.en, "xyzzy");
+    await page.shows(TEXT.nofound.en);
+    await page.key("Escape");
+    same((await offered(page))[0], "part:window", "all of it again");
+    await page.key("Escape");
+    same(await page.get("[document.querySelector('#library').hidden, document.activeElement.ariaLabel]"),
+      [true, "Program"], "closed, and back in the program");
+    quiet(page);
+    await page.close();
+  },
+
+  async "the library by keyboard"() {
+    const page = await open();
+    await page.choose(TEXT.ex.en, "new");
+    await page.get("document.querySelector('#shelf [tabindex=\"0\"]').focus()");
+    for (const key of ["ArrowRight", "ArrowDown", "ArrowDown", "ArrowLeft"]) await page.key(key);
+    const now = await page.get("document.activeElement.dataset.id");
+    same(/^part:/.test(now) && now !== "part:window", true, `another part: ${now}`);
+    same(await page.get("document.querySelectorAll('#shelf [tabindex=\"0\"]').length"), 1, "one to come back to");
+    await page.key("Enter");
+    await page.inside("My window");
+    // What to write first can be written at once, and the way back is short.
+    same(await page.get("document.activeElement.ariaLabel"), "Program", "where the keyboard is");
+    same(await selected(page) !== "", true, "something is selected");
+    same(await page.get("document.querySelector('#shelf [tabindex=\"0\"]').dataset.id"), now, "where Tab goes");
+    quiet(page);
+    await page.close();
+  },
+
+  async "a photo from the library"() {
+    const page = await open();
+    await page.choose(TEXT.ex.en, "new");
+    await page.tell("Page.setInterceptFileChooserDialog", { enabled: true });
+    await page.press("button", "Photo");
+    const { result } = await page.tell("Runtime.evaluate", { expression: "document.querySelector('#photo')" });
+    await page.tell("DOM.setFileInputFiles", {
+      objectId: result.objectId, files: [join(root, "examples/windows/photos/lake.jpg")],
+    });
+    const frame = await page.inside("My window");
+    await frame.until("document.querySelector('img')?.naturalWidth > 100", "the picture");
+    same((await program(page)).split("\n")[0], 'needs files.read "."', "the permission");
+    same(await selected(page), "lake", "the description");
+    quiet(page);
+    await page.close();
+  },
+
   async "a phone shows one side at a time"() {
     const page = await open({ width: 390, height: 780 });
     const seen = () => page.get("['#sheet', '#result'].filter((part) => document.querySelector(part).checkVisibility())");
@@ -323,6 +431,20 @@ for (const language of LANGUAGES) {
       else await page.inside(/["「](.*?)["」]/.exec(code)[1]);
       same(await page.get("document.querySelector('#problem').hidden"), true, `no mistake in ${code}`);
     }
+    // Every part of the library, one after the other, in one window.
+    await page.choose(TEXT.ex[language], "new");
+    const parts = (await offered(page)).filter((id) => /^part:/.test(id) && id !== "part:photo");
+    for (const id of parts) await choose(page, id);
+    const line = (await program(page)).trimEnd().split("\n").length;
+    same(line > 40, true, `every part in ${await program(page)}`);
+    await page.inside(/["「](.*?)["」]/.exec(await program(page))[1]);
+    same(await page.get("document.querySelector('#problem').hidden"), true, `no mistake in ${await program(page)}`);
+    same(await found(page), language, "the language of the parts");
+    await readable(page, "the library, dark");
+    await page.dark(false);
+    await readable(page, "the library, light");
+    await page.get("document.querySelector('#kinds [value=words]').click()");
+    await readable(page, "the words of the library");
     quiet(page);
     await page.close();
   };
