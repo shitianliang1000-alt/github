@@ -24,10 +24,19 @@ let KEYWORDS = {
 let OPS3 = ["..<"]
 let OPS2 = ["..", "=>", "->", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "&&", "||"]
 let OPS1 = "+-*/^%=<>()[]\{\},.:;!@"
+# Those that no longer operator starts with.
+let ALONE = "()[]\{\},:;^%@"
+# The usual letters of names, as the keys of a map. Others are not in ASCII.
+let LETTERS = {}
+for c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_" {
+  LETTERS[c] = true
+}
 # The letters after 0 for numbers in base 16, 8 and 2.
 let BASES = {x: 16, X: 16, o: 8, O: 8, b: 2, B: 2}
 # The largest number after the e of 1e9.
 let MOST_POWER = 20000
+# Some editors write it at the start of a file.
+let BYTE_ORDER_MARK = 65279
 
 fn new_tokens(file) {
   return {kinds: [], vals: [], lines: [], cols: [], starts: [], ends: [], file: file}
@@ -53,13 +62,7 @@ fn is_digit(c) {
 }
 
 fn is_name_start(c) {
-  if c >= "a" and c <= "z" {
-    return true
-  }
-  if c >= "A" and c <= "Z" {
-    return true
-  }
-  return c == "_" or code_point(c) >= 128
+  return has(LETTERS, c) or code_point(c) >= 128
 }
 
 fn is_name_char(c) {
@@ -91,14 +94,26 @@ fn tokenize(src, file, line, col) {
   outer = []
   while i <= n {
     c = src[i]
-    if c == "\n" {
+    if has(LETTERS, c) or (code_point(c) >= 128 and code_point(c) != BYTE_ORDER_MARK) {
+      start = i
+      while i <= n and is_name_char(src[i]) {
+        i += 1
+      }
+      word = src[start..i - 1]
+      if has(KEYWORDS, word) {
+        add(toks, "kw", word, line, col, start, i - 1)
+      } else {
+        add(toks, "name", word, line, col, start, i - 1)
+      }
+      col += i - start
+    } else if c == "\n" {
       if depth == 0 {
         add(toks, "nl", nil, line, col, i, i)
       }
       i += 1
       line += 1
       col = 1
-    } else if c == " " or c == "\t" or c == "\r" or code_point(c) == 65279 {
+    } else if c == " " or c == "\t" or c == "\r" or code_point(c) == BYTE_ORDER_MARK {
       i += 1
       col += 1
     } else if c == "#" {
@@ -172,18 +187,6 @@ fn tokenize(src, file, line, col) {
         add(toks, "num", r, line, col, start, i - 1)
       }
       col += i - start
-    } else if is_name_start(c) {
-      start = i
-      while i <= n and is_name_char(src[i]) {
-        i += 1
-      }
-      word = src[start..i - 1]
-      if has(KEYWORDS, word) {
-        add(toks, "kw", word, line, col, start, i - 1)
-      } else {
-        add(toks, "name", word, line, col, start, i - 1)
-      }
-      col += i - start
     } else if c == "`" {
       # `si`: a name, here for the sake of languages with a keyword si.
       start = i
@@ -205,7 +208,9 @@ fn tokenize(src, file, line, col) {
       col = r.col
     } else {
       op = ""
-      if i + 2 <= n and src[i..i + 2] in OPS3 {
+      if c in ALONE {
+        op = c
+      } else if i + 2 <= n and src[i..i + 2] in OPS3 {
         op = src[i..i + 2]
       } else if i + 1 <= n and src[i..i + 1] in OPS2 {
         op = src[i..i + 1]

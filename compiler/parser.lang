@@ -75,17 +75,17 @@ fn body_of(def) {
 # functions it is inside.
 fn reader(toks, src, file) {
   return {
-    toks: toks, i: 1, src: src, file: file, open: [], loops: 0, fns: 0,
-    quoted: nil
+    toks: toks, kinds: toks.kinds, vals: toks.vals, i: 1, src: src, file: file,
+    open: [], loops: 0, fns: 0, quoted: nil
   }
 }
 
 fn kind(p) {
-  return p.toks.kinds[p.i]
+  return p.kinds[p.i]
 }
 
 fn val(p) {
-  return p.toks.vals[p.i]
+  return p.vals[p.i]
 }
 
 fn line(p) {
@@ -109,11 +109,11 @@ fn val_at(p, k) {
 }
 
 fn at_op(p, op) {
-  return kind(p) == "op" and val(p) == op
+  return p.vals[p.i] == op and p.kinds[p.i] == "op"
 }
 
 fn at_kw(p, word) {
-  return kind(p) == "kw" and val(p) == word
+  return p.kinds[p.i] == "kw" and p.vals[p.i] == word
 }
 
 fn advance(p) {
