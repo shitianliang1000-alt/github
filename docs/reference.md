@@ -1,7 +1,7 @@
 # Lang リファレンス / Reference
 
-<!-- このファイルは src/reference.rs から生成されます。直接編集せず、`UPDATE_DOCS=1 cargo test --test docs` で作り直してください。 -->
-<!-- Generated from src/reference.rs: do not edit by hand; run `UPDATE_DOCS=1 cargo test --test docs`. -->
+<!-- ここにある言葉は Lang の言葉そのものです。直したら `lang --allow language/make_words.lang` で language/words.lang を作り直してください。 -->
+<!-- The words here are the words of Lang: after changing them, run `lang --allow language/make_words.lang`, which writes language/words.lang. -->
 
 英語のキーワードと関数名は、どの言語で書いたプログラムでも使えます。ほかの6つの言語の言葉は、プログラムに出てくる言葉から自動で有効になります。1行目に `# lang: es` のように書いて、言語を決めておくこともできます。
 

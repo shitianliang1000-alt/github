@@ -20,19 +20,18 @@ Lang をよくしようと思ってくださって、ありがとうございま
 
 | 直すもの | ファイル |
 |---|---|
-| キーワードと関数の名前 | [src/keywords.rs](../src/keywords.rs)、[src/builtins.rs](../src/builtins.rs) |
-| 単位 | [runtime/units.lang](../runtime/units.lang) と [src/units.rs](../src/units.rs)（同じものを両方に） |
-| メッセージ | [src/messages.txt](../src/messages.txt) |
+| キーワードと関数の名前 | [docs/reference.md](../docs/reference.md) の表 |
+| 単位 | [runtime/units.lang](../runtime/units.lang) |
+| メッセージ | [language/messages.txt](../language/messages.txt) |
 | プレイグラウンドの文 | [web/text.json](../web/text.json) |
 | VS Code 拡張機能の文 | [editors/vscode/text.json](../editors/vscode/text.json) |
 
 キーワード・関数・単位・メッセージを直したら、ここから作られるファイルも作り直します。
 
 ```bash
-UPDATE_DOCS=1 cargo test --test docs
-cargo run --release -- --allow language/make_words.lang
-cargo run --release -- --allow language/make_units.lang
-cargo run --release -- --allow editors/vscode/grammar.lang
+build/lang --allow language/make_words.lang
+build/lang --allow language/make_units.lang
+build/lang --allow editors/vscode/grammar.lang
 ```
 
 どの文も 7 つの言語でそろえます。分からない言語は、その文だけ英語のままにして、プルリクエストにそう書いてください。
@@ -41,12 +40,11 @@ cargo run --release -- --allow editors/vscode/grammar.lang
 
 大きな変更は、先に Issue で相談してください。書いたものがむだになりません。
 
-1. 変更したところのテストを足します。[tests/cases](../tests/cases) と [tests/calls](../tests/calls) が「Lang ではこう動く」を決めていて、Rust 版にも、Lang で書かれたコンパイラにも、同じテストを使います。`lang` コマンドが画面に出すもの（質問、エラーの場所やヒントまで）は [tests/command](../tests/command) が決めています。
+1. 変更したところのテストを足します。[tests/cases](../tests/cases) と [tests/calls](../tests/calls) が「Lang ではこう動く」を決めています。`lang` コマンドが画面に出すもの（質問、エラーの場所やヒントまで）は [tests/command](../tests/command) が決めています。
 2. 関係するものを確かめます。
 
    | 変えたところ | 確かめる方法 |
    |---|---|
-   | `src/`（いまの `lang` コマンド） | `cargo test`、`cargo clippy --all-targets -- -D warnings`、`cargo fmt --all --check` |
    | `compiler/` `runtime/` `language/`（Lang で書かれた部分） | `sh bootstrap/build.sh`（Python 3 と Node.js 22 で約 1 分） |
    | `web/`（プレイグラウンド） | `sh bootstrap/build.sh` のあとで、`node web/build.mjs` と `node tests/playground.mjs`（Chrome か Chromium が要ります） |
    | `editors/vscode/` | `node editors/vscode/build.mjs`、`node editors/vscode/test.mjs` |
@@ -58,7 +56,7 @@ cargo run --release -- --allow editors/vscode/grammar.lang
 
 ### 考え方
 
-- **新しい機能は Lang で書きます。** Lang は Lang 自身で書き直している途中です。`src/` の Rust 版は置き換えるまでの間のもので、直すのはまちがいだけです。しくみは [bootstrap/README.ja.md](../bootstrap/README.ja.md) にあります。
+- **Lang で書きます。** `lang` コマンドも、コンパイラも、プログラムが動くときに使うものも Lang で書いてあります。しくみは [bootstrap/README.ja.md](../bootstrap/README.ja.md) にあります。
 - **動いているプログラムを壊しません。** 意味を変えるときの決まりは [docs/compatibility.ja.md](../docs/compatibility.ja.md) にあります。
 - **読む人のために書きます。** 名前は略さず、メッセージはふだんの言葉で、直し方まで書きます。
 - **ほかのライブラリは使いません。** 入れるものが少ないほど、だれでも使えて、安心できます。
@@ -85,19 +83,18 @@ Making a keyword or a message sound right in your language is a good first contr
 
 | what | file |
 |---|---|
-| keywords and the names of functions | [src/keywords.rs](../src/keywords.rs), [src/builtins.rs](../src/builtins.rs) |
-| units | [runtime/units.lang](../runtime/units.lang) and [src/units.rs](../src/units.rs), the same in both |
-| messages | [src/messages.txt](../src/messages.txt) |
+| keywords and the names of functions | the tables in [docs/reference.md](../docs/reference.md) |
+| units | [runtime/units.lang](../runtime/units.lang) |
+| messages | [language/messages.txt](../language/messages.txt) |
 | the playground's own text | [web/text.json](../web/text.json) |
 | the VS Code extension's own text | [editors/vscode/text.json](../editors/vscode/text.json) |
 
 After changing keywords, functions, units or messages, make the files that come from them again:
 
 ```bash
-UPDATE_DOCS=1 cargo test --test docs
-cargo run --release -- --allow language/make_words.lang
-cargo run --release -- --allow language/make_units.lang
-cargo run --release -- --allow editors/vscode/grammar.lang
+build/lang --allow language/make_words.lang
+build/lang --allow language/make_units.lang
+build/lang --allow editors/vscode/grammar.lang
 ```
 
 Every text comes in all seven languages. If you do not know one of them, leave the English there and say so in the pull request.
@@ -106,12 +103,11 @@ Every text comes in all seven languages. If you do not know one of them, leave t
 
 For anything large, open an issue first, so that no work is lost.
 
-1. Add tests for what you change. [tests/cases](../tests/cases) and [tests/calls](../tests/calls) say what Lang means; the Rust version and the compiler written in Lang run the same ones. What the `lang` command shows, down to its questions and the places and hints of errors, is in [tests/command](../tests/command).
+1. Add tests for what you change. [tests/cases](../tests/cases) and [tests/calls](../tests/calls) say what Lang means. What the `lang` command shows, down to its questions and the places and hints of errors, is in [tests/command](../tests/command).
 2. Check the parts you touched.
 
    | what you changed | how to check it |
    |---|---|
-   | `src/` (today's `lang` command) | `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --all --check` |
    | `compiler/`, `runtime/`, `language/` (written in Lang) | `sh bootstrap/build.sh` (about a minute, with Python 3 and Node.js 22) |
    | `web/` (the playground) | after `sh bootstrap/build.sh`: `node web/build.mjs` and `node tests/playground.mjs` (they need Chrome or Chromium) |
    | `editors/vscode/` | `node editors/vscode/build.mjs`, `node editors/vscode/test.mjs` |
@@ -123,7 +119,7 @@ Few people look after Lang, so an answer can take a while.
 
 ### How we decide
 
-- **New features are written in Lang.** Lang is being rewritten in itself. The Rust version in `src/` is there until it can be replaced, and only its mistakes are mended. [bootstrap/README.md](../bootstrap/README.md) explains how this works.
+- **We write it in Lang.** The `lang` command, the compiler and what programs need while they run are written in Lang. [bootstrap/README.md](../bootstrap/README.md) explains how this works.
 - **Programs that work keep working.** [docs/compatibility.en.md](../docs/compatibility.en.md) says when a meaning may change.
 - **We write for the reader.** Names are not shortened, and a message uses everyday words and says what to do.
 - **No other libraries.** The less there is to install, the more people can use Lang and trust it.

@@ -1,4 +1,3 @@
-# compiled only
 === Spanish is found from its words
 precios = [1200, 800]
 total = 0

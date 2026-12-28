@@ -95,7 +95,7 @@ python3 bootstrap/lang0.py compiler/core.lang hello.lang hello.wasm
 ```
 
 (The compiler that `sh bootstrap/build.sh` makes does it faster; see
-[Building Lang without Rust](../bootstrap/README.md).)
+[Building Lang](../bootstrap/README.md).)
 
 Say this is `hello.lang`:
 

@@ -1,5 +1,5 @@
-# The built-in functions, as Lang core has them. The Rust version, lang0
-# and compiled programs must all print the same.
+# The built-in functions, as Lang core has them. lang0 and compiled programs
+# must print the same.
 
 # text
 s = "  Hello, World  "

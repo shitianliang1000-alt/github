@@ -43,8 +43,8 @@ for (const [key, words] of Object.entries(text)) {
   }
 }
 const about = read("package.json");
-const cargo = readFileSync(join(root, "Cargo.toml"), "utf8");
-check("the version is that of Lang", about.version, cargo.match(/^version = "(.*)"$/m)[1]);
+const usage = readFileSync(join(root, "compiler/usage.lang"), "utf8");
+check("the version is that of Lang", about.version, usage.match(/^let VERSION = "(.*)"$/m)[1]);
 new RegExp(...Object.values(read("language-configuration.json").wordPattern));
 
 const temporary = mkdtempSync(join(tmpdir(), "lang-vscode-"));

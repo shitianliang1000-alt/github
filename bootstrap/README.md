@@ -1,12 +1,11 @@
-# Building Lang without Rust
+# Building Lang
 
 [日本語](README.ja.md)
 
-Lang is being rewritten in Lang. The compiler in [`compiler/`](../compiler)
+Lang is written in Lang. The compiler in [`compiler/`](../compiler)
 is a Lang program: it turns a Lang program into a WebAssembly module, which
 [`host/run.mjs`](../host/run.mjs) runs with Node.js, or into an executable
-file that Linux runs by itself. The compiler compiles itself, so no Rust is
-needed to build it.
+file that Linux runs by itself. The compiler compiles itself.
 
 One question is left: how to run the compiler for the first time, before a
 WebAssembly copy of it exists. [`lang0.py`](lang0.py) answers it. It is a
@@ -27,9 +26,8 @@ sh bootstrap/build.sh          # puts everything in build/
 
 `stage1.wasm`, `stage2.wasm` and `stage3.wasm` are the same bytes. The
 compiler running as WebAssembly does exactly what it did when Python ran
-it. The Rust version of Lang also runs the compiler to the same bytes, so
-three implementations agree on what every part of the compiler means. CI
-checks all of this on every change.
+it, so both agree on what every part of the compiler means. CI checks this on
+every change.
 
 On Linux with an x86-64 processor, the script then makes the compiler as an
 executable file. That one makes itself and `stage3.wasm` again, byte for
@@ -46,13 +44,13 @@ The script then runs the tests that say what Lang means, in
 | `tests/calls` | more than 1600 expressions and what each one gives, or the error it stops with; each is run by itself and inside a function |
 | `tests/scripts` | programs written in Python and C, with what python3 and gcc make of them (`tests/scripts.mjs` runs these) |
 
-`tests/run.mjs` runs them with any version of Lang. CI runs the same tests
-with the Rust version, so a difference between the two shows up at once:
+`tests/run.mjs` runs them as modules and as executable files, and `--with`
+runs them with any other command that runs programs in Lang:
 
 ```sh
 node tests/run.mjs build/lang.wasm
 node tests/run.mjs --native build/lang
-node tests/run.mjs --with "target/release/lang --allow"
+node tests/run.mjs --with "python3 bootstrap/lang0.py" core
 node tests/page.mjs build/lang.wasm build/lang   # programs with windows, in Chrome or Chromium
 node web/build.mjs && node tests/playground.mjs   # the playground, in the browser as well
 ```

@@ -15,9 +15,8 @@
 // programs can read them. "$ lang …" lines in a block of their own are run
 // where they stand, with the files shown so far, and a block marked
 // "from=NAME" is what the programs so far have written into this file. The
-// folder is /home/you/project there. "compiled-only" marks what the version
-// in Rust cannot do: programs with windows, which tests/windows.mjs has, and
-// "$ lang …" lines, which run here.
+// folder is /home/you/project there. "windows" marks programs with windows, which
+// tests/windows.mjs has.
 //
 // docs/reference.md has an example for nearly every function, and what it
 // gives. All are run in each of the seven languages. docs/units.md says what
@@ -152,7 +151,7 @@ async function documentWorks(name) {
       };
       if (block.done) continue;
       if (words[0] === "lang") {
-        if (words.includes("compiled-only")) continue;
+        if (words.includes("windows")) continue;
         const saved = file ?? "example.lang";
         save(saved);
         const next = blocks[i + 1];

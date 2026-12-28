@@ -21,21 +21,21 @@ In September 2026, AI agents opened more than 40% of the pull requests on GitHub
 
 ## Your own language
 
-Keywords and built-in functions have names in seven languages: English, Japanese, Chinese, Korean, Spanish, French and Portuguese. All the names are in one table (`src/keywords.rs`).
+Keywords and built-in functions have names in seven languages: English, Japanese, Chinese, Korean, Spanish, French and Portuguese. All the names are in one table, the [reference](reference.md).
 
 - English is always understood. Japanese, Chinese and Korean are recognized from their scripts, so their keywords can never be confused with English names.
 - Spanish, French and Portuguese keywords are ordinary words (`si`, `para`, `en`, `pour`) that people also use as names. So such a word counts as a keyword only where nothing else explains it, and never when the program has a name like it. A first line such as `# lang: es` settles the language for good.
 - One program can mix languages: `print` and `表示` are the same function.
 - `lang translate` translates keywords and built-in names only. Names and text written by people stay as they are, so a translated program does exactly the same thing. The tests run every example of the reference in all seven languages.
 - Error messages come in all seven languages. A program gets messages in the language its words are in, so a program written in Spanish gets Spanish messages. When its words do not decide, its `# lang:` line or the system's language does, and `--lang` or `LANG_MESSAGES` chooses outright. Hints spell keywords the way the program does.
-- The messages are in one plain text file, `src/messages.txt`, so that anyone who knows a language can improve its messages without reading the code. The tests check that every message is in every language.
+- The messages are in one plain text file, `language/messages.txt`, so that anyone who knows a language can improve its messages without reading the code. The tests check that every message is in every language.
 - Besides the set names, everyday words work: `show` means `print`, and the Japanese sentence `「こんにちは」を表示する` means `表示(「こんにちは」)`. One table (`src/natural.rs`) says what each word means; nothing is guessed. The program's own names always come first, and a word is read as an everyday word only when it means nothing else.
 
 **Why not just write programs in plain sentences and let an AI interpret them?** Because a program must mean exactly one thing every time it runs. Lang keeps a precise grammar. Only the words change from language to language, and everyday words are read by the table above. An AI comes in only when you ask `lang fix --ai` to mend mistakes: Lang checks its answer, shows it as a diff, and saves it only with `--write`. An AI never decides what a program means when it runs.
 
 ## Exact numbers
 
-Every number written in a program is an exact fraction of unlimited size (`src/num`). So `0.1 + 0.2 == 0.3` is true, `1 / 3 * 3` is exactly `1`, and a sum of prices is never off by a cent.
+Every number written in a program is an exact fraction of unlimited size (`runtime/numbers.lang`). So `0.1 + 0.2 == 0.3` is true, `1 / 3 * 3` is exactly `1`, and a sum of prices is never off by a cent.
 
 - A number that does not end, such as `1 / 3`, is shown with 12 decimal places followed by "…". It is still exact inside.
 - `round` rounds halves away from zero, as taught in school, and takes the number of decimal places: `round(2.675, 2)` is `2.68`.
@@ -92,7 +92,7 @@ Every error names its kind, shows the line with the exact place marked, says wha
 
 ## How it is built
 
-- **Lang is being rewritten in Lang.** The compiler in [compiler/](../compiler) is written in Lang and turns programs into WebAssembly, or into executable files for Linux on x86-64. The runtime they need (memory, text, lists, maps, big numbers) is written in Lang too. The first run is done by a small translator that needs only Python's standard library, [bootstrap/lang0.py](../bootstrap/lang0.py); after that the compiler compiles itself. The three generations it makes are the same bytes, and so is what the Rust version makes when it runs the compiler, which CI checks on every change ([bootstrap/](../bootstrap/README.md)). The `lang` command is made with this compiler too. The first version, in Rust, stays for a while, to check that both give the same results.
+- **Lang is written in Lang.** The compiler in [compiler/](../compiler) is written in Lang and turns programs into WebAssembly, or into executable files for Linux on x86-64. The runtime they need (memory, text, lists, maps, big numbers) is written in Lang too. The first run is done by a small translator that needs only Python's standard library, [bootstrap/lang0.py](../bootstrap/lang0.py); after that the compiler compiles itself. The three generations it makes are the same bytes, which CI checks on every change ([bootstrap/](../bootstrap/README.md)). The `lang` command is made with this compiler too. The first version of Lang was in Rust; nothing of it is needed any more.
 - **No dependencies at all.** There is nothing to audit beyond this repository. Big integers, fractions, CSV, JSON, dates and time zones, and the look of windows are all implemented here ([runtime/](../runtime)).
 - **Nothing else to install.** Each release has one executable file for Linux on x64. For macOS (Apple silicon and Intel), Windows (x64 and ARM64) and Linux on ARM64 it has `lang` as WebAssembly, together with the Node.js that runs it ([bootstrap/pack.mjs](../bootstrap/pack.mjs)). `install.sh` and `install.ps1` download the one for your computer and check it against its SHA-256 checksum before putting it in place. Lang is not rewritten in assembly because assembly is a separate program for every pair of CPU and operating system, and big parts such as exact numbers and the seven languages would have to be written and tested again for each pair. That is also why the compiler written in Lang emits WebAssembly first: one format runs the same way on every pair and in every browser, and the compiler inside browsers and Node.js turns it into machine code. For programs that should start at once and need nothing installed, it turns the same instructions into an executable file itself; only that last step is written for one kind of processor and system.
 

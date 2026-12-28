@@ -275,7 +275,7 @@ for (const topic of ["windows.en", "windows.ja", "README.en", "README"]) {
   const isMain = topic.startsWith("README");
   const file = join(root, isMain ? "." : "docs", `${topic}.md`);
   const text = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
-  const programs = text.matchAll(isMain ? /^```lang compiled-only\n(.*?)^```$/gms : /^```lang\n(.*?)^```$/gms);
+  const programs = text.matchAll(isMain ? /^```lang windows\n(.*?)^```$/gms : /^```lang\n(.*?)^```$/gms);
   for (const [, program] of programs) {
     const names = [...program.matchAll(/button "(.*?)"|「([^」]*)」ボタン/g)].map((m) => m[1] ?? m[2]);
     const wrong = [[], ...names.map((name) => [`(${name})`])].flatMap((steps) => {

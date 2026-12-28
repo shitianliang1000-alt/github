@@ -43,10 +43,8 @@ A new keyword would break a program that uses the word as a name, so new keyword
 What Lang means is written down not only in words but in tests. [tests/cases](../tests/cases) and [tests/calls](../tests/calls) hold small programs, with what each prints or the error it stops with. `tests/run.mjs` runs them with any version of Lang.
 
 ```bash
-node tests/run.mjs --with "target/release/lang --allow"
 node tests/run.mjs build/lang.wasm
+node tests/run.mjs --native build/lang
 ```
 
-The first is today's `lang` command, written in Rust; the second is the new compiler, written in Lang. CI runs both for every change. The examples in the specification are checked the same way.
-
-The new compiler takes the place of the `lang` command when it passes all the tests and every program in `examples/` prints the same with it. What it cannot do yet is listed in [bootstrap/README.md](../bootstrap/README.md).
+The first makes WebAssembly of the programs, and the second executable files. CI runs both for every change. The examples in the specification are checked the same way.

@@ -271,6 +271,32 @@ for (const language of LANGUAGES) {
   check(`what the library has is right in ${language}`, mistakes.length === 0, mistakes.slice(0, 5).join("\n"));
 }
 
+{
+  // Every message is in some program of ours, and every text that they have
+  // translated is among the messages.
+  const plain = (text) => text.replace(/\\(.)/g, (_, c) => (c === "n" ? "\n" : c));
+  const messages = new Set([...readFileSync(join(root, "language/messages.txt"), "utf8")
+    .matchAll(/^en: (.*)$/gm)].map((m) => plain(m[1])));
+  const texts = new Set();
+  const unknown = [];
+  for (const folder of ["compiler", "language", "runtime"]) {
+    for (const name of readdirSync(join(root, folder), { recursive: true })) {
+      if (!name.endsWith(".lang") || (folder === "language" && name === "words.lang")) continue;
+      // A long text is written as "…" + "…".
+      const code = readFileSync(join(root, folder, name), "utf8").replace(/"\s*\+\n\s*"/g, "");
+      for (const [, text] of code.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) texts.add(plain(text));
+      for (const [, text] of code.matchAll(/\b(?:said|say)\("((?:[^"\\\n]|\\.)*)"/g)) {
+        // Signs, and the word for a class, are the same in all languages.
+        if (/^\W*$|^class$/.test(text) || messages.has(plain(text))) continue;
+        unknown.push(`${folder}/${name}: ${text}`);
+      }
+    }
+  }
+  const unused = [...messages].filter((text) => !texts.has(text));
+  check("every message is shown somewhere", unused.length === 0, unused.join("\n"));
+  check("every text that is translated is a message", unknown.length === 0, unknown.join("\n"));
+}
+
 for (const [made, maker] of [["language/words.lang", "language/make_words.lang"],
   ["docs/units.md", "language/make_units.lang"]]) {
   const files = filesWith();

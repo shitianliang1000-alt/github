@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs the tests that say what Lang means, with any version of Lang.
+// Runs the tests that say what Lang means.
 //
 //   node tests/run.mjs build/lang.wasm                programs that this
 //                                                     lang command makes
@@ -7,7 +7,7 @@
 //   node tests/run.mjs --native build/lang            the same as executables,
 //                                                     with the lang command
 //                                                     (Linux on x86-64)
-//   node tests/run.mjs --with "target/release/lang --allow"
+//   node tests/run.mjs --with "python3 bootstrap/lang0.py" core
 //                                                     any command that runs a
 //                                                     program
 //
@@ -38,17 +38,9 @@
 // Each is run twice, by itself and inside a function: the compiler makes
 // faster code for what may run many times.
 //
-// A file that starts with "# compiled only" is about something that only
-// compiled programs have so far: --with leaves it out. One that starts with
-// "# not compiled yet" is about something that only a version run with --with
-// can do so far: of it only the first test is compiled, to see that the mark
-// is still right.
-//
 // The examples in docs/spec.*.md and docs/matrices.*.md are tests too: a
 // program in a block marked lang, and what it prints in the next block, marked
-// text. "lang not-compiled-yet" marks one that the compiler cannot do so far.
-// As soon as it can, the test asks for the mark to go. "lang compiled-only"
-// marks one that only compiled programs can do so far.
+// text.
 //
 // With --write, results that are missing are filled in from this version of
 // Lang, to be read through before they are kept.
@@ -124,14 +116,12 @@ function readCalls(file) {
 
 function readDocument(file) {
   const text = readFileSync(file, "utf8");
-  const examples = text.matchAll(/^```lang(| not-compiled-yet| compiled-only)\n(.*?)^```\n\n```text\n(.*?)^```$/gms);
-  return [...examples].map(({ index, 1: mark, 2: program, 3: output }) => ({
+  const examples = text.matchAll(/^```lang\n(.*?)^```\n\n```text\n(.*?)^```$/gms);
+  return [...examples].map(({ index, 1: program, 2: output }) => ({
     name: program.split("\n")[0],
     line: text.slice(0, index).split("\n").length,
     files: { "main.lang": program },
     want: output.replace(/^ {2}--> .*:(\d+)$/gm, "  line $1"),
-    notYet: mark === " not-compiled-yet",
-    compiledOnly: mark === " compiled-only",
   }));
 }
 
@@ -151,21 +141,12 @@ function readAll(only) {
   for (const [folder, read] of [["cases", readCases], ["calls", readCalls]]) {
     for (const f of readdirSync(join(here, folder)).sort()) {
       const file = join(here, folder, f);
-      const [mark] = readFileSync(file, "utf8").split("\n", 1);
-      topics.push({
-        topic: basename(f, ".txt"),
-        folder,
-        file,
-        tests: read(file),
-        compiledOnly: mark === "# compiled only",
-        notYet: mark === "# not compiled yet",
-      });
+      topics.push({ topic: basename(f, ".txt"), folder, file, tests: read(file) });
     }
   }
   for (const topic of ["spec.en", "spec.ja", "matrices.en", "matrices.ja"]) {
     const file = join(root, "docs", `${topic}.md`);
-    const compiledOnly = topic.startsWith("matrices");
-    topics.push({ topic, folder: "docs", file, tests: readDocument(file), compiledOnly });
+    topics.push({ topic, folder: "docs", file, tests: readDocument(file) });
   }
   if (only.length === 0) return topics;
   for (const name of only) {
@@ -432,16 +413,7 @@ async function main() {
     process.exit(2);
   }
   options.runtime = changes.length > 0 ? runtimeWith(changes) : join(root, "runtime");
-  const topics = readAll(only).filter((t) => !(options.command && t.compiledOnly));
-  if (options.command) {
-    for (const t of topics) t.tests = t.tests.filter((test) => !test.compiledOnly);
-  }
-  for (const topic of topics) {
-    if (topic.notYet && !options.command && !options.write) {
-      topic.tests = topic.tests.slice(0, 1);
-      topic.tests[0].notYet = true;
-    }
-  }
+  const topics = readAll(only);
   await runAll(topics.flatMap((t) => (t.folder === "calls" ? together(t.tests) : [])), options);
   const all = topics.flatMap((t) => t.tests.flatMap((test) => (test.inside ? [test, test.inside] : [test])));
   await runAll(all.filter((test) => test.got === undefined), options);
@@ -458,22 +430,16 @@ async function main() {
       }
 
       if (test.want === null && options.write) continue;
-      const waits = test.notYet === true && !options.command;
-      if ((test.got === test.want) !== waits) continue;
+      if (test.got === test.want) continue;
       bad += 1;
       const at = topic.file ? `${topic.file.slice(root.length + 1)}:${test.line}` : `tests/core/${test.name}`;
-      if (waits) {
-        console.log(`FAIL  ${at}  works when compiled now: take the mark "not compiled yet" away`);
-        continue;
-      }
       console.log(`FAIL  ${at}  ${test.name}`);
       console.log(`  should be: ${JSON.stringify(test.want)}`);
       console.log(`  but is:    ${JSON.stringify(test.got)}`);
     }
     if (options.write && topic.file && topic.folder !== "docs") fillIn(topic);
     const right = `${topic.tests.length - bad} of ${topic.tests.length}`;
-    const waiting = topic.notYet && !options.command && !bad;
-    console.log(`${bad ? "FAIL" : "ok  "}  ${topic.topic}: ${waiting ? "not compiled yet" : right}`);
+    console.log(`${bad ? "FAIL" : "ok  "}  ${topic.topic}: ${right}`);
     failed += bad;
   }
   if (only.length === 0 && !options.command) {

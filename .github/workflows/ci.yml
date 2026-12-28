@@ -9,43 +9,7 @@ on:
 permissions:
   contents: read
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
-  test:
-    name: Test on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal --component rustfmt,clippy
-          rustup default stable
-      - name: Check formatting
-        if: runner.os == 'Linux'
-        run: cargo fmt --all --check
-      - name: Lint
-        run: cargo clippy --all-targets -- -D warnings
-      - name: Test
-        run: cargo test
-
-  msrv:
-    name: Test on Rust 1.74
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Rust 1.74
-        run: |
-          rustup toolchain install 1.74 --profile minimal
-          rustup default 1.74
-      - name: Test
-        run: cargo test
-
   self-host:
     name: Lang builds itself (Python, then WebAssembly)
     runs-on: ubuntu-latest
@@ -84,15 +48,28 @@ jobs:
           name: lang.vsix
           path: lang.vsix
           if-no-files-found: error
-      - name: The Rust version runs the compiler to the same bytes
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          cargo build --release
-          target/release/lang --allow compiler/core.lang compiler/core.lang build/stage1-rust.wasm
-          cmp build/stage1.wasm build/stage1-rust.wasm
-      - name: The Rust version passes the same tests
-        run: |
-          node tests/run.mjs --with "target/release/lang --allow"
-          node tests/command.mjs target/release/lang input numbers permissions
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lang.wasm
+          path: build/lang.wasm
+          if-no-files-found: error
 
+  elsewhere:
+    name: The lang command on ${{ matrix.os }}
+    needs: self-host
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: lang.wasm
+          path: build
+      - name: What the lang command shows
+        run: node tests/command.mjs build/lang.wasm

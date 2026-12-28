@@ -146,7 +146,7 @@ error[unit]: units do not match: 5 km (length) and 3 kg (mass) cannot be added
 
 ### Windows in a few lines
 
-```lang compiled-only
+```lang windows
 window "Split the bill" {
   bill = input("Bill", $86.50)
   tip = slider("Tip (%)", 0..30, 15)
@@ -298,7 +298,7 @@ code --install-extension lang.vsix
 - [Matrices and vectors](docs/matrices.en.md): statistics and AI calculations
 - [Programs in Python and C](docs/scripts.en.md): `lang prices.py` runs them, with errors in the words of that language
 - [From JavaScript](docs/javascript.en.md): two ways to run Lang from a web page or a Node.js program
-- [Lang in Lang](bootstrap/README.md): how Lang compiles itself, starting from Python and without Rust
+- [Lang in Lang](bootstrap/README.md): how Lang compiles itself, starting from Python
 - [examples/](examples): electricity bill, splitting a bill, train fares and season tickets, household budget, recipe, travel budget, a lending library (classes), everyday Japanese wording, a first program in each of the seven languages, and [with windows](examples/windows): splitting a bill, electricity, things to do, household accounts
 
 Every code example on this page is run by the tests (`node tests/docs.mjs build/lang`), which check that it prints exactly what is shown.

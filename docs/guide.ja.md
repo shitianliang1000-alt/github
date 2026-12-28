@@ -1,6 +1,6 @@
 # Lang ガイド
 
-このガイドでは、Lang の書き方を最初から順番に説明します。ここにあるコード例はすべて、テスト（`cargo test`）の中で実際に動かして、書いてある結果になることを確かめています。
+このガイドでは、Lang の書き方を最初から順番に説明します。ここにあるコード例はすべて、テスト（`tests/docs.mjs`）の中で実際に動かして、書いてある結果になることを確かめています。
 
 [English](guide.en.md) ・ [README](../README.md) ・ [関数とキーワードの一覧](reference.md) ・ [設計の考え方](design.ja.md)
 
@@ -1097,7 +1097,7 @@ $ lang 買い物.lang
 }
 ```
 
-```text compiled-only
+```text
 $ lang translate 合否.lang --to en
 点数 = [72, 45, 90]
 for 点 in 点数 {
@@ -1129,7 +1129,7 @@ si = "7 番目の音"
 表示(si)
 ```
 
-```text compiled-only
+```text
 $ lang translate 音符.lang --to es
 `si` = "7 番目の音"
 imprimir(`si`)
@@ -1274,7 +1274,7 @@ error[name]: '合軽' is never defined
 
 端末では、メッセージに色が付きます。環境変数 `NO_COLOR=1` で色が消え、`FORCE_COLOR=1` にすると、ファイルなどに送るときも色が残ります。
 
-メッセージはすべて [src/messages.txt](../src/messages.txt) にあります。メッセージごとに英語の文があり、その下にほかの言葉の訳が 1 行ずつ並んでいます。その言葉が分かる人なら、コードに触れずにここで直せます。どのメッセージにも 7 つの言葉がそろっていることは、`cargo test` で確かめています。
+メッセージはすべて [language/messages.txt](../language/messages.txt) にあります。メッセージごとに英語の文があり、その下にほかの言葉の訳が 1 行ずつ並んでいます。その言葉が分かる人なら、コードに触れずにここで直せます。どのメッセージにも 7 つの言葉がそろっていることは、テストで確かめています。
 
 ## ほかのプログラミング言語を使ってきた人へ
 

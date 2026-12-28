@@ -1,5 +1,4 @@
-# Programs and typed lines that are not UTF-8. The version written in Rust reads
-# such programs, too, but not such lines.
+# Programs and typed lines that are not UTF-8.
 
 === a program and what is typed may be in Shift_JIS
 +++ write.lang

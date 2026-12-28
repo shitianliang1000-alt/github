@@ -1,6 +1,6 @@
 # The Lang guide
 
-This guide explains how to write Lang, step by step from the start. Every code example in it is run by the test suite (`cargo test`), which checks that it prints exactly what is shown.
+This guide explains how to write Lang, step by step from the start. Every code example in it is run by a test (`tests/docs.mjs`), which checks that it prints exactly what is shown.
 
 [日本語](guide.ja.md) · [README](../README.en.md) · [Functions and keywords](reference.md) · [Why Lang is the way it is](design.en.md)
 
@@ -1097,7 +1097,7 @@ for score in scores {
 }
 ```
 
-```text compiled-only
+```text
 $ lang translate grades.lang --to ja
 scores = [72, 45, 90]
 それぞれ score を scores から {
@@ -1129,7 +1129,7 @@ si = "the seventh note"
 print(si)
 ```
 
-```text compiled-only
+```text
 $ lang translate notes.lang --to es
 `si` = "the seventh note"
 imprimir(`si`)
@@ -1274,7 +1274,7 @@ Hints show code the way the program writes it, in any message language: for a pr
 
 In a terminal, messages have colors. The environment variable `NO_COLOR=1` turns them off, and `FORCE_COLOR=1` keeps them when they go somewhere else, a file for example.
 
-Every message is in [src/messages.txt](../src/messages.txt): its English, then one line for each other language. Anyone who knows a language can fix a message there without touching the code, and `cargo test` checks that every message is in every language.
+Every message is in [language/messages.txt](../language/messages.txt): its English, then one line for each other language. Anyone who knows a language can fix a message there without touching the code, and a test checks that every message is in every language.
 
 ## If you know other programming languages
 

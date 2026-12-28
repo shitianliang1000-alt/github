@@ -146,7 +146,7 @@ true
 
 ### 画面も数行で
 
-```lang compiled-only
+```lang windows
 画面 「割り勘」 {
   会計 = 入力(「会計」, 12800円)
   人数 = スライダー(「人数」, 1..20, 4)
@@ -295,7 +295,7 @@ code --install-extension lang.vsix
 - [行列とベクトル](docs/matrices.ja.md) — 統計や AI の計算
 - [Python と C のプログラムを動かす](docs/scripts.ja.md) — `lang prices.py` のように。エラーもその言語のことばで出ます
 - [JavaScript から使う](docs/javascript.ja.md) — ウェブページや Node.js のプログラムから Lang を動かす 2 つの方法
-- [Lang を Lang で作る](bootstrap/README.ja.md) — Rust を使わず、Python から始めて Lang が自分自身をコンパイルするしくみ
+- [Lang を Lang で作る](bootstrap/README.ja.md) — Python から始めて Lang が自分自身をコンパイルするしくみ
 - [examples/](examples) — 電気代、割り勘、運賃と定期券、家計簿、レシピ、旅行の予算、図書館の貸し出し（クラス）、自然な書き方、7 つの言語それぞれで書いた入門、[画面のある](examples/windows)割り勘・電気代・やることリスト・家計簿
 
 このページのコード例はすべて、テスト（`node tests/docs.mjs build/lang`）で実際に動かして、書いてある結果になることを確かめています。

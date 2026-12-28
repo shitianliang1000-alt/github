@@ -43,10 +43,8 @@
 意味を決めているのは文章だけではなく、テストです。[tests/cases](../tests/cases) と [tests/calls](../tests/calls) には、小さなプログラムと、それが表示するものや止まるときのエラーが入っています。`tests/run.mjs` は、どの版の Lang でもこのテストを動かせます。
 
 ```bash
-node tests/run.mjs --with "target/release/lang --allow"
 node tests/run.mjs build/lang.wasm
+node tests/run.mjs --native build/lang
 ```
 
-上はいまの `lang` コマンド（Rust で書かれたもの）、下は Lang で書かれた新しいコンパイラです。変更のたびに CI が両方を動かします。仕様の中の例も、同じように確かめています。
-
-新しいコンパイラが `lang` コマンドの代わりになるのは、すべてのテストに通り、`examples/` のすべてのプログラムが同じものを表示するようになってからです。それまでにまだできないことは、[bootstrap/README.ja.md](../bootstrap/README.ja.md) に書いてあります。
+上はプログラムを WebAssembly にして、下は実行ファイルにして動かします。変更のたびに CI が両方を動かします。仕様の中の例も、同じように確かめています。

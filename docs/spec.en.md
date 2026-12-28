@@ -563,7 +563,7 @@ What may be meant as it is written does not stop the program. `lang check` and t
 - A variable with the name of a function or of an imported file. From then on the name stands for the value.
 - A value that nobody uses, such as a line with nothing but `x == 2`, or one that starts with `+`.
 
-```lang compiled-only
+```lang
 print(2026 - 12 - 28)
 people = input("How many people? ")
 print($120 / people)
@@ -797,7 +797,7 @@ cake 450
 
 A function that is made in a round of a loop keeps the variables of that round as they are when it ends: those of the `for`, those that the round gives a value before it does anything else with them, and those that are only in the loop. While the round runs, both have the same variable. What was there before the loop and is only added to stays one variable for all.
 
-```lang compiled-only
+```lang
 total = 0
 show = []
 for name, price in {tea: 300, cake: 450} {
@@ -857,7 +857,7 @@ What each built-in function does is in the [reference](reference.md).
 
 A call that is a statement can have a block after it, in the same line. The block is a function without parameters, and the call gets it as its next argument in order. A name with only a block after it is called with it.
 
-```lang compiled-only
+```lang
 fn boxed(title, body) {
   print("+-- {title}")
   body()
@@ -1004,7 +1004,7 @@ Keywords, names of built-in functions and names of permissions are translated, a
 
 Below is the Spanish translation of `si = 3` and `if si > 2 { print(si) }`.
 
-```lang compiled-only
+```lang
 `si` = 3
 si `si` > 2 { imprimir(`si`) }
 ```

@@ -1,4 +1,3 @@
-# compiled only
 # Matrices and vectors in whole programs.
 
 === a variable keeps its matrix when another has the result

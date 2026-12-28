@@ -1,4 +1,3 @@
-# compiled only
 # Blocks after calls, and what the functions made in a loop keep.
 
 === a function gets the block after a call

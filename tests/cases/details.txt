@@ -1,5 +1,4 @@
-# compiled only
-# What the version of Lang that is written in Rust does in another way.
+# Details that are easy to get wrong.
 
 === a code may be written with wide digits
 needs files.read "."

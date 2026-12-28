@@ -1,4 +1,3 @@
-# lang: es
 # El costo de combustible de un viaje, escrito en español.
 
 función costo(distancia, consumo, precio) {

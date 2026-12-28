@@ -1,4 +1,3 @@
-# compiled only
 # Letters of all scripts, letters that are written in parts, characters that
 # nobody sees, and letters that only look like others. ⟨301⟩ in a test stands
 # for the character with this number.

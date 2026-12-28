@@ -1,4 +1,3 @@
-# compiled only
 # What can be read in two ways is a mistake, before the program runs.
 
 === a date without quotes

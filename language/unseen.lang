@@ -16,7 +16,7 @@ fn visible(text) {
   return out
 }
 
-# The same ones as in src/caps.rs.
+# The same ones as in host/node.mjs.
 let HIDDEN = [
   [0, 31], [127, 159], [173, 173], [847, 847], [1564, 1564], [4447, 4448],
   [6068, 6069], [6155, 6159], [8203, 8207], [8232, 8238], [8288, 8303],

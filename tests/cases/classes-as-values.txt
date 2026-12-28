@@ -1,4 +1,3 @@
-# compiled only
 # Classes that are given to functions, used early, and thrown.
 === a class is a function like others
 class P { x, y = 0 }

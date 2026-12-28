@@ -1,4 +1,3 @@
-# lang: es
 # Lang en un minuto. Para ejecutarlo:  lang hello_es.lang
 
 nombre = "mundo"

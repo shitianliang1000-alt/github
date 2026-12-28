@@ -1,11 +1,11 @@
-# Rust を使わずに Lang を作る
+# Lang を作る
 
 [English](README.md)
 
-Lang は Lang 自身で書き直している途中です。[`compiler/`](../compiler) のコンパイラは
+Lang は Lang 自身で書いてあります。[`compiler/`](../compiler) のコンパイラは
 Lang のプログラムで、Lang のプログラムを WebAssembly のモジュールか、Linux がそのまま動かせる
 実行ファイルに変えます。モジュールは [`host/run.mjs`](../host/run.mjs) が Node.js で動かします。
-コンパイラは自分自身をコンパイルできるので、作るのに Rust はいりません。
+コンパイラは自分自身をコンパイルします。
 
 残る問題は1つです。まだ WebAssembly のコンパイラがないうちに、最初の1回をどう動かすか。その答えが
 [`lang0.py`](lang0.py) です。Lang core（コンパイラを書くのに使っている Lang の部分）を Python に
@@ -24,9 +24,8 @@ sh bootstrap/build.sh          # できたものは build/ に入ります
 | 4 | `node host/run.mjs --allow build/stage3.wasm compiler/main.lang build/lang.wasm` | `lang` コマンド。[Python と C](../docs/scripts.ja.md) で書いたプログラムも動かします |
 
 `stage1.wasm`・`stage2.wasm`・`stage3.wasm` は1バイトも違いません。WebAssembly で動くコンパイラは、
-Python が動かしたときとまったく同じことをします。Rust 版の Lang でコンパイラを動かしても同じバイト列に
-なるので、3つの実装がコンパイラのどの部分の意味についても一致しています。CI が変更のたびにこれを
-確かめます。
+Python が動かしたときとまったく同じことをします。コンパイラのどの部分の意味についても、2つが一致している
+ということです。CI が変更のたびにこれを確かめます。
 
 x86-64 プロセッサの Linux では、このあとコンパイラを実行ファイルにして、自分自身と `stage3.wasm` を
 1バイトも違わずに作り直せることを確かめます。さらに `lang` コマンドの実行ファイル `build/lang` を作り、
@@ -42,13 +41,13 @@ x86-64 プロセッサの Linux では、このあとコンパイラを実行フ
 | `tests/calls` | 式 1600 個あまりと、それぞれの結果（または、止まるときのエラー）。どれも、そのままと関数の中の2通りで動かします |
 | `tests/scripts` | Python と C で書いたプログラムと、python3 と gcc での結果（`tests/scripts.mjs` が動かします） |
 
-`tests/run.mjs` は、どの版の Lang でも動かせます。CI は同じテストを Rust 版でも動かすので、2つに
-違いがあればすぐに分かります。
+`tests/run.mjs` は、モジュールでも実行ファイルでもテストを動かせます。`--with` を付けると、Lang の
+プログラムを動かすほかのコマンドも試せます。
 
 ```sh
 node tests/run.mjs build/lang.wasm
 node tests/run.mjs --native build/lang
-node tests/run.mjs --with "target/release/lang --allow"
+node tests/run.mjs --with "python3 bootstrap/lang0.py" core
 node tests/page.mjs build/lang.wasm build/lang   # 画面のあるプログラム。ChromeかChromiumで試します
 node web/build.mjs && node tests/playground.mjs   # ブラウザで試すページ。これもブラウザで試します
 ```
