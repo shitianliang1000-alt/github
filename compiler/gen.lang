@@ -730,7 +730,9 @@ fn load(c, path, id) {
     amounts: false
   }
   c.modules[path] = m
-  if front == nil {
+  if m.raw {
+    m.stmts = parser.outline(src, path)
+  } else if front == nil {
     m.stmts = parser.parse(src, path)
   } else {
     read = front.read
@@ -965,7 +967,7 @@ fn compile_raw(c, fr) {
     f.locals[p] = held(i - 1, 0)
   }
   new_locals(f, fr)
-  body_tail(f, fr.def.body)
+  body_tail(f, parser.body_of(fr.def))
   i64c(f, NIL)
 }
 
@@ -973,7 +975,7 @@ fn compile_raw(c, fr) {
 fn new_locals(f, fr) {
   assigned = {}
   declared = {}
-  assigned_names(fr.def.body, assigned, declared)
+  assigned_names(parser.body_of(fr.def), assigned, declared)
   for n in keys(assigned) {
     if not has(f.locals, n) and (has(declared, n) or not has(fr.module.vars, n)) {
       # Its first value decides what kind of number it is for.
@@ -1082,7 +1084,7 @@ fn type_there(f, fr, items) {
   if short_form(fr) != nil {
     result = raw_type(f, short_form(fr))
   } else {
-    result = type_after(f, fr.def.body)
+    result = type_after(f, parser.body_of(fr.def))
   }
   f.inside -= 1
   f.locals = outer
@@ -1311,7 +1313,7 @@ fn call_raw(f, fr, items, line, as_cond) {
 # The statements of a function that is put where it is called: leaves what
 # it returns, or 0. Only its last statement may return.
 fn body_here(f, fr) {
-  body = fr.def.body
+  body = parser.body_of(fr.def)
   new_locals(f, fr)
   n = len(body)
   for i in 1..n - 1 {
@@ -1361,7 +1363,7 @@ fn call_widest(f, fr) {
 fn short_form(fr) {
   if not fr.looked_at {
     fr.looked_at = true
-    body = fr.def.body
+    body = parser.body_of(fr.def)
     if len(body) == 1 {
       s = body[1]
       e = nil
