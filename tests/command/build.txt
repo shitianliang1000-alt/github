@@ -51,3 +51,10 @@ exit 2
 $ lang --lang ja build app/album.lang album.html --with other/x.txt
 lang: プログラムは other/x.txt を読む許可を求めていません
 exit 2
+
+=== the output can also come after -o
++++ hello.lang
+print("hello")
+$ lang build hello.lang -o nowhere/hello.wasm
+$ show hello
+there is no such file

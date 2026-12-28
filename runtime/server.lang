@@ -193,7 +193,7 @@ fn let_in() {
       store(c + 32, 0)
       if load(c + 16) == 0 {
         store(c + 16, FIRST_ROOM)
-        store(c + 24, core.alloc(FIRST_ROOM))
+        store(c + 24, core.alloc_plain(FIRST_ROOM))
       }
       return 0
     }
@@ -246,7 +246,7 @@ fn hear(c) {
     close(c)
   } else if need > load(c + 16) {
     store(c + 16, 2 * need)
-    store(c + 24, core.alloc(2 * need))
+    store(c + 24, core.alloc_plain(2 * need))
     mem_copy(load(c + 24), p, have)
   }
 }

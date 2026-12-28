@@ -122,6 +122,7 @@ further out; `--runtime folder` names another one.
 | `runtime/big.lang` | whole numbers of any size |
 | `runtime/numbers.lang` | fractions and approximate numbers |
 | `runtime/math.lang` | powers, logarithms and angles |
+| `runtime/heap.lang` | takes back the memory of what a program can no longer reach |
 | `runtime/linux.lang` | what an executable asks Linux for: memory, a stack, writing, files, threads |
 | `runtime/prelude.lang` | the built-in functions written in ordinary Lang (`sort`, `map`, `num`, …) |
 | `runtime/units.lang`, `runtime/amounts.lang` | which units there are, and calculating with money, weights, times and percentages |
@@ -132,7 +133,7 @@ further out; `--runtime folder` names another one.
 | `runtime/keeping.lang`, `runtime/slots.lang` | hand the values of the variables from one input of the interactive mode to the next |
 | `runtime/tests.lang` | runs the tests of a program one after the other, and shows what went wrong |
 | `runtime/trace.lang` | when an error happens, finds out from the stack which functions led to it |
-| `runtime/matrix.lang` | matrices and vectors: making, combining and showing them, taking them back, dividing the work among threads |
+| `runtime/matrix.lang` | matrices and vectors: making, combining and showing them, dividing the work among threads |
 | `runtime/vectors.lang` | the calculations with many numbers at once, for processors that work on 2, 4 or 8 |
 | `runtime/matrices.lang` | `sum`, `max` and others for programs that also give them matrices |
 | `runtime/windows.lang`, `runtime/fields.lang` | windows: what is in them, what was typed into the fields, what happens when a button is pressed |
@@ -247,7 +248,7 @@ they run the WebAssembly module.
 These still need the Rust version of Lang. They will be added in about this
 order:
 
-- giving memory back (executables take back matrices, but there is no
-  garbage collector for the rest yet; the compiler compiling itself uses
-  110 MB, and 210 MB for an executable)
+- giving memory back in WebAssembly (executables take back what a program can
+  no longer reach, and the compiler as such a file needs about 150 MB for
+  itself)
 - executables for other systems than Linux on x86-64

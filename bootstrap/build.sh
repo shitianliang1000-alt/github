@@ -64,7 +64,10 @@ if [ "$(uname -s) $(uname -m)" = "Linux x86_64" ]; then
   node tests/run.mjs --native "$out/lang" --width 0 matrices
   node tests/run.mjs --native "$out/lang" --width 1 matrices
   echo "And taking back matrices at every chance, and always with several threads:"
-  node tests/run.mjs --native "$out/lang" --collect matrices
+  node tests/run.mjs --native "$out/lang" --collect blocks callbacks classes csv errors functions \
+    json lists matrices names text-functions units
+  echo "Memory:"
+  node tests/memory.mjs "$out/lang"
   LANG_THREADS=4 node tests/run.mjs --native "$out/lang" --threads matrices
   echo "Programs written in Lang, Python and C, run at once:"
   node tests/run.mjs --with "$out/lang --allow" core

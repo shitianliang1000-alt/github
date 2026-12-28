@@ -275,8 +275,8 @@ fn quarters(b) {
 
 # The same with exact numbers. Its error is as small for the largest x.
 fn many_quarters(b) {
-  start = core.HEAP
-  p = core.alloc(4 * PI_DIGITS)
+  start = core.here()
+  p = core.alloc_plain(4 * PI_DIGITS)
   put(p, 0, "314159265358979323846264338327950288419716939937510582097494")
   put(p, 60, "459230781640628620899862803482534211706798214808651328230664")
   put(p, 120, "709384460955058223172535940812848111745028410270193852110555")

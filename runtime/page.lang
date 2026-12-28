@@ -108,7 +108,8 @@ fn rt_read_picture(path, name) {
   n = core.BYTES
   found = core.list_new(3)
   core.lpush(found, type_of(p, n))
-  core.lpush(found, core.small(p))
+  # In a cell the address is found by heap.lang, and not in a number.
+  core.lpush(found, core.cell_new(p))
   core.lpush(found, core.small(n))
   return found
 }
@@ -180,7 +181,7 @@ fn is_at(p, text) {
 
 # The text that a picture is, when it is a drawing.
 fn rt_drawing(at, size) {
-  return core.utf8_decode(core.untag(at), core.untag(size), 1)
+  return core.utf8_decode(load(at + 8), core.untag(size), 1)
 }
 
 # ---------------------------------------------------------------- for the page
@@ -195,7 +196,7 @@ fn rt_windows() {
 
 # The page puts n bytes here.
 fn rt_room(n) {
-  return core.alloc(n)
+  return core.alloc_plain(n)
 }
 
 # The n bytes of JSON at p say what somebody did. Returns the place of the
@@ -210,7 +211,7 @@ fn rt_answer(p, n) {
   for i in 0..<core.llen(photos) {
     room += core.untag(core.lget(core.lget(photos, i), 3)) / 3 * 4 + 64
   }
-  r = core.alloc(room)
+  r = core.alloc_plain(room)
   at = r + 8
   if core.llen(photos) > 0 {
     # {"photos":{"3":"data:image/png;base64,…"}, before the rest. They are not
@@ -223,7 +224,7 @@ fn rt_answer(p, n) {
       }
       at = put(put(put(at, "\""), core.lget(one, 0)), "\":\"data:")
       at = put(put(at, core.lget(one, 1)), ";base64,")
-      at = core.base64(core.untag(core.lget(one, 2)), core.untag(core.lget(one, 3)), at)
+      at = core.base64(load(core.lget(one, 2) + 8), core.untag(core.lget(one, 3)), at)
       at = put(at, "\"")
     }
     at = put(at, "\},")

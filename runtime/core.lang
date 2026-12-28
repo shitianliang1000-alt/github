@@ -25,8 +25,8 @@
 #   map       +4 how many keys, +8 room for how many, +16 where the entries
 #             are (a key and a value, 8 bytes each, in the order they were
 #             added), +24 the index (4 bytes a slot: an entry's number + 1,
-#             or 0), +32 how many slots (a power of 2). A map with few keys
-#             has no index: +32 is 0. +12 is another map that is asked for
+#             or 0), +12 how many slots (a power of 2). A map with few keys
+#             has no index: +12 is 0. +32 is another map that is asked for
 #             keys that this one does not have, or 0.
 #   function  +4 how many variables of the functions around it it has with
 #             it, +8 the address of what is known about it (below), +16 those
@@ -68,7 +68,8 @@
 # of any class: 0 when this class has none, 8i + 1 for its field i (from 0),
 # 8i + 3 when that is constant, and for a method the function + 2.
 #
-# Memory is taken in order and never given back yet.
+# Memory that nothing in the program can reach any more is taken back: see
+# heap.lang.
 
 import "big"
 import "errnos"
@@ -127,8 +128,23 @@ var SELF = 0
 # compiler/native.lang).
 var HANDLER = 0
 
+# The free piece of memory that new things are put in, and a map of what is in
+# use (see heap.lang).
 var HEAP = 0
 var HEAP_END = 0
+var MAP = 0
+# What the map says about the place where something starts: a block of memory
+# with anything in it, one without addresses, a list or a map, which says
+# itself how much of its room it uses, or the numbers of a matrix. After a gap
+# nothing is in use up to the next one of these.
+let BLOCK = 1
+let PLAIN = 3
+let LISTED = 5
+let NUMBERS = 7
+let GAP = 32
+# The tests set this to a number n: then every n-th new thing starts a
+# collection.
+let ALWAYS = 0
 var OUT = 0
 var OUT_LEN = 0
 var OUT_FD = 1
@@ -145,44 +161,144 @@ var SLICE_N = 0
 
 # ---------------------------------------------------------------- memory
 
-# Memory for something new. There may be anything in it.
+# Memory for something new, at a multiple of 16. There may be anything in it.
+# It is in use as long as its address, or one inside of it, is in a variable,
+# on the stack, or in something else that is in use.
 fn alloc(size) {
+  if COLLECTS == 1 {
+    if ALWAYS > 0 {
+      heap.now_and_then()
+    }
+  }
   p = HEAP
-  HEAP = p + bit_and(size + 7, -8)
+  HEAP = p + bit_and(size + 15, -16)
   if HEAP > HEAP_END {
-    grow()
+    return more(p, size, BLOCK)
+  }
+  if COLLECTS == 1 {
+    store8(MAP + shift_right(p, 4), BLOCK)
   }
   return p
 }
 
-# Gives back the memory from p on: nothing there is needed any more.
-fn give_back(p) {
-  HEAP = p
-}
-
-# Gets memory up to p, for work that ends before the next alloc.
-fn reserve(p) {
-  if p > HEAP_END {
-    top = HEAP
-    HEAP = p
-    grow()
-    HEAP = top
-  }
-}
-
-fn grow() {
-  have = memory_pages()
-  need = shift_right(HEAP - have * 65536 + 65535, 16)
-  more = need
-  if more < shift_right(have, 1) {
-    more = shift_right(have, 1)
-  }
-  if memory_grow(more) < 0 {
-    if memory_grow(need) < 0 {
-      no_more_memory()
+# The same for something in which there will be no addresses, like the
+# characters of a text: nothing is looked for there.
+fn alloc_plain(size) {
+  if COLLECTS == 1 {
+    if ALWAYS > 0 {
+      heap.now_and_then()
     }
   }
-  HEAP_END = memory_pages() * 65536
+  p = HEAP
+  HEAP = p + bit_and(size + 15, -16)
+  if HEAP > HEAP_END {
+    return more(p, size, PLAIN)
+  }
+  if COLLECTS == 1 {
+    store8(MAP + shift_right(p, 4), PLAIN)
+  }
+  return p
+}
+
+# The same for a list or a map: only those of its items are looked at that it
+# says it has.
+fn alloc_listed(size) {
+  if COLLECTS == 1 {
+    if ALWAYS > 0 {
+      heap.now_and_then()
+    }
+  }
+  p = HEAP
+  HEAP = p + bit_and(size + 15, -16)
+  if HEAP > HEAP_END {
+    return more(p, size, LISTED)
+  }
+  if COLLECTS == 1 {
+    store8(MAP + shift_right(p, 4), LISTED)
+  }
+  return p
+}
+
+# The same for a matrix, at a multiple of `step`, which is a power of 2 up to
+# 1024. Only the address of its beginning says that it is in use.
+fn alloc_numbers(size, step) {
+  if COLLECTS == 1 {
+    if ALWAYS > 0 {
+      heap.now_and_then()
+    }
+  }
+  skip = bit_and(-HEAP, step - 1)
+  p = HEAP + skip
+  if p + bit_and(size + 15, -16) > HEAP_END {
+    size += step - 16
+    p = HEAP
+    HEAP += bit_and(size + 15, -16)
+    return bit_and(more(p, size, NUMBERS) + step - 1, -step)
+  }
+  if COLLECTS == 1 {
+    if skip > 0 {
+      store8(MAP + shift_right(HEAP, 4), GAP)
+    }
+    store8(MAP + shift_right(p, 4), NUMBERS)
+  }
+  HEAP = p + bit_and(size + 15, -16)
+  return p
+}
+
+fn more(p, size, what) {
+  if COLLECTS == 1 {
+    return heap.more(p, size, what)
+  }
+  if HEAP > HEAP_END {
+    want(HEAP)
+    HEAP_END = memory_pages() * 65536
+  }
+  return p
+}
+
+# Gets memory up to p: 1, or 0 when there is none.
+fn up_to(p) {
+  have = memory_pages()
+  need = shift_right(p + 65535, 16) - have
+  if need > 0 {
+    n = shift_right(have, 1)
+    if need > n {
+      n = need
+    }
+    if memory_grow(n) < 0 {
+      if memory_grow(need) < 0 {
+        return 0
+      }
+    }
+  }
+  return 1
+}
+
+fn want(p) {
+  if up_to(p) == 0 {
+    no_more_memory()
+  }
+}
+
+# Where new things are put now. give_back(here()) says later that nothing that
+# was made since then is needed any more. That is only a hint: when they were put
+# somewhere else in between, `collect` finds them.
+fn here() {
+  if COLLECTS == 1 {
+    return HEAP + shift_left(bit_and(heap.MOVES, 262143), 44)
+  }
+  return HEAP
+}
+
+fn give_back(place) {
+  if COLLECTS == 1 {
+    if shift_right(place, 44) != bit_and(heap.MOVES, 262143) {
+      return 0
+    }
+    heap.go_back(bit_and(place, 17592186044415))
+    return 0
+  }
+  HEAP = place
 }
 
 fn no_more_memory() {
@@ -219,11 +335,16 @@ fn least(a, b) {
 # Memory and output: all that a program in another language needs first.
 fn rt_memory() {
   HEAP = HEAP_START
-  HEAP_END = memory_pages() * 65536
   if SESSION == 1 {
-    keeping.bring_back()
+    HEAP = keeping.bring_back()
   }
-  OUT = alloc(OUT_SIZE)
+  if COLLECTS == 1 {
+    heap.begin(HEAP)
+  } else {
+    HEAP = bit_and(HEAP + 15, -16)
+    HEAP_END = memory_pages() * 65536
+  }
+  OUT = alloc_plain(OUT_SIZE)
   return NIL
 }
 
@@ -231,7 +352,7 @@ fn rt_start() {
   rt_memory()
   big.ready()
   # The texts of one character from 0 to 255, made once.
-  CHARS = alloc(16 * 256)
+  CHARS = alloc_plain(16 * 256)
   for c in 0..255 {
     p = CHARS + 16 * c
     store32(p, T_TEXT)
@@ -278,7 +399,7 @@ fn keep_out() {
 }
 
 fn keeping_room(size) {
-  p = alloc(size + 16)
+  p = alloc_plain(size + 16)
   store(p, size)
   store(p + 8, 0)
   return p
@@ -398,7 +519,7 @@ fn pack(b) {
   if is_packed(v) {
     return v
   }
-  p = alloc(16)
+  p = alloc_plain(16)
   store32(p, T_FLOAT)
   store32(p + 4, 0)
   store(p + 8, b)
@@ -528,7 +649,7 @@ fn kind_name(v) {
 # ---------------------------------------------------------------- text
 
 fn text_new(n) {
-  t = alloc(12 + 4 * n)
+  t = alloc_plain(12 + 4 * n)
   store32(t, T_TEXT)
   store32(t + 4, n)
   store32(t + 8, 0)
@@ -803,7 +924,8 @@ fn sb_new() {
   b = IDLE
   if b == 0 {
     b = alloc(24)
-    store(b, alloc(256))
+    store(b, 0)
+    store(b, alloc_plain(256))
     store(b + 16, 64)
   } else {
     IDLE = load(b + 8)
@@ -819,7 +941,7 @@ fn sb_room(b, more) {
     while n + more > cap {
       cap = cap * 2
     }
-    d = alloc(4 * cap)
+    d = alloc_plain(4 * cap)
     mem_copy(d, load(b), 4 * n)
     store(b, d)
     store(b + 16, cap)
@@ -1632,7 +1754,7 @@ fn has_letter_of(name, other) {
 # of the other.
 fn letters_between(a, b) {
   n = tlen(b)
-  row = alloc(8 * n + 8)
+  row = alloc_plain(8 * n + 8)
   for j in 0..n {
     store(row + 8 * j, j)
   }
@@ -1712,7 +1834,7 @@ fn want_bits(v, i, name) {
 
 # An empty list with room for cap items.
 fn list_new(cap) {
-  l = alloc(24 + 8 * cap)
+  l = alloc_listed(24 + 8 * cap)
   store32(l, T_LIST)
   store32(l + 4, 0)
   store32(l + 8, cap)
@@ -1753,7 +1875,7 @@ fn lpush(l, v) {
 # [a, b, …]: a list with n items, nil for now, right after its first 24
 # bytes; the program puts the values there.
 fn list_of(n) {
-  l = alloc(24 + 8 * n)
+  l = alloc_listed(24 + 8 * n)
   store32(l, T_LIST)
   store32(l + 4, n)
   store32(l + 8, n)
@@ -1826,7 +1948,7 @@ fn pair(a, b) {
 # ---------------------------------------------------------------- maps
 
 fn map_new() {
-  m = alloc(40)
+  m = alloc_listed(40)
   store32(m, T_MAP)
   store32(m + 4, 0)
   store32(m + 8, 0)
@@ -1837,14 +1959,14 @@ fn map_new() {
 
 # Gives a map more names: when it has no such key, `others` is asked for it.
 fn rt_more_names(m, others) {
-  store32(m + 12, others)
+  store(m + 32, others)
   return m
 }
 
 # \{a: …, b: …\}: a map with a copy of these n entries right after its first 40
 # bytes; the program puts the values there.
 fn map_of(entries, n) {
-  m = alloc(40 + 16 * n)
+  m = alloc_listed(40 + 16 * n)
   store32(m, T_MAP)
   store32(m + 4, n)
   store32(m + 8, n)
@@ -1912,7 +2034,7 @@ fn hash(t) {
 # The number of the entry with this key (from 0), or -1.
 fn map_find(m, key) {
   entries = load(m + 16)
-  size = load(m + 32)
+  size = load32(m + 12)
   if size == 0 {
     # Few keys: look at each. Most are the very text that is looked for.
     n = mcount(m)
@@ -1954,7 +2076,7 @@ fn map_find(m, key) {
 # The address of the value of a key, or 0.
 fn value_place(m, key) {
   p = load(m + 16)
-  if load(m + 32) == 0 {
+  if load32(m + 12) == 0 {
     # The names of fields are the same texts everywhere in a program.
     stop = p + 16 * mcount(m)
     while p < stop {
@@ -1966,8 +2088,8 @@ fn value_place(m, key) {
   }
   e = map_find(m, key)
   if e < 0 {
-    if load32(m + 12) != 0 {
-      return value_place(load32(m + 12), key)
+    if load(m + 32) != 0 {
+      return value_place(load(m + 32), key)
     }
     return 0
   }
@@ -1977,8 +2099,8 @@ fn value_place(m, key) {
 fn map_get(m, key) {
   e = map_find(m, key)
   if e < 0 {
-    if load32(m + 12) != 0 {
-      return map_get(load32(m + 12), key)
+    if load(m + 32) != 0 {
+      return map_get(load(m + 32), key)
     }
     return MISSING
   }
@@ -2009,7 +2131,7 @@ fn map_set(m, key, v) {
   store(entries + 16 * n + 8, v)
   store32(m + 4, n + 1)
   if n >= FEW_KEYS {
-    if 2 * (n + 1) > load(m + 32) {
+    if 2 * (n + 1) > load32(m + 12) {
       map_reindex(m)
     } else {
       map_slot(m, key, n)
@@ -2019,7 +2141,7 @@ fn map_set(m, key, v) {
 }
 
 fn map_slot(m, key, e) {
-  mask = load(m + 32) - 1
+  mask = load32(m + 12) - 1
   index = load(m + 24)
   i = bit_and(hash(key), mask)
   while load32(index + 4 * i) != 0 {
@@ -2031,17 +2153,17 @@ fn map_slot(m, key, e) {
 fn map_reindex(m) {
   n = load32(m + 4)
   if n <= FEW_KEYS {
-    store(m + 32, 0)
+    store32(m + 12, 0)
     return 0
   }
   size = 8
   while size < 4 * n {
     size = size * 2
   }
-  index = alloc(4 * size)
+  index = alloc_plain(4 * size)
   mem_fill(index, 0, 4 * size)
   store(m + 24, index)
-  store(m + 32, size)
+  store32(m + 12, size)
   for e in 0..<n {
     map_slot(m, mkey(m, e), e)
   }
@@ -4499,7 +4621,7 @@ fn b_args() {
   l = list_new(n)
   for i in 0..<n {
     size = host_arg_size(i)
-    buf = alloc(size + 1)
+    buf = alloc_plain(size + 1)
     host_arg_copy(i, buf)
     lpush(l, utf8_decode(buf, size, 0))
   }
@@ -4624,7 +4746,7 @@ fn utf8_decode(p, n, skip_mark) {
 # The UTF-8 bytes of a text, in new memory; BYTES says how many.
 fn utf8_encode(t) {
   n = tlen(t)
-  p = alloc(4 * n + 1)
+  p = alloc_plain(4 * n + 1)
   k = 0
   for i in 0..<n {
     c = tchar(t, i)
@@ -4655,7 +4777,7 @@ fn utf8_encode(t) {
 # The same with a 0 after them, as the system wants it.
 fn c_text(t) {
   p = utf8_encode(t)
-  q = alloc(BYTES + 1)
+  q = alloc_plain(BYTES + 1)
   mem_copy(q, p, BYTES)
   store8(q + BYTES, 0)
   return q
@@ -4759,7 +4881,7 @@ fn read_file(path, name) {
   if size < 0 {
     fail_file(path, size, 1)
   }
-  buf = alloc(size + 1)
+  buf = alloc_plain(size + 1)
   got = host_file_read(p, n, buf, size)
   if got < 0 {
     fail_file(path, got, 1)
@@ -4799,7 +4921,7 @@ fn b_write_text(path, v) {
 fn b_write_bytes(path, l) {
   want_list(l, 2, named("write_bytes"))
   n = llen(l)
-  data = alloc(n + 1)
+  data = alloc_plain(n + 1)
   for i in 0..<n {
     v = lget(l, i)
     if bit_and(v, 1) == 0 or v < 1 or v > 511 {
@@ -4824,7 +4946,7 @@ fn b_file_exists(path) {
 # after the last one.
 fn base64(p, n, into) {
   letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-  table = alloc(64)
+  table = alloc_plain(64)
   for i in 0..<64 {
     store8(table + i, tchar(letters, i))
   }

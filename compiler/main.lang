@@ -228,9 +228,21 @@ fn runtime_folder(asked) {
 
 # ---------------------------------------------------------------- compiling
 
+# The file that `lang build` is to make, or nil when nobody has said it.
+fn output_asked(o) {
+  if o.out != nil {
+    return o.out
+  }
+  if len(o.files) > 1 {
+    return o.files[2]
+  }
+  return nil
+}
+
 # Whether the command makes a page for browsers.
 fn is_page(o) {
-  return o.todo == "build" and len(o.files) > 1 and ends_with(o.files[2], ".html")
+  output = output_asked(o)
+  return o.todo == "build" and output != nil and ends_with(output, ".html")
 }
 
 # The program as {bytes, needs}: an executable or a module, and what it asks
@@ -257,9 +269,9 @@ fn output_for(file) {
 }
 
 fn build(o, runtime) {
-  output = output_for(o.file)
-  if len(o.files) > 1 {
-    output = o.files[2]
+  output = output_asked(o)
+  if output == nil {
+    output = output_for(o.file)
   }
   if is_page(o) {
     program = compiled(o, runtime, false)

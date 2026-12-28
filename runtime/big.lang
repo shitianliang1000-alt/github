@@ -32,7 +32,7 @@ fn ready() {
 }
 
 fn new(n, neg) {
-  b = core.alloc(16 + 4 * n)
+  b = core.alloc_plain(16 + 4 * n)
   store32(b, T_BIG)
   store32(b + 4, n)
   store32(b + 8, neg)
@@ -287,7 +287,7 @@ fn decimal(sb, x) {
   }
   # The powers 10^(9 * GROUPS * 2^k), the last one more than half as long as
   # x: where each is and how many digits it has.
-  start = core.HEAP
+  start = core.here()
   powers = core.alloc(16 * 32)
   k = -1
   groups = n + n / 14 + 1
@@ -301,9 +301,9 @@ fn decimal(sb, x) {
       groups = 2 * groups
     }
   }
-  w = core.alloc(4 * n)
+  w = core.alloc_plain(4 * n)
   mem_copy(w, x + 16, 4 * n)
-  out = core.alloc(36 * groups)
+  out = core.alloc_plain(36 * groups)
   put_decimal(out, w, n, k, powers, groups)
   end = out + 36 * groups
   while load32(out) == 48 {
@@ -337,7 +337,7 @@ fn from_decimal(p, n) {
   }
   # Nine digits have less than 30 bits.
   r = new(n / 9 + 1, 0)
-  start = core.HEAP
+  start = core.here()
   k = -1
   powers = core.alloc(16 * 32)
   if n > 9 * GROUPS {
@@ -484,16 +484,16 @@ fn mul_digits(r, a, na, b, nb) {
     }
     return 0
   }
-  start = core.HEAP
+  start = core.here()
   if na == nb {
-    mul_same(r, a, b, na, core.alloc(20 * na + 1024))
+    mul_same(r, a, b, na, core.alloc_plain(20 * na + 1024))
     core.give_back(start)
     return 0
   }
   # Pieces of a, each as long as b.
   mem_fill(r, 0, 4 * (na + nb))
-  room = core.alloc(20 * nb + 1024)
-  piece = core.alloc(8 * nb)
+  room = core.alloc_plain(20 * nb + 1024)
+  piece = core.alloc_plain(8 * nb)
   i = 0
   while i < na {
     k = core.least(nb, na - i)
@@ -598,24 +598,24 @@ fn div_digits(q, r, a, na, b, nb) {
     return 0
   }
   # Both are multiplied by 2^k, so that the highest bit of b is 1.
-  start = core.HEAP
+  start = core.here()
   k = leading_zeros(load32(b + 4 * nb - 4)) - 32
-  d = core.alloc(4 * nb)
+  d = core.alloc_plain(4 * nb)
   up_bits(d, b, nb, k)
   nq = na - nb + 1
   if nb < MANY_DIVIDING or nq < MANY_DIVIDING {
-    u = core.alloc(4 * na + 4)
+    u = core.alloc_plain(4 * na + 4)
     store32(u + 4 * na, up_bits(u, a, na, k))
     div_rows(q, u, na + 1, d, nb)
   } else {
     # As many digits at a time as b has.
     times = (nq + nb - 1) / nb
     nu = nb * (times + 1)
-    u = core.alloc(4 * nu)
+    u = core.alloc_plain(4 * nu)
     mem_fill(u, 0, 4 * nu)
     store32(u + 4 * na, up_bits(u, a, na, k))
-    parts = core.alloc(4 * nb * times)
-    room = core.alloc(4 * nb)
+    parts = core.alloc_plain(4 * nb * times)
+    room = core.alloc_plain(4 * nb)
     i = nb * (times - 1)
     while i >= 0 {
       div_same(parts + 4 * i, u + 4 * i, d, nb, room)
@@ -737,7 +737,7 @@ fn less_one(p, n) {
 # The first of the powers of ten, 10^(9 * GROUPS), and the next after the
 # one at `place`: its square. Both return how many digits it has.
 fn first_power(place) {
-  p = core.alloc(4 * GROUPS)
+  p = core.alloc_plain(4 * GROUPS)
   store32(p, 1)
   n = 1
   repeat GROUPS {
@@ -751,7 +751,7 @@ fn first_power(place) {
 fn next_power(place) {
   p = load(place)
   n = load(place + 8)
-  r = core.alloc(8 * n)
+  r = core.alloc_plain(8 * n)
   mul_digits(r, p, n, p, n)
   store(place + 16, r)
   store(place + 24, used(r, 2 * n))
@@ -790,9 +790,9 @@ fn put_decimal(out, w, n, k, powers, groups) {
     put_decimal(out + 36 * groups, w, n, k - 1, powers, groups)
     return 0
   }
-  start = core.HEAP
-  q = core.alloc(4 * (n - np + 1))
-  r = core.alloc(4 * np)
+  start = core.here()
+  q = core.alloc_plain(4 * (n - np + 1))
+  r = core.alloc_plain(4 * np)
   div_digits(q, r, w, n, p, np)
   put_decimal(out, q, n - np + 1, k - 1, powers, groups)
   put_decimal(out + 36 * groups, r, np, k - 1, powers, groups)
@@ -847,14 +847,14 @@ fn get_decimal(r, p, n, k, powers) {
   }
   low = shift_left(9 * GROUPS, k)
   high = n - low
-  start = core.HEAP
-  a = core.alloc(4 * (high / 9 + 1))
+  start = core.here()
+  a = core.alloc_plain(4 * (high / 9 + 1))
   na = get_decimal(a, p, high, k - 1, powers)
-  b = core.alloc(4 * (low / 9 + 1))
+  b = core.alloc_plain(4 * (low / 9 + 1))
   nb = get_decimal(b, p + 4 * high, low, k - 1, powers)
   t = load(powers + 16 * k)
   nt = load(powers + 16 * k + 8)
-  product = core.alloc(4 * (na + nt + 1))
+  product = core.alloc_plain(4 * (na + nt + 1))
   if na < nt {
     mul_digits(product, t, nt, a, na)
   } else {

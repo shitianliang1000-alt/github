@@ -59,13 +59,15 @@ fn image() {
   return core.HEAP_START + 64
 }
 
-# Before anything else is in the heap (core.rt_memory).
+# Before anything else is in the heap (core.rt_memory). Returns the place after
+# the image.
 fn bring_back() {
   n = slots.size(slots.IMAGE)
-  core.HEAP = image()
+  core.want(image() + n)
   if n > 0 {
-    slots.copy(slots.IMAGE, core.alloc(n))
+    slots.copy(slots.IMAGE, image())
   }
+  return image() + n
 }
 
 # When the program knows its units.
@@ -147,9 +149,14 @@ fn rt_keep(values, names) {
   FOUND = core.alloc(8 * MOST_NAMES)
   COUNT = 0
   LAST = 0
-  FROM = bit_and(core.HEAP + 4095, -4096)
+  # From here on, one thing comes right after the other.
+  if COLLECTS == 1 {
+    FROM = heap.in_order(4096)
+  } else {
+    FROM = bit_and(core.HEAP + 4095, -4096)
+    core.HEAP = FROM
+  }
   FURTHER = image() - FROM
-  core.HEAP = FROM
   core.alloc(HEAD)
   mem_fill(FROM, 0, HEAD)
   store(FROM + 16, world.SEED)
@@ -163,7 +170,7 @@ fn rt_keep(values, names) {
   bring(FROM + 40)
   p = FROM + HEAD
   while p < core.HEAP {
-    p += look_over(p)
+    p += bit_and(look_over(p) + 15, -16)
   }
   store(FROM + 8, LAST)
   done = slots.put(slots.NEXT_IMAGE, FROM, core.HEAP - FROM)
@@ -255,14 +262,14 @@ fn take(v) {
     store(new + 16, new + 24 + FURTHER)
     mem_copy(new + 24, load(v + 16), 8 * n)
   } else if kind == core.T_MAP {
-    slots_here = load(v + 32)
+    slots_here = load32(v + 12)
     new = core.alloc(40 + 16 * n + 4 * slots_here)
     index = new + 40 + 16 * n
     store32(new + 8, n)
-    store32(new + 12, load32(v + 12))
+    store32(new + 12, slots_here)
     store(new + 16, new + 40 + FURTHER)
     store(new + 24, index + FURTHER)
-    store(new + 32, slots_here)
+    store(new + 32, load(v + 32))
     mem_copy(new + 40, load(v + 16), 16 * n)
     if slots_here > 0 {
       mem_copy(index, load(v + 24), 4 * slots_here)
@@ -323,7 +330,7 @@ fn look_over(p) {
   kind = load32(p)
   n = load32(p + 4)
   if kind == 0 {
-    return 8
+    return 16
   }
   if kind == core.T_LIST {
     bring_all(p + 24, n)
@@ -331,11 +338,11 @@ fn look_over(p) {
   }
   if kind == core.T_MAP {
     bring_all(p + 40, 2 * n)
-    others = load32(p + 12)
+    others = load(p + 32)
     if others != 0 {
-      store32(p + 12, take(others))
+      store(p + 32, take(others))
     }
-    return 40 + 16 * n + bit_and(4 * load(p + 32) + 7, -8)
+    return 40 + 16 * n + 4 * load32(p + 12)
   }
   if kind == core.T_MATRIX {
     return load(p + 48)
@@ -355,7 +362,7 @@ fn look_over(p) {
     bring(p + 8)
     note(p + 16, number_of_unit(load(p + 16)))
   }
-  return bit_and(size_of(kind, n) + 7, -8)
+  return size_of(kind, n)
 }
 
 # The place p is for something that has this number.

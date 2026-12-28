@@ -258,6 +258,7 @@ export function run(module, options) {
 //   name     what the program is called, as it was given
 //   code     the number that its own statements ended with
 //   windows  whether it can be asked for its windows
+//   size     how much memory it has, in bytes
 //   answer   gives the windows as they are after what somebody did: a list of
 //            events and a map, as in runtime/windows.lang. The first time the
 //            list is empty.
@@ -440,6 +441,9 @@ export function open(
     name,
     code: code ?? 0,
     windows,
+    get size() {
+      return memory.buffer.byteLength;
+    },
     answer(events) {
       const said = encoder.encode(JSON.stringify(events));
       let found = { ended: code, windows: [] };

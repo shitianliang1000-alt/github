@@ -1,0 +1,139 @@
+Programs that make far more than fits into the memory they may have: every
+round of a loop makes something new, and only a little of it is needed
+afterwards. If nothing was taken back, each of them would need more than 100 MB.
+
+=== 10 MB: lists
+total = 0
+for i in 1..200000 {
+  xs = map(1..20, x => x * i)
+  total += sum(xs) + len(xs + [i])
+}
+print(total)
+---
+4200025200000
+
+=== 10 MB: texts
+letters = 0
+for i in 1..200000 {
+  line = "{i}: " + "abc " * 10
+  words = split(upper(line), " ")
+  letters += len(join(words, "-")) + len(replace(line, "b", "xyz"))
+}
+print(letters)
+---
+22977790
+
+=== 10 MB: functions
+fn counter(start) {
+  n = start
+  () => { n += 1; n }
+}
+total = 0
+for i in 1..2000000 {
+  next = counter(i)
+  next()
+  total += next()
+}
+print(total)
+---
+2000005000000
+
+=== 10 MB: maps
+total = 0
+for i in 1..300000 {
+  one = {name: "n{i}", size: i, parts: {left: i, right: [i, i + 1]}}
+  one["more"] = one.size * 2
+  for key, value in one {
+    if key == "more" { total += value }
+  }
+  total += one.parts.right[2]
+}
+print(total)
+---
+135000750000
+
+=== 10 MB: objects
+class Point {
+  x
+  y = 0
+  fn moved(by) => Point(self.x + by, self.y - by)
+}
+p = Point(0)
+for i in 1..3000000 {
+  p = p.moved(1)
+}
+print(p, p.x + p.y)
+---
+Point(x: 3000000, y: -3000000) 0
+
+=== 10 MB: large numbers
+a = 0
+b = 1
+for i in 1..50000 {
+  next = a + b
+  a = b
+  b = next
+}
+text = str(a)
+print(len(text), text[1..10], text[-10..-1])
+---
+10450 1077773489 2373553125
+
+=== 10 MB: fractions and amounts
+paid = 0 円
+part = 0
+for i in 1..1000000 {
+  paid += (i mod 7) * 110 円
+  part += 1 / (1 + i mod 5) - 1 / (1 + i mod 5)
+}
+print(paid, part)
+---
+329999780円 0
+
+=== 20 MB: matrices
+total = 0
+for i in 1..2000 {
+  m = matrix([[i, 2], [3, 4]])
+  v = vector(1..20000) * i
+  total += sum(m @ m) + v[2]
+}
+print(total)
+---
+2682770000
+
+=== 10 MB: errors that are caught
+caught = 0
+for i in 1..1000000 {
+  try {
+    if i mod 2 == 0 { error("no {i}") }
+    x = [1, 2][i mod 3 + 1]
+  } catch e {
+    caught += len(str(e))
+  }
+}
+print(caught > 0)
+---
+true
+
+=== 20 MB: a list that grows and gets shorter again
+total = 0
+for i in 1..300 {
+  xs = []
+  for k in 1..5000 { push(xs, [k]) }
+  while len(xs) > 10 { pop(xs) }
+  total += len(xs)
+}
+print(total)
+---
+3000
+
+=== 10 MB: words, in Japanese
+# lang: ja
+合計 = 0
+それぞれ i を 1..400000 から {
+  行 = 分割("りんご,みかん,ぶどう", ",")
+  合計 += 長さ(結合(行, "、"))
+}
+表示(合計)
+---
+4400000

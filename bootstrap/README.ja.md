@@ -117,6 +117,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `runtime/big.lang` | どれだけ大きくてもよい整数 |
 | `runtime/numbers.lang` | 分数と、およその数（近似値） |
 | `runtime/math.lang` | べき乗、対数、角度の計算 |
+| `runtime/heap.lang` | プログラムがもう使えない値のメモリを取り戻す |
 | `runtime/linux.lang` | 実行ファイルが Linux に頼むこと：メモリ、スタック、出力、ファイル、スレッド |
 | `runtime/prelude.lang` | 普通の Lang で書いた組み込み関数（`sort`、`map`、`num` など） |
 | `runtime/units.lang`、`runtime/amounts.lang` | どんな単位があるかと、お金・重さ・時間・パーセントの計算 |
@@ -127,7 +128,7 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 | `runtime/keeping.lang`、`runtime/slots.lang` | 対話モードで、変数の値を次の入力に渡す |
 | `runtime/tests.lang` | プログラムのテストを順に動かして、まちがいを見せる |
 | `runtime/trace.lang` | エラーが起きたとき、そこまでに呼ばれた関数をスタックから調べる |
-| `runtime/matrix.lang` | 行列とベクトル：作る、組み合わせる、表示する、メモリを返す、スレッドで分担する |
+| `runtime/matrix.lang` | 行列とベクトル：作る、組み合わせる、表示する、スレッドで分担する |
 | `runtime/vectors.lang` | たくさんの数の計算を、2個・4個・8個ずつ行う部分 |
 | `runtime/matrices.lang` | 行列も使うプログラムのための `sum`、`max` など |
 | `runtime/windows.lang`、`runtime/fields.lang` | 画面：何が並んでいるか、入力欄に打たれたもの、ボタンが押されたときにすること |
@@ -220,9 +221,8 @@ OS も同じ方法で足していけます。それまでは、WebAssembly の�
 
 次のことには、まだ Rust 版の Lang が必要です。だいたいこの順で足していきます。
 
-- メモリを返すこと（実行ファイルは行列のメモリを返しますが、そのほかのためのガーベジコレクタは
-  まだありません。コンパイラが自分をコンパイルするときに使うのは 110 MB、実行ファイルにするときは
-  210 MB です）
+- WebAssembly でメモリを取り戻すこと（実行ファイルでは、プログラムがもう使えない値のメモリを
+  取り戻します。実行ファイルになったコンパイラが自分をコンパイルするのに使うのは、約 150 MB です）
 - x86-64 の Linux 以外の実行ファイル
 
 

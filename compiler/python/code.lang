@@ -63,6 +63,7 @@ let COMPARE_NUMBER = {"==": 0, "!=": 1, "<": 2, "<=": 3, ">": 4, ">=": 5}
 fn new_state(units, own, runtime_dir, as_native) {
   c = gen.new_program(runtime_dir, as_native)
   c.needs = permissions.everything()
+  c.collects = false
   gen.more_host(c)
   for name in RUNTIME {
     c.ids[gen.join_path(runtime_dir, "python/" + name + ".lang")] = "py." + name

@@ -75,6 +75,7 @@ let PARTS = {
   command: ["encodings", "slots", "command"],
   world: ["calendar", "encodings", "world"],
   keeping: ["slots", "keeping"],
+  heap: ["heap"],
   trace: ["trace"],
   dates: ["calendar", "encodings", "world", "dates"],
   json: ["json"],
@@ -221,6 +222,9 @@ fn empty_program(as_native) {
     # Whether the program uses matrices and numbers with units, and whether it
     # throws anything, and catches errors.
     matrices: false, amounts: false, throws: false, catches: false, testing: false,
+    # Whether memory that it does not need any more is taken back while it runs
+    # (../runtime/heap.lang): not for programs in C, which do that themselves.
+    collects: as_native,
     # Whether it has windows, and where the page for them is, and what opens
     # it.
     windows: false, hidden: {}, page: 0, open_page: 0,
@@ -291,6 +295,7 @@ fn tell_files(c) {
         copy.consts.MATRICES = one_if(c.matrices)
         copy.consts.AMOUNTS = one_if(c.amounts)
         copy.consts.CATCHES = one_if(c.catches)
+        copy.consts.COLLECTS = one_if(c.collects)
         copy.consts.TESTING = one_if(c.testing)
         copy.consts.SESSION = one_if(c.session != nil)
         copy.consts.TRACES = one_if(c.traced)
@@ -484,6 +489,9 @@ fn load_parts(c, dir) {
   }
   if c.traced {
     used.trace = true
+  }
+  if c.collects {
+    used.heap = true
   }
   if c.session != nil {
     if c.windows {

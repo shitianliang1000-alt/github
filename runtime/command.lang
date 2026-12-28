@@ -418,6 +418,7 @@ fn ended_by_hand() {
   if NATIVE == 1 {
     if CALLS >= 0 {
       # Two files, each with what it is asked for and then what there is.
+      start = core.here()
       asked = core.alloc(16)
       store32(asked, 0)
       store32(asked + 4, 1)
@@ -425,7 +426,7 @@ fn ended_by_hand() {
       store32(asked + 12, 1)
       system(7, real(asked), 2, -1)
       pressed = load32(asked + 12) > 65535
-      core.give_back(asked)
+      core.give_back(start)
       if pressed {
         forget_calls()
       }
@@ -437,11 +438,12 @@ fn ended_by_hand() {
 
 fn forget_calls() {
   if NATIVE == 1 {
+    start = core.here()
     p = core.alloc(128)
     while system(0, CALLS, real(p), 128) > 0 {
       # There may be more than one.
     }
-    core.give_back(p)
+    core.give_back(start)
   }
 }
 

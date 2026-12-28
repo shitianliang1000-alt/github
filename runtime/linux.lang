@@ -70,6 +70,12 @@ var MOST_PAGES = 0
 var ROOM = 0
 var GUARD_AT = 0
 var STACK_END = 0
+# The map of the heap (see heap.lang), and after it room for what is still to
+# be looked at there.
+var MAP_AT = 0
+var OWNERS_AT = 0
+var TO_DO_AT = 0
+let TO_DO_SIZE = 1048576
 # How many numbers with a point the processor's registers have: 2 (0), 4 (1)
 # or 8 (2). See vectors.lang. The tests also run with a lower MOST_WIDTH.
 var WIDTH = 0
@@ -136,14 +142,28 @@ fn get_memory() {
     first -= PAGE
   }
   # As above, and right at this address (1048576).
-  while system(MAP, first, size, 3, 1064994, -1, 0) != first {
+  while system(MAP, first, size + map_size(size), 3, 1064994, -1, 0) != first {
     size = bit_and(shift_right(size, 1), -BIG_PAGE)
     if size < 16 * BIG_PAGE {
       no_memory()
     }
   }
+  if COLLECTS == 1 {
+    MAP_AT = first - real(0) + size
+    TO_DO_AT = MAP_AT + map_size(size) - TO_DO_SIZE
+    # It starts with address 0.
+    OWNERS_AT = MAP_AT + shift_right(size, 4) + PAGE
+  }
   MOST_PAGES = shift_right(first - real(0) + size, 16)
   PAGES = least(shift_right(core.HEAP_START, 16) + 17, MOST_PAGES)
+}
+
+# How much memory it takes to look after so much.
+fn map_size(size) {
+  if COLLECTS == 1 {
+    return shift_right(size, 4) + shift_right(size, 13) + BIG_PAGE + TO_DO_SIZE
+  }
+  return 0
 }
 
 fn finish() {

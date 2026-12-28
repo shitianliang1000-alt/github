@@ -427,7 +427,7 @@ fn closest(n, d) {
   if n == ZERO {
     return 0
   }
-  start = core.HEAP
+  start = core.here()
   # q = n / d * 2^k has 61 or 62 bits.
   k = 61 + length(d) - length(n)
   if k > 0 {
@@ -726,7 +726,7 @@ fn digits_quickly(b, p) {
 
 # The same without an error.
 fn digits_exactly(b, p, up) {
-  start = core.HEAP
+  start = core.here()
   n = core.small(parts(b))
   d = ONE
   if POWER > 0 {
@@ -1500,8 +1500,8 @@ fn in_text(v) {
   }
   # The digits, one after the other, how many of them come after the point
   # (-1: there is no point), and how many places the point moves.
-  start = core.HEAP
-  p = core.alloc(4 * n)
+  start = core.here()
+  p = core.alloc_plain(4 * n)
   k = 0
   after = -1
   places = 0
