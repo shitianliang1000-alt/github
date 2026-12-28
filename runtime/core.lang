@@ -411,13 +411,32 @@ fn rt_by_line() {
 
 fn out_flush() {
   if OUT_LEN > 0 {
+    k = 0
     if KEPT == 0 {
-      host_write(OUT_FD, OUT, OUT_LEN)
+      k = host_write(OUT_FD, OUT, OUT_LEN)
     } else {
       keep_out()
     }
     OUT_LEN = 0
+    if k < 0 and OUT_FD == 1 {
+      out_lost(k)
+    }
   }
+}
+
+# The disk is full, or something like that. A program whose output is lost
+# must not end as if all was well.
+fn out_lost(error) {
+  LINE = 0
+  show_error(said("file"), say1(said("could not write the output: \{}"), os_text(error)), 0, 0)
+  out_flush()
+  host_exit(1)
+  unreachable()
+}
+
+# What an error of the system means: "No space left on device (os error 28)".
+fn os_text(error) {
+  return say2("\{} (os error \{})", errnos.text(0 - error), int_text(0 - error))
 }
 
 fn keep_out() {
@@ -3309,6 +3328,9 @@ fn op_int(v) {
   if bit_and(n, 1) == 1 {
     return n
   }
+  if is_whole(n) {
+    fail(said("limit"), said("the range is too large"), 0)
+  }
   t = said("range ends must be whole numbers (not \{})")
   fail(said("type"), say1(t, repr(v)), 0)
 }
@@ -4940,7 +4962,7 @@ fn fail_file(path, error, use) {
   } else if error == -30 {
     why = said("nothing can be saved here")
   } else {
-    why = say2("\{} (os error \{})", errnos.text(0 - error), int_text(0 - error))
+    why = os_text(error)
     for i in 0..<tlen(path) {
       if tchar(path, i) == 0 {
         why = "file name contained an unexpected NUL byte"

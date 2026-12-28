@@ -20,6 +20,26 @@ function sleep(ms) {
   if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
+// Whether a file is where one of the folders of a path should be.
+function inTheWay(folder) {
+  const found = fs.statSync(folder, { throwIfNoEntry: false });
+  if (found) return !found.isDirectory();
+  const above = path.dirname(folder);
+  return above !== folder && inTheWay(above);
+}
+
+// Gives the name of a file to `todo`. When a file is in the way of a folder,
+// Windows only says that nothing is there: this tells the two apart, as Linux
+// does.
+export function withPath(name, todo) {
+  try {
+    return todo(name);
+  } catch (e) {
+    if (e.code !== "ENOENT" || !inTheWay(path.dirname(name))) throw e;
+    throw Object.assign(new Error("a file"), { code: "ENOTDIR" });
+  }
+}
+
 //   write    gets what the program writes (nothing: it goes to the screen)
 //   start    runs a module, for call 1005
 //   again    runs this program again, for call 1009
@@ -38,22 +58,7 @@ export function nodeSystem({
     // A / at the end asks for a folder.
     return path.resolve(here, name) + (/[/\\]$/.test(name) ? path.sep : "");
   };
-  // Whether a file is where one of the folders of this path should be.
-  const inTheWay = (folder) => {
-    const found = fs.statSync(folder, { throwIfNoEntry: false });
-    if (found) return !found.isDirectory();
-    const above = path.dirname(folder);
-    return above !== folder && inTheWay(above);
-  };
-  const opened = (name, how, mode) => {
-    try {
-      return fs.openSync(name, how, mode);
-    } catch (e) {
-      // Windows only says that nothing is there.
-      if (e.code !== "ENOENT" || !inTheWay(path.dirname(name))) throw e;
-      throw Object.assign(new Error("a file"), { code: "ENOTDIR" });
-    }
-  };
+  const opened = (name, how, mode) => withPath(name, (at) => fs.openSync(at, how, mode));
   // Programs in Lang get paths with /, on Windows too.
   const slashes = (name) => name.replaceAll(path.sep, "/");
   // What the last command of the shell wrote.

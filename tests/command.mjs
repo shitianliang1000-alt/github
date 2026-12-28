@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 // Runs programs with the lang command as somebody would who types it, and
 // compares all that it shows: output, questions, errors with their places
-// and hints, and the number that it ends with. The same tests are for every
-// version of the command:
+// and hints, and the number that it ends with:
 //
-//   node tests/command.mjs target/release/lang       the one written in Rust
-//   node tests/command.mjs build/lang                the one written in Lang
+//   node tests/command.mjs build/lang                the command
 //   node tests/command.mjs build/lang.wasm           the same as a module
 //
 // After that, names of files in tests/command to run only those.
@@ -204,11 +202,6 @@ async function runTest(test) {
   }
 }
 
-// The version written in Rust shows an imported file as ./shop.lang.
-const compared = (call) => [call.text, call.got].map((text) => (
-  text.map((l) => l.replace(/( --> |\(called at )\.\//, "$1"))
-));
-
 function difference(want, got) {
   const part = (lines) => lines.map((l) => `      ${l}`).join("\n");
   return `    wanted:\n${part(want)}\n    but got:\n${part(got)}`;
@@ -240,7 +233,7 @@ for (const name of names) {
   }
   for (const test of tests) {
     const wrong = test.calls.filter((call) => {
-      const [want, got] = compared(call);
+      const { text: want, got } = call;
       return want.join("\n") !== got.join("\n");
     });
     if (wrong.length === 0) {
@@ -250,7 +243,7 @@ for (const name of names) {
     failed += 1;
     console.log(`FAIL ${test.name}`);
     for (const call of wrong) {
-      console.log(`  ${call.line}\n${difference(...compared(call))}`);
+      console.log(`  ${call.line}\n${difference(call.text, call.got)}`);
     }
   }
 }
@@ -272,11 +265,32 @@ async function closedPipe() {
   return ["SIGPIPE", 128 + 13].includes(ended) && said === "" ? "" : `it ended with ${ended}, and said: ${said}`;
 }
 
+// `lang report.lang > report.txt` on a full disk: the program says that its
+// output is lost. Returns what is wrong, or nothing.
+async function fullDisk() {
+  const folder = mkdtempSync(join(tmpdir(), "lang-command-"));
+  writeFileSync(join(folder, "report.lang"), "print(\"hello\")\n");
+  const [first, ...rest] = [...start, "report.lang"];
+  const child = spawn(first, rest, {
+    cwd: folder, env, stdio: ["ignore", openSync("/dev/full", "w"), "pipe"], timeout: 30000,
+  });
+  let said = "";
+  child.stderr.on("data", (data) => { said += data; });
+  const ended = await new Promise((done) => { child.on("close", done); });
+  rmSync(folder, { recursive: true, force: true });
+  const want = "error[file]: could not write the output: No space left on device (os error 28)\n";
+  return ended === 1 && said === want ? "" : `it ended with ${ended}, and said: ${said}`;
+}
+
 if (topics.length === 0 && !options.write) {
-  const wrong = await closedPipe();
-  if (wrong) console.log(`FAIL output that nobody reads: ${wrong}`);
-  if (wrong) failed += 1;
-  else passed += 1;
+  const cases = { "output that nobody reads": closedPipe };
+  if (existsSync("/dev/full")) cases["output to a full disk"] = fullDisk;
+  for (const [name, works] of Object.entries(cases)) {
+    const wrong = await works();
+    if (wrong) console.log(`FAIL ${name}: ${wrong}`);
+    if (wrong) failed += 1;
+    else passed += 1;
+  }
 }
 
 console.log(`${passed} passed, ${failed} failed${others ? `, ${others} not for Windows` : ""}`);

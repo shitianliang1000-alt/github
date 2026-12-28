@@ -349,7 +349,12 @@ export function open(
           done += n;
         }
       } else {
-        write(fd, bytes(ptr, len));
+        try {
+          write(fd, bytes(ptr, len));
+        } catch (e) {
+          if (e.code === "EPIPE" || !(e.code in ERRORS)) throw e;
+          return -ERRORS[e.code];
+        }
       }
       return 0;
     },

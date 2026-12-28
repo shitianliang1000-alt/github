@@ -9,7 +9,7 @@ import {
 import { constants } from "node:os";
 import { basename, dirname, join, parse, resolve, sep } from "node:path";
 import { isInside, open } from "./lang.mjs";
-import { nodeSystem } from "./system.mjs";
+import { nodeSystem, withPath } from "./system.mjs";
 
 // Shows bytes on the screen (1) or among the errors (2).
 export function show(fd, data) {
@@ -87,7 +87,7 @@ export function disk(folder = ".") {
       const real = follow(path);
       return places.some((p) => isInside(lead(p), real, sep)) ? real : null;
     },
-    read: (name) => readFileSync(place(name)),
+    read: (name) => withPath(place(name), (path) => readFileSync(path)),
     write(name, data) {
       const path = place(name);
       makeFolder(path);
@@ -95,12 +95,13 @@ export function disk(folder = ".") {
       // that is running cannot be written over, so it gets a new file.
       const program = data[0] === 0x7f && String.fromCharCode(...data.subarray(1, 4)) === "ELF";
       if (program) rmSync(path, { force: true });
-      writeFileSync(path, data);
+      withPath(path, () => writeFileSync(path, data));
       if (program) chmodSync(path, 0o777 & ~process.umask());
     },
     append(name, data) {
-      makeFolder(place(name));
-      appendFileSync(place(name), data);
+      const path = place(name);
+      makeFolder(path);
+      withPath(path, () => appendFileSync(path, data));
     },
     exists(name) {
       try {
@@ -110,7 +111,7 @@ export function disk(folder = ".") {
         return 0;
       }
     },
-    names: (name) => readdirSync(place(name)),
+    names: (name) => withPath(place(name), (path) => readdirSync(path)),
   };
 }
 
@@ -121,6 +122,8 @@ export function disk(folder = ".") {
 //   folder   where names of files without a folder are looked for (the folder
 //            of this process when missing)
 export function openWithNode(module, { args = [], name = "", write = show, byLine = false, folder } = {}) {
+  // Programs in Lang get paths with /, on Windows too.
+  name = name.replaceAll(sep, "/");
   const world = { write, byLine, files: disk(folder) };
   let shown = null;
   // When nobody reads what a program writes any more (`lang a.lang | head`),

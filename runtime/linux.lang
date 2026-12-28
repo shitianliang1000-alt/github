@@ -554,10 +554,6 @@ fn write(fd, p, n) {
       p += k
       n -= k
     } else if k != INTERRUPTED {
-      if fd == 1 {
-        complain("error[file]: the output cannot be written\n")
-        exit(1)
-      }
       return k
     }
   }

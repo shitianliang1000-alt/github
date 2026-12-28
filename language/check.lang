@@ -255,6 +255,7 @@ fn check_tree(c) {
   c.covered = 0
   tree.walk(c.tree, node => note_folder(c, node))
   tree.walk(c.tree, node => check_node(c, node))
+  tree.walk(c.tree, node => check_import(c, node))
   tree.walk(c.tree, node => check_colors(c, node))
   tree.walk(c.tree, node => check_design(c, node))
   c.places = tree.places_of(c.tree)
@@ -455,6 +456,38 @@ fn folder_of(path) {
     return "."
   }
   return path[1..i]
+}
+
+# Only programs in Lang can be imported. Data is read: `import "prices.csv"`.
+let TABLES = ["csv", "tsv"]
+let OTHER_DATA = ["txt", "json", "md", "html", "xlsx", "pdf"]
+let OTHER_PROGRAMS = ["py", "c", "h", "js"]
+
+fn check_import(c, node) {
+  if node.k != "import" {
+    return nil
+  }
+  parts = split(lower(node.path), ".")
+  ending = parts[-1]
+  if len(parts) == 1 or not (ending in TABLES + OTHER_DATA + OTHER_PROGRAMS) {
+    return nil
+  }
+  hint = nil
+  if not (ending in OTHER_PROGRAMS) {
+    reader = "read_text"
+    if ending in TABLES {
+      reader = "read_csv"
+    }
+    language = c.own
+    if language == nil {
+      language = "en"
+    }
+    line = permissions.line_for("files.read", language) + " \"" + folder_of(node.path) + "\""
+    hint = messages.say("read data files with \{\} and friends after declaring \{\}",
+      [languages.named(reader), line])
+  }
+  add_problem(c, "error", "file", messages.say("only .lang files can be imported (\{\})", [node.path]),
+    hint, node.start, node.end)
 }
 
 fn use_permission(c, name, permission, node) {
