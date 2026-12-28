@@ -722,6 +722,7 @@
   /* A few choices are circles beside each other. */
   & .segments {
     display: flex;
+    flex: 0 1 auto;
     flex-wrap: wrap;
     gap: 0 calc(20 * var(--pt));
     padding: 0;

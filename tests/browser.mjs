@@ -349,10 +349,11 @@ export function same(got, want, what) {
   if (a !== b) throw new Error(`${what}: got ${a}, not ${b}`);
 }
 
-// Whether everything is on the page, on a phone and on a large screen, and
-// has a name for screen readers.
+// Whether everything is on the page, on phones and on a large screen, and has a
+// name for screen readers. No screen is narrower than 320, also when somebody
+// makes everything larger (WCAG 2.2, 1.4.10).
 export async function fits(page) {
-  for (const width of [360, 1280]) {
+  for (const width of [320, 360, 1280]) {
     await page.size(width, 700);
     await pause(60);
     const wide = await page.get("document.documentElement.scrollWidth");
