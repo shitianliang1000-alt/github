@@ -12,6 +12,8 @@ export const EXAMPLES = [
     { name: `windows/split_bill_${language}.lang`, title: "w.share", for: [language] })),
   { name: "windows/pancakes_ja.lang", title: "w.pancakes", for: ["ja"], files: ["photos/pancakes.svg"] },
   { name: "windows/pancakes.lang", title: "w.pancakes", for: OTHERS, files: ["photos/pancakes.svg"] },
+  { name: "windows/calculator_ja.lang", title: "w.calculator", for: ["ja"] },
+  { name: "windows/calculator.lang", title: "w.calculator", for: OTHERS },
   { name: "windows/power_ja.lang", title: "w.power", for: ["ja"] },
   { name: "windows/budget_ja.lang", title: "w.budget", for: ["ja"], files: ["data/家計簿.csv"] },
   { name: "windows/budget.lang", title: "w.budget", for: OTHERS, files: ["data/spending.csv"] },

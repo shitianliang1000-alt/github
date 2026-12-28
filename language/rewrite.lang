@@ -15,6 +15,7 @@
 # Natural wording is written the usual way: 「こんにちは」を表示する becomes
 # print(「こんにちは」).
 
+import "designing"
 import "detect"
 import "languages"
 import "lexer"
@@ -23,6 +24,7 @@ import "natural"
 import "parser"
 import "permissions"
 import "tree"
+import "../runtime/designs"
 import "../runtime/units"
 
 # Pi in each language, in the order of words.LANGUAGES.
@@ -46,12 +48,13 @@ fn translate(src, into, load, folder, standard = false) {
   runs = []
   add_runs(src, parser.split_objects(src, found.toks, own, keywords), own, keywords, runs)
   known = names_of_program(parsed.tree, load, folder)
+  properties = properties_in(parsed.tree, own)
   # The words of the result decide which keywords it has, so names that need
   # backticks may show only in the result.
   used = [into]
   while true {
     t = {
-      src: src, to: into, own: own, known: known, info: parsed.info,
+      src: src, to: into, own: own, known: known, info: parsed.info, properties: properties,
       keywords: languages.keywords_in(used), langs: used, skip: {},
       commands: {}, edits: []
     }
@@ -105,6 +108,24 @@ fn names_of_program(statements, load, folder) {
   add_imports(n, statements, load, folder, {})
   add_all(n.members, keys(n.defined))
   return n
+}
+
+# Where a program names what it gives to the design of its windows, and what
+# each of these names stands for.
+fn properties_in(statements, own) {
+  found = {}
+  tree.walk(statements, node => note_properties(node, own, found))
+  return found
+}
+
+fn note_properties(node, own, found) {
+  if node.k == "call" and node.f.k == "name" and designing.thing_of(node.f.name, own) != nil {
+    for e in node.args {
+      if e.k == "named" and designs.property(e.name) != nil {
+        found[e.start] = designs.property(e.name)
+      }
+    }
+  }
 }
 
 fn add_all(set, more) {
@@ -582,7 +603,10 @@ fn name_at(t, toks, i, name) {
   defined = i > 1 and toks.kinds[i - 1] == "kw" and toks.vals[i - 1] == "fn"
   new = nil
   if unit or is_sign(toks, i + 1, ":") {
-    new = nil
+    if has(t.properties, toks.starts[i]) {
+      # heading("Menu", size: 34)
+      new = designs.name_for(t.properties[toks.starts[i]], t.to)
+    }
   } else if defined and has(t.known.special, name) {
     new = special_name(t, name)
   } else if not part {

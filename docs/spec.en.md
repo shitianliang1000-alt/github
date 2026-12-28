@@ -761,7 +761,7 @@ cake: 450 750
 
 - The value of a call is that of `return`, or else the last value of the body. When the last statement is an `if` or a block, it is the last value in there. After any other statement it is `nil`.
 - Arguments are given in order, or by name after those: `f(1, b: 2)`. Each parameter needs exactly one value. A parameter with a default can be left out; the default is worked out at each call that needs it, and can use the parameters before it. Parameters with defaults come last.
-- Built-in functions take their arguments in order only.
+- Built-in functions take their arguments in order only. After these, the functions for windows take [how something should look](windows.en.md#design) by name: `button("Add", corners: 0) { … }`.
 - `x => x + 1`, `(a, b) => a + b` and `fn(a, b) { … }` are functions without a name. Functions are values like any others.
 
 ```lang

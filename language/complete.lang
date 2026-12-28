@@ -7,9 +7,11 @@
 # signature, the shape of an outline or an English word, and `doc` says what
 # the item is for.
 #
-# Kinds: keyword outline builtin function class name constant unit color.
+# Kinds: keyword outline builtin function class name constant unit color
+# property value.
 
 import "colors"
+import "designing"
 import "detect"
 import "draft"
 import "languages"
@@ -22,6 +24,7 @@ import "outlines"
 import "swatches"
 import "symbols"
 import "translate"
+import "../runtime/designs"
 import "../runtime/tones"
 import "../runtime/units"
 import "words"
@@ -69,10 +72,14 @@ fn suggest(src, at, page) {
   }
   named = swatches.typed_from(d, at)
   if named != nil {
-    # color("gr
-    start = named
+    # color("gr, align: "c
+    start = named.start
     s.typed = lower(src[start + 1..at])
-    offer_colors(s)
+    if named.kind == "color" {
+      offer_colors(s)
+    } else {
+      offer_values(s, named.kind)
+    }
   } else if quoted {
     offer_own_names(s, src[start + 1..at])
   } else if not around.silent {
@@ -86,6 +93,9 @@ fn suggest(src, at, page) {
       }
     }
     if not s.for_unit and not s.after_number {
+      if not s.dot {
+        offer_design(s, start)
+      }
       offer_own_names(s, src[start + 1..at])
       offer_functions(s)
       if not s.dot {
@@ -257,6 +267,71 @@ fn offer_units(s) {
 fn offer_colors(s) {
   for i, one in tones.colors() {
     offer(s, tones.names_in(s.language)[i], "color", tones.names_of(one), false, i, {detail: one[1]})
+  }
+}
+
+fn offer_values(s, kind) {
+  for i, word in designs.words_in(kind, s.language) {
+    spelled = designs.names_of(designs.VALUES[kind][i])
+    more = {}
+    if s.language != "en" {
+      more = {detail: spelled[1]}
+    }
+    offer(s, word, "value", spelled, false, i, more)
+  }
+}
+
+# What a window, or something in it, can be given to look different: after
+# window("Menu", and heading("Tea", size: 20,
+fn offer_design(s, start) {
+  toks = s.draft.toks
+  i = last_before(toks, start)
+  if not (names.sign_at(toks, i) in ["(", ","]) {
+    return nil
+  }
+  call = designing.call_before(toks, i, s.draft.own)
+  if call == nil {
+    return nil
+  }
+  if call.thing == "design" and len(call.given) == 0 {
+    # design(button, …)
+    for thing in designs.THINGS {
+      name = languages.name_in(thing, s.language)
+      if not has(s.draft.own, name) {
+        about = languages.ABOUT[thing]
+        doc = about.en
+        if languages.NOW.reader == "ja" {
+          doc = about.ja
+        }
+        offer(s, name, "builtin", [thing] + about.others, false, 0, {detail: name, doc: doc})
+      }
+    }
+  }
+  # What a function needs comes first.
+  rank = -1
+  if call.first and call.thing != "design" or call.thing == "print" {
+    rank = 4
+  }
+  given = map(call.given, designs.property)
+  for i, one in designs.PROPERTIES {
+    english = designs.first_of(one[2])
+    if designing.fits(english, call.thing) and not (english in given) {
+      name = designs.name_in(one[2], s.language)
+      value = designing.ABOUT[english].offer
+      if value == "\"\"" {
+        value = join(quotes_in(s.language))
+        select = [len(name) + 3, len(name) + 3]
+      } else {
+        if value == "true" {
+          value = languages.spelled_in("true", s.language)
+        }
+        select = [len(name) + 2, len(name) + 2 + len(value)]
+      }
+      offer(s, name, "property", designs.names_of(one[2]), false, rank + i / 100, {
+        insert: name + ": " + value, select: select, detail: designing.shape_of(english, s.language),
+        doc: designing.told(english)
+      })
+    }
   }
 }
 

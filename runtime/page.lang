@@ -80,12 +80,40 @@ fn rt_seconds(v) {
   return core.NIL
 }
 
+# How many points a length is on the page, or a number itself; nil for anything
+# else.
+fn rt_points(v) {
+  if AMOUNTS == 1 {
+    if core.is_amount(v) {
+      return amounts.in_points(v)
+    }
+  }
+  if core.is_number(v) {
+    return v
+  }
+  return core.NIL
+}
+
 fn rt_is_list(v) {
   return core.truth(core.is_list(v) or core.is_obj(v, core.T_RANGE))
 }
 
 fn rt_is_function(v) {
   return core.truth(core.is_obj(v, core.T_FUNC))
+}
+
+fn rt_name_of(f) {
+  return load(load(f + 8) + 32)
+}
+
+# Whether it is a function of the program that can be called without anything,
+# as a block is.
+fn rt_is_block(v) {
+  if not core.is_obj(v, core.T_FUNC) {
+    return core.FALSE
+  }
+  info = load(v + 8)
+  return core.truth(load32(info + 8) == 0 and load32(info + 12) == 0)
 }
 
 # ---------------------------------------------------------------- pictures

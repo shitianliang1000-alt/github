@@ -140,7 +140,7 @@ does that for all of them.
 | `print "{count} left"` | a line of text |
 | `show_big("Total", $99.48)`, `show_big($99.48)` | a large number, for what matters most |
 | `heading("This month")` | a heading |
-| `table(records)` | a table of a list of maps, such as `read_csv` gives, or of one map |
+| `table(records)` | a table of a list of maps, such as `read_csv` gives, or of one map. In a list of lists, such as `[["Fruit", "How many"], ["Apples", 3]]`, a first one with nothing but texts has the titles |
 | `chart({Food: $150, Travel: $36})` | a chart with bars |
 | `line_chart({October: $1207, November: $1456})` | a chart with a line, for what changes over time |
 
@@ -242,12 +242,115 @@ There are 15 names in each language, and `light` and `dark` go with all of them:
 | `light …` | `薄い…` | `浅…` | `연한 …` | `… claro` | `… clair` | `… claro` |
 | `dark …` | `濃い…` | `深…` | `진한 …` | `… oscuro` | `… foncé` | `… escuro` |
 
-Where a color would make words hard to read, Lang makes it a little darker or
-lighter. So one color is enough for bright and for dark screens. On a dark
-screen, `"black"` is white.
+Where a color with a name would make words hard to read, Lang makes it a little
+darker or lighter. So one name is enough for bright and for dark screens. On a
+dark screen, `"black"` is white. A color written as a code is the same on both.
 
 The [extension for VS Code](../editors/vscode/README.md#english) lists the names
 as soon as you type the quote, and shows each color beside its name.
+
+## Design
+
+How things look is up to you: give what you would like to change its name and a
+value, after what `window`, `button` and the others need anyway.
+
+```lang
+window("Soda Bar", background: ["#e3f7ec", "#c9efdf"], font: "rounded", corners: 26, width: 460) {
+  glasses = slider("Melon soda", 1..8, 2, color: "#1f9d6a")
+  show_big("Total", glasses * $4.50, size: 52, background: "#d7263d")
+  button("Order", width: 100%, height: 56, size: 18, background: "#17493a") {
+    print "Thank you!"
+  }
+}
+```
+
+<img src="images/window-design.png" width="420" alt="The window “Soda Bar”: on light green, with round corners, a slider for the number of melon sodas, the total of $9 on red, and a dark green button “Order”">
+
+A color written as a code, such as `"#1f9d6a"`, is always exactly that color. For
+the words on it, Lang takes a color that can be read there; with `text_color` you
+choose it yourself.
+
+### Many things at once
+
+`design` saves you from writing the same thing again and again:
+
+| You write | What changes |
+|---|---|
+| `design(font: "serif")` | the window or the card that it is in |
+| `design(button, corners: 0)` | all buttons there; `design(button, heading, …)` takes several |
+| `design(size: 20, bold: true) { … }` | each thing that the block shows |
+
+What a single `button(…)` says itself comes before all of these.
+
+[The calculator](../examples/windows/calculator.lang) needs nothing more. Its
+body and its display, the size and the corners of its keys, four in each line,
+and their shadows take about ten lines of the program.
+
+<img src="images/window-calculator.png" width="336" alt="A calculator: a dark green body with a light green display, white keys in lines of four, and a coral “=” below them">
+
+### What can be changed
+
+| Name | Value | What it changes |
+|---|---|---|
+| `color` | a color; for charts also a list such as `["red", "blue"]` | buttons, sliders, large numbers and charts |
+| `text_color` | a color | the words |
+| `background` | a color; `["#e3f7ec", "#c9efdf"]` runs from the first, above, into the second; `"none"` for nothing | what is behind it |
+| `size` | a number | the letters; 16 is the usual size |
+| `font` | `"sans"`, `"serif"`, `"rounded"`, `"mono"`, `"handwriting"`, or the name of a font on the computer of the person who looks at it | the shape of the letters |
+| `bold` | `true`, `false`, or a number from 1 to 1000 | how heavy the letters are: 400 is usual, and 700 is bold |
+| `italic`, `underline` | `true`, `false` | slanted letters, a line under them |
+| `align` | `"left"`, `"center"`, `"right"` | where it stands in its line |
+| `line_height` | a number | how high each line is: `1.8` is 1.8 times the size of the letters |
+| `letter_spacing` | a number | room to add between the letters |
+| `corners` | a number | how round the corners are; `0` for square ones |
+| `border` | how wide, a color, or `[2, "red"]` | a line around it |
+| `shadow` | a number, a color, or `[6, "blue"]`; `false` for none | how far it seems to be above what is behind it |
+| `padding` | a number, `[above and below, sides]`, or `[above, right, below, left]` | the room between its edge and what is in it |
+| `margin` | the same | the room around it |
+| `gap` | a number | the room between the things in a `window`, a `card` or a `row` |
+| `width` | a number, or a part such as `50%` | how wide it is; `100%` takes the whole line |
+| `height` | a number, or a part | how high it is, or higher where what is in it needs that; in a table, one can scroll |
+| `columns` | a number | how many things stand side by side in a `window` or a `card`; fewer on a narrow screen |
+| `theme` | `"light"`, `"dark"`, `"auto"` | whether a `window` is bright or dark |
+| `css` | a text | whatever else there is, written as for web pages: `css: "opacity: 0.6"` |
+
+Lengths are numbers, where 16 is the usual size of letters. `5 cm`, with a unit,
+works as well.
+
+A window with a `background` or a `theme` looks the same to everybody. Any other
+window is bright or dark, as people have set their computer or phone. So if you
+write a code for `text_color`, say what is behind the words as well, and they can
+be read on both.
+
+The [extension for VS Code](../editors/vscode/README.md#english) lists all of
+these, and what they do, as soon as you have written `button("Add", `.
+
+These names, too, work in every language:
+
+| English | 日本語 | 中文 | 한국어 | Español | Français | Português |
+|---|---|---|---|---|---|---|
+| `color` | `色` | `颜色` | `색` | `color` | `couleur` | `cor` |
+| `text_color` | `文字色` | `文字颜色` | `글자색` | `color_de_texto` | `couleur_du_texte` | `cor_do_texto` |
+| `background` | `背景` | `背景` | `배경` | `fondo` | `fond` | `fundo` |
+| `size` | `大きさ` | `大小` | `크기` | `tamaño` | `taille` | `tamanho` |
+| `font` | `書体` | `字体` | `글꼴` | `fuente` | `police` | `fonte` |
+| `bold` | `太字` | `粗体` | `굵게` | `negrita` | `gras` | `negrito` |
+| `italic` | `斜体` | `斜体` | `기울임` | `cursiva` | `italique` | `itálico` |
+| `underline` | `下線` | `下划线` | `밑줄` | `subrayado` | `souligné` | `sublinhado` |
+| `align` | `そろえ` | `对齐` | `정렬` | `alineación` | `alignement` | `alinhamento` |
+| `line_height` | `行間` | `行距` | `줄간격` | `interlineado` | `interligne` | `entrelinha` |
+| `letter_spacing` | `字間` | `字距` | `자간` | `interletrado` | `interlettrage` | `espaçamento_de_letras` |
+| `corners` | `角` | `圆角` | `모서리` | `esquinas` | `coins` | `cantos` |
+| `border` | `枠線` | `边框` | `테두리` | `borde` | `bordure` | `borda` |
+| `shadow` | `影` | `阴影` | `그림자` | `sombra` | `ombre` | `sombra` |
+| `padding` | `余白` | `内边距` | `안쪽여백` | `relleno` | `marge_intérieure` | `preenchimento` |
+| `margin` | `外側の余白` | `外边距` | `바깥여백` | `margen` | `marge` | `margem` |
+| `gap` | `間隔` | `间距` | `간격` | `espacio` | `espacement` | `espaço` |
+| `width` | `幅` | `宽度` | `너비` | `ancho` | `largeur` | `largura` |
+| `height` | `高さ` | `高度` | `높이` | `alto` | `hauteur` | `altura` |
+| `columns` | `列` | `列数` | `열` | `columnas` | `colonnes` | `colunas` |
+| `theme` | `テーマ` | `主题` | `테마` | `tema` | `thème` | `tema` |
+| `css` | `css` | `css` | `css` | `css` | `css` | `css` |
 
 ## Pictures
 
@@ -387,7 +490,7 @@ on. Once what was typed is corrected, the window is back.
 
 ## What is still missing
 
-- Choosing a file, and sizes of your own.
+- Choosing a file.
 
 ## Names in seven languages
 
@@ -400,6 +503,7 @@ Every program can use the names of every language.
 | `row` | `横並び` | `横排` | `가로줄` | `fila` | `rangée` | `fileira` |
 | `card` | `カード` | `卡片` | `카드` | `tarjeta` | `carte` | `cartão` |
 | `color` | `色` | `颜色` | `색` | `color` | `couleur` | `cor` |
+| `design` | `デザイン` | `样式` | `디자인` | `diseño` | `style` | `estilo` |
 | `image` | `画像` | `图片` | `이미지` | `imagen` | `image` | `imagem` |
 | `heading` | `見出し` | `标题` | `제목` | `encabezado` | `titre` | `título` |
 | `checkbox` | `チェック` | `复选框` | `체크박스` | `casilla` | `case_à_cocher` | `caixa_de_seleção` |

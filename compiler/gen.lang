@@ -81,7 +81,7 @@ let PARTS = {
   dates: ["calendar", "encodings", "world", "dates"],
   json: ["json"],
   fields: ["page", "fields"],
-  windows: ["json", "page", "fields", "tones", "windows"],
+  windows: ["json", "page", "fields", "tones", "designs", "looks", "windows"],
   csv: ["encodings", "csv"]
 }
 # They are loaded after the program's own files, like this one, which asks the
@@ -5028,9 +5028,10 @@ fn push_args(f, items) {
 fn known_function(f, name) {
   ch = candidates(f, name)
   if len(ch.vars) == 0 {
+    called = name
     name = english(f.m, name)
     if has_built_in(f.c, name) and not has(tables.BUILTINS[name], "value") {
-      return {def: nil, ways: ways_of(f.c, name), name: name}
+      return {def: nil, ways: ways_of(f.c, name), name: name, called: called}
     }
     return nil
   }
@@ -5047,14 +5048,18 @@ fn known_function(f, name) {
 # Whether a function can take n arguments, the last ones given by name. When
 # it cannot, the call is made as if the function was not known: the program
 # stops there with a message, once the arguments are worked out.
-fn fits(found, n, given) {
+fn fits(f, found, n, given) {
   if found == nil {
     return false
   }
   if found.def != nil {
     return match_args(found.def, n, given) != nil
   }
-  return len(given) == 0 and (has(found.ways, str(n)) or has(found.ways, "any"))
+  n = n - len(given)
+  if not has(found.ways, str(n)) and not has(found.ways, "any") {
+    return false
+  }
+  return len(given) == 0 or f.c.windows and found.name in tables.DESIGNED
 }
 
 # Which argument each parameter gets, or 0 for its default value. nil when
@@ -5099,7 +5104,7 @@ fn call_expr(f, e) {
   }
   if callee.k == "name" {
     found = known_function(f, callee.name)
-    if fits(found, len(e.args), e.names) {
+    if fits(f, found, len(e.args), e.names) {
       call_known(f, found, e.args, e.names, e.line)
       return nil
     }
@@ -5116,6 +5121,21 @@ fn call_known(f, found, items, given, line) {
     return nil
   }
   n = len(items)
+  if found.name == "design" {
+    designed(f, items[1..n - len(given)], items, given)
+    rt(f, "windows.rt_design", line)
+    return nil
+  }
+  if len(given) > 0 {
+    items = keep_all(f, items)
+    given_as_map(f, items, given)
+    text_const(f, found.name)
+    text_const(f, found.called)
+    rt(f, "windows.rt_design_next", line)
+    op(f, wasm.DROP)
+    n = n - len(given)
+    items = items[1..n]
+  }
   over = []
   if f.c.matrices and only_looks(found.name, n) {
     for e in items {
@@ -5151,6 +5171,29 @@ fn call_known(f, found, items, given, line) {
   for e in over {
     leave(f, e)
   }
+}
+
+# The arguments of design(button, size: 20) { … }: {size: 20}, and a list of
+# the others, in which a function that makes things is its name.
+fn designed(f, plain, items, given) {
+  given_as_map(f, items, given)
+  others = []
+  for e in plain {
+    if e.k == "name" {
+      found = known_function(f, e.name)
+      if found != nil and found.def == nil and found.name in tables.DESIGNED {
+        e = {k: "text", v: found.name, line: e.line}
+      }
+    }
+    push(others, e)
+  }
+  list_of(f, others)
+}
+
+# The arguments that have names, as a map.
+fn given_as_map(f, items, given) {
+  before = len(items) - len(given)
+  map_of(f, {keys: map(given, g => g.name), values: items[before + 1..len(items)]})
 }
 
 # Whether a built-in function with n arguments is done with them when it
@@ -5302,7 +5345,7 @@ fn field_method(f, e) {
   }
   x = keep(f, e.a)
   fn_place = temp(f)
-  if fits(found, len(e.args) + 1, e.names) {
+  if fits(f, found, len(e.args) + 1, e.names) {
     if has_no_fields(e.a) {
       call_known(f, found, [x] + e.args, e.names, e.line)
       return nil
@@ -5411,7 +5454,7 @@ fn call_member(f, target, e) {
   v = target.scope.names[e.name]
   if names.always_function(v) {
     found = {def: v.defs[1], ways: nil}
-    if fits(found, len(e.args), e.names) {
+    if fits(f, found, len(e.args), e.names) {
       call_known(f, found, e.args, e.names, e.line)
       return nil
     }
@@ -5446,12 +5489,12 @@ fn field(f, e) {
   found = known_function(f, name)
   # x.now cannot be now(x), which takes nothing.
   built_in = has_built_in(f.c, english(f.m, name)) and
-    fits({def: nil, ways: ways_of(f.c, english(f.m, name))}, 1, [])
+    fits(f, {def: nil, ways: ways_of(f.c, english(f.m, name))}, 1, [])
   if len(candidates(f, name).vars) == 0 and not built_in {
     field_only(f, e, "core.op_field")
     return nil
   }
-  if found != nil and found.ways != nil and fits(found, 1, []) {
+  if found != nil and found.ways != nil and fits(f, found, 1, []) {
     x = keep(f, e.a)
     if has_no_fields(e.a) {
       call_known(f, found, [x], [], e.line)

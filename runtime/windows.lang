@@ -9,10 +9,11 @@
 # a state that is found by its label.
 
 import "core"
+import "designs"
 import "fields"
 import "json"
+import "looks"
 import "page"
-import "tones"
 import "world"
 
 # The windows of the program:
@@ -23,17 +24,23 @@ import "world"
 #   order        the fields that it shows now
 #   blocks       those of its buttons and timers, by their ids
 #   told         what these showed when they ran last, by their ids
-#   c            its colors, if the program gives it one
+#   look         its design, as window("…", …) says it
+#   design       the same, and what its block says (see looks.lang)
+#   rules        the designs for all things of a kind in it
 let WINDOWS = []
 
 # What is being made now: the window, what holds the nodes (the window, a card
-# or a row) and the list for them, how often each id has been used, whether it
-# is the block of a button that runs, and not that of the window, and the
-# colors that the program has asked for.
-let NOW = {window: nil, holder: nil, nodes: [], used: {}, pressed: false, c: nil}
+# or a row) and the list for them, how often each id has been used, and whether
+# it is the block of a button that runs, and not that of the window. Then the
+# design that things get from the blocks around them, that of the next thing
+# alone, and those that blocks give to all things of a kind.
+let NOW = {
+  window: nil, holder: nil, nodes: [], used: {}, pressed: false,
+  design: {}, next: {}, rules: {}
+}
 
-# The colors that the program has named, as the page gets them (tones.lang).
-let COLORS = {}
+# The function that makes a node, where that has another name.
+let MADE_BY = {head: "heading", text: "print", field: "input", check: "checkbox", big: "show_big"}
 
 # The pictures that the program has shown. Each has its place here as its
 # number: {type, at, size} for a photo (page.lang), or {text} for a drawing.
@@ -61,10 +68,26 @@ fn is_drawing() {
 }
 
 fn put(node) {
-  if NOW.c != nil {
-    node.c = NOW.c
+  design = NOW.design
+  if len(NOW.rules) > 0 {
+    design = get(NOW.rules, thing_of(node), {}) + design
+  }
+  if len(NOW.next) > 0 {
+    design = design + NOW.next
+    NOW.next = {}
+  }
+  if len(design) > 0 {
+    node.design = looks.fitting(design, thing_of(node))
   }
   push(NOW.nodes, node)
+}
+
+# The function that has made this node.
+fn thing_of(node) {
+  if node.k == "chart" and node.kind == "line" {
+    return "line_chart"
+  }
+  return get(MADE_BY, node.k, node.k)
 }
 
 # ---------------------------------------------------------------- what can be where
@@ -98,17 +121,17 @@ fn want_block(block, i, name) {
   }
 }
 
-# Runs a block that makes the nodes in this one. The color of the node is
-# theirs too.
+# Runs a block that makes the nodes in this one. On the page, they have the
+# letters and the colors of what they are in.
 fn fill(node, block) {
-  before = [NOW.holder, NOW.nodes, NOW.c]
+  before = [NOW.holder, NOW.nodes, NOW.design]
   NOW.holder = node
   NOW.nodes = node.nodes
-  NOW.c = nil
+  NOW.design = {}
   wrong = page.rt_run(block)
   NOW.holder = before[1]
   NOW.nodes = before[2]
-  NOW.c = before[3]
+  NOW.design = before[3]
   if wrong != nil {
     page.rt_again(wrong)
   }
@@ -126,8 +149,9 @@ fn b_window(title, block) {
   want_block(block, 2, name)
   push(WINDOWS, {
     title: title, body: block, nodes: [], wrong: false, states: {}, order: [],
-    blocks: {}, told: {}, c: nil
+    blocks: {}, told: {}, look: NOW.next, design: {}, rules: {}
   })
+  NOW.next = {}
 }
 
 fn b_window_only(block) {
@@ -156,68 +180,119 @@ fn b_card_only(block) {
   b_card("", block)
 }
 
+# ---------------------------------------------------------------- how it looks
+
 # The color of the window, the card or the row that this is in.
 fn b_color(c) {
   want_drawing(named("color"))
-  NOW.holder.c = colors_of(c)
+  add_to_holder({color: looks.colors(c, nil)})
 }
 
-# The color of what the block shows.
+# The color of what the block shows. A list has a color for each line or bar of
+# a chart.
 fn b_color_in(c, block) {
   want_window(named("color"))
   want_block(block, 2, named("color"))
-  before = NOW.c
-  NOW.c = colors_of(c)
+  run_with({color: looks.colors(c, nil)}, {}, block)
+}
+
+fn add_to_holder(design) {
+  NOW.holder.design = get(NOW.holder, "design", {}) + design
+}
+
+# Runs a block whose things have this design, or in which all things of some
+# kinds have the designs in `rules`.
+fn run_with(design, rules, block) {
+  before = [NOW.design, NOW.rules]
+  NOW.design = NOW.design + design
+  NOW.rules = with_rules(NOW.rules, rules)
   wrong = page.rt_run(block)
-  NOW.c = before
+  NOW.design = before[1]
+  NOW.rules = before[2]
   if wrong != nil {
     page.rt_again(wrong)
   }
 }
 
-# A list has a color for each line or bar of a chart.
-fn colors_of(c) {
-  if type(c) == "list" and len(c) > 0 {
-    return map(c, color_of)
+fn with_rules(rules, more) {
+  if len(more) == 0 {
+    return rules
   }
-  return [color_of(c)]
+  made = rules + {}
+  for thing in keys(more) {
+    made[thing] = get(rules, thing, {}) + more[thing]
+  }
+  return made
 }
 
-fn color_of(c) {
-  if type(c) != "string" {
-    core.rt_bad_arg(1, named("color"), said("the name of a color"), c)
-  }
-  if not has(COLORS, c) {
-    lab = tones.find(c)
-    if lab == nil {
-      # Those that are offered in the language of the reader come first.
-      offered = tones.names_in(said("en"))
-      between = ", "
-      if said("en") in ["ja", "zh"] {
-        between = "、"
-      }
-      hint = core.say1(said("the colors are \{}; any other is written like #1a7f5c"),
-        join(offered, between))
-      near = nearest(lower(c), offered)
-      if near == nil {
-        near = nearest(lower(c), tones.names_of(nil))
-      }
-      if near != nil {
-        hint = core.say1(said("did you mean '\{}'?"), near)
-      }
-      core.fail(said("name"), core.say1(said("there is no color '\{}'"), c), hint)
+# design(size: 20): how the window, the card or the row that this is in looks.
+# design(size: 20) \{ … }: the things in the block.
+# design(button, size: 20): all buttons there, or in the block.
+# `given` has what is written with names, and `items` the rest: for a function
+# that makes a thing its name in English.
+fn things_named() {
+  return [
+    named("button"), named("row"), named("card"), named("heading"), named("image"), named("checkbox"),
+    named("slider"), named("select"), named("table"), named("chart"), named("line_chart"), named("show_big"),
+    named("input"), named("print")
+  ]
+}
+
+fn rt_design(given, items) {
+  name = named("design")
+  want_window(name)
+  block = nil
+  if len(items) > 0 {
+    if page.rt_is_block(items[-1]) {
+      block = items[-1]
+      items = items[1..len(items) - 1]
     }
-    COLORS[c] = tones.tones(lab)
   }
-  return COLORS[c]
+  for thing in items {
+    if type(thing) != "string" or not (thing in designs.THINGS) {
+      shown = core.show(thing)
+      hint = core.say2(said("write how something looks with a name: \{}(\{}: 20)"), name, looks.in_words("size"))
+      if page.rt_is_function(thing) {
+        shown = page.rt_name_of(thing)
+        hint = core.say1(said("these can be used: \{}"), looks.listed(things_named()))
+      }
+      core.fail(said("type"), core.say2(said("\{} does not know \{}"), name, shown), hint)
+    }
+  }
+  if block == nil {
+    want_drawing(name)
+  }
+  if len(items) == 0 {
+    if block != nil {
+      run_with(looks.read(given, nil, name), {}, block)
+    } else {
+      add_to_holder(looks.read(given, get(NOW.holder, "k", "window"), name))
+    }
+    return nil
+  }
+  rules = {}
+  for thing in items {
+    rules[thing] = looks.read(given, thing, name)
+  }
+  if block != nil {
+    run_with({}, rules, block)
+  } else {
+    NOW.holder.rules = with_rules(get(NOW.holder, "rules", {}), rules)
+  }
 }
 
-fn nearest(name, names) {
-  near = nil
-  for other in names {
-    near = core.nearer(name, other, near)
+# When the program calls it as a value, it has no names.
+fn b_design(items) {
+  rt_design({}, items)
+}
+
+# heading("Menu", size: 34): the design of the thing that this call makes next.
+# `thing` is the English name of the function, and `called` that in the program.
+fn rt_design_next(given, thing, called) {
+  if thing != "window" {
+    want_window(called)
   }
-  return near
+  NOW.next = looks.read(given, thing, called)
 }
 
 # ---------------------------------------------------------------- pictures
@@ -593,10 +668,13 @@ fn rows_of(v, name) {
   }
   titles = []
   if any(v, row => not is_map(row)) {
-    # The first list has the titles.
     if any(v, row => not is_list(row)) {
       core.rt_bad_arg(1, name, said("a list of maps"), v)
     }
+    if any(v[1], title => title != nil and type(title) != "string") {
+      return {titles: nil, rows: map(v, row => row + [])}
+    }
+    # The first list has only texts: these are the titles.
     return {titles: map(v[1], title => fields.shown(title)), rows: map(v[2..len(v)], row => row + [])}
   }
   known = {}
@@ -609,6 +687,14 @@ fn rows_of(v, name) {
     }
   }
   return {titles: titles, rows: map(v, row => map(titles, title => get(row, title)))}
+}
+
+fn widest(rows) {
+  most = 0
+  for row in rows {
+    most = max(most, len(row))
+  }
+  return most
 }
 
 fn column(rows, i) {
@@ -627,10 +713,7 @@ fn b_table(v) {
   want_window(name)
   found = rows_of(v, name)
   rows = found.rows
-  most = 0
-  for row in rows {
-    most = max(most, len(row))
-  }
+  most = widest(rows)
   if found.titles != nil {
     most = max(most, len(found.titles))
   }
@@ -684,7 +767,7 @@ fn chart(v, name, kind, most) {
     found = rows_of(v, name)
     titles = found.titles
     if titles == nil {
-      titles = []
+      titles = map(1..widest(found.rows), i => "")
     }
     place = nil
     for i, title in titles {
@@ -758,7 +841,8 @@ fn draw(w) {
   order = w.order
   w.order = []
   w.blocks = {}
-  w.c = nil
+  w.design = w.look
+  w.rules = {}
   nodes = []
   wrong = run(w, nodes, w.body, false)
   w.nodes = nodes
@@ -781,7 +865,9 @@ fn run(w, nodes, block, pressed) {
   NOW.nodes = nodes
   NOW.used = {}
   NOW.pressed = pressed
-  NOW.c = nil
+  NOW.design = {}
+  NOW.next = {}
+  NOW.rules = {}
   wrong = page.rt_run(block)
   NOW.window = nil
   if wrong == nil {
@@ -897,7 +983,13 @@ fn answer(text) {
 }
 
 fn shown_window(w) {
-  return {title: w.title, held: is_held(w), c: w.c, nodes: map(w.nodes, for_page)}
+  found = looks.seen(w.design, looks.outside())
+  place = found.place
+  place.rules = w.rules
+  return {
+    title: w.title, held: is_held(w), c: get(found, "c"), d: found.d,
+    nodes: map(w.nodes, node => for_page(node, place))
+  }
 }
 
 fn get_window(i) {
@@ -907,20 +999,35 @@ fn get_window(i) {
   return WINDOWS[i]
 }
 
-# A node as the page gets it: with what its field has now.
-fn for_page(node) {
+# A node as the page gets it: with what its field has now, and with the colors
+# that suit the place where it is.
+fn for_page(node, place) {
+  design = get(node, "design", {})
+  if len(place.rules) > 0 {
+    design = get(place.rules, thing_of(node), {}) + design
+  }
   if node.k == "image" {
     send_picture(node.n)
+  }
+  if len(design) == 0 and not has(node, "s") and not has(node, "nodes") {
     return node
+  }
+  made = {}
+  for key, v in node {
+    if not (key in ["s", "nodes", "design", "rules"]) {
+      made[key] = v
+    }
+  }
+  if len(design) > 0 {
+    found = looks.seen(design, place)
+    place = found.place
+    made.d = found.d
+    if has(found, "c") {
+      made.c = found.c
+    }
   }
   if has(node, "s") {
     s = node.s
-    made = {}
-    for key, v in node {
-      if key != "s" {
-        made[key] = v
-      }
-    }
     made.id = s.id
     made.label = s.label
     made.times = s.times
@@ -934,17 +1041,14 @@ fn for_page(node) {
         made.tidy = fields.text_of(s.value)
       }
     }
-    return made
   }
   if has(node, "nodes") {
-    made = {}
-    for key, v in node {
-      made[key] = v
+    if has(node, "rules") {
+      place = place + {rules: with_rules(place.rules, node.rules)}
     }
-    made.nodes = map(node.nodes, for_page)
-    return made
+    made.nodes = map(node.nodes, one => for_page(one, place))
   }
-  return node
+  return made
 }
 
 fn has_windows() {

@@ -98,3 +98,36 @@ window "Parts" {
       b
   card
     c
+
+=== lists instead of maps: a first list of nothing but texts has the titles
+window {
+  table([["Stop", "Time"], ["Aomori", "05:39"], ["Hakodate", nil]])
+  table([["A", 1], ["B", 2]])
+  chart([["Bed", "Liters"], ["North", 4], ["South", 7]])
+  chart([["Mon", 12], ["Tue", 18], ["Wed", 7]])
+  line_chart([["Mon", $12, $3], ["Tue", $18, $4]])
+  line_chart([[2024, 98], [2025, 91]])
+}
+---
+[]
+  Stop | Time
+  Aomori | 05:39
+  Hakodate |
+  A | 1
+  B | 2
+  bars
+    Liters
+    North: 4 4
+    South: 7 7
+  bars
+    Mon: 12 12
+    Tue: 18 18
+    Wed: 7 7
+  line ($)
+    Mon: 12 $12
+    Tue: 18 $18
+    Mon: 3 $3
+    Tue: 4 $4
+  line
+    2024: 98 98
+    2025: 91 91

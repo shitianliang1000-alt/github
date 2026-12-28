@@ -1,0 +1,337 @@
+How a program wants its windows to look: with names after what a function
+shows, for a window or a card, for each thing in a block, and for all things
+of a kind.
+
+=== with the function that shows it
+window("Café Linden", background: "#F6EFE3", font: "serif", width: 560) {
+  heading("Today's special", size: 34, text_color: "#5b3a1e", align: "center")
+  print("Plum cake", bold: true, italic: true)
+  input("Name", "", width: 200)
+  button("Order", background: "#e8b04b", corners: 0) { }
+}
+---
+[Café Linden] in #7d5d1c <ground #f6efe3 by day, font serif, width 560>
+  # Today's special <ink #5b3a1e #5b3a1e, size 34, align center>
+  Plum cake <bold 700, italic true>
+  Name [] <width 200>
+  (Order) in #7d5d1c <ground #e8b04b by day, corners 0>
+
+=== for the window, the card or the row, wherever it is said in them
+window "Board" {
+  print "first"
+  design(background: "#0b1020", gap: 10, columns: 2)
+  card "Air" {
+    print "21 °C"
+    design(corners: 4, padding: [10, 20])
+  }
+  row { button "a" { } ; design(gap: 4, align: "right") }
+}
+---
+[Board] in #afc2fc <ground #0b1020 by night, gap 10, columns 2>
+  first
+  card Air <corners 4, padding 10 20>
+    21 °C
+  row <gap 4, align right>
+    (a)
+
+=== for each thing in a block: one in another has both, and the inner one wins
+window {
+  design(size: 20, bold: true) {
+    print "both"
+    design(size: 12, color: "red") {
+      print "smaller"
+      print("and this", size: 30)
+    }
+    card { print "the card has it, and hands it on in the browser" }
+  }
+  print "neither"
+}
+---
+[]
+  both <size 20, bold 700>
+  smaller in #de2c25 <size 12, bold 700>
+  and this in #de2c25 <size 30, bold 700>
+  card <size 20, bold 700>
+    the card has it, and hands it on in the browser
+  neither
+
+=== for all things of a kind, in the cards and rows there too; what one says itself wins
+window {
+  design(button, heading, corners: 0, size: 18)
+  heading "Menu"
+  card {
+    design(button, background: "#111111")
+    button "in the card" { }
+    row { button("in the row", size: 12) { } }
+  }
+  button "outside" { print "Hello" ; heading "Pressed" }
+  design(print, italic: true) { print "slanted" ; card { print "also" } }
+  print "upright"
+}
+---
+[]
+  # Menu <corners 0, size 18>
+  card
+    (in the card) in #0a6cd6 <ground #111111 by night, corners 0, size 18>
+    row
+      (in the row) in #0a6cd6 <ground #111111 by night, corners 0, size 12>
+  (outside) <corners 0, size 18>
+  slanted <italic true>
+  card
+    also <italic true>
+  upright
+> (outside)
+[]
+  # Menu <corners 0, size 18>
+  card
+    (in the card) in #0a6cd6 <ground #111111 by night, corners 0, size 18>
+    row
+      (in the row) in #0a6cd6 <ground #111111 by night, corners 0, size 12>
+  (outside) <corners 0, size 18>
+    Hello
+    # Pressed <corners 0, size 18>
+  slanted <italic true>
+  card
+    also <italic true>
+  upright
+
+=== a color as a code is that color, by day and by night; names are made to be read
+window {
+  design(color: "#FFFF00") { print "code" ; button "code" { } }
+  design(color: "yellow") { print "name" ; button "name" { } }
+  design(text_color: "#abc", background: "#12345680") { print "short, and one to see through" }
+}
+---
+[]
+  code in #ffff00
+  (code) in #ffff00
+  name in #f8c400
+  (name) in #f8c400
+  short, and one to see through in #97c9fe <ground #12345680 by night, ink #aabbcc #aabbcc>
+
+=== what is behind something: many colors run into each other, and none is none
+window("Sky", background: ["#0b1026", "purple"]) {
+  card(background: "none") { print "a" }
+  card(background: "white") { color("green") ; print "b" }
+}
+---
+[Sky] in #d0b4fd <ground #0b1026 #8a46d2 by night>
+  card <ground>
+    a
+  card in #07883e <ground #ffffff by day>
+    b
+
+=== borders and shadows: how much, which color, or both; true and false
+window {
+  card(border: 2) { }
+  card(border: "red", shadow: false) { }
+  card(border: [3, "#111111"], shadow: ["#ff0000", 8]) { }
+  card(shadow: true, border: 0.5) { }
+}
+---
+[]
+  card <border 2>
+  card <border true #e5352c, shadow false>
+  card <border 3 #111111, shadow 8 #ff0000>
+  card <border 0.5, shadow true>
+
+=== lengths, percentages, and numbers that would make no sense
+window(width: 50%) {
+  print("a", width: 5 cm)
+  print("b", width: 12.5%, margin: 1 inch, letter_spacing: -1)
+  print("c", size: 100000, padding: -4, bold: 5000)
+}
+---
+[] <width 50%>
+  a <width 188.98>
+  b <width 12.5%, margin 96, letter_spacing -1>
+  c <size 10000, padding 0, bold 1000>
+
+=== a window by itself bright or dark
+window("Night", theme: "dark") { }
+window("Day", theme: "light") { }
+window("Either", theme: "auto") { }
+---
+[Night] <theme dark>
+[Day] <theme light>
+[Either] <theme auto>
+
+=== the design follows the program
+window {
+  hot = checkbox("Hot")
+  t = 20
+  paint = "#0a6cd6"
+  if hot {
+    t = 90
+    paint = "#d7263d"
+  }
+  show_big("Water", t, background: paint)
+  print("{t} degrees", size: t)
+}
+---
+[]
+  [ ] Hot
+  Water = 20 in #a0c7fc <ground #0a6cd6 by night>
+  20 degrees <size 20>
+> Hot = yes
+[]
+  [x] Hot
+  Water = 90 in #fdaba9 <ground #d7263d by night>
+  90 degrees <size 90>
+
+=== whatever else browsers can do
+window { print("sideways", css: "writing-mode: vertical-rl; opacity: 0.5") }
+---
+[]
+  sideways <css "writing-mode: vertical-rl; opacity: 0.5">
+
+=== nothing for a design is no design
+window { print("a", size: nil) ; design() ; design { print "b" } }
+---
+[]
+  a
+  b
+
+=== with the words of other languages
+画面(「喫茶」, 背景: 「#e3f7ec」, 書体: 「丸ゴシック」, 角: 26) {
+  見出し(「本日のおすすめ」, 大きさ: 34, 文字色: 「#5b3a1e」, そろえ: 「中央」)
+  デザイン(ボタン, 太字: 真, 枠線: [2, 「赤」])
+  デザイン(下線: 真) { 表示(「さくらんぼ」) }
+  表示(「English works too」, align: "right", 余白: [4, 8])
+  ボタン(「注文」, 幅: 100%, 影: 3) { }
+}
+---
+[喫茶] in #287353 <ground #e3f7ec by day, font rounded, corners 26>
+  # 本日のおすすめ <ink #5b3a1e #5b3a1e, size 34, align center>
+  さくらんぼ <underline true>
+  English works too <align right, padding 4 8>
+  (注文) <border 2 #e5352c, shadow 3, bold 700, width 100%>
+
+=== in Spanish, with accents or without
+ventana("Menú", fondo: "#fff7ed", fuente: "con serifa", tema: "claro") {
+  encabezado("Hoy", tamaño: 30, alineación: "centro", negrita: verdadero)
+  mostrar("sopa", tamano: 12, cursiva: verdadero)
+  tarjeta("Postre", relleno: 10, esquinas: 4, sombra: 2) { }
+}
+---
+[Menú] in #825a1f <ground #fff7ed by day, font serif, theme light>
+  # Hoy <size 30, align center, bold 700>
+  sopa <size 12, italic true>
+  card Postre <shadow 2, padding 10, corners 4>
+
+=== a name that is not one
+window { heading("Menu", sise: 34) }
+---
+error[name]: heading has nothing that is called 'sise'
+  --> main.lang:1:26
+  |
+1 | window { heading("Menu", sise: 34) }
+  |                          ^^^^
+  = hint: did you mean 'size'?
+not run: 1 problem found.
+
+=== a name that only a window or a card has
+window { heading("Menu", columns: 2) }
+---
+error[name]: heading has nothing that is called 'columns'
+  --> main.lang:1:26
+  |
+1 | window { heading("Menu", columns: 2) }
+  |                          ^^^^^^^
+  = hint: only these have it: window, card
+not run: 1 problem found.
+
+=== in a block, such a name is for those that have it
+window { design(gap: 4, size: 12) { row { } ; print "a" } }
+---
+[]
+  row <gap 4, size 12>
+  a <size 12>
+
+=== a value of another kind
+window { heading("Menu", size: "big") }
+---
+error[type]: 'size' must be a number (got string)
+  --> main.lang:1:32
+  |
+1 | window { heading("Menu", size: "big") }
+  |                                ^^^^^
+not run: 1 problem found.
+
+=== a value of another kind that the program works out
+let sizes = ["big", 12]
+window { heading("Menu", size: sizes[1]) }
+---
+[]
+  error[type]: 'size' must be a number (got string)
+    line 2
+
+=== a word that is not one of those
+window { heading("Menu", align: "middel") }
+---
+error[name]: 'align' cannot be 'middel'
+  --> main.lang:1:33
+  |
+1 | window { heading("Menu", align: "middel") }
+  |                                 ^^^^^^^^
+  = hint: these can be used: left, center, right
+not run: 1 problem found.
+
+=== a word that the program works out
+let place = "middel"
+window { heading("Menu", align: place) }
+---
+[]
+  error[name]: 'align' cannot be 'middel'
+    line 2
+    = these can be used: left, center, right
+
+=== a color that is none
+window { card(background: "#12345") { } }
+---
+error[name]: there is no color '#12345'
+  --> main.lang:1:27
+  |
+1 | window { card(background: "#12345") { } }
+  |                           ^^^^^^^^
+  = hint: the colors are red, orange, yellow, lime, green, teal, sky blue, blue, navy, purple, pink, brown, gray, black, white; any other is written like #1a7f5c
+not run: 1 problem found.
+
+=== a color that the program works out
+let code = "#" + "12345"
+window { card(background: code) { } }
+---
+[]
+  error[name]: there is no color '#12345'
+    line 2
+    = the colors are red, orange, yellow, lime, green, teal, sky blue, blue, navy, purple, pink, brown, gray, black, white; any other is written like #1a7f5c
+
+=== a value without a name
+window { design("big") }
+---
+[]
+  error[type]: design does not know big
+    line 1
+    = write how something looks with a name: design(size: 20)
+
+=== all things of a kind, but what is not one
+window { design(len, size: 12) }
+---
+[]
+  error[type]: design does not know len
+    line 1
+    = these can be used: button, row, card, heading, image, checkbox, slider, select, table, chart, line_chart, show_big, input, print
+
+=== a function of the program without parameters is a block like any other
+fn menu() { print "soup" }
+window { design(menu, size: 12) }
+---
+[]
+  soup <size 12>
+
+=== a function of the program can have the name, and arguments with names
+fn design(size) { return size * 2 }
+window { print design(size: 4) }
+---
+[]
+  8

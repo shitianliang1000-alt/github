@@ -193,6 +193,7 @@ let BUILTINS = {
   row: {"1": "windows.b_row"},
   card: {"1": "windows.b_card_only", "2": "windows.b_card"},
   color: {"1": "windows.b_color", "2": "windows.b_color_in"},
+  design: {any: "windows.b_design"},
   image: {"1": "windows.b_image", "2": "windows.b_image_about"},
   heading: {"1": "windows.b_heading"},
   checkbox: {"1": "windows.b_checkbox", "2": "windows.b_checkbox_or"},
@@ -226,6 +227,14 @@ let WITH_WINDOWS = {
     "0": "world.b_input", "1": "windows.b_input", "2": "windows.b_input_or"
   }
 }
+
+# In a program with windows, these take how the thing that they make looks, as
+# arguments by name: heading("Menu", size: 34). ../runtime/designs.lang knows
+# the names. For design(button, size: 20), button stands for all buttons.
+let DESIGNED = [
+  "window", "button", "row", "card", "heading", "image", "checkbox", "slider", "select", "table",
+  "chart", "line_chart", "show_big", "input", "print", "design"
+]
 
 # Built-in functions that always make a new matrix. Nothing else has it, so
 # what uses it next can put its own result in the same place.

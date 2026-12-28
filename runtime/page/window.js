@@ -5,20 +5,26 @@
 //   answer  takes a list of events and gives the windows, or a promise of
 //           them; null when the program can no longer be asked
 //   title   what the page is called when the first window has no title
+//   isNight whether people want a dark page: what the system says, if nobody
+//           else does
 
-export function start({ answer, title = "" }) {
+const byNight = matchMedia("(prefers-color-scheme: dark)");
+
+export function start({ answer, title = "", isNight = () => byNight.matches }) {
   const app = document.getElementById("app");
   let words = {};
   let queue = [];
   let busy = false;
   let over = false;
   let chosen = 0;
-  let colors = [];
+  // For each window its colors and its design.
+  let looks = [];
   // The pictures that the program has sent, by their numbers: {url, title,
   // fills}.
   const pictures = new Map();
   const timers = new Map();
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", dressAnew);
+  byNight.addEventListener("change", dressAnew);
+  document.documentElement.classList.add(isNight() ? "night" : "day");
 
   // Sends what somebody did. While the program is busy, it waits, and a newer
   // text in the same field takes the place of the older one.
@@ -122,15 +128,214 @@ export function start({ answer, title = "" }) {
   }
 
   // Gives a part of the page a color of its own. The program's colors come as
-  // six of each: a surface, what is written on it, and ink, by day and by
-  // night (../tones.lang).
+  // eight of each: a surface, what is written on it, and two inks, by day and
+  // by night (../tones.lang). Then which of the others is much like it, and
+  // whether it is a code.
   function paint(part, colors) {
     if (!part.colors && !colors) return;
     part.classList.toggle("tinted", Boolean(colors));
+    part.classList.toggle("exact", Boolean(colors?.[0][9]));
     if (JSON.stringify(part.colors) === JSON.stringify(colors)) return;
     part.colors = colors;
-    colors?.[0].slice(0, 6).forEach((color, i) => part.style.setProperty(`--c${i + 1}`, color));
+    colors?.[0].slice(0, 8).forEach((color, i) => part.style.setProperty(`--c${i + 1}`, color));
   }
+
+  // -------------------------------------------------------------- designs
+
+  // In the numbers of a program, 16 is the usual size of letters.
+  const long = (n) => (typeof n === "number" ? `${n / 16}rem` : n);
+  const FONTS = ["sans", "serif", "rounded", "mono", "handwriting"];
+  const PLACES = { left: "flex-start", center: "center", right: "flex-end" };
+
+  // The part of these that is the box to write or to choose in. A design is
+  // for that, and only its letters are for the name as well.
+  const BOXES = { field: ".box", select: ".box, .segments" };
+
+  function shadowOf([much, color], isText) {
+    const high = { true: color ? 5 : 3, false: 0 }[much] ?? much;
+    if (high === 0) return "none";
+    const layer = (down, soft, part) =>
+      `0 ${long(high * down)} ${long(high * soft)} color-mix(in srgb, ${color ?? "#000000"} ${part}%, transparent)`;
+    if (isText) return layer(0.7, 2, color ? 70 : 32);
+    return `${layer(0.5, 1.2, color ? 30 : 12)}, ${layer(2, 6, color ? 38 : 16)}`;
+  }
+
+  const rimOf = ([much]) => ({ true: 1, false: 0 }[much] ?? much);
+  const borderOf = (border) =>
+    `${long(rimOf(border))} solid ${border[1] ?? "color-mix(in srgb, var(--ink) 30%, transparent)"}`;
+
+  // Says how a part looks: what the program says about it (../looks.lang).
+  // What it says no more is taken back.
+  function design(part, { k: kind, d }) {
+    if (!d && !part.design) return;
+    const box = (BOXES[kind] && part.querySelector(BOXES[kind])) ?? part;
+    const said = JSON.stringify(d);
+    if (part.design?.said === said && part.design.box === box) return;
+    for (const undo of part.design?.undo ?? []) undo();
+    const undo = [];
+    part.design = { said, box, undo };
+    if (!d) return;
+    const has = (name) => name in d;
+    const give = (one, name, value) => {
+      one.style.setProperty(name, value);
+      undo.push(() => one.style.removeProperty(name));
+    };
+    const call = (one, name) => {
+      one.classList.add(name);
+      undo.push(() => one.classList.remove(name));
+    };
+    const isPage = kind === "body";
+    const isWindow = kind === "window";
+    const isText = kind === "text" || kind === "head";
+    // What holds other things has them in here.
+    const inside = { window: part.lastElementChild, card: part.lastElementChild, row: part }[kind];
+
+    // The ground, and what is read on it. That of a window is the page's.
+    if (d.ground && !isWindow) {
+      const [first, ...more] = d.ground;
+      call(box, first ? "own" : "bare");
+      give(box, "background", more.length > 0
+        ? `linear-gradient(${isPage ? "to bottom" : "to bottom right"}, ${d.ground.join(", ")})` : first ?? "none");
+      if (first) {
+        call(box, d.night ? "night" : "day");
+        for (const [name, value] of [["on", d.on], ["soft", d.quiet], ["sheet", d.sheet], ["solid", d.solid]]) {
+          give(box, `--${name}`, value);
+        }
+        if (d.under) give(box, "--under", d.under);
+        // What slides under the titles of a table cannot be seen there.
+        if (kind === "table") give(box, "--behind", more.length === 0 && first.length === 7 ? first : "var(--solid)");
+      }
+    }
+    if (d.ink && !isWindow) {
+      for (const one of new Set([part, box])) {
+        call(one, "inked");
+        give(one, "--i1", d.ink[0]);
+        give(one, "--i2", d.ink[1]);
+      }
+      if (isText) give(part, "color", "var(--ink)");
+    } else if (d.ground?.length > 0 && isText) {
+      give(part, "color", "var(--ink)");
+    }
+
+    // Corners are for what is in it as well.
+    if (has("corners")) {
+      const round = long(d.corners);
+      for (const [name, value] of [["round", round], ["inner", long(d.corners / 2)], ["pill", round]]) {
+        give(box, `--${name}`, value);
+      }
+      if (!isWindow && !isPage) give(box, "border-radius", round);
+      if (kind === "image") give(part, "--corner", round);
+    }
+    if (isPage) {
+      if (has("font")) give(part, "--font", fontOf(d.font));
+      return;
+    }
+
+    // The letters.
+    if (has("font")) {
+      give(part, "--font", fontOf(d.font));
+      give(part, "font-family", "var(--font)");
+    }
+    if (has("size")) {
+      // The letters of tables and charts are a little smaller than others.
+      if (kind === "bigs") give(part, "--number", long(d.size));
+      else give(part, "font-size", long(["table", "chart"].includes(kind) ? d.size / 0.9375 : d.size));
+    }
+    if (has("bold")) give(part, kind === "bigs" ? "--heavy" : "font-weight", d.bold);
+    if (has("italic")) give(part, "font-style", d.italic ? "italic" : "normal");
+    if (has("underline")) {
+      give(part, "text-decoration", d.underline ? "underline" : "none");
+      give(part, "text-underline-offset", "0.2em");
+    }
+    // 1.8 times the letters, or 30 points.
+    if (has("line_height")) give(part, "line-height", d.line_height > 4 ? long(d.line_height) : d.line_height);
+    if (has("letter_spacing")) give(part, "letter-spacing", long(d.letter_spacing));
+    if (has("align")) {
+      give(part, "text-align", d.align);
+      give(part, "--align", d.align);
+      give(part, "--justify", PLACES[d.align]);
+      give(part, "--place", PLACES[d.align]);
+      if (kind === "button" && d.align !== "left") give(part, "margin-left", "auto");
+      if (kind === "button" && d.align === "center") give(part, "margin-right", "auto");
+    }
+
+    // The box.
+    if (has("border")) give(box, isWindow ? "--line" : "border", borderOf(d.border));
+    if (has("border") && !isWindow && rimOf(d.border) > 0) {
+      call(box, "lined");
+      give(box, "--rim", long(rimOf(d.border)));
+    }
+    if (has("shadow")) {
+      const flat = isText && !(d.ground?.length > 0);
+      give(box, isWindow ? "--edge" : flat ? "text-shadow" : "box-shadow", shadowOf(d.shadow, flat));
+    }
+    if (has("padding")) {
+      const [top, side = top] = d.padding;
+      if (kind === "card") {
+        give(part, "--top", long(top));
+        give(part, "--side", long(side));
+      }
+      give(box, "padding", d.padding.map(long).join(" "));
+    }
+    if (has("margin")) give(part, "margin", d.margin.map(long).join(" "));
+    if (has("width")) {
+      if (isWindow) {
+        give(part, "box-sizing", "content-box");
+        give(part, "max-width", long(d.width));
+        if (typeof d.width === "number") give(part, "--wide", long(d.width));
+      } else {
+        give(box, "width", long(d.width));
+        give(box, "max-width", "100%");
+        // What takes all the room is alone in its line.
+        if (d.width === "100%") call(part, "spans");
+        if (box === part) give(part, "align-self", "var(--place, flex-start)");
+        if (part.parentElement.classList.contains("row")) {
+          // Parts of a row share what the gaps between them leave.
+          const share = Number.parseFloat(d.width) / 100;
+          give(part, "flex", typeof d.width === "number" ? `0 1 ${long(d.width)}`
+            : `0 1 calc(${d.width} - ${(1 - share).toFixed(4)} * var(--gap, 1rem))`);
+        }
+      }
+      if (kind === "image") call(part, "by-width");
+    }
+    if (has("height")) {
+      if (kind === "table") {
+        call(part, "short");
+        give(part, "max-height", long(d.height));
+        // The keyboard can move it too.
+        part.tabIndex = 0;
+        undo.push(() => part.removeAttribute("tabindex"));
+      } else if (kind === "image") {
+        call(part, "by-height");
+        give(part, "height", long(d.height));
+      } else {
+        give(box, "min-height", long(d.height));
+      }
+    }
+    if (inside && has("gap")) {
+      give(inside, "gap", long(d.gap));
+      give(inside, "--gap", long(d.gap));
+    }
+    if (inside && has("columns")) {
+      call(inside, "columns");
+      give(inside, "--columns", d.columns);
+    }
+
+    // Whatever else browsers can do.
+    if (has("css")) {
+      const wanted = el("i").style;
+      wanted.cssText = d.css;
+      for (const name of wanted) {
+        const was = part.style.getPropertyValue(name);
+        part.style.setProperty(name, wanted.getPropertyValue(name), wanted.getPropertyPriority(name));
+        undo.unshift(() => part.style.setProperty(name, was));
+      }
+    }
+  }
+
+  // One of our own families, or the one that is called so on this computer.
+  const fontOf = (name) => (FONTS.includes(name) ? `var(--${name})`
+    : `"${name.replace(/^=/, "").replaceAll(/["\\\n]/g, "")}", var(--sans)`);
 
   // Makes the children of `parent` those that the nodes describe. What was
   // there for a node stays, so that nobody loses the place where they type.
@@ -155,9 +360,12 @@ export function start({ answer, title = "" }) {
       if (child === next) next = child.nextElementSibling;
       else parent.insertBefore(child, next);
       child.node = node;
-      paint(child, node.c);
-      KINDS[node.k].update?.(child, node, w);
-      paint(child, node.c);
+      // Some parts look at how they are painted, and others are made anew.
+      for (const when of ["before", "after"]) {
+        paint(child, node.c);
+        design(child, node);
+        if (when === "before") KINDS[node.k].update?.(child, node, w);
+      }
     });
   }
 
@@ -168,16 +376,27 @@ export function start({ answer, title = "" }) {
     text: "texts", big: "bigs", button: "buttons", row: "rows",
   };
 
-  function grouped(nodes, only = Object.keys(GROUPS)) {
+  // In columns each has a place of its own, and what went wrong with a button
+  // is told below them all.
+  function grouped(nodes, only = Object.keys(GROUPS), isApart = false) {
     const made = [];
-    for (const node of nodes) {
+    const wrong = [];
+    for (let node of nodes) {
+      if (isApart && node.k === "button" && node.nodes.some(({ k }) => k === "error")) {
+        wrong.push(...node.nodes.filter(({ k }) => k === "error"));
+        node = { ...node, nodes: node.nodes.filter(({ k }) => k !== "error") };
+      }
       const group = only.includes(node.k) && GROUPS[node.k];
-      // Large numbers of different colors are different sheets.
-      const c = group === "bigs" ? node.c : undefined;
+      // Large numbers that do not look the same are on different sheets.
+      const look = group === "bigs" ? { c: node.c, d: node.d } : {};
+      const last = made.at(-1);
+      const one = look.d ? { ...node, d: undefined } : node;
       if (!group) made.push(node);
-      else if (made.at(-1)?.k === group && String(made.at(-1).c) === String(c)) made.at(-1).nodes.push(node);
-      else made.push({ k: group, nodes: [node], ...(c && { c }) });
+      else if (!isApart && last?.k === group
+        && JSON.stringify([last.c, last.d]) === JSON.stringify([look.c, look.d])) last.nodes.push(one);
+      else made.push({ k: group, nodes: [one], ...look });
     }
+    if (isApart) return [...made, ...wrong];
     for (let i = 0; i + 1 < made.length; i += 1) {
       const [a, b] = [made[i], made[i + 1]];
       if (a.k === "fields" && b.k === "buttons" && a.nodes.length === 1 && b.nodes.length === 1
@@ -385,9 +604,13 @@ export function start({ answer, title = "" }) {
       },
       update(made, node, w) {
         const [field, button] = node.nodes;
+        const [line, press] = [made.firstChild, made.querySelector(".press")];
         KINDS.field.update(made.querySelector(".field"), field);
-        paint(made.firstChild, field.c);
-        paint(made.querySelector(".press"), button.c);
+        // The whole line is the box to write in.
+        paint(line, field.c);
+        design(line, { k: "entry", d: field.d });
+        paint(press, button.c);
+        design(press, button);
         fill(made.lastChild, toldBy([button]), w);
       },
     },
@@ -425,7 +648,7 @@ export function start({ answer, title = "" }) {
         fill(cover, isCover ? [first] : [], w);
         setText(title, node.title);
         title.hidden = node.title === "";
-        fill(nodes, grouped(isCover ? node.nodes.slice(1) : node.nodes), w);
+        fill(nodes, grouped(isCover ? node.nodes.slice(1) : node.nodes, undefined, node.d?.columns > 1), w);
       },
     },
 
@@ -434,7 +657,10 @@ export function start({ answer, title = "" }) {
       update(made, node, w) {
         // The parts of a row stand side by side, each for itself.
         const parts = node.nodes.flatMap((one) => {
-          if (one.k === "text") return [{ k: "texts", nodes: [one] }];
+          if (one.k === "text") {
+            const { width, ...d } = one.d ?? {};
+            return [{ k: "texts", nodes: [{ ...one, d }], ...(width !== undefined && { d: { width } }) }];
+          }
           return one.k === "button" ? [one, ...toldBy([one])] : [one];
         });
         made.classList.toggle("pictures", parts.length > 1 && parts.every((one) => one.k === "image"));
@@ -447,7 +673,8 @@ export function start({ answer, title = "" }) {
       update(made, node, w) {
         const isList = node.nodes.length > 1 && node.nodes.every((row) =>
           row.nodes.every((one) => ["text", "check", "button", "image"].includes(one.k))
-          && row.nodes.some((one) => one.k !== "image"));
+          && row.nodes.some((one) => one.k !== "image")
+          && !["ground", "border", "shadow", "columns"].some((name) => name in (row.d ?? {})));
         made.classList.toggle("list", isList);
         fill(made, node.nodes, w);
       },
@@ -509,6 +736,7 @@ export function start({ answer, title = "" }) {
           if (!made.children[i]) made.append(el("p"));
           setText(made.children[i], one.text);
           paint(made.children[i], one.c);
+          design(made.children[i], one);
         });
       },
     },
@@ -546,12 +774,15 @@ export function start({ answer, title = "" }) {
       make: () => el("div", "chart"),
       update(made, node) {
         // Which of the other colors is much like the one that is in use here.
-        const like = made.closest(".tinted, .window").colors?.[0][6] ?? 1;
-        const same = JSON.stringify([node, like]);
+        const like = made.closest(".tinted, .window").colors?.[0][8] ?? 1;
+        const { fontFamily, fontSize } = getComputedStyle(made);
+        const same = JSON.stringify([node, like, fontFamily, fontSize]);
         if (made.same === same) return;
         made.same = same;
         const dye = dyer(node, like);
-        made.replaceChildren(...keysOf(node, dye), (node.kind === "line" ? line : bars)(node, dye), ...more(node));
+        const letters = { family: fontFamily, size: Number.parseFloat(fontSize) };
+        made.replaceChildren(...keysOf(node, dye), (node.kind === "line" ? line : bars)(node, dye, letters),
+          ...more(node));
       },
     },
 
@@ -702,13 +933,14 @@ export function start({ answer, title = "" }) {
 
   const numbers = (one) => one.values.map((v) => (v === null ? null : Number.parseFloat(v)));
 
-  function bars(node, dye) {
+  function bars(node, dye, letters) {
     const all = node.series.flatMap((one) => numbers(one)).filter((v) => v !== null);
     const least = Math.min(0, ...all);
     const span = Math.max(0, ...all) - least || 1;
     const made = el("dl", node.series.length > 1 ? "bars many" : "bars");
-    const widest = Math.max(...node.series.flatMap((one) => one.texts.map((text) => widthOf(text ?? "", 15))));
-    made.style.setProperty("--room", `${widest / 16 + 0.75}rem`);
+    const widest = Math.max(...node.series.flatMap((one) => one.texts.map((text) => widthOf(text ?? "", 100, letters))));
+    made.style.setProperty("--room", `${widest / 100 + 0.8}em`);
+    if (node.d?.height) made.style.minHeight = long(node.d.height);
     made.style.setProperty("--zero", -least / span);
     node.labels.forEach((name, k) => {
       const parts = node.series.map((one, i) => {
@@ -732,8 +964,8 @@ export function start({ answer, title = "" }) {
   const ruler = document.createElement("canvas").getContext("2d");
 
   // How wide a text is on the page, in pixels.
-  function widthOf(text, size) {
-    ruler.font = `600 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  function widthOf(text, size, { family }) {
+    ruler.font = `600 ${size}px ${family}`;
     return ruler.measureText(text).width;
   }
 
@@ -747,8 +979,10 @@ export function start({ answer, title = "" }) {
     return found;
   }
 
-  function line(node, dye) {
+  function line(node, dye, letters) {
     const made = el("div", "plot");
+    const small = letters.size * 0.75;
+    const wide = (text) => widthOf(text, small, letters);
     const all = node.series.map(numbers);
     const flat = all.flat().filter((v) => v !== null);
     if (flat.length === 0) return made;
@@ -761,7 +995,7 @@ export function start({ answer, title = "" }) {
       ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 3 });
     const space = node.series.some((one) => one.texts.some((text) => text?.endsWith(` ${node.after}`)));
     const onScale = (v) => `${node.before}${digits.format(v)}${space ? " " : ""}${node.after}`;
-    const height = 260;
+    const height = node.d?.height ?? 260;
     const count = node.labels.length;
     const tip = el("div", "tip");
     tip.hidden = true;
@@ -771,10 +1005,10 @@ export function start({ answer, title = "" }) {
       if (width === 0) return;
       // The unit once, at the top.
       const names = scale.map((v, i) => (i === scale.length - 1 ? onScale(v) : digits.format(v)));
-      const left = Math.max(...names.map((name) => widthOf(name, 12))) + 12;
+      const left = Math.max(...names.map(wide)) + 12;
       const ends = node.series.map((one) => one.texts.findLast((text) => text) ?? "");
-      const right = node.series.length === 1 ? widthOf(ends[0], 12) + 14 : 16;
-      const [top, bottom] = [12, height - 28];
+      const right = node.series.length === 1 ? wide(ends[0]) + 14 : 16;
+      const [top, bottom] = [small, height - 16 - small];
       const x = (i) => left + (count > 1 ? (i / (count - 1)) * (width - left - right) : (width - left - right) / 2);
       const y = (v) => bottom - ((v - low) / (high - low || 1)) * (bottom - top);
       const plot = svg("svg", { height, viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true" });
@@ -783,7 +1017,7 @@ export function start({ answer, title = "" }) {
         plot.append(svg("text", { x: left - 10, y: y(v) + 4, "text-anchor": "end" }, names[i]));
       });
       // As many names as have room.
-      const each = Math.max(...node.labels.map((name) => widthOf(name, 12))) + 16;
+      const each = Math.max(...node.labels.map(wide)) + 16;
       const step = Math.max(1, Math.ceil((count * each) / (width - left - right + each)));
       for (let i = 0; i < count; i += step) {
         const anchor = i === 0 && each / 2 > left ? "start" : "middle";
@@ -872,11 +1106,12 @@ export function start({ answer, title = "" }) {
       panel.firstChild.classList.toggle("unseen", windows.length > 1);
       panel.classList.toggle("held", one.held);
       paint(panel, one.c);
+      design(panel, { k: "window", d: one.d });
       panel.classList.toggle("with-big", JSON.stringify(one.nodes).includes('"k":"big"'));
-      fill(panel.lastChild, grouped(one.nodes), w);
+      fill(panel.lastChild, grouped(one.nodes, undefined, one.d?.columns > 1), w);
       if (i === chosen) document.title = name;
     });
-    colors = windows.map((one) => one.c);
+    looks = windows.map(({ c, d }) => ({ c, d }));
     dress();
     for (const [key, timer] of timers) {
       if (!timer.there) {
@@ -893,15 +1128,21 @@ export function start({ answer, title = "" }) {
     for (const made of app.querySelectorAll(".picture")) made.redraw?.();
   }
 
-  // The page has the color of the window that is in view.
+  // The page has the colors and the ground of the window that is in view. When
+  // that does not say whether it is dark, the page is as people want it.
   function dress() {
-    paint(document.body, colors[chosen]);
+    const { c, d = {} } = looks[chosen] ?? {};
+    const night = d.ground?.length > 0 ? d.night : { light: false, dark: true }[d.theme] ?? isNight();
+    document.documentElement.classList.toggle("night", night);
+    document.documentElement.classList.toggle("day", !night);
+    paint(document.body, c);
+    design(document.body, { k: "body", d });
     const look = getComputedStyle(document.body);
     const icon = document.querySelector("link[rel=icon]");
     const accent = encodeURIComponent(look.getPropertyValue("--accent").trim());
     const drawn = icon?.getAttribute("href").replace(/fill='%23[0-9a-f]{6}'/, `fill='${accent}'`);
     if (icon && icon.getAttribute("href") !== drawn) icon.href = drawn;
-    document.querySelector("meta[name=theme-color]").content = look.backgroundColor;
+    document.querySelector("meta[name=theme-color]").content = d.ground?.[0] ?? look.backgroundColor;
   }
 
   function addTabs(windows) {

@@ -7,6 +7,7 @@ import "../language/check"
 import "../language/languages"
 import "../language/messages"
 import "../language/words"
+import "../runtime/designs"
 import "common"
 import "problems"
 
@@ -95,6 +96,10 @@ fn question(text) {
     push(out, "\nKeywords in " + spoken + ":\n" + join(keywords_in(language), ", ") + "\n")
   }
   push(out, "\nBuilt-in functions in " + spoken + ":\n" + join(functions_in(language), ", ") + "\n")
+  if any(languages.ABOUT["window"].names, name => contains(text, name)) {
+    push(out, "\nHow things in windows look is given by name, after what they need: `button(\"Add\", background: \"#1a7f5c\", corners: 8) \{ … \}`.\nThese names: " +
+      join(designs.names_in(language), ", ") + "\n")
+  }
   push(out, "\nProblems:\n" + listed + "\n\nProgram:\n```\n" + with_end(text) + "```\n")
   return join(out)
 }

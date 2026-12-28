@@ -607,7 +607,7 @@ main {
 .kind.keyword, .kind.outline { background: var(--c-word); }
 .kind.builtin { background: var(--c-call); }
 .kind.function, .kind.class { background: var(--c-own); }
-.kind.unit, .kind.constant { background: var(--c-number); }
+.kind.unit, .kind.constant, .kind.property, .kind.value { background: var(--c-number); }
 
 .word[aria-selected="true"] .kind {
   background: currentColor;

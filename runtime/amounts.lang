@@ -700,6 +700,20 @@ fn in_seconds(v) {
   return turned(core.rt_number_of(v), core.rt_unit_of(v), unit_for("s 1"))
 }
 
+# How long an amount is on a page, which has 96 points in an inch, or nil when
+# it is no length. A point is what web pages call px.
+fn in_points(v) {
+  x = core.rt_number_of(v)
+  if core.rt_unit_of(v).key == "px 1" {
+    return x
+  }
+  x = turned(x, core.rt_unit_of(v), unit_for("cm 1"))
+  if x == nil {
+    return nil
+  }
+  return round(x * 4800 / 127, 2)
+}
+
 # value(1.5 km, "m") is 1500.
 fn value_in(v, text) {
   if type(text) != "string" {

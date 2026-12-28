@@ -1,15 +1,24 @@
 # Slips: what runs, but hardly as somebody meant it. A line that does nothing
-# with its value, a change that a window undoes when it is drawn again, and a
-# value with the name of a function.
+# with its value, a change that a window undoes when it is drawn again, a value
+# with the name of a function, and words that nobody can read.
 
 import "languages"
 import "messages"
+import "../runtime/designs"
+import "../runtime/tones"
 import "tree"
 
 # What a window shows to be filled in: changing it is up to the person.
 let FIELDS = ["input", "slider", "select", "checkbox"]
 # The blocks that run when something happens, not when the window is drawn.
 let EVENTS = ["button", "timer"]
+# The things in a window that are filled with a color of their own.
+let FILLED = ["button", "show_big"]
+# What is behind the words of a window that says nothing about it, by day and
+# by night (see --sheet in ../runtime/page/window.css).
+let SHEETS = ["#ffffff", "#1d1f23"]
+# How much words have to stand out: 3 times for large ones.
+let READABLE = 3
 # The statements that can go on in the next line.
 let OPEN_ENDED = ["let", "assign", "expr", "return", "expect", "throw"]
 # A longer text is not repeated in a hint.
@@ -43,6 +52,7 @@ fn look_inside(s, node) {
     }
   } else if function_in(s, node) == "window" {
     look_at_window(s, node)
+    look_at_words(s, node, map(SHEETS, tones.find))
   }
 }
 
@@ -345,4 +355,112 @@ fn note_hidden(node, hidden) {
   if node.k != "assign" {
     tree.note_all(hidden, tree.names_of(node))
   }
+}
+
+# ----------------------------------------------- words that cannot be read
+
+# Colors that a program writes as codes are used as they are. So words that can
+# be read on a bright screen may be lost on a dark one, where whoever wrote the
+# program does not see it. `behind` are the colors behind the words by day and
+# by night; nil when only the running program knows them.
+fn look_at_words(s, node, behind) {
+  thing = function_in(s, node)
+  if thing != "window" and not (thing in designs.THINGS) and thing != "design" {
+    for part in tree.parts_of(node) {
+      look_at_words(s, part, behind)
+    }
+    return nil
+  }
+  look = look_of(node)
+  here = ground_with(look, behind)
+  if thing == "design" and not has(node, "block") {
+    # That of a window or a card has been counted before; all buttons have one.
+    if len(filter(node.args, e => e.k != "named")) > 0 and not has(look, "background") {
+      here = nil
+    }
+  } else if thing in FILLED and not has(look, "background") {
+    here = nil
+  }
+  if has(look, "text_color") and here != nil {
+    check_words(s, look.text_color, here)
+  }
+  body = block_of(node)
+  for one in body {
+    # design(background: "#24504b") is for all that is in the same block.
+    if one.k == "expr" and function_in(s, one.e) == "design" and not has(one.e, "block") {
+      if len(filter(one.e.args, e => e.k != "named")) == 0 {
+        here = ground_with(look_of(one.e), here)
+      }
+    }
+  }
+  for one in body {
+    look_at_words(s, one, here)
+  }
+}
+
+# What a call says about how something looks: {background: e, …}.
+fn look_of(node) {
+  look = {}
+  for e in node.args {
+    if e.k == "named" and designs.property(e.name) != nil {
+      look[designs.property(e.name)] = e.a
+    }
+  }
+  return look
+}
+
+fn ground_with(look, behind) {
+  if has(look, "theme") and behind != nil {
+    if look.theme.k != "text" {
+      return nil
+    }
+    theme = designs.meant("theme", look.theme.v)
+    if theme == "light" {
+      behind = [behind[1], behind[1]]
+    } else if theme == "dark" {
+      behind = [behind[2], behind[2]]
+    }
+  }
+  if not has(look, "background") {
+    return behind
+  }
+  codes = [look.background]
+  if codes[1].k == "list" {
+    codes = codes[1].items
+  }
+  if codes[1].k == "text" and designs.meant("ground", codes[1].v) != nil {
+    return behind
+  }
+  if len(codes) == 0 or any(codes, e => not is_code(e)) {
+    return nil
+  }
+  lab = tones.ground_of(map(codes, e => tones.digits_of(tones.find(e.v)))).lab
+  return [lab, lab]
+}
+
+# "#1a7f5c", with nothing to see through it.
+fn is_code(e) {
+  return e.k == "text" and starts_with(e.v, "#") and len(e.v) in [4, 7] and tones.find(e.v) != nil
+}
+
+fn check_words(s, e, behind) {
+  if not is_code(e) {
+    return nil
+  }
+  lab = tones.find(e.v)
+  poor = map(behind, one => tones.contrast(lab, one) < READABLE)
+  if not poor[1] and not poor[2] {
+    return nil
+  }
+  words = map(["background", "theme"], name => designs.name_for(name, languages.NOW.writer))
+  hint = messages.say("say what is behind them with \{\}, or choose a bright or a dark window with \{\}", words)
+  if behind[1] == behind[2] {
+    message = messages.say("words in '\{\}' can hardly be read on this background", [e.v])
+    hint = nil
+  } else if poor[1] {
+    message = messages.say("words in '\{\}' can hardly be read on a bright screen", [e.v])
+  } else {
+    message = messages.say("words in '\{\}' can hardly be read on a dark screen", [e.v])
+  }
+  slip(s, "design", e, message, hint, [])
 }

@@ -6,12 +6,57 @@
 
 :root {
   color-scheme: light dark;
+  /* Corners: those of sheets, of what is in them, and of what is pressed. */
+  --round: 1.25rem;
+  --inner: 0.625rem;
+  --pill: 1.375rem;
+  --side: 1.25rem;
+  /* The letters: the first of these that the computer has. */
+  --sans: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI",
+    Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+  --display: "Segoe UI Variable Display", system-ui, -apple-system, "Segoe UI", "Hiragino Sans",
+    "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+  --serif: ui-serif, "New York", Palatino, "Palatino Linotype", Cambria, "Hiragino Mincho ProN",
+    "BIZ UDPMincho", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif;
+  --rounded: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", HGMaruGothicMPRO, Nunito,
+    "Varela Round", "Arial Rounded MT Bold", var(--sans);
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "BIZ UDGothic",
+    "Noto Sans Mono CJK JP", monospace;
+  --handwriting: "Segoe Print", "Bradley Hand", "Chalkboard SE", Klee, "UD Digi Kyokasho NP-R",
+    "YuKyokasho Yoko", "Klee One", cursive;
+}
+
+:root:lang(zh) {
+  --sans: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+  --display: "Segoe UI Variable Display", system-ui, -apple-system, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+  --serif: ui-serif, "New York", Palatino, "Palatino Linotype", Cambria, "Songti SC", SimSun,
+    "Noto Serif CJK SC", "Noto Serif SC", serif;
+  --handwriting: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Kaiti SC", KaiTi, cursive;
+}
+
+:root:lang(ko) {
+  --sans: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo",
+    "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+  --display: "Segoe UI Variable Display", system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo",
+    "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+  --serif: ui-serif, "New York", Palatino, "Palatino Linotype", Cambria, AppleMyungjo, Batang,
+    "Noto Serif CJK KR", "Noto Serif KR", serif;
+  --handwriting: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Nanum Pen Script", Gungsuh, cursive;
+}
+
+/* The page is one of these two (see dress in window.js), and so is each part
+   with a ground of its own: a dark one looks as by night. */
+.day {
+  color-scheme: light;
   /* The color of the window, what is written on it, and the color as ink. */
   --accent: #0a6cd6;
   --on-accent: #ffffff;
   --accent-ink: #0962c3;
   --base: #f4f5f7;
   --sheet: #ffffff;
+  --solid: #ffffff;
   --ink: #17181c;
   --quiet: #5d606a;
   --hair: rgb(38 42 58 / 0.13);
@@ -27,6 +72,10 @@
   --wrong: #c22a1f;
   --wrong-tint: #fdeeec;
   --mark: #fbd0ca;
+  /* Buttons that stand back: how much of the color they have, and on what. */
+  --much: 14%;
+  --under: var(--sheet);
+  --around: none;
   /* What charts have after the color of the window. */
   --s1: #1f7fdc;
   --s2: #e0702d;
@@ -34,37 +83,40 @@
   --s4: #b98500;
   --s5: #d65f98;
   --s6: #5b55c9;
-  /* Corners: those of sheets, and of what is in them. */
-  --round: 1.25rem;
-  --inner: 0.625rem;
-  --side: 1.25rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --accent: #1172dc;
-    --accent-ink: #6db3ff;
-    --base: #101114;
-    --sheet: #1d1f23;
-    --ink: #f3f4f6;
-    --quiet: #a5a9b3;
-    --hair: rgb(225 230 245 / 0.12);
-    --fill: rgb(170 178 200 / 0.16);
-    --fill-more: rgb(170 178 200 / 0.26);
-    --knob: #f4f5f7;
-    --glass: rgb(46 49 56 / 0.72);
-    --edge: 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.3);
-    --lift: 0 0 0 0.5px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.4);
-    --float: 0 0 0 1px rgb(255 255 255 / 0.09), 0 12px 32px rgb(0 0 0 / 0.55);
-    --wrong: #ff8a80;
-    --wrong-tint: #35201f;
-    --mark: #7a2f2a;
-    --raised: #5d616c;
-    --paper: #ffffff;
-    --s1: #3b93ea;
-    --s4: #c08a00;
-    --s6: #8f86ea;
-  }
+.night {
+  color-scheme: dark;
+  --accent: #1172dc;
+  --on-accent: #ffffff;
+  --accent-ink: #6db3ff;
+  --base: #101114;
+  --sheet: #1d1f23;
+  --solid: #1d1f23;
+  --ink: #f3f4f6;
+  --quiet: #a5a9b3;
+  --hair: rgb(225 230 245 / 0.12);
+  --fill: rgb(170 178 200 / 0.16);
+  --fill-more: rgb(170 178 200 / 0.26);
+  --knob: #f4f5f7;
+  --raised: #5d616c;
+  --paper: #ffffff;
+  --glass: rgb(46 49 56 / 0.72);
+  --edge: 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.3);
+  --lift: 0 0 0 0.5px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.4);
+  --float: 0 0 0 1px rgb(255 255 255 / 0.09), 0 12px 32px rgb(0 0 0 / 0.55);
+  --wrong: #ff8a80;
+  --wrong-tint: #35201f;
+  --mark: #7a2f2a;
+  --much: 14%;
+  --under: var(--sheet);
+  --around: none;
+  --s1: #3b93ea;
+  --s2: #e0702d;
+  --s3: #00a58a;
+  --s4: #c08a00;
+  --s5: #d65f98;
+  --s6: #8f86ea;
 }
 
 /* What has a color that the program chose: see paint in window.js. */
@@ -72,14 +124,56 @@
   --accent: var(--c1);
   --on-accent: var(--c2);
   --accent-ink: var(--c3);
+  --words: var(--c4);
+  --shade: linear-gradient(transparent, rgb(0 0 0 / 0.16));
 }
 
-@media (prefers-color-scheme: dark) {
-  .tinted {
-    --accent: var(--c4);
-    --on-accent: var(--c5);
-    --accent-ink: var(--c6);
-  }
+.night .tinted, .night.tinted {
+  --accent: var(--c5);
+  --on-accent: var(--c6);
+  --accent-ink: var(--c7);
+  --words: var(--c8);
+}
+
+/* A code is that color and no other. */
+.tinted.exact {
+  --shade: none;
+}
+
+/* What has a ground that the program chose, and words: see design in
+   window.js. */
+.own {
+  --ink: var(--on);
+  --quiet: var(--soft);
+  --hair: color-mix(in srgb, var(--ink) 15%, transparent);
+  --fill: color-mix(in srgb, var(--ink) 8%, transparent);
+  --fill-more: color-mix(in srgb, var(--ink) 14%, transparent);
+  --glass: color-mix(in srgb, var(--solid) 78%, transparent);
+  --much: 10%;
+  --under: var(--solid);
+  --around: var(--edge);
+  color: var(--ink);
+}
+
+.own.night {
+  --much: 22%;
+  --under: transparent;
+  --around: none;
+  --fill: color-mix(in srgb, var(--ink) 13%, transparent);
+  --fill-more: color-mix(in srgb, var(--ink) 21%, transparent);
+  --raised: color-mix(in srgb, var(--ink) 26%, transparent);
+}
+
+.inked {
+  --ink: var(--i1);
+  --words: var(--ink);
+  --quiet: color-mix(in srgb, var(--ink) 78%, transparent);
+  color: var(--ink);
+}
+
+.night .inked, .night.inked {
+  --ink: var(--i2);
+  --words: var(--ink);
 }
 
 * {
@@ -88,26 +182,15 @@
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
-  background: var(--base);
   background: color-mix(in oklab, var(--accent) 5%, var(--base));
   color: var(--ink);
-  font-family: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", "Hiragino Sans",
-    "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+  font-family: var(--font, var(--sans));
   font-size: 1rem;
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
-}
-
-:lang(zh) body {
-  font-family: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", "PingFang SC",
-    "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
-}
-
-:lang(ko) body {
-  font-family: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo",
-    "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
 }
 
 button, input, select, textarea {
@@ -132,6 +215,7 @@ button, input, select, textarea {
 /* ---------------------------------------------------------------- the window */
 
 .window {
+  --wide: 40rem;
   max-width: 44rem;
   margin: 0 auto;
   padding: clamp(1.5rem, 6vw, 3.25rem) clamp(1rem, 4vw, 2rem) 5rem;
@@ -142,13 +226,12 @@ button, input, select, textarea {
 }
 
 h1, h2, .big dd {
-  font-family: "Segoe UI Variable Display", system-ui, -apple-system, "Segoe UI", "Hiragino Sans",
-    "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+  font-family: var(--font, var(--display));
 }
 
 h1 {
   margin: 0 0.25rem 1.25rem;
-  font-size: clamp(1.75rem, 1.5rem + 1.5vw, 2.125rem);
+  font-size: clamp(1.75em, 1.5em + 1.5vw, 2.125em);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.018em;
@@ -177,7 +260,7 @@ h1 {
 
 h2 {
   margin: 1rem 0.25rem -0.5rem;
-  font-size: 1.3125rem;
+  font-size: 1.3125em;
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.012em;
@@ -195,16 +278,17 @@ h2 {
 .fields, .card, .table, .chart, .rows.list, .entry {
   border-radius: var(--round);
   background: var(--sheet);
+  border: var(--line, 0);
   box-shadow: var(--edge);
 }
 
 .card {
-  padding: 1.125rem var(--side) 1.25rem;
+  padding: var(--top, 1.125rem) var(--side) 1.25rem;
 }
 
 .card > h3 {
   margin: 0 0 0.75rem;
-  font-size: 1.0625rem;
+  font-size: 1.0625em;
   font-weight: 650;
   line-height: 1.4;
 }
@@ -215,7 +299,7 @@ h2 {
 
 .card h2 {
   margin: 0.25rem 0 -0.375rem;
-  font-size: 1.0625rem;
+  font-size: 1.0625em;
   letter-spacing: 0;
 }
 
@@ -223,6 +307,7 @@ h2 {
 .card :is(.fields, .table, .chart, .rows.list) {
   border-radius: 0;
   background: none;
+  border: 0;
   box-shadow: none;
 }
 
@@ -259,7 +344,7 @@ h2 {
 
 /* Words that the program gives a color. */
 .texts > .tinted, h2.tinted, .row.tinted > .texts, .card.tinted > h3 {
-  color: var(--accent-ink);
+  color: var(--words);
 }
 
 .card.tinted {
@@ -270,6 +355,7 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: var(--justify, flex-start);
   gap: 0.75rem 1rem;
 }
 
@@ -326,7 +412,7 @@ h2 {
   padding: 0.25rem;
   overflow-x: auto;
   scrollbar-width: none;
-  border-radius: 1.5rem;
+  border-radius: min(1.5rem, var(--pill) * 1.1);
   background: var(--glass);
   box-shadow: var(--float);
   -webkit-backdrop-filter: blur(24px) saturate(1.8);
@@ -354,7 +440,7 @@ h2 {
   min-height: 2.25rem;
   padding: 0 1.25rem;
   border: 0;
-  border-radius: 1.25rem;
+  border-radius: min(1.25rem, var(--pill));
   background: none;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -428,7 +514,7 @@ h2 {
 }
 
 .box:focus-within {
-  background: var(--sheet);
+  background: var(--solid);
   box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
   overflow: visible;
 }
@@ -536,7 +622,8 @@ h2 {
 }
 
 .box select option {
-  background: var(--sheet);
+  background: Canvas;
+  color: CanvasText;
 }
 
 .box ::-webkit-calendar-picker-indicator {
@@ -548,7 +635,7 @@ h2 {
   grid-column: 1 / -1;
   margin: 0.25rem 0 0.125rem;
   color: var(--wrong);
-  font-size: 0.875rem;
+  font-size: 0.875em;
   line-height: 1.4;
 }
 
@@ -687,7 +774,7 @@ h2 {
 
 .slider .end {
   color: var(--quiet);
-  font-size: 0.8125rem;
+  font-size: 0.8125em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -760,7 +847,7 @@ legend {
   grid-auto-flow: column;
   min-height: 2.25rem;
   padding: 0.125rem;
-  border-radius: 1.125rem;
+  border-radius: min(1.125rem, var(--pill));
   background: var(--fill);
 }
 
@@ -778,7 +865,7 @@ legend {
   position: absolute;
   inset: 0.125rem auto 0.125rem 0.125rem;
   width: calc((100% - 0.25rem) / var(--n));
-  border-radius: 1rem;
+  border-radius: min(1rem, var(--pill) * 0.9);
   background: var(--raised);
   box-shadow: var(--lift);
   content: "";
@@ -792,8 +879,8 @@ legend {
   align-items: center;
   justify-content: center;
   padding: 0 clamp(0.375rem, 2.2vw, 0.875rem);
-  border-radius: 1rem;
-  font-size: 0.9375rem;
+  border-radius: min(1rem, var(--pill) * 0.9);
+  font-size: 0.9375em;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -828,7 +915,7 @@ legend {
 .row > :is(.field, .segmented) > .label {
   margin: 0 0.375rem 0.375rem;
   color: var(--quiet);
-  font-size: 0.875rem;
+  font-size: 0.875em;
 }
 
 .card .row > :is(.field, .slider, .segmented) {
@@ -853,6 +940,7 @@ legend {
 .line {
   display: flex;
   flex-wrap: wrap;
+  justify-content: var(--justify, flex-start);
   gap: 0.625rem;
 }
 
@@ -860,7 +948,7 @@ legend {
   min-height: 2.75rem;
   padding: 0 1.375rem;
   border: 0;
-  border-radius: 1.375rem;
+  border-radius: var(--pill);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
@@ -878,14 +966,16 @@ legend {
 }
 
 /* Where a number is shown large, buttons stand back. So do those for each
-   thing in a list, and all after the first. */
-.with-big .press, .row .press, .press ~ .press {
-  background: color-mix(in srgb, var(--accent) 14%, var(--sheet));
+   thing in a list, those in columns, and all after the first. */
+:where(.with-big, .row, .columns:has(> .buttons ~ .buttons) > .buttons) .press, :where(.press) ~ .press {
+  background: color-mix(in srgb, var(--accent) var(--much), var(--under));
+  box-shadow: var(--around);
   color: var(--accent-ink);
 }
 
-.with-big .press:hover, .row .press:hover, .press ~ .press:hover {
-  background: color-mix(in srgb, var(--accent) 22%, var(--sheet));
+:where(.with-big, .row, .columns:has(> .buttons ~ .buttons) > .buttons) .press:hover,
+:where(.press) ~ .press:hover {
+  background: color-mix(in srgb, var(--accent) calc(var(--much) + 8%), var(--under));
   filter: none;
 }
 
@@ -893,7 +983,8 @@ legend {
   min-height: 2.25rem;
   padding: 0 0.875rem;
   background: none;
-  font-size: 0.9375rem;
+  box-shadow: none;
+  font-size: 0.9375em;
   font-weight: 500;
 }
 
@@ -904,7 +995,7 @@ legend {
   align-items: center;
   gap: 0.375rem;
   padding: 0.375rem;
-  border-radius: 1.75rem;
+  border-radius: calc(var(--pill) * 1.2727);
   transition: box-shadow 0.15s;
 }
 
@@ -946,7 +1037,7 @@ legend {
   margin: 0;
   padding: 0.375rem 1.5rem;
   border-radius: var(--round);
-  background: var(--accent) linear-gradient(transparent, rgb(0 0 0 / 0.16));
+  background: var(--accent) var(--shade, linear-gradient(transparent, rgb(0 0 0 / 0.16)));
   color: var(--on-accent);
   box-shadow: var(--edge);
 }
@@ -971,10 +1062,9 @@ legend {
 .big dd {
   flex: 1 1 auto;
   margin: 0;
-  font-family: ui-rounded, "Segoe UI Variable Display", system-ui, -apple-system, "Segoe UI",
-    "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
-  font-size: clamp(1.75rem, 6vw, 2.125rem);
-  font-weight: 700;
+  font-family: var(--font, ui-rounded, var(--display));
+  font-size: var(--number, clamp(1.75em, 6vw, 2.125em));
+  font-weight: var(--heavy, 700);
   line-height: 1.2;
   letter-spacing: -0.015em;
   text-align: right;
@@ -1003,10 +1093,10 @@ legend {
 }
 
 .big:only-child dd {
-  font-size: clamp(2.75rem, 11vw, 3.75rem);
+  font-size: var(--number, clamp(2.75em, 11vw, 3.75em));
   line-height: 1.12;
   letter-spacing: -0.025em;
-  text-align: left;
+  text-align: var(--align, left);
 }
 
 /* Side by side they are columns of the same slip. */
@@ -1027,8 +1117,8 @@ legend {
 }
 
 .row > .bigs dd {
-  font-size: clamp(1.875rem, 7vw, 2.375rem);
-  text-align: left;
+  font-size: var(--number, clamp(1.875em, 7vw, 2.375em));
+  text-align: var(--align, left);
 }
 
 .table {
@@ -1039,13 +1129,13 @@ legend {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9375rem;
+  font-size: 0.9375em;
 }
 
 th {
   padding: 0.5rem 0.75rem;
   color: var(--quiet);
-  font-size: 0.8125rem;
+  font-size: 0.8667em;
   font-weight: 600;
   text-align: left;
   white-space: nowrap;
@@ -1077,7 +1167,7 @@ td {
 .more {
   margin: 0.375rem 0;
   color: var(--quiet);
-  font-size: 0.875rem;
+  font-size: 0.875em;
 }
 
 /* ---------------------------------------------------------------- pictures */
@@ -1085,11 +1175,11 @@ td {
 /* A picture has its own size, or the room that there is. */
 .picture {
   display: block;
-  align-self: flex-start;
+  align-self: var(--place, flex-start);
   max-width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 1rem;
+  border-radius: calc(var(--round) * 0.8);
   background: none;
   color: inherit;
   font: inherit;
@@ -1108,7 +1198,7 @@ td {
 }
 
 .picture.small {
-  border-radius: 0.625rem;
+  border-radius: var(--inner);
 }
 
 .picture.paper img {
@@ -1117,7 +1207,7 @@ td {
 
 /* One that is not as wide as the window because it is high. */
 .picture.wide {
-  align-self: center;
+  align-self: var(--place, center);
 }
 
 .picture.fills, .picture.fills img {
@@ -1138,7 +1228,7 @@ td {
 .note small {
   display: block;
   color: var(--quiet);
-  font-size: 0.8125rem;
+  font-size: 0.8125em;
   overflow-wrap: anywhere;
 }
 
@@ -1208,7 +1298,7 @@ td {
 }
 
 .cover {
-  margin: -1.125rem calc(-1 * var(--side)) 1rem;
+  margin: calc(-1 * var(--top, 1.125rem)) calc(-1 * var(--side)) 1rem;
 }
 
 .cover > .picture, .cover > .picture img {
@@ -1307,7 +1397,7 @@ td {
   gap: 0.25rem 1.25rem;
   margin: 0 0 0.75rem;
   padding: 0;
-  font-size: 0.875rem;
+  font-size: 0.875em;
   list-style: none;
 }
 
@@ -1336,7 +1426,7 @@ td {
   grid-template-columns: fit-content(40%) 1fr;
   align-items: center;
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 0.9375em;
   line-height: 1.4;
 }
 
@@ -1364,9 +1454,12 @@ td {
   white-space: nowrap;
 }
 
+.bars.many dd {
+  font-size: 0.8667em;
+}
+
 .bars.many .bar {
   height: 0.9375rem;
-  font-size: 0.8125rem;
 }
 
 .bar i {
@@ -1374,7 +1467,8 @@ td {
   width: calc((100% - var(--room)) * var(--long));
   margin-left: calc((100% - var(--room)) * var(--from));
   height: 100%;
-  border-radius: 0 0.3125rem 0.3125rem 0;
+  border-radius: 0 var(--end) var(--end) 0;
+  --end: min(0.3125rem, var(--inner));
   background: var(--color);
 }
 
@@ -1383,7 +1477,7 @@ td {
 }
 
 .bar.less i {
-  border-radius: 0.3125rem 0 0 0.3125rem;
+  border-radius: var(--end) 0 0 var(--end);
 }
 
 .bar span {
@@ -1403,7 +1497,7 @@ td {
 
 .plot text {
   fill: var(--quiet);
-  font-size: 12px;
+  font-size: 0.75em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1431,7 +1525,7 @@ td {
 
 .plot circle {
   fill: var(--color);
-  stroke: var(--sheet);
+  stroke: var(--solid);
   stroke-width: 2.5;
 }
 
@@ -1448,7 +1542,7 @@ td {
   border-radius: var(--inner);
   background: var(--glass);
   box-shadow: var(--float);
-  font-size: 0.8125rem;
+  font-size: 0.8125em;
   white-space: nowrap;
   pointer-events: none;
   -webkit-backdrop-filter: blur(20px) saturate(1.8);
@@ -1456,7 +1550,7 @@ td {
 }
 
 .tip b {
-  font-size: 0.9375rem;
+  font-size: 1.1538em;
 }
 
 .tip div {
@@ -1470,6 +1564,140 @@ td {
   height: 3px;
   border-radius: 1.5px;
   background: var(--color);
+}
+
+/* ---------------------------------------------------------------- designs */
+
+/* What a program says about how things look is written at each part (see design
+   in window.js). These are the parts that then need more. */
+:is(.texts > p, h2):is(.own, .lined) {
+  margin-inline: 0;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--inner);
+}
+
+/* What has edges is as wide as the sheets, and words stand a little in. */
+.texts:has(> :is(.own, .lined)) {
+  padding-inline: 0;
+}
+
+.texts:has(> :is(.own, .lined)) > :not(.own, .lined) {
+  padding-inline: 0.25rem;
+}
+
+.texts > :is(.own, .lined) + p, .texts > p + :is(.own, .lined) {
+  margin-top: 0.625rem;
+}
+
+.row:is(.own, .lined) {
+  padding: 0.875rem 1rem;
+  border-radius: var(--round);
+}
+
+.press.own, .press.bare, .press.inked {
+  color: var(--ink);
+}
+
+.press.bare:not(.inked) {
+  color: var(--accent-ink);
+}
+
+.press.own:hover {
+  filter: brightness(1.08);
+}
+
+.press.own:active {
+  filter: brightness(0.94);
+}
+
+.press.bare:hover {
+  background: var(--fill) !important;
+  filter: none;
+}
+
+.bigs:is(.own, .inked) {
+  --on-accent: var(--ink);
+}
+
+.bigs.bare {
+  --on-accent: var(--accent-ink);
+}
+
+.bigs.bare:not(.lined) {
+  padding: 0 0.25rem;
+}
+
+.bigs.bare:is(.exact, .inked) {
+  --on-accent: var(--words);
+}
+
+:is(.fields, .card, .table, .chart, .rows.list, .entry, .bigs).bare {
+  box-shadow: none;
+}
+
+/* As many columns as the program says, or fewer where there is no room: when
+   they would be much narrower than in a window as wide as it should be. */
+.columns {
+  --gaps: (var(--columns) - 1) * var(--gap, 1.25rem);
+  --column: (100% - var(--gaps)) / var(--columns) - 0.5px;
+  --least: min(11rem, 0.6 * (var(--wide) - var(--gaps)) / var(--columns));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--least), var(--column))), 1fr));
+}
+
+.columns > :is(h2, .error, .spans, :has(> .spans, > .line > .spans)) {
+  grid-column: 1 / -1;
+}
+
+.columns > :is(.buttons, .texts) {
+  align-self: center;
+}
+
+.columns > .buttons .press {
+  width: 100%;
+}
+
+/* Those beside each other are as high as each other. */
+.columns > .fields {
+  display: grid;
+  align-content: center;
+}
+
+/* A picture as wide or as high as the program says; with both it is cut. */
+.picture.by-width img {
+  width: 100%;
+  max-height: none;
+}
+
+.picture.by-height img {
+  height: 100%;
+  max-height: none;
+}
+
+.picture.by-width.by-height img {
+  object-fit: cover;
+}
+
+.picture.lined img {
+  border-radius: max(0px, var(--corner, var(--round) * 0.8) - var(--rim));
+}
+
+/* A table that is not as high as all its rows. */
+.table.short {
+  padding-block: 0;
+  overflow: auto;
+}
+
+.table.short thead {
+  --under: var(--behind, var(--sheet));
+  position: sticky;
+  top: 0;
+  background: var(--under);
+  box-shadow: 0 -2px var(--under);
+}
+
+.table.short th {
+  padding-top: 0.875rem;
 }
 
 /* ---------------------------------------------------------------- mistakes, and the end */
@@ -1554,12 +1782,12 @@ td {
 
 @media (prefers-reduced-transparency: reduce) {
   [role="tablist"], .tip, .ended {
-    background: var(--sheet);
+    background: var(--solid);
   }
 }
 
 @media (prefers-contrast: more) {
-  :root {
+  .day, .night, .own, .inked {
     --quiet: var(--ink);
     --hair: color-mix(in srgb, var(--ink) 45%, transparent);
     --fill: color-mix(in srgb, var(--ink) 16%, transparent);

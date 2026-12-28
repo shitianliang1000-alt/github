@@ -1,12 +1,14 @@
 # The parameters of the function whose arguments are being written: which
 # there are, and which one is next.
 
+import "designing"
 import "detect"
 import "draft"
 import "languages"
 import "names"
 import "natural"
 import "symbols"
+import "../runtime/designs"
 
 # {shapes, shape, active, doc}, or nil outside of the parentheses of a call.
 # Each shape is one way to call the function: {label, params}, where `params`
@@ -51,6 +53,13 @@ fn signature_at(src, at, page) {
   }
   if ends_with(shape.label, "…)") {
     active = min(active, len(shape.params))
+  }
+  if call.named != nil and designs.property(call.named) != nil {
+    if designing.thing_of(toks.vals[call.name], d.own) != nil {
+      # heading("Menu", size: 34)
+      active = len(shape.params)
+      found.doc = designing.told(designs.property(call.named))
+    }
   }
   found.active = active
   return found
@@ -133,13 +142,25 @@ fn shapes_of(d, name, language) {
   about = languages.ABOUT[english]
   shown = languages.name_in(english, language)
   shapes = []
-  for sig in split(about.sig, " / ") {
-    params = sig[index_of(sig, "(") + 1..len(sig) - 1]
-    push(shapes, shape_of(shown, filter(split(params, ", "), p => p != "")))
-  }
   doc = about.en
+  more = "name: value, …"
   if languages.NOW.reader == "ja" {
     doc = about.ja
+    more = "項目: 値, …"
+  }
+  for sig in split(about.sig, " / ") {
+    if contains(sig, "(") {
+      sig = sig[index_of(sig, "(") + 1..index_of(sig, ")") - 1]
+    } else {
+      # row \{ … \}
+      sig = ""
+    }
+    params = filter(split(sig, ", "), p => p != "")
+    if designing.thing_of(name, d.own) != nil and not (english in ["print", "design"]) {
+      # Its design can follow: heading("Menu", size: 34)
+      push(params, more)
+    }
+    push(shapes, shape_of(shown, params))
   }
   return {shapes: shapes, kind: "builtin", doc: doc}
 }

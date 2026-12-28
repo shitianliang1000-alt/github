@@ -584,6 +584,15 @@
   "fr": "Pancakes, avec une image",
   "pt": "Panquecas, com uma imagem"
  },
+ "w.calculator": {
+  "en": "A calculator, in a design of its own",
+  "ja": "電卓（デザインも自分で）",
+  "zh": "计算器（自己设计外观）",
+  "ko": "계산기(디자인도 직접)",
+  "es": "Una calculadora, con diseño propio",
+  "fr": "Une calculatrice, au style personnel",
+  "pt": "Uma calculadora, com estilo próprio"
+ },
  "w.power": {
   "en": "Electricity bill",
   "ja": "電気代",

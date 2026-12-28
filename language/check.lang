@@ -7,6 +7,7 @@
 # the same as its reader calls it. Each fix is {start, end, text}: the text to
 # write in place of what is there. All fixes of a problem go together.
 
+import "designing"
 import "detect"
 import "languages"
 import "lexer"
@@ -19,6 +20,7 @@ import "permissions"
 import "slips"
 import "spelling"
 import "tree"
+import "../runtime/designs"
 import "../runtime/tones"
 import "../runtime/units"
 import "words"
@@ -248,6 +250,7 @@ fn check_tree(c) {
   tree.walk(c.tree, node => note_folder(c, node))
   tree.walk(c.tree, node => check_node(c, node))
   tree.walk(c.tree, node => check_colors(c, node))
+  tree.walk(c.tree, node => check_design(c, node))
   c.places = tree.places_of(c.tree)
   c.own_units = {}
   c.unknown_units = {}
@@ -616,6 +619,100 @@ fn check_colors(c, node) {
     if e.k == "text" and tones.find(e.v) == nil {
       unknown_color(c, e)
     }
+  }
+}
+
+# How a window, or something in it, should look: heading("Menu", size: 34).
+fn check_design(c, node) {
+  if node.k != "call" or node.f.k != "name" {
+    return nil
+  }
+  thing = function_of(c, node.f.name, reading_of(c, node.f.name))
+  if not (thing in designs.THINGS) and not (thing in ["window", "design"]) {
+    return nil
+  }
+  for e in node.args {
+    if e.k == "named" {
+      property = designs.property(e.name)
+      if property == nil or not designing.fits(property, thing) {
+        unknown_property(c, e, property, thing)
+      } else {
+        check_value(c, e, property)
+      }
+    }
+  }
+}
+
+fn unknown_property(c, e, property, thing) {
+  offered = []
+  for name in designs.names_in("en") {
+    if designing.fits(name, thing) {
+      push(offered, designs.name_for(name, languages.NOW.writer))
+    }
+  }
+  meant = nil
+  if property == nil {
+    meant = spelling.closest(lower(e.name), offered)
+    if meant == nil {
+      meant = spelling.closest(lower(e.name), keys(designs.KNOWN))
+    }
+    hint = messages.say("these can be used: \{\}", [messages.listed(offered)])
+  } else {
+    hint = messages.say("only these have it: \{\}",
+      [messages.listed(map(designs.ONLY[property], languages.named))])
+  }
+  if meant != nil {
+    hint = messages.say("did you mean '\{\}'?", [meant])
+  }
+  problem = add_problem(c, "error", "name",
+    messages.say("\{\} has nothing that is called '\{\}'", [languages.named(thing), e.name]),
+    hint, e.start, e.start + len(e.name))
+  if meant != nil {
+    push(problem.fixes, {start: e.start, end: e.start + len(e.name), text: meant})
+  }
+}
+
+# A text as the value of a property has to be a word that it has.
+fn check_value(c, e, property) {
+  takes = designs.takes(property)
+  values = [e.a]
+  if e.a.k == "list" {
+    values = e.a.items
+  }
+  for v in values {
+    if v.k != "text" {
+      continue
+    }
+    if designing.words_for(property) == "color" {
+      if tones.find(v.v) == nil and (takes != "ground" or designs.meant("ground", v.v) == nil) {
+        unknown_color(c, v)
+      }
+    } else if takes in ["align", "theme"] {
+      if designs.meant(takes, v.v) == nil {
+        unknown_word(c, e, v, takes)
+      }
+    } else if not (takes in ["font", "text"]) {
+      what = "a number"
+      if takes in ["switch", "weight"] {
+        what = "true or false"
+      }
+      add_problem(c, "error", "type", messages.say("'\{\}' must be \{\} (got \{\})",
+        [e.name, messages.say(what), messages.say("string")]), nil, v.start, v.end)
+    }
+  }
+}
+
+fn unknown_word(c, e, v, takes) {
+  offered = designs.words_in(takes, languages.NOW.writer)
+  meant = spelling.closest(lower(v.v), offered)
+  hint = messages.say("these can be used: \{\}", [messages.listed(offered)])
+  if meant != nil {
+    hint = messages.say("did you mean '\{\}'?", [meant])
+  }
+  problem = add_problem(c, "error", "name",
+    messages.say("'\{\}' cannot be '\{\}'", [e.name, v.v]), hint, v.start, v.end)
+  if meant != nil and v.end - v.start == len(v.v) + 2 {
+    push(problem.fixes, {start: v.start + 1, end: v.end - 1, text: meant})
   }
 }
 

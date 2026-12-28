@@ -3,12 +3,14 @@
 # tells whether a translation kept the meaning. For a program with a mistake it
 # starts with "MISTAKE".
 
+import "designing"
 import "detect"
 import "languages"
 import "natural"
 import "parser"
 import "permissions"
 import "tree"
+import "../runtime/designs"
 import "../runtime/units"
 
 fn of(src) {
@@ -112,6 +114,13 @@ fn function_text(w, f) {
   return out + ") " + block(w, f.body)
 }
 
+fn given(w, e) {
+  if e.k == "named" and designs.property(e.name) != nil {
+    return "@" + designs.property(e.name) + ": " + shown(w, e.a)
+  }
+  return maybe(w, e)
+}
+
 fn shown(w, node) {
   k = node.k
   if k == "name" {
@@ -174,6 +183,10 @@ fn shown(w, node) {
       f = called_name(w, node.f.name)
     } else {
       f = shown(w, node.f)
+    }
+    if node.f.k == "name" and designing.thing_of(node.f.name, w.own) != nil {
+      # heading("Menu", size: 34): each language has its names for these.
+      return "(call " + f + " " + join(map(node.args, e => given(w, e)), " ") + ")"
     }
     return "(call " + f + " " + list_of(w, node.args) + ")"
   }

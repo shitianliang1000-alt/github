@@ -6,6 +6,8 @@ const vscode = acquireVsCodeApi();
 let waiting = null;
 const page = start({
   title: document.title,
+  // Its themes say it, and not the system.
+  isNight: () => document.body.matches(".vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light)"),
   answer(events) {
     vscode.postMessage(events);
     return new Promise((done) => {

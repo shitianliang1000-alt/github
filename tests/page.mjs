@@ -328,6 +328,114 @@ await test("every color can be read by day and by night", async () => {
   await page.close();
 });
 
+// ---------------------------------------------------------------- designs
+
+writeFileSync(join(work, "own.lang"), `
+window("Own", background: "#24504b", font: "mono", width: 500, padding: 40) {
+  design(button, corners: 0, height: 62)
+  heading("Menu", size: 34, text_color: "#ffe8a3", align: "right", letter_spacing: 2)
+  card(background: "#c8d8b8", corners: 4, border: [3, "#d7263d"], shadow: false) {
+    print("Tea", text_color: "#5b3a1e", bold: 800, underline: true)
+  }
+  button("Order", background: "#e8b04b") { print "Thank you!" }
+  button("Not now", width: 50%) { }
+  color("#ff7a59") { show_big("Total", 1240, size: 60) }
+}
+window("Keys", columns: 4, gap: 10, width: 336) {
+  print("0", width: 100%)
+  for key in ["7", "8", "9", "+", "4"] { button(key) { } }
+  button("=", width: 100%) { }
+}
+`);
+await test("a design is what the program says, by day and by night", async () => {
+  const program = await ways["as one page"]("own.lang");
+  const page = await Page.open(program.url, { width: 700 });
+  // The things with these words: one of their styles, or that of a part around them.
+  const style = (words, names, part = "*") => page.get(`(() => {
+    const found = Array.from(document.querySelectorAll("body *")).filter((one) =>
+      one.checkVisibility() && Array.from(one.childNodes).some((n) => n.nodeType === 3 && n.data.trim() === ${JSON.stringify(words)}))[0];
+    const style = getComputedStyle(found.closest(${JSON.stringify(part)}));
+    return ${JSON.stringify(names)}.map((name) => style[name]);
+  })()`);
+  for (const dark of [false, true]) {
+    await page.press("tab", "Own");
+    await page.dark(dark);
+    same(await style("Menu", ["fontSize", "color", "textAlign", "letterSpacing"], "h2"),
+      ["34px", "rgb(255, 232, 163)", "right", "2px"], "the heading");
+    same(await style("Tea", ["color", "fontWeight", "textDecorationLine"]),
+      ["rgb(91, 58, 30)", "800", "underline"], "the words");
+    same(await style("Tea", ["backgroundColor", "borderTopLeftRadius", "boxShadow"], ".card"),
+      ["rgb(200, 216, 184)", "4px", "none"], "the card");
+    same(await style("Order", ["backgroundColor", "borderTopLeftRadius", "height"], "button"),
+      ["rgb(232, 176, 75)", "0px", "62px"], "the button");
+    same(await style("Not now", ["borderTopLeftRadius", "height"], "button"), ["0px", "62px"], "the other button");
+    same(await page.get("getComputedStyle(document.querySelector('.window:not([hidden])')).fontFamily").then((f) => /mono/i.test(f)),
+      true, "the font");
+    same(await page.get("Array.from(document.querySelectorAll('*'), (one) => getComputedStyle(one).backgroundColor).includes('rgb(36, 80, 75)')"),
+      true, "the ground");
+    same(await page.get("Array.from(document.querySelectorAll('*'), (one) => getComputedStyle(one).backgroundColor).includes('rgb(255, 122, 89)')"),
+      true, "the color of the large number");
+    await fits(page);
+  }
+  await page.press("tab", "Keys");
+  // Four keys in a line, and the last one below them as wide as all.
+  const rows = () => page.get(`(() => {
+    const places = Array.from(document.querySelectorAll("button.press")).filter((one) => one.checkVisibility())
+      .map((one) => one.getBoundingClientRect());
+    const lines = Object.groupBy(places.map((one) => [Math.round(one.top), Math.round(one.width)]), ([top]) => top);
+    return Object.values(lines).map((line) => line.map(([, width]) => width));
+  })()`);
+  const [first, second, last] = await rows();
+  same([first.length, second.length, last.length], [4, 1, 1], "the keys in each line");
+  if (last[0] < 4 * first[0]) throw new Error(`the last one is not as wide as all: ${last[0]}`);
+  same(page.troubles, [], "messages of the browser");
+  await page.close();
+});
+
+const GROUNDS = ["#000000", "#24504b", "#1f3b73", "#777777", "#8a2be2", "#d7263d", "#ff7a59", "#ffd400",
+  "#c8d8b8", "#f6efe3", "#ffffff"];
+writeFileSync(join(work, "grounds.lang"), `
+for code in ${JSON.stringify(GROUNDS)} {
+  window(code, background: code) {
+    heading "Heading"
+    print "Words on it"
+    size = select("Size", ["Small", "Large"], "Large")
+    one = select("One of many", ["a", "b", "c", "d", "e", "f"], "b")
+    number = input("Number", 3)
+    level = slider("Level", 0..10, 4)
+    on = checkbox("On", true)
+    show_big("Number", number)
+    button "Go" { print "Gone." }
+    card "Card" { print "Text in a card"; button "Again" { } }
+    card(background: "#1c2b1a") { print "Another ground"; heading "On it"; button "Once" { } }
+    card(background: "#fff7d6") { print "A bright one"; heading "On that"; number = input("More", 3) }
+    table([{name: "Tea", price: 3}, {name: "Coffee", price: 4}])
+    chart({a: 1, b: 2})
+  }
+}
+window("Buttons") {
+  for code in ${JSON.stringify(GROUNDS)} {
+    button("On {code}", background: code) { }
+    color(code) { show_big("In {code}", 12) }
+  }
+}
+`);
+await test("words can be read on every ground", async () => {
+  const program = await ways["as one page"]("grounds.lang");
+  const page = await Page.open(program.url);
+  const poor = [];
+  for (const dark of [false, true]) {
+    await page.dark(dark);
+    for (const name of [...GROUNDS, "Buttons"]) {
+      await page.press("tab", name);
+      await readable(page, `${name}, ${dark ? "dark" : "light"}`).catch((e) => poor.push(e.message));
+    }
+  }
+  if (poor.length > 0) throw new Error(poor.join("\n"));
+  same(page.troubles, [], "messages of the browser");
+  await page.close();
+});
+
 // ------------------------------------------------------------- the examples
 
 // They work in a copy of their folder: two of them write files.
@@ -373,10 +481,15 @@ if (pictures) {
     ["color", "docs/windows.en.md: This month"], ["color-ja", "docs/windows.ja.md: 今月の予算"],
     ["pictures.jpg", "docs/windows.en.md: Holidays"], ["pictures-ja.jpg", "docs/windows.ja.md: 旅行の記録"],
     ["drawing", "docs/windows.en.md: Saving"], ["drawing-ja", "docs/windows.ja.md: 貯金"],
-    ["pancakes", "pancakes.lang"], ["pancakes-ja", "pancakes_ja.lang"]]) {
+    ["pancakes", "pancakes.lang"], ["pancakes-ja", "pancakes_ja.lang"],
+    ["design", "docs/windows.en.md: Soda Bar"], ["design-ja", "docs/windows.ja.md: 喫茶 みどり"],
+    ["calculator", "calculator.lang"], ["calculator-ja", "calculator_ja.lang"]]) {
     const program = await start(ofDocument(file) ?? file, examples);
-    for (const dark of [false, true]) {
-      const page = await Page.open(program.url, { width: 420, height: 300, dark, scale: 2 });
+    // These say themselves how they look, by day and by night.
+    const same = /^(design|calculator)/.test(name);
+    for (const dark of same ? [false] : [false, true]) {
+      const width = name.startsWith("calculator") ? 336 : 420;
+      const page = await Page.open(program.url, { width, height: 300, dark, scale: 2 });
       await pause(400);
       const [first, ending = "png"] = name.split(".");
       await page.picture(join(pictures, `window-${first}${dark ? "-dark" : ""}.${ending}`), end);

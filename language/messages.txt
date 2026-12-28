@@ -1097,6 +1097,110 @@ es: los colores son {}; cualquier otro se escribe como #1a7f5c
 fr: les couleurs sont {} ; toute autre s'écrit comme #1a7f5c
 pt: as cores são {}; qualquer outra se escreve como #1a7f5c
 
+en: {} has nothing that is called '{}'
+ja: {} に「{}」という項目はありません
+zh: {}没有叫“{}”的项目
+ko: {}에는 '{}'(이)라는 항목이 없습니다
+es: {} no tiene nada que se llame '{}'
+fr: {} n'a rien qui s'appelle « {} »
+pt: {} não tem nada que se chame '{}'
+
+en: design
+ja: デザイン
+zh: 样式
+ko: 디자인
+es: diseño
+fr: style
+pt: estilo
+
+en: words in '{}' can hardly be read on a dark screen
+ja: 「{}」の文字は、暗い画面ではほとんど読めません
+zh: 在深色屏幕上，“{}”的文字几乎看不清
+ko: '{}' 색 글자는 어두운 화면에서 거의 읽을 수 없습니다
+es: las palabras en '{}' apenas se leen en una pantalla oscura
+fr: les mots en « {} » se lisent à peine sur un écran sombre
+pt: palavras em '{}' mal se leem em uma tela escura
+
+en: words in '{}' can hardly be read on a bright screen
+ja: 「{}」の文字は、明るい画面ではほとんど読めません
+zh: 在浅色屏幕上，“{}”的文字几乎看不清
+ko: '{}' 색 글자는 밝은 화면에서 거의 읽을 수 없습니다
+es: las palabras en '{}' apenas se leen en una pantalla clara
+fr: les mots en « {} » se lisent à peine sur un écran clair
+pt: palavras em '{}' mal se leem em uma tela clara
+
+en: words in '{}' can hardly be read on this background
+ja: 「{}」の文字は、この背景ではほとんど読めません
+zh: 在这个背景上，“{}”的文字几乎看不清
+ko: '{}' 색 글자는 이 배경에서 거의 읽을 수 없습니다
+es: las palabras en '{}' apenas se leen sobre este fondo
+fr: les mots en « {} » se lisent à peine sur ce fond
+pt: palavras em '{}' mal se leem sobre este fundo
+
+en: say what is behind them with {}, or choose a bright or a dark window with {}
+ja: {} で後ろの色を決めるか、{} で画面を明るいか暗いかに決めてください
+zh: 用 {} 决定后面的颜色，或用 {} 把窗口固定为浅色或深色
+ko: {}(으)로 뒤의 색을 정하거나, {}(으)로 창을 밝게 또는 어둡게 정하세요
+es: di qué hay detrás con {}, o elige una ventana clara u oscura con {}
+fr: dites ce qu'il y a derrière avec {}, ou choisissez une fenêtre claire ou sombre avec {}
+pt: diga o que há atrás com {}, ou escolha uma janela clara ou escura com {}
+
+en: only these have it: {}
+ja: これがあるのは {} だけです
+zh: 只有这些有它：{}
+ko: 이것이 있는 것은 {}뿐입니다
+es: solo lo tienen: {}
+fr: seuls ceux-ci l'ont : {}
+pt: só estes o têm: {}
+
+en: these can be used: {}
+ja: 使えるのは {} です
+zh: 可以使用：{}
+ko: 쓸 수 있는 것: {}
+es: se pueden usar: {}
+fr: on peut utiliser : {}
+pt: podem ser usados: {}
+
+en: '{}' must be {} (got {})
+ja: 「{}」には{}が必要です（{} が渡されました）
+zh: “{}”必须是{}（收到的是{}）
+ko: '{}'에는 {} 값이 필요합니다 (받은 값: {})
+es: '{}' debe ser {} (se recibió {})
+fr: « {} » doit être {} (reçu : {})
+pt: '{}' deve ser {} (recebido: {})
+
+en: '{}' cannot be '{}'
+ja: 「{}」を「{}」にはできません
+zh: “{}”不能是“{}”
+ko: '{}'에 '{}'은(는) 쓸 수 없습니다
+es: '{}' no puede ser '{}'
+fr: « {} » ne peut pas être « {} »
+pt: '{}' não pode ser '{}'
+
+en: {} does not know {}
+ja: {} は {} を知りません
+zh: {}不认识{}
+ko: {}은(는) {}을(를) 알지 못합니다
+es: {} no conoce {}
+fr: {} ne connaît pas {}
+pt: {} não conhece {}
+
+en: write how something looks with a name: {}({}: 20)
+ja: 見た目は、項目の名前をつけて書きます: {}({}: 20)
+zh: 写外观时要写出项目的名称：{}({}: 20)
+ko: 모양은 항목의 이름을 붙여 씁니다: {}({}: 20)
+es: el aspecto se escribe con un nombre: {}({}: 20)
+fr: l'apparence s'écrit avec un nom : {}({} : 20)
+pt: a aparência se escreve com um nome: {}({}: 20)
+
+en: true or false
+ja: 真か偽
+zh: 真或假
+ko: 참 또는 거짓
+es: verdadero o falso
+fr: vrai ou faux
+pt: verdadeiro ou falso
+
 en: the name of a picture file
 ja: 画像ファイルの名前
 zh: 图片文件的名称

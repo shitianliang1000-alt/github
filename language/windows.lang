@@ -44,6 +44,14 @@ let FUNCTIONS = [
     others: ["colour", "色を付ける", "色をつける", "配色", "顏色", "색깔", "색상"]
   },
   {
+    names: ["design", "デザイン", "样式", "디자인", "diseño", "style", "estilo"],
+    sig: "design(name: value, …) / design(function, name: value, …)", permission: "",
+    ja: "画面やカードの見た目を、項目の名前と値で決めます（背景・書体・大きさ・角・余白など）。ブロックを続けると、その中のものがそうなります。ボタンや見出しなどの名前を先に書くと、その種類のもの全部がそうなります",
+    en: "how the window or the card looks: background, font, size, corners, padding and more, each with its name; with a block, what the block has looks so. After the name of a function such as button, all of its kind do",
+    example: "design(background: \"#f6efe3\", font: \"serif\", corners: 4)", result: "",
+    others: ["スタイル", "見た目", "デザインを変える", "見た目を変える", "装飾", "设计", "外观", "樣式", "設計", "스타일", "모양", "diseno", "apparence", "aparência"]
+  },
+  {
     names: ["heading", "見出し", "标题", "제목", "encabezado", "titre", "título"],
     sig: "heading(text)", permission: "",
     ja: "見出しを置きます",

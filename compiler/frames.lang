@@ -33,7 +33,7 @@ let MOST = 2000
 # While a function of these files of the runtime runs, nothing is taken back
 # either. They soon end, and never call functions of the program. So nothing is
 # stored for every `+` only because it may be one of amounts of money.
-let QUIET = ["amounts", "dates", "fields", "matrices", "tones", "units"]
+let QUIET = ["amounts", "dates", "designs", "fields", "looks", "matrices", "tones", "units"]
 
 # What comes after the first byte of an instruction.
 let NOTHING_MORE = 0

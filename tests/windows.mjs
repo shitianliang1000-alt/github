@@ -22,7 +22,8 @@
 //   > 500 times (Label) presses it so often; the window is shown once
 //   > memory below 9 MB says how much memory the program has, if it has more
 //
-// What has a color of its own says so: `(Delete) in #de2c25`.
+// What has a color of its own says so: `(Delete) in #de2c25`. What has a design
+// says that after it: `# Menu <size 34, align center>`.
 //
 // Files for the program come before the ---, each after its name, those with
 // photos in base64. `> file NAME = TEXT` changes one: the window shows it the
@@ -79,6 +80,17 @@ const marked = (node, text) => `${node.before}${text}${node.after === "" ? "" : 
 // The colors that a part has, as they are by day.
 const dyed = ({ c }) => (c ? ` in ${c.map(([surface]) => surface).join(" ")}` : "");
 
+// How it looks, as the page gets it. What Lang adds to the ground of the
+// program is there for the browser: tests/page.mjs measures it.
+const ADDED = ["night", "on", "quiet", "sheet", "solid", "under"];
+const styled = ({ d = {} }) => {
+  const said = Object.entries(d).filter(([name]) => !ADDED.includes(name)).map(([name, v]) => {
+    const text = name === "css" ? JSON.stringify(v) : [v].flat().filter((one) => one !== null).join(" ");
+    return `${name} ${text}${name === "ground" && v.length > 0 ? ` by ${d.night ? "night" : "day"}` : ""}`.trim();
+  });
+  return said.length > 0 ? ` <${said.join(", ")}>` : "";
+};
+
 const LINES = {
   text: (n) => n.text.split("\n"),
   head: (n) => [`# ${n.text}`],
@@ -105,14 +117,14 @@ const LINES = {
 function inside(nodes) {
   return nodes.flatMap((n) => {
     const [first, ...more] = LINES[n.k](n);
-    return [first + dyed(n), ...more];
+    return [first + dyed(n) + styled(n), ...more];
   }).map((line) => `  ${line}`.trimEnd());
 }
 
 function asText(answer) {
   const lines = [];
   for (const w of answer.windows) {
-    lines.push(`[${w.title}]${w.held ? " held" : ""}${dyed(w)}`, ...inside(w.nodes));
+    lines.push(`[${w.title}]${w.held ? " held" : ""}${dyed(w)}${styled(w)}`, ...inside(w.nodes));
   }
   for (const [n, url] of Object.entries(answer.photos ?? {})) {
     const [, type, data] = /^data:(.*);base64,(.*)$/.exec(url);
@@ -296,6 +308,17 @@ for (const topic of ["windows.en", "windows.ja", "README.en", "README"]) {
     if (!text.includes(`\n${row}\n`)) {
       failed += 1;
       console.log(`FAILED ${topic}: the table of colors should have this row:\n${row}`);
+    }
+  }
+  const designs = readFileSync(join(root, "runtime/designs.lang"), "utf8");
+  for (const [, names] of designs.matchAll(/^  \["[a-z ]+", "(.*)"\],?$/gm)) {
+    const first = names.split(" | ").map((some) => some.split(" ")[0]);
+    const row = `| \`${first.join("` | `")}\` |`;
+    // What each of them does is told in the table before.
+    const told = `\`${first[topic === "windows.ja" ? 1 : 0]}\``;
+    if (!text.includes(`\n${row}\n`) || text.split(told).length < 3) {
+      failed += 1;
+      console.log(`FAILED ${topic}: the tables of designs should have ${told} and this row:\n${row}`);
     }
   }
 }

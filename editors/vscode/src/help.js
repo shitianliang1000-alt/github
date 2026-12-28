@@ -145,6 +145,8 @@ const KINDS = {
   constant: CompletionItemKind.Constant,
   unit: CompletionItemKind.Unit,
   color: CompletionItemKind.Color,
+  property: CompletionItemKind.Property,
+  value: CompletionItemKind.EnumMember,
 };
 
 // The text to insert: the selected part is typed over first, and then the
@@ -160,14 +162,15 @@ function snippetOf({ insert, select: [from, to] }) {
   return new vscode.SnippetString(`${plain(insert.slice(0, from))}\${1:${chosen}}${rest}`);
 }
 
-// In a text there is something to suggest only where it names a color.
+// In a text there is something to suggest only where it names a color, or
+// another word that windows know.
 const QUOTES = ["\"", "「"];
 
 const suggestions = {
   provideCompletionItems(document, position, _, { triggerCharacter } = {}) {
     const answer = ask("complete", document, position);
     if (!answer) return null;
-    if (QUOTES.includes(triggerCharacter) && answer.items[0]?.kind !== "color") return null;
+    if (QUOTES.includes(triggerCharacter) && !["color", "value"].includes(answer.items[0]?.kind)) return null;
     const range = rangeOf(document, answer);
     const typed = document.getText(range.with({ end: position }));
     const items = answer.items.map((entry, i) => {

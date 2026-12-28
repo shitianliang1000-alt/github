@@ -2,6 +2,7 @@
 # defined on line 3, a function of Lang and how to use it.
 
 import "colors"
+import "designing"
 import "detect"
 import "draft"
 import "languages"
@@ -11,6 +12,7 @@ import "natural"
 import "rewrite"
 import "spelling"
 import "translate"
+import "../runtime/designs"
 import "../runtime/units"
 import "words"
 
@@ -71,7 +73,12 @@ fn describe(src, at, page) {
     text = about_keyword(val, src[start + 1..end], own_or(program.own, page))
   } else {
     language = own_or(program.own, page)
-    text = about_name(d, val, colors.color_at(d, toks, start, end, at), language)
+    design = designing.property_at(toks, i, d.own)
+    if design != nil and design.name != nil {
+      text = about_property(design.name, language)
+    } else {
+      text = about_name(d, val, colors.color_at(d, toks, start, end, at), language)
+    }
   }
   if text == nil {
     return nil
@@ -121,6 +128,9 @@ fn topic(name, chosen) {
   }
   if keyword != nil {
     push(parts, about_keyword(keyword, name, language))
+  }
+  if designs.property(name) != nil {
+    push(parts, about_property(designs.property(name), language))
   }
   if len(parts) == 0 {
     if languages.is_constant(name) {
@@ -338,6 +348,37 @@ fn about_function(about, language) {
     push(lines, titles[2] + join(about.others, ", "))
   }
   return join(lines, "\n  ")
+}
+
+# What a design can have: heading("Menu", size: 34).
+fn about_property(property, language) {
+  japanese = languages.NOW.reader == "ja"
+  own = []
+  others = []
+  for k, names in designing.names_of(property) {
+    push(own, names[1] + " (" + NAMES[k] + ")")
+    others += names[2..len(names)]
+  }
+  places = designing.places_of(property, language)
+  lines = [designing.shape_of(property, language), designing.told(property)]
+  if japanese {
+    push(lines, "使えるところ: " + join(places, "・"))
+    push(lines, "例: " + designing.whole_example(property, language))
+    push(lines, "名前: " + join(own, ", "))
+  } else {
+    push(lines, "for: " + join(places, ", "))
+    push(lines, "example: " + designing.whole_example(property, language))
+    push(lines, "names: " + join(own, ", "))
+  }
+  if len(others) > 0 {
+    title = "other words: "
+    if japanese {
+      title = "ほかの言い方: "
+    }
+    push(lines, title + join(others, ", "))
+  }
+  return join(lines, "
+  ")
 }
 
 fn about_permission(permission, japanese) {

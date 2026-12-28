@@ -1,8 +1,10 @@
 # Writes code with the words of another language, one by one: keywords, the
 # names of functions, and pi. The words stay in their order.
 
+import "designing"
 import "languages"
 import "lexer"
+import "../runtime/designs"
 
 # Pi, where it has a name of its own.
 let PI = {ja: "円周率", zh: "圆周率", ko: "원주율"}
@@ -15,6 +17,13 @@ fn translated(code, language, more) {
   at = 0
   for i, kind in toks.kinds {
     new = translated_word(kind, toks.vals[i], language, more)
+    if designing.property_at(toks, i, more) != nil {
+      # heading("Menu", size: 34)
+      property = designs.property(toks.vals[i])
+      if property != nil {
+        new = designs.name_for(property, language)
+      }
+    }
     if new != nil {
       push(out, code[at + 1..toks.starts[i]])
       push(out, new)

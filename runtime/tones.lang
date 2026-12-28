@@ -1,9 +1,10 @@
 # Colors: "red", "赤", "azul claro" or "#e5342b".
 #
-# A program says which color it means, and need not think about who reads it.
-# The page shows the color by day and by night, as a surface with something
-# written on it, and as ink. For each of these the color is moved, darker or
-# lighter, as little as it takes to be read.
+# With a name, a program says which color it means, and need not think about who
+# reads it. The page shows the color by day and by night, as a surface with
+# something written on it, and as ink. For each of these the color is moved,
+# darker or lighter, as little as it takes to be read. A code is that color and
+# no other: only what Lang itself puts on it or beside it is made to be read.
 #
 # Programs with colors have this file in them (see windows.lang), and
 # ../language offers the names while somebody writes. So it imports nothing.
@@ -57,12 +58,35 @@ fn names_of(one) {
   return map(split(replace(one[2], " | ", " "), " "), name => replace(name, "_", " "))
 }
 
+# A color that is written as a code, with all its digits: "#1a7f5c", and with
+# two more for one that can be seen through. nil for what is no code.
+fn code_of(text) {
+  digits = lower(trim(text))
+  if not starts_with(digits, "#") {
+    return nil
+  }
+  digits = split(digits[2..len(digits)], "")
+  if any(digits, d => index_of("0123456789abcdef", d) == nil) {
+    return nil
+  }
+  if len(digits) in [3, 4] {
+    digits = map(digits, d => d + d)
+  } else if not (len(digits) in [6, 8]) {
+    return nil
+  }
+  return "#" + join(digits, "")
+}
+
 # The color with this name, as its lightness and two numbers for the hue
 # (OKLab), or nil. "#abc" is short for "#aabbcc".
 fn find(text) {
   name = replace(replace(lower(trim(text)), " ", "_"), "-", "_")
   if starts_with(name, "#") {
-    return lab_of_digits(name[2..len(name)])
+    code = code_of(name)
+    if code == nil {
+      return nil
+    }
+    return lab_of_digits(code[2..7])
   }
   found = named_color(name)
   if found != nil {
@@ -113,22 +137,18 @@ fn between(x, least, most) {
 # ---------------------------------------------------------------- red, green and blue
 
 fn lab_of_digits(digits) {
-  if len(digits) == 3 {
-    digits = join(map(split(digits, ""), d => d + d), "")
-  }
-  if len(digits) != 6 {
-    return nil
-  }
+  return lab_of(parts_of(digits))
+}
+
+# Red, green and blue, from 0 to 1.
+fn parts_of(digits) {
   parts = []
   for i in 0..2 {
     high = index_of("0123456789abcdef", digits[2 * i + 1])
     low = index_of("0123456789abcdef", digits[2 * i + 2])
-    if high == nil or low == nil {
-      return nil
-    }
     push(parts, approx((16 * (high - 1) + low - 1) / 255))
   }
-  return lab_of(parts)
+  return parts
 }
 
 # How much light a part of a color is.
@@ -232,32 +252,128 @@ fn moved(lab, other, least, step) {
   return lab
 }
 
-# The six colors that the page needs: by day a surface, what is written on it,
-# and ink; and the same by night. Then which of the colors that charts have
-# after the first one is much like this one, or 0.
-fn tones(lab) {
-  white = lab_of([approx(1), approx(1), approx(1)])
-  black = lab_of_digits("17181c")
-  night = lab_of_digits("1d1f23")
-  surface = surface_of(lab, white)
-  dark = surface
+let WHITE = lab_of_digits("ffffff")
+let BLACK = lab_of_digits("17181c")
+let NIGHT = lab_of_digits("1d1f23")
+
+# The colors that the page needs for the one that `text` names. By day a
+# surface, what is written on it, ink for the words that Lang puts in this
+# color, and ink for those that the program does; and the same by night. Then
+# which of the colors that charts have after the first one is much like this
+# one, or 0, and whether the program has written a code. `ground` is what is
+# behind it all, when the program says that itself: then day and night are the
+# same.
+fn tones(text, ground) {
+  lab = find(text)
+  code = code_of(text)
+  if ground != nil {
+    if on(ground) == WHITE {
+      half = by_night(lab, code, ground)
+    } else {
+      half = by_day(lab, code, ground, ground)
+    }
+    return half + half + [like(lab), code != nil]
+  }
+  # Words stand on sheets, and on the ground of the window, which is a little
+  # gray by day.
+  return by_day(lab, code, WHITE, lab_of_digits("eff1f5")) + by_night(lab, code, NIGHT) +
+    [like(lab), code != nil]
+}
+
+fn by_day(lab, code, sheet, ground) {
+  surface = surface_of(lab, sheet)
+  # Buttons have ink on a sheet with a breath of the same color.
+  ink = moved(surface, breathed(surface, sheet), 4.6, -0.01)
+  return four(surface, moved(ink, ground, 4.6, -0.01), code)
+}
+
+fn by_night(lab, code, sheet) {
+  surface = surface_of(lab, WHITE)
   if is_gray(lab) and lab[1] < 0.4 {
     # Black by day is white by night.
     lab = [0.96, lab[2], lab[3]]
-    dark = lab
-  } else if contrast(surface, night) < 1.8 {
-    dark = moved(surface, night, 1.8, 0.01)
+    surface = lab
+  } else if contrast(surface, sheet) < 1.8 {
+    surface = moved(surface, sheet, 1.8, 0.01)
   }
-  # Buttons have ink on a sheet with a breath of the same color. Other words
-  # stand on the ground of the window, which is a little gray by day.
-  ink = moved(surface, breathed(surface, white), 4.6, -0.01)
-  ink = moved(ink, lab_of_digits("eff1f5"), 4.6, -0.01)
-  glow = moved(lab, breathed(dark, night), 5, 0.01)
-  return [
-    digits_of(surface), digits_of(on(surface, white, black)), digits_of(ink),
-    digits_of(dark), digits_of(on(dark, white, black)), digits_of(glow),
-    like(lab)
-  ]
+  return four(surface, moved(lab, breathed(surface, sheet), 5, 0.01), code)
+}
+
+fn four(surface, ink, code) {
+  if code == nil {
+    return [digits_of(surface), digits_of(on(surface)), digits_of(ink), digits_of(ink)]
+  }
+  return [code, digits_of(on(lab_of_digits(code[2..7]))), digits_of(ink), code]
+}
+
+# What a program puts behind words, as `codes`: one color, or some that run
+# into each other. Gives the color that is there on the whole, and what
+# looks.lang says about the rest.
+fn ground_of(codes) {
+  sum = [0, 0, 0]
+  for code in codes {
+    for i, part in parts_of(code[2..7]) {
+      sum[i] += light_of(part) / len(codes)
+    }
+  }
+  lab = lab_of(map(sum, part_of))
+  night = on(lab) == WHITE
+  # Sheets by day are nearly white. By night they are a little lighter than
+  # what is behind them, or darker when that is not very dark.
+  sheet = ["#ffffffd9", over(lab, WHITE, 0.85)]
+  ink = on(lab)
+  if night {
+    sheet = ["#ffffff14", over(lab, WHITE, 0.08)]
+    if lab[1] >= 0.36 {
+      sheet = ["#0000002e", over(lab, BLACK, 0.18)]
+    }
+  }
+  # Words have to be read on the ground and on the sheets.
+  hard = lab
+  if contrast(ink, sheet[2]) < contrast(ink, lab) {
+    hard = sheet[2]
+  }
+  quiet = over(hard, ink, 0.6)
+  for much in [0.7, 0.8, 0.9, 1] {
+    if contrast(quiet, hard) < 4.6 {
+      quiet = over(hard, ink, much)
+    }
+  }
+  solid = digits_of(sheet[2])
+  if len(codes) == 1 {
+    # There is nothing to see through it.
+    sheet[1] = solid
+  }
+  found = {
+    lab: hard, night: night, on: digits_of(ink), quiet: digits_of(quiet), sheet: sheet[1], solid: solid
+  }
+  if night and lab[1] >= 0.36 {
+    # Buttons are not brighter than this either: words are just read on it.
+    found.under = sheet[1]
+  }
+  return found
+}
+
+# One color over another, of which one sees the rest.
+fn over(lab, other, much) {
+  below = map(lights(lab), part_of)
+  above = map(lights(other), part_of)
+  return lab_of(map(below, (part, i) => part * (1 - much) + above[i] * much))
+}
+
+# The color for buttons on a ground when the program says none: that of the
+# ground, but stronger. On a gray one it is the usual blue: nil.
+fn accent_on(lab) {
+  strength = sqrt(lab[2] ^ 2 + lab[3] ^ 2)
+  if strength < 0.012 {
+    return nil
+  }
+  much = between(strength * 2.5, 0.09, 0.15) / strength
+  light = 0.5
+  if on(lab) == WHITE {
+    light = 0.82
+  }
+  return digits_of([light, lab[2] * much, lab[3] * much])
 }
 
 # The sheet that a button is, in this color: see .press in page/window.css.
@@ -266,20 +382,25 @@ fn breathed(lab, sheet) {
   return lab_of(map(lights(sheet), (light, i) => part_of(light) * 0.83 + parts[i] * 0.17))
 }
 
-# Bright colors have dark letters on them, and the others white ones. On white
-# paper, white has to be a little gray.
-fn surface_of(lab, white) {
+# Bright colors have dark letters on them, and the others white ones. On a
+# white sheet, white has to be a little gray.
+fn surface_of(lab, sheet) {
   if lab[1] >= 0.68 {
-    return moved(lab, white, 1.22, -0.01)
+    return moved(lab, sheet, 1.22, -0.01)
   }
-  return moved(lab, white, 4.5, -0.01)
+  return moved(lab, WHITE, 4.5, -0.01)
 }
 
-fn on(surface, white, black) {
-  if contrast(surface, white) >= 4.45 {
-    return white
+# What can be read on a color. Between dark and bright, only the blackest black
+# can.
+fn on(surface) {
+  if contrast(surface, WHITE) >= 4.5 {
+    return WHITE
   }
-  return black
+  if contrast(surface, BLACK) >= 4.5 {
+    return BLACK
+  }
+  return [0, 0, 0]
 }
 
 fn is_gray(lab) {

@@ -212,7 +212,7 @@ export function newEditor({ label, isProgram, onChange, onProblems = () => {}, o
     const found = ask("complete", text, at);
     const typed = text.slice(found?.from ?? at, at);
     const items = (found?.items ?? []).filter(({ kind }) =>
-      asked || typed !== "" || last === "." || kind === "color");
+      asked || typed !== "" || last === "." || kind === "color" || kind === "value");
     if (items.length === 0 || (items.length === 1 && items[0].insert === typed)) {
       closeWords();
       return;
