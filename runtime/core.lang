@@ -3163,14 +3163,38 @@ fn op_eq(a, b) {
   if AMOUNTS == 1 {
     want_comparable(a, b)
   }
-  return truth(equal(a, b))
+  if equal(a, b) {
+    return TRUE
+  }
+  want_one_kind(a, b)
+  return FALSE
 }
 
 fn op_ne(a, b) {
-  if AMOUNTS == 1 {
-    want_comparable(a, b)
+  return truth(op_eq(a, b) == FALSE)
+}
+
+# "5" == 5 is false, but whoever sees both of them as 5 takes them for equal.
+fn want_one_kind(a, b) {
+  if is_text(a) {
+    if is_number(b) or is_amount(b) {
+      want_other_text(a, b)
+    }
+  } else if is_text(b) {
+    if is_number(a) or is_amount(a) {
+      want_other_text(b, a)
+    }
   }
-  return truth(not equal(a, b))
+}
+
+fn want_other_text(t, n) {
+  v = numbers.rt_in_text(t)
+  if v != NIL {
+    if equal(v, n) {
+      fail(said("type"), say2(said("\{} is a text and \{} a number, and these are never equal"), repr(t), b_str(n)),
+        no_number(t))
+    }
+  }
 }
 
 fn op_in(x, c) {

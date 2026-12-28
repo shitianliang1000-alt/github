@@ -107,7 +107,7 @@ fn fix(o) {
     return 0
   }
   if difference != "" {
-    print(join(map(split(difference, "\n"), in_color), "\n"))
+    print(join(map(split(problems.seen(difference), "\n"), in_color), "\n"))
     more = new_permissions(look(old), look(text))
     if len(more) > 0 {
       complain(problems.bad(messages.say(
@@ -129,10 +129,12 @@ fn fix(o) {
 }
 
 fn about_change(change) {
-  if change.before == "" {
-    return messages.say("line \{\}: added '\{\}'", [change.line, change.after])
+  before = problems.seen(change.before)
+  after = problems.seen(change.after)
+  if before == "" {
+    return messages.say("line \{\}: added '\{\}'", [change.line, after])
   }
-  return messages.say("line \{\}: '\{\}' → '\{\}'", [change.line, change.before, change.after])
+  return messages.say("line \{\}: '\{\}' → '\{\}'", [change.line, before, after])
 }
 
 fn save(text, o) {

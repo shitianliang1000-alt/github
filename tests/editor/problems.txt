@@ -300,7 +300,7 @@ print(total)
 表示(合計)
 ---
 2:1-2:7 warning 値: この値はどこにも使われていません
-  前の行の続きなら、'-' は前の行の終わりに書きます
+  前の行の続きなら、「-」は前の行の終わりに書きます
   1:11-1:11 becomes " -"
   2:1-2:3 becomes ""
 
@@ -342,7 +342,7 @@ x == 2
 afficher(x)
 ---
 2:1-2:7 warning valeur: rien n'est fait de cette valeur
-  pour lui donner une valeur, écrivez '='
+  pour lui donner une valeur, écrivez « = »
   2:2-2:6 becomes " = "
 
 === a function that is not called
@@ -394,10 +394,10 @@ if true {
   表示 回数
 }
 ---
-8:7-8:14 warning 値: ここで 'メモ' を変えても元に戻ります。画面が描き直されるたびに、また最初の値が入るからです
+8:7-8:14 warning 値: ここで「メモ」を変えても元に戻ります。画面が描き直されるたびに、また最初の値が入るからです
   入力欄を最初の値に戻すには リセット(「メモ」) と書きます
-9:7-9:14 warning 値: ここで '回数' を変えても元に戻ります。画面が描き直されるたびに、また最初の値が入るからです
-  '回数 = 0' を画面の前に書きます
+9:7-9:14 warning 値: ここで「回数」を変えても元に戻ります。画面が描き直されるたびに、また最初の値が入るからです
+  「回数 = 0」を画面の前に書きます
   2:1-2:1 becomes "回数 = 0\n"
   3:3-4:3 becomes ""
 
@@ -442,7 +442,7 @@ show([1, 2]); print(other(1))
 面积 = 面积(2, 3)
 打印(面积)
 ---
-2:1-2:3 warning 名称: 这里会把函数 '面积' 替换掉
+2:1-2:3 warning 名称: 这里会把函数“面积”替换掉
   请给这个值取别的名字
 
 === a color that nobody knows
@@ -533,3 +533,178 @@ print(rowt)
 1:7-1:11 error name: 'rowt' is never defined
   did you mean 'sort'?
   1:7-1:11 becomes "sort"
+
+=== a letter that only looks like another one
+? problems en
+total = 1
+print(tot⟨430⟩l)
+---
+2:7-2:12 error name: 'totаl' is never defined
+  did you mean 'total'? 'а' here is another letter that only looks like 'a'
+  2:7-2:12 becomes "total"
+
+=== 力 and カ, 一 and ー
+? problems ja
+カード = 1
+データ = 2
+表示(⟨529b⟩ード, デ⟨4e00⟩タ)
+---
+3:4-3:7 error 名前: 「力ード」という名前はどこにも定義されていません
+  もしかして: カード（ここの「力」は、「カ」に似た別の文字です）
+  3:4-3:7 becomes "カード"
+3:9-3:12 error 名前: 「デ一タ」という名前はどこにも定義されていません
+  もしかして: データ（ここの「一」は、「ー」に似た別の文字です）
+  3:9-3:12 becomes "データ"
+
+=== a minus or a dash where ー was meant
+? problems ja
+データ = 1
+表示(デ－タ)
+---
+2:4-2:7 error 名前: 「デ」という名前はどこにも定義されていません
+  もしかして: データ
+  2:4-2:7 becomes "データ"
+
+=== two names that look the same
+? problems fr
+v = 1
+ν = 2
+afficher(v, ν)
+---
+2:1-2:2 warning nom: « ν » et « v » se ressemblent, mais ce sont deux noms
+  ici, « ν » est une autre lettre qui ressemble seulement à « v »
+
+=== a function with a name that only looks like that of a built-in one
+? problems es
+fn ⟨456⟩mprimir(x) => x
+---
+1:4-1:12 error nombre: «іmprimir» y «imprimir» parecen iguales, pero son dos nombres
+  aquí «і» es otra letra que solo se parece a «i»
+
+=== a character that nobody sees
+? problems pt
+to⟨200b⟩tal = 1
+---
+1:3-1:4 error sintaxe: há aqui um caractere que ninguém consegue ver: \u{200b}
+  apague-o
+  1:3-1:4 becomes ""
+
+=== one that turns the direction of the letters after it
+? problems zh
+x = "a⟨202e⟩b" # c
+---
+1:7-1:8 error 语法: \u{202e} 是一个看不见的字符：它会让程序看起来和实际做的不一样
+  在文本中请写成 \u{202e}
+  1:7-1:8 becomes "\\u{202e}"
+
+=== a date without quotes
+? problems ko
+출력(2026-12-28)
+---
+1:4-1:14 error 값: 여기의 2026-12-28은(는) 날짜가 아니라 계산이 됩니다
+  날짜라면 텍스트로 "2026-12-28", 계산이라면 띄어쓰기를 넣어 2026 - 12 - 28(으)로 쓰세요
+  1:4-1:14 becomes "\"2026-12-28\""
+
+=== the parentheses of print
+? problems en
+print (1 + 2) * 3
+print -5
+---
+1:1-1:18 error type: 'print' gives no value, so nothing can be calculated with it
+  to show the result of all of it, write print((1 + 2) * 3)
+  1:6-1:7 becomes "("
+  1:18-1:18 becomes ")"
+2:1-2:9 error type: 'print' is a function, so nothing can be calculated with it
+  did you mean 'print(-5)'?
+  2:6-2:7 becomes "("
+  2:9-2:9 becomes ")"
+
+=== a number that starts with 0
+? problems es
+imprimir(007)
+---
+1:10-1:13 error sintaxis: un número no empieza con 0: 007
+  escribe 7 para el número, o "007" para un código o un teléfono
+
+=== a number before parentheses
+? problems pt
+imprimir(6 / 2(1 + 2))
+---
+1:14-1:22 error tipo: 2 é um número e não pode ser chamado
+  você quis dizer “2 * (1 + 2)”?
+  1:15-1:15 becomes " * "
+
+=== a number without a digit before the point
+? problems fr
+afficher(.5)
+---
+1:10-1:12 error syntaxe: il faut un chiffre avant la virgule décimale (.)
+  vouliez-vous dire « 0.5 » ?
+  1:10-1:10 becomes "0"
+
+=== a time of day
+? problems zh
+打印(10:30)
+---
+1:6-1:7 error 语法: 这里不能写“:”（需要 )）
+  时刻请写成文本："10:30"
+  1:4-1:9 becomes "\"10:30\""
+
+=== a part of something
+? problems en
+print(5 % of 200)
+---
+1:9-1:10 error syntax: % means percent here
+  for a part of something write 200 * 5%
+
+=== what somebody types is a text
+? problems ja
+人数 = 入力("何人？")
+表示(12000円 / 人数, 人数 == 5)
+---
+2:4-2:15 error 型: 「人数」は文字列です。「入力」は、打ち込まれたものを文字列で返します
+  数として使うなら 数値(入力(…)) と書いてください
+  1:6-1:6 becomes "数値("
+  1:15-1:15 becomes ")"
+
+=== with several places where it comes from
+? problems en
+a = input("a? ")
+b = input("b? ")
+print(a + b, a * 2, a - b, len(a))
+---
+3:21-3:26 error type: 'a' is a text: 'input' gives what somebody types as a text
+  for a number, write num(input(…))
+  1:5-1:5 becomes "num("
+  1:17-1:17 becomes ")"
+  2:5-2:5 becomes "num("
+  2:17-2:17 becomes ")"
+
+=== a comma that may be missing
+? problems en
+print([3 -1], max(4 -1, 2), 5 - 1)
+---
+1:8-1:12 warning value: without a comma, 3 -1 is one value: a subtraction
+  for two values write 3, -1
+  1:9-1:9 becomes ","
+1:19-1:23 warning value: without a comma, 4 -1 is one value: a subtraction
+  for two values write 4, -1
+  1:20-1:20 becomes ","
+
+=== a value in the place of an imported file
+? problems en
+import "tools"
+fn f() {
+  tools = 3
+}
+---
+3:3-3:8 warning name: this replaces the imported file 'tools'
+  choose another name for the value
+
+=== a phone number
+? problems ja
+電話 = 090-1234-5678
+---
+1:6-1:9 error 書き方: 数を 0 で始めることはできません: 090
+  数なら 90、番号や電話番号なら "090-1234-5678" と書いてください
+  1:6-1:19 becomes "\"090-1234-5678\""

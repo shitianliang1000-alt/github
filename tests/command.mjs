@@ -37,7 +37,8 @@
 // as "+++ program.lang" is shown by the command. The folder is shown as /here,
 // and the one around it as /around. A line that starts with # before the first
 // test is a remark. Of the interactive mode (-i) the tests leave out the first
-// line, and the > at the end.
+// line, and the > at the end. ⟨200b⟩ is the character with this number
+// (tests/characters.mjs).
 
 import { execFile, spawn } from "node:child_process";
 import {
@@ -47,6 +48,7 @@ import {
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { characters, visible } from "./characters.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const words = process.argv.slice(2);
@@ -78,7 +80,7 @@ function testsOf(file) {
   const tests = [];
   let t = null;
   let part = null;
-  readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+  readFileSync(file, "utf8").split("\n").map(characters).forEach((line, i) => {
     if (line.startsWith("=== ")) {
       t = { name: `${basename(file, ".txt")}: ${line.slice(4)}`, files: [], links: [], calls: [] };
       tests.push(t);
@@ -221,7 +223,7 @@ for (const name of names) {
     const lines = readFileSync(file, "utf8").split("\n");
     for (const call of tests.flatMap((t) => t.calls).reverse()) {
       // The empty lines after it stay.
-      lines.splice(call.from, call.text.length, ...call.got);
+      lines.splice(call.from, call.text.length, ...call.got.map(visible));
     }
     writeFileSync(file, lines.join("\n"));
     console.log(`wrote ${name}`);

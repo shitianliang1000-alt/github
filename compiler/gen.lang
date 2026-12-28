@@ -2659,8 +2659,7 @@ fn line_starts(text) {
 # Calls a runtime function for the expression that starts at this line.
 fn rt(f, name, line) {
   f.line = line
-  # In a program with units, 5 km == 3 is a mistake too.
-  if not has(tables.SAFE, name) or f.c.amounts and starts_with(name, "core.op_") {
+  if not has(tables.SAFE, name) {
     at(f, line)
   }
   call_rt(f, name)
@@ -4824,8 +4823,8 @@ fn same(f, x, y, line) {
   }
   expr(f, x)
   expr(f, y)
-  if f.c.amounts {
-    # 5 km == 3 is a mistake.
+  if f.c.amounts or may_differ_in_kind(x, y) {
+    # 5 km == 3 is a mistake, and so is "5" == 5.
     rt(f, "core.op_eq", line)
     i64c(f, TRUE)
     op(f, wasm.EQ)
@@ -4838,6 +4837,26 @@ fn same(f, x, y, line) {
 
 fn only_itself(e) {
   return e.k == "nil" or e.k == "bool"
+}
+
+# Whether one of these may be a text that looks like the other one, a number.
+fn may_differ_in_kind(x, y) {
+  return may_look_like_a_number(x) and may_look_like_a_number(y)
+}
+
+fn may_look_like_a_number(e) {
+  if e.k == "list" or e.k == "map" {
+    return false
+  }
+  if e.k == "text" {
+    for c in e.v {
+      if c >= "0" and c <= "9" {
+        return true
+      }
+    }
+    return false
+  }
+  return true
 }
 
 # ---------------------------------------------------------------- items, right here

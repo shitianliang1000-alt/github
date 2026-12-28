@@ -33,6 +33,8 @@ fn slips_in(src, program, meant) {
   for node in program {
     if node.k == "fn" {
       s.functions[node.name] = node
+    } else if node.k == "import" {
+      s.functions[tree.import_name(node)] = node
     }
   }
   look_at_values(s, program, false)
@@ -324,8 +326,11 @@ fn look_at_names(s, nodes, functions) {
       name = node.target.name
       if has(functions, name) and not has(s.told, name) {
         s.told[name] = true
-        slip(s, "name", node.target, messages.say("this replaces the function '\{\}'", [name]),
-          messages.say("choose another name for the value"), [])
+        message = messages.say("this replaces the function '\{\}'", [name])
+        if functions[name].k == "import" {
+          message = messages.say("this replaces the imported file '\{\}'", [name])
+        }
+        slip(s, "name", node.target, message, messages.say("choose another name for the value"), [])
       }
     }
     inner = tree.functions_of(node)

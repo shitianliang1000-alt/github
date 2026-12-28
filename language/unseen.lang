@@ -24,6 +24,12 @@ let HIDDEN = [
   [65520, 65531], [119155, 119162], [917504, 921599]
 ]
 
+# Whether a character turns the direction of the letters after it. A program
+# with one can look like another program ("Trojan Source").
+fn turns(c) {
+  return c >= 0x202a and c <= 0x202e or c >= 0x2066 and c <= 0x2069
+}
+
 fn is_hidden(c) {
   if c >= 32 and c < 127 {
     return false

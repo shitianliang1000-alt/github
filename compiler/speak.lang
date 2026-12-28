@@ -100,6 +100,9 @@ fn width_of(c) {
     }
     return 1
   }
+  if c == 0x3099 or c == 0x309A {
+    return 0
+  }
   if (c <= 0x115F or c >= 0x2E80 and c <= 0xA4CF and c != 0x303F
     or c >= 0xAC00 and c <= 0xD7A3 or c >= 0xF900 and c <= 0xFAFF
     or c >= 0xFE30 and c <= 0xFE6F or c >= 0xFF01 and c <= 0xFF60

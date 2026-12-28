@@ -72,6 +72,8 @@ The full-width characters of Japanese, Chinese and Korean keyboards mean the sam
 | `->` `=>` `..` | `→`, `⇒`, `〜` |
 | `and` `or` `not` | `&&` `\|\|` `!` |
 
+Katakana of half the width are the usual ones: `ﾃﾞｰﾀ` is `データ`.
+
 ### Names and keywords
 
 A name starts with a letter of any script or with `_`, and goes on with letters, numbers and `_`. Large and small letters are different. A keyword cannot be a name, except after a `.` and as the key of a map. In backticks every word can be one: `` `test` = 3 ``. The backticks are not part of the name. They only say that no keyword is meant, so `x` and `` `x` `` are the same.
@@ -86,9 +88,27 @@ Only code counts for this, not texts, comments, the keys of maps or what follows
 
 This page uses the English words. Everything it says is true for the others as well ([more](#translating)).
 
+### The same letter, a similar one, and one that nobody sees
+
+Characters can look the same on the screen and still be different ones for a computer. For names, these are the rules:
+
+- **The same letter makes the same name, however it is written.** `é` can be one character, or an `e` and an accent; `が` and the syllables of hangul can be written in parts as well. All of these are one name.
+- **Another letter makes another name, even if it looks the same.** The Latin `a` and the Cyrillic `а` are two letters, and so are `カ` and `力`. When a name that is not defined looks just like another one, the error says which letter is different. `lang check` and the editors warn about two names that look the same, and a program does not run when it gives a function or a variable a name that only looks like that of a built-in function with more than two letters.
+- **Characters that nobody sees are errors.** That goes for a space without a width in the code, which `lang fix` takes away. Characters that turn the direction of the letters could make a program look like another one, so they are errors in comments and texts too. A text that needs one has its number: `\u{202e}`.
+
+Texts are compared and counted as they are written. An `é` of two characters is not equal to one of a single character, and an emoji may be made of several:
+
+```lang
+print("é" == "e\u{301}", len("e\u{301}"), len("👨‍👩‍👧"))
+```
+
+```text
+false 2 5
+```
+
 ### Numbers
 
-`42`, `1_000_000`, `0.5`, `1.5e9`, `2e-3`, and in base 16, 8 and 2 `0xff`, `0o17`, `0b101`. There is a digit on both sides of a point. Every number that is written in a program is exact.
+`42`, `1_000_000`, `0.5`, `1.5e9`, `2e-3`, and in base 16, 8 and 2 `0xff`, `0o17`, `0b101`. There is a digit on both sides of a point, and no `0` in front, as in `007`: a code or a phone number is a text, `"007"`. Every number that is written in a program is exact.
 
 A number has no comma in it, and its decimal sign is always the point. `1,500円`, `1,50 €`, `x = 1,500` and `[1,500, 2,300]` are errors, because a comma separates values and this looks like one. `max(10,200)` and `[100,200,300]` hold several values.
 
@@ -231,17 +251,20 @@ A number is either exact, a whole number or a fraction of any size, or approxima
 - `+ - * / mod` with exact numbers give exact results.
 - A result is approximate when a part of the calculation is, and when there is no exact one: roots that do not come out even, `sin`, `log`, `random`, and a power whose exponent is not whole.
 - A fraction becomes approximate when its lower part is longer than about 1000 digits, unless it would become 0 in this way. Otherwise a long calculation would take longer with every step.
+- An approximate number does not know differences beyond its 16 digits or so. With fractions as long as that, `==` can therefore give another answer: a number that is a little more than 1 is equal to 1, as in the second line below. Calculations with money and units never have such fractions. A loop that divides hundreds of times stays exact with a `round` on the way.
 - An approximate result that is too large is `∞` for `+ - *`, and an error for `/` and `^`.
 - `approx(x)` makes a number approximate. `exact(x)` gives the exact number with the shortest decimal that stands for the approximate one.
 
 ```lang
 print(0.1 + 0.2 == 0.3, 1 / 3 * 3 == 1, 2 ^ 100)
+print((3 ^ 2000 + 1) / 3 ^ 2000 == 1, (3 ^ 2200 + 1) / 3 ^ 2200 == 1)
 print(sqrt(16) / 3 * 3 == 4, sqrt(2) ^ 2 == 2, round(sqrt(2) ^ 2, 9) == 2)
 print(1 / 3 == 0.333333333333, 1 / 3)
 ```
 
 ```text
 true true 1267650600228229401496703205376
+false true
 true false true
 false 0.333333333333…
 ```
@@ -289,7 +312,12 @@ print(["a\nb", nil, 1..3, {x: 1, "x y": 2}])
 
 `==` compares what values contain. Values of different kinds are not equal, with these exceptions: a range is equal to the list of its numbers, a percentage to its number (`50% == 0.5`), and 0 to 0 of any unit.
 
-Only quantities that cannot be compared are an error, the same as with `<`: `100円 == 100`, `5 km == 1 kg`, `$5 == 500円`. Whoever writes that has forgotten something. Inside lists and maps, and for `in`, `index_of` and `unique`, they are simply not equal.
+Two things are errors, because whoever writes them has forgotten something. Inside lists and maps, and for `in`, `index_of` and `unique`, they are simply not equal.
+
+- Quantities that cannot be compared: `100円 == 100`, `5 km == 1 kg`, `$5 == 500円`.
+- A number and a text that would be equal if it were read as a number: `"5" == 5`, `"1,500円" == 1500円`. What comes from `input` or a file as a text becomes a number with `num`.
+
+The other rules:
 
 - Two exact numbers are compared exactly, all others as approximate numbers.
 - Quantities are equal when they are the same amount: `1 km == 1000 m`.
@@ -302,7 +330,7 @@ Only quantities that cannot be compared are an error, the same as with `<`: `100
 `<`, `<=`, `>`, `>=`, `sort`, `min` and `max` compare numbers, quantities of the same kind, and percentages with numbers; anything with a unit can be compared with 0. Texts are compared character by character, by the numbers of the characters. `false` is smaller than `true`. Lists are compared item by item, and when one is the start of the other, the shorter one is smaller. Everything else is an error.
 
 ```lang
-print({a: 1, b: 2} == {b: 2, a: 1}, 1..3 == [1, 2, 3], "1" == 1, nil == false)
+print({a: 1, b: 2} == {b: 2, a: 1}, 1..3 == [1, 2, 3], "a" == 1, nil == false)
 print("Z" < "a", [1, 2] < [1, 3], [1] < [1, 0], sorted(["b", "a", "C"]))
 print(1 < "2")
 ```
@@ -512,6 +540,38 @@ print(kind(0), kind(2), kind(-1.5), kind(10), kind(11))
 
 ```text
 nothing a few below zero even odd
+```
+
+### What can be read in two ways
+
+What would run with another meaning than its writer had in mind is an error before the program starts:
+
+| written | why, and what to write |
+|---|---|
+| `2026-12-28`, `12/28/2026` | a calculation, not a date. A date is a text, `"2026-12-28"`; a calculation has spaces: `2026 - 12 - 28` |
+| `print (1 + 2) * 3`, `print -5` | does `print` get all of it, or only what is in parentheses? Write `print((1 + 2) * 3)` and `print(-5)` |
+| `2(1 + 2)` | a product needs its sign: `2 * (1 + 2)` |
+| `10 % 3` | `%` always means percent. A remainder is `10 mod 3`, a part of something `200 * 5%` |
+| `n + 1`, `n == 5` or `100 / n` after `n = input("How many? ")` | `input` gives a text. Write `n = num(input("How many? "))` |
+
+For `1,500` and `007` see [numbers](#numbers), for `100円 == 100` and `"5" == 5` [equal values](#equal-values), for `1/2 h` [writing units](#writing-them).
+
+What may be meant as it is written does not stop the program. `lang check` and the editors warn about it:
+
+- `[3 -1]` holds one value, a difference, and not two.
+- `a + b` for two texts that somebody typed, and `a * 3`: `5` and `3` make `53`, not `8`.
+- A variable with the name of a function or of an imported file. From then on the name stands for the value.
+- A value that nobody uses, such as a line with nothing but `x == 2`, or one that starts with `+`.
+
+```lang compiled-only
+print(2026 - 12 - 28)
+people = input("How many people? ")
+print($120 / people)
+```
+
+```text
+error[type]: 'people' is a text: 'input' gives what somebody types as a text
+  --> example.lang:3
 ```
 
 ## Units
@@ -978,6 +1038,8 @@ Without a folder, the current one is meant. Folders and the names of files are l
 
 - `lang` asks before it runs a program with such lines. It shows each folder as the program writes it, and in parentheses the place where it really is. Characters that cannot be seen are shown as codes, such as `\u{202e}`. `--allow` says yes to everything. When Lang cannot ask, or the answer is no, the program does not run.
 - When a program uses a file, Lang first finds out which place is meant: it takes `.` and `..` out of the path as it is written, and then follows symbolic links, also those that lead to something that is not there yet. If that place is not in an allowed folder, it is an error of the kind `permission`, in whatever way the function was called. This goes for `file_exists` too: a program cannot find out what there is elsewhere.
+- The permissions are those of the program that is run, and not of a function or a file. A function such as `read_text` can be put in a variable or a list, or handed to another function or an imported file: that changes nothing about the folders it can use. Each call is compared with what the program declares.
+- A function that needs a permission needs it wherever it is named. A program with nothing but `read = read_text` is an error before it starts. When a function of an imported file does what the program has not declared, that is an error when it happens.
 - The allowed folders are followed in the same way. If one is a link, the place that it leads to is allowed; it is the one in parentheses.
 - There are no functions for the network, for starting other programs, or for reaching anything outside in another way.
 

@@ -7,8 +7,10 @@
 # the same as its reader calls it. Each fix is {start, end, text}: the text to
 # write in place of what is there. All fixes of a problem go together.
 
+import "alike"
 import "designing"
 import "detect"
+import "doubts"
 import "kana"
 import "languages"
 import "lexer"
@@ -64,6 +66,7 @@ fn look_at(src, page, asked = nil) {
 fn add_mistake(c) {
   m = c.mistake
   problem = add_problem(c, "error", "syntax", m.message, m.hint, m.start, m.end)
+  problem.fixes = get(m, "fixes", [])
   meant = comparison_meant(c.toks, m.start)
   if meant != nil {
     problem.hint = messages.say("did you mean '\{\}'?", [meant.text])
@@ -249,6 +252,7 @@ fn check_tree(c) {
   c.folders = {}
   # The problem each name is in, and what to write in its place.
   c.reported = {}
+  c.covered = 0
   tree.walk(c.tree, node => note_folder(c, node))
   tree.walk(c.tree, node => check_node(c, node))
   tree.walk(c.tree, node => check_colors(c, node))
@@ -268,9 +272,48 @@ fn check_tree(c) {
   if has(c, "inputs") {
     return nil
   }
-  for slip in slips.slips_in(c.src, c.tree, name => function_of(c, name, reading_of(c, name))) {
-    problem = add_problem(c, "warning", slip.about, slip.message, slip.hint, slip.start, slip.end)
-    problem.fixes = slip.fixes
+  check_letters(c)
+  meant = name => function_of(c, name, reading_of(c, name))
+  found = doubts.doubts_in(c.src, c.tree, meant)
+  for doubt in found {
+    problem = add_problem(c, doubt.level, doubt.about, doubt.message, doubt.hint,
+      doubt.start, doubt.end)
+    problem.fixes = doubt.fixes
+  }
+  for slip in slips.slips_in(c.src, c.tree, meant) {
+    # print -5: one word about it is enough.
+    if not any(found, d => d.start == slip.start and d.end == slip.end) {
+      problem = add_problem(c, "warning", slip.about, slip.message, slip.hint, slip.start, slip.end)
+      problem.fixes = slip.fixes
+    }
+  }
+}
+
+# Two names of the program that nobody can tell apart: whoever reads it takes
+# them for one. One that looks like a built-in function, but is something else,
+# is not run at all.
+fn check_letters(c) {
+  known = {}
+  for name in c.names {
+    looks = alike.looks(name)
+    if looks != name and len(name) > 2 and languages.canonical(name) == nil and
+        languages.canonical(looks) != nil {
+      note_twin(c, "error", name, looks)
+    } else if has(known, looks) {
+      note_twin(c, "warning", name, known[looks])
+    }
+    known[looks] = name
+  }
+}
+
+fn note_twin(c, level, name, other) {
+  for i, kind in c.toks.kinds {
+    if kind == "name" and c.toks.vals[i] == name {
+      add_problem(c, level, "name",
+        messages.say("'\{\}' and '\{\}' look the same, but are two names", [name, other]),
+        alike.told(name, other), c.toks.starts[i], c.toks.ends[i])
+      return nil
+    }
   }
 }
 
@@ -605,6 +648,10 @@ fn check_node(c, node) {
   if of_something or reading != nil or has(c.names, name) or languages.is_constant(name) {
     return nil
   }
+  if node.end <= c.covered {
+    # A part of the name in the last problem: デ－タ
+    return nil
+  }
   if has(c, "inputs") and has(c.later, str(node.start)) {
     return nil
   }
@@ -679,9 +726,9 @@ fn unknown_property(c, e, property, thing) {
   }
   problem = add_problem(c, "error", "name",
     messages.say("\{\} has nothing that is called '\{\}'", [languages.named(thing), e.name]),
-    hint, e.start, e.start + len(e.name))
+    hint, e.start, lexer.end_of_name(c.src, e.start))
   if meant != nil {
-    push(problem.fixes, {start: e.start, end: e.start + len(e.name), text: meant})
+    push(problem.fixes, {start: problem.start, end: problem.end, text: meant})
   }
 }
 
@@ -752,6 +799,18 @@ fn unknown_color(c, e) {
 # place, if that is clear.
 fn unknown_name(c, name, node) {
   offered = keys(c.names) + c.known
+  # A name that looks the same, but has other letters.
+  same = alike.among(name, offered)
+  # デ－タ: a stroke that was typed as a minus.
+  end = node.end
+  if same == nil and node.start < len(c.src) and lexer.is_katakana(c.src[node.end]) {
+    whole = lexer.with_strokes(c.src, node.start)
+    if whole.name != name and whole.name in offered {
+      same = whole.name
+      end = whole.end
+      c.covered = end
+    }
+  }
   meant = kana.word_read(name, offered)
   is_read = meant != nil
   if not is_read {
@@ -773,7 +832,10 @@ fn unknown_name(c, name, node) {
   if keyword != nil {
     rest = name[len(keyword) + 1..len(name)]
   }
-  if has(c.fields, name) {
+  if same != nil {
+    hint = alike.meant(name, same)
+    text = same
+  } else if has(c.fields, name) {
     hint = messages.say("to use the field of the object, write \{\}.\{\}",
       [languages.spelled("self"), name])
   } else if units.is_known(name) {
@@ -798,9 +860,9 @@ fn unknown_name(c, name, node) {
       hint = messages.say("give it a value first (e.g. \{\} = 0)", [name])
     }
   }
-  problem = add_problem(c, "error", "name", message, hint, node.start, node.end)
+  problem = add_problem(c, "error", "name", message, hint, node.start, end)
   if text != nil {
-    push(problem.fixes, {start: node.start, end: node.end, text: text})
+    push(problem.fixes, {start: node.start, end: end, text: text})
   }
   return {problem: problem, text: text}
 }

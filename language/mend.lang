@@ -13,8 +13,13 @@ fn mend(src, page, asked = nil) {
   made = []
   for round in 1..ROUNDS {
     fixes = []
+    told = []
     for problem in check.look_at(src, page, asked).problems {
-      fixes = fixes + problem.fixes
+      # One change may mend several problems.
+      if not (problem.fixes in told) {
+        push(told, problem.fixes)
+        fixes = fixes + problem.fixes
+      }
     }
     next = apply(src, fixes)
     if next.text == src {

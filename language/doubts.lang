@@ -1,0 +1,270 @@
+# What can be read in two ways: 2026-12-28 looks like a date and is a
+# subtraction, and "5" looks like a number and is a text. Such a program would
+# run and give something that nobody meant, so it is a mistake, or at least a
+# warning where one of the two is likely.
+
+import "languages"
+import "messages"
+import "tree"
+
+# The doubts about a program: [{level, about, message, hint, start, end,
+# fixes}, …]. `meant` gives the English name of the built-in function that a
+# name stands for, or nil.
+fn doubts_in(src, program, meant) {
+  d = {src: src, meant: meant, found: [], typed: {}, inside: {}, told: {}}
+  d.typed = typed_in(d, program)
+  tree.walk(program, node => look_at(d, node))
+  # What somebody types is told about once, and where it cannot work first.
+  for place in keys(d.told) {
+    if not (d.told[place] in d.found) {
+      push(d.found, d.told[place])
+    }
+  }
+  return d.found
+}
+
+fn note(d, level, about, node, message, hint, fixes) {
+  push(d.found, doubt(level, about, node, message, hint, fixes))
+}
+
+fn doubt(level, about, node, message, hint, fixes) {
+  return {
+    level: level, about: about, message: message, hint: hint,
+    start: node.start, end: node.end, fixes: fixes
+  }
+}
+
+fn look_at(d, node) {
+  k = node.k
+  if k == "bin" {
+    if is_date(d, node) {
+      note_date(d, node)
+    } else if not look_at_function(d, node) {
+      look_at_typed(d, node, node.op, node.a, node.b)
+    }
+  } else if k == "cmp" {
+    for i, op in node.ops {
+      look_at_typed(d, node, op, node.items[i], node.items[i + 1])
+    }
+  } else if k == "call" {
+    if node.f.k == "num" {
+      note_product(d, node)
+    }
+    if len(node.args) > 1 {
+      look_for_comma(d, node.args)
+    }
+  } else if k == "list" {
+    look_for_comma(d, node.items)
+  }
+}
+
+fn written(d, node) {
+  return d.src[node.start + 1..node.end]
+}
+
+# [3 -1]: with a space before the - and none after it, that may be two values.
+fn look_for_comma(d, items) {
+  for e in items {
+    if e.k == "bin" and e.op == "-" {
+      gap = d.src[e.a.end + 1..e.b.start]
+      if starts_with(gap, " ") and ends_with(gap, "-") {
+        text = written(d, e)
+        note(d, "warning", "value", e,
+          messages.say("without a comma, \{\} is one value: a subtraction", [text]),
+          messages.say("for two values write \{\}",
+            [d.src[e.start + 1..e.a.end] + ", " + d.src[e.b.start..e.end]]),
+          [{start: e.a.end, end: e.a.end, text: ","}])
+      }
+    }
+  }
+}
+
+# ------------------------------------------------------------------- dates
+
+# 2026-12-28 and 2026/12/28, without spaces.
+fn is_date(d, node) {
+  if not (node.op in ["-", "/"]) or node.a.k != "bin" or node.end - node.start > 10 {
+    return false
+  }
+  parts = split(written(d, node), node.op)
+  if len(parts) != 3 or not all(parts, is_digits) {
+    return false
+  }
+  sizes = map(parts, part => len(part))
+  return (sizes[1] == 4 and sizes[2] <= 2 and sizes[3] <= 2 or
+      sizes[1] <= 2 and sizes[2] <= 2 and sizes[3] == 4)
+}
+
+fn is_digits(text) {
+  return text != "" and all(chars(text), c => c >= "0" and c <= "9")
+}
+
+fn note_date(d, node) {
+  text = written(d, node)
+  # The parts of it are no dates of their own.
+  spread = replace(replace(text, "-", " - "), "/", " / ")
+  note(d, "error", "value", node,
+    messages.say("\{\} is not a date here, but a calculation", [text]),
+    messages.say("write a date as a text: \{\}; to calculate, use spaces: \{\}",
+      ["\"" + text + "\"", spread]),
+    [{start: node.start, end: node.end, text: "\"" + text + "\""}])
+}
+
+# --------------------------------------------------------------- functions
+
+# print (1 + 2) * 3 and print -5: is the rest printed too? Tells whether it
+# noted something.
+fn look_at_function(d, node) {
+  first = node.a
+  while first.k == "bin" {
+    first = first.a
+  }
+  if first.k == "name" {
+    english = d.meant(first.name)
+    if english == nil or written(d, first) != first.name {
+      return false
+    }
+    if first == node.a {
+      rest = trim(d.src[first.end + 1..node.end])
+      note(d, "error", "type", node,
+        messages.say("'\{\}' is a function, so nothing can be calculated with it", [first.name]),
+        messages.say("did you mean '\{\}'?", [first.name + "(" + rest + ")"]),
+        [
+          {start: first.end, end: node.end - len(rest), text: "("},
+          {start: node.end, end: node.end, text: ")"}
+        ])
+    }
+    return true
+  }
+  if first.k == "call" and first.f.k == "name" and d.meant(first.f.name) == "print" {
+    place = str(first.start)
+    if not has(d.inside, place) {
+      d.inside[place] = true
+      name = first.f.name
+      rest = trim(d.src[first.f.end + 1..node.end])
+      note(d, "error", "type", node,
+        messages.say("'\{\}' gives no value, so nothing can be calculated with it", [name]),
+        messages.say("to show the result of all of it, write \{\}", [name + "(" + rest + ")"]),
+        [
+          {start: first.f.end, end: node.end - len(rest), text: "("},
+          {start: node.end, end: node.end, text: ")"}
+        ])
+    }
+    return true
+  }
+  return false
+}
+
+# 2(1 + 2)
+fn note_product(d, node) {
+  number = written(d, node.f)
+  rest = trim(d.src[node.f.end + 1..node.end])
+  note(d, "error", "type", node,
+    messages.say("\{\} is a number and cannot be called", [number]),
+    messages.say("did you mean '\{\}'?", [number + " * " + rest]),
+    [{start: node.f.end, end: node.end - len(rest), text: " * "}])
+}
+
+# ------------------------------------------------------- what somebody types
+
+# The names that only ever get what `input` gives, with the calls: {name:
+# [call, …]}.
+fn typed_in(d, program) {
+  typed = {}
+  others = {}
+  tree.walk(program, node => {
+    for name in tree.names_of(node) {
+      if node.k in ["assign", "let"] and node.value != nil and is_typed(d, node.value) {
+        typed[name] = get(typed, name, []) + [node.value]
+      } else {
+        others[name] = true
+      }
+    }
+    if node.k in ["fn", "lambda"] {
+      for name in node.params {
+        others[name] = true
+      }
+    }
+  })
+  for name in keys(others) {
+    if has(typed, name) {
+      typed[name] = []
+    }
+  }
+  return typed
+}
+
+# input("How many? "): a text. In a window, input("How many", 4) is a number.
+fn is_typed(d, e) {
+  return e.k == "call" and e.f.k == "name" and len(e.args) < 2 and d.meant(e.f.name) == "input" and
+    all(e.args, a => a.k != "named")
+}
+
+# The calls of `input` that an operand comes from, or [].
+fn sources(d, e) {
+  if is_typed(d, e) {
+    return [e]
+  }
+  if e.k == "name" {
+    return get(d.typed, e.name, [])
+  }
+  return []
+}
+
+fn is_a_number(e) {
+  return e.k == "num" or e.k == "percent" or e.k == "neg" and is_a_number(e.a)
+}
+
+fn look_at_typed(d, node, op, a, b) {
+  left = sources(d, a)
+  right = sources(d, b)
+  if len(left) + len(right) == 0 {
+    return nil
+  }
+  level = nil
+  if op in ["-", "/", "mod", "^"] {
+    level = "error"
+  } else if op in ["+", "==", "!=", "<", "<=", ">", ">="] and (is_a_number(a) or is_a_number(b)) {
+    level = "error"
+  } else if op == "*" or op == "+" and len(left) > 0 and len(right) > 0 {
+    level = "warning"
+  }
+  if level == nil {
+    return nil
+  }
+  shown = a
+  calls = left
+  if len(left) == 0 {
+    shown = b
+    calls = right
+  } else if len(right) > 0 and right != left {
+    calls = left + right
+  }
+  number = languages.named("num")
+  call = calls[1]
+  fixes = []
+  for one in calls {
+    push(fixes, {start: one.start, end: one.start, text: number + "("})
+    push(fixes, {start: one.end, end: one.end, text: ")"})
+  }
+  name = call.f.name
+  message = messages.say("'\{\}' is a text: '\{\}' gives what somebody types as a text",
+    [written(d, shown), name])
+  if level == "warning" {
+    message = messages.say("this calculates with texts, not with numbers: 5 \{\} 3 becomes \{\}",
+      ["+", "53"])
+    if op == "*" {
+      message = messages.say("this calculates with texts, not with numbers: 5 \{\} 3 becomes \{\}",
+        ["*", "555"])
+    }
+  }
+  one = doubt(level, "type", node, message,
+    messages.say("for a number, write \{\}", [number + "(" + name + "(…))"]), fixes)
+  places = map(calls, c => str(c.start))
+  if any(places, p => has(d.told, p) and (d.told[p].level == "error" or level == "warning")) {
+    return nil
+  }
+  for p in places {
+    d.told[p] = one
+  }
+}

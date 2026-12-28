@@ -28,7 +28,8 @@
 //
 // What stands after --- is what the program prints. An error is written as
 // its message, without hints, and the line of the program it is at. A line
-// "+++ name.lang" starts one more file, for the program to import.
+// "+++ name.lang" starts one more file, for the program to import. ⟨200b⟩ is
+// the character with this number (tests/characters.mjs).
 //
 // tests/calls has expressions and their results, one per line:
 //
@@ -60,6 +61,7 @@ import {
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { characters, visible } from "./characters.mjs";
 import {
   isMainThread, parentPort, Worker, workerData,
 } from "node:worker_threads";
@@ -77,7 +79,7 @@ function readCases(file) {
   const tests = [];
   let test = null;
   let part = null;
-  readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+  readFileSync(file, "utf8").split("\n").map(characters).forEach((line, i) => {
     if (line.startsWith("=== ")) {
       test = { name: line.slice(4), line: i + 1, files: {}, want: null };
       tests.push(test);
@@ -254,7 +256,10 @@ async function runCommands(commands, { files }) {
   for (const [i, [command, ...args]] of commands.entries()) {
     const { e, out, err } = await new Promise((done) => {
       const program = command.startsWith("./") ? join(work, command) : command;
-      execFile(program, args, { cwd: work, env }, (e, out, err) => done({ e, out, err }));
+      const child = execFile(program, args, { cwd: work, env }, (e, out, err) => done({ e, out, err }));
+      // Nobody types anything.
+      child.stdin.on("error", () => {});
+      child.stdin.end();
     });
     if (e && typeof e.code !== "number") throw e;
     const last = i === commands.length - 1;
@@ -393,7 +398,7 @@ function fillIn({ folder, file, tests }) {
     if (folder === "calls") {
       lines[test.line - 1] += ` → ${test.got.trimEnd().replaceAll("\n", " / ")}`;
     } else {
-      lines.splice(test.end, 0, "---", ...test.got.replace(/\n$/, "").split("\n"));
+      lines.splice(test.end, 0, "---", ...visible(test.got.replace(/\n$/, "")).split("\n"));
     }
   }
   writeFileSync(file, `${lines.join("\n")}\n`);

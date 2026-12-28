@@ -57,7 +57,7 @@ fn suggest(src, at, page) {
   # Whether the word stands after a backtick: `si
   quoted = start > 0 and lexer.usual(src[start]) == lexer.QUOTE
   s = {
-    draft: d, typed: lower(join(map(src[start + 1..at], lexer.usual))),
+    draft: d, typed: lower(lexer.name_at(src, start, at)),
     quoted: quoted, close: at == len(src) or lexer.usual(src[at + 1]) != lexer.QUOTE,
     after_number: around.number or glued, for_unit: around.unit, dot: around.dot,
     parens: around.parens, labelled: around.labelled, blocks: ends_here(src, at),
@@ -82,7 +82,7 @@ fn suggest(src, at, page) {
       offer_values(s, named.kind)
     }
   } else if quoted {
-    offer_own_names(s, src[start + 1..at])
+    offer_own_names(s, lexer.name_at(src, start, at))
   } else if not around.silent {
     if s.for_unit or s.after_number {
       offer_units(s)
@@ -97,7 +97,7 @@ fn suggest(src, at, page) {
       if not s.dot {
         offer_design(s, start)
       }
-      offer_own_names(s, src[start + 1..at])
+      offer_own_names(s, lexer.name_at(src, start, at))
       offer_functions(s)
       if not s.dot {
         offer(s, translate.pi_in(s.language), "constant", ["pi"], false, 4,

@@ -343,6 +343,5 @@ let NATIVE_OPS = {
 # The runtime functions for expressions that cannot fail: the program need
 # not note the line it is at before calling one of them.
 let SAFE = {
-  "core.b_print": true, "core.b_str": true, "core.b_type": true,
-  "core.op_eq": true, "core.op_ne": true
+  "core.b_print": true, "core.b_str": true, "core.b_type": true
 }

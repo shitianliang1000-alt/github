@@ -315,9 +315,9 @@ en: there is no field '{}'
 ja: 「{}」という入力はありません
 zh: 没有名为“{}”的输入项
 ko: '{}'(이)라는 입력란이 없습니다
-es: no hay ningún campo '{}'
-fr: il n'y a pas de champ '{}'
-pt: não existe o campo '{}'
+es: no hay ningún campo «{}»
+fr: il n'y a pas de champ « {} »
+pt: não existe o campo “{}”
 
 en: write its label as in the window
 ja: 画面に書いた名前と同じに書きます
@@ -434,20 +434,20 @@ fr: pour l'afficher, écrivez {}
 pt: para mostrá-lo, escreva {}
 
 en: to go on with the line before, put the '{}' at its end
-ja: 前の行の続きなら、'{}' は前の行の終わりに書きます
-zh: 如果要接着上一行，请把 '{}' 写在上一行的末尾
+ja: 前の行の続きなら、「{}」は前の行の終わりに書きます
+zh: 如果要接着上一行，请把“{}”写在上一行的末尾
 ko: 앞줄에 이어 쓰려면 앞줄 끝에 '{}'를 쓰세요
-es: para seguir con la línea anterior, escribe '{}' al final de ella
-fr: pour continuer la ligne précédente, écrivez '{}' à la fin de celle-ci
-pt: para continuar a linha anterior, escreva '{}' no fim dela
+es: para seguir con la línea anterior, escribe «{}» al final de ella
+fr: pour continuer la ligne précédente, écrivez « {} » à la fin de celle-ci
+pt: para continuar a linha anterior, escreva “{}” no fim dela
 
 en: to give it a value, write '{}'
-ja: 値を入れるときは '{}' と書きます
-zh: 要给它赋值，请写 '{}'
+ja: 値を入れるときは「{}」と書きます
+zh: 要给它赋值，请写“{}”
 ko: 값을 넣으려면 '{}'를 쓰세요
-es: para darle un valor, escribe '{}'
-fr: pour lui donner une valeur, écrivez '{}'
-pt: para dar um valor a isso, escreva '{}'
+es: para darle un valor, escribe «{}»
+fr: pour lui donner une valeur, écrivez « {} »
+pt: para dar um valor a isso, escreva “{}”
 
 en: to call the function, write {}
 ja: 関数を呼び出すには {} と書きます
@@ -458,20 +458,20 @@ fr: pour appeler la fonction, écrivez {}
 pt: para chamar a função, escreva {}
 
 en: this change to '{}' is lost: the window sets it again each time
-ja: ここで '{}' を変えても元に戻ります。画面が描き直されるたびに、また最初の値が入るからです
-zh: 这里对 '{}' 的更改不会保留：窗口每次刷新都会重新给它赋值
+ja: ここで「{}」を変えても元に戻ります。画面が描き直されるたびに、また最初の値が入るからです
+zh: 这里对“{}”的更改不会保留：窗口每次刷新都会重新给它赋值
 ko: 여기서 '{}'를 바꿔도 남지 않습니다: 창을 다시 그릴 때마다 값이 다시 정해집니다
-es: este cambio de '{}' se pierde: la ventana le da su valor de nuevo cada vez
-fr: ce changement de '{}' est perdu : la fenêtre lui redonne sa valeur à chaque fois
-pt: esta mudança em '{}' se perde: a janela dá o valor de novo a cada vez
+es: este cambio de «{}» se pierde: la ventana le da su valor de nuevo cada vez
+fr: ce changement de « {} » est perdu : la fenêtre lui redonne sa valeur à chaque fois
+pt: esta mudança em “{}” se perde: a janela dá o valor de novo a cada vez
 
 en: put '{}' before the window
-ja: '{}' を画面の前に書きます
-zh: 请把 '{}' 写在窗口前面
+ja: 「{}」を画面の前に書きます
+zh: 请把“{}”写在窗口前面
 ko: '{}'를 창 앞에 쓰세요
-es: escribe '{}' antes de la ventana
-fr: écrivez '{}' avant la fenêtre
-pt: escreva '{}' antes da janela
+es: escribe «{}» antes de la ventana
+fr: écrivez « {} » avant la fenêtre
+pt: escreva “{}” antes da janela
 
 en: to give the field its first value again, write {}
 ja: 入力欄を最初の値に戻すには {} と書きます
@@ -482,12 +482,12 @@ fr: pour redonner au champ sa première valeur, écrivez {}
 pt: para devolver ao campo o primeiro valor, escreva {}
 
 en: this replaces the function '{}'
-ja: ここで関数 '{}' が別の値に置き換わります
-zh: 这里会把函数 '{}' 替换掉
+ja: ここで関数「{}」が別の値に置き換わります
+zh: 这里会把函数“{}”替换掉
 ko: 여기서 함수 '{}'가 다른 값으로 바뀝니다
-es: esto reemplaza la función '{}'
-fr: ceci remplace la fonction '{}'
-pt: isto substitui a função '{}'
+es: esto reemplaza la función «{}»
+fr: ceci remplace la fonction « {} »
+pt: isto substitui a função “{}”
 
 en: choose another name for the value
 ja: 値には別の名前を付けてください
@@ -1085,9 +1085,9 @@ en: there is no color '{}'
 ja: 「{}」という色はありません
 zh: 没有“{}”这种颜色
 ko: '{}'이라는 색은 없습니다
-es: no hay ningún color '{}'
+es: no hay ningún color «{}»
 fr: il n'y a pas de couleur « {} »
-pt: não há nenhuma cor '{}'
+pt: não há nenhuma cor “{}”
 
 en: the colors are {}; any other is written like #1a7f5c
 ja: 使える色は {} です。ほかの色は #1a7f5c のように書きます
@@ -1101,9 +1101,9 @@ en: {} has nothing that is called '{}'
 ja: {} に「{}」という項目はありません
 zh: {}没有叫“{}”的项目
 ko: {}에는 '{}'(이)라는 항목이 없습니다
-es: {} no tiene nada que se llame '{}'
+es: {} no tiene nada que se llame «{}»
 fr: {} n'a rien qui s'appelle « {} »
-pt: {} não tem nada que se chame '{}'
+pt: {} não tem nada que se chame “{}”
 
 en: design
 ja: デザイン
@@ -1117,25 +1117,25 @@ en: words in '{}' can hardly be read on a dark screen
 ja: 「{}」の文字は、暗い画面ではほとんど読めません
 zh: 在深色屏幕上，“{}”的文字几乎看不清
 ko: '{}' 색 글자는 어두운 화면에서 거의 읽을 수 없습니다
-es: las palabras en '{}' apenas se leen en una pantalla oscura
+es: las palabras en «{}» apenas se leen en una pantalla oscura
 fr: les mots en « {} » se lisent à peine sur un écran sombre
-pt: palavras em '{}' mal se leem em uma tela escura
+pt: palavras em “{}” mal se leem em uma tela escura
 
 en: words in '{}' can hardly be read on a bright screen
 ja: 「{}」の文字は、明るい画面ではほとんど読めません
 zh: 在浅色屏幕上，“{}”的文字几乎看不清
 ko: '{}' 색 글자는 밝은 화면에서 거의 읽을 수 없습니다
-es: las palabras en '{}' apenas se leen en una pantalla clara
+es: las palabras en «{}» apenas se leen en una pantalla clara
 fr: les mots en « {} » se lisent à peine sur un écran clair
-pt: palavras em '{}' mal se leem em uma tela clara
+pt: palavras em “{}” mal se leem em uma tela clara
 
 en: words in '{}' can hardly be read on this background
 ja: 「{}」の文字は、この背景ではほとんど読めません
 zh: 在这个背景上，“{}”的文字几乎看不清
 ko: '{}' 색 글자는 이 배경에서 거의 읽을 수 없습니다
-es: las palabras en '{}' apenas se leen sobre este fondo
+es: las palabras en «{}» apenas se leen sobre este fondo
 fr: les mots en « {} » se lisent à peine sur ce fond
-pt: palavras em '{}' mal se leem sobre este fundo
+pt: palavras em “{}” mal se leem sobre este fundo
 
 en: say what is behind them with {}, or choose a bright or a dark window with {}
 ja: {} で後ろの色を決めるか、{} で画面を明るいか暗いかに決めてください
@@ -1165,17 +1165,17 @@ en: '{}' must be {} (got {})
 ja: 「{}」には{}が必要です（{} が渡されました）
 zh: “{}”必须是{}（收到的是{}）
 ko: '{}'에는 {} 값이 필요합니다 (받은 값: {})
-es: '{}' debe ser {} (se recibió {})
+es: «{}» debe ser {} (se recibió {})
 fr: « {} » doit être {} (reçu : {})
-pt: '{}' deve ser {} (recebido: {})
+pt: “{}” deve ser {} (recebido: {})
 
 en: '{}' cannot be '{}'
 ja: 「{}」を「{}」にはできません
 zh: “{}”不能是“{}”
 ko: '{}'에 '{}'은(는) 쓸 수 없습니다
-es: '{}' no puede ser '{}'
+es: «{}» no puede ser «{}»
 fr: « {} » ne peut pas être « {} »
-pt: '{}' não pode ser '{}'
+pt: “{}” não pode ser “{}”
 
 en: {} does not know {}
 ja: {} は {} を知りません
@@ -1213,9 +1213,9 @@ en: '{}' is no picture that browsers can show
 ja: 「{}」は、ブラウザで表示できる画像ではありません
 zh: “{}”不是浏览器能显示的图片
 ko: '{}'은(는) 브라우저에서 보여 줄 수 있는 이미지가 아닙니다
-es: '{}' no es una imagen que los navegadores puedan mostrar
+es: «{}» no es una imagen que los navegadores puedan mostrar
 fr: « {} » n'est pas une image que les navigateurs savent afficher
-pt: '{}' não é uma imagem que os navegadores consigam mostrar
+pt: “{}” não é uma imagem que os navegadores consigam mostrar
 
 en: use a JPEG, PNG, GIF, WebP, AVIF or SVG file
 ja: JPEG・PNG・GIF・WebP・AVIF・SVG のファイルを使ってください
@@ -1328,3 +1328,203 @@ ko: 여기에는 저장할 수 없습니다
 es: aquí no se puede guardar nada
 fr: rien ne peut être enregistré ici
 pt: aqui não é possível salvar nada
+
+en: there is a character here that nobody can see: {}
+ja: ここに、目に見えない文字 {} があります
+zh: 这里有一个看不见的字符：{}
+ko: 여기에 눈에 보이지 않는 문자 {}이(가) 있습니다
+es: aquí hay un carácter que nadie puede ver: {}
+fr: il y a ici un caractère que personne ne peut voir : {}
+pt: há aqui um caractere que ninguém consegue ver: {}
+
+en: {} is a character that nobody can see: it makes the program look different from what it does
+ja: 目に見えない文字 {} があります。この文字は、プログラムの見た目を、実際の動きと違うものにします
+zh: {} 是一个看不见的字符：它会让程序看起来和实际做的不一样
+ko: {}은(는) 눈에 보이지 않는 문자입니다. 이 문자가 있으면 프로그램의 겉모습이 실제 동작과 달라집니다
+es: {} es un carácter que nadie puede ver: hace que el programa parezca distinto de lo que hace
+fr: {} est un caractère que personne ne peut voir : il donne au programme une autre apparence que ce qu'il fait
+pt: {} é um caractere que ninguém consegue ver: ele faz o programa parecer diferente do que faz
+
+en: delete it
+ja: 消してください
+zh: 请删除它
+ko: 지우세요
+es: bórralo
+fr: supprimez-le
+pt: apague-o
+
+en: in a text, write it as {}
+ja: 文字列の中では {} と書いてください
+zh: 在文本中请写成 {}
+ko: 텍스트 안에서는 {}(으)로 쓰세요
+es: en un texto, escríbelo como {}
+fr: dans un texte, écrivez-le {}
+pt: em um texto, escreva-o como {}
+
+en: '{}' here is another letter that only looks like '{}'
+ja: ここの「{}」は、「{}」に似た別の文字です
+zh: 这里的“{}”是另一个字符，只是看起来像“{}”
+ko: 여기의 '{}'은(는) '{}'과(와) 비슷하게 생긴 다른 글자입니다
+es: aquí «{}» es otra letra que solo se parece a «{}»
+fr: ici, « {} » est une autre lettre qui ressemble seulement à « {} »
+pt: aqui, “{}” é outra letra que só se parece com “{}”
+
+en: '{}' and '{}' look the same, but are two names
+ja: 「{}」と「{}」は、見た目が同じでも別の名前です
+zh: “{}”和“{}”看起来一样，但是两个不同的名称
+ko: '{}'과(와) '{}'은(는) 똑같아 보이지만 서로 다른 이름입니다
+es: «{}» y «{}» parecen iguales, pero son dos nombres
+fr: « {} » et « {} » se ressemblent, mais ce sont deux noms
+pt: “{}” e “{}” parecem iguais, mas são dois nomes
+
+en: did you mean '{}'? '{}' here is another letter that only looks like '{}'
+ja: もしかして: {}（ここの「{}」は、「{}」に似た別の文字です）
+zh: 是不是想写“{}”？这里的“{}”是另一个字符，只是看起来像“{}”
+ko: 혹시 '{}'인가요? 여기의 '{}'은(는) '{}'과(와) 비슷하게 생긴 다른 글자입니다
+es: ¿quisiste decir «{}»? Aquí «{}» es otra letra que solo se parece a «{}»
+fr: vouliez-vous dire « {} » ? Ici, « {} » est une autre lettre qui ressemble seulement à « {} »
+pt: você quis dizer “{}”? Aqui, “{}” é outra letra que só se parece com “{}”
+
+en: {} is not a date here, but a calculation
+ja: ここの {} は、日付ではなく計算になります
+zh: 这里的 {} 不是日期，而是一个计算
+ko: 여기의 {}은(는) 날짜가 아니라 계산이 됩니다
+es: aquí {} no es una fecha, sino un cálculo
+fr: ici, {} n'est pas une date mais un calcul
+pt: aqui {} não é uma data, e sim um cálculo
+
+en: write a date as a text: {}; to calculate, use spaces: {}
+ja: 日付なら引用符で囲んで {}、計算なら空白を入れて {} と書いてください
+zh: 日期请写成文本：{}；要计算时请加空格：{}
+ko: 날짜라면 텍스트로 {}, 계산이라면 띄어쓰기를 넣어 {}(으)로 쓰세요
+es: escribe una fecha como texto: {}; para calcular, usa espacios: {}
+fr: écrivez une date comme un texte : {} ; pour calculer, mettez des espaces : {}
+pt: escreva uma data como texto: {}; para calcular, use espaços: {}
+
+en: '{}' is a function, so nothing can be calculated with it
+ja: 「{}」は関数なので、計算には使えません
+zh: “{}”是函数，不能用来计算
+ko: '{}'은(는) 함수이므로 계산에 쓸 수 없습니다
+es: «{}» es una función, así que no se puede calcular con ella
+fr: « {} » est une fonction : on ne peut pas calculer avec elle
+pt: “{}” é uma função, então não dá para calcular com ela
+
+en: '{}' gives no value, so nothing can be calculated with it
+ja: 「{}」は値を返さないので、計算には使えません
+zh: “{}”不返回值，不能用来计算
+ko: '{}'은(는) 값을 돌려주지 않으므로 계산에 쓸 수 없습니다
+es: «{}» no devuelve ningún valor, así que no se puede calcular con ella
+fr: « {} » ne renvoie aucune valeur : on ne peut pas calculer avec elle
+pt: “{}” não devolve nenhum valor, então não dá para calcular com ela
+
+en: to show the result of all of it, write {}
+ja: 全体の結果を表示するなら {} と書いてください
+zh: 要显示整个计算的结果，请写 {}
+ko: 전체 결과를 보이려면 {}(으)로 쓰세요
+es: para mostrar el resultado de todo, escribe {}
+fr: pour afficher le résultat du tout, écrivez {}
+pt: para mostrar o resultado de tudo, escreva {}
+
+en: {} is a number and cannot be called
+ja: {} は数なので呼び出せません
+zh: {} 是数字，不能调用
+ko: {}은(는) 수여서 호출할 수 없습니다
+es: {} es un número y no se puede llamar
+fr: {} est un nombre : impossible de l'appeler
+pt: {} é um número e não pode ser chamado
+
+en: '{}' is a text: '{}' gives what somebody types as a text
+ja: 「{}」は文字列です。「{}」は、打ち込まれたものを文字列で返します
+zh: “{}”是文本：“{}”把输入的内容作为文本返回
+ko: '{}'은(는) 텍스트입니다. '{}'은(는) 입력한 것을 텍스트로 돌려줍니다
+es: «{}» es un texto: «{}» devuelve como texto lo que alguien escribe
+fr: « {} » est un texte : « {} » renvoie sous forme de texte ce qui est tapé
+pt: “{}” é um texto: “{}” devolve como texto o que alguém digita
+
+en: for a number, write {}
+ja: 数として使うなら {} と書いてください
+zh: 要当作数字使用，请写 {}
+ko: 수로 쓰려면 {}(으)로 쓰세요
+es: para un número, escribe {}
+fr: pour un nombre, écrivez {}
+pt: para um número, escreva {}
+
+en: this calculates with texts, not with numbers: 5 {} 3 becomes {}
+ja: 数ではなく文字列の計算です。5 {} 3 は {} になります
+zh: 这是用文本而不是数字计算：5 {} 3 会变成 {}
+ko: 수가 아니라 텍스트로 계산합니다. 5 {} 3은(는) {}이(가) 됩니다
+es: esto calcula con textos, no con números: 5 {} 3 da {}
+fr: ceci calcule avec des textes, pas avec des nombres : 5 {} 3 donne {}
+pt: isto calcula com textos, não com números: 5 {} 3 vira {}
+
+en: a number does not start with 0: {}
+ja: 数を 0 で始めることはできません: {}
+zh: 数字不能以 0 开头：{}
+ko: 수는 0으로 시작할 수 없습니다: {}
+es: un número no empieza con 0: {}
+fr: un nombre ne commence pas par 0 : {}
+pt: um número não começa com 0: {}
+
+en: write {} for the number, or {} for a code or a phone number
+ja: 数なら {}、番号や電話番号なら {} と書いてください
+zh: 数字请写 {}；编号或电话号码请写 {}
+ko: 수라면 {}, 번호나 전화번호라면 {}(으)로 쓰세요
+es: escribe {} para el número, o {} para un código o un teléfono
+fr: écrivez {} pour le nombre, ou {} pour un code ou un numéro de téléphone
+pt: escreva {} para o número, ou {} para um código ou telefone
+
+en: for a part of something write {}
+ja: 何かの一部を求めるなら {} と書いてください
+zh: 要求某个数的一部分，请写 {}
+ko: 어떤 수의 일부를 구하려면 {}(으)로 쓰세요
+es: para una parte de algo escribe {}
+fr: pour une partie de quelque chose, écrivez {}
+pt: para uma parte de algo escreva {}
+
+en: a number needs a digit before the point
+ja: 小数点の前にも数字が必要です
+zh: 小数点前面需要有数字
+ko: 소수점 앞에도 숫자가 필요합니다
+es: un número necesita una cifra antes del punto
+fr: il faut un chiffre avant la virgule décimale (.)
+pt: um número precisa de um algarismo antes do ponto
+
+en: write a time of day as a text: {}
+ja: 時刻は文字列で {} と書いてください
+zh: 时刻请写成文本：{}
+ko: 시각은 텍스트로 {}(으)로 쓰세요
+es: escribe una hora del día como texto: {}
+fr: écrivez une heure de la journée comme un texte : {}
+pt: escreva um horário como texto: {}
+
+en: without a comma, {} is one value: a subtraction
+ja: カンマがないので、{} は引き算（1 つの値）になります
+zh: 没有逗号，{} 是一个值：一个减法
+ko: 쉼표가 없어서 {}은(는) 값 하나, 곧 뺄셈이 됩니다
+es: sin una coma, {} es un solo valor: una resta
+fr: sans virgule, {} est une seule valeur : une soustraction
+pt: sem uma vírgula, {} é um só valor: uma subtração
+
+en: for two values write {}
+ja: 2 つの値なら {} と書いてください
+zh: 两个值请写成 {}
+ko: 두 값이라면 {}(으)로 쓰세요
+es: para dos valores escribe {}
+fr: pour deux valeurs, écrivez {}
+pt: para dois valores escreva {}
+
+en: {} is a text and {} a number, and these are never equal
+ja: {} は文字列で、{} は数です。文字列と数が等しくなることはありません
+zh: {} 是文本，{} 是数字，它们永远不会相等
+ko: {}은(는) 텍스트이고 {}은(는) 수입니다. 텍스트와 수는 결코 같지 않습니다
+es: {} es un texto y {} un número, y nunca son iguales
+fr: {} est un texte et {} un nombre : ils ne sont jamais égaux
+pt: {} é um texto e {} é um número, e eles nunca são iguais
+
+en: this replaces the imported file '{}'
+ja: ここで、読み込んだファイル「{}」が別の値に置き換わります
+zh: 这里会把导入的文件“{}”替换掉
+ko: 여기서 불러온 파일 '{}'이(가) 다른 값으로 바뀝니다
+es: esto reemplaza el archivo importado «{}»
+fr: ceci remplace le fichier importé « {} »
+pt: isto substitui o arquivo importado “{}”

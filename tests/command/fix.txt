@@ -230,3 +230,66 @@ exit 2
 $ lang fix
 lang: lang fix needs the name of a file. See lang --help
 exit 2
+
+=== characters that nobody can see get a place in what is shown
++++ hidden.lang
+total⟨200b⟩ = 3
+print total
+$ lang fix hidden.lang
+--- hidden.lang
++++ hidden.lang
+@@ -1,2 +1,2 @@
+-total� = 3
++total = 3
+ print total
+  line 1: '�' → ''
+to save the changes: lang fix hidden.lang --write
+
+=== and so do those that turn the letters around
++++ turned.lang
+price = 100 # was ⟨202e⟩05
+print price
+$ lang fix turned.lang
+--- turned.lang
++++ turned.lang
+@@ -1,2 +1,2 @@
+-price = 100 # was �05
++price = 100 # was 05
+ print price
+  line 1: '�' → ''
+to save the changes: lang fix turned.lang --write
+
+=== a typed text that is used twice is made a number once
++++ party.lang
+people = input("How many people? ")
+print people * 2
+print 3000 / people
+$ lang fix party.lang
+--- party.lang
++++ party.lang
+@@ -1,3 +1,3 @@
+-people = input("How many people? ")
++people = num(input("How many people? "))
+ print people * 2
+ print 3000 / people
+  line 1: added 'num('
+  line 1: added ')'
+to save the changes: lang fix party.lang --write
+
+=== a stroke of a word processor, and a time of day
++++ strokes.lang
+left = 30 – 12
+print left
+start = 10:30
+$ lang fix strokes.lang
+--- strokes.lang
++++ strokes.lang
+@@ -1,3 +1,3 @@
+-left = 30 – 12
++left = 30 - 12
+ print left
+-start = 10:30
++start = "10:30"
+  line 1: '–' → '-'
+  line 3: '10:30' → '"10:30"'
+to save the changes: lang fix strokes.lang --write

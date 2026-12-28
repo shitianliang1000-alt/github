@@ -104,14 +104,17 @@ fn split_objects(src, toks, own, keywords) {
     if k != "name" or not contains(v, "を") or has(own, v) or lexer.is_quoted(src, start) {
       lexer.add(out, k, v, start, toks.ends[i], spaced)
     } else {
+      rest = v
       for n, piece in split(v, "を") {
         if n > 1 {
           lexer.add(out, "kw", "を", start, start + 1, spaced)
           start += 1
           spaced = false
+          rest = rest[2..len(rest)]
         }
         if piece != "" {
-          end = start + len(piece)
+          end = lexer.after_letters(src, start, toks.ends[i], rest, len(piece))
+          rest = rest[len(piece) + 1..len(rest)]
           keyword = get(keywords.words, piece)
           if keyword == nil {
             lexer.add(out, "name", piece, start, end, spaced)
@@ -255,6 +258,18 @@ fn unexpected(p, wanted, hint = nil) {
     message = messages.say("unexpected end of line (expected \{\})", [wanted])
   } else {
     message = messages.say("unexpected '\{\}' (expected \{\})", [token_text(p, p.i), wanted])
+    if hint == nil and is_at(p, ":") and p.i > 1 and p.toks.kinds[p.i - 1] == "num" and
+        kind_at(p, 1) == "num" {
+      start = p.toks.starts[p.i - 1]
+      end = p.toks.ends[p.i + 1]
+      time = "\"" + written(p, start, end) + "\""
+      hint = messages.say("write a time of day as a text: \{\}", [time])
+      if p.mistake == nil {
+        wrong_at(p, p.i, message, hint)
+        p.mistake.fixes = [{start: start, end: end, text: time}]
+        return nil
+      }
+    }
   }
   wrong_at(p, p.i, message, hint)
 }
@@ -1025,8 +1040,8 @@ fn take_apart(p, e, items) {
     if pieces != nil {
       for piece in pieces {
         text = e.name[piece.start + 1..piece.end]
-        start = e.start + piece.start
-        end = e.start + piece.end
+        start = lexer.after_letters(p.src, e.start, e.end, e.name, piece.start)
+        end = lexer.after_letters(p.src, e.start, e.end, e.name, piece.end)
         if piece.kind == "particle" {
           push(items, {role: natural.PARTICLES[text]})
         } else if piece.kind == "number" {
@@ -1219,18 +1234,19 @@ fn possessive(p, word, start) {
   if cuts == nil {
     return nil
   }
-  e = name_node(word[1..cuts[1]], start, start + cuts[1])
+  last = lexer.end_of_name(p.src, start)
+  place = n => lexer.after_letters(p.src, start, last, word, n)
+  e = name_node(word[1..cuts[1]], start, place(cuts[1]))
   for i, cut in cuts {
     end = len(word)
     if i < len(cuts) {
       end = cuts[i + 1]
     }
-    whole = {start: start, end: start + end}
     push(p.info.possessives, {
-      start: whole.start, end: whole.end, left: {start: e.start, end: e.end},
-      member: {start: start + cut + 1, end: start + end}
+      start: start, end: place(end), left: {start: e.start, end: e.end},
+      member: {start: place(cut + 1), end: place(end)}
     })
-    e = {k: "field", a: e, name: word[cut + 2..end], start: start, end: start + end}
+    e = {k: "field", a: e, name: word[cut + 2..end], start: start, end: place(end)}
   }
   return e
 }
@@ -1445,10 +1461,15 @@ fn with_parts(p) {
     } else if eat(p, "%") {
       # In other languages 7 % 3 is a remainder: it must not become 7%.
       if p.toks.spaced[p.i] and (kind(p) == "num" or kind(p) == "name" or is_at(p, "(")) {
-        wrong_at(p, before(p), messages.say("% means percent here"), messages.say(
+        hint = messages.say(
           "for the remainder of a division write 7 \{\} 3 (which is 1)",
           [languages.spelled("mod")]
-        ))
+        )
+        if kind(p) == "name" and val(p) in ["of", "de", "do", "da", "du"] {
+          # 5% of 200
+          hint = messages.say("for a part of something write \{\}", ["200 * 5%"])
+        }
+        wrong_at(p, before(p), messages.say("% means percent here"), hint)
       }
       c.k = "percent"
       c.a = e
@@ -1644,6 +1665,13 @@ fn value_here(p) {
     e = node("map", start)
     map_rest(p, e)
     return finish(p, e)
+  }
+  if is_at(p, ".") and kind_at(p, 1) == "num" and not p.toks.spaced[p.i + 1] {
+    wrong(p, start, p.toks.ends[p.i + 1],
+      messages.say("a number needs a digit before the point"),
+      messages.say("did you mean '\{\}'?", ["0" + written(p, start, p.toks.ends[p.i + 1])]))
+    p.mistake.fixes = [{start: start, end: start, text: "0"}]
+    return node("nil", start)
   }
   unexpected(p, messages.say("a value (number, string, name, …)"))
   return node("nil", start)

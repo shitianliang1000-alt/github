@@ -12,14 +12,14 @@ What is your name? Hello, Hana!
 === an answer is a text
 +++ 年齢.lang
 年齢 = 入力("何歳ですか？ ")
-表示("来年は", 年齢 + 1, "歳です")
+表示(年齢, "は", 長さ(年齢), "文字です")
 +++ next.lang
 age = num(input("How old are you? "))
 print("Next year you will be", age + 1)
 +++ answers.txt
 41
 $ lang 年齢.lang < answers.txt
-何歳ですか？ 来年は 411 歳です
+何歳ですか？ 41 は 2 文字です
 $ lang next.lang < answers.txt
 How old are you? Next year you will be 42
 

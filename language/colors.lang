@@ -176,8 +176,9 @@ fn paint_tokens(p, toks) {
           start += 1
           val = val[2..len(val)]
         }
+        place = n => lexer.after_letters(p.draft.src, start, end, val, n)
         for part in word_colors(p, val, called) {
-          push(p.out, [start + part[1], start + part[2], part[3]])
+          push(p.out, [place(part[1]), place(part[2]), part[3]])
         }
       }
     }

@@ -9,6 +9,7 @@
 #     = hint: did you mean 'len'?
 
 import "../language/messages"
+import "../language/unseen"
 import "speak"
 
 # `p` is a problem as language/check.lang describes it, and `text` the program
@@ -32,6 +33,10 @@ fn described(p, name, text, paint) {
   number = str(len(before))
   gap = repeated(" ", len(number))
   column = min(len(before[-1]), len(line))
+  if p.end == p.start + 1 and column < len(line) and unseen.is_hidden(code_point(line[column + 1])) {
+    line = line[1..column] + "�" + line[column + 2..len(line)]
+  }
+  line = seen(line)
   marked = line[column + 1..min(column + p.end - p.start, len(line))]
   bar = paint("|", BLUE)
   lines = [
@@ -47,6 +52,16 @@ fn described(p, name, text, paint) {
   }
   return join(lines, "\n")
 }
+
+# A part of a program as it can be shown: what nobody sees gets a place, and
+# nothing turns the letters after it. What makes one picture of several stays.
+fn seen(text) {
+  return join(map(chars(text), c => {
+    if unseen.is_hidden(code_point(c)) and not (c in HARMLESS) { "�" } else { c }
+  }))
+}
+
+let HARMLESS = ["\t", "\n", "\u{200c}", "\u{200d}", "\u{fe0e}", "\u{fe0f}"]
 
 # Colors of a terminal, the first two bold.
 let RED = "1;31"

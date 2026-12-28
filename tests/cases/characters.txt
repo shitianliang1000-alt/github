@@ -1,0 +1,184 @@
+# compiled only
+# Letters of all scripts, letters that are written in parts, characters that
+# nobody sees, and letters that only look like others. ⟨301⟩ in a test stands
+# for the character with this number.
+
+=== names in the scripts of the world
+मूल्य = 1
+ชื่อ = 2
+விலை_பட்டியல் = 3
+মূল্য = 4
+سعر = 5
+מחיר = 6
+цена = 7
+τιμή = 8
+giá_bán = 9
+ფასი = 10
+գին = 11
+ዋጋ = 12
+បាយ = 13
+ලිපිය = 14
+print(मूल्य, ชื่อ, விலை_பட்டியல், মূল্য, سعر, מחיר, цена, τιμή, giá_bán, ფასი, գին, ዋጋ, បាយ, ලිපිය)
+---
+1 2 3 4 5 6 7 8 9 10 11 12 13 14
+=== a letter and its mark make one letter in a name
+cafe⟨301⟩ = 1
+か⟨3099⟩っこう = 2
+⟨1112⟩⟨1161⟩⟨11a8⟩교 = 3
+print(café, がっこう, 학교)
+print(cafe⟨301⟩, か⟨3099⟩っこう, 하⟨11a8⟩교)
+---
+1 2 3
+1 2 3
+=== whatever the order of the marks
+lệ = 1
+print(lê⟨323⟩, le⟨302⟩⟨323⟩, le⟨323⟩⟨302⟩, lẹ⟨302⟩)
+---
+1 1 1 1
+=== katakana of half the width
+ﾃﾞｰﾀ = 1
+ﾊﾟﾝ = 2
+print(データ, パン)
+---
+1 2
+=== also where a name is a key or a field
+x = {cafe⟨301⟩: 1}
+print(x.café, x["café"], keys(x)[1] == "café")
+class Bar {
+  cafe⟨301⟩ = 2
+}
+print(Bar().café)
+---
+1 1 true
+2
+=== and in natural wording
+か⟨3099⟩っこう = "第一小学校"
+か⟨3099⟩っこうを表示
+「あ」と か⟨3099⟩っこうを 表示する
+---
+第一小学校
+あ 第一小学校
+=== a mark cannot start a name
+⟨301⟩a = 1
+---
+error[syntax]: unexpected character '́'
+  line 1
+=== texts are compared as they are written
+a = "が"
+b = "か⟨3099⟩"
+print(a == b, len(a), len(b), a in b)
+---
+false 1 2 false
+=== and so are the keys of a map
+x = {"が": 1}
+print(has(x, "か⟨3099⟩"))
+---
+false
+=== a family is five characters
+print(len("👨⟨200d⟩👩⟨200d⟩👧"))
+---
+5
+=== a character that nobody sees
+to⟨200b⟩tal = 1
+---
+error[syntax]: there is a character here that nobody can see: \u{200b}
+  line 1
+=== at the end of a line
+print(1)⟨feff⟩
+---
+error[syntax]: there is a character here that nobody can see: \u{feff}
+  line 1
+=== a letter that nobody sees is no name
+⟨3164⟩ = 1
+---
+error[syntax]: there is a character here that nobody can see: \u{3164}
+  line 1
+=== but one at the very start is the mark of UTF-8
+⟨feff⟩print(1)
+---
+1
+=== characters that turn the direction, in a comment
+x = 1 # ⟨202e⟩ } 2 = x ⟨2066⟩
+---
+error[syntax]: \u{202e} is a character that nobody can see: it makes the program look different from what it does
+  line 1
+=== in a text
+print("a⟨202e⟩b")
+---
+error[syntax]: \u{202e} is a character that nobody can see: it makes the program look different from what it does
+  line 1
+=== with their number they are welcome in a text
+print(len("a\u{202e}b"))
+---
+3
+=== spaces of all kinds are spaces
+x⟨2003⟩=⟨a0⟩1⟨3000⟩+⟨2009⟩2
+print(x)
+---
+3
+=== lines can end with the line separator of Unicode
+print(1)⟨2028⟩print(2)⟨2029⟩print(3)
+---
+1
+2
+3
+=== but a comment that seems to end there does not
+# a comment⟨2028⟩print(1)
+---
+error[syntax]: \u{2028} is a character that nobody can see: it makes the program look different from what it does
+  line 1
+=== a letter that only looks like another one
+total = 1
+print(tot⟨430⟩l)
+---
+error[name]: 'totаl' is never defined
+  line 2
+=== also when it is the only one
+a = 1
+print(⟨430⟩)
+---
+error[name]: 'а' is never defined
+  line 2
+=== 力 and カ
+カード = 1
+表示(⟨529b⟩ード)
+---
+エラー[名前]: 「力ード」という名前はどこにも定義されていません
+  line 2
+=== 一 and ー
+データ = 1
+表示(デ⟨4e00⟩タ)
+---
+エラー[名前]: 「デ一タ」という名前はどこにも定義されていません
+  line 2
+=== a function that only looks like a built-in one
+fn pr⟨456⟩nt(x) {
+  return nil
+}
+pr⟨456⟩nt("hello")
+---
+error[name]: 'prіnt' and 'print' look the same, but are two names
+  line 1
+=== two names that look the same are two names
+v = 1
+ν = 2
+print(v, ν)
+---
+1 2
+=== a minus where ー was meant
+コーヒー = 300
+表示(コ－ヒ－)
+---
+エラー[書き方]: ここに 「)」 は書けません（値（数・文字列・名前など）が必要です）
+  line 2
+=== a dash where ー was meant
+データ = 1
+表示(デ―タ)
+---
+エラー[書き方]: ここでは使えない文字 「―」 があります
+  line 2
+=== a dash where a minus was meant
+print(3 – 1)
+---
+error[syntax]: unexpected character '–'
+  line 1

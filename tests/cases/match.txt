@@ -19,7 +19,7 @@ nothing
 b same
 two minus two
 === ranges, open at either end
-for n in [-5, 0, 9.99, 10, 11, "10", nil, true] {
+for n in [-5, 0, 9.99, 10, 11, "ten", nil, true] {
   print(n, match n { ..<0 => "below", 0..<10 => "small", 10 => "ten", 11.. => "large", else => "?" })
 }
 print(match "melon" { "a".."k" => "early", "l".."z" => "late" })
@@ -33,7 +33,7 @@ print(match 4 { low..low + 2 => "near", else => "far" })
 9.99 small
 10 ten
 11 large
-10 ?
+ten ?
 nil ?
 true ?
 late

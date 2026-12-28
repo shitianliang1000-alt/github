@@ -631,6 +631,99 @@ error[permission]: this program has no permission to read environment variables
   = in function: home (called at home.lang:2)
 exit 1
 
+=== a function that is only named needs its permission too
++++ data/a.txt
+one
++++ app.lang
+read = [read_text]
+print("never called")
+$ lang app.lang
+error[permission]: using read_text requires declaring a permission (read files)
+  --> app.lang:1:9
+  |
+1 | read = [read_text]
+  |         ^^^^^^^^^
+  = hint: add at the top of the file: needs files.read "./data"
+not run: 1 problem found.
+exit 1
+
+=== a function that is passed on reads what the program may read
++++ data/a.txt
+one
++++ other/b.txt
+two
++++ tools.lang
+fn apply(f, name) => f(name)
+fn reader() => read_text
+fn size(name) => len(read_text(name))
++++ app.lang
+needs files.read "data"
+import "tools"
+print(tools.apply(read_text, "data/a.txt"))
+print(map(["data/a.txt"], tools.reader()), tools.size("data/a.txt"))
+print(map(["data/a.txt", "other/b.txt"], read_text))
+$ lang --allow app.lang
+one
+
+["one\n"] 4
+error[permission]: 'other/b.txt' is outside the folders where this program may read files
+  --> app.lang:5:7
+  |
+5 | print(map(["data/a.txt", "other/b.txt"], read_text))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== and nothing else, wherever it comes from
++++ data/a.txt
+one
++++ other/b.txt
+two
++++ tools.lang
+needs files.read "other"
+fn apply(f, name) => f(name)
+fn reader() => read_text
+let kept = {read: name => read_text(name)}
++++ app.lang
+needs files.read "data"
+import "tools"
+for read in [tools.reader(), tools.kept.read, name => tools.apply(read_text, name)] {
+  print(read("data/a.txt"))
+  try { print(read("other/b.txt")) } catch e { print(e) }
+}
+$ lang --allow app.lang
+one
+
+'other/b.txt' is outside the folders where this program may read files
+one
+
+'other/b.txt' is outside the folders where this program may read files
+one
+
+'other/b.txt' is outside the folders where this program may read files
+
+=== a function of an imported file brings no permission with it
++++ data/a.txt
+one
++++ tools.lang
+needs files.read "data"
+fn read_it(name) => read_text(name)
++++ app.lang
+import "tools"
+read = tools.read_it
+print("before")
+print(read("data/a.txt"))
+$ lang --allow app.lang
+before
+error[permission]: this program has no permission to read files (data/a.txt)
+  --> tools.lang:2:21
+  |
+2 | fn read_it(name) => read_text(name)
+  |                     ^^^^^^^^^^^^^^^
+  = hint: declare it at the top of the file: needs files.read "folder"
+  = in function: read_it (called at app.lang:4)
+exit 1
+
 === a permission that there is not
 +++ one.lang
 needs files.delete "./data"

@@ -16,7 +16,7 @@
 // A question names the language of the person reading; the sign ‸ is the
 // cursor, and ⎵ a space in what a question is given besides the program. The
 // answers of the program are JSON, and written here so that people can read
-// them. With --write, answers that are missing are filled in, to be read
+// them. ⟨200b⟩ is the character with this number (tests/characters.mjs). With --write, answers that are missing are filled in, to be read
 // through before they are kept.
 //
 // What the library of an editor has is put into programs in all seven
@@ -32,6 +32,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inMemory, run } from "../host/lang.mjs";
+import { characters, visible } from "./characters.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const write = process.argv.includes("--write");
@@ -190,15 +191,15 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
     const [title, first] = test.split("\n");
     const [body, want] = test.slice(title.length + first.length + 2).split(/^---\n/m);
     const [, question, language, ...more] = first.split(" ").map((s) => s.replaceAll("⎵", " "));
-    const program = body.replace(/\n$/, "");
+    const program = characters(body.replace(/\n$/, ""));
     const place = Math.max(program.indexOf("‸"), 0);
     const answer = ask(question, language, place, program.replace("‸", ""), ...more);
     const got = shown[question](answer, program.replace("‸", ""))
       .map((l) => l + "\n").join("");
     if (write && want.trim() === "") {
-      return `${title}\n${first}\n${body}---\n${got}\n`;
+      return `${title}\n${first}\n${body}---\n${visible(got)}\n`;
     }
-    check(`${file}: ${title}`, got.trimEnd() === want.trimEnd(), `got:\n${got}`);
+    check(`${file}: ${title}`, got.trimEnd() === characters(want).trimEnd(), `got:\n${got}`);
     return test;
   });
   if (write) {
@@ -220,7 +221,7 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
     }
   }
   for (const file of readdirSync(join(root, "tests/cases")).sort()) {
-    read(`tests/cases/${file}`).split(/^=== /m).slice(1).forEach((part, n) => {
+    characters(read(`tests/cases/${file}`)).split(/^=== /m).slice(1).forEach((part, n) => {
       const body = part.slice(part.indexOf("\n") + 1).split(/^---$/m)[0];
       const [main, ...others] = body.split(/^\+\+\+ /m);
       const at = `cases/${file.replace(".txt", "")}/${n}`;
@@ -306,11 +307,12 @@ for (const [made, maker] of [["language/words.lang", "language/make_words.lang"]
 for n in 0..1114111 {
   if letters.is_letter(n) { print("L", n) }
   if letters.is_number(n) { print("N", n) }
+  if letters.is_mark(n) { print("M", n) }
 }
 `,
     "/lib/letters.lang": readFileSync(join(root, "language/letters.lang")),
   });
-  const ours = { L: new Set(), N: new Set() };
+  const ours = { L: new Set(), N: new Set(), M: new Set() };
   for (const line of start(module, [], inMemory()).trimEnd().split("\n")) {
     ours[line[0]].add(Number(line.slice(2)));
   }
@@ -320,14 +322,51 @@ for n in 0..1114111 {
     if (n >= 0xd800 && n < 0xe000) continue;
     const c = String.fromCodePoint(n);
     if (!same && /\p{Cn}/u.test(c)) continue;
-    const letter = /\p{Alphabetic}/u.test(c);
-    const number = !letter && /\p{N}/u.test(c);
-    if (letter !== ours.L.has(n) || number !== ours.N.has(n)) {
+    // The marks and fillers that nobody sees are no part of a name.
+    const alphabetic = /\p{Alphabetic}/u.test(c);
+    const hidden = /\p{Default_Ignorable_Code_Point}/u.test(c);
+    const letter = alphabetic && !hidden;
+    const number = !alphabetic && /\p{N}/u.test(c);
+    const mark = !alphabetic && !hidden && /[\p{Mn}\p{Mc}]/u.test(c);
+    if (letter !== ours.L.has(n) || number !== ours.N.has(n) || mark !== ours.M.has(n)) {
       wrong.push(n.toString(16));
     }
   }
   check(`letters of Unicode ${process.versions.unicode}`,
     same ? wrong.length === 0 : wrong.length < 10000, wrong.slice(0, 20).join(" "));
+}
+
+{
+  // Letters that are written in parts, as Node.js puts them together: every
+  // letter that has parts, and letters with two marks in both orders.
+  const isPart = (c) => /[\p{Alphabetic}\p{Mn}\p{Mc}]/u.test(c)
+    && !/\p{Default_Ignorable_Code_Point}/u.test(c);
+  const written = [];
+  const marks = new Set();
+  for (let n = 0; n < 0x110000; n += 1) {
+    if (n >= 0xd800 && n < 0xe000) continue;
+    const c = String.fromCodePoint(n);
+    const parts = c.normalize("NFD");
+    if (parts === c || parts.normalize("NFC") !== c || ![...parts].every(isPart)) continue;
+    written.push(parts);
+    if (n < 0x3100) marks.add([...parts].at(-1));
+  }
+  for (const letter of ["a", "e", "O", "u", "s", "ê", "ấ", "ǖ", "ω", "か", "각", "가", "ক"]) {
+    for (const one of marks) {
+      for (const other of marks) written.push(letter + one + other);
+    }
+  }
+  const module = compile("joined.lang", {
+    "joined.lang": `import "/lib/marks.lang"
+for name in split("${written.join(" ")}", " ") { print(marks.joined(name)) }
+`,
+    "/lib/marks.lang": readFileSync(join(root, "language/marks.lang")),
+  });
+  const ours = start(module, [], inMemory()).trimEnd().split("\n");
+  const wrong = written.filter((name, i) => ours[i] !== name.normalize("NFC"));
+  check(`${written.length} letters that are written in parts`, wrong.length === 0,
+    `${wrong.length} are not as Node.js writes them: ${wrong.slice(0, 20).map((name) =>
+      [...name].map((c) => c.codePointAt(0).toString(16)).join("+")).join(" ")}`);
 }
 
 for (const folder of ["examples", "examples/windows"]) {
