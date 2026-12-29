@@ -594,7 +594,7 @@ fr: fin de ligne inattendue (il fallait {})
 pt: fim de linha inesperado (esperava-se {})
 
 en: unexpected '{}' (expected {})
-ja: ここに 「{}」 は書けません（{}が必要です）
+ja: ここに「{}」は書けません（{}が必要です）
 zh: 这里不能写“{}”（需要 {}）
 ko: 예상하지 못한 '{}' ({} 필요)
 es: «{}» inesperado (se esperaba {})

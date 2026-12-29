@@ -528,11 +528,42 @@ fn fences(src, start) {
   }
   hint = messages.say("the lines with ``` and what is outside them do not belong to the program")
   fixes = []
+  block = block_of(p, rows)
   if len(rows) == 1 {
     # Only the last one was copied, or only the first.
     fixes = [habits.change(p.starts[rows[1]], min(p.starts[rows[1] + 1], len(src)), "")]
-  } else if len(rows) == 2 {
-    fixes = [habits.change(0, p.starts[rows[1] + 1], ""), habits.change(p.starts[rows[2]], len(src), "")]
+  } else if block != nil {
+    fixes = [habits.change(0, p.starts[block[1] + 1], ""), habits.change(p.starts[block[2]], len(src), "")]
   }
   return {hint: hint, fixes: fixes, start: p.starts[rows[1]], end: p.starts[rows[1]] + len(p.lines[rows[1]])}
+}
+
+# Which two of the rows with ``` are around the program: the only two, or those
+# of the only block that is said to be Lang. nil if nobody can say.
+fn block_of(p, rows) {
+  if len(rows) == 2 {
+    return rows
+  }
+  if len(rows) mod 2 == 1 {
+    return nil
+  }
+  own = filter(1..floor(len(rows) / 2), i => starts_with(lower(trim(p.lines[rows[2 * i - 1]])), "```lang"))
+  if len(own) != 1 {
+    return nil
+  }
+  return [rows[2 * own[1] - 1], rows[2 * own[1]]]
+}
+
+# The program in a text that somebody has pasted.
+fn program_in(src) {
+  found = fences(src, 0)
+  if found == nil or len(found.fixes) == 0 {
+    return src
+  }
+  last = found.fixes[-1]
+  first = found.fixes[1]
+  if len(found.fixes) == 1 {
+    return src[1..first.start] + src[first.end + 1..len(src)]
+  }
+  return src[first.end + 1..last.start]
 }

@@ -114,6 +114,15 @@ const fixes = {
       return [action];
     }
     if (diagnostics.length === 0) return [];
+    const whole = ask("mend", document);
+    if (whole?.elsewhere && whole.changes > 0) {
+      // A program from another language is right only when all of it is mended.
+      const action = new vscode.CodeAction(say("fixAll"), vscode.CodeActionKind.QuickFix);
+      action.edit = mendAll(document);
+      action.diagnostics = diagnostics;
+      action.isPreferred = true;
+      return [action];
+    }
     return (ask("problems", document) ?? []).flatMap((p) => {
       const place = rangeOf(document, p);
       if (p.fixes.length === 0 || !place.intersection(range)) return [];

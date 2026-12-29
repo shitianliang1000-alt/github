@@ -46,6 +46,21 @@
     "en": "Lang Program", "ja": "Lang プログラム", "zh": "Lang 程序", "ko": "Lang 프로그램",
     "es": "Programa en Lang", "fr": "Programme Lang", "pt": "Programa em Lang"
   },
+  "teach": {
+    "en": "Copy the Text That Teaches an AI Lang", "ja": "AI に Lang を教える文章をコピー",
+    "zh": "复制教 AI 学 Lang 的文字", "ko": "AI에게 Lang을 가르치는 글 복사",
+    "es": "Copiar el texto que enseña Lang a una IA", "fr": "Copier le texte qui apprend Lang à une IA",
+    "pt": "Copiar o texto que ensina Lang a uma IA"
+  },
+  "taught": {
+    "en": "Copied. Paste it into the AI that you use, and write below it what you want.",
+    "ja": "コピーしました。使っている AI に貼り付けて、その下にほしいものを書いてください。",
+    "zh": "已复制。粘贴到你使用的 AI 中，并在下面写出你想要什么。",
+    "ko": "복사했습니다. 사용하는 AI에 붙여 넣고, 그 아래에 원하는 것을 쓰세요.",
+    "es": "Copiado. Pégalo en la IA que uses y escribe debajo lo que quieres.",
+    "fr": "Copié. Collez-le dans l'IA que vous utilisez et écrivez en dessous ce que vous voulez.",
+    "pt": "Copiado. Cole na IA que você usa e escreva embaixo o que você quer."
+  },
   "library": {
     "en": "Insert a Part or a Word", "ja": "部品や言葉を選んで入れる", "zh": "插入部件或词语", "ko": "부품이나 낱말 넣기",
     "es": "Insertar una pieza o una palabra", "fr": "Insérer un élément ou un mot", "pt": "Inserir uma peça ou uma palavra"

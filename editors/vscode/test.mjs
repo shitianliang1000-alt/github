@@ -105,6 +105,14 @@ const { providers } = editor;
   check("all fixes", all.edit.madeIn(document).split("\n")[0], 'print("Walk {distance}!")');
   check("they are one change of what differs", all.edit.changes.length, 1);
 }
+{
+  const [document] = write('prices = [30, 80, 25]\nfor i in range(1, 3):\n    print(f"{i}: {prices[i]}")\n');
+  const problems = editor.problems[document.uri];
+  const fixes = providers.fixes.provideCodeActions(document, problems[0].range, { diagnostics: problems.slice(0, 1) });
+  check("a program from another language is mended as a whole",
+    fixes.map((f) => `${f.title}: ${f.edit.madeIn(document)}`),
+    [`${text.fixAll.en}: prices = [30, 80, 25]\nfor i in 2..3 {\n    print("{i - 1}: {prices[i]}")\n}\n`]);
+}
 
 {
   const [document, place] = write("人数 = 3\nもし‸");
@@ -254,6 +262,11 @@ const command = async (name, document) => {
   await command("lang.explain", document);
   check("no explanation of a program with a mistake", editor.output, `${document.uri.path}:2:1: `
     + "unexpected end of program (expected a value (number, string, name, …))\n");
+}
+{
+  await editor.commands["lang.teach"]();
+  check("the text for an AI", [editor.copied.split("\n")[0], editor.shown],
+    ["# Writing programs in Lang", [`notice: ${text.taught.en}`]]);
 }
 {
   const [document] = write("if 1 < 2 { print(3) }\n");

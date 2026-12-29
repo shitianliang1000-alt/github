@@ -54,7 +54,7 @@
       <div id="tabs"></div>
       <button type="button" id="add" class="tool" data-label="addfile"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
       <input type="file" id="file" multiple hidden>
-      <input type="file" id="photo" accept="image/*,.svg" hidden>
+      <input type="file" id="one" hidden>
       <button type="button" id="parts" class="small" aria-expanded="false" aria-controls="library"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.75"/><rect x="4" y="13.5" width="7" height="7" rx="1.75"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.75"/><path d="M17 4v7M13.5 7.5h7"/></svg></span><span data-t="parts"></span></button>
     </div>
   </section>
@@ -93,6 +93,15 @@
   </section>
   <footer data-t="foot"></footer>
 </div>
+<dialog id="ai" aria-labelledby="ai.title" closedby="any">
+  <h2 id="ai.title" data-t="ai"></h2>
+  <ol role="list">
+    <li><p data-t="ai1"></p><button type="button" id="teach" class="main" autofocus></button><textarea id="lesson" rows="4" readonly hidden></textarea></li>
+    <li><p data-t="ai2"></p></li>
+    <li><p data-t="ai3"></p><textarea id="answer" rows="4" data-label="answerofai" spellcheck="false"></textarea></li>
+  </ol>
+  <form method="dialog"><button class="tool" data-label="close"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11m0-11l-11 11"/></svg></span></button></form>
+</dialog>
 <p id="notice" role="status" hidden></p>
 {{data}}
 <script id="script">

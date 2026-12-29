@@ -1058,7 +1058,7 @@ let MESSAGES = {
   "a unit": ["単位", "单位", "단위", "una unidad", "une unité", "uma unidade"],
   "unexpected end of program (expected \{\})": ["プログラムが途中で終わっています（\{\}が必要です）", "程序意外结束（需要 \{\}）", "프로그램이 도중에 끝났습니다 (\{\} 필요)", "fin inesperado del programa (se esperaba \{\})", "fin inattendue du programme (il fallait \{\})", "fim inesperado do programa (esperava-se \{\})"],
   "unexpected end of line (expected \{\})": ["行が途中で終わっています（\{\}が必要です）", "这一行意外结束（需要 \{\}）", "줄이 도중에 끝났습니다 (\{\} 필요)", "fin de línea inesperado (se esperaba \{\})", "fin de ligne inattendue (il fallait \{\})", "fim de linha inesperado (esperava-se \{\})"],
-  "unexpected '\{\}' (expected \{\})": ["ここに 「\{\}」 は書けません（\{\}が必要です）", "这里不能写“\{\}”（需要 \{\}）", "예상하지 못한 '\{\}' (\{\} 필요)", "«\{\}» inesperado (se esperaba \{\})", "« \{\} » inattendu (il fallait \{\})", "“\{\}” inesperado (esperava-se \{\})"],
+  "unexpected '\{\}' (expected \{\})": ["ここに「\{\}」は書けません（\{\}が必要です）", "这里不能写“\{\}”（需要 \{\}）", "예상하지 못한 '\{\}' (\{\} 필요)", "«\{\}» inesperado (se esperaba \{\})", "« \{\} » inattendu (il fallait \{\})", "“\{\}” inesperado (esperava-se \{\})"],
   "items": ["リスト", "列表", "목록", "lista", "liste", "lista"],
   "for inches write \{\}": ["インチは \{\} と書きます", "英寸请写成 \{\}", "인치는 \{\} 형태로 씁니다", "para pulgadas escribe \{\}", "pour les pouces, écrivez \{\}", "para polegadas escreva \{\}"],
   "using \{\} requires declaring a permission (\{\})": ["\{\} を使うには権限の宣言が必要です（\{\}）", "使用 \{\} 需要声明权限（\{\}）", "\{\} 함수를 쓰려면 권한을 선언해야 합니다 (\{\})", "usar \{\} requiere declarar un permiso (\{\})", "utiliser \{\} nécessite de déclarer une permission (\{\})", "usar \{\} exige declarar uma permissão (\{\})"],

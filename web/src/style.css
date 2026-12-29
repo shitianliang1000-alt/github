@@ -294,6 +294,86 @@ main {
   color: var(--on-accent);
 }
 
+/* How an AI writes the program, in three steps. */
+#ai {
+  width: min(35rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: var(--float);
+}
+
+#ai::backdrop {
+  background: rgb(16 18 28 / 0.42);
+}
+
+#ai h2 {
+  margin: 0 2rem 1.25rem 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+#ai form {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+}
+
+#ai ol {
+  display: grid;
+  gap: 1.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+#ai li {
+  position: relative;
+  padding-left: 2.5rem;
+  counter-increment: step;
+}
+
+#ai li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  width: 1.625rem;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--link);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.625rem;
+  text-align: center;
+}
+
+#ai p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+#ai li > button {
+  margin-top: 0.625rem;
+  padding-inline: 1rem;
+}
+
+#ai textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border: 0;
+  border-radius: var(--inner);
+  background: var(--fill);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
 .modes {
   display: inline-flex;
   padding: 0.1875rem;
@@ -1374,6 +1454,15 @@ main {
     "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
 }
 
+.note .small {
+  margin-top: 0.75rem;
+}
+
+.note .small + span {
+  display: block;
+  margin-top: 0.375rem;
+}
+
 .note code {
   display: block;
   margin-top: 0.5rem;
@@ -1544,7 +1633,7 @@ footer {
   .pick:has(#ex) { grid-area: ex; }
   .globe { grid-area: ui; }
   .modes { grid-area: modes; }
-  .main { grid-area: run; }
+  #run, #stop { grid-area: run; }
   .auto { grid-area: auto; justify-self: start; }
   #share { grid-area: share; }
   #save { grid-area: save; }
@@ -1580,14 +1669,14 @@ footer {
     white-space: nowrap;
   }
 
-  .main {
+  #run, #stop {
     width: 2.25rem;
     padding: 0;
     justify-content: center;
   }
 
   /* The word is there for those who cannot see the sign. */
-  .main span:last-child {
+  #run span:last-child, #stop span:last-child {
     position: absolute;
     width: 1px;
     height: 1px;

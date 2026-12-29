@@ -38,7 +38,6 @@ body:
         - lang コマンド / the lang command
         - ブラウザのプレイグラウンド / the playground in the browser
         - VS Code の拡張機能 / the VS Code extension
-        - Lang で書かれたコンパイラ / the compiler written in Lang
         - そのほか / something else
     validations:
       required: true

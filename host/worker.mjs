@@ -26,7 +26,8 @@
 //     {done}.
 //
 // {wrote} in an answer has the files that were written since the last one, for
-// a program that does not use a folder. {failed} says that something went wrong
+// a program that does not use a folder, and {missing} the names of those that it
+// wanted to read and that are not there. {failed} says that something went wrong
 // in here.
 
 import { noting, runCommand as command } from "./command.mjs";
@@ -78,6 +79,7 @@ export function serve(port, node = null) {
   const decoder = new TextDecoder();
   const print = (bytes) => port.postMessage({ text: decoder.decode(bytes, { stream: true }) });
   let wrote = {};
+  let missing = [];
   // The program at hand, and what `open` returned for it.
   let made = null;
   let program = null;
@@ -91,8 +93,20 @@ export function serve(port, node = null) {
     return (n, call) => ([0, 35, 1016].includes(n) ? page : all)(n, call);
   }
 
-  // The files of a program. What it writes in memory goes into the answer.
-  const filesOf = (folder, files) => (folder ? node.disk(folder) : noting({ ...files }, wrote));
+  // The files of a program. What it writes in memory goes into the answer, and
+  // so does what it cannot find there.
+  function filesOf(folder, files) {
+    if (folder) return node.disk(folder);
+    const all = noting({ ...files }, wrote);
+    return {
+      ...all,
+      read(name) {
+        const data = all.read(name);
+        if (data === null) missing.push(name);
+        return data;
+      },
+    };
+  }
 
   // Runs the lang command. What it starts runs here too, in its place.
   function runCommand(args, contents, { folder, files = {}, command: module, reader, colors = false }) {
@@ -142,6 +156,7 @@ export function serve(port, node = null) {
     made.printed = 0;
     memory.again();
     wrote = {};
+    missing = [];
     const write = (_, bytes) => {
       made.printed += bytes.length;
       const known = Math.min(past, bytes.length);
@@ -194,7 +209,9 @@ export function serve(port, node = null) {
       answer = { failed: String(e.stack ?? e) };
     }
     if (Object.keys(wrote).length > 0) answer.wrote = wrote;
+    if (missing.length > 0) answer.missing = missing;
     wrote = {};
+    missing = [];
     port.postMessage(answer);
   };
 }

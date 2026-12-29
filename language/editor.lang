@@ -47,13 +47,16 @@ import "json"
 import "languages"
 import "mend"
 import "messages"
+import "missing"
 import "parts"
 import "placing"
+import "positions"
 import "rewrite"
 import "running"
 import "signature"
 import "swatches"
 import "symbols"
+import "teaching"
 import "unseen"
 
 # How many characters JavaScript counts before each place of a text; nil
@@ -140,9 +143,18 @@ fn problem_json(src, places, p) {
   })
 }
 
+# `elsewhere` says that the program is written in another language: only when
+# all of it is mended at once are its positions right.
 fn mended(src, language) {
   made = mend.mend(src, language)
-  return json.object({text: json.quoted(made.text), changes: len(made.made)})
+  return json.object({
+    text: json.quoted(made.text), changes: len(made.made), elsewhere: positions.is_from_elsewhere(src)
+  })
+}
+
+# The program in what somebody pastes, such as the answer of an AI.
+fn program_json(src) {
+  return json.quoted(missing.program_in(src))
 }
 
 fn completion(src, language, at) {
@@ -242,19 +254,19 @@ fn explanation(src, language, given) {
   for i in 1..floor(len(given) / 2) {
     texts[given[2 * i - 1]] = given[2 * i]
   }
-  missing = []
+  lacking = []
   text = explain.report(c, {
     name: nil, folder: "", where: unseen.visible,
     load: file => {
       if not has(texts, file) {
-        push(missing, json.quoted(file))
+        push(lacking, json.quoted(file))
       }
       get(texts, file)
     },
     how_test: count => str(count),
     found: counts => messages.say("\{\} and \{\}", counts)
   })
-  return json.object({text: json.quoted(text), missing: json.listed(unique(missing))})
+  return json.object({text: json.quoted(text), missing: json.listed(unique(lacking))})
 }
 
 fn translation(src, language, into) {
@@ -269,6 +281,11 @@ fn translation(src, language, into) {
 fn library_json(language, reader) {
   languages.read_in(reader)
   return json.written(parts.library(language))
+}
+
+# The text that teaches an AI Lang, with programs in a language.
+fn lesson_json(language) {
+  return json.quoted(teaching.text(language))
 }
 
 # `files` is a list with the name of a file, or an empty one.

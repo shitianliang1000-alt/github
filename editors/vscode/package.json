@@ -116,7 +116,8 @@
       { "command": "lang.translate", "title": "%translate%", "category": "Lang", "icon": "$(globe)" },
       { "command": "lang.fixAll", "title": "%fixAll%", "category": "Lang", "icon": "$(wand)" },
       { "command": "lang.library", "title": "%library%", "category": "Lang", "icon": "$(library)" },
-      { "command": "lang.newFile", "title": "%newFile%", "category": "Lang" }
+      { "command": "lang.newFile", "title": "%newFile%", "category": "Lang" },
+      { "command": "lang.teach", "title": "%teach%", "category": "Lang" }
     ],
     "keybindings": [
       { "command": "lang.run", "key": "F5", "when": "editorLangId == lang && !inDebugMode" },

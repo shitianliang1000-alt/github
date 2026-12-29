@@ -9,10 +9,11 @@
 - 書いているそばから動きます。画面のあるプログラムは、入れた値を残したまま変わります。結果の右下の「見た目」で、iPhone や Windows など、ほかの端末で開いたところも見られます。
 - 「部品」を開くと、入力欄・ボタン・グラフなどの部品と、変えられる見た目が、絵で並びます。選ぶとカーソルの場所に入り、はじめに書きかえるところが選ばれています。写真は、選んだファイルがそのまま入ります。
 - 「言葉」には、関数・書き方・単位・色が、説明と例つきで並びます。「押す」「まるめる」のようなふだんの言葉でも、7 つのどの言葉でも探せます。
+- 「例」の「AI に書いてもらう…」で、Lang を教える文章をコピーして、いつもの AI に頼めます。答えを貼り付けると、プログラムだけが残ります。
 - 使える言葉の候補、まちがいとその直し方、関数の説明が出ます。ひらがなのまま「がめん」と打っても「画面」が出ます。
 - どの言葉で書いたプログラムかを、自動で見分けます。その表示から別の言葉を選ぶと、翻訳できます。
 - 「テスト」は、プログラムの中のテストを動かします。
-- 写真や CSV などのファイルを足せます。プログラムが読み書きするのは、ページに足したファイルだけです。
+- 写真や CSV などのファイルを足せます。プログラムが読むファイルが足りないときは、結果に出るボタンで選べます。プログラムが読み書きするのは、ページに足したファイルだけです。
 - 「共有」はプログラムの入ったリンクを作ります。「保存」は `.lang` のファイルか、どのブラウザでも開ける 1 つのページ（`.html`）を作ります。
 
 ページの文は 7 つの言語（日本語・英語・中国語・韓国語・スペイン語・フランス語・ポルトガル語）で表示できます。ブラウザの言語で開き、最初の例もその言語で書いたものです。地球のマークのメニューで切り替えられます。選んだ言語と書きかけのプログラムは、次に開いたときも残っています。
@@ -27,7 +28,7 @@ node web/build.mjs
 node tests/playground.mjs
 ```
 
-1 行目がコンパイラを、2 行目がページを作ります。`web/dist/index.html`（約 2.3 MB）を、ブラウザで開くか、そのままウェブサーバーに置いてください。3 行目は、そのページを Chrome か Chromium で開いて確かめます。
+1 行目がコンパイラを、2 行目がページを作ります。`web/dist/index.html`（約 2.8 MB）を、ブラウザで開くか、そのままウェブサーバーに置いてください。3 行目は、そのページを Chrome か Chromium で開いて確かめます。
 
 ### ページの中でのきまり
 
@@ -42,10 +43,11 @@ A page that runs Lang inside the browser alone. One HTML file holds the whole `l
 - A program runs while you write it. One with windows changes and keeps what you typed into them. “As on”, below the result, shows them as on another device, such as an iPhone or a computer with Windows.
 - Parts opens a library with drawings of what a window can have, such as fields, buttons and charts, and of what a design can change. What you choose goes in where the cursor is, with what to write first selected. A photo comes with the file that you choose.
 - Its Words are the functions, sentences, units and colors, with what they do and an example. Everyday words find them, such as “press” or “round”, in any of the seven languages.
+- “Let an AI write it…” among the examples copies a text that teaches Lang to the AI that you use. Paste its answer, and only the program stays.
 - The page suggests words, shows mistakes and how to mend them, and says what a function does.
 - It finds out by itself which language a program is in. Choose another one where it says so, and the program is translated.
 - Test runs the tests in the program.
-- You can add files, such as photos and CSV files. A program reads and writes only the files that you add to the page.
+- You can add files, such as photos and CSV files. When a program misses a file that it reads, a button in the result lets you choose it. A program reads and writes only the files that you add to the page.
 - Share makes a link that has the program inside. Save makes a `.lang` file, or a page (`.html`) that any browser opens.
 
 The page's own text comes in all seven languages: English, Japanese, Chinese, Korean, Spanish, French and Portuguese. It opens in the browser's language, with a first example written in it. The menu with the globe switches it. The page remembers that choice and the program you were writing.
@@ -60,7 +62,7 @@ node web/build.mjs
 node tests/playground.mjs
 ```
 
-The first line builds the compiler, the second the page: `web/dist/index.html`, about 2.3 MB. Open it in a browser, or put it on any web server. The third line tries the page out in Chrome or Chromium.
+The first line builds the compiler, the second the page: `web/dist/index.html`, about 2.8 MB. Open it in a browser, or put it on any web server. The third line tries the page out in Chrome or Chromium.
 
 ### Inside the page
 

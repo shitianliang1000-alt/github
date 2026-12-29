@@ -20,6 +20,8 @@ if question == "colors" {
   print(editor.swatch_list(src))
 } else if question == "problems" {
   print(editor.problem_list(src, language))
+} else if question == "program" {
+  print(editor.program_json(src))
 } else if question == "mend" {
   print(editor.mended(src, language))
 } else if question == "complete" {
@@ -40,6 +42,8 @@ if question == "colors" {
   print(editor.explanation(src, language, args()[5..len(args())]))
 } else if question == "parts" {
   print(editor.library_json(args()[5], language))
+} else if question == "lesson" {
+  print(editor.lesson_json(language))
 } else if question == "add" {
   print(editor.addition_json(src, language, place, args()[5], args()[6..len(args())]))
 } else if question == "look" {

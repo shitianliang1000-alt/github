@@ -258,6 +258,11 @@ export function standIn() {
       },
     },
     env: {
+      clipboard: {
+        async writeText(text) {
+          editor.copied = text;
+        },
+      },
       get language() {
         return editor.language;
       },

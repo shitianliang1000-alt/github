@@ -2,7 +2,7 @@
 // writing.
 
 import * as vscode from "vscode";
-import { loadEngine, say } from "./engine.js";
+import { ask, loadEngine, say } from "./engine.js";
 import { mendAll, provideHelp } from "./help.js";
 import { library } from "./library.js";
 import { provideRuns } from "./run.js";
@@ -28,6 +28,12 @@ async function newFile() {
   await vscode.window.showTextDocument(made);
 }
 
+// Copies the text that teaches an AI how programs in Lang are written.
+async function teach() {
+  await vscode.env.clipboard.writeText(ask("lesson", { getText: () => "" }));
+  vscode.window.showInformationMessage(say("taught"));
+}
+
 export async function activate(context) {
   await loadEngine(context);
   provideHelp(context);
@@ -38,5 +44,8 @@ export async function activate(context) {
       if (document) await start(document);
     }));
   }
-  context.subscriptions.push(vscode.commands.registerCommand("lang.newFile", newFile));
+  context.subscriptions.push(
+    vscode.commands.registerCommand("lang.newFile", newFile),
+    vscode.commands.registerCommand("lang.teach", teach),
+  );
 }

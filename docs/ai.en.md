@@ -13,7 +13,18 @@ Ask the AI for a program, not for the answer. Your own computer does the calcula
 3. Paste the program that comes back into a file, such as `expenses.lang`. It may have sentences around it: `lang fix expenses.lang --write` keeps only the program.
 4. Read it, [check it](#what-to-look-at-before-you-run-it), and run it.
 
+In the playground, “Let an AI write it…” among the examples copies the text, and you paste the answer there. Only the program stays, and a button lets you choose the CSV file that it reads. In VS Code, the command “Lang: Copy the Text That Teaches an AI Lang” copies the same text.
+
 If there is an error, paste the message into the AI's box as it is, and let it correct the program. `lang fix` mends small mistakes, such as a misspelled name or a missing bracket.
+
+### An AI that works in your folder
+
+An AI that writes files and runs commands by itself (a coding agent) needs no pasting. Write this into the file that it reads first, such as `AGENTS.md` or `CLAUDE.md`:
+
+```text
+Programs here are written in Lang (files named *.lang).
+Run `lang help ai` before you write one, and `lang check FILE` after that.
+```
 
 ## An example
 

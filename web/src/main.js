@@ -89,17 +89,7 @@ export async function startPage() {
       editor.check();
       editor.select(...select, after, news.filter(([from, to]) => from < to));
     },
-    askPhoto: () => new Promise((answer) => {
-      const input = find("photo");
-      input.onchange = async () => {
-        const [file] = input.files;
-        input.value = "";
-        if (!file || !(await take(file, false))) answer(null);
-        else answer(file.name);
-      };
-      input.oncancel = () => answer(null);
-      input.click();
-    }),
+    askPhoto: () => askFile("image/*,.svg"),
   });
 
   // ------------------------------------------------------------- the words
@@ -112,7 +102,7 @@ export async function startPage() {
     for (const part of document.querySelectorAll("[data-label]")) {
       part.setAttribute("aria-label", say(part.dataset.label));
       if (part.tagName === "BUTTON") part.title = say(part.dataset.label);
-      if (part.tagName === "INPUT") part.placeholder = say(part.dataset.label);
+      if (/INPUT|TEXTAREA/.test(part.tagName)) part.placeholder = say(part.dataset.label);
     }
     editor.rename(say("code"), say("empty"));
     table.rename(say("file"));
@@ -190,7 +180,7 @@ export async function startPage() {
       return group;
     });
     list.replaceChildren(make("option", { value: "", hidden: true }, say("own")),
-      make("option", { value: "new" }, say("new")), ...groups);
+      make("option", { value: "new" }, say("new")), make("option", { value: "ai" }, `${say("ai")}…`), ...groups);
     list.value = work?.example ?? "";
   }
 
@@ -265,16 +255,25 @@ export async function startPage() {
         ...(found.length > 1 ? [make("span.more", {}, say("more", found.length - 1))] : []),
         ...(fixes.length > 0 ? [make("button.small", {
           type: "button",
-          onclick() {
-            for (const { from, to, text } of [...fixes].reverse()) editor.replace(from, to, text);
-            editor.check();
-          },
+          onclick: () => mend(fixes),
         }, say("fix"))] : []),
+        ...(found.filter((one) => one.level === "error" && one.fixes.length > 0).length > 1 ? [
+          make("button.small", { type: "button", onclick: () => mend() }, say("fixall")),
+        ] : []),
       );
     }
     if (!work) return;
     showLanguage();
     if (ready && !found.some(({ level }) => level === "error")) run("changed");
+  }
+
+  // Makes these changes, or all that the mistakes of the program come with. One
+  // that is written in another language is right only when all of it is mended.
+  function mend(fixes) {
+    const whole = ask("mend", editor.text);
+    if (whole && (!fixes || whole.elsewhere)) editor.become(whole.text);
+    else for (const { from, to, text } of [...fixes ?? []].reverse()) editor.replace(from, to, text);
+    editor.check();
   }
 
   let timer = null;
@@ -349,11 +348,12 @@ ${tools.runtime["frame.js"]}`,
       frame.contentWindow.postMessage(windows, "*");
       show();
     },
-    done({ done, failed, stopped, tooMuch }) {
+    done({ done, failed, stopped, tooMuch, missing = [] }) {
       forget();
       if (failed) output.note(`${say("crash")}\n${failed}`);
       else if (stopped) output.note(say("stopped"));
       else if (tooMuch) output.note(say("toomuch"));
+      else if (done > 0 && missing.length > 0) offerFile(missing.at(-1));
       else if (done !== undefined && output.isEmpty) output.note(say("nothing"));
       show();
     },
@@ -509,15 +509,49 @@ ${tools.runtime["frame.js"]}`,
     run("changed");
   });
 
-  // Whether the file can be read. It is shown then, unless `isShown` is false.
-  async function take(file, isShown = true) {
+  // Lets somebody choose one file of a kind. Gives the name that it has here
+  // then, or null if it cannot be read.
+  function askFile(accept, name) {
+    return new Promise((answer) => {
+      const input = find("one");
+      input.accept = accept;
+      input.onchange = async () => {
+        const [file] = input.files;
+        input.value = "";
+        answer(await take(file, false, name));
+      };
+      input.click();
+    });
+  }
+
+  // The program has stopped because it reads a file that is not here.
+  function offerFile(path) {
+    const name = path.replace(/^(\.?\/)+/, "");
+    output.note("", make("button.small", {
+      type: "button",
+      async onclick() {
+        if (await askFile("", name)) runNow();
+      },
+    }, say("choosefile", name)), make("span", {}, say("stays")));
+  }
+
+  // A program that reads "./data/sales.csv" finds sales.csv there.
+  function placeOf(name) {
+    const named = [...work.program.matchAll(/["'「]([^"'「」\n]+)["'」]/g)].map(([, path]) => path)
+      .find((path) => path.split("/").at(-1) === name);
+    return named?.replace(/^(\.?\/)+/, "") ?? name;
+  }
+
+  // The name that the file has here now, or null if it cannot be read. It is
+  // shown then, unless `isShown` is false.
+  async function take(file, isShown = true, name = placeOf(file.name)) {
     let bytes;
     try {
       bytes = new Uint8Array(await file.arrayBuffer());
     } catch {
       // A folder, or a file that is gone.
       tell(say("unreadable", file.name));
-      return false;
+      return null;
     }
     let data = bytes;
     try {
@@ -527,13 +561,14 @@ ${tools.runtime["frame.js"]}`,
     }
     if (file.name.endsWith(".lang") && typeof data === "string" && !/\bimport\b/.test(work.program)) {
       open({ name: file.name, program: data, files: work.files, example: null });
-      return true;
+      return file.name;
     }
-    work.files[file.name] = data;
+    work.files[name] = data;
     work.example = null;
     change();
-    if (isShown) openTab(file.name);
-    return true;
+    if (isShown) openTab(name);
+    else showTabs();
+    return name;
   }
   // A file can be dropped anywhere.
   addEventListener("dragover", (e) => {
@@ -560,6 +595,11 @@ ${tools.runtime["frame.js"]}`,
   }
 
   find("ex").addEventListener("change", () => {
+    if (find("ex").value === "ai") {
+      find("ex").value = work.example ?? "";
+      askAnAI();
+      return;
+    }
     if (find("ex").value !== "new") {
       open(exampleWork(find("ex").value));
       return;
@@ -577,6 +617,37 @@ ${tools.runtime["frame.js"]}`,
       // Then the label only puts the focus there.
     }
   });
+
+  // The text that teaches an AI Lang is there to be copied, and the answer of
+  // the AI becomes the program.
+  function askAnAI() {
+    find("teach").textContent = say("aicopy");
+    find("lesson").hidden = true;
+    find("answer").value = "";
+    find("ai").showModal();
+  }
+  find("teach").addEventListener("click", async () => {
+    const lesson = find("lesson");
+    lesson.value = ask("lesson", "") ?? "";
+    try {
+      await navigator.clipboard.writeText(lesson.value);
+      find("teach").textContent = say("copied");
+    } catch {
+      // Then it is there to be copied by hand.
+      lesson.hidden = false;
+      lesson.select();
+    }
+  });
+  find("answer").addEventListener("input", ({ inputType }) => {
+    const answer = find("answer").value;
+    if (!inputType?.startsWith("insertFrom") && !answer.includes("\n")) return;
+    find("ai").close();
+    open({
+      name: "app.lang", program: ask("program", answer) ?? answer, files: work.example ? {} : work.files, example: null,
+    }, "code");
+    editor.check();
+  });
+
   find("run").addEventListener("click", runNow);
   find("again").addEventListener("click", runNow);
   find("stop").addEventListener("click", () => {

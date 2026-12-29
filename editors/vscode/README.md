@@ -17,6 +17,7 @@
 - **使える言葉が分かる** — 書き始めると、続きに書ける言葉が説明つきで並びます。日本語のプログラムで `print` や `if` と打っても、`表示` や `もし` が出ます。
 - **使い方を見る** — 言葉にマウスを重ねると説明が出ます。かっこの中では、次に書くものが分かります。
 - **実行する前に確かめる** — ▷ の横のメニューから、そのプログラムが何をするのかを文章で読めます。
+- **AI に書いてもらう** — コマンドパレットの「Lang: AI に Lang を教える文章をコピー」で、Lang をまだ知らない AI に[渡す文章](https://github.com/shitianliang1000-alt/github/blob/main/docs/ai.ja.md)をコピーできます。その下に、ほしいものをふつうの言葉で書きます。
 - **翻訳・テスト** — 同じメニューから、プログラムを 7 つの言葉（日本語・英語・中国語・韓国語・スペイン語・フランス語・ポルトガル語）に訳したり、`テスト` ブロックを実行したりできます。
 - **色を選ぶ** — 画面の `色(「` まで打つと、色の名前が見本つきで並びます。書いた名前の横にもその色が見え、押すと色を作れます。
 - **見た目を決める** — `ボタン(「追加」, ` まで書いて Ctrl+Space を押すと、背景・大きさ・角の丸み・影など、変えられる項目が説明つきで並びます。項目の名前にマウスを置くと、使い方が出ます。読めない色の組み合わせには、注意が出ます。
@@ -58,6 +59,7 @@ To begin, open a file whose name ends in `.lang`, or choose File → New File…
 - **See what you can write** — begin a word, and the words that fit are listed with what they do.
 - **Look things up** — hold the mouse over a word to read what it is. Inside brackets you see what comes next.
 - **Know before you run** — the menu beside ▷ has an explanation, in sentences, of what the program does.
+- **Let an AI write it** — the command “Lang: Copy the Text That Teaches an AI Lang” copies a [text for the AI](https://github.com/shitianliang1000-alt/github/blob/main/docs/ai.en.md), which does not know Lang yet. Below it, write what you want in plain words.
 - **Translate and test** — the same menu translates a program into any of the seven languages (English, Japanese, Chinese, Korean, Spanish, French and Portuguese) and runs its `test` blocks.
 - **Choose a color** — type `color("` for a window, and the colors are listed with their names. Each one shows beside its name in the program; click it to mix another.
 - **Design a window** — press Ctrl+Space after `button("Add", `, and everything that you can change is listed with what it does: background, size, corners, shadow and more. Rest the mouse on one of these names to see how to use it. Colors that cannot be read on each other get a warning.

@@ -7,7 +7,7 @@
 // The browser is Chrome or Chromium: the one in the variable CHROME, or one
 // that is installed.
 
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { root } from "../web/tools.mjs";
@@ -192,8 +192,8 @@ const tests = {
     await resultShows(page, "合計");
     await page.press("button", "data/家計簿.csv");
     const rows = await page.get("document.querySelector('.code:not([hidden]) textarea').value");
-    await page.paste("textbox", "File", `${rows.trimEnd()}\n2026-12-28,食費,9876543円\n`);
-    await page.until("document.querySelector('#result').innerText.replaceAll(',', '').includes('9876543')", "the new row in the result");
+    await page.paste("textbox", "File", `${rows.trimEnd()}\n2026-12-28,食費,9876543\n`);
+    await resultShows(page, "食費: 9,885,533円");
     quiet(page);
     await page.close();
   },
@@ -259,6 +259,49 @@ const tests = {
     quiet(page);
     quiet(other);
     await Promise.all([page.close(), other.close()]);
+  },
+
+  async "an AI can be taught Lang, and its answer becomes the program"() {
+    const page = await open({ before: "navigator.clipboard.writeText = async (text) => { window.copied = text; };" });
+    await page.choose(TEXT.ex.en, "ai");
+    await page.shows(TEXT.ai3.en);
+    await page.press("button", TEXT.aicopy.en);
+    await page.until("window.copied?.startsWith('# Writing programs in Lang')");
+    await page.until("window.copied.includes('table(sorted(totals, amount => amount, \"desc\"))')");
+    const lines = ['needs files.read "./data"', 'rows = read_csv("./data/sales.csv")', 'print("sum:", sum(rows.price))'];
+    await page.paste("textbox", TEXT.answerofai.en, ["Here it is:", "", "```csv", "item,price", "```", "", "```lang", ...lines,
+      "```", "", "Good luck!", ""].join("\n"));
+    await page.until("!document.querySelector('#ai').open");
+    same(await program(page), `${lines.join("\n")}\n`, "the program");
+    // The file that it reads can be any one, under this name.
+    const give = async (input, name, text) => {
+      writeFileSync(join(work, name), text);
+      const { result } = await page.tell("Runtime.evaluate", { expression: `document.querySelector("${input}")` });
+      await page.tell("DOM.setFileInputFiles", { objectId: result.objectId, files: [join(work, name)] });
+    };
+    await page.tell("Page.setInterceptFileChooserDialog", { enabled: true });
+    await page.press("button", TEXT.choosefile.en.replace("{0}", "data/sales.csv"));
+    await give("#one", "december.csv", "item,price\ntea,3\nrice,9\n");
+    await resultShows(page, "sum: 12");
+    // One with the right name goes to the right place.
+    await give("#file", "sales.csv", "item,price\ntea,4\nrice,9\n");
+    await resultShows(page, "sum: 13");
+    same(await page.get("[...document.querySelectorAll('.tab')].map((one) => one.textContent)"),
+      ["app.lang", "data/sales.csv"], "the files");
+    quiet(page);
+    await page.close();
+  },
+
+  async "a program from another language is mended as a whole"() {
+    const page = await open();
+    await write(page, 'prices = [30, 80, 25]\nfor i in range(1, 3):\n    print(f"{i}: {prices[i]}")\n');
+    await page.press("button", TEXT.fix.en);
+    await resultShows(page, "2: 25");
+    await write(page, "distance = 3 km\nprnt(distnce)\n");
+    await page.press("button", TEXT.fixall.en);
+    await resultShows(page, "3 km");
+    quiet(page);
+    await page.close();
   },
 
   async "a program without an end can be stopped"() {
@@ -381,7 +424,7 @@ window "My window" {
     await page.choose(TEXT.ex.en, "new");
     await page.tell("Page.setInterceptFileChooserDialog", { enabled: true });
     await page.press("button", "Photo");
-    const { result } = await page.tell("Runtime.evaluate", { expression: "document.querySelector('#photo')" });
+    const { result } = await page.tell("Runtime.evaluate", { expression: "document.querySelector('#one')" });
     await page.tell("DOM.setFileInputFiles", {
       objectId: result.objectId, files: [join(root, "examples/windows/photos/lake.jpg")],
     });
@@ -465,6 +508,11 @@ for (const language of LANGUAGES) {
     await readable(page, "the library, light");
     await page.get("document.querySelector('#kinds [value=words]').click()");
     await readable(page, "the words of the library");
+    await page.choose(TEXT.ex[language], "ai");
+    await page.size(320, 640);
+    same(await page.get(`[...document.querySelectorAll("#ai, #ai button")]
+      .every((part) => part.scrollWidth <= part.clientWidth)`), true, "room for what to ask an AI");
+    await readable(page, "what to ask an AI");
     quiet(page);
     await page.close();
   };
