@@ -69,3 +69,14 @@ class V:
     def __getitem__(self, i): return i * 2
     def __call__(self, *a): return a
 print(V(1) + V(2), V(1) == V(1), V(1) != V(2), V(1) < V(2), len(V(5)), V(1)[4], V(0)(1, 2), bool(V(0)))
+
+
+# Classes made from built-in types.
+class Whole(int): pass
+class Point(float):
+    def twice(self): return Point(self * 2)
+class Text(str): pass
+class Pair(tuple): pass
+print(Whole(10**15), Whole(2**62), Whole(-5), Point(2.5), repr(Point(1e300)), [Point(0.5)], Point(2.5).twice())
+print(f"{Point(2.5):.2f}", "%s %r" % (Point(1), Whole(2)), {Whole(3): Point(4)}, Text("a"), Pair((1, 2)), max(Whole(3), Whole(9)), sum([Point(1.5), Point(2)]), -Whole(10**12), bool(Whole(0)), type(Whole(3) + Whole(4)))
+print(sorted({"a": 1, "b": 2}.keys() - ["a"]), sorted(["a", "c"] | {"b": 1}.keys()), {"a": 1}.items() & [("a", 1)])

@@ -320,7 +320,8 @@ fn result(op, a, b) {
     return kinds.MISSING
   }
   if op == arith.OR or op == arith.AND or op == arith.SUB or op == arith.XOR {
-    if sets.is_like(k) and sets.is_like(m) {
+    # What a dict has like a set goes together with anything that has items.
+    if sets.is_like(k) and sets.is_like(m) or sets.is_view(k) or sets.is_view(m) {
       return sets.combine(op, a, b)
     }
     if op == arith.OR {

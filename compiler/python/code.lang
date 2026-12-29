@@ -77,7 +77,7 @@ fn new_state(units, own, runtime_dir, as_native) {
     odd_texts: {}, points: {}, tuples: {}, ellipsis: nil, not_implemented: nil,
     functions: {}, attributes: {}, used_things: {}, things: [],
     # Functions of the program that are used as values: they need more.
-    values: [], last_site: 0, places: 0, all_names: false,
+    values: [], filled: 0, last_site: 0, places: [], all_names: false,
     # Whether variables of files may change in ways that nobody sees, and
     # the names of attributes that the program changes.
     dynamic: false, sets: {},
@@ -173,32 +173,46 @@ fn compile(units, mods, runtime_dir, as_native) {
   }
   start = gen.add_function(c, "(start)", 0, g.module, {k: "start", unit: units[1]})
   gen.place_of(c, start)
-  # The numbers of the places of one file have to be side by side.
-  for u in units {
-    u.first_place = g.places
+  # Its code is made last: then it is known which names modules have.
+  pop(c.waiting)
+  for i, u in units {
+    u.number = i - 1
     make_unit(g, u)
-  }
-  if g.all_names {
-    for m in values(g.own) {
-      add_other_names(g, m)
-    }
   }
   write_modules(g)
   need_everywhere(g)
-  drain(c)
-  done = 0
-  while done < len(g.values) or len(c.waiting) > 0 {
-    while done < len(g.values) {
-      done += 1
-      fill_entries(g, g.values[done])
+  make_waiting(g)
+  while g.all_names {
+    lacking = filter(values(g.own), m => not has(m, "has_all_names"))
+    if len(lacking) == 0 {
+      break
     }
-    drain(c)
+    for m in lacking {
+      m.has_all_names = true
+      add_other_names(g, m)
+    }
+    write_modules(g)
+    make_waiting(g)
   }
+  gen.make_code(c, start)
+  make_waiting(g)
   write_tables(g)
   return gen.finish(c, start)
 }
 
-# Makes the code of all functions that something uses.
+# Makes the code of all functions that something uses, and what the functions
+# need that are used as values.
+fn make_waiting(g) {
+  drain(g.c)
+  while g.filled < len(g.values) or len(g.c.waiting) > 0 {
+    while g.filled < len(g.values) {
+      g.filled += 1
+      fill_entries(g, g.values[g.filled])
+    }
+    drain(g.c)
+  }
+}
+
 fn drain(c) {
   while len(c.waiting) > 0 {
     gen.make_code(c, pop(c.waiting))
@@ -233,7 +247,6 @@ fn prepare_unit(g, u) {
   top = u.w.top
   u.top = top
   # Its places in the source, and functions whose code is still to be made.
-  u.places = []
   u.place_numbers = {}
   u.queue = []
   values = {
@@ -588,20 +601,19 @@ fn write_tables(g) {
   data.set_global(g, "py.calls.SITES", g.last_site)
 
   # The places in the files.
-  places = gen.data_alloc(c, 16 * (g.places + 1))
-  files = gen.data_alloc(c, 40 * len(g.units))
-  for i, u in g.units {
-    p = places + 16 * u.first_place
-    for x in u.places {
-      p += 16
-      for j in 1..4 {
-        gen.data_put(c, p + 4 * j - 4, x[j], 4)
-      }
+  places = gen.data_alloc(c, 20 * (len(g.places) + 1))
+  p = places
+  for x in g.places {
+    p += 20
+    for j in 1..5 {
+      gen.data_put(c, p + 4 * j - 4, x[j], 4)
     }
-    q = files + 40 * (i - 1)
-    gen.data_put(c, q, u.first_place + 1, 4)
-    gen.data_put(c, q + 32, u.dict, 8)
-    gen.data_put(c, q + 8, data.text(g, u.path), 8)
+  }
+  files = gen.data_alloc(c, 32 * len(g.units))
+  for i, u in g.units {
+    q = files + 32 * (i - 1)
+    gen.data_put(c, q, data.text(g, u.path), 8)
+    gen.data_put(c, q + 24, u.dict, 8)
     if u.library {
       continue
     }
@@ -610,12 +622,11 @@ fn write_tables(g) {
     for j, b in source {
       c.data[at - c.data_base + j] = b
     }
-    gen.data_put(c, q + 16, at, 8)
-    gen.data_put(c, q + 24, len(source), 8)
+    gen.data_put(c, q + 8, at, 8)
+    gen.data_put(c, q + 16, len(source), 8)
   }
   data.set_global(g, "py.trace.PLACES", places)
   data.set_global(g, "py.trace.FILES", files)
-  data.set_global(g, "py.trace.MANY_FILES", len(g.units))
   data.set_global(g, "py.trace.BUILTINS", data.names_tuple(g, sorted(keys(library.known()))))
   write_suggestions(g)
 
@@ -1033,9 +1044,8 @@ fn place_number(f, e) {
   key = a + " " + z + " " + x
   u = f.u
   if not has(u.place_numbers, key) {
-    push(u.places, [a, z, x, y])
-    f.g.places += 1
-    u.place_numbers[key] = f.g.places
+    push(f.g.places, [a, z, x, y, u.number])
+    u.place_numbers[key] = len(f.g.places)
   }
   e.place = u.place_numbers[key]
   return e.place
@@ -2583,13 +2593,13 @@ fn method_call(f, e) {
 
 # Whether the variable is always the function of one def statement.
 fn is_known_function(f, v) {
-  if v.def == nil or v.def.k != "def" {
+  if v.k != "module" and v.k != "local" or v.def == nil or v.def.k != "def" {
     return false
   }
   if v.k == "module" and (f.g.dynamic or has(f.g.sets, v.name)) {
     return false
   }
-  return (v.k == "module" or v.k == "local") and len(v.def.marks) == 0
+  return len(v.def.marks) == 0
 }
 
 # A call of a function of the program that is known now. Returns false, and

@@ -2,16 +2,17 @@
 # What a program written in Python shows when an exception ends it: the
 # traceback, in the form of Python 3.13.
 #
-# The compiler writes down what the numbers of places stand for: 16 bytes
+# The compiler writes down what the numbers of places stand for: 20 bytes
 # for each, with
 #   +0   where the expression or statement starts, +4 where it ends
 #   +8, +12  the part between two marks ^: an operator, or the brackets of a
 #        call; 0 when there is none, and +8 is 1 when no marks are shown
-# Each is a line (from 1) times 4096 plus a column (from 0). FILES says
-# which places are in which file: 40 bytes for each, with the number of the
-# first place, the path, where the text of the file is and its size, and the
-# dict with its variables. A module that Python brings has no text here, and
-# is not seen in a traceback, as most of them are written in C there.
+#   +16  which of the FILES it is in, from 0
+# The first four are a line (from 1) times 4096 plus a column (from 0).
+# FILES has 32 bytes for each file: its path, where its text is and its size,
+# and the dict with its variables. A module that Python brings has no text
+# here, and is not seen in a traceback, as most of them are written in C
+# there.
 
 import "../core"
 import "calls"
@@ -28,7 +29,6 @@ import "types"
 
 var PLACES = 0
 var FILES = 0
-var MANY_FILES = 0
 # The names of all built-in functions, and names of modules that the program
 # uses without importing them (tuples).
 var BUILTINS = 0
@@ -299,7 +299,7 @@ fn add_suggestion(e) {
     if names != 0 {
       suggest.look(name, names + 8, load32(names + 4))
     }
-    look_in_dict(name, load(file_of(load32(last + 4)) + 32))
+    look_in_dict(name, load(file_of(load32(last + 4)) + 24))
     if BUILTINS != 0 {
       suggest.look(name, BUILTINS + 8, load32(BUILTINS + 4))
     }
@@ -465,24 +465,17 @@ fn sorted_names(d) {
 # ---------------------------------------------------------------- frames
 
 fn file_of(place) {
-  i = MANY_FILES - 1
-  while i > 0 {
-    if load(FILES + 40 * i) <= place {
-      return FILES + 40 * i
-    }
-    i -= 1
-  }
-  return FILES
+  return FILES + 32 * load32(PLACES + 20 * place + 16)
 }
 
 # The line of a place.
 fn line_of(place) {
-  return shift_right(load32(PLACES + 16 * place), 12)
+  return shift_right(load32(PLACES + 20 * place), 12)
 }
 
 # The path of the file that was started.
 fn main_path() {
-  return load(FILES + 8)
+  return load(FILES)
 }
 
 fn add_frames(t) {
@@ -491,12 +484,12 @@ fn add_frames(t) {
   count = 0
   while t != 0 {
     place = load32(t + 4)
-    if load(file_of(place) + 16) == 0 {
+    if load(file_of(place) + 8) == 0 {
       t = load(t + 8)
       continue
     }
     info = load(t + 16)
-    p = PLACES + 16 * place
+    p = PLACES + 20 * place
     line = shift_right(load32(p), 12)
     if info != last_info or line != last_line {
       add_repeated(count)
@@ -529,7 +522,7 @@ fn add_repeated(count) {
 fn add_frame(info, place, p, line) {
   file = file_of(place)
   write("  File \"")
-  write(load(file + 8))
+  write(load(file))
   write("\", line ")
   number(line)
   write(", in ")
@@ -545,8 +538,8 @@ fn add_frame(info, place, p, line) {
 # Reads the lines from a to b of a file: 16 bytes for each, where its
 # characters are and how many, without spaces at the end.
 fn read_lines(file, a, b) {
-  p = load(file + 16)
-  end = p + load(file + 24)
+  p = load(file + 8)
+  end = p + load(file + 16)
   n = 1
   while n < a and p < end {
     if load8(p) == 10 {

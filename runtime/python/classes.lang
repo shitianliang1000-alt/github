@@ -193,6 +193,13 @@ fn new_type(meta, name, bases, content, named) {
   if own != kinds.MISSING {
     store(t + 72, own)
   }
+  # Types that Python has in C are named with their module in messages:
+  # library/*.py says how.
+  own = dicts.get_name(content, "__c_name__")
+  if own != kinds.MISSING {
+    store(t + 8, own)
+    dicts.drop(content, dicts.find(content, "__c_name__", texts.hash("__c_name__")))
+  }
   if dicts.get_name(content, "__doc__") == kinds.MISSING {
     dicts.set_name(content, "__doc__", kinds.NONE)
   }

@@ -10,3 +10,6 @@ in
 exit <class 'ValueError'> oops
 after
 <3> True True True 5 8 (1, 2) False
+1000000000000000 4611686018427387904 -5 2.5 1e+300 [0.5] 5.0
+2.50 1.0 2 {3: 4.0} a (1, 2) 9 3.5 -1000000000000 False <class 'int'>
+['b'] ['a', 'b', 'c'] {('a', 1)}

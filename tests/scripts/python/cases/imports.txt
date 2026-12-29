@@ -466,3 +466,93 @@ Traceback (most recent call last):
           ^^^^
 AttributeError: module 'math' has no attribute 'pi'
 --- exit 1
+=== an error shows the right lines of two files, also in methods and lambdas
+import helper
+
+
+class Mine:
+    def __init__(self):
+        self.t = helper.Tool()
+
+    def go(self, n):
+        v = n + 1
+        return self.t.use(v / 2)
+
+    def call(self, t):
+        return self.go(t.use(5) and 2)
+
+
+def late(x):
+    m = Mine()
+    return m.go(x)
+
+
+for f in (lambda: late(2), lambda: helper.b(late), lambda: helper.Tool().other(Mine().call)):
+    try:
+        f()
+    except ZeroDivisionError as e:
+        t = e.__traceback__
+        while t:
+            print(t.tb_frame.f_code.co_name, t.tb_lineno, end="; ")
+            t = t.tb_next
+        print(e)
+late(2)
++++ helper.py
+def a(x):
+    return x + 1
+
+
+class Tool:
+    def use(self, x):
+        y = x * 2
+        return self.deep(y)
+
+    def deep(self, y):
+        z = y - 3
+        return 10 / z
+
+    def other(self, f):
+        return f(self)
+
+
+def b(f):
+    q = [f(i) for i in range(3)]
+    return q
+---
+<module> 23; <lambda> 21; late 18; go 10; use 8; deep 12; float division by zero
+<module> 23; <lambda> 21; b 19; late 18; go 10; use 8; deep 12; float division by zero
+<module> 23; <lambda> 21; other 15; call 13; go 10; use 8; deep 12; float division by zero
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 30, in <module>
+    late(2)
+    ~~~~^^^
+  File "case.py", line 18, in late
+    return m.go(x)
+           ~~~~^^^
+  File "case.py", line 10, in go
+    return self.t.use(v / 2)
+           ~~~~~~~~~~^^^^^^^
+  File "helper.py", line 8, in use
+    return self.deep(y)
+           ~~~~~~~~~^^^
+  File "helper.py", line 12, in deep
+    return 10 / z
+           ~~~^~~
+ZeroDivisionError: float division by zero
+--- exit 1
+=== a name of a module whose name is made in a method
+import sys
+class R:
+    _stream = None
+    def __enter__(self):
+        self.old = getattr(sys, self._stream)
+        print(type(self.old))
+        return self
+    def __exit__(self, *a): pass
+class S(R):
+    _stream = "stdout"
+with S(): print("hidden")
+---
+<class '_io.TextIOWrapper'>
+hidden

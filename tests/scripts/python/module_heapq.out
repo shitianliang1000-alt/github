@@ -1,0 +1,7 @@
+[] [1, 2, 3, 5, 8, 9] []
+[3, 5, 4, 6, 10, 5, 7, 8, 9] 1 0 2 [3, 5, 4, 6, 10, 5, 7, 8, 9]
+[9, 7, 5] ['a', 'bb'] [] [1, 3] [0, 1, 2, 3, 4, 9] [9, 8, 5, 3] ['a', 'bb', 'ccc']
+IndexError index out of range
+TypeError heappush() argument 1 must be list, not tuple
+TypeError '<' not supported between instances of 'int' and 'str'
+[(1, 'a'), (2, 'b'), (1, 'z')]

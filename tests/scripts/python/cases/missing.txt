@@ -2,22 +2,22 @@
 # passed over in silence.
 === a module of Python
 print("before")
-import json
+import sqlite3
 ---
 before
 --- errors
 Traceback (most recent call last):
   File "case.py", line 2, in <module>
-    import json
-ModuleNotFoundError: No module named 'json' (Lang does not have this module of Python yet)
+    import sqlite3
+ModuleNotFoundError: No module named 'sqlite3' (Lang does not have this module of Python yet)
 --- exit 1
 === a program that can do without it
 try:
-    import json
+    import sqlite3
 except ImportError as e:
     print(type(e).__name__, e.name)
 ---
-ModuleNotFoundError json
+ModuleNotFoundError sqlite3
 === a module in a package
 import xml.etree.ElementTree
 ---

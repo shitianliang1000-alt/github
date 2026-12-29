@@ -102,6 +102,8 @@ let MODULES = {
     localtime: "m_time.localtime e seconds?", gmtime: "m_time.gmtime e seconds?",
     mktime: "m_time.mktime o tuple", strftime: "m_time.strftime e format tuple?",
     strptime: "m_time.b_strptime e string format?",
+    # For the module datetime.
+    _parts_of: "m_time.parts_of e string format",
     asctime: "m_time.asctime e tuple?", ctime: "m_time.b_ctime e seconds?",
     timezone: {made: "m_time.timezone"}, altzone: {made: "m_time.altzone"},
     daylight: {made: "m_time.daylight"}, tzname: {made: "m_time.tzname"}

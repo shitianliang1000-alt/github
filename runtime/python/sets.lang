@@ -46,6 +46,10 @@ fn is_like(k) {
   return k == kinds.SET or k == kinds.FROZENSET or k == kinds.KEYS or k == kinds.ITEMS
 }
 
+fn is_view(k) {
+  return k == kinds.KEYS or k == kinds.ITEMS
+}
+
 fn is_set(v) {
   k = types.kind(v)
   return k == kinds.SET or k == kinds.FROZENSET

@@ -346,6 +346,36 @@ fn b_strptime(t, format) {
   return records.make(kinds.STRUCT_TIME_TYPE, r)
 }
 
+# The parts that datetime.strptime needs: year to second, millionths, the
+# offset of the zone in seconds and millionths, or None, and its name.
+fn parts_of(t, format) {
+  if not texts.is_text(types.inside(t)) {
+    errors.fail_for("strptime() argument 1 must be str, not ", t, "")
+  }
+  if not texts.is_text(types.inside(format)) {
+    errors.fail_for("strptime() argument 2 must be str, not ", format, "")
+  }
+  reader.read(texts.plain(types.inside(t)), texts.plain(types.inside(format)))
+  r = errors.tuple(10)
+  store(r + 8, core.small(reader.YEAR))
+  store(r + 16, core.small(reader.MONTH))
+  store(r + 24, core.small(reader.DAY))
+  store(r + 32, core.small(reader.HOUR))
+  store(r + 40, core.small(reader.MINUTE))
+  store(r + 48, core.small(reader.SECOND))
+  store(r + 56, core.small(reader.FRACTION))
+  store(r + 64, kinds.NONE)
+  store(r + 72, core.small(reader.MORE))
+  if reader.AHEAD != reader.NOT_GIVEN {
+    store(r + 64, core.small(reader.AHEAD))
+  }
+  store(r + 80, kinds.NONE)
+  if reader.ZONE != 0 {
+    store(r + 80, reader.ZONE)
+  }
+  return r
+}
+
 fn wrong_kind(i, v) {
   sb = core.sb_new()
   texts.add(sb, "strptime() argument ")

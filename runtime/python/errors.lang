@@ -118,7 +118,8 @@ fn is_error(v) {
     return false
   }
   r = load(v + 24)
-  if r == 0 {
+  # Instances of classes made from int or float have a number there.
+  if r == 0 or bit_and(r, 3) != 0 {
     return false
   }
   return load32(r) == kinds.RECORD
