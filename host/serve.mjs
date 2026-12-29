@@ -4,7 +4,7 @@
 
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
 // So long the page may be gone before the program ends: it is also gone for a
@@ -26,9 +26,19 @@ function pageFor(title) {
   return part("window.html").replace(/\{\{(\w+)\}\}/g, (_, name) => parts[name]);
 }
 
+// The command that opens the address on Windows, as page/open.sh does it
+// elsewhere: in the browser that BROWSER names, as a window of its own when
+// Edge is there, and otherwise in the browser that opens links.
+export function onWindows(address, env, isThere) {
+  if (env.BROWSER) return ["cmd", ["/c", "start", "", env.BROWSER, address]];
+  const edge = [env["ProgramFiles(x86)"], env.ProgramFiles]
+    .map((folder) => `${folder}\\Microsoft\\Edge\\Application\\msedge.exe`).find(isThere);
+  return edge ? [edge, [`--app=${address}`]] : ["cmd", ["/c", "start", "", address]];
+}
+
 function openPage(address) {
   const [command, args] = process.platform === "win32"
-    ? ["cmd", ["/c", "start", "", "msedge", `--app=${address}`]]
+    ? onWindows(address, process.env, existsSync)
     : ["sh", ["-c", part("open.sh"), address]];
   spawn(command, args, { detached: true, stdio: "ignore" }).on("error", () => {}).unref();
 }

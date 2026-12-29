@@ -1,8 +1,15 @@
 # Opens the address $0 for a person: as a window of its own when there is a
 # browser that can do that, and otherwise in the browser that opens links.
-# BROWSER can name another one.
+# BROWSER can name another one: a command, with its options if need be, or on a
+# Mac also an app.
 exec > /dev/null 2>&1 < /dev/null
 if [ -n "$BROWSER" ]; then
+  if command -v "$BROWSER"; then
+    exec "$BROWSER" "$0"
+  fi
+  if [ -d "/Applications/$BROWSER.app" ]; then
+    exec open -a "$BROWSER" "$0"
+  fi
   exec $BROWSER "$0"
 fi
 if [ "$(uname)" = Darwin ]; then

@@ -35,7 +35,7 @@ lang examples/windows/split_bill.lang
 
 The window opens in your browser. If it does not, put the address from the
 terminal into the browser. When you close the page, the program ends. The
-environment variable `BROWSER` says which browser opens it.
+environment variable `BROWSER` can name another browser for it, such as `firefox`.
 
 The [extension for VS Code](../editors/vscode/README.md#english) opens the
 window beside the program when you press ▷. Change the program, and the window

@@ -9,9 +9,10 @@
 // installed. With --pictures, the pictures of the documents are made again.
 
 import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { onWindows } from "../host/serve.mjs";
 import { DEVICES, end, fits, Page, pause, readable, same, test, work } from "./browser.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -27,8 +28,8 @@ if (!module) {
 
 // Starts a program that serves its own page. BROWSER keeps it from opening
 // one itself.
-async function serve(command, args, cwd = work) {
-  const program = spawn(command, args, { cwd, env: { ...process.env, BROWSER: "true", LC_ALL: "en", LANG_CACHE: "off" } });
+async function serve(command, args, cwd = work, env = {}) {
+  const program = spawn(command, args, { cwd, env: { ...process.env, BROWSER: "true", LC_ALL: "en", LANG_CACHE: "off", ...env } });
   let said = "";
   const ended = new Promise((done) => program.on("exit", (code) => done(code)));
   const url = await new Promise((done, fail) => {
@@ -58,10 +59,10 @@ const ways = {
     await run(["build", file, page]);
     return { url: pathToFileURL(page).href };
   },
-  "with Node.js": (file, cwd) => serve(...command(file), cwd),
+  "with Node.js": (file, cwd, env) => serve(...command(file), cwd, env),
 };
 if (native) {
-  ways["as an executable"] = (file, cwd) => serve(native, ["--allow", "--runtime", join(root, "runtime"), file], cwd);
+  ways["as an executable"] = (file, cwd, env) => serve(native, ["--allow", "--runtime", join(root, "runtime"), file], cwd, env);
 }
 
 // ----------------------------------------------------------------- the tests
@@ -203,6 +204,34 @@ for (const [way, start] of Object.entries(ways)) {
   await page.close();
   program.stop?.();
 }
+
+await test("BROWSER names the browser that opens the window", async () => {
+  // A browser that only writes down what it is told to open.
+  const browser = join(work, "my browser");
+  writeFileSync(browser, `#!/bin/sh\necho "$@" > "$0.txt.new"\nmv "$0.txt.new" "$0.txt"\n`, { mode: 0o755 });
+  mkdirSync(join(work, "bin"), { recursive: true });
+  writeFileSync(join(work, "bin/surf"), `#!/bin/sh\nexec "${browser}" "$@"\n`, { mode: 0o755 });
+  const PATH = `${join(work, "bin")}:${process.env.PATH}`;
+  for (const way of ["with Node.js", "as an executable"].filter((one) => ways[one])) {
+    for (const [BROWSER, first] of [[browser, ""], ["surf", ""], ["surf --private", "--private "]]) {
+      rmSync(`${browser}.txt`, { force: true });
+      const program = await ways[way]("party.lang", work, { BROWSER, PATH });
+      for (let i = 0; i < 100 && !existsSync(`${browser}.txt`); i += 1) await pause(50);
+      same(readFileSync(`${browser}.txt`, "utf8"), `${first}${program.url}\n`, `${way}, BROWSER=${BROWSER}`);
+      program.stop();
+    }
+  }
+});
+
+await test("the browser on Windows", async () => {
+  const at = "http://127.0.0.1:5000/abc/";
+  const env = { ProgramFiles: "C:\\Program Files", "ProgramFiles(x86)": "C:\\Program Files (x86)" };
+  const edge = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+  const said = (...args) => JSON.stringify(onWindows(at, ...args));
+  same(said(env, (file) => file === edge), JSON.stringify([edge, [`--app=${at}`]]), "a window of Edge");
+  same(said(env, () => false), JSON.stringify(["cmd", ["/c", "start", "", at]]), "without Edge");
+  same(said({ ...env, BROWSER: "firefox" }, () => true), JSON.stringify(["cmd", ["/c", "start", "", "firefox", at]]), "BROWSER");
+});
 
 await test("a program ends when its page is closed", async () => {
   const program = await (ways["as an executable"] ?? ways["with Node.js"])("party.lang");
