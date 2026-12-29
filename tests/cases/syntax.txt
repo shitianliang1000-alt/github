@@ -34,7 +34,7 @@ fn a() {
 }
 ---
 error[syntax]: this { is never closed
-  line 1
+  line 2
 === a string is never closed
 x = "abc
 ---

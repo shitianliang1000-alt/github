@@ -27,6 +27,7 @@ This is the first version. Until it is released, this section can still change.
 - **Everyday wording.** `show "hello"` works as well as `print("hello")`, and in Japanese and Korean so does the order of a normal sentence ([more](spec.en.md#everyday-wording)).
 - **What programs are made of.** Text with `{…}` inside, lists, maps, ranges, functions that are values, default and named arguments, `if` and `match` that choose a value, classes, `try … catch … finally`, programs of several files, and more than 100 [functions](reference.md) for numbers, lists, text, dates, CSV and JSON.
 - **For people who know another language.** `def`, `elif`, `for i in range(3):`, `console.log`, `x++`, `[x * 2 for x in xs]`: Lang says what to write instead, and `lang fix` turns a small program written like Python or JavaScript into Lang ([more](guide.en.md#if-you-know-other-programming-languages)).
+- **What was forgotten.** A bracket that nobody closed, a comma between two values, the quotation mark at the end of a text, the `{ }` of a block: the message says where it is missing, also when the program goes wrong only some lines later, and `lang fix` puts it in. An answer of an AI can be pasted with its ` ``` ` lines and the sentences around the program.
 - **Permissions.** `needs files.read "./data"` at the top says what a program will touch. Lang asks you before it runs, and checks every file while it runs. Nothing can reach the network ([more](spec.en.md#permissions)).
 - **Tests.** `test "…" { expect … }` is part of the language ([more](spec.en.md#tests)).
 

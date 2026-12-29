@@ -4660,3 +4660,75 @@ ko: 여기서 불러온 파일 '{}'이(가) 다른 값으로 바뀝니다
 es: esto reemplaza el archivo importado «{}»
 fr: ceci remplace le fichier importé « {} »
 pt: isto substitui o arquivo importado “{}”
+
+en: there is no open '{}' before it
+ja: この前に、閉じていない「{}」はありません
+zh: 前面没有未闭合的“{}”
+ko: 이 앞에는 아직 닫히지 않은 '{}' 기호가 없습니다
+es: antes no hay ningún «{}» abierto
+fr: aucun « {} » n'est ouvert avant
+pt: não há nenhum “{}” aberto antes
+
+en: the '{0}' in line {1} is never closed
+ja: {1} 行目の「{0}」が閉じられていません
+zh: 第 {1} 行的“{0}”没有闭合
+ko: {1}행의 '{0}' 기호가 닫히지 않았습니다
+es: el «{0}» de la línea {1} nunca se cierra
+fr: le « {0} » de la ligne {1} n'est jamais fermé
+pt: o “{0}” da linha {1} nunca é fechado
+
+en: maybe a comma is missing before '{}'
+ja: 「{}」の前にカンマが抜けているかもしれません
+zh: “{}”前面可能少了一个逗号
+ko: '{}' 앞에 쉼표가 빠졌을 수 있습니다
+es: quizá falta una coma antes de «{}»
+fr: il manque peut-être une virgule avant « {} »
+pt: talvez falte uma vírgula antes de “{}”
+
+en: put a new line or ; between two statements
+ja: 2 つの文の間には、改行か ; を入れてください
+zh: 两条语句之间请换行或写 ;
+ko: 두 문장 사이에는 줄을 바꾸거나 ; 기호를 넣으세요
+es: pon un salto de línea o ; entre dos instrucciones
+fr: mettez un retour à la ligne ou ; entre deux instructions
+pt: coloque uma quebra de linha ou ; entre duas instruções
+
+en: a name has no spaces in it: write {}
+ja: 名前の中に空白は入れられません。{} と書いてください
+zh: 名称中不能有空格，请写成 {}
+ko: 이름 안에는 공백을 쓸 수 없습니다. {}(으)로 쓰세요
+es: un nombre no lleva espacios: escribe {}
+fr: un nom ne contient pas d'espace : écrivez {}
+pt: um nome não tem espaços: escreva {}
+
+en: the text that starts in line {} has no {} at its end
+ja: {} 行目から始まる文字列に、終わりの {} がありません
+zh: 从第 {} 行开始的文本末尾没有 {}
+ko: {}행에서 시작한 텍스트의 끝에 {} 기호가 없습니다
+es: al texto que empieza en la línea {} le falta {} al final
+fr: le texte qui commence à la ligne {} n'a pas de {} à la fin
+pt: o texto que começa na linha {} não tem {} no fim
+
+en: the text that ends in line {} has no {} at its start
+ja: {} 行目で終わる文字列に、始まりの {} がありません
+zh: 在第 {} 行结束的文本开头没有 {}
+ko: {}행에서 끝나는 텍스트의 앞에 {} 기호가 없습니다
+es: al texto que termina en la línea {} le falta {} al principio
+fr: le texte qui finit à la ligne {} n'a pas de {} au début
+pt: o texto que termina na linha {} não tem {} no início
+
+en: the lines with ``` and what is outside them do not belong to the program
+ja: ``` の行と、その外側の文章は、プログラムではありません
+zh: 带 ``` 的行以及它们外面的文字不属于程序
+ko: ``` 줄과 그 바깥의 글은 프로그램이 아닙니다
+es: las líneas con ``` y lo que está fuera de ellas no son parte del programa
+fr: les lignes avec ``` et ce qui est en dehors ne font pas partie du programme
+pt: as linhas com ``` e o que está fora delas não fazem parte do programa
+
+en: {0} is not {1}: this gives {2} the value {3}
+ja: {0} は {1} とは違います。{2} の値が {3} になります
+zh: {0} 不是 {1}：这里 {2} 的值会变成 {3}
+ko: {0}은(는) {1}와(과) 다릅니다: {2}의 값이 {3}이(가) 됩니다
+es: {0} no es {1}: esto da a {2} el valor {3}
+fr: {0} n'est pas {1} : ceci donne à {2} la valeur {3}
+pt: {0} não é {1}: isto dá a {2} o valor {3}

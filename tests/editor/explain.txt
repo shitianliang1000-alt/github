@@ -103,3 +103,4 @@ This program (2 lines, written in English)
 print(1
 ---
 1:8 fin inattendue du programme (il fallait ))
+  le « ( » de la ligne 1 n'est jamais fermé

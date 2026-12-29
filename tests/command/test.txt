@@ -175,6 +175,7 @@ error[syntax]: unexpected '}' (expected a value (number, string, name, …))
   |
 1 | test "a" { expect ( }
   |                     ^
+  = hint: the '(' in line 1 is never closed
 exit 1
 
 === each file has its own permissions

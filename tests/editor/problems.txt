@@ -46,6 +46,8 @@ print(1)
 x = (1 + 2
 ---
 1:10-1:11 error 書き方: プログラムが途中で終わっています（)が必要です）
+  1 行目の「(」が閉じられていません
+  1:11-1:11 becomes ")"
 
 === messages speak the language of the program
 ? problems en

@@ -209,9 +209,9 @@ exit 1
 
 === what it cannot mend stays
 +++ open.lang
-print(1
+print(1 +
 $ lang fix open.lang
-error[syntax]: unexpected end of program (expected ))
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
   --> open.lang:2:1
   |
 2 | 

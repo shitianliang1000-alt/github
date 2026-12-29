@@ -1247,7 +1247,7 @@ error[name]: 'totl' is never defined
 1 error, no warnings
 ```
 
-`lang fix` mends what it can: misspelled names, missing permissions, and a missing space after a keyword. It shows each change and rewrites the file only with `--write`; `-o other.lang` saves the result to another file instead.
+`lang fix` mends what it can: misspelled names, missing permissions, a missing space after a keyword, a bracket, comma, quotation mark or `{ }` that somebody forgot, and an answer of an AI that was pasted with its ` ``` ` lines and the sentences around the program. It shows each change and rewrites the file only with `--write`; `-o other.lang` saves the result to another file instead.
 
 ```text
 $ lang fix oops.lang

@@ -17,6 +17,7 @@ import "languages"
 import "lexer"
 import "matrices"
 import "messages"
+import "missing"
 import "names"
 import "natural"
 import "parser"
@@ -68,16 +69,25 @@ fn add_mistake(c) {
   m = c.mistake
   problem = add_problem(c, "error", "syntax", m.message, m.hint, m.start, m.end)
   problem.fixes = get(m, "fixes", [])
-  habit = habits.in_mistake(c.src, c.toks, m)
-  if habit != nil {
-    problem.hint = habit.hint
-    problem.fixes = habit.fixes
-    return nil
+  found = missing.fences(c.src, m.start)
+  if found == nil {
+    found = habits.in_mistake(c.src, c.toks, m)
   }
-  meant = comparison_meant(c.toks, m.start)
-  if meant != nil {
-    problem.hint = messages.say("did you mean '\{\}'?", [meant.text])
-    problem.fixes = [meant]
+  if found == nil {
+    meant = comparison_meant(c.toks, m.start)
+    if meant != nil {
+      found = {hint: messages.say("did you mean '\{\}'?", [meant.text]), fixes: [meant]}
+    }
+  }
+  if found == nil and len(problem.fixes) == 0 {
+    found = missing.in_mistake(c.src, c.toks, m)
+  }
+  if found != nil {
+    problem.hint = found.hint
+    problem.fixes = found.fixes
+    # Where it really went wrong, if that is further up.
+    problem.start = get(found, "start", problem.start)
+    problem.end = get(found, "end", problem.end)
   }
 }
 
@@ -893,6 +903,9 @@ fn unknown_method(c, node) {
         habits.loop_head(c.over_pairs[str(node.end)], c.src[node.a.start + 1..node.a.end]))
       fixes = [{start: node.a.end, end: node.end, text: ""}]
     }
+  } else if node.a.k == "name" and node.a.name in habits.MODULES and not has(c.names, node.a.name) {
+    # os.getcwd(): not one of the functions of Lang under another name.
+    hint = nil
   } else {
     meant = spelling.closest(node.name, keys(c.members) + keys(c.names) + c.known)
     if meant != nil {

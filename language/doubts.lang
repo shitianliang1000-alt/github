@@ -57,7 +57,35 @@ fn look_at(d, node) {
     look_for_comma(d, node.items)
   } else if k == "index" {
     look_at_position(d, node)
+  } else if k == "assign" and node.value != nil {
+    look_at_sign(d, node)
   }
+}
+
+# x =- 1, which is not x -= 1.
+fn look_at_sign(d, node) {
+  before = d.src[node.target.end + 1..node.value.start]
+  after = d.src[node.value.start + 1..node.value.end]
+  sign = nil
+  if node.value.k == "neg" and trim(before) == "=" and ends_with(before, "=") and len(after) > 1 and
+      after[2] == " " {
+    sign = "-"
+  } else if trim(before) == "=+" and ends_with(before, " ") {
+    sign = "+"
+  }
+  if sign == nil {
+    return nil
+  }
+  value = trim(replace(after, "-", ""))
+  shown = value
+  if sign == "-" {
+    shown = "-" + value
+  }
+  target = written(d, node.target)
+  text = target + " " + sign + "= " + value
+  note(d, "warning", "value", node,
+    messages.say("\{0\} is not \{1\}: this gives \{2\} the value \{3\}", ["=" + sign, sign + "=", target, shown]),
+    messages.say("did you mean '\{\}'?", [text]), [{start: node.target.start, end: node.value.end, text: text}])
 }
 
 # xs[len(xs) - 1], which is the last one where positions start at 0.

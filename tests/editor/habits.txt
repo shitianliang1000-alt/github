@@ -278,6 +278,8 @@ end
 ---
 2:14-3:1 error syntax: unexpected end of line (expected {)
   in Lang this is written: if x > 3 then { … }
+  2:14-2:14 becomes " {"
+  4:1-4:4 becomes "}"
 
 === a function without a name
 ? mend en
@@ -432,7 +434,8 @@ class Dog {
 }
 ---
 2:15-2:19 error syntax: 'self' is a keyword and cannot be used as a name
-  in Lang this is written: class Dog { name; fn greet() { print("{self.name}: Woof!") } }
+  in Lang this is written: class Dog { name … }
+  2:3-2:47 becomes "name"
 
 === and its methods
 ? mend en
@@ -602,3 +605,228 @@ mostrar(taxa, None)
 2:12-2:13 error sintaxe: “=” inesperado (esperava-se o fim da linha)
   em Lang isto se escreve assim: taxa = 10
   2:1-2:7 becomes ""
+
+=== a class with its fields set in a function
+? mend en
+class Dog:
+    def __init__(self, name, age=3):
+        self.name = name
+        self.age = age
+        self.tricks = []
+
+    def add_trick(self, trick):
+        self.tricks.append(trick)
+
+d = Dog("Pochi")
+---
+9 changes
+class Dog {
+    name
+    age = 3
+    tricks = []
+
+    fn add_trick(trick) {
+        self.tricks.append(trick)
+    }
+}
+
+d = Dog("Pochi")
+
+=== a class of JavaScript
+? mend en
+class Dog extends Animal {
+  constructor(name, breed) {
+    super(name);
+    this.breed = breed;
+  }
+  bark() {
+    console.log(`${this.name} says woof`);
+  }
+}
+const d = new Dog("Pochi", "Shiba");
+---
+7 changes
+class Dog(Animal) {
+  breed
+  fn bark() {
+    print("{this.name} says woof");
+  }
+}
+d = Dog("Pochi", "Shiba");
+
+=== what a constructor works out stays for the writer
+? problems en
+class Box {
+  constructor(w, h) {
+    this.area = w * h;
+  }
+}
+---
+2:14-2:15 error syntax: unexpected '(' (expected end of line)
+  in Lang this is written: class Dog { name; fn greet() { print("{self.name}: Woof!") } }
+
+=== if __name__ == "__main__"
+? mend en
+def main():
+    print("hi")
+
+if __name__ == "__main__":
+    main()
+    if True:
+        print("done")
+---
+11 changes
+fn main() {
+    print("hi")
+}
+
+main()
+if true {
+    print("done")
+}
+
+=== if __name__ == "__main__" in one line
+? mend en
+def main():
+    print("hi")
+if __name__ == "__main__": main()
+---
+4 changes
+fn main() {
+    print("hi")
+}
+main()
+
+=== match of Python
+? mend en
+x = 3
+match x:
+    case 1:
+        print("a")
+    case _:
+        print("b")
+---
+7 changes
+x = 3
+match x {
+    1 => {
+        print("a")
+    }
+    else => {
+        print("b")
+    }
+}
+
+=== the arms of a match with other signs
+? mend en
+match 1 {
+  1 -> print("a")
+  2: print("b")
+  else => print("c")
+}
+---
+2 changes
+match 1 {
+  1 => print("a")
+  2 => print("b")
+  else => print("c")
+}
+
+=== if and else in one line
+? mend en
+x = 5
+if x > 3: print("a") else: print("b")
+---
+4 changes
+x = 5
+if x > 3 { print("a") } else { print("b") }
+
+=== lists and maps taken apart
+? mend en
+let [a, b] = [1, 2]
+const p = {x: a, y: b}
+const {x, y} = p
+---
+3 changes
+given = [1, 2]; a = given[1]; b = given[2]
+p = {x: a, y: b}
+x = p.x; y = p.y
+
+=== the short form of a field
+? mend en
+x = 1
+y = 2
+p = {x, y}
+---
+2 changes
+x = 1
+y = 2
+p = {x: x, y: y}
+
+=== typeof
+? mend en
+x = [1]
+print(typeof x, typeof x[1] === "number")
+---
+3 changes
+x = [1]
+print(type(x), type(x[1]) == "number")
+
+=== a text read backwards
+? mend en
+s = "abc"
+print(s[::-1], "xyz"[::-1])
+---
+2 changes
+s = "abc"
+print(reverse(s), reverse("xyz"))
+
+=== what is spread out
+? problems en
+x = [1, 2]
+print(max(...x))
+y = [...x, 3]
+---
+2:11-2:13 error syntax: unexpected '..' (expected a value (number, string, name, …))
+  leave '...' out
+  2:11-2:14 becomes ""
+
+=== do and unless
+? problems en
+x = 1
+do { x += 1 } while (x < 3)
+---
+2:15-2:20 error syntax: unexpected 'while' (expected end of line)
+  in Lang this is written: while true { x += 1; if x > 3 { break } }
+
+=== unless
+? problems en
+x = 1
+unless x > 3 { print(x) }
+---
+2:1-2:7 error name: 'unless' is never defined
+  in Lang this is written: if not (x > 3) { print(x) }
+
+=== a comment after a number
+? mend en
+x = 10 // 5 items
+y = 10 // 5
+---
+2 changes
+x = 10 # 5 items
+y = floor(10 / 5)
+
+=== a module that Lang does not have
+? problems en
+print(os.getcwd())
+---
+1:7-1:16 error name: there is no function named 'getcwd'
+1:7-1:9 error name: 'os' is never defined
+
+=== require
+? mend en
+const fs = require("fs");
+print("ok");
+---
+1 changes
+print("ok");
