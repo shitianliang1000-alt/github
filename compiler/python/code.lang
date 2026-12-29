@@ -989,9 +989,12 @@ fn enter_frame(f, info) {
   gen.global_set(f, frame)
   gen.local_get(f, f.fp)
   gen.op(f, wasm.WRAP)
-  gen.i64c(f, info)
-  gen.memory_at(f, wasm.STORE, 3, 0)
   f.now = 0
+  if f.u.library {
+    f.now = library_place(f)
+  }
+  gen.i64c(f, info + 4294967296 * f.now)
+  gen.memory_at(f, wasm.STORE, 3, 0)
 }
 
 fn leave_frame(f) {
@@ -1006,6 +1009,10 @@ fn leave_frame(f) {
 # Before something that may go wrong: the number of this place goes to the
 # frame, unless it is there already.
 fn note(f, e) {
+  if f.u.library {
+    # It is there from the start.
+    return nil
+  }
   n = place_number(f, e)
   if f.now != n {
     gen.local_get(f, f.fp)
@@ -1024,6 +1031,9 @@ fn spot(line, col) {
 }
 
 fn place_number(f, e) {
+  if f.u.library {
+    return library_place(f)
+  }
   if has(e, "place") {
     return e.place
   }
@@ -1060,6 +1070,17 @@ fn place_number(f, e) {
   }
   e.place = u.place_numbers[key]
   return e.place
+}
+
+# Tracebacks leave out what happens inside of modules that Python brings: one
+# number for each file is enough.
+fn library_place(f) {
+  u = f.u
+  if not has(u.place_numbers, "all") {
+    push(f.g.places, [4096, 4096, 1, 0, u.number])
+    u.place_numbers["all"] = len(f.g.places)
+  }
+  return u.place_numbers["all"]
 }
 
 # Where the sign `what` is from a line and column on, or with "" the first

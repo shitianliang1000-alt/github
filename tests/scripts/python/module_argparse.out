@@ -1,0 +1,129 @@
+usage: report [-h] [-o OUTPUT] [--delimiter {,,;,	}] [-n N]
+              [--columns COLUMNS [COLUMNS ...]] [-v] [--version]
+              input
+
+Makes a report from a CSV file.
+
+positional arguments:
+  input                 the CSV file
+
+options:
+  -h, --help            show this help message and exit
+  -o, --output OUTPUT   where the report goes (default: report.csv)
+  --delimiter, -d {,,;,	}
+                        what stands between the columns (default: ,)
+  -n, --top N           how many rows are shown (default: 10)
+  --columns COLUMNS [COLUMNS ...]
+                        only these columns (default: None)
+  -v, --verbose         say more (default: False)
+  --version             show program's version number and exit
+
+Example: report sales.csv -o out.csv
+['a.csv'] Namespace(input='a.csv', output='report.csv', delimiter=',', top=10, columns=None, verbose=False)
+['a.csv', '-n', '3', '-v'] Namespace(input='a.csv', output='report.csv', delimiter=',', top=3, columns=None, verbose=True)
+usage: report [-h] [-o OUTPUT] [--delimiter {,,;,	}] [-n N]
+              [--columns COLUMNS [COLUMNS ...]] [-v] [--version]
+              input
+report: error: argument -n/--top: 0 is not above 0
+['a.csv', '-n', '0'] ('exit', 2)
+usage: report [-h] [-o OUTPUT] [--delimiter {,,;,	}] [-n N]
+              [--columns COLUMNS [COLUMNS ...]] [-v] [--version]
+              input
+report: error: argument -n/--top: invalid positive value: 'x'
+['a.csv', '-n', 'x'] ('exit', 2)
+['a.csv', '--columns', 'a', 'b', '-o', 'x'] Namespace(input='a.csv', output='x', delimiter=',', top=10, columns=['a', 'b'], verbose=False)
+usage: report [-h] [-o OUTPUT] [--delimiter {,,;,	}] [-n N]
+              [--columns COLUMNS [COLUMNS ...]] [-v] [--version]
+              input
+report: error: argument --delimiter/-d: invalid choice: ':' (choose from ',', ';', '\t')
+['a.csv', '-d', ':'] ('exit', 2)
+report 1.0
+['--version'] ('exit', 0)
+usage: report [-h] [-o OUTPUT] [--delimiter {,,;,	}] [-n N]
+              [--columns COLUMNS [COLUMNS ...]] [-v] [--version]
+              input
+report: error: the following arguments are required: input
+[] ('exit', 2)
+a.csv report.csv 5 None False {'input': 'a.csv', 'output': 'report.csv', 'delimiter': ',', 'top': 5, 'columns': None, 'verbose': False} True True
+['add', 'milk'] added milk (2)
+['add', 'milk', '--priority', '3'] added milk (3)
+['ls', '--all'] list True
+['list', '--no-all'] list False
+usage: todo add [-h] [--priority {1,2,3}] text
+todo add: error: the following arguments are required: text
+['add'] ('exit', 2)
+usage: todo [-h] {add,list,ls} ...
+todo: error: the following arguments are required: command
+[] ('exit', 2)
+usage: todo [-h] {add,list,ls} ...
+todo: error: argument command: invalid choice: 'zzz' (choose from 'add', 'list', 'ls')
+['zzz'] ('exit', 2)
+usage: todo add [-h] [--priority {1,2,3}] text
+
+positional arguments:
+  text
+
+options:
+  -h, --help          show this help message and exit
+  --priority {1,2,3}
+['add', '-h'] ('exit', 0)
+usage: todo add [-h] [--priority {1,2,3}] text
+todo add: error: argument --priority: invalid choice: '9' (choose from '1', '2', '3')
+['add', 'x', '--priority', '9'] ('exit', 2)
+usage: todo [-h] {add,list,ls} ...
+
+positional arguments:
+  {add,list,ls}  what to do
+    add          adds something
+    list (ls)    shows everything
+
+options:
+  -h, --help     show this help message and exit
+usage: child [-h] [--debug] [--log LOG]
+
+with
+parents
+
+options:
+  -h, --help  show this help message and exit
+  --debug
+
+files:
+  --log LOG   log file
+Namespace(debug=True, log=None)
+usage: q [-h] [--set [NAME=VALUE ...]] [--with-a-very-long-name WITH_A_VERY_LONG_NAME] ...
+q: error: --set: 'b' has no =
+['--set', 'a=1', 'b'] ('exit', 2)
+['@args.txt'] Namespace(set={'a': '1', 'b': '2'}, with_a_very_long_name='x y', rest=[])
+usage: q [-h] [--set [NAME=VALUE ...]] [--with-a-very-long-name WITH_A_VERY_LONG_NAME] ...
+q: error: [Errno 2] No such file or directory: 'none.txt'
+['@none.txt'] ('exit', 2)
+['--set', 'c=3', '--', 'x', '-y'] Namespace(set={'c': '3'}, with_a_very_long_name=None, rest=['--', 'x', '-y'])
+usage: q [-h] [--set [NAME=VALUE ...]] [--with-a-very-long-name WITH_A_VERY_LONG_NAME] ...
+q: error: unrecognized arguments: --se
+['--se', 'x=1'] ('exit', 2)
+usage: q [-h] [--set [NAME=VALUE ...]] [--with-a-very-long-name WITH_A_VERY_LONG_NAME] ...
+
+positional arguments:
+  rest
+
+options:
+  -h, --help                            show this help message and exit
+  --set [NAME=VALUE ...]                values
+  --with-a-very-long-name WITH_A_VERY_LONG_NAME
+                                        something
+usage: q [-h] [--set [NAME=VALUE ...]] [--with-a-very-long-name WITH_A_VERY_LONG_NAME] ...
+
+Namespace(set=None, with_a_very_long_name=None, rest=[], ok=True)
+usage: f [-h] [file]
+f: error: argument file: can't open 'none.txt': [Errno 2] No such file or directory: 'none.txt'
+True ('exit', 2) FileType('w', encoding='utf-8')
+usage: f [-h] [file]
+
+positional arguments:
+  file
+
+choices:
+  -h, --help  show this help message and exit
+('ArgumentError', "argument --n: invalid int value: 'a'") (Namespace(n=None), ['--m'])
+Namespace(input='in.csv', output='report.csv', delimiter=',', top=10, columns=None, verbose=False) x.py
