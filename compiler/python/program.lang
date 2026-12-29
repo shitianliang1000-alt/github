@@ -385,6 +385,11 @@ fn names_from(x) {
   if x.k == "assign" {
     found = []
     for t in x.targets {
+      if t.k == "attr" and t.e.k == "name" {
+        # X.name = …: who wants X wants this too.
+        push(found, t.e.id)
+        continue
+      }
       items = [t]
       if t.k == "tuple" {
         items = t.items

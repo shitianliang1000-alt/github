@@ -1,0 +1,43 @@
+typing.List[int]; typing.Dict[str, int]; typing.Optional[int]; typing.Union[int, str]; typing.Union[int, NoneType, str]; typing.Any; typing.Tuple[int, ...]; typing.Tuple[int, str]; typing.Tuple[()]; typing.Callable[[int, str], bool]; typing.Callable[..., NoneType]; typing.Callable; typing.List; typing.Iterable[int]; typing.Set[str]; typing.Sequence[float]; typing.Mapping[str, typing.Any]; typing.Type[int]; typing.Literal['a', 1, True]; typing.Final[int]; typing.ClassVar[int]; typing.Annotated[int, 'x', 5]; typing.List[typing.List[int]]; typing.Dict[str, typing.List[typing.Optional[int]]]; typing.NoReturn; typing.Self; typing.List[ForwardRef('Node')]; typing.Optional[ForwardRef('Node')]; typing.FrozenSet[int]; typing.Deque[int]; typing.DefaultDict[str, int]; typing.Generator[int, NoneType, str]; <class 'int'>; <class 'NoneType'>; typing.List[NoneType]; typing.Union[typing.List[int], typing.Dict[str, int], NoneType]; typing.Generator[int, NoneType, NoneType]; 
+~T ~K ~V +C <class 'int'> (<class 'int'>, <class 'str'>) True T typing.List[~T] typing.Dict[~K, ~V] typing.List[int] typing.Dict[str, int] typing.Optional[int] typing.Callable[[str], str]
+3 __main__.Stack[int] <class '__main__.Stack'> (<class 'int'>,) (~T,) __main__.Stack[int] (<class '__main__.Stack'>, <class 'typing.Generic'>, <class 'object'>) (typing.Generic[~T],)
+(<class '__main__.Sub'>, <class '__main__.Stack'>, <class 'typing.Generic'>, <class 'object'>) (__main__.Stack[int],) () True
+__main__.Two[int, str] (~K, ~V)
+(<class '__main__.DD'>, <class 'dict'>, <class 'typing.Generic'>, <class 'object'>) __main__.DD[int] {'a': 1}
+TypeError | Too few arguments for <class '__main__.Two'>; actual 1, expected at least 2
+TypeError | Too many arguments for <class '__main__.Stack'>; actual 2, expected 1
+TypeError | Too many arguments for typing.List; actual 2, expected 1
+TypeError | Too few arguments for typing.Dict; actual 1, expected 2
+TypeError | <class '__main__.Sub'> is not a generic class
+TypeError | typing.List[int] is not a generic class
+TypeError | Type List cannot be instantiated; use list() instead
+TypeError | Cannot instantiate typing.Union
+TypeError | Subscripted generics cannot be used with class and instance checks
+True
+True
+True
+True
+False
+TypeError | typing.Any cannot be used with isinstance()
+TypeError | Any cannot be instantiated
+TypeError | typing.Optional requires a single type. Got (<class 'int'>, <class 'str'>).
+typing.Callable[[int], str]
+TypeError | A single constraint is not allowed
+True
+<class 'list'> typing.Union None <class 'list'> <class 'types.UnionType'> (<class 'str'>, <class 'int'>) ([<class 'int'>], <class 'str'>) (<class 'int'>, <class 'NoneType'>) () typing.Annotated (<class 'int'>, 1) typing.Literal True
+x False True False True True True False 1
+P(x=1, y=0) 1 1 P(x=3, y=4) ('x', 'y') {'x': <class 'int'>, 'y': <class 'int'>} A point. (<class '__main__.P'>, <class 'tuple'>, <class 'object'>) True {'y': 0} P(x=1, y=9) True
+Q(a=1, b='z') __main__
+TypeError | P.__new__() missing 1 required positional argument: 'x'
+{'name': 'x', 'year': 1} {'name': 'q', 'year': 2} {'name': <class 'str'>, 'year': <class 'int'>} True frozenset({'stars'}) False <class 'dict'>
+TypeError | TypedDict does not support instance and class checks
+5 __main__.UserId UserId <class 'int'> typing.List[__main__.UserId]
+True False True False
+TypeError | Instance and class checks can only be used with @runtime_checkable protocols
+TypeError | Protocols cannot be instantiated
+TypeError | Protocols cannot be instantiated
+5 True (<class '__main__.Real'>, <class '__main__.Shape'>, <class 'typing.Protocol'>, <class 'typing.Generic'>, <class 'object'>)
+{'a': <class 'int'>, 'b': 'str', 'c': typing.List[ForwardRef('P')], 'return': typing.Optional[ForwardRef('P')]}
+{'a': <class 'int'>, 'b': <class 'str'>, 'c': typing.List[__main__.P], 'return': typing.Optional[__main__.P]}
+{'x': <class 'int'>, 'y': <class 'int'>} {'item': ~T, 'return': <class 'NoneType'>}
+3 a 2

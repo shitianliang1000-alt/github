@@ -360,8 +360,6 @@ fn statement(w, s) {
     leaves_loop(w, s, "'continue' not properly in loop")
   } else if k == "match" {
     match_statement(w, s)
-  } else if k == "type" {
-    type_statement(w, s)
   }
 }
 
@@ -574,8 +572,8 @@ fn back(w, old) {
   w.class_name = old.class_name
 }
 
-# The names in [T, U] after the name of a def, class or type statement: they
-# are variables of a scope of their own around it.
+# The names in [T, U] after the name of a def or class statement: they are
+# variables of a scope of their own around it.
 fn type_scope(w, s) {
   if len(s.types) == 0 {
     return nil
@@ -586,12 +584,7 @@ fn type_scope(w, s) {
   old = enter(w, scope)
   for t in s.types {
     bind(w, t, t.name)
-    if t.bound != nil {
-      expr(w, t.bound)
-    }
-    if t.e != nil {
-      expr(w, t.e)
-    }
+    expr(w, t.made)
   }
   return old
 }
@@ -648,20 +641,6 @@ fn class_body(w, s) {
   w.class_name = s.name
   scope.class_name = s.name
   body(w, s.body)
-  back(w, old)
-  if outer != nil {
-    back(w, outer)
-  }
-}
-
-fn type_statement(w, s) {
-  bind(w, s, s.name)
-  outer = type_scope(w, s)
-  # Its value is worked out when somebody asks for it: a function.
-  scope = new_scope(w, "lambda", s.name, s)
-  s.scope = scope
-  old = enter(w, scope)
-  expr(w, s.e)
   back(w, old)
   if outer != nil {
     back(w, outer)

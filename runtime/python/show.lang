@@ -11,6 +11,7 @@ import "codecs"
 import "dicts"
 import "errors"
 import "files"
+import "imports"
 import "kinds"
 import "letters"
 import "loops"
@@ -46,23 +47,31 @@ fn text(v) {
   return texts.done(sb)
 }
 
+# What a method of the program says about v.
+fn add_answer(sb, f, v, mistake) {
+  r = ops.call_own0(f, v)
+  if not texts.is_text(types.inside(r)) {
+    errors.fail_for(mistake, r, ")")
+  }
+  texts.add(sb, types.inside(r))
+}
+
 # What str gives.
 fn add_text(sb, v) {
   if texts.is_text(v) {
     texts.add(sb, v)
     return 0
   }
-  if types.kind(v) == kinds.INSTANCE {
+  k = types.kind(v)
+  if k == kinds.INSTANCE or k == kinds.TYPE {
     t = types.of(v)
     f = ops.own_method(t, "__str__")
     if f != kinds.MISSING {
-      r = ops.call_own0(f, v)
-      if not texts.is_text(types.inside(r)) {
-        errors.fail_for("__str__ returned non-string (type ", r, ")")
-      }
-      texts.add(sb, types.inside(r))
+      add_answer(sb, f, v, "__str__ returned non-string (type ")
       return 0
     }
+  }
+  if k == kinds.INSTANCE {
     if errors.is_error(v) {
       add_error_text(sb, v)
       return 0
@@ -199,9 +208,7 @@ fn add_repr(sb, v) {
   } else if k == kinds.FLOAT {
     add_point(sb, load(v + 8), 1)
   } else if k == kinds.TYPE {
-    texts.add(sb, "<class '")
-    add_type_name(sb, v)
-    texts.add(sb, "'>")
+    add_type(sb, v)
   } else if k == kinds.COMPLEX {
     add_complex(sb, v)
   } else if k == kinds.RANGE {
@@ -323,6 +330,8 @@ fn add_rare(sb, v, k) {
       texts.add(sb, "' from '")
       texts.add(sb, file)
       texts.add(sb, "'>")
+    } else if load(v + 40) == imports.MADE {
+      texts.add(sb, "'>")
     } else {
       texts.add(sb, "' (built-in)>")
     }
@@ -382,6 +391,17 @@ fn add_rare(sb, v, k) {
   }
 }
 
+fn add_type(sb, t) {
+  f = ops.own_method(types.of(t), "__repr__")
+  if f != kinds.MISSING {
+    add_answer(sb, f, t, "__repr__ returned non-string (type ")
+    return 0
+  }
+  texts.add(sb, "<class '")
+  add_type_name(sb, t)
+  texts.add(sb, "'>")
+}
+
 fn add_type_name(sb, t) {
   if types.kind(t) != kinds.TYPE {
     add_repr(sb, t)
@@ -411,11 +431,7 @@ fn add_instance(sb, v) {
   t = types.of(v)
   f = ops.own_method(t, "__repr__")
   if f != kinds.MISSING {
-    r = ops.call_own0(f, v)
-    if not texts.is_text(types.inside(r)) {
-      errors.fail_for("__repr__ returned non-string (type ", r, ")")
-    }
-    texts.add(sb, types.inside(r))
+    add_answer(sb, f, v, "__repr__ returned non-string (type ")
     return 0
   }
   if errors.is_error(v) {

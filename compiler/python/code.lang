@@ -39,8 +39,8 @@ let MISSING = 6
 # The files of the runtime.
 let RUNTIME = [
   "arith", "begin", "bytes", "calls", "classes", "codecs", "contexts",
-  "dicts", "errors", "fields", "files", "format", "functions", "imports",
-  "kinds", "letters", "lists", "loops", "methods", "ops", "patterns", "sets",
+  "dicts", "errors", "fields", "files", "format", "functions", "generics",
+  "imports", "kinds", "letters", "lists", "loops", "methods", "ops", "patterns", "sets",
   "show", "strings", "suggest", "texts", "trace", "types"
 ]
 # Operators and the functions that do them.
@@ -156,6 +156,10 @@ fn compile(units, mods, runtime_dir, as_native) {
   c = g.c
   for u in units {
     look_for_changes(g, u)
+  }
+  if has(g.reads, "modules") and has(g.reads, "__dict__") {
+    # sys.modules[name].__dict__ has the variables of a file.
+    g.dynamic = true
   }
   for u in units {
     prepare_unit(g, u)
@@ -1128,6 +1132,12 @@ fn load_name(f, e) {
   }
   if v.k == "unknown" {
     note(f, e)
+    if f.g.dynamic {
+      gen.i64c(f, f.u.dict)
+      gen.i64c(f, data.text(f.g, v.name))
+      gen.call_rt(f, "py.errors.other_name")
+      return nil
+    }
     gen.i64c(f, data.text(f.g, v.name))
     gen.call_rt(f, "py.errors.no_name")
     return nil
@@ -4171,6 +4181,19 @@ fn annotated(f, s) {
     rt(f, "classes.annotate")
     op(f, wasm.DROP)
   } else if scope.k == "module" {
+    if t.k == "name" and s.plain and (f.g.all_names or has(f.g.reads, "__annotations__")) {
+      if has(f.u.w.futures, "annotations") {
+        x = {k: "value", n: data.text(f.g, source_text(f, s.ann))}
+      } else {
+        x = keep(f, s.ann)
+      }
+      i64c(f, f.u.dict)
+      i64c(f, data.text(f.g, t.v.name))
+      give(f, x)
+      rt(f, "imports.annotate")
+      op(f, wasm.DROP)
+      return nil
+    }
     annotation(f, s.ann)
   }
 }
@@ -4184,6 +4207,25 @@ fn annotation(f, e) {
     return nil
   }
   keep(f, e)
+}
+
+# Whether a statement of a class, or one in it, gives a name a type.
+fn has_annotation(s) {
+  if s.k == "ann" {
+    return s.l.k == "name" and s.plain
+  }
+  if s.k == "def" or s.k == "class" {
+    return false
+  }
+  for part in ["body", "els", "fin"] {
+    x = get(s, part)
+    if type(x) == "list" {
+      if any(x, has_annotation) {
+        return true
+      }
+    }
+  }
+  return any(get(s, "cases", []) + get(s, "handlers", []), x => any(x.body, has_annotation))
 }
 
 # How an expression is written in the program.
@@ -4208,6 +4250,7 @@ fn def_statement(f, d) {
     return nil
   }
   marks = keep_all(f, d.marks)
+  type_names(f, d)
   wanted = f.g.all_names or has(f.g.reads, "__annotations__")
   notes = []
   for p in in_order(d.params) + [{name: "return", ann: d.returns}] {
@@ -4221,8 +4264,8 @@ fn def_statement(f, d) {
       }
     }
   }
-  type_names(f, d)
   function_object(f, d.scope, d.params)
+  keep_type_names(f, d)
   if len(notes) > 0 {
     x = gen.temp(f)
     gen.local_set(f, x)
@@ -4291,11 +4334,34 @@ fn type_names(f, d) {
   }
   give_places(f, d.type_scope)
   for t in d.types {
-    i64c(f, data.text(f.g, t.name))
-    i64c(f, t.stars)
-    rt(f, "types.type_variable")
+    expr(f, t.made)
     store_var(f, t.v)
   }
+}
+
+# Those of the function on the stack, for a program that asks for them.
+fn keep_type_names(f, d) {
+  if len(d.types) == 0 or not (f.g.all_names or has(f.g.reads, "__type_params__")) {
+    return nil
+  }
+  x = gen.temp(f)
+  gen.local_set(f, x)
+  gen.local_get(f, x)
+  i64c(f, data.text(f.g, "__type_params__"))
+  i64c(f, len(d.types))
+  rt(f, "errors.tuple")
+  t = gen.temp(f)
+  gen.local_set(f, t)
+  for i, y in d.types {
+    gen.local_get(f, t)
+    op(f, wasm.WRAP)
+    load_name(f, y)
+    gen.memory_at(f, wasm.STORE, 3, 8 * i)
+  }
+  gen.local_get(f, t)
+  rt(f, "types.set")
+  op(f, wasm.DROP)
+  gen.local_get(f, x)
 }
 
 let TYPE_OF = {
@@ -4325,6 +4391,14 @@ fn class_statement(f, s) {
     i64c(f, len(kept))
     rt(f, "errors.tuple")
     fill(f, kept, 0)
+    bases = gen.held(gen.temp(f), 0)
+    gen.local_set(f, bases.place)
+  }
+  given = bases
+  if len(s.bases) > 0 {
+    note(f, s)
+    give(f, given)
+    rt(f, "classes.real_bases")
     bases = gen.held(gen.temp(f), 0)
     gen.local_set(f, bases.place)
   }
@@ -4377,6 +4451,13 @@ fn class_statement(f, s) {
     line = s.marks[1].a.line
   }
   in_class(f, "__firstlineno__", gen.whole_value(g.c, line))
+  if any(s.body, has_annotation) {
+    gen.local_get(f, f.ns)
+    i64c(f, data.text(g, "__annotations__"))
+    rt(f, "dicts.new")
+    rt(f, "classes.give")
+    op(f, wasm.DROP)
+  }
   if s.doc != nil {
     in_class(f, "__doc__", data.text(g, s.doc))
   }
@@ -4403,6 +4484,7 @@ fn class_statement(f, s) {
   f.now = 0
   note(f, s)
   i64c(f, name)
+  give(f, given)
   give(f, bases)
   gen.local_get(f, place)
   give(f, named)

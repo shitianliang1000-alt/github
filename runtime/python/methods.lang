@@ -254,12 +254,27 @@ fn call(f, args, named) {
   return calls.call_all(f, args, named)
 }
 
-# What a method gets when it is looked up: f.__get__(o, type)
+# What a function, a property … gives when it is looked up:
+# f.__get__(o, type), or f.__get__(None, type) for the class itself
 fn get(f, o, t) {
-  if o == kinds.NONE {
-    return f
+  if t == kinds.NONE {
+    t = kinds.MISSING
   }
-  return types.bind(f, o, types.of(o))
+  k = types.kind(f)
+  if o == kinds.NONE {
+    if t == kinds.MISSING {
+      errors.type_error("__get__(None, None) is invalid")
+    }
+    if k != kinds.CLASSMETHOD and k != kinds.STATICMETHOD {
+      return f
+    }
+  } else if t == kinds.MISSING {
+    t = types.of(o)
+  }
+  if k == kinds.UNBOUND {
+    return types.bind(load(f + 8), o, t)
+  }
+  return types.bind(f, o, t)
 }
 
 fn instance_of(t, v) {

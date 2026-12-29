@@ -1055,13 +1055,14 @@ fn percent_in(t, v, in_bytes) {
   USED = 0
   MANY = 0
   SINGLE = v
-  if types.kind(v) == kinds.TUPLE {
-    VALUES = v
-    MANY = load32(v + 4)
+  x = types.inside(v)
+  k = types.kind(x)
+  if k == kinds.TUPLE {
+    VALUES = x
+    MANY = load32(x + 4)
     SINGLE = kinds.MISSING
   }
   mapping = kinds.MISSING
-  k = types.kind(types.inside(v))
   if k == kinds.DICT or k == kinds.LIST or k == kinds.INSTANCE and types.special(v, "__getitem__") != kinds.MISSING {
     mapping = v
   }

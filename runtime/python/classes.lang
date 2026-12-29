@@ -7,6 +7,7 @@ import "bytes"
 import "calls"
 import "dicts"
 import "errors"
+import "fields"
 import "functions"
 import "kinds"
 import "lists"
@@ -40,9 +41,9 @@ fn real_bases(bases) {
     } else if types.kind(b) == kinds.GENERIC {
       core.lpush(l, load(b + 8))
     } else {
-      f = types.special(b, "__mro_entries__")
+      f = types.get_or(b, "__mro_entries__")
       if f != kinds.MISSING {
-        more = lists.to_list(calls.call2(f, b, bases))
+        more = lists.to_list(calls.call1(f, bases))
         for j in 0..<load32(more + 4) {
           core.lpush(l, load(load(more + 16) + 8 * j))
         }
@@ -87,7 +88,6 @@ fn find_metaclass(bases, named) {
 
 # What the statements of the class are going to fill.
 fn prepare(name, bases, named) {
-  bases = real_bases(bases)
   if named != 0 {
     # The one who makes the class takes it out.
     named = dicts.copy(named)
@@ -109,10 +109,9 @@ fn prepare(name, bases, named) {
 }
 
 # The class with this name, bases (a tuple), content (a dict) and what else
-# was written in the brackets (a dict, or 0).
-fn make(name, bases, content, named) {
-  given = bases
-  bases = real_bases(given)
+# was written in the brackets (a dict, or 0). `given` has the bases as they
+# are written.
+fn make(name, given, bases, content, named) {
   if bases != given {
     dicts.set_name(content, "__orig_bases__", given)
   }
@@ -198,6 +197,7 @@ fn new_type(meta, name, bases, content, named) {
   own = dicts.get_name(content, "__c_name__")
   if own != kinds.MISSING {
     store(t + 8, own)
+    flags = bit_or(flags, types.LONG_NAME)
     dicts.drop(content, dicts.find(content, "__c_name__", texts.hash("__c_name__")))
   }
   if dicts.get_name(content, "__doc__") == kinds.MISSING {
@@ -287,6 +287,8 @@ fn names_of_slots(v, content) {
 
 # Values that want to know under which name the class has them.
 fn tell_names(t, content) {
+  # They may give the class new attributes.
+  content = dicts.copy(content)
   p = dicts.first(content)
   while p != 0 {
     v = load(p + 16)
@@ -866,6 +868,10 @@ fn b_type(args, named) {
   if types.kind(bases) == kinds.TUPLE {
     meta = find_metaclass(bases, named)
   }
+  if meta != types.at(kinds.TYPE_TYPE) {
+    # The class of its bases makes it.
+    return m_call_type(meta, args, named)
+  }
   t = type_new(meta, load(args + 8), bases, load(args + 24), named)
   if dicts.get_name(load(t + 16), "__module__") == kinds.MISSING {
     store(t + 72, "__main__")
@@ -949,10 +955,28 @@ fn m_delattr(o, name) {
   name = types.intern(name)
   if types.kind(o) == kinds.INSTANCE {
     types.usual_delete(o, name)
+  } else if types.kind(o) == kinds.TYPE {
+    types.usual_delete_of_type(o, name)
   } else {
     types.delete(o, name)
   }
   return kinds.NONE
+}
+
+# object.__format__(o, spec), int.__format__(o, spec) and so on: what the
+# built-in type says, whatever the class of o does.
+fn m_format(o, spec) {
+  if types.kind(o) != kinds.INSTANCE or not texts.is_text(types.inside(spec)) {
+    return functions.b_format(o, spec)
+  }
+  if texts.size(types.inside(spec)) == 0 {
+    return show.text(o)
+  }
+  x = types.inside(o)
+  if x == o {
+    errors.fail_for("unsupported format string passed to ", o, ".__format__")
+  }
+  return functions.b_format(x, spec)
 }
 
 fn m_repr(o) {
@@ -1134,6 +1158,25 @@ fn p_deleter(p, f) {
   return property_with(p, 24, f)
 }
 
+# property.__set__(o, value) and property.__delete__(o)
+fn p_set(p, o, v) {
+  if load32(p + 4) == 0 {
+    calls.property_set(p, o, fields.d_name(p), v)
+  } else {
+    types.usual_set(o, fields.d_name(p), v)
+  }
+  return kinds.NONE
+}
+
+fn p_delete(p, o) {
+  if load32(p + 4) == 0 {
+    calls.property_delete(p, o, fields.d_name(p))
+  } else {
+    types.usual_delete(o, fields.d_name(p))
+  }
+  return kinds.NONE
+}
+
 fn b_classmethod(f) {
   m = core.alloc(16)
   store(m, kinds.CLASSMETHOD)
@@ -1248,6 +1291,12 @@ fn is_subclass(c, t) {
   }
   if t == kinds.NONE {
     return c == types.at(kinds.NONE_TYPE)
+  }
+  if k == kinds.INSTANCE {
+    f = types.special(t, "__subclasscheck__")
+    if f != kinds.MISSING {
+      return ops.truth(calls.call2(f, t, c))
+    }
   }
   errors.type_error("issubclass() arg 2 must be a class, a tuple of classes, or a union")
 }

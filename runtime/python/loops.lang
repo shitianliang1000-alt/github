@@ -696,11 +696,13 @@ fn next_filtered(it) {
 
 fn b_reversed(v) {
   k = types.kind(v)
-  if k == kinds.INSTANCE {
+  if k == kinds.INSTANCE or k == kinds.TYPE {
     f = ops.own_method(types.of(v), "__reversed__")
     if f != kinds.MISSING {
       return ops.call_own0(f, v)
     }
+  }
+  if k == kinds.INSTANCE {
     x = types.inside(v)
     if x != v {
       return b_reversed(x)

@@ -1106,14 +1106,3 @@ fn fail_property_of(o, name, what) {
   types.fail_attribute(texts.done(sb), o, name)
 }
 
-# ---------------------------------------------------------------- list[int]
-
-fn get_of_generic(o, name) {
-  if name == "__origin__" {
-    return load(o + 8)
-  }
-  if name == "__args__" {
-    return load(o + 16)
-  }
-  return types.get_or(load(o + 8), name)
-}

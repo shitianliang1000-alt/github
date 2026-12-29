@@ -1,0 +1,30 @@
+{'value': 'int', 'next': 'Optional[Node]', 'kids': 'list[Node]', 'names': 'dict[str, Any] | None'}
+{'value': <class 'int'>, 'next': typing.Optional[__main__.Node], 'kids': list[__main__.Node], 'names': dict[str, typing.Any] | None}
+Node(value=1, next=Node(value=2, next=None, kids=[], names=None), kids=[], names=None)
+{'x': 'undefined_name', 'y': "'Node'", 'return': 'List[Node]'}
+NameError | name 'undefined_name' is not defined
+typing.List[float] typing.List[int] typing.Optional[str]
+3 None (T,) {'xs': 'list[T]', 'default': 'T | None', 'return': 'T | None'}
+Box(3) Box('a') __main__.Box[str, int] (T, U) A box. (<class '__main__.Box'>, <class 'typing.Generic'>, <class 'object'>) (typing.Generic[T, U],) (T, U)
+<class 'int'> <class 'bool'> False True typing.NoDefault
+Pair Pair[int] tuple[T, T] (T,) Json <class 'typing.TypeAliasType'> Json
+call add
+3 typing.Callable[~P, ~R] typing.Callable[[int, str], bool] typing.Callable[typing.Concatenate[int, ~P], ~R] P.args Ts typing.Unpack[Ts] ~P tuple[typing.Unpack[Ts]]
+__main__.Ar[int, str, float] __main__.Ar[()] (Ts,)
+[] ['name', 'port'] ['name', 'port'] [] {'name': ForwardRef('Required[str]', module='__main__'), 'port': ForwardRef('int', module='__main__')}
+AssertionError | Expected code to be unreachable, but got: 5
+<class 'typing.IO'> <class 'typing.TextIO'> typing.IO[str] ~AnyStr (<class 'bytes'>, <class 'str'>)
+2 True frozenset({'__len__'}) True
+AttributeError | module 'typing' has no attribute 'nothing'
+(<class '__main__.G2'>, <class '__main__.G1'>, <class 'typing.Generic'>, <class 'object'>) __main__.G2[int]
+TypeError | Cannot inherit from plain Generic
+TypeError | Parameters to Generic[...] must all be type variables or parameter specification variables.
+None
+([1], 5) <class '__main__.outer.<locals>.In'>
+{'Vector': 'TypeAlias', 'x': 'int'}
+typing.Optional
+typing.Union[int, ForwardRef('str')]
+typing.Optional[typing.Literal['a']]
+typing.Optional[typing.List[int]]
+typing.Union[int, typing.List[int]]
+<class 'str'> typing.Hashable True typing.ContextManager[int, bool | None] typing.Pattern <class 'typing.SupportsInt'> True False typing.SupportsAbs[int]

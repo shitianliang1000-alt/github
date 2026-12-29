@@ -1356,8 +1356,12 @@ fn b_vars(o) {
 }
 
 fn b_dir(o) {
-  f = types.special(o, "__dir__")
-  if f != kinds.MISSING and not types.is_usual(f) {
+  k = types.kind(o)
+  f = kinds.MISSING
+  if k == kinds.INSTANCE or k == kinds.TYPE {
+    f = ops.own_method(types.of(o), "__dir__")
+  }
+  if f != kinds.MISSING {
     return lists.sorted(ops.call_own0(f, o), kinds.MISSING, kinds.FALSE)
   }
   return lists.to_list(trace.all_names(o))

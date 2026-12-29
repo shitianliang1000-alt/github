@@ -9,6 +9,7 @@ import "dicts"
 import "errors"
 import "files"
 import "format"
+import "generics"
 import "kinds"
 import "lists"
 import "loops"
@@ -283,6 +284,7 @@ fn fail_operands(op, a, b, into) {
 
 # The result, or MISSING when these values have none.
 fn result(op, a, b) {
+  given = b
   if types.kind(a) == kinds.INSTANCE or types.kind(b) == kinds.INSTANCE {
     r = by_methods(op, a, b)
     if r != kinds.MISSING {
@@ -312,10 +314,10 @@ fn result(op, a, b) {
   }
   if op == arith.MOD {
     if texts.is_text(a) {
-      return format.percent(a, b)
+      return format.percent(a, given)
     }
     if k == kinds.BYTES or k == kinds.BYTEARRAY {
-      return bytes.percent(a, b)
+      return bytes.percent(a, given)
     }
     return kinds.MISSING
   }
@@ -1273,8 +1275,8 @@ fn item(o, i) {
     f = types.find(types.of(o), "group")
     return calls.call2(f, o, i)
   }
-  if k == kinds.GENERIC {
-    return o
+  if k == kinds.GENERIC or k == kinds.UNION {
+    return generics.item(o, i)
   }
   fail_item(o)
 }
@@ -1354,18 +1356,7 @@ fn item_of_type(t, i) {
   if bit_and(load32(t + 4), types.GENERIC_TYPE) == 0 {
     fail_item(t)
   }
-  return generic(t, i)
-}
-
-fn generic(t, i) {
-  if types.kind(i) != kinds.TUPLE {
-    i = errors.tuple1(i)
-  }
-  g = core.alloc(24)
-  store(g, kinds.GENERIC)
-  store(g + 8, t)
-  store(g + 16, i)
-  return g
+  return generics.b_generic(t, i)
 }
 
 # o[i] = v

@@ -321,6 +321,30 @@ fn b_name(f) {
   return load(load(f + 8) + 40)
 }
 
+# The name and the text of a property, or of what @classmethod and
+# @staticmethod give: those of its function.
+fn d_name(d) {
+  if types.kind(d) == kinds.PROPERTY {
+    if load32(d + 4) == types.MEMBER {
+      return load(d + 8)
+    }
+    if load32(d + 4) == types.FIELD {
+      return load(d + 16)
+    }
+  }
+  return types.get(load(d + 8), "__name__")
+}
+
+fn d_doc(d) {
+  if types.kind(d) != kinds.PROPERTY {
+    return types.get(load(d + 8), "__doc__")
+  }
+  if load32(d + 4) != 0 {
+    return kinds.NONE
+  }
+  return load(d + 32)
+}
+
 fn b_qualname(f) {
   return load(load(f + 8) + 48)
 }
@@ -434,6 +458,14 @@ fn g_code(g) {
 
 fn g_yieldfrom(g) {
   return or_none(load(g + 56))
+}
+
+fn b_cell(v) {
+  return core.cell_new(v)
+}
+
+fn no_type_params(o) {
+  return errors.tuple(0)
 }
 
 fn cell_contents(c) {

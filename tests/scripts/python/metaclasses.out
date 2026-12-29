@@ -1,0 +1,38 @@
+prepare A () {}
+set __module__ str
+set __qualname__ str
+set __firstlineno__ int
+set x int
+set f function
+set __static_attributes__ tuple
+new NS ['__module__', '__qualname__', '__firstlineno__', 'x', 'f', '__static_attributes__']
+prepare B (<M A>,) {'z': 5}
+set __module__ str
+set __qualname__ str
+set __firstlineno__ int
+set __annotations__ dict
+set y int
+set __static_attributes__ tuple
+new NS ['__module__', '__qualname__', '__firstlineno__', '__annotations__', 'y', '__static_attributes__']
+call () {}
+<M A> <M B> [<M A>] [1, 2] 2 True False kk {'a': 1} [2, 1] ['x', 'y'] 1
+setattr q
+delattr q
+True
+<class '__main__.M'>
+True
+(<M B>, <M A>, <class 'object'>)
+1
+new dict ['w']
+<M D>
+new dict []
+<M E>
+1
+['y']
+set_name C d
+7
+AttributeError no d
+False
+4 8 False 5 C
+'a'
+'__main__'

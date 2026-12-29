@@ -21,11 +21,46 @@ import "types"
 let NOT_YET = 0
 let RUNNING = 1
 let DONE = 2
+# Not by an import statement.
+let MADE = 3
 
 # All modules of the program: a tuple, or 0.
 var ALL = 0
 # sys.modules, when the program has it, and the module sys.
 var LOADED = 0
+
+# x: int in a file: __annotations__ of its variables has it.
+fn annotate(dict, name, type) {
+  d = dicts.get_name(dict, "__annotations__")
+  if d == kinds.MISSING {
+    d = dicts.new()
+    dicts.set_name(dict, "__annotations__", d)
+  }
+  dicts.set_name(d, name, type)
+}
+
+# types.ModuleType("name")
+fn b_module(name, doc) {
+  if not texts.is_text(types.inside(name)) {
+    errors.fail_for("module() argument 'name' must be str, not ", name, "")
+  }
+  if doc == kinds.MISSING {
+    doc = kinds.NONE
+  }
+  d = dicts.new()
+  dicts.set_name(d, "__name__", name)
+  dicts.set_name(d, "__doc__", doc)
+  dicts.set_name(d, "__package__", kinds.NONE)
+  dicts.set_name(d, "__loader__", kinds.NONE)
+  dicts.set_name(d, "__spec__", kinds.NONE)
+  m = core.alloc(64)
+  mem_fill(m, 0, 64)
+  store(m, kinds.MODULE)
+  store(m + 8, types.inside(name))
+  store(m + 16, d)
+  store(m + 40, MADE)
+  return m
+}
 
 # import m
 fn run(m) {

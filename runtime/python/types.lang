@@ -36,6 +36,7 @@ import "../core"
 import "calls"
 import "dicts"
 import "errors"
+import "generics"
 import "files"
 import "imports"
 import "kinds"
@@ -63,6 +64,9 @@ let LIKE_DICT = 256
 # empty, and __init__ fills it.
 let METHODS = 512
 let INIT = 1024
+# A class of ../library whose name has its module in front, as Python shows
+# it in messages: datetime.date.
+let LONG_NAME = 2048
 let CACHE_SIZE = 1024
 
 # Where the built-in types are (the compiler sets it), and the tables from
@@ -187,7 +191,7 @@ fn name_of(v) {
 # front, as in _io.TextIOWrapper.
 fn short_name(t) {
   name = load(t + 8)
-  if bit_and(load32(t + 4), OWN) != 0 {
+  if bit_and(load32(t + 4), OWN + LONG_NAME) == OWN {
     return name
   }
   p = texts.chars(name)
@@ -517,6 +521,10 @@ fn bind(d, o, t) {
   if k == kinds.STATICMETHOD {
     return load(d + 8)
   }
+  if k == kinds.UNBOUND {
+    # str.upper in a class of the program.
+    return bind(load(d + 8), o, t)
+  }
   if k == kinds.PROPERTY {
     if load32(d + 4) == FIELD {
       return load(inside(o) + 8 + 8 * load(d + 8))
@@ -614,6 +622,9 @@ fn get_or(o, name) {
     return get_of_type(o, name)
   }
   if k == kinds.MODULE {
+    if name == "__dict__" {
+      return load(o + 16)
+    }
     v = dicts.get_name(load(o + 16), name)
     if v != kinds.MISSING {
       return v
@@ -636,7 +647,7 @@ fn get_or(o, name) {
     }
   }
   if k == kinds.GENERIC {
-    return calls.get_of_generic(o, name)
+    return generics.attribute(o, name)
   }
   t = of(o)
   d = find(t, name)
@@ -748,11 +759,11 @@ fn get_of_type(t, name) {
         return calls.call3(f, d, kinds.NONE, t)
       }
     }
-    if name != "__doc__" and name != "__module__" and name != "__qualname__" {
+    if name != "__doc__" and name != "__module__" and name != "__qualname__" and name != "__name__" {
       return d
     }
   }
-  if m != kinds.MISSING {
+  if m != kinds.MISSING and name != "__doc__" and name != "__module__" and name != "__qualname__" and name != "__name__" and name != "__dict__" {
     return bind(m, t, meta)
   }
   if name == "__name__" {
@@ -1140,16 +1151,14 @@ fn delete(o, name) {
     return 0
   }
   if k == kinds.TYPE {
-    if bit_and(load32(o + 4), OWN) == 0 {
-      set_of_type(o, name, 0)
+    if load(o + 40) != at(kinds.TYPE_TYPE) {
+      f = find(load(o + 40), "__delattr__")
+      if f != kinds.MISSING {
+        calls.call2(f, o, name)
+        return 0
+      }
     }
-    d = load(o + 16)
-    p = dicts.find(d, name, texts.hash(name))
-    if p == 0 {
-      fail_no_attribute(o, name)
-    }
-    dicts.drop(d, p)
-    forget()
+    usual_delete_of_type(o, name)
     return 0
   }
   if k == kinds.MODULE or k == kinds.FUNCTION {
@@ -1170,6 +1179,19 @@ fn delete(o, name) {
     errors.fail5(kinds.ATTRIBUTE_ERROR, "'", name_of(o), "' object attribute '", name, "' is read-only")
   }
   fail_no_attribute(o, name)
+}
+
+fn usual_delete_of_type(t, name) {
+  if bit_and(load32(t + 4), OWN) == 0 {
+    set_of_type(t, name, 0)
+  }
+  d = load(t + 16)
+  p = dicts.find(d, name, texts.hash(name))
+  if p == 0 {
+    fail_no_attribute(t, name)
+  }
+  dicts.drop(d, p)
+  forget()
 }
 
 fn usual_delete(o, name) {
@@ -1206,7 +1228,13 @@ fn usual_delete(o, name) {
   store(load(o + 16) + 8 * slot(load(o + 8), name), kinds.MISSING)
 }
 
-# The T of `def f[T](x)`.
-fn type_variable(name, stars) {
-  return name
+# types.MethodType(f, o)
+fn b_method(f, o) {
+  if not calls.can_be_called(f) {
+    errors.type_error("first argument must be callable")
+  }
+  if o == kinds.NONE {
+    errors.type_error("instance must not be None")
+  }
+  return bound(f, o)
 }

@@ -1,0 +1,84 @@
+<P.R: 4>
+<P.RW: 6>
+'P.R|X'
+<P.NONE: 0>
+<P.RW: 6>
+<P.R|X: 5>
+<P.R|W|X: 7>
+ValueError | <flag 'P'> invalid value 8
+    given 0b0 1000
+  allowed 0b0 0111
+<P.R|W|X: 7>
+<P.W|X: 3>
+<P.W: 2>
+True
+False
+[<P.R: 4>, <P.W: 2>, <P.X: 1>]
+3
+[<P.R: 4>, <P.W: 2>]
+[<P.R: 4>, <P.W: 2>, <P.X: 1>]
+3
+False
+<P.NONE: 0>
+<P.NONE: 0>
+True
+'R|X'
+5
+TypeError | unsupported operand type(s) for |: 'P' and 'int'
+TypeError | unsupported operand type(s) for 'in': 'int' and 'P'
+<flag 'P'>
+mappingproxy({'R': <P.R: 4>, 'W': <P.W: 2>, 'X': <P.X: 1>, 'RW': <P.RW: 6>, 'NONE': <P.NONE: 0>})
+ValueError | 'a' is not a valid P
+True
+True
+False
+<P.RW: 6>
+True
+TypeError | '<' not supported between instances of 'P' and 'P'
+'P.R|X'
+['R', 'W', 'X']
+False
+<P.R|W|X: 7>
+<P.NONE: 0>
+<P.X: 1>
+[<Q.A: 1>, <Q.B: 2>, <Q.C: 4>] Q.AB Q.A|C [1, 2, 4] 4 <Q: 0> Q(0)
+<I.A|B: 3>
+'3'
+<I.A|4: 5>
+<I: 20>
+<I: 4>
+2
+<I.A: 1>
+<I.B|D|4: 14>
+<I.B|D|4: 14>
+<I.B: 2>
+True
+[<I.A: 1>, <I.B: 2>, <I.D: 8>]
+None
+'A|16'
+'0010'
+TypeError | unsupported operand type(s) for |: 'I' and 'str'
+True
+True
+<I.B: 2>
+8
+<I.A|B|D|4: 15>
+<I: 0>
+<C.A: 1>
+5
+<K.A|4: 5>
+<K: 8>
+<C.A|B: 3>
+<K.A|B: 3>
+<E.A|B: 3>
+<FlagBoundary.STRICT: 'strict'>
+[<FlagBoundary.STRICT: 'strict'>, <FlagBoundary.CONFORM: 'conform'>, <FlagBoundary.EJECT: 'eject'>, <FlagBoundary.KEEP: 'keep'>]
+auto(_auto_null)
+<K.B: 2>
+<E.B: 2>
+ValueError | aliases found in <enum 'X'>: B -> A
+ValueError | invalid enum 'X': missing values 2, 3, 4
+ValueError | invalid Flag 'X': alias B is missing combined values of 0x6 [use enum.show_flag_values(value) for details]
+TypeError | invalid flag value 'x'
+TypeError | <enum 'X'> cannot extend <flag 'P'>
+MON __main__.MON TUE

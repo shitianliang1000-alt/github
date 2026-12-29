@@ -23,12 +23,12 @@
 #   try {body, handlers: {type, name, body, a, z}, els, fin, star}
 #   def {name, params, body, returns, marks, wait, types}   class {name,
 #     bases, kws, body, marks, types}: marks are its decorators, types what
-#     is in [T, U] after the name: {name, stars, bound, e}
+#     is in [T, U] after the name: {name, stars, bound, e, made}, with made
+#     the expression that makes it
 #   return {e}   raise {e, from}   assert {e, msg}   del {items}
 #   global nonlocal {names}   import {names}   from {module, up, names}:
 #     {name, id (after as, or nil)}
-#   pass break continue   match {e, cases: {p, guard, body}}   type {name,
-#     e, types}
+#   pass break continue   match {e, cases: {p, guard, body}}
 # params: {plain: [param], before: how many are before /, rest: param after *
 #   or nil, bare: whether there is a * alone, named: [param], others: param
 #   after ** or nil}; param {name, ann, e (default), a, z}
@@ -68,7 +68,9 @@ fn parse(s, text) {
     s: s, x: x, toks: toks, n: len(toks), at: 1, t: toks[1],
     failed: 0, error: nil, far: 1, again: false, second: false, memo: {},
     # Where the statement starts that this is in.
-    from: 1
+    from: 1,
+    # What [T] after a name and the statement type need of the module typing.
+    helpers: {}
   }
   body = []
   while p.t.k != "end" and p.failed == 0 {
@@ -78,7 +80,76 @@ fn parse(s, text) {
     explain(p)
   }
   source.tell_notes(s, p.n)
+  if len(p.helpers) > 0 {
+    body = with_helpers(p, body)
+  }
   return {k: "module", body: body}
+}
+
+# The names of helpers start with a point, so no program has them.
+fn helper(p, a, z, name, args, kws) {
+  if not has(p.helpers, name) {
+    p.helpers[name] = {name: name, id: "." + name, a: a, z: z}
+  }
+  return {k: "call", a: a, z: z, f: {k: "name", a: a, z: z, id: "." + name}, args: args, kws: kws}
+}
+
+fn with_helpers(p, body) {
+  n = 0
+  for s in body {
+    if s.k == "expr" and n == 0 or s.k == "from" and s.up == 0 and s.module == "__future__" {
+      n += 1
+    } else {
+      break
+    }
+  }
+  names = values(p.helpers)
+  x = {k: "from", a: names[1].a, z: names[1].z, module: "typing", up: 0, names: names}
+  return body[1..n] + [x] + body[n + 1..len(body)]
+}
+
+fn no_params() {
+  return {plain: [], before: 0, rest: nil, bare: false, named: [], others: nil}
+}
+
+# T: int = str in brackets after a name: _type_parameter("T", 0, bound=lambda:
+# int, default=lambda: str). These are worked out when somebody asks.
+fn made_type(p, t) {
+  kws = []
+  if t.bound != nil {
+    e = {k: "lambda", a: t.bound.a, z: t.bound.z, params: no_params(), body: t.bound}
+    push(kws, {name: "bound", e: e, a: t.a, z: t.z})
+  }
+  if t.e != nil {
+    e = {k: "lambda", a: t.e.a, z: t.e.z, params: no_params(), body: t.e}
+    push(kws, {name: "default", e: e, a: t.a, z: t.z})
+  }
+  args = [{k: "str", a: t.z, z: t.z, v: t.name}, {k: "int", a: t.z, z: t.z, v: t.stars}]
+  return helper(p, t.a, t.z, "_type_parameter", args, kws)
+}
+
+# type Pair[T] = tuple[T, T] stands for
+# Pair = _type_alias("Pair", lambda T: tuple[T, T], _type_parameter("T", 0)).
+fn alias_statement(p, a, name, types, e) {
+  params = no_params()
+  params.plain = map(types, t => {name: t.name, ann: nil, e: nil, a: t.a, z: t.z})
+  value = {k: "lambda", a: e.a, z: e.z, params: params, body: e}
+  text = {k: "str", a: name, z: name, v: name.v}
+  made = helper(p, a, last(p), "_type_alias", [text, value] + map(types, t => t.made), [])
+  return {k: "assign", a: a, z: last(p), targets: [{k: "name", a: name, z: name, id: name.v}], e: made}
+}
+
+# The names of [T, *U] as an expression: T, *U.
+fn type_names(types) {
+  names = []
+  for t in types {
+    e = {k: "name", a: t.z, z: t.z, id: t.name}
+    if t.stars == 1 {
+      e = {k: "star", a: t.a, z: t.z, e: e}
+    }
+    push(names, e)
+  }
+  return {k: "tuple", a: types[1].a, z: types[len(types)].z, items: names}
 }
 
 # Finds out what is wrong with the statement that does not fit, and ends.
@@ -726,6 +797,18 @@ fn class_statement(p, marks) {
   }
   colon(p)
   body = block(p, "class definition", a)
+  if len(types) > 0 and p.failed == 0 {
+    names = type_names(types)
+    b = helper(p, types[1].a, types[1].z, "Generic", [], [])
+    push(given.args, {k: "index", a: names.a, z: names.z, e: b.f, i: names})
+    x = {k: "name", a: names.a, z: names.z, id: "__type_params__"}
+    x = {k: "assign", a: names.a, z: names.z, targets: [x], e: names}
+    if len(body) > 0 and body[1].k == "expr" {
+      body = [body[1], x] + body[2..len(body)]
+    } else {
+      body = [x] + body
+    }
+  }
   return {
     k: "class", a: a, z: last(p), name: name.v, bases: given.args, kws: given.kws, body: body,
     marks: marks, types: types
@@ -759,6 +842,9 @@ fn type_params(p) {
     }
     if accept(p, "=") {
       t.e = starred(p, expression)
+    }
+    if p.failed == 0 {
+      t.made = made_type(p, t)
     }
     if not accept(p, ",") or p.t.k == "]" {
       break
@@ -938,12 +1024,15 @@ fn simple(p) {
     after = p.toks[p.at + 2].k
     if after == "=" or after == "[" {
       advance(p)
-      name = p.t.v
+      name = p.t
       advance(p)
       types = type_params(p)
       need(p, "=")
       e = expression(p)
-      return {k: "type", a: a, z: last(p), name: name, e: e, types: types}
+      if p.failed == 0 {
+        return alias_statement(p, a, name, types, e)
+      }
+      return {k: "pass", a: a, z: a}
     }
   }
   if k == "pass" or k == "break" or k == "continue" {

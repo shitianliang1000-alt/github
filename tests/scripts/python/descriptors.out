@@ -1,0 +1,9 @@
+c classmethod True False False True True c doc c
+s staticmethod True False False True True s None
+p property True True True False False p doc p
+f function True False False False False f None
+(<class '__main__.C'>, 2) (<class '__main__.C'>, 3) 4 5 True 3 True True
+8
+False
+property 'p' of 'C' object has no setter
+False True False False A

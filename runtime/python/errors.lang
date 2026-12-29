@@ -19,6 +19,7 @@
 import "../core"
 import "arith"
 import "calls"
+import "dicts"
 import "kinds"
 import "show"
 import "texts"
@@ -345,6 +346,16 @@ fn no_name(name) {
   e = make(kinds.NAME_ERROR, tuple1(texts.done(sb)))
   store(record_of(e) + 56, name)
   raise(e)
+}
+
+# A name that no statement of the file gives a value, where other code may
+# have put it into the dict of the file.
+fn other_name(dict, name) {
+  v = dicts.get_name(dict, name)
+  if v == kinds.MISSING {
+    no_name(name)
+  }
+  return v
 }
 
 # assert, with its message or MISSING.

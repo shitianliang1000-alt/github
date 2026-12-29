@@ -22,6 +22,22 @@ let MODULES = {
   # What every program knows: see item().
   builtins: {},
   __future__: {},
+  # Not in Python: for the modules in ../../runtime/python/library.
+  _lang: {
+    BuiltinFunctionType: {type: "builtin_function_or_method"},
+    CellType: {type: "cell"}, CodeType: {type: "code"},
+    EllipsisType: {type: "ellipsis"}, FrameType: {type: "frame"},
+    FunctionType: {type: "function"}, GeneratorType: {type: "generator"},
+    GenericAlias: {type: "types.GenericAlias"},
+    MethodDescriptorType: {type: "method_descriptor"},
+    MethodType: {type: "method"}, ModuleType: {type: "module"},
+    NoneType: {type: "NoneType"},
+    NotImplementedType: {type: "NotImplementedType"},
+    PropertyType: {type: "property"}, TracebackType: {type: "traceback"},
+    UnionType: {type: "types.UnionType"},
+    values_of: "m_making.values_of e o names",
+    data_init: "m_making.data_init t *args"
+  },
   math: {
     pi: {bits: 4614256656552045848}, e: {bits: 4613303445314885481},
     tau: {bits: 4618760256179416344}, inf: {bits: 9218868437227405312},
@@ -164,9 +180,10 @@ let FIRST = {
 # The files in ../../runtime/python/modules, those that a module needs when
 # that is not the one with its name, and the modules that others need.
 let FILES = [
-  "math", "sys", "time", "string", "random", "records", "strptime", "digests"
+  "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making"
 ]
 let USES = {
+  _lang: ["making"],
   sys: ["records", "sys"], time: ["records", "strptime", "time"],
   random: ["digests", "random"]
 }

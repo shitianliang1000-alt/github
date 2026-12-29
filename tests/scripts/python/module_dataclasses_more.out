@@ -1,0 +1,8 @@
+a(2) Shop(name='a', color=<Color.RED: 1>, items=['x', 'y'], owner=None) b(0) 2 ['name', 'color', 'items', 'owner']
+{'name': 'a', 'color': <Color.RED: 1>, 'items': ['x', 'y'], 'owner': None}
+{'n': NT(p=1, q={'name': 'z', 'color': <Color.RED: 1>, 'items': [], 'owner': None}), 'd': {'k': [{'name': 'y', 'color': <Color.RED: 1>, 'items': [], 'owner': None}]}, 's': {1}, 'e': defaultdict(<class 'list'>, {'a': [1]})}
+(NT(p=1, q=('z', <Color.RED: 1>, [], None)), {'k': [('y', <Color.RED: 1>, [], None)]}, {1}, defaultdict(<class 'list'>, {'a': [1]}))
+Shop(name: str, color: __main__.Color = <Color.RED: 1>, items: List[str] = <factory>, owner: Optional[str] = None)
+WithDefaultInstance(c=<Color.BLUE: 2>, t=(1, 2), f=inf) WithDefaultInstance(c: __main__.Color = <Color.BLUE: 2>, t: tuple = (1, 2), f: float = inf)
+Money(amount=3, currency='JPY') a [Money(amount=1, currency='JPY'), Money(amount=3, currency='JPY')]
+own True
