@@ -24,16 +24,19 @@ error[type]: argument 2 of map must be a function (got number)
   line 1
 === sort changes the list; sorted makes a new one
 xs = [3, 1, 2]
-print(sorted(xs), xs, sort(xs), xs)
+print(sorted(xs), xs)
+sort(xs)
+print(xs)
 ---
-[1, 2, 3] [1, 2, 3] nil [1, 2, 3]
+[1, 2, 3] [3, 1, 2]
+[1, 2, 3]
 === by a function, by an order, or both
 xs = ["bb", "a", "ccc"]
 print(sorted(xs, len), sorted(xs, "desc"), sorted(xs, len, "desc"), sorted(xs, "desc", len), sorted(xs, true))
 print(sorted({b: 1, a: 2}), sorted("hello"), sorted([[2, 1], [1, 5]]))
 ---
 ["a", "bb", "ccc"] ["ccc", "bb", "a"] ["ccc", "bb", "a"] ["ccc", "bb", "a"] ["ccc", "bb", "a"]
-["a", "b"] ["e", "h", "l", "l", "o"] [[1, 5], [2, 1]]
+{a: 2, b: 1} ["e", "h", "l", "l", "o"] [[1, 5], [2, 1]]
 === items that are the same stay in order
 xs = [["a", 1], ["b", 0], ["c", 1], ["d", 0]]
 print(sorted(xs, x => x[2]).map(x => x[1]), sorted(xs, x => x[2], "desc").map(x => x[1]))
@@ -84,3 +87,36 @@ error[index]: cannot reduce an empty list without a start value
 print(unique([1, "1", 1, [1], [1], nil, nil]), zip([1, 2], "ab"), zip([1, 2, 3], [4], 5..9))
 ---
 [1, "1", [1], nil] [[1, "a"], [2, "b"]] [[1, 4, 5]]
+=== sort needs a list
+sort(1..3)
+---
+error[type]: argument 1 of sort must be a list (got list)
+  line 1
+=== and a text is none
+sort("ba")
+---
+error[type]: argument 1 of sort must be a list (got string)
+  line 1
+=== what sort gives is no list: it changes the one that it gets
+xs = [2, 1]
+ys = sort(xs)
+---
+error[type]: 'sort' gives no value, so nothing can be calculated with it
+  line 2
+=== maps by their values, and by their keys
+totals = {tea: 700円, rice: 1500円, milk: 150円}
+print(sorted(totals, yen => yen, "desc"), first(sorted(totals, yen => yen, "desc"), 1))
+print(sum(totals), max(totals), median(totals), count(totals, yen => yen > 200円))
+for name, yen in sorted(totals) { print(name, yen) }
+---
+{rice: 1500円, tea: 700円, milk: 150円} {rice: 1500円}
+2350円 1500円 700円 2
+milk 150円
+rice 1500円
+tea 700円
+=== a function that wants the key gets it second
+totals = {b: 1, a: 2}
+print(map(totals, key => totals[key]))
+---
+error[type]: the function gets the value of each key here, not the key
+  line 2

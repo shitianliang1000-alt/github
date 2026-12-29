@@ -136,20 +136,21 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `insert(list, i, x)` | i 番目に x を入れます | puts x at position i | `xs = ["a", "c"]; insert(xs, 2, "b"); xs` | `["a", "b", "c"]` |
 | `remove(list, i) / remove(map, key)` | i 番目（辞書ならそのキー）を取り除いて返します | removes and returns the i-th item (or a map's key) | `remove(["a", "b", "c"], 1)` | `"a"` |
 | `sort(list, f?, order?)` | その場で並べ替えます。f は比べる値、"降順" で大きい順（"desc"、"descendente" など、どの言葉でも書けます） | sorts in place; f gives the value to compare, and "desc" puts the largest first (in any language: "降順", "descendente", "décroissant", …) | `xs = [3, 1, 2]; sort(xs); xs` | `[1, 2, 3]` |
-| `sorted(list, f?, order?)` | 並べ替えた新しいリスト（辞書ならキーを並べたもの） | a sorted copy (for a map, its keys in order) | `sorted(["bb", "a", "ccc"], s => len(s))` | `["a", "bb", "ccc"]` |
+| `sorted(list, f?, order?)` | 並べ替えた新しいリスト。辞書なら、キーの順か、f(値, キー) の順に並べ替えた新しい辞書 | a sorted copy; for a map a new map, in the order of its keys or of f(value, key) | `sorted({tea: 300, rice: 900}, price => price, "desc")` | `{rice: 900, tea: 300}` |
 | `reverse(x)` | 逆順にしたもの（文字列にも使えます） | a reversed copy (works on text too) | `reverse([1, 2, 3])` | `[3, 2, 1]` |
 | `map(list, f)` | 各要素に f を使った結果のリスト | applies f to every item | `map([1, 2, 3], x => x * 2)` | `[2, 4, 6]` |
 | `filter(list, f)` | f が真になる要素だけを残します | keeps the items for which f is true | `filter([1, 2, 3, 4], x => x mod 2 == 0)` | `[2, 4]` |
 | `reduce(list, f, start?)` | f(それまでの結果, 要素) で1つにまとめます | combines the items with f(result so far, item) | `reduce([1, 2, 3, 4], (a, b) => a * b)` | `24` |
-| `sum(list, f?)` | 合計（単位つきの値も足せます。文字列や無が混じっているとエラーです） | the total (quantities with units work; a text or nil among the values is an error) | `sum([1200円, 800円, 1500円])` | `3500円` |
+| `sum(list, f?)` | 合計（単位つきの値も足せます。文字列や無が混じっているとエラーです）。この関数から `all` までは、辞書を渡すと、その値を使います | the total (quantities with units work; a text or nil among the values is an error); from this function to `all`, a map gives its values | `sum([1200円, 800円, 1500円])` | `3500円` |
 | `avg(list, f?)` | 平均（合計と同じく、数だけを計算します） | the average (of numbers only, like sum) | `avg([80, 90, 100])` | `90` |
+| `median(list, f?)` | 中央値（並べたときに真ん中に来る値。個数が偶数なら、真ん中の 2 つの平均） | the median: what is in the middle when they are in order, or halfway between the two there | `median([3, 1, 9, 5])` | `4` |
 | `min(list, f?) / min(a, b, …)` | いちばん小さいもの（f を渡すとその値で比べます） | the smallest (compared by f, if given) | `min(3 m, 250 cm)` | `250 cm` |
 | `max(list, f?) / max(a, b, …)` | いちばん大きいもの | the largest | `max(["apple", "fig"], s => len(s))` | `"apple"` |
 | `count(list, x?) / count(text, part)` | 数えます（x に等しいもの、または条件 f に合うもの） | counts the items (equal to x, or for which f is true) | `count("banana", "a")` | `3` |
 | `any(list, f?)` | どれか1つでも真か | whether any item (or f(item)) is true | `any([1, 2, 3], x => x > 2)` | `true` |
 | `all(list, f?)` | すべて真か | whether every item (or f(item)) is true | `all([1, 2, 3], x => x > 0)` | `true` |
-| `first(list, n?)` | 最初の要素（n を渡すと最初の n 個） | the first item (or the first n) | `first([5, 6, 7])` | `5` |
-| `last(list, n?)` | 最後の要素（n を渡すと最後の n 個） | the last item (or the last n) | `last([5, 6, 7], 2)` | `[6, 7]` |
+| `first(list, n?)` | 最初の要素（n を渡すと最初の n 個。辞書なら、最初の n 組の辞書） | the first item (or the first n; of a map, a map with its first n) | `first([5, 6, 7])` | `5` |
+| `last(list, n?)` | 最後の要素（n を渡すと最後の n 個。辞書なら、最後の n 組の辞書） | the last item (or the last n; of a map, a map with its last n) | `last([5, 6, 7], 2)` | `[6, 7]` |
 | `contains(x, value)` | 含んでいるか（リスト・文字列・辞書のキー） | whether x contains value (lists, text, map keys) | `contains("Lang", "an")` | `true` |
 | `index_of(x, value)` | 何番目にあるか（1 から数えます。なければ nil） | the position of value, counting from 1 (nil if absent) | `index_of(["a", "b", "c"], "b")` | `2` |
 | `unique(list)` | 重複を取り除きます（順番はそのまま） | drops repeated items, keeping the order | `unique([1, 2, 2, 3, 1])` | `[1, 2, 3]` |
@@ -287,6 +288,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `reduce` | `畳み込み` | `归约` | `줄이기` | `reducir` | `réduire` | `reduzir` |
 | `sum` | `合計` | `求和` | `합계` | `suma` | `somme` | `soma` |
 | `avg` | `平均` | `平均值` | `평균` | `promedio` | `moyenne` | `média` |
+| `median` | `中央値` | `中位数` | `중앙값` | `mediana` | `médiane` | `mediana` |
 | `min` | `最小` | `最小值` | `최소` | `mínimo` | `minimum` | `mínimo` |
 | `max` | `最大` | `最大值` | `최대` | `máximo` | `maximum` | `máximo` |
 | `count` | `数える` | `计数` | `세기` | `contar` | `compter` | `contar` |
@@ -353,11 +355,11 @@ When calling a function, these words work too (unless the program defines the sa
 | 関数 / Function | ほかの言い方 / Other words |
 |---|---|
 | `print` | `show`, `display`, `say`, `echo`, `puts`, `println`, `output`, `writeln`, `write_line`, `見せる`, `出力`, `書き出す`, `プリント`, `言う`, `显示`, `顯示`, `输出`, `輸出`, `展示`, `보여주기`, `보이기`, `표시`, `인쇄`, `말하기`, `muestra`, `muestre`, `enseñar`, `escribir`, `montrer`, `imprimer`, `écrire`, `ecrire`, `exibir`, `exiba`, `escrever` |
-| `table` | `一覧表`, `tabulate`, `print_table`, `show_table` |
+| `table` | `一覧`, `一覧表`, `tabulate`, `print_table`, `show_table` |
 | `input` | `ask`, `prompt`, `read_line`, `readline`, `gets`, `聞く`, `尋ねる`, `受け取る`, `询问`, `詢問`, `读入`, `讀入`, `묻기`, `질문`, `입력받기`, `preguntar`, `pedir`, `demander`, `perguntar` |
 | `exit` | `quit` |
 | `sleep` | `wait`, `pause`, `待機` |
-| `len` | `length`, `size`, `strlen`, `個数`, `要素数`, `文字数`, `大きさ`, `サイズ`, `長度`, `大小`, `个数`, `個數`, `크기`, `개수`, `tamaño`, `largo`, `taille`, `comprimento` |
+| `len` | `length`, `size`, `strlen`, `COUNTA`, `件数`, `個数`, `要素数`, `文字数`, `大きさ`, `サイズ`, `長度`, `大小`, `个数`, `個數`, `크기`, `개수`, `tamaño`, `largo`, `taille`, `comprimento` |
 | `type` | `typeof`, `type_of` |
 | `str` | `string`, `to_string`, `toString`, `isoformat`, `toISOString` |
 | `num` | `number`, `to_number`, `parse_number`, `float`, `parse_float`, `parseFloat`, `Number` |
@@ -367,16 +369,19 @@ When calling a function, these words work too (unless the program defines the sa
 | `push` | `append`, `add`, `push_back`, `加える`, `付け加える`, `付け足す`, `加入`, `附加`, `넣기`, `붙이기`, `añadir`, `anadir`, `rajouter`, `acrescentar`, `anexar` |
 | `remove` | `delete`, `erase`, `消す`, `取り除く`, `除く`, `移除`, `去掉`, `刪除`, `제거`, `지우기`, `quitar`, `borrar`, `enlever`, `effacer`, `excluir`, `apagar` |
 | `sort` | `並び替え`, `並べる`, `ソート`, `整列`, `排列`, `ordonner`, `classer`, `classificar` |
+| `filter` | `抽出`, `抽出する`, `筛选出` |
 | `sorted` | `sort_by`, `sort_values`, `order_by`, `sortBy`, `orderBy` |
 | `reverse` | `reversed` |
-| `sum` | `total`, `総和`, `総計`, `总和`, `總和`, `合计`, `총합`, `sumar`, `additionner`, `somar` |
+| `sum` | `total`, `総和`, `総計`, `総額`, `小計`, `合算`, `总和`, `總和`, `合计`, `총합`, `sumar`, `additionner`, `somar` |
 | `avg` | `average`, `mean`, `平均値`, `평균값`, `media` |
+| `median` | `中位數`, `mediane` |
 | `min` | `最小値`, `최솟값` |
 | `max` | `最大値`, `최댓값` |
 | `any` | `some` |
 | `all` | `every` |
 | `json_parse` | `from_json`, `parse_json`, `fromJSON` |
 | `json_text` | `to_json`, `toJSON` |
+| `unique` | `distinct`, `重複削除`, `重複を除く`, `ユニーク` |
 | `group` | `group_by`, `groupBy`, `groupby`, `グループ化`, `分類`, `分組`, `그룹화` |
 | `copy` | `clone`, `duplicate`, `コピー`, `複写`, `複制` |
 | `steps` | `步進` |
@@ -388,7 +393,7 @@ When calling a function, these words work too (unless the program defines the sa
 | `align` | `ljust`, `pad_right`, `padEnd`, `揃える`, `桁揃え`, `對齊` |
 | `trim` | `strip` |
 | `split_lines` | `splitlines` |
-| `replace` | `replace_all`, `replaceAll` |
+| `replace` | `replace_all`, `replaceAll`, `substitute`, `置き換え`, `置き換える` |
 | `starts_with` | `startswith`, `startsWith`, `始まる`, `から始まる` |
 | `ends_with` | `endswith`, `endsWith`, `終わる` |
 | `code_point` | `ord`, `codePointAt`, `char_code`, `charCodeAt` |

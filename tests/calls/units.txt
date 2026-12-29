@@ -28,7 +28,7 @@ sum([1 h, 30 min, 1800 s]) → 2 h
 5 km == 1 kg → error[unit]: cannot compare 5 km (length) with 1 kg (mass)
 5 km -> kg → error[unit]: 5 km (length) cannot be converted to kg (mass)
 [5 km, 1 kg].sum() → error[unit]: units do not match: 5 km (length) and 1 kg (mass) cannot be added
-[5 km, 1 kg].sort() → error[unit]: cannot compare 1 kg (mass) with 5 km (length)
+[5 km, 1 kg].sorted() → error[unit]: cannot compare 1 kg (mass) with 5 km (length)
 
 # a plain number has no unit, and 0 is 0 in any
 5 km + 3 → error[unit]: a quantity (5 km) and a plain number cannot be added

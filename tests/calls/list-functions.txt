@@ -90,15 +90,36 @@ sorted([3, 1, 2]) → [1, 2, 3]
 sorted(["b", "a", "C"]) → ["C", "a", "b"]
 sorted([3, 1, 2], "desc") → [3, 2, 1]
 sorted([3, 1, 2], "降順") → [3, 2, 1]
-sorted({b: 1, a: 2}) → ["a", "b"]
+sorted({b: 1, a: 2}) → {a: 2, b: 1}
+sorted({b: 1, a: 2}, value => value) → {b: 1, a: 2}
+sorted({b: 1, a: 2, c: 3}, value => value, "desc") → {c: 3, a: 2, b: 1}
+sorted({b: 1, a: 2}, "desc") → {b: 1, a: 2}
+sorted({b: 1, a: 2}, (value, key) => key) → {a: 2, b: 1}
+sorted({}) → {}
+first({b: 1, a: 2}, 1) → {b: 1}
+last({b: 1, a: 2}, 1) → {a: 2}
+first({b: 1, a: 2}, 5) → {b: 1, a: 2}
+sum({b: 1, a: 2}) → 3
+sum({b: 1, a: 2}, value => value * 2) → 6
+avg({b: 1, a: 2}) → 1.5
+min({b: 1, a: 2}) → 1
+max({b: 1, a: 2}) → 2
+any({b: 1, a: 2}, value => value > 1) → true
+all({b: 1, a: 2}, (value, key) => key != "c") → true
+count({b: 1, a: 2}, value => value > 1) → 1
+join({b: 1}, ",") → error[type]: argument 1 of join must be a list (got map)
+median([3, 1, 9, 5]) → 4
+median([3, 1, 9]) → 3
+median([300円, 100円, 250円]) → 250円
+median({b: 1, a: 2}) → 1.5
+median([1 km, 500 m]) → 750 m
+median([]) → error[math]: cannot take the median of an empty list
+median(["a", 1]) → error[type]: cannot order a number and a string
 sorted([1, "a"]) → error[type]: cannot order a string and a number
 sorted(5) → error[type]: argument 1 of sorted must be a list (got number)
 sorted([1], 5) → error[type]: argument 2 of sorted must be a function or an order (got number)
 sorted([1], "up") → error[type]: order must be "asc" or "desc" (not "up")
 sorted([1, 2], x => -x) → [2, 1]
-sort([3, 1, 2]) → nil
-sort(1..3) → error[type]: argument 1 of sort must be a list (got list)
-sort("ba") → error[type]: argument 1 of sort must be a list (got string)
 map([1, 2], x => x * 2) → [2, 4]
 map({a: 1}, (v, k) => k + v) → {a: "a1"}
 map([1], 5) → error[type]: argument 2 of map must be a function (got number)

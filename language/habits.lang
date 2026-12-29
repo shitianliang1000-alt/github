@@ -55,6 +55,10 @@ let PATHS = [
 let RANGES = ["range", "xrange", "arange", "範囲", "范围", "범위", "rango", "intervalle", "intervalo"]
 # What makes whole numbers, of texts and of other numbers.
 let WHOLE = ["int", "Integer", "parseInt", "to_i"]
+# What would need the network.
+let NETWORK = split(
+  "fetch requests urllib urlopen axios http https XMLHttpRequest curl wget download WEBSERVICE IMPORTDATA IMPORTXML", " "
+)
 # What has the functions for numbers elsewhere. In Lang they stand alone.
 let NUMBERS = ["math", "Math"]
 # Modules that programs import elsewhere for what is always there in Lang.
@@ -70,6 +74,41 @@ let EXAMPLES = [
   ["read_text(\"notes.txt\")", "open fopen"],
   ["format(x, 2)", "toFixed toLocaleString sprintf"],
   ["table(rows)", "PrettyTable DataFrame"],
+  ["sum(filter(rows, row => row.shop == \"A\").price)", "SUMIF SUMIFS SOMASE SOMASES"],
+  ["count(rows, row => row.shop == \"A\")", "COUNTIF COUNTIFS"],
+  ["avg(filter(rows, row => row.shop == \"A\").price)", "AVERAGEIF AVERAGEIFS"],
+  ["sum(rows, row => row.price * row.count)", "SUMPRODUCT SOMMEPROD SUMAPRODUCTO SOMARPRODUTO"],
+  ["first(filter(rows, row => row.item == \"tea\")).price", "VLOOKUP HLOOKUP XLOOKUP LOOKUP BUSCARV BUSCARX RECHERCHEV RECHERCHEX PROCV PROCX"],
+  ["group(rows, row => row.shop, rows => sum(rows.price))", "PIVOTTABLE PivotTable pivot_table pivot GROUPBY PIVOTBY defaultdict 集計 クロス集計 ピボットテーブル 汇总 집계"],
+  ["group(xs, x => x, len)", "value_counts"], ["for key, value in m \{ print(key, value) \}", "items iteritems entries"],
+  ["if x > 3 then \"big\" else \"small\"", "IF SI SE"],
+  ["match x \{ 1 => \"one\"; else => \"more\" \}", "IFS SWITCH CHOOSE"],
+  ["try \{ print(1 / x) \} catch e \{ print(e) \}", "IFERROR SIERREUR SI.ERROR SEERRO"],
+  ["index_of(xs, x)", "MATCH EQUIV COINCIDIR CORRESP"],
+  ["ceil(x, -1)", "CEILING MROUND"], ["ceil(x)", "ROUNDUP roundUp round_up"], ["floor(x)", "ROUNDDOWN TRUNC trunc INT INTEGER"],
+  ["sorted(xs, \"desc\")[1]", "LARGE"], ["sorted(xs)[1]", "SMALL"],
+  ["index_of(sorted(xs, \"desc\"), x)", "RANK rank 順位 名次 순위"],
+  ["sorted(rows, row => row.price)", "SORTBY"], ["sorted(xs, \"desc\")", "降順 大きい順 多い順 高い順 新しい順 降序 내림차순"],
+  ["sorted(xs)", "昇順 小さい順 少ない順 安い順 古い順 升序 오름차순"],
+  ["first(keys(sorted(group(xs, x => x, len), n => n, \"desc\")))", "mode MODE 最頻値 众数 최빈값 moda"],
+  ["reduce(xs, (a, b) => a * b)", "product PRODUCT prod 総乗"],
+  ["date(day.year, day.month, 1) + 1 month - 1 day", "EOMONTH 月末 月末日 月の最終日 月底 월말 end_of_month"],
+  ["day + 1 month", "翌月 来月 次の月 下个月 다음달 next_month"], ["day - 1 month", "前月 先月 上个月 지난달 last_month"],
+  ["end - start", "日数 期間 天数 日数の差 일수"],
+  ["join([\"a\", \"b\"], \", \")", "TEXTJOIN"], ["\"\{a\}\{b\}\"", "CONCATENATE CONCAT"],
+  ["\"abc\"[1..2]", "LEFT RIGHT MID"], ["index_of(text, \"a\")", "FIND SEARCH"],
+  ["x > 0 and x < 10", "AND"], ["x < 0 or x > 10", "OR"], ["not (x > 3)", "NOT"], ["7 mod 3", "MOD"],
+  ["x / total -> %", "割合 比率 構成比 百分率 占比 비율 porcentaje pourcentage percentage"],
+  ["for x in xs \{ total += x; print(total) \}", "cumsum accumulate 累計 累積 累计 누계"],
+  ["filter(rows, row => contains(row.item, \"tea\"))", "検索 検索する 查找 搜索 검색 search lookup"],
+  ["write_text(\"notes.txt\", \"hello\")", "保存 保存する 書き込み 書き込む ファイル保存 写入 저장 save"],
+  ["read_text(\"notes.txt\")", "読み込み 読み込む 読込 读取 읽기 load"],
+  ["random_int(1, 6)", "randint randrange RANDBETWEEN randInt"], ["random() * 10", "uniform"],
+  ["first(shuffle(xs), 3)", "sample"], ["flatten(xs)", "chain"],
+  ["num(\"0.1\") + num(\"0.2\")", "Decimal Fraction BigDecimal Rational"],
+  ["get(m, \"name\", 0)", "getattr"], ["has(m, \"name\")", "hasattr hasOwnProperty"], ["x != 0", "bool Boolean"],
+  ["floor(7 / 2)", "divmod"], ["input(\"OK? \") == \"y\"", "confirm"], ["print(\"hello\")", "alert"],
+  ["sleep(1 s)", "setTimeout setInterval"],
   ["normalize(text)", "半角 全角 半角変換 全角変換 半角化 全角化 zen_to_han zenkaku_to_hankaku to_half_width NFKC nfkc"],
   ["json_parse(read_text(\"data.json\"))", "read_json load_json readJSON loadJSON json.load"],
   ["write_text(\"data.json\", json_text(x))", "write_json save_json writeJSON saveJSON json.dump"],
@@ -196,6 +235,15 @@ fn for_name(word, is_called) {
   if has(known().before, word) {
     return {hint: written_so(example(known().before[word])), text: nil}
   }
+  if word in WHOLE and not is_called {
+    # map(xs, int)
+    return {hint: written_so(languages.named("num")), text: languages.named("num")}
+  }
+  if word in NETWORK {
+    return {
+      hint: messages.say("a program in Lang cannot reach the network: save the data in a file, and read that"), text: nil
+    }
+  }
   if not is_called {
     # Not "did you mean cos?" for os.
     if word in MODULES {
@@ -275,7 +323,7 @@ fn in_mistake(src, toks, m) {
     prefix, type_of, power, remainder, same, ternary_after, comprehension, unnamed, part_of_list, spread,
     loop_with_parts, tuple,
     time_span, by_name, types, maker, itself, method, base_class, step, loop_of_c, do_while, caught, several,
-    taken_apart, short_field, case_arm, block_after_then
+    pairs_taken, taken_apart, short_field, case_arm, block_after_then
   ] {
     found = look(h)
     if found != nil {
@@ -344,6 +392,14 @@ fn line_start(h, i) {
   while k > 1 and h.toks.kinds[k - 1] != "nl" and not sign(h, k - 1, "\{") and
       not sign(h, k - 1, "\}") {
     k -= 1
+    if sign(h, k, ")") or sign(h, k, "]") {
+      # What is in brackets is no statement of its own: [\{shop: "A"\}]
+      open = opener(h, k)
+      if open == nil {
+        return k
+      }
+      k = open
+    }
   }
   return k
 }
@@ -969,6 +1025,9 @@ fn comprehension(h) {
   if open == nil {
     return nil
   }
+  if sign(h, h.i + 2, ",") and name(h, h.i + 3) != nil and keyword(h, h.i + 4) == "in" {
+    return comprehension_of_pairs(h, open)
+  }
   if sign(h, open, "\{") {
     return found_so(example("for x in xs \{ m[x] = x * 2 \}"), [])
   }
@@ -981,6 +1040,13 @@ fn comprehension(h) {
   }
   value = between(h, open + 1, h.i - 1)
   text = between(h, from, min(condition, close) - 1)
+  for source in [text, trim(replace(replace(text, "sorted(", ""), ")", ""))] {
+    if is_word(source) and contains(value, source + "[" + x + "]") {
+      # [m[k] for k in sorted(m)] goes through the keys of a map.
+      text = languages.named("keys") + "(" + text + ")"
+      break
+    }
+  }
   if condition < close {
     text = languages.named("filter") + "(" + text + ", " + x + " => " +
       between(h, condition + 1, close - 1) + ")"
@@ -992,6 +1058,107 @@ fn comprehension(h) {
     return found_so(text, [change(h.toks.starts[open], h.toks.ends[close], text)])
   }
   return found_so(text, [change(h.toks.ends[open], h.toks.starts[close], text)])
+}
+
+# [f"{k}: {v}" for k, v in m.items() if v > 3], \{k: v * 2 for k, v in m.items()\}
+# and [f"{i}. {x}" for i, x in enumerate(xs, 1)]
+fn comprehension_of_pairs(h, open) {
+  key = name(h, h.i + 1)
+  value = name(h, h.i + 3)
+  from = h.i + 5
+  close = next_of(h, from, [], nil)
+  condition = min(next_of(h, from, [], "if"), close)
+  items = between(h, from, condition - 1)
+  body = between(h, open + 1, h.i - 1)
+  arrow = "(" + value + ", " + key + ") => "
+  ending = nil
+  for e in [".items()", ".entries()", ".iteritems()"] {
+    if ends_with(items, e) {
+      ending = e
+    }
+  }
+  start = h.toks.starts[open]
+  end = h.toks.ends[close]
+  if sign(h, open, "(") {
+    start = h.toks.ends[open]
+    end = h.toks.starts[close]
+  }
+  if ending == nil {
+    given = "enumerate("
+    if not starts_with(items, given) or not ends_with(items, ")") or condition < close or sign(h, open, "\{") {
+      return found_so(example("map(m, (value, key) => value * 2)"), [])
+    }
+    given = items[len(given) + 1..-2]
+    comma = scan(given, 1, [","])
+    if comma > len(given) {
+      # Its numbers are counted from 0.
+      body = with_less(body, key)
+    } else if replace(given[comma + 1..len(given)], " ", "") in ["1", "start=1"] {
+      given = trim(given[1..comma - 1])
+    } else {
+      return found_so(example("map(xs, (x, i) => i * x)"), [])
+    }
+    text = languages.named("map") + "(" + given + ", " + arrow + body + ")"
+    return found_so(text, [change(start, end, text)])
+  }
+  text = items[1..len(items) - len(ending)]
+  if condition < close {
+    text = languages.named("filter") + "(" + text + ", " + arrow + between(h, condition + 1, close - 1) + ")"
+  }
+  if sign(h, open, "\{") {
+    if body == key + ": " + value {
+      return found_so(text, [change(start, end, text)])
+    }
+    if not starts_with(body, key + ":") {
+      return found_so(example("map(m, (value, key) => value * 2)"), [])
+    }
+    text = languages.named("map") + "(" + text + ", " + arrow + trim(body[len(key) + 2..len(body)]) + ")"
+    return found_so(text, [change(start, end, text)])
+  }
+  if body == key {
+    text = languages.named("keys") + "(" + text + ")"
+  } else {
+    if body != value {
+      text = languages.named("map") + "(" + text + ", " + arrow + body + ")"
+    }
+    if sign(h, open, "[") or body != value {
+      text = languages.named("values") + "(" + text + ")"
+    }
+  }
+  return found_so(text, [change(start, end, text)])
+}
+
+# What a text says with a number that is one more than it was: i + 1 is i now.
+fn with_less(text, name) {
+  parts = split(text, name)
+  out = parts[1]
+  for i in 2..<len(parts) + 1 {
+    before = out
+    after = parts[i]
+    if before != "" and lexer.is_in_name(before[-1]) or after != "" and lexer.is_in_name(after[1]) {
+      out += name + after
+    } else if without_one(after) != nil {
+      out += name + without_one(after)
+    } else if starts_with(after, "}") and ends_with(before, "\{") {
+      out += name + " - 1" + after
+    } else {
+      out += "(" + name + " - 1)" + after
+    }
+  }
+  return out
+}
+
+# What follows " + 1" at the start of a text, or nil.
+fn without_one(text) {
+  for start in [" + 1", "+1"] {
+    if starts_with(text, start) {
+      rest = text[len(start) + 1..len(text)]
+      if rest == "" or not (rest[1] in "0123456789.") {
+        return rest
+      }
+    }
+  }
+  return nil
 }
 
 # lambda x: x * 2
@@ -1173,9 +1340,9 @@ fn loop_with_parts(h) {
         own = items[1..len(items) - len(ending)]
       }
     }
-    if starts_with(items, "Object.entries(") and ends_with(items, ")") {
+    if starts_with(items, "Object.entries(") and scan(items, 16, []) == len(items) {
       own = items[16..len(items) - 1]
-    } else if starts_with(items, "enumerate(") {
+    } else if starts_with(items, "enumerate(") or contains(items, "Object.entries(") {
       own = items
     }
     if own != nil {
@@ -1291,6 +1458,10 @@ fn by_name(h) {
   }
   end = next_of(h, k + 1, [","], nil) - 1
   value = between(h, k + 1, end)
+  sorted_pairs = order_of_pairs(h, open, k, end)
+  if sorted_pairs != nil {
+    return sorted_pairs
+  }
   # Whether the function is one of Lang's own.
   called = name(h, open - 1)
   own = names.defined_in(h.toks)
@@ -1315,6 +1486,70 @@ fn by_name(h) {
   }
   return found_so(between(h, k - 1, k - 1) + ": " + value,
     [change(h.toks.ends[k - 1], h.toks.starts[k + 1], ": ")])
+}
+
+# sorted(m.items(), key=lambda p: p[1]) is sorted(m, value => value), and so is
+# sorted(m, key=m.get). max(m, key=m.get) is the key with the largest value.
+fn order_of_pairs(h, open, k, end) {
+  called = name(h, open - 1)
+  comma = next_of(h, open + 1, [","], nil)
+  if not (called in ["sorted", "max", "min"]) or name(h, k - 1) != "key" or comma != k - 2 {
+    return nil
+  }
+  given = between(h, open + 1, comma - 1)
+  value = replace(replace(between(h, k + 1, end), " ", ""), "operator.", "")
+  place = nil
+  down = ""
+  if ends_with(given, ".items()") {
+    given = given[1..len(given) - 8]
+    if value in ["itemgetter(1)", "itemgetter(0)"] {
+      place = value[12]
+    } else if name(h, k + 1) == "lambda" and name(h, k + 2) != nil and sign(h, k + 3, ":") {
+      item = name(h, k + 2)
+      body = replace(between(h, k + 4, end), " ", "")
+      if starts_with(body, "-") {
+        down = ", \"" + get(DOWN, languages.NOW.writer, "desc") + "\""
+        body = body[2..len(body)]
+      }
+      if body in [item + "[1]", item + "[0]"] {
+        place = body[-2]
+      }
+    }
+    if called != "sorted" {
+      place = nil
+    }
+  } else if value == given + ".get" or name(h, k + 1) == "lambda" and
+      value == "lambda" + str(name(h, k + 2)) + ":" + given + "[" + str(name(h, k + 2)) + "]" {
+    place = "1"
+  }
+  if place == nil {
+    return nil
+  }
+  if called == "sorted" {
+    text = given
+    if place == "1" {
+      text += ", " + pair_function(1)
+    }
+    text += down
+  } else {
+    key = pair_name(2)
+    text = languages.named("keys") + "(" + given + "), " + key + " => " + given + "[" + key + "]"
+  }
+  return found_so(languages.named(called) + "(" + text + ")",
+    [change(h.toks.ends[open], h.toks.ends[end], text)])
+}
+
+# The names of what a function gets of a map: the value (1) and its key (2).
+fn pair_name(place) {
+  both = {
+    en: ["value", "key"], ja: ["値", "キー"], zh: ["值", "键"], ko: ["값", "키"], es: ["valor", "clave"],
+    fr: ["valeur", "clé"], pt: ["valor", "chave"]
+  }
+  return get(both, languages.NOW.writer, both.en)[place]
+}
+
+fn pair_function(place) {
+  return pair_name(place) + " => " + pair_name(place)
 }
 
 # What an argument of one of Lang's own functions is without its name, or nil:
@@ -1711,6 +1946,43 @@ fn for_range(given) {
   }
 }
 
+# The same for a loop whose numbers are positions, which are one more here:
+# range(1, len(xs)) is 2..len(xs). Nil when the step is not written.
+fn for_positions(given) {
+  first = "0"
+  end = given[1]
+  by = 1
+  if len(given) > 1 {
+    first = given[1]
+    end = given[2]
+  }
+  if len(given) == 3 {
+    by = whole(given[3])
+  }
+  if by == nil or by == 0 {
+    return nil
+  }
+  first = plus(first, 1)
+  if by == 1 {
+    return first + ".." + end
+  }
+  if by < 0 {
+    end = plus(end, 2)
+  }
+  return languages.named("steps") + "(" + first + ", " + end + ", " + str(by) + ")"
+}
+
+# n more than what a text says: len(xs) for len(xs) - 1
+fn plus(text, n) {
+  if whole(text) != nil {
+    return str(whole(text) + n)
+  }
+  if n == 1 and ends_with(replace(text, " ", ""), "-1") {
+    return trim(trim(text[1..-2])[1..-2])
+  }
+  return text + " + " + str(n)
+}
+
 # The first and the last number of range(first, end, by), or nil for none.
 fn in_steps(first, end, by) {
   a = whole(first)
@@ -1800,12 +2072,85 @@ fn loop_of_c(h) {
     items = up_to(from, to_here)
   }
   text = loop_head(x, items)
+  mended = text
+  if sign(h, check + 1, "<") and has_word(h.src[h.toks.ends[last] + 1..len(h.src)], x) {
+    # What the numbers are used for says whether they are positions.
+    mended = loop_head(x, "range(" + from + ", " + to_here + ")")
+  }
   close = next_of(h, last + 2, [], nil)
   by = between(h, last + 2, close - 1)
   if not sign(h, close, ")") or not (replace(by, " ", "") in [x + "++", "++" + x, x + "+=1"]) {
     return found_so(loop_head("i", "1..10") + " \{ … \}", [])
   }
-  return found_so(text + " \{ … \}", [change(start, h.toks.ends[close], text)])
+  return found_so(text + " \{ … \}", [change(start, h.toks.ends[close], mended)])
+}
+
+# Object.entries(m).forEach(([name, price]) => { … }), and the same with map,
+# filter and sort: functions that take the pairs of a map apart.
+fn pairs_taken(h) {
+  open = h.i - 2
+  called = name(h, h.i - 3)
+  if not sign(h, h.i, "[") or not sign(h, h.i - 1, "(") or not sign(h, open, "(") or called == nil or
+      not sign(h, h.i - 4, ".") {
+    return nil
+  }
+  begin = value_start(h, h.i - 4)
+  given = between(h, begin, h.i - 5)
+  if starts_with(given, "Object.entries(") and ends_with(given, ")") and closer(h, begin + 3) == h.i - 5 {
+    given = given[16..-2]
+  } else if ends_with(given, ".items()") or ends_with(given, ".entries()") {
+    given = given[1..-1 - index_of(reverse(given), ".")]
+  } else if not contains(given, "entries(") and
+      not any(["sorted", "filter"], f => starts_with(given, languages.named(f) + "(")) {
+    return nil
+  }
+  close = closer(h, open)
+  if close == nil {
+    return nil
+  }
+  start = h.toks.starts[begin]
+  end = h.toks.ends[close]
+  if called == "sort" {
+    # .sort(([, a], [, b]) => b - a)
+    a = name(h, h.i + 2)
+    b = name(h, h.i + 7)
+    if a == nil or b == nil {
+      return nil
+    }
+    order = replace(between(h, h.i, close - 1), " ", "")
+    if order == "[," + a + "],[," + b + "])=>" + b + "-" + a {
+      text = languages.named("sorted") + "(" + given + ", " + pair_function(1) + ", \"" +
+        get(DOWN, languages.NOW.writer, "desc") + "\")"
+    } else if order == "[," + a + "],[," + b + "])=>" + a + "-" + b {
+      text = languages.named("sorted") + "(" + given + ", " + pair_function(1) + ")"
+    } else {
+      return nil
+    }
+    return found_so(text, [change(start, end, text)])
+  }
+  key = name(h, h.i + 1)
+  value = name(h, h.i + 3)
+  if key == nil or value == nil or not sign(h, h.i + 2, ",") or not sign(h, h.i + 4, "]") or
+      not sign(h, h.i + 5, ")") or not sign(h, h.i + 6, "=>") {
+    return nil
+  }
+  body = between(h, h.i + 7, close - 1)
+  if called == "forEach" {
+    if not sign(h, h.i + 7, "\{") {
+      body = "\{ " + body + " \}"
+    }
+    text = loop_head(key + ", " + value, given)
+    return found_so(text + " \{ … \}", [change(start, end, text + " " + body)])
+  }
+  if not (called in ["map", "filter"]) {
+    return nil
+  }
+  text = languages.named(called) + "(" + given + ", (" + value + ", " + key + ") => " + body + ")"
+  if called == "map" {
+    # The pairs become a list.
+    text = languages.named("values") + "(" + text + ")"
+  }
+  return found_so(text, [change(start, end, text)])
 }
 
 # ------------------------------------------- what is no token of the program
@@ -1844,6 +2189,18 @@ fn in_letters(h) {
   c = h.src[at]
   if c == "?" and at < len(h.src) and h.src[at + 1] == "." {
     return found_so(example("get(x, \"name\")"), [])
+  }
+  if c == "?" and at < len(h.src) and h.src[at + 1] == "?" {
+    # x ?? 5
+    begin = value_start(h, len(h.toks.kinds) + 1)
+    end = scan(h.src, at + 2, [",", ";"])
+    if begin > len(h.toks.kinds) {
+      return nil
+    }
+    start = h.toks.starts[begin]
+    given = trim(h.src[start + 1..h.start])
+    text = choice(given + " == " + spelled("nil"), trim(h.src[at + 2..end - 1]), given)
+    return found_so(text, [change(start, end - 1, text)])
   }
   if c == "?" {
     begin = value_start(h, len(h.toks.kinds) + 1)

@@ -499,7 +499,8 @@ print(xs[1], xs[-1], xs[2..3], xs[-2..-1], xs[3..9], xs[4..2])
 print("hello"[2..3], (5..9)[2])
 xs[2] = "new"
 print(xs)
-print(xs[0])
+i = 0
+print(xs[i])
 ```
 
 ```text
@@ -507,8 +508,10 @@ print(xs[0])
 el 6
 [10, "new", 30, 40]
 error[index]: positions start at 1 (there is no [0])
-  --> example.lang:6
+  --> example.lang:7
 ```
+
+Where a program says `xs[0]`, this is found before it starts.
 
 ### After a point
 
@@ -953,7 +956,7 @@ error[type]: price(amount, count = 1, off = amount * count >= 1000) takes 1 to 3
   --> example.lang:6
 ```
 
-A function that is given to a built-in function gets only as many arguments as it takes. `map` and `filter` give the item and its position, or for a map the value and its key; `reduce` gives the result so far and the item; `sort`, `sorted`, `min`, `max`, `sum`, `avg`, `count`, `any` and `all` give the item. A class or a built-in function gets the item only. `sort` and `sorted` keep the order of items that are equal.
+A function that is given to a built-in function gets only as many arguments as it takes. `map` and `filter` give the item and its position; `reduce` gives the result so far and the item; `sort`, `sorted`, `min`, `max`, `sum`, `avg`, `count`, `any` and `all` give the item. When the first argument is a map, each of them gives the value and its key. A class or a built-in function gets the item only. `sort` and `sorted` keep the order of items that are equal.
 
 ```lang
 print(map(["a", "b"], (x, i) => "{i}{x}"), filter({a: 1, b: 2}, (v, k) => k == "b"))
@@ -964,6 +967,21 @@ print(sorted(["pear", "fig", "kiwi"], len), max([3, -5], abs), reduce(1..5, (a, 
 ["1a", "2b"] {b: 2}
 ["fig", "pear", "kiwi"] -5 120
 ```
+
+`map`, `filter`, `sorted`, `first(…, n)` and `last(…, n)` make a new map of a map, and `sum`, `avg`, `median`, `min`, `max`, `count`, `any` and `all` use its values. Without a function, `sorted` puts a map in the order of its keys.
+
+```lang
+prices = {tea: $3, rice: $9, milk: $2}
+print(sorted(prices), sorted(prices, price => price, "desc"))
+print(first(sorted(prices, price => price), 1), sum(prices), median(prices))
+```
+
+```text
+{milk: $2, rice: $9, tea: $3} {rice: $9, tea: $3, milk: $2}
+{milk: $2} $14 $3
+```
+
+`push`, `insert`, `sort` and `shuffle` change the list that they get, and give no value. Using what they give, as in `ys = sort(xs)`, is an error before the program starts. `sorted(xs)` gives a new list.
 
 What each built-in function does is in the [reference](reference.md).
 

@@ -533,8 +533,6 @@ windw "Shop" {
 print(rowt)
 ---
 1:7-1:11 error name: 'rowt' is never defined
-  did you mean 'sort'?
-  1:7-1:11 becomes "sort"
 
 === a letter that only looks like another one
 ? problems en

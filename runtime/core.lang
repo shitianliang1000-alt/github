@@ -1720,6 +1720,9 @@ fn fail_arg(i, name, what, v) {
   if v == NIL or equal(what, said("a number")) or equal(what, said("a whole number")) or equal(what, said("an angle or a number")) {
     hint = no_number(v)
   }
+  if is_map(v) and equal(what, said("a list")) {
+    hint = say2(said("\{}(…) gives the values of a map as a list, and \{}(…) its keys"), named("values"), named("keys"))
+  }
   if DATES == 1 {
     if is_date(v) and equal(what, said("a string")) {
       hint = parts_of_date()

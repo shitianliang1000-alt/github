@@ -101,7 +101,7 @@ len(x)
   the number of characters or items
   example: len("こんにちは")  → 5
   names: len (English), 長さ (日本語), 长度 (中文), 길이 (한국어), longitud (Español), longueur (Français), tamanho (Português)
-  other words: length, size, strlen, 個数, 要素数, 文字数, 大きさ, サイズ, 長度, 大小, 个数, 個數, 크기, 개수, tamaño, largo, taille, comprimento
+  other words: length, size, strlen, COUNTA, 件数, 個数, 要素数, 文字数, 大きさ, サイズ, 長度, 大小, 个数, 個數, 크기, 개수, tamaño, largo, taille, comprimento
 
 === nothing to say
 ? help en

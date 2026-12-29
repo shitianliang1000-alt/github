@@ -52,14 +52,13 @@ error[type]: argument 1 of choice must be a list (got map)
   line 1
 === mixing
 xs = [1, 2, 3, 4, 5]
-print(shuffle(xs))
+shuffle(xs)
 print(sorted(xs), len(xs))
 shuffle([])
 one = [1]
 shuffle(one)
 print(one)
 ---
-nil
 [1, 2, 3, 4, 5] 5
 [1]
 === only lists can be mixed

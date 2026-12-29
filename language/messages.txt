@@ -5086,3 +5086,43 @@ ko: 여기서 '{}'은(는) 1, 2, 3 … 같은 번호이고, '{}'은(는) {} 같�
 es: aquí «{}» es el número 1, 2, 3, … y «{}» el elemento entero, como {}
 fr: ici « {} » est le numéro 1, 2, 3, … et « {} » l'élément entier, comme {}
 pt: aqui “{}” é o número 1, 2, 3, … e “{}” o item inteiro, como {}
+
+en: {}(…) gives the values of a map as a list, and {}(…) its keys
+ja: {}(…) で辞書の値、{}(…) で辞書のキーが、リストになります
+zh: {}(…) 把字典的值变成列表，{}(…) 把字典的键变成列表
+ko: {}(…)은 사전의 값을, {}(…)은 사전의 키를 리스트로 만듭니다
+es: {}(…) da los valores de un diccionario como lista, y {}(…) sus claves
+fr: {}(…) donne la liste des valeurs d'un dictionnaire, et {}(…) celle de ses clés
+pt: {}(…) dá os valores de um dicionário como lista, e {}(…) as suas chaves
+
+en: the function gets the value of each key here, not the key
+ja: ここでは、関数に渡るのは「キー」ではなく「値」です
+zh: 这里传给函数的是“值”，不是“键”
+ko: 여기서 함수가 받는 것은 '키'가 아니라 '값'입니다
+es: aquí la función recibe el valor de cada clave, no la clave
+fr: ici, la fonction reçoit la valeur de chaque clé, pas la clé
+pt: aqui a função recebe o valor de cada chave, não a chave
+
+en: the function that {} gets says what to sort by, for one item at a time
+ja: {} に渡す関数は、要素を 1 つ受け取って「何の順に並べるか」を返します
+zh: 传给 {} 的函数每次接收一个元素，返回按什么排序
+ko: {}에 주는 함수는 요소를 하나씩 받아 무엇을 기준으로 정렬할지 돌려줍니다
+es: la función que recibe {} dice según qué ordenar, para un elemento cada vez
+fr: la fonction donnée à {} dit selon quoi trier, pour un élément à la fois
+pt: a função dada a {} diz por que ordenar, para um item de cada vez
+
+en: a program in Lang cannot reach the network: save the data in a file, and read that
+ja: Lang のプログラムはネットワークにつなげません。データをファイルに保存して、それを読んでください
+zh: Lang 程序不能访问网络：请把数据保存成文件，再读取它
+ko: Lang 프로그램은 네트워크에 연결할 수 없습니다. 데이터를 파일로 저장해서 읽으세요
+es: un programa de Lang no puede acceder a la red: guarda los datos en un archivo y léelo
+fr: un programme Lang ne peut pas accéder au réseau : enregistrez les données dans un fichier, puis lisez-le
+pt: um programa em Lang não pode acessar a rede: salve os dados em um arquivo e leia esse arquivo
+
+en: cannot take the median of an empty list
+ja: 空のリストの中央値は求められません
+zh: 空列表没有中位数
+ko: 빈 리스트의 중앙값은 구할 수 없습니다
+es: una lista vacía no tiene mediana
+fr: une liste vide n'a pas de médiane
+pt: uma lista vazia não tem mediana

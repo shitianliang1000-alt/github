@@ -531,11 +531,12 @@ print(fruits[0])
 
 ```text
 error[index]: positions start at 1 (there is no [0])
-  --> example.lang:2:7
+  --> example.lang:2:14
   |
 2 | print(fruits[0])
-  |       ^^^^^^^^^
+  |              ^
   = hint: the first item is [1] and the last is [-1]
+not run: 1 problem found.
 ```
 
 ### Ranges
@@ -648,7 +649,26 @@ Bakery: 1 times, $3.10
 {"Corner store": 2, Bakery: 1}
 ```
 
-With one more function, as in the last line, the map has what this function makes of each list.
+With one more function, as in the last line, the map has what this function makes of each list. So the total of each group, with the largest first, is short:
+
+```lang
+bought = [
+    {shop: "Corner store", price: $4.20},
+    {shop: "Bakery", price: $3.10},
+    {shop: "Corner store", price: $9.75},
+]
+totals = group(bought, row => row.shop, rows => sum(rows.price))
+table(sorted(totals, price => price, "desc"))
+print("together:", sum(totals))
+```
+
+```text
+Corner store  $13.95
+Bakery         $3.10
+together: $17.05
+```
+
+`sorted`, `filter`, `sum`, `max` and the other functions for lists take maps too: a function that you give them gets the value, and as the second one the key. `sorted(totals)` alone puts the map in the order of its keys.
 
 ## Conditions and loops
 
@@ -1129,24 +1149,18 @@ needs files.read "./data"
 needs files.write "./out"
 
 sales = read_csv("./data/sales.csv")
-print("total:", sum(sales, row => row.sales))
+print("total:", sum(sales.sales))
 
-by_store = {}
-for row in sales {
-    by_store[row.store] = get(by_store, row.store, $0) + row.sales
-}
-summary = map(keys(by_store), store => {store: store, sales: by_store[store]})
-write_csv("./out/by_store.csv", summary)
-for row in summary {
-    print(row.store, row.sales)
-}
+by_store = group(sales, row => row.store, rows => sum(rows.sales))
+table(by_store)
+write_csv("./out/by_store.csv", map(keys(by_store), store => {store: store, sales: by_store[store]}))
 ```
 
 ```text
 $ lang --allow sales.lang
 total: $4680
-Main St $3700
-Station $980
+Main St  $3,700
+Station    $980
 ```
 
 The file it writes, `out/by_store.csv`, looks like this:
@@ -1338,7 +1352,7 @@ Lang does not take the AI's word for it. It checks the answer and throws it away
 
 ```text
 $ lang explain sales.lang
-sales.lang (15 lines, written in English)
+sales.lang (9 lines, written in English)
 
 ■ Permissions (needs)
   • read files: ./data  (/home/you/project/data)
@@ -1349,9 +1363,6 @@ sales.lang (15 lines, written in English)
   • writes files
   • prints to the screen
   network: never (Lang has no network access)
-
-■ Units used
-  $
 
 ■ Tests
   0 (run with: lang test sales.lang)
@@ -1418,7 +1429,7 @@ to save the changes: lang fix habits.lang --write
 
 Lang differs from many languages in a few ways. Where these are easy to trip over, the error hints point them out.
 
-- **Positions start at 1.** The first item is `xs[1]` and the last `xs[-1]`; `xs[0]` is an error.
+- **Positions start at 1.** The first item is `xs[1]` and the last `xs[-1]`; `xs[0]` is an error. When `lang fix` changes a program written like Python, JavaScript or C, it counts its positions anew: `row[0], row[1]` becomes `row[1], row[2]`, and `for i in range(len(xs))` a loop from 1.
 - **`%` means percent.** The remainder of a division is `mod`; writing `7 % 3` tells you so.
 - **Comments start with `#`.** `//` is not a comment. Division rounded down is `floor(7 / 2)`.
 - **`7 / 2` is `3.5`.** Dividing whole numbers does not round.

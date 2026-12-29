@@ -148,6 +148,7 @@ filtrar(list, f)
   keeps the items for which f is true
   example: filter([1, 2, 3, 4], x => x mod 2 == 0)  → [2, 4]
   names: filter (English), 絞り込み (日本語), 过滤 (中文), 거르기 (한국어), filtrar (Español), filtrer (Français), filtrar (Português)
+  other words: 抽出, 抽出する, 筛选出
 $ lang help 표시
 출력(a, b, …)
   shows values separated by spaces, then starts a new line
@@ -185,8 +186,8 @@ $ lang help 表示する
   ほかの言い方: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
 $ lang help 並べ替えた
 並べ替えた(list, f?, order?)
-  並べ替えた新しいリスト（辞書ならキーを並べたもの）
-  例: 並べ替えた(["bb", "a", "ccc"], s => 長さ(s))  → ["a", "bb", "ccc"]
+  並べ替えた新しいリスト。辞書なら、キーの順か、f(値, キー) の順に並べ替えた新しい辞書
+  例: 並べ替えた({tea: 300, rice: 900}, price => price, "desc")  → {rice: 900, tea: 300}
   名前: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
   ほかの言い方: sort_by, sort_values, order_by, sortBy, orderBy
 
@@ -343,8 +344,8 @@ lang: 「並び変え」という関数もキーワードもありません（�
 exit 2
 $ lang help sorted nothing_like_it len
 sorted(list, f?, order?)
-  a sorted copy (for a map, its keys in order)
-  example: sorted(["bb", "a", "ccc"], s => len(s))  → ["a", "bb", "ccc"]
+  a sorted copy; for a map a new map, in the order of its keys or of f(value, key)
+  example: sorted({tea: 300, rice: 900}, price => price, "desc")  → {rice: 900, tea: 300}
   names: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
   other words: sort_by, sort_values, order_by, sortBy, orderBy
 
@@ -352,7 +353,7 @@ len(x)
   the number of characters or items
   example: len("こんにちは")  → 5
   names: len (English), 長さ (日本語), 长度 (中文), 길이 (한국어), longitud (Español), longueur (Français), tamanho (Português)
-  other words: length, size, strlen, 個数, 要素数, 文字数, 大きさ, サイズ, 長度, 大小, 个数, 個數, 크기, 개수, tamaño, largo, taille, comprimento
+  other words: length, size, strlen, COUNTA, 件数, 個数, 要素数, 文字数, 大きさ, サイズ, 長度, 大小, 个数, 個數, 크기, 개수, tamaño, largo, taille, comprimento
 lang: there is no function or keyword called 'nothing_like_it'
 exit 2
 $ lang help ""

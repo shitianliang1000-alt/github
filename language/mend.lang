@@ -2,6 +2,7 @@
 # are left to the person: the program would do something else than before.
 
 import "check"
+import "positions"
 
 # One fix can show the next problem, but it has to end.
 let ROUNDS = 100
@@ -12,14 +13,23 @@ let ROUNDS = 100
 # messages, as in check.look_at.
 fn mend(src, page, asked = nil) {
   made = []
+  from_zero = positions.is_from_elsewhere(src)
   for round in 1..ROUNDS {
     fixes = []
     told = []
-    for problem in check.look_at(src, page, asked).problems {
-      # One change may mend several problems.
-      if not (problem.fixes in told) {
-        push(told, problem.fixes)
-        fixes = fixes + problem.fixes
+    look = check.look_at(src, page, asked)
+    if from_zero and look.mistake == nil {
+      # Now that the program can be read, once.
+      from_zero = false
+      fixes = check.from_zero(look, made)
+    }
+    if len(fixes) == 0 {
+      for problem in look.problems {
+        # One change may mend several problems.
+        if not (problem.fixes in told) {
+          push(told, problem.fixes)
+          fixes = fixes + problem.fixes
+        }
       }
     }
     next = apply(src, fixes, made)

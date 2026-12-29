@@ -218,12 +218,12 @@ fn shape_of(text) {
   for piece in split(replace(replace(text, "\{\{", ""), "\}\}", ""), "\{")[2..-1] {
     number = split(piece, "\}")[1]
     if number == "" {
-      number = "\{coming}"
+      number = str(coming)
       coming += 1
     }
     push(values, number)
   }
-  return [sort(unique(values)), trim(text[1]) == "", trim(text[-1]) == ""]
+  return [sorted(unique(values)), trim(text[1]) == "", trim(text[-1]) == ""]
 }
 
 reference = read_text(REFERENCE)

@@ -15,7 +15,7 @@ Window: window, button, row, card, color, design, heading, image, checkbox, slid
 Output and input: print, table, input, exit, sleep, args, error
 Kinds and conversion: len, type, str, num, unit, value, approx, exact
 Numbers: abs, round, floor, ceil, sqrt, sin, cos, tan, asin, acos, atan, atan2, degrees, radians, log, exp, gcd, lcm, factorial, hex, bin, oct, bit_and, bit_or, bit_xor, bit_not, shift_left, shift_right, format, random, random_int, choice, shuffle
-Lists: push, pop, insert, remove, sort, sorted, reverse, map, filter, reduce, sum, avg, min, max, count, any, all, first, last, contains, index_of, unique, group, copy, union, intersection, difference, zip, steps
+Lists: push, pop, insert, remove, sort, sorted, reverse, map, filter, reduce, sum, avg, median, min, max, count, any, all, first, last, contains, index_of, unique, group, copy, union, intersection, difference, zip, steps
 Maps: keys, values, has, get
 Text: upper, lower, align, trim, normalize, split, split_lines, join, replace, starts_with, ends_with, chars, code_point, from_code_point
 Date and time: now, today, date, years_between, months_between, time
@@ -51,7 +51,7 @@ Colors: red #e5352c, orange #f26a0d, yellow #f8c400, lime #8fc31f, green #1c9c4c
 表示と入力: 表示, 表, 入力, 終了, 待つ, コマンド引数, エラー
 種類と変換: 長さ, 型, 文字列, 数値, 単位, 値, 近似, 正確
 数: 絶対値, 四捨五入, 切り捨て, 切り上げ, 平方根, sin, cos, tan, asin, acos, atan, atan2, 角度, ラジアン, 対数, exp, 最大公約数, 最小公倍数, 階乗, hex, bin, oct, bit_and, bit_or, bit_xor, bit_not, shift_left, shift_right, 書式, 乱数, 整数乱数, 選ぶ, 混ぜる
-リスト: 追加, 取り出す, 挿入, 削除, 並べ替え, 並べ替えた, 逆順, 変換, 絞り込み, 畳み込み, 合計, 平均, 最小, 最大, 数える, どれか, すべて, 最初, 最後, 含む, 位置, 重複なし, グループ分け, 複製, 和集合, 共通部分, 差集合, 組にする, 刻み
+リスト: 追加, 取り出す, 挿入, 削除, 並べ替え, 並べ替えた, 逆順, 変換, 絞り込み, 畳み込み, 合計, 平均, 中央値, 最小, 最大, 数える, どれか, すべて, 最初, 最後, 含む, 位置, 重複なし, グループ分け, 複製, 和集合, 共通部分, 差集合, 組にする, 刻み
 辞書: キー一覧, 値一覧, 持つ, 取得
 文字列: 大文字, 小文字, そろえる, 空白除去, 正規化, 分割, 行分割, 結合, 置換, で始まる, で終わる, 文字一覧, 文字コード, コードの文字
 日付と時刻: 現在時刻, 今日, 日付, 経過年数, 経過月数, 時刻

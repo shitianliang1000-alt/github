@@ -464,8 +464,8 @@ Commands:
   Ctrl+C          stops what is running
 > :help sorted
 sorted(list, f?, order?)
-  a sorted copy (for a map, its keys in order)
-  example: sorted(["bb", "a", "ccc"], s => len(s))  → ["a", "bb", "ccc"]
+  a sorted copy; for a map a new map, in the order of its keys or of f(value, key)
+  example: sorted({tea: 300, rice: 900}, price => price, "desc")  → {rice: 900, tea: 300}
   names: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
   other words: sort_by, sort_values, order_by, sortBy, orderBy
 > :help if km
@@ -562,7 +562,7 @@ erreur[nom]: « rien » n'est pas défini
   |
 1 | rien
   | ^^^^
-  = conseil: vouliez-vous dire « bin » ?
+  = conseil: donnez-lui d'abord une valeur (p. ex. rien = 0)
 > :lang pt
 As mensagens agora estão em português.
 > se verdadeiro { mostrar("sim") }
@@ -573,7 +573,7 @@ erro[nome]: “nenhum” não está definido
   |
 1 | nenhum
   | ^^^^^^
-  = dica: você quis dizer “num”?
+  = dica: dê um valor a ele primeiro (ex.: nenhum = 0)
 > :lang en
 Messages are now in English.
 > carré(5)
@@ -616,8 +616,8 @@ $ lang --lang ja -i
 $ lang -i
 > :ヘルプ 並べ替えた
 並べ替えた(list, f?, order?)
-  並べ替えた新しいリスト（辞書ならキーを並べたもの）
-  例: 並べ替えた(["bb", "a", "ccc"], s => 長さ(s))  → ["a", "bb", "ccc"]
+  並べ替えた新しいリスト。辞書なら、キーの順か、f(値, キー) の順に並べ替えた新しい辞書
+  例: 並べ替えた({tea: 300, rice: 900}, price => price, "desc")  → {rice: 900, tea: 300}
   名前: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
   ほかの言い方: sort_by, sort_values, order_by, sortBy, orderBy
 > ：単位

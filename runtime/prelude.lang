@@ -64,6 +64,9 @@ fn last(xs) {
 }
 
 fn first_n(xs, n) {
+  if type(xs) == "map" {
+    return in_this_order(xs, first_n(keys(xs), n))
+  }
   want_items(xs, named("first"))
   core.rt_want_int(n, 2, named("first"))
   if n <= 0 {
@@ -73,12 +76,33 @@ fn first_n(xs, n) {
 }
 
 fn last_n(xs, n) {
+  if type(xs) == "map" {
+    return in_this_order(xs, last_n(keys(xs), n))
+  }
   want_items(xs, named("last"))
   core.rt_want_int(n, 2, named("last"))
   if n <= 0 {
     return xs[1..0]
   }
   return as_list(xs[-n..-1])
+}
+
+# A map with these keys of another one.
+fn in_this_order(m, names) {
+  out = {}
+  for name in names {
+    out[name] = m[name]
+  }
+  return out
+}
+
+# What a function makes of each value of a map, and its key.
+fn of_values(m, f) {
+  out = []
+  for key, value in m {
+    push(out, core.call_back(f, value, key))
+  }
+  return out
 }
 
 # The numbers of a range as a list; a list or a text as it is.
@@ -278,6 +302,9 @@ fn reduce_from(xs, f, start) {
 }
 
 fn any_true(xs) {
+  if type(xs) == "map" {
+    return any_true(values(xs))
+  }
   want_items(xs, named("any"))
   for x in xs {
     if x {
@@ -288,6 +315,9 @@ fn any_true(xs) {
 }
 
 fn all_true(xs) {
+  if type(xs) == "map" {
+    return all_true(values(xs))
+  }
   want_items(xs, named("all"))
   for x in xs {
     if not x {
@@ -298,6 +328,10 @@ fn all_true(xs) {
 }
 
 fn any(xs, f) {
+  if type(xs) == "map" {
+    want_function(f, 2, named("any"))
+    return any_true(of_values(xs, f))
+  }
   want_items(xs, named("any"))
   for x in xs {
     want_function(f, 2, named("any"))
@@ -309,6 +343,10 @@ fn any(xs, f) {
 }
 
 fn all(xs, f) {
+  if type(xs) == "map" {
+    want_function(f, 2, named("all"))
+    return all_true(of_values(xs, f))
+  }
   want_items(xs, named("all"))
   for x in xs {
     want_function(f, 2, named("all"))
@@ -320,6 +358,9 @@ fn all(xs, f) {
 }
 
 fn count(xs) {
+  if type(xs) == "map" {
+    return len(xs)
+  }
   want_items(xs, named("count"))
   return len(xs)
 }
@@ -331,6 +372,12 @@ fn count_of(xs, what) {
       return 0
     }
     return len(split(xs, what)) - 1
+  }
+  if type(xs) == "map" {
+    if is_function(what) {
+      return count_of(of_values(xs, what), x => x)
+    }
+    return count_of(values(xs), what)
   }
   want_items(xs, named("count"))
   n = 0
@@ -460,16 +507,24 @@ fn zip(lists) {
 # ---------------------------------------------------------------- sum, min, max and avg
 
 # They take a list, a list and a function that makes a value of each item,
-# or the values themselves: sum(xs), sum(xs, x => x.price), sum(1, 2).
+# or the values themselves: sum(xs), sum(xs, x => x.price), sum(1, 2). Of a
+# map they take the values.
 fn given_list(items, name) {
   if len(items) == 0 {
     core.rt_bad_count(name, 1, nil, items)
   }
-  return len(items) <= 2 and type(items[1]) == "list"
+  if len(items) > 2 {
+    return false
+  }
+  kind = type(items[1])
+  return kind == "list" or kind == "map"
 }
 
 fn given_items(items, name) {
   if given_list(items, name) {
+    if type(items[1]) == "map" {
+      return values(items[1])
+    }
     return items[1]
   }
   return items
@@ -479,6 +534,9 @@ fn given_values(items, name) {
   if given_list(items, name) and len(items) == 2 {
     f = items[2]
     want_function(f, 2, name)
+    if type(items[1]) == "map" {
+      return of_values(items[1], f)
+    }
     found = []
     i = 0
     for x in items[1] {
@@ -514,6 +572,21 @@ fn avg(items) {
     core.fail(said("math"), said("cannot average an empty list"), nil)
   }
   return total(core.rt_on_one_scale(xs), named("avg")) / len(xs)
+}
+
+# The one in the middle when they are in order, or what lies halfway between
+# the two there.
+fn median(items) {
+  xs = in_order(given_values(items, named("median")), [], named("median"))
+  if len(xs) == 0 {
+    core.fail(said("math"), said("cannot take the median of an empty list"), nil)
+  }
+  core.rt_want_numbers(xs, named("median"))
+  half = len(xs) - 1
+  if half mod 2 == 0 {
+    return xs[half / 2 + 1]
+  }
+  return avg([[xs[(half + 1) / 2], xs[(half + 3) / 2]]])
 }
 
 fn min(items) {
@@ -581,15 +654,23 @@ fn sorted_by_two(xs, a, b) {
   return sorted_list(xs, [a, b])
 }
 
+# A map comes in the order of its keys, or of what the function makes of each
+# value and key.
 fn sorted_list(xs, options) {
   if type(xs) == "map" {
-    xs = keys(xs)
+    order = order_in(options, named("sorted"))
+    by = keys(xs)
+    if order[1] != nil {
+      by = of_values(xs, order[1])
+    }
+    return in_this_order(xs, core.rt_sorted(keys(xs), by, order[2]))
   }
   want_items(xs, named("sorted"))
   return in_order(xs, options, named("sorted"))
 }
 
-fn in_order(xs, options, name) {
+# What to sort by, a function or nil, and whether the largest comes first.
+fn order_in(options, name) {
   by = nil
   down = false
   for i, a in options {
@@ -604,6 +685,13 @@ fn in_order(xs, options, name) {
       down = largest_first(a)
     }
   }
+  return [by, down]
+}
+
+fn in_order(xs, options, name) {
+  order = order_in(options, name)
+  by = order[1]
+  down = order[2]
   ys = []
   for x in xs {
     push(ys, x)

@@ -236,7 +236,7 @@ nil[1] → error[type]: cannot index a nil with [ ]
 (a => not a)([]) → error[type]: a condition must be true or false, but got [] (list)
 (a => a and 1)(false) → false
 (a => a and 1)(true) → error[type]: a condition must be true or false, but got 1 (number)
-(a => a or 1)(true) → true
+(a => a or 1)(true) → error[type]: a condition must be true or false, but got 1 (number)
 (a => 1 < a < 3)(2) → true
 (a => 1 < a < 3)(3) → false
 (a => 1 < a < "x")(0) → false

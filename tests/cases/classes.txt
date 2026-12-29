@@ -387,7 +387,7 @@ try { print(a["x"]) } catch e { print(e) }
 try { print("x" in a) } catch e { print(e) }
 try { for i in a { print(i) } } catch e { print(e) }
 try { a() } catch e { print(e) }
-try { print(sort([a, b])) } catch e { print(e) }
+try { print(sorted([a, b])) } catch e { print(e) }
 if a { print("yes") }
 ---
 cannot order a A and a A

@@ -168,7 +168,7 @@ error[name]: 'tru' is never defined
   |
 1 | test "a" { expect tru }
   |                   ^^^
-  = hint: did you mean 'str'?
+  = hint: did you mean 'true'?
 not run: 1 problem found.
 error[syntax]: unexpected '}' (expected a value (number, string, name, …))
   --> syntax.lang:1:21

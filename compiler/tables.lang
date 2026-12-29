@@ -142,6 +142,7 @@ let BUILTINS = {
   zip: {any: "prelude.zip"},
   sum: {any: "prelude.sum"},
   avg: {any: "prelude.avg"},
+  median: {any: "prelude.median"},
   sort: {
     "1": "prelude.sort", "2": "prelude.sort_by", "3": "prelude.sort_by_two"
   },

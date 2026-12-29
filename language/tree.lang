@@ -153,12 +153,17 @@ fn defined_in(tree) {
 # call of such a name means the built-in function: total = total(xs). `made_by`
 # says whether a name is that of a built-in function.
 fn values_in(tree, made_by) {
-  values = {}
+  return names_with(tree, value => is_no_function(value, made_by))
+}
+
+# The names that a program only gives values for which is_it(value) is true.
+fn names_with(tree, is_it) {
+  found = {}
   others = {}
   walk(tree, node => {
     for name in names_of(node) {
-      if node.k in ["assign", "let"] and node.value != nil and is_no_function(node.value, made_by) {
-        values[name] = true
+      if node.k in ["assign", "let"] and node.value != nil and is_it(node.value) {
+        found[name] = true
       } else {
         others[name] = true
       }
@@ -167,7 +172,7 @@ fn values_in(tree, made_by) {
       note_all(others, f.params)
     }
   })
-  return filter(values, (yes, name) => not has(others, name))
+  return filter(found, (yes, name) => not has(others, name))
 }
 
 fn is_no_function(e, made_by) {

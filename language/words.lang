@@ -63,7 +63,7 @@ let FUNCTIONS = [
     ja: "辞書のリスト（CSV を読んだものなど）を表にします。画面の中ではその部品になり、ほかでは列をそろえた文字で表示します",
     en: "shows a list of maps, such as a CSV file that was read, as a table: a part of the window in a window, and text with straight columns elsewhere",
     example: "table([\{name: \"tea\", price: $3\}])", result: "",
-    others: ["一覧表", "tabulate", "print_table", "show_table"]
+    others: ["一覧", "一覧表", "tabulate", "print_table", "show_table"]
   },
   {
     names: ["input", "入力", "输入", "입력", "leer", "lire", "ler"],
@@ -111,7 +111,7 @@ let FUNCTIONS = [
     ja: "文字数・要素の数",
     en: "the number of characters or items",
     example: "len(\"こんにちは\")", result: "5",
-    others: ["length", "size", "strlen", "個数", "要素数", "文字数", "大きさ", "サイズ", "長度", "大小", "个数", "個數", "크기", "개수", "tamaño", "largo", "taille", "comprimento"]
+    others: ["length", "size", "strlen", "COUNTA", "件数", "個数", "要素数", "文字数", "大きさ", "サイズ", "長度", "大小", "个数", "個數", "크기", "개수", "tamaño", "largo", "taille", "comprimento"]
   },
   {
     names: ["type", "型", "类型", "타입", "tipo", "", ""],
@@ -476,9 +476,9 @@ let FUNCTIONS = [
   {
     names: ["sorted", "並べ替えた", "已排序", "정렬된", "ordenado", "trié", "ordenado"],
     sig: "sorted(list, f?, order?)", permission: "",
-    ja: "並べ替えた新しいリスト（辞書ならキーを並べたもの）",
-    en: "a sorted copy (for a map, its keys in order)",
-    example: "sorted([\"bb\", \"a\", \"ccc\"], s => len(s))", result: "[\"a\", \"bb\", \"ccc\"]",
+    ja: "並べ替えた新しいリスト。辞書なら、キーの順か、f(値, キー) の順に並べ替えた新しい辞書",
+    en: "a sorted copy; for a map a new map, in the order of its keys or of f(value, key)",
+    example: "sorted(\{tea: 300, rice: 900\}, price => price, \"desc\")", result: "\{rice: 900, tea: 300\}",
     others: ["sort_by", "sort_values", "order_by", "sortBy", "orderBy"]
   },
   {
@@ -503,7 +503,7 @@ let FUNCTIONS = [
     ja: "f が真になる要素だけを残します",
     en: "keeps the items for which f is true",
     example: "filter([1, 2, 3, 4], x => x mod 2 == 0)", result: "[2, 4]",
-    others: []
+    others: ["抽出", "抽出する", "筛选出"]
   },
   {
     names: ["reduce", "畳み込み", "归约", "줄이기", "reducir", "réduire", "reduzir"],
@@ -516,10 +516,10 @@ let FUNCTIONS = [
   {
     names: ["sum", "合計", "求和", "합계", "suma", "somme", "soma"],
     sig: "sum(list, f?)", permission: "",
-    ja: "合計（単位つきの値も足せます。文字列や無が混じっているとエラーです）",
-    en: "the total (quantities with units work; a text or nil among the values is an error)",
+    ja: "合計（単位つきの値も足せます。文字列や無が混じっているとエラーです）。この関数から `all` までは、辞書を渡すと、その値を使います",
+    en: "the total (quantities with units work; a text or nil among the values is an error); from this function to `all`, a map gives its values",
     example: "sum([1200円, 800円, 1500円])", result: "3500円",
-    others: ["total", "総和", "総計", "总和", "總和", "合计", "총합", "sumar", "additionner", "somar"]
+    others: ["total", "総和", "総計", "総額", "小計", "合算", "总和", "總和", "合计", "총합", "sumar", "additionner", "somar"]
   },
   {
     names: ["avg", "平均", "平均值", "평균", "promedio", "moyenne", "média"],
@@ -528,6 +528,14 @@ let FUNCTIONS = [
     en: "the average (of numbers only, like sum)",
     example: "avg([80, 90, 100])", result: "90",
     others: ["average", "mean", "平均値", "평균값", "media"]
+  },
+  {
+    names: ["median", "中央値", "中位数", "중앙값", "mediana", "médiane", "mediana"],
+    sig: "median(list, f?)", permission: "",
+    ja: "中央値（並べたときに真ん中に来る値。個数が偶数なら、真ん中の 2 つの平均）",
+    en: "the median: what is in the middle when they are in order, or halfway between the two there",
+    example: "median([3, 1, 9, 5])", result: "4",
+    others: ["中位數", "mediane"]
   },
   {
     names: ["min", "最小", "最小值", "최소", "mínimo", "minimum", "mínimo"],
@@ -572,16 +580,16 @@ let FUNCTIONS = [
   {
     names: ["first", "最初", "第一个", "첫째", "primero", "premier", "primeiro"],
     sig: "first(list, n?)", permission: "",
-    ja: "最初の要素（n を渡すと最初の n 個）",
-    en: "the first item (or the first n)",
+    ja: "最初の要素（n を渡すと最初の n 個。辞書なら、最初の n 組の辞書）",
+    en: "the first item (or the first n; of a map, a map with its first n)",
     example: "first([5, 6, 7])", result: "5",
     others: []
   },
   {
     names: ["last", "最後", "最后一个", "마지막", "último", "dernier", "último"],
     sig: "last(list, n?)", permission: "",
-    ja: "最後の要素（n を渡すと最後の n 個）",
-    en: "the last item (or the last n)",
+    ja: "最後の要素（n を渡すと最後の n 個。辞書なら、最後の n 組の辞書）",
+    en: "the last item (or the last n; of a map, a map with its last n)",
     example: "last([5, 6, 7], 2)", result: "[6, 7]",
     others: []
   },
@@ -607,7 +615,7 @@ let FUNCTIONS = [
     ja: "重複を取り除きます（順番はそのまま）",
     en: "drops repeated items, keeping the order",
     example: "unique([1, 2, 2, 3, 1])", result: "[1, 2, 3]",
-    others: []
+    others: ["distinct", "重複削除", "重複を除く", "ユニーク"]
   },
   {
     names: ["group", "グループ分け", "分组", "묶기", "agrupar", "grouper", "agrupar"],
@@ -767,7 +775,7 @@ let FUNCTIONS = [
     ja: "old をすべて new に置き換えます",
     en: "replaces every old with new",
     example: "replace(\"2026/12/14\", \"/\", \"-\")", result: "\"2026-12-14\"",
-    others: ["replace_all", "replaceAll"]
+    others: ["replace_all", "replaceAll", "substitute", "置き換え", "置き換える"]
   },
   {
     names: ["starts_with", "で始まる", "开头是", "시작", "empieza", "commence", "começa"],
@@ -968,7 +976,7 @@ let GROUPS = [
   ["Output and input", ["print", "table", "input", "exit", "sleep", "args", "error"]],
   ["Kinds and conversion", ["len", "type", "str", "num", "unit", "value", "approx", "exact"]],
   ["Numbers", ["abs", "round", "floor", "ceil", "sqrt", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "degrees", "radians", "log", "exp", "gcd", "lcm", "factorial", "hex", "bin", "oct", "bit_and", "bit_or", "bit_xor", "bit_not", "shift_left", "shift_right", "format", "random", "random_int", "choice", "shuffle"]],
-  ["Lists", ["push", "pop", "insert", "remove", "sort", "sorted", "reverse", "map", "filter", "reduce", "sum", "avg", "min", "max", "count", "any", "all", "first", "last", "contains", "index_of", "unique", "group", "copy", "union", "intersection", "difference", "zip", "steps"]],
+  ["Lists", ["push", "pop", "insert", "remove", "sort", "sorted", "reverse", "map", "filter", "reduce", "sum", "avg", "median", "min", "max", "count", "any", "all", "first", "last", "contains", "index_of", "unique", "group", "copy", "union", "intersection", "difference", "zip", "steps"]],
   ["Maps", ["keys", "values", "has", "get"]],
   ["Text", ["upper", "lower", "align", "trim", "normalize", "split", "split_lines", "join", "replace", "starts_with", "ends_with", "chars", "code_point", "from_code_point"]],
   ["Date and time", ["now", "today", "date", "years_between", "months_between", "time"]],
@@ -1604,5 +1612,10 @@ let MESSAGES = {
   "\{\} is today's date, and \{\} has the time too": ["今日の日付は \{\}、時刻も入ったものは \{\} です", "\{\} 是今天的日期，\{\} 还包含时间", "\{\}은(는) 오늘 날짜이고, \{\}에는 시각도 들어 있습니다", "\{\} es la fecha de hoy, y \{\} incluye también la hora", "\{\} est la date d'aujourd'hui, et \{\} contient aussi l'heure", "\{\} é a data de hoje, e \{\} inclui também a hora"],
   "\"left\", \"center\" or \"right\"": ["\"左\"、\"中央\"、\"右\" のどれか", "\"左\"、\"居中\"或\"右\"", "\"왼쪽\", \"가운데\", \"오른쪽\" 중 하나", "\"izquierda\", \"centro\" o \"derecha\"", "\"gauche\", \"centre\" ou \"droite\"", "\"esquerda\", \"centro\" ou \"direita\""],
   "'\{\}' shows the table by itself, without '\{\}'": ["「\{\}」は自分で表を表示します。「\{\}」はいりません", "“\{\}”自己就会显示表格，不需要“\{\}”", "'\{\}' 함수가 스스로 표를 보여 줍니다. '\{\}'은(는) 필요 없습니다", "«\{\}» ya muestra la tabla por sí misma, sin «\{\}»", "« \{\} » affiche le tableau tout seul, sans « \{\} »", "“\{\}” já mostra a tabela sozinha, sem “\{\}”"],
-  "'\{\}' is the number 1, 2, 3, … here, and '\{\}' the whole item, such as \{\}": ["ここでは「\{\}」は 1、2、3 … という番号、「\{\}」は要素まるごと（\{\} など）です", "在这里“\{\}”是序号 1、2、3……，“\{\}”是整个元素，例如 \{\}", "여기서 '\{\}'은(는) 1, 2, 3 … 같은 번호이고, '\{\}'은(는) \{\} 같은 항목 전체입니다", "aquí «\{\}» es el número 1, 2, 3, … y «\{\}» el elemento entero, como \{\}", "ici « \{\} » est le numéro 1, 2, 3, … et « \{\} » l'élément entier, comme \{\}", "aqui “\{\}” é o número 1, 2, 3, … e “\{\}” o item inteiro, como \{\}"]
+  "'\{\}' is the number 1, 2, 3, … here, and '\{\}' the whole item, such as \{\}": ["ここでは「\{\}」は 1、2、3 … という番号、「\{\}」は要素まるごと（\{\} など）です", "在这里“\{\}”是序号 1、2、3……，“\{\}”是整个元素，例如 \{\}", "여기서 '\{\}'은(는) 1, 2, 3 … 같은 번호이고, '\{\}'은(는) \{\} 같은 항목 전체입니다", "aquí «\{\}» es el número 1, 2, 3, … y «\{\}» el elemento entero, como \{\}", "ici « \{\} » est le numéro 1, 2, 3, … et « \{\} » l'élément entier, comme \{\}", "aqui “\{\}” é o número 1, 2, 3, … e “\{\}” o item inteiro, como \{\}"],
+  "\{\}(…) gives the values of a map as a list, and \{\}(…) its keys": ["\{\}(…) で辞書の値、\{\}(…) で辞書のキーが、リストになります", "\{\}(…) 把字典的值变成列表，\{\}(…) 把字典的键变成列表", "\{\}(…)은 사전의 값을, \{\}(…)은 사전의 키를 리스트로 만듭니다", "\{\}(…) da los valores de un diccionario como lista, y \{\}(…) sus claves", "\{\}(…) donne la liste des valeurs d'un dictionnaire, et \{\}(…) celle de ses clés", "\{\}(…) dá os valores de um dicionário como lista, e \{\}(…) as suas chaves"],
+  "the function gets the value of each key here, not the key": ["ここでは、関数に渡るのは「キー」ではなく「値」です", "这里传给函数的是“值”，不是“键”", "여기서 함수가 받는 것은 '키'가 아니라 '값'입니다", "aquí la función recibe el valor de cada clave, no la clave", "ici, la fonction reçoit la valeur de chaque clé, pas la clé", "aqui a função recebe o valor de cada chave, não a chave"],
+  "the function that \{\} gets says what to sort by, for one item at a time": ["\{\} に渡す関数は、要素を 1 つ受け取って「何の順に並べるか」を返します", "传给 \{\} 的函数每次接收一个元素，返回按什么排序", "\{\}에 주는 함수는 요소를 하나씩 받아 무엇을 기준으로 정렬할지 돌려줍니다", "la función que recibe \{\} dice según qué ordenar, para un elemento cada vez", "la fonction donnée à \{\} dit selon quoi trier, pour un élément à la fois", "a função dada a \{\} diz por que ordenar, para um item de cada vez"],
+  "a program in Lang cannot reach the network: save the data in a file, and read that": ["Lang のプログラムはネットワークにつなげません。データをファイルに保存して、それを読んでください", "Lang 程序不能访问网络：请把数据保存成文件，再读取它", "Lang 프로그램은 네트워크에 연결할 수 없습니다. 데이터를 파일로 저장해서 읽으세요", "un programa de Lang no puede acceder a la red: guarda los datos en un archivo y léelo", "un programme Lang ne peut pas accéder au réseau : enregistrez les données dans un fichier, puis lisez-le", "um programa em Lang não pode acessar a rede: salve os dados em um arquivo e leia esse arquivo"],
+  "cannot take the median of an empty list": ["空のリストの中央値は求められません", "空列表没有中位数", "빈 리스트의 중앙값은 구할 수 없습니다", "una lista vacía no tiene mediana", "une liste vide n'a pas de médiane", "uma lista vazia não tem mediana"]
 }
