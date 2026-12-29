@@ -144,27 +144,36 @@ fn c_putenv(p) {
   return 0
 }
 
-# Runs a command of the shell and waits for its end.
+# Runs a command of the shell and waits for its end. Without a command it says
+# whether there is a shell.
 fn c_system(command) {
-  if command == 0 {
-    return 1
-  }
   core.out_flush()
+  read_variables()
+  words = core.alloc(8 * COUNT + 64)
+  names = words + 32
+  for i in 0..<COUNT {
+    store(names + 8 * i, real(load(VARIABLES + 8 * i)))
+  }
+  store(names + 8 * COUNT, 0)
   if NATIVE == 0 {
-    return system(1004, command)
+    status = system(1004, command, names)
+    if status < 0 {
+      # In a browser there is none.
+      if command == 0 {
+        return 0
+      }
+      return -1
+    }
+    return status
   }
   if NATIVE == 1 {
-    read_variables()
-    words = core.alloc(8 * COUNT + 64)
-    names = words + 32
+    if command == 0 {
+      return 1
+    }
     store(words, real(start.c_text("sh")))
     store(words + 8, real(start.c_text("-c")))
     store(words + 16, real(command))
     store(words + 24, 0)
-    for i in 0..<COUNT {
-      store(names + 8 * i, real(load(VARIABLES + 8 * i)))
-    }
-    store(names + 8 * COUNT, 0)
     child = system(57)
     if child == 0 {
       system(59, real(start.c_text("/bin/sh")), real(words), real(names))

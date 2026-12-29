@@ -139,3 +139,27 @@ comment.c:1:25: error: 'x' undeclared (first use in this function)
       = aide : 'x' n'est pas déclaré. Vérifiez l'orthographe, ou déclarez-le avant de l'utiliser, par exemple : int x;
 comment.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
 exit 1
+
+=== system() of C: a command of the shell, with the variables that the program has now
++++ shell.c
+#include <stdio.h>
+#include <stdlib.h>
+int main(void) {
+  printf("before\n");
+  int status = system("echo hi; exit 3");
+  printf("%d %d\n", status >> 8, status & 127);
+  setenv("COLOR", "green light", 1);
+  unsetenv("HOME");
+  system("echo \"$COLOR, ${HOME-no home}\"");
+  printf("%d\n", system(NULL) != 0);
+  status = system("kill -9 $$");
+  printf("%d %d\n", status >> 8, status & 127);
+  return 0;
+}
+$ lang shell.c
+before
+hi
+3 0
+green light, no home
+1
+0 9

@@ -165,15 +165,17 @@ export function openWithNode(module, {
   const deeper = () => {
     if (flat) throw new NeedsRoom({ module, name, args });
   };
-  // A program that a signal ended counts as the shell does it.
-  const shell = (command, input) => {
+  // Runs a command of the shell. With `input` it reads that, and what it
+  // writes is in the result; without, it shares the screen and the keyboard.
+  const shell = (command, { cwd, env, input }) => {
     // Loading it takes time, and only few programs need it.
     const { spawnSync } = process.getBuiltinModule("node:child_process");
+    const stdio = input ? ["pipe", "pipe", "inherit"] : "inherit";
     const { status, signal, stdout } = spawnSync(command, {
-      shell: true, input, cwd: folder, stdio: ["pipe", "pipe", "inherit"], maxBuffer: 2 ** 30,
+      shell: true, cwd, env, input, stdio, maxBuffer: 2 ** 30,
     });
-    if (!stdout) return null;
-    return { code: status ?? 128 + (constants.signals[signal] ?? 0), output: stdout };
+    if (status === null && !signal) return null;
+    return { status, signal: constants.signals[signal] ?? 0, output: stdout };
   };
   world.system = nodeSystem({
     write, start, again, deeper, shell, folder, lead: (path) => whereIs(path, folder),

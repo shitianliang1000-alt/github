@@ -45,7 +45,7 @@ export function withPath(name, todo) {
 //   again    runs this program again, for call 1009
 //   deeper   called when the lang command needs a large stack from now on, for
 //            call 1017
-//   shell    runs a command of the shell, for call 1010
+//   shell    runs a command of the shell, for calls 1004 and 1010
 //   lead     follows the links in a path, for call 1006
 //   folder   where names of files without a folder are looked for
 export function nodeSystem({
@@ -312,16 +312,34 @@ export function nodeSystem({
       return bytes.length;
     },
     1003: localSeconds,
+    // Runs a command of the shell that shares the screen and the keyboard with
+    // the program, and gets these variables (their places in memory, and a 0).
+    // Returns what wait() says about it. Without a command: whether there is a
+    // shell.
+    1004(call) {
+      if (!shell) return -38;
+      if (call.number(0) === 0) return 1;
+      const env = {};
+      for (let at = call.number(1); ; at += 8) {
+        const [name] = new BigInt64Array(call.bytes(at, 8).slice().buffer);
+        if (name === 0n) break;
+        const text = call.text(Number(name));
+        env[text.slice(0, text.indexOf("="))] = text.slice(text.indexOf("=") + 1);
+      }
+      const told = shell(call.text(call.number(0)), { cwd: here, env });
+      return told ? told.signal || told.status << 8 : -1;
+    },
     ...startingCalls({ start, again }),
     // Runs a command of the shell with what it gets to read. Puts the number
-    // that it ends with, and returns how many bytes it wrote; call 1011 has
-    // them.
+    // that it ends with, as the shell counts, and returns how many bytes it
+    // wrote; call 1011 has them.
     1010(call) {
       if (!shell) return -38;
-      const told = shell(call.text(call.number(0)), call.bytes(call.number(1), call.number(2)));
+      const input = call.bytes(call.number(1), call.number(2));
+      const told = shell(call.text(call.number(0)), { cwd: here, input });
       if (!told) return -2;
       const code = new DataView(new ArrayBuffer(8));
-      code.setBigInt64(0, BigInt(told.code), true);
+      code.setBigInt64(0, BigInt(told.signal ? 128 + told.signal : told.status), true);
       call.put(call.number(3), new Uint8Array(code.buffer));
       written = told.output;
       return written.length;
