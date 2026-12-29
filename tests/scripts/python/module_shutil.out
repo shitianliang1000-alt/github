@@ -1,0 +1,30 @@
+f1 one ('shutil.SameFileError', "'a/one.txt' and 'a/one.txt' are the same file", None) ('builtins.FileNotFoundError', "[Errno 2] No such file or directory: 'no'", 2) ('builtins.IsADirectoryError', "[Errno 21] Is a directory: 'empty'", 21) ('builtins.FileNotFoundError', "[Errno 2] No such file or directory: 'no/x'", 2) ('builtins.IsADirectoryError', "[Errno 21] Is a directory: 'a'", 21)
+l1 False l2 True one.txt f2
+empty/one.txt f3 0o100600 False f4 1000000000.5 empty/one.txt empty/link True
+0o100600
+0o100644 1000000000.5
+t1 [('t1', ['b', 'dirlink'], [('link', 3, False, '0o100644'), ('one.txt', 3, False, '0o100644')]), ('t1/b', ['c'], [('two.py', 7, False, '0o100644')]), ('t1/b/c', [], [('three.txt', 256000, False, '0o100600')]), ('t1/dirlink', ['c'], [('two.py', 7, False, '0o100644')]), ('t1/dirlink/c', [], [('three.txt', 256000, False, '0o100600')])]
+('builtins.FileExistsError', "[Errno 17] File exists: 't1'", 17) t1
+t2 [('t2', ['b', 'dirlink'], [('link', 3, True, '0o120777'), ('one.txt', 3, False, '0o100644')]), ('t2/b', ['c'], [('two.py', 7, False, '0o100644')]), ('t2/b/c', [], [('three.txt', 256000, False, '0o100600')])]
+t3 [('t3', ['b', 'dirlink'], [('link', 3, False, '0o100644'), ('one.txt', 3, False, '0o100644')]), ('t3/b', [], []), ('t3/dirlink', [], [])]
+a ['b', 'dirlink', 'link', 'one.txt']
+t4 [('t4', ['dirlink'], [('link', 3, False, '0o100644'), ('one.txt', 3, False, '0o100644')]), ('t4/dirlink', ['c'], [('two.py', 7, False, '0o100644')]), ('t4/dirlink/c', [], [('three.txt', 256000, False, '0o100600')])]
+('shutil.Error', '[(\'a/broken\', \'t5/broken\', "[Errno 2] No such file or directory: \'a/broken\'")]', None) t6 ('builtins.FileNotFoundError', "[Errno 2] No such file or directory: 'no'", 2) ('builtins.NotADirectoryError', "[Errno 20] Not a directory: 'a/one.txt'", 20)
+([('a/broken', 't9/broken', "[Errno 2] No such file or directory: 'a/broken'")],) (<class 'shutil.Error'>, <class 'OSError'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>)
+('shutil.Error', "[('a/b/two.py', 't10/b/two.py', '[Errno 5] bad')]", None)
+None False ('builtins.FileNotFoundError', "[Errno 2] No such file or directory: 't1'", 2) None ('builtins.NotADirectoryError', "[Errno 20] Not a directory: 'f1'", 20) True
+lstat no FileNotFoundError [Errno 2] No such file or directory: 'no'
+scandir f1 NotADirectoryError [Errno 20] Not a directory: 'f1'
+rmdir f1 NotADirectoryError [Errno 20] Not a directory: 'f1'
+False True
+g1 False empty/g1 ['g1', 'link', 'one.txt'] empty/g1 empty/f4 ('shutil.Error', "Destination path 'empty/f4' already exists", None) ('builtins.FileNotFoundError', "[Errno 2] No such file or directory: 'no'", 2) empty/t3 ['f4', 'g1', 'link', 'one.txt', 't3'] ('shutil.Error', "Cannot move a directory 'empty' into itself 'empty/inner'.", None) None t40 ['a', 'empty', 'f3', 'l1', 'l2', 't10', 't40', 't5', 't6', 't9']
+('shutil.Error', "Destination path 'empty/f5' already exists", None) empty/f5 x
+usage True ('total', 'used', 'free') 3 ('builtins.FileNotFoundError', "[Errno 2] No such file or directory: 'no'", 2)
+/sh None None /bin/sh /bin/sh None None None
+./tool ./tool True
+os.terminal_size(columns=80, lines=24) os.terminal_size(columns=100, lines=50) 80
+os.terminal_size(columns=77, lines=5)
+abcabcabcabcabc
+256000 True True ['b1', 'c.a']
+('shutil.SpecialFileError', '`pipe` is a named pipe', None) ('shutil.SpecialFileError', '`pipe` is a named pipe', None)
+False

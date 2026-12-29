@@ -3,6 +3,7 @@
 # (the hidden module _lang): functions that are made while the program runs,
 # and the attributes of an object by a list of names.
 
+import "../begin"
 import "../../core"
 import "../calls"
 import "../errors"
@@ -116,5 +117,12 @@ fn init(slots) {
     }
     calls.call_all(types.get(o, "__post_init__"), t, 0)
   }
+  return kinds.NONE
+}
+
+# What is called at the end of the program: a list of tuples (function,
+# arguments, dict with names).
+fn at_end(functions) {
+  begin.AT_END = functions
   return kinds.NONE
 }

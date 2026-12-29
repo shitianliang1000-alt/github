@@ -133,50 +133,60 @@ fn sha512_from(h, p, n) {
   w = core.alloc(640)
   at = 0
   while at < FULL {
-    for i in 0..<16 {
-      store(w + 8 * i, load_64(q + at + 8 * i))
-    }
-    for i in 16..<80 {
-      x = load(w + 8 * i - 120)
-      y = load(w + 8 * i - 16)
-      s = bit_xor(bit_xor(rotate_right(x, 1), rotate_right(x, 8)), shift_right_u(x, 7))
-      t = bit_xor(bit_xor(rotate_right(y, 19), rotate_right(y, 61)), shift_right_u(y, 6))
-      store(w + 8 * i, load(w + 8 * i - 128) + s + load(w + 8 * i - 56) + t)
-    }
-    a = load(h)
-    b = load(h + 8)
-    c = load(h + 16)
-    d = load(h + 24)
-    e = load(h + 32)
-    f = load(h + 40)
-    g = load(h + 48)
-    z = load(h + 56)
-    for i in 0..<80 {
-      s = bit_xor(bit_xor(rotate_right(e, 14), rotate_right(e, 18)), rotate_right(e, 41))
-      one = z + s + bit_xor(bit_and(e, f), bit_and(bit_xor(e, -1), g)) + load(CUBES + 8 * i) + load(w + 8 * i)
-      s = bit_xor(bit_xor(rotate_right(a, 28), rotate_right(a, 34)), rotate_right(a, 39))
-      two = s + bit_xor(bit_xor(bit_and(a, b), bit_and(a, c)), bit_and(b, c))
-      z = g
-      g = f
-      f = e
-      e = d + one
-      d = c
-      c = b
-      b = a
-      a = one + two
-    }
-    store(h, load(h) + a)
-    store(h + 8, load(h + 8) + b)
-    store(h + 16, load(h + 16) + c)
-    store(h + 24, load(h + 24) + d)
-    store(h + 32, load(h + 32) + e)
-    store(h + 40, load(h + 40) + f)
-    store(h + 48, load(h + 48) + g)
-    store(h + 56, load(h + 56) + z)
+    sha512_block(h, q + at, w)
     at += 128
   }
   for i in 0..<8 {
     store_64(h + 8 * i, load(h + 8 * i))
   }
   return h
+}
+
+# One block of 128 bytes at p; w is room for 640 bytes.
+fn sha512_block(h, p, w) {
+  for i in 0..<16 {
+    store(w + 8 * i, load_64(p + 8 * i))
+  }
+  for i in 16..<80 {
+    x = load(w + 8 * i - 120)
+    y = load(w + 8 * i - 16)
+    s = bit_xor(bit_xor(rotate_right(x, 1), rotate_right(x, 8)), shift_right_u(x, 7))
+    t = bit_xor(bit_xor(rotate_right(y, 19), rotate_right(y, 61)), shift_right_u(y, 6))
+    store(w + 8 * i, load(w + 8 * i - 128) + s + load(w + 8 * i - 56) + t)
+  }
+  a = load(h)
+  b = load(h + 8)
+  c = load(h + 16)
+  d = load(h + 24)
+  e = load(h + 32)
+  f = load(h + 40)
+  g = load(h + 48)
+  z = load(h + 56)
+  for i in 0..<80 {
+    s = bit_xor(bit_xor(rotate_right(e, 14), rotate_right(e, 18)), rotate_right(e, 41))
+    one = z + s + bit_xor(bit_and(e, f), bit_and(bit_xor(e, -1), g)) + load(CUBES + 8 * i) + load(w + 8 * i)
+    s = bit_xor(bit_xor(rotate_right(a, 28), rotate_right(a, 34)), rotate_right(a, 39))
+    two = s + bit_xor(bit_xor(bit_and(a, b), bit_and(a, c)), bit_and(b, c))
+    z = g
+    g = f
+    f = e
+    e = d + one
+    d = c
+    c = b
+    b = a
+    a = one + two
+  }
+  store(h, load(h) + a)
+  store(h + 8, load(h + 8) + b)
+  store(h + 16, load(h + 16) + c)
+  store(h + 24, load(h + 24) + d)
+  store(h + 32, load(h + 32) + e)
+  store(h + 40, load(h + 40) + f)
+  store(h + 48, load(h + 48) + g)
+  store(h + 56, load(h + 56) + z)
+}
+
+# The bits of the square root of the prime number k, from 0.
+fn root_bits(k) {
+  return load(SQUARES + 8 * k)
 }

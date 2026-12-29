@@ -1278,6 +1278,10 @@ fn v_tobytes(m) {
   return of(kinds.BYTES, load(b + 16), load32(b + 4))
 }
 
+fn v_hex(m, sep, group) {
+  return m_hex(load(m + 8), sep, group)
+}
+
 fn v_release(v) {
   return kinds.NONE
 }

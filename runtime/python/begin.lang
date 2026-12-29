@@ -14,7 +14,8 @@ import "texts"
 import "trace"
 import "types"
 
-# Functions that the program wants to be called at the end (a list), or 0.
+# What the program wants to be called at the end, or 0: a list of tuples
+# (function, arguments, dict with names).
 var AT_END = 0
 
 fn begin() {
@@ -42,6 +43,14 @@ fn code_after(e) {
   if errors.is_a(e, kinds.SYSTEM_EXIT) {
     return code_of(load(errors.record_of(e) + 48))
   }
+  report(e)
+  if errors.is_a(e, kinds.KEYBOARD_INTERRUPT) {
+    return 130
+  }
+  return 1
+}
+
+fn report(e) {
   core.out_flush()
   t = 0
   try {
@@ -50,10 +59,6 @@ fn code_after(e) {
     t = texts.join2(load(types.of(e) + 8), "\n")
   }
   files.write_text(files.STDERR, t)
-  if errors.is_a(e, kinds.KEYBOARD_INTERRUPT) {
-    return 130
-  }
-  return 1
 }
 
 fn shown(e) {
@@ -74,13 +79,6 @@ fn code_of(v) {
   return 1
 }
 
-fn at_end(f) {
-  if AT_END == 0 {
-    AT_END = core.list_new(4)
-  }
-  core.lpush(AT_END, f)
-}
-
 fn leave(code) {
   while AT_END != 0 {
     n = load32(AT_END + 4)
@@ -92,7 +90,10 @@ fn leave(code) {
     try {
       calls.call_all(load(f + 8), load(f + 16), load(f + 24))
     } catch e {
-      code_after(e)
+      core.out_flush()
+      t = texts.join2("Exception ignored in atexit callback ", show.repr(load(f + 8)))
+      files.write_text(files.STDERR, texts.join2(t, ":\n"))
+      report(errors.caught(e, errors.FRAMES + 8))
     }
   }
   end_quickly(code)

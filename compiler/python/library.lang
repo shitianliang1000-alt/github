@@ -301,7 +301,7 @@ let THINGS = {
   from_bytes: "int:class bytes.i_from_bytes m bytes byteorder? * signed?",
   to_bytes: "int bytes.i_to_bytes t length? byteorder? * signed?",
   fromhex: "float:class methods.from_hex o string; bytes,bytearray:class bytes.m_fromhex o string",
-  hex: "float methods.hex_of n; bytes,bytearray bytes.m_hex t sep? bytes_per_sep?",
+  hex: "float methods.hex_of n; bytes,bytearray bytes.m_hex t sep? bytes_per_sep?; memoryview bytes.v_hex t sep? bytes_per_sep?",
 
   # texts and bytes
   capitalize: "str strings.s_capitalize n; bytes,bytearray bytes.m_capitalize n",

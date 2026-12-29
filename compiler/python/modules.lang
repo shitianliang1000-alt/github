@@ -36,7 +36,8 @@ let MODULES = {
     PropertyType: {type: "property"}, TracebackType: {type: "traceback"},
     UnionType: {type: "types.UnionType"},
     values_of: "m_making.values_of e o names",
-    data_init: "m_making.data_init t *args"
+    data_init: "m_making.data_init t *args",
+    at_end: "m_making.at_end o functions"
   },
   _regex: {
     find: "m_regex.find t *args",
@@ -162,6 +163,15 @@ let MODULES = {
     processors: "m_system.processors n", uname: "m_system.uname n",
     leave: "m_system.leave o code", strerror: "m_system.strerror o code"
   },
+  _digests: {
+    new: "m_hashes.new e which size parameters",
+    more: "m_hashes.more e state data", copy: "m_hashes.copy o state",
+    end: "m_hashes.end e state size",
+    stretch: "m_hashes.stretch e state size block password salt rounds length",
+    to_64: "m_hashes.to_64 o data", from_64: "m_hashes.from_64 e data strict",
+    crc32: "m_hashes.crc32 e data start",
+    adler32: "m_hashes.adler32 e data start"
+  },
   _string: {
     ascii_letters: {text: LETTERS + CAPITALS}, ascii_lowercase: {text: LETTERS},
     ascii_uppercase: {text: CAPITALS}, digits: {text: DIGITS},
@@ -208,10 +218,11 @@ let FIRST = {
 # that is not the one with its name, and the modules that others need.
 let FILES = [
   "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making",
-  "regex", "system"
+  "regex", "system", "hashes"
 ]
 let USES = {
   _lang: ["making"], _regex: ["regex"], _string: ["string"], _os: ["system"],
+  _digests: ["digests", "hashes"],
   sys: ["records", "sys"], time: ["records", "strptime", "time"],
   random: ["digests", "random"]
 }

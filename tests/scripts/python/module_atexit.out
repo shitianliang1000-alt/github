@@ -1,0 +1,5 @@
+True
+the first argument must be callable
+end
+f 5 2
+last
