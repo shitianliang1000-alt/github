@@ -1,0 +1,604 @@
+How people write who know Python, JavaScript or C: what Lang says, and what
+`lang fix` makes of it. See tests/language.mjs for the format.
+
+=== words for nil, true and false
+? mend en
+print(None, undefined, True, False)
+---
+4 changes
+print(nil, nil, true, false)
+
+=== blocks after a colon
+? mend en
+def grade(score):
+    """What a score is worth."""
+    if score >= 80:
+        return "A"
+    elif score >= 60:
+        return "B"
+    else:
+        return "C"
+
+for s in [90, 65, 30]:
+    print(grade(s))
+---
+12 changes
+fn grade(score) {
+    # What a score is worth.
+    if score >= 80 {
+        return "A"
+    }
+    else if score >= 60 {
+        return "B"
+    }
+    else {
+        return "C"
+    }
+}
+
+for s in [90, 65, 30] {
+    print(grade(s))
+}
+
+=== a block after a colon in the same line, and an empty one
+? mend en
+x = 3
+while x > 0: x -= 1
+if x == 0:
+    pass
+else:
+    print(x)
+---
+7 changes
+x = 3
+while x > 0 { x -= 1 }
+if x == 0 {
+}
+else {
+    print(x)
+}
+
+=== try and except
+? mend en
+try:
+    x = 1 / 0
+except ZeroDivisionError as e:
+    print("error", e)
+finally:
+    print("done")
+---
+7 changes
+try {
+    x = 1 / 0
+}
+catch e {
+    print("error", e)
+}
+finally {
+    print("done")
+}
+
+=== catch with parentheses
+? mend en
+try { x = num("a") } catch (e) { print(e) }
+---
+1 changes
+try { x = num("a") } catch e { print(e) }
+
+=== range leaves out its end, and Lang does not
+? mend en
+for i in range(3) { print(i) }
+for i in range(1, 11) { print(i) }
+for i in range(10, 0, -3) { print(i) }
+xs = [4, 5]
+for i in range(len(xs)) { print(xs[i]) }
+print(len(range(5)))
+for i in range(0, len(xs), 2) { print(xs[i]) }
+for i in range(len(xs) - 1, -1, -1) { print(xs[i]) }
+---
+7 changes
+for i in 0..2 { print(i) }
+for i in 1..10 { print(i) }
+for i in steps(10, 1, -3) { print(i) }
+xs = [4, 5]
+for i in 1..len(xs) { print(xs[i]) }
+print(len(0..4))
+for i in steps(1, len(xs), 2) { print(xs[i]) }
+for i in steps(len(xs), 1, -1) { print(xs[i]) }
+
+=== range with names
+? mend en
+n = 7
+for i in range(n) { print(i) }
+for i in range(1, n + 1) { print(i) }
+for i in range(0, n, 2) { print(i) }
+for i in range(n, 0, -1) { print(i) }
+---
+4 changes
+n = 7
+for i in 0..<n { print(i) }
+for i in 1..n { print(i) }
+for i in steps(0, n - 1, 2) { print(i) }
+for i in steps(n, 1, -1) { print(i) }
+
+=== range with a step that nobody can see
+? problems en
+n = 7
+for i in range(0, 5, n) { print(i) }
+---
+2:10-2:24 error name: 'range' is never defined
+  a row of numbers is written like this, and both ends belong to it: steps(0, 10, 2)
+
+=== the loops of C and JavaScript
+? mend en
+for (let i = 0; i < 3; i++) { print(i) }
+for (var i = 1; i <= 3; i += 1) { print(i) }
+for (const x of [1, 2]) { print(x) }
+---
+3 changes
+for i in 0..2 { print(i) }
+for i in 1..3 { print(i) }
+for x in [1, 2] { print(x) }
+
+=== adding one
+? mend en
+x = 5
+x++
+print(x)
+---
+1 changes
+x = 5
+x += 1
+print(x)
+
+=== words before a name
+? mend en
+const rate = 5
+int count = 3
+print(rate, count)
+---
+2 changes
+rate = 5
+count = 3
+print(rate, count)
+
+=== let for what changes
+? mend en
+let total = 0
+for x in [1, 2] { total += x }
+print(total)
+---
+1 changes
+var total = 0
+for x in [1, 2] { total += x }
+print(total)
+
+=== types
+? mend en
+x: int = 5
+fn add(a: number, b: number) -> number { return a + b }
+print(add(x, 1))
+---
+4 changes
+x = 5
+fn add(a, b) { return a + b }
+print(add(x, 1))
+
+=== values in texts
+? mend en
+x = 3.14159
+print(f"x is {x}")
+print(f"{x:.2f}")
+print(`x is ${x}`)
+---
+4 changes
+x = 3.14159
+print("x is {x}")
+print("{format(x, 2)}")
+print("x is {x}")
+
+=== %.2f and {:.2f}
+? problems en
+print("%.2f" % 3.14159)
+---
+1:14-1:15 error syntax: % means percent here
+  in Lang this is written: format(x, 2)
+
+=== a text with places for values
+? problems en
+print("{:.2f}".format(3.14159))
+---
+1:9-1:10 error syntax: unexpected ':' (expected a value (number, string, name, …))
+  in Lang this is written: format(x, 2)
+
+=== comments
+? mend en
+// the first
+print(1)
+/* the second */
+print(2)
+---
+2 changes
+# the first
+print(1)
+# the second
+print(2)
+
+=== a division without a rest
+? mend en
+x = 7
+print(x // 2, (x + 1) // 2, 7 // 2)
+---
+3 changes
+x = 7
+print(floor(x / 2), floor((x + 1) / 2), floor(7 / 2))
+
+=== the rest of a division
+? mend en
+x = 7
+if x % 2 == 0 { print("even") }
+---
+1 changes
+x = 7
+if x mod 2 == 0 { print("even") }
+
+=== but a percentage with a number
+? problems en
+print(7 % 2)
+---
+1:9-1:10 error syntax: % means percent here
+  for the remainder of a division write 7 mod 3 (which is 1)
+
+=== equal
+? mend en
+x = nil
+print(x === nil, x !== nil, x is nil, x is not nil)
+---
+4 changes
+x = nil
+print(x == nil, x != nil, x == nil, x != nil)
+
+=== a choice
+? mend en
+x = 5
+print(x > 3 ? "big" : "small")
+print("big" if x > 3 else "small")
+---
+2 changes
+x = 5
+print(if x > 3 then "big" else "small")
+print(if x > 3 then "big" else "small")
+
+=== then, and the block in the next lines
+? problems en
+x = 5
+if x > 3 then
+  print("big")
+end
+---
+2:14-3:1 error syntax: unexpected end of line (expected {)
+  in Lang this is written: if x > 3 then { … }
+
+=== a function without a name
+? mend en
+f = lambda x: x + 1
+print(f(1))
+---
+1 changes
+f = x => x + 1
+print(f(1))
+
+=== lists made of lists
+? mend en
+xs = [3, 1, 2]
+print([x * 2 for x in xs])
+print([x * 2 for x in xs if x > 1])
+print([x for x in xs if x > 1])
+print(sum(x * 2 for x in xs))
+print([i for i in range(5)])
+---
+6 changes
+xs = [3, 1, 2]
+print(map(xs, x => x * 2))
+print(map(filter(xs, x => x > 1), x => x * 2))
+print(filter(xs, x => x > 1))
+print(sum(map(xs, x => x * 2)))
+print(0..4)
+
+=== a map made of a list
+? problems en
+squares = {n: n * n for n in [1, 2]}
+---
+1:21-1:24 error syntax: unexpected 'for' (expected })
+  in Lang this is written: for x in xs { m[x] = x * 2 }
+
+=== a part of a list
+? mend en
+xs = [3, 1, 2]
+print(xs[1:3], xs[1:], xs[:2], xs[:-1])
+---
+4 changes
+xs = [3, 1, 2]
+print(xs[2..3], xs[2..-1], xs[1..2], xs[1..-2])
+
+=== the last item
+? problems en
+xs = [3, 1, 2]
+print(xs[len(xs) - 1], xs[xs.length - 1])
+---
+2:7-2:22 warning value: positions start at 1, so this is not the last one
+  did you mean 'xs[-1]'?
+  2:7-2:22 becomes "xs[-1]"
+2:24-2:41 warning value: positions start at 1, so this is not the last one
+  did you mean 'xs[-1]'?
+  2:24-2:41 becomes "xs[-1]"
+
+=== sorted with names of arguments
+? mend en
+xs = [3, 1, 2]
+print(sorted(xs, key=lambda x: -x), sorted(xs, reverse=True))
+---
+3 changes
+xs = [3, 1, 2]
+print(sorted(xs, x => -x), sorted(xs, "desc"))
+
+=== print with end
+? problems en
+print("a", end="")
+---
+1:15-1:16 error syntax: unexpected '=' (expected ))
+  in Lang this is written: print(join(xs, " "))
+
+=== a text that joins a list
+? mend en
+print(",".join(["a", "b"]))
+---
+1 changes
+print(join(["a", "b"], ","))
+
+=== numbers out of texts
+? mend en
+print(int("3") + float("2.5"))
+---
+1 changes
+print(num("3") + float("2.5"))
+
+=== int of a number
+? problems en
+print(int(2.5))
+---
+1:7-1:10 error name: 'int' is never defined
+  num("3.7") makes a number of a text; floor(3.7) leaves out what comes after the point
+
+=== a map: every pair, and taking one out
+? mend en
+d = {"a": 1}
+for k, v in d.items() { print(k, v) }
+del d["a"]
+---
+2 changes
+d = {"a": 1}
+for k, v in d { print(k, v) }
+remove(d, "a")
+
+=== math, random and other modules
+? mend en
+import math
+import random
+from datetime import date
+print(math.sqrt(2), Math.max(1, 2), random.randint(1, 6), date.today(), math.pi)
+---
+8 changes
+print(sqrt(2), max(1, 2), random_int(1, 6), today(), pi)
+
+=== console.log
+? mend en
+console.log("hi")
+---
+1 changes
+print("hi")
+
+=== raise and assert
+? mend en
+assert 1 == 1
+raise "wrong"
+---
+2 changes
+expect 1 == 1
+throw "wrong"
+
+=== several names at once
+? mend en
+a, b = 1, 2
+print(a, b)
+---
+1 changes
+a = 1; b = 2
+print(a, b)
+
+=== a function that is async
+? mend en
+async function main() { print(1) }
+main()
+---
+1 changes
+function main() { print(1) }
+main()
+
+=== a class of Python
+? problems en
+class Dog {
+  fn __init__(self, name) { self.name = name }
+}
+---
+2:15-2:19 error syntax: 'self' is a keyword and cannot be used as a name
+  in Lang this is written: class Dog { name; fn greet() { print("{self.name}: Woof!") } }
+
+=== and its methods
+? mend en
+class Dog {
+  name
+  fn bark(self) { return self.name + " says woof" }
+  fn call(self, times) { return self.name * times }
+}
+print(Dog("Pochi").bark())
+---
+2 changes
+class Dog {
+  name
+  fn bark() { return self.name + " says woof" }
+  fn call(times) { return self.name * times }
+}
+print(Dog("Pochi").bark())
+
+=== switch
+? problems en
+switch 3 { case 1: print("a") }
+---
+1:18-1:19 error syntax: unexpected ':' (expected end of line)
+  in Lang this is written: match x { 1 => print("one"); else => print("many") }
+
+=== enumerate
+? problems en
+for i, x in enumerate(["a", "b"]) { print(i, x) }
+---
+1:13-1:22 error name: 'enumerate' is never defined
+  in Lang this is written: for i, x in xs { print(i, x) }
+
+=== a question mark before a point
+? problems en
+row = {n: 1}
+print(row?.n)
+---
+2:10-2:11 error syntax: unexpected character '?'
+  in Lang this is written: get(x, "name")
+
+=== printf
+? problems en
+printf("%d", 3)
+---
+1:1-1:7 error name: 'printf' is never defined
+  in Lang this is written: print("x = {x}")
+
+=== a function that is not there
+? problems en
+x = 2.5
+print(x.toFixed(2), [1].forEach(print))
+---
+2:7-2:16 error name: there is no function named 'toFixed'
+  in Lang this is written: format(x, 2)
+2:21-2:32 error name: there is no function named 'forEach'
+  in Lang this is written: for x in xs { print(x) }
+
+=== a method that Lang does not have
+? problems en
+"a".zfill(3)
+---
+1:1-1:10 error name: there is no function named 'zfill'
+
+=== if after then
+? problems en
+if 2 > 1 then if 3 > 1 then print(1) else print(2)
+---
+1:15-1:17 error syntax: unexpected 'if' (expected {)
+  in Lang this is written: if 2 > 1 then { … }
+
+=== a colon in Japanese
+? mend ja
+点 = 72
+もし 点 >= 60:
+    表示("合格")
+それ以外なら:
+    表示("不合格")
+---
+5 changes
+点 = 72
+もし 点 >= 60 {
+    表示("合格")
+}
+でなければ {
+    表示("不合格")
+}
+
+=== words that people use in Japanese
+? mend ja
+もし 3 > 2 {
+  出力("はい")
+} 違えば {
+  出力("いいえ")
+}
+表示(無い)
+---
+2 changes
+もし 3 > 2 {
+  出力("はい")
+} でなければ {
+  出力("いいえ")
+}
+表示(無)
+
+=== Python with Japanese names
+? problems ja
+合計額 = 0
+for 値段 in [100, 250]:
+    合計額 += 値段
+print(f"合計: {合計額:.0f}円")
+---
+2:21-2:22 error 書き方: ここに 「:」 は書けません（{が必要です）
+  Lang ではこう書きます: for 値段 in [100, 250] { … }
+  2:21-2:22 becomes " {"
+  3:14-3:14 becomes "\n}"
+
+=== in Chinese
+? problems zh
+# lang: zh
+总数 = 0
+对于 i 在 range(1, 4):
+    总数 += i
+---
+3:19-3:20 error 语法: 这里不能写“:”（需要 {）
+  在 Lang 中这样写：对于 i 在 range(1, 4) { … }
+  3:19-3:20 becomes " {"
+  4:12-4:12 becomes "\n}"
+
+=== in Korean
+? problems ko
+# lang: ko
+점수 = 72
+출력("합격" if 점수 >= 60 else "불합격")
+---
+3:9-3:11 error 문법: 예상하지 못한 'if' () 필요)
+  Lang에서는 이렇게 씁니다: if 점수 >= 60 then "합격" else "불합격"
+  3:4-3:31 becomes "if 점수 >= 60 then \"합격\" else \"불합격\""
+
+=== in Spanish
+? problems es
+# lang: es
+nombres = ["Ana", "Luis"]
+mostrar([n.upper() for n in nombres])
+mostrar(nombres[0:1])
+---
+3:20-3:23 error sintaxis: «for» inesperado (se esperaba ])
+  en Lang se escribe así: map(nombres, n => n.upper())
+  3:9-3:37 becomes "map(nombres, n => n.upper())"
+
+=== in French
+? problems fr
+# lang: fr
+x = 3
+x++
+afficher(x === 4)
+---
+3:4-4:1 error syntaxe: fin de ligne inattendue (il fallait une valeur (nombre, texte, nom…))
+  en Lang, cela s'écrit ainsi : x += 1
+  3:2-3:4 becomes " += 1"
+
+=== in Portuguese
+? problems pt
+# lang: pt
+const taxa = 10
+mostrar(taxa, None)
+---
+2:12-2:13 error sintaxe: “=” inesperado (esperava-se o fim da linha)
+  em Lang isto se escreve assim: taxa = 10
+  2:1-2:7 becomes ""

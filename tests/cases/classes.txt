@@ -285,18 +285,26 @@ print(B().change())
 A(x: 2)
 error[name]: 'x' is a constant (let) and cannot be changed
   line 4
+=== a method that nothing has is found before the program starts
+class Account { fn deposit(amount) { amount } }
+print("before")
+print(Account().depositt(1))
+---
+error[name]: there is no function named 'depositt'
+  line 3
 === mistakes with fields and methods
 class Account {
   owner
   balance = 0
   fn deposit(amount) { self.balance += amount }
 }
+class Dog { fn bark() { "woof" } }
 a = Account("Ann")
 try { a.nope = 1 } catch e { print(e) }
 try { a.nope += 1 } catch e { print(e) }
 try { a.nope } catch e { print(e) }
 try { a.nope() } catch e { print(e) }
-try { a.depositt(1) } catch e { print(e) }
+try { a.bark() } catch e { print(e) }
 try { a.deposit() } catch e { print(e) }
 try { a.deposit(1, 2) } catch e { print(e) }
 try { a.deposit(amunt: 2) } catch e { print(e) }
@@ -316,7 +324,7 @@ Account has no field named 'nope'
 Account has no field named 'nope'
 Account has no field or method named 'nope'
 Account has no field or method named 'nope'
-Account has no field or method named 'depositt'
+Account has no field or method named 'bark'
 Account.deposit(amount) takes 1 argument (0 given)
 Account.deposit(amount) takes 1 argument (2 given)
 Account.deposit(amount) has no parameter named 'amunt'
@@ -426,3 +434,12 @@ fn unit() { Square() }
 ---
 Square(side: 3) 9 24 Cube(side: 2) 6 Square(side: 1)
 square Square(side: 5)
+=== a copy of an object is another one
+class Dog { name; tricks = []; let legs = 4; fn str() { "{self.name}: {self.tricks}" } }
+a = Dog("Pochi")
+b = copy(a)
+b.name = "Hachi"
+push(b.tricks, "sit")
+print(a, b, a == b, b.legs)
+---
+Pochi: ["sit"] Hachi: ["sit"] false 4

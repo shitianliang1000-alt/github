@@ -154,7 +154,7 @@ statement   = ( "let" | "var" ) NAME "=" expression
             | expression ( "=" | "+=" | "-=" | "*=" | "/=" ) expression
             | "fn" NAME parameters body
             | "return" [ expression ]
-            | "if" expression [ "then" ] block { "else" "if" expression [ "then" ] block } [ "else" block ]
+            | choice
             | "while" expression block
             | "repeat" [ expression ] block
             | "for" NAME [ "," NAME ] "in" expression block
@@ -170,6 +170,8 @@ statement   = ( "let" | "var" ) NAME "=" expression
             | NAME argument { "," argument } [ block ]
             | block
             | expression [ block ] .
+choice      = "if" expression branch { "else" "if" expression branch } [ "else" ( block | statement ) ] .
+branch      = [ "then" ] block | "then" statement .
 member      = [ "let" | "var" ] NAME [ "=" expression ]
             | "fn" NAME parameters body .
 
@@ -180,7 +182,8 @@ body        = block | "=>" ( block | expression ) .
 expression  = conjunction { "or" conjunction } .
 conjunction = negation { "and" negation } .
 negation    = "not" negation | comparison .
-comparison  = conversion { ( "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" ) conversion } .
+comparison  = conversion "not" "in" conversion
+            | conversion { ( "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" ) conversion } .
 conversion  = range { ( "->" | "to" ) unit } .
 range       = sum [ ( ".." | "..<" ) sum ] .
 sum         = product { ( "+" | "-" ) product } .
@@ -194,7 +197,8 @@ value       = NUMBER [ unit ] | CURRENCY NUMBER | TEXT | "true" | "false" | "nil
             | "{" [ key ":" expression { "," key ":" expression } ] "}"
             | NAME "=>" ( block | expression )
             | [ "fn" ] parameters body
-            | "match" expression "{" { case } "}" .
+            | "match" expression "{" { case } "}"
+            | choice .
 key         = NAME | NUMBER | TEXT .
 case        = ( pattern { "," pattern } | "else" | "_" ) "=>" ( block | statement ) .
 pattern     = expression | [ sum ] ( ".." | "..<" ) [ sum ] .
@@ -208,6 +212,8 @@ unit        = UNITNAME [ "^" [ "-" ] NUMBER ] { ( "/" | "*" ) UNITNAME [ "^" [ "
 - Without `fn`, the body of a function that has no name follows `=>`.
 - `test`, `needs` and `class` stand at the top level of a file, `return` in a function, `break` and `continue` in a loop, `self` in a method.
 - After a number, `/` and `*` belong to its unit when no space is around them: `60 km/h` is a speed.
+- After `then` and `else`, one statement may stand without `{ }`. After `then` it cannot be another `if`, because nobody could see whose `else` follows; in `{ }` or `( )` it can.
+- A `choice` that is a value needs an `else`. Its `else` goes as far as it can: `if a then 1 else 2 + 10` is `if a then 1 else (2 + 10)`.
 
 ## Values
 
@@ -349,6 +355,7 @@ A name gets a value by `=`, `let`, `var`, `for`, `fn`, `class`, `import`, `catch
 - The file and every function have variables of their own. Blocks do not: what gets a value in an `if` or a loop is there after it too.
 - Inside a function, the variables around it can be read and changed. `x = 1` changes the nearest variable `x` that has a value: first one of the function, then of the functions around it, then of the file. If there is none, the function gets a new one.
 - `let` and `var` always make a variable of the function (or file) they are in. A variable made with `let` is constant: giving it another value is an error. What is in a list or map can still change. Another `let`, `var` or `for` with the same name makes it anew.
+- When a name gets its value in one place, a `let`, and a later line changes it, the program does not start.
 - The names of built-in functions, and `pi`, are used when there is no variable of that name. So a program can use them for itself.
 - A name that gets no value anywhere in the file is an error before the program starts. Reading one that has no value yet is an error when it happens.
 
@@ -361,14 +368,21 @@ fn add(n) {
 add(2)
 add(3)
 print(count)
-let limit = 10
-limit = 20
 ```
 
 ```text
 5
+```
+
+```lang
+let limit = 10
+print(limit)
+limit = 20
+```
+
+```text
 error[name]: 'limit' is a constant (let) and cannot be changed
-  --> example.lang:10
+  --> example.lang:3
 ```
 
 ```lang
@@ -410,7 +424,7 @@ The parts of an expression are worked out from left to right, each once. These a
 | `+` `-` | from the left |
 | `..` `..<` | |
 | `->` `to` | |
-| `==` `!=` `<` `<=` `>` `>=` `in` | can be chained |
+| `==` `!=` `<` `<=` `>` `>=` `in` `not in` | can be chained, but for `not in` |
 | `not` | |
 | `and` | |
 | `or` | |
@@ -447,7 +461,7 @@ A condition is `true` or `false`; `nil` counts as `false`. Any other value is an
 
 `a < b < c` means `a < b and b < c`, with `b` worked out once. This goes for all comparisons.
 
-`x in xs` is true when a list has an item equal to `x`, a map has the key `x`, a text contains the text `x`, or `x` is a whole number of the range. A quantity and a range cannot be compared, which is an error.
+`x not in xs` is `not (x in xs)`. `x in xs` is true when a list has an item equal to `x`, a map has the key `x`, a text contains the text `x`, or `x` is a whole number of the range. A quantity and a range cannot be compared, which is an error.
 
 ```lang
 age = 15
@@ -760,6 +774,23 @@ error[type]: sum needs numbers, but one of the values is nil
 `x = value` gives a value to a variable, `xs[i] = value` to a position or key, `x.name = value` to a key of a map or a field of an object. A key that is not there is added; a position has to exist.
 
 `x += value` means `x = x + value`, and `-=`, `*=`, `/=` in the same way. The right side is worked out first, then `x` is read. For `xs[i] += value`, `xs` and `i` are worked out once, before the right side.
+
+### Choosing
+
+`if condition { … } else { … }` runs one of its blocks. It is a value as well: that of the last statement in the block that ran.
+
+```lang
+age = 10
+price = if age < 12 { 500 } else { 1000 }
+name = if age < 6 then "small child" else if age < 18 then "child" else "adult"
+print(price, name)
+if age < 6 then print("free") else print("{price} yen")
+```
+
+```text
+500 child
+500 yen
+```
 
 ### Loops
 
@@ -1094,7 +1125,7 @@ error[test]: expectation failed: half(3) == 1
 | a power with a whole exponent | about 8,000,000 bits |
 | the digits of a number written with an exponent | 20,000 |
 | a repeated text or list | 100,000,000 bytes or items |
-| `range(…)` with a step | 50,000,000 numbers |
+| `steps(…)` | 50,000,000 numbers |
 | the memory of an executable, also with `lang FILE` | as much as the computer has, or as the system allows it |
 | the memory of a WebAssembly module | 4 GB, or as much as the browser allows |
 

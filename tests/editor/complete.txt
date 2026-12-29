@@ -271,11 +271,11 @@ fenêtre "Minuteur" {
 2:3-2:6
 builtin | rangée | rangée {⏎  «»⏎} | rangée { … } | puts what the block has side by side
 builtin | aléatoire | aléatoire()«» | aléatoire() | a random number from 0 up to (not including) 1
-builtin | intervalle | intervalle(«») | intervalle(n) / range(a, b, step?) | the numbers 1 to n, or a to b (both ends included)
 builtin | entier_aléatoire | entier_aléatoire(«») | entier_aléatoire(a, b) | a random whole number from a to b
-builtin | range | range(«») | range(n) / range(a, b, step?) | the numbers 1 to n, or a to b (both ends included)
 builtin | random | random()«» | random() | a random number from 0 up to (not including) 1
-and 4 more
+builtin | random_int | random_int(«») | random_int(a, b) | a random whole number from a to b
+builtin | random_matrix | random_matrix(«») | random_matrix(rows, columns, start?) | chance numbers from 0 up to 1, the same in every run; another start gives others
+and 2 more
 
 === a timer
 ? complete zh

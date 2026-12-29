@@ -53,6 +53,9 @@ fn look_inside(s, node) {
     for arm in node.arms {
       look_at_values(s, arm.body, true)
     }
+  } else if get(node, "gives", false) {
+    look_at_values(s, node.then, true)
+    look_at_values(s, tree.some(node.els), true)
   } else if function_in(s, node) == "window" {
     look_at_window(s, node)
     look_at_words(s, node, map(SHEETS, tones.find))
@@ -108,7 +111,7 @@ fn look_at_values(s, nodes, kept) {
 # Whether an expression only has a value. One with a call can do anything, and
 # x.name is a call if x has no such field.
 fn is_idle(e) {
-  if e.k in ["call", "method", "field", "match"] {
+  if e.k in ["call", "method", "field", "match", "if"] {
     return false
   }
   return e.k == "lambda" or all(tree.parts_of(e), is_idle)
@@ -290,7 +293,7 @@ fn note_lost(s, change, first, window) {
 
 # Whether a value is the same wherever it is written.
 fn is_constant(e) {
-  return not (e.k in ["name", "call", "method", "field", "match", "lambda", "self"]) and
+  return not (e.k in ["name", "call", "method", "field", "match", "if", "lambda", "self"]) and
     all(tree.parts_of(e), is_constant)
 }
 

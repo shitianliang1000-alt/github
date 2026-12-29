@@ -196,6 +196,9 @@ nil[1] → error[type]: cannot index a nil with [ ]
 (a => [a == 1, a == nil, a == true, a == "a", 2 != a])("a") → [false, false, false, true, true]
 (a => [a == 1, a == nil, a == true, a == "a", 2 != a])(2 ^ 70) → [false, false, false, false, true]
 ((a, b) => a in b)(1, [1, 2]) → true
+((a, b) => a not in b)(1, [1, 2]) → false
+((a, b) => a not in b)("b", {a: 1}) → true
+((a, b) => a not in b)(1, 5) → error[type]: cannot look inside a number ('in' works with lists, maps and strings)
 ((a, b) => a in b)(3, [1, 2]) → false
 ((a, b) => a in b)("b", "abc") → true
 ((a, b) => a in b)("a", {a: 1}) → true

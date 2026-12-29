@@ -25,7 +25,7 @@ let EXAMPLES = {
   var: "var total = 0",
   fn: "fn double(x) \{ return x * 2 \}",
   if: "if x > 3 \{ print(\"big\") \} else \{ print(\"small\") \}",
-  then: "if x > 3 then \{ print(\"big\") \}",
+  then: "y = if x > 3 then 10 else 5",
   while: "while x < 10 \{ x += 1 \}",
   repeat: "repeat 3 \{ print(\"hello\") \}",
   for: "for x in [1, 2, 3] \{ print(x) \}",

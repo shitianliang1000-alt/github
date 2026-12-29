@@ -1620,10 +1620,9 @@ def b_last(xs, n=None):
     return xs[len(xs) - min(len(xs), max(0, n)):]
 
 
-def b_range(a, b=None):
-    if b is None:
-        return Range(1, _int(a))
-    return Range(_int(a), _int(b))
+def b_steps(a, b, step):
+    a, b, step = _int(a), _int(b), _int(step)
+    return list(range(a, b + (1 if step > 0 else -1), step))
 
 
 def as_list(xs, fn):

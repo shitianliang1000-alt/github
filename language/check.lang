@@ -11,6 +11,7 @@ import "alike"
 import "designing"
 import "detect"
 import "doubts"
+import "habits"
 import "kana"
 import "languages"
 import "lexer"
@@ -67,6 +68,12 @@ fn add_mistake(c) {
   m = c.mistake
   problem = add_problem(c, "error", "syntax", m.message, m.hint, m.start, m.end)
   problem.fixes = get(m, "fixes", [])
+  habit = habits.in_mistake(c.src, c.toks, m)
+  if habit != nil {
+    problem.hint = habit.hint
+    problem.fixes = habit.fixes
+    return nil
+  }
   meant = comparison_meant(c.toks, m.start)
   if meant != nil {
     problem.hint = messages.say("did you mean '\{\}'?", [meant.text])
@@ -253,8 +260,14 @@ fn check_tree(c) {
   # The problem each name is in, and what to write in its place.
   c.reported = {}
   c.covered = 0
+  c.all_keys = tree.has_all_keys(c.tree)
+  # Where loops over the pairs of a map end: for k, v in m.items()
+  c.over_pairs = {}
+  # Where names are that check_call has spoken about.
+  c.known_calls = {}
   tree.walk(c.tree, node => note_folder(c, node))
   tree.walk(c.tree, node => check_node(c, node))
+  check_constants(c)
   tree.walk(c.tree, node => check_import(c, node))
   tree.walk(c.tree, node => check_colors(c, node))
   tree.walk(c.tree, node => check_design(c, node))
@@ -656,11 +669,20 @@ fn value_of(node) {
 
 fn check_node(c, node) {
   k = node.k
+  if k == "for" and node.b != nil and node.iter.k == "method" and len(node.iter.args) == 0 {
+    c.over_pairs[str(node.iter.end)] = node.a + ", " + node.b
+  }
+  if k == "call" and node.f.k == "name" or k == "method" {
+    check_call(c, node)
+  }
   if k != "name" and k != "method" and k != "field" {
     return nil
   }
   name = node.name
   of_something = k != "name"
+  if of_something and check_path(c, node) {
+    return nil
+  }
   if of_something and has(c.members, name) {
     return nil
   }
@@ -678,10 +700,13 @@ fn check_node(c, node) {
     }
     return nil
   }
+  if k == "method" and reading == nil and not has(c.names, name) {
+    unknown_method(c, node)
+  }
   if of_something or reading != nil or has(c.names, name) or languages.is_constant(name) {
     return nil
   }
-  if node.end <= c.covered {
+  if node.end <= c.covered or has(c.known_calls, str(node.start)) {
     # A part of the name in the last problem: デ－タ
     return nil
   }
@@ -694,6 +719,192 @@ fn check_node(c, node) {
   } else if known.text != nil {
     push(known.problem.fixes, {start: node.start, end: node.end, text: known.text})
   }
+}
+
+# let x = 1 and later x = 2: elsewhere let starts what can change. Looks only at
+# names that get their value in one place, besides such changes.
+fn check_constants(c) {
+  found = {given: {}, changes: [], functions: []}
+  tree.walk(c.tree, node => note_given(found, node))
+  for node in found.changes {
+    name = node.target.name
+    places = get(found.given, name, [])
+    if len(places) == 1 and places[1].k == "let" and places[1].constant and places[1].start < node.start and
+        node.end <= end_of_names(found, places[1]) {
+      word = places[1].start
+      problem = add_problem(c, "error", "name",
+        messages.say(messages.for_constants(), [name, languages.spelled("let")]),
+        messages.say("declare it with \{\} \{\} = … to allow changes", [languages.spelled("var"), name]),
+        node.target.start, node.target.end)
+      i = index_of(c.toks.starts, word)
+      if i != nil {
+        problem.fixes = [{start: word, end: c.toks.ends[i], text: languages.spelled("var")}]
+      }
+    }
+  }
+}
+
+# Where the function (or the file) ends that a name of this place belongs to.
+fn end_of_names(found, node) {
+  end = nil
+  # The functions inside come after those around them.
+  for f in found.functions {
+    if f.start <= node.start and node.end <= f.end {
+      end = f.end
+    }
+  }
+  if end == nil {
+    return max(map(found.changes, change => change.end))
+  }
+  return end
+}
+
+fn note_given(found, node) {
+  k = node.k
+  names_here = tree.names_of(node)
+  if k == "assign" {
+    names_here = []
+    if node.target.k == "name" {
+      push(found.changes, node)
+    }
+  }
+  for f in tree.functions_of(node) {
+    # The names of a block after a call belong to where it is written.
+    if not get(f, "block", false) {
+      push(found.functions, f)
+    }
+    names_here = names_here + f.params
+  }
+  for name in names_here {
+    found.given[name] = get(found.given, name, []) + [node]
+  }
+}
+
+# Calls that are written another way elsewhere, where the change is sure.
+fn check_call(c, node) {
+  if node.k == "method" {
+    # ", ".join(names)
+    if node.a.k == "text" and len(node.args) == 1 and node.args[1].k != "named" and
+        function_of(c, node.name, reading_of(c, node.name)) == "join" {
+      list = node.args[1]
+      text = node.name + "(" + c.src[list.start + 1..list.end] + ", " +
+        c.src[node.a.start + 1..node.a.end] + ")"
+      problem = add_problem(c, "error", "type",
+        messages.say("argument \{\} of \{\} must be \{\} (got \{\})",
+          ["1", node.name, messages.say("a list"), messages.say("string")]),
+        habits.written_so(text), node.start, node.end)
+      problem.fixes = [{start: node.start, end: node.end, text: text}]
+    }
+    return nil
+  }
+  name = node.f.name
+  if has(c.names, name) or languages.canonical(name) != nil {
+    return nil
+  }
+  if name in habits.RANGES and all(node.args, e => e.k != "named") and len(node.args) in 1..3 {
+    # range(1, 11)
+    meant = habits.for_range(map(node.args, e => c.src[e.start + 1..e.end]))
+    problem = add_problem(c, "error", "name", messages.say("'\{\}' is never defined", [name]),
+      meant.hint, node.start, node.end)
+    if meant.text != nil {
+      text = meant.text
+      if node.end < len(c.src) and c.src[node.end + 1] in ["[", "."] {
+        text = "(" + text + ")"
+      }
+      problem.fixes = [{start: node.start, end: node.end, text: text}]
+    }
+    c.known_calls[str(node.f.start)] = true
+    return nil
+  }
+  if len(node.args) != 1 {
+    return nil
+  }
+  given = node.args[1]
+  text = nil
+  if name in habits.WHOLE and (given.k == "text" or given.k == "call" and given.f.k == "name" and
+      function_of(c, given.f.name, reading_of(c, given.f.name)) == "input") {
+    # int(input("How many? "))
+    text = languages.named("num")
+    hint = habits.meant(text)
+    end = node.f.end
+  } else if name == "del" and given.k == "index" {
+    # del prices["apple"]
+    text = languages.named("remove") + "(" + c.src[given.a.start + 1..given.a.end] + ", " +
+      c.src[given.b.start + 1..given.b.end] + ")"
+    hint = habits.written_so(text)
+    end = node.end
+  }
+  if text != nil {
+    problem = add_problem(c, "error", "name", messages.say("'\{\}' is never defined", [name]),
+      hint, node.start, end)
+    problem.fixes = [{start: node.start, end: end, text: text}]
+    c.known_calls[str(node.f.start)] = true
+  }
+}
+
+# Math.max(1, 2) and console.log("Hi"): tells whether a name with points in it
+# is one that Lang has in another way.
+fn check_path(c, node) {
+  first = node.a
+  while first.k == "field" {
+    first = first.a
+  }
+  if first.k != "name" or has(c.names, first.name) or first.name in c.modules {
+    return false
+  }
+  end = end_of_member(c, node)
+  path = c.src[node.start + 1..end]
+  meant = habits.for_path(path)
+  if meant == nil {
+    return false
+  }
+  problem = add_problem(c, "error", "name", messages.say("'\{\}' is never defined", [path]),
+    meant.hint, node.start, end)
+  problem.fixes = [{start: node.start, end: end, text: meant.text}]
+  # One word about Math is enough.
+  c.reported["name:" + first.name] = {problem: problem, text: nil}
+  return true
+}
+
+# Where the name after the point of x.name ends.
+fn end_of_member(c, node) {
+  at = node.a.end
+  while c.src[at + 1] in [" ", "\n", ".", "\t"] {
+    at += 1
+  }
+  return lexer.end_of_name(c.src, at)
+}
+
+# x.items(): nothing has this name. What the program imports might have it, and
+# maps whose keys are only known when it runs.
+fn unknown_method(c, node) {
+  if has(c, "inputs") or len(c.modules) > 0 or not c.all_keys {
+    return nil
+  }
+  end = end_of_member(c, node)
+  start = end - len(node.name)
+  fixes = []
+  hint = nil
+  habit = habits.for_name(node.name, true)
+  if habit != nil {
+    hint = habit.hint
+    if has(c.over_pairs, str(node.end)) and node.name in ["items", "entries", "iteritems"] {
+      hint = habits.written_so(
+        habits.loop_head(c.over_pairs[str(node.end)], c.src[node.a.start + 1..node.a.end]))
+      fixes = [{start: node.a.end, end: node.end, text: ""}]
+    }
+  } else {
+    meant = spelling.closest(node.name, keys(c.members) + keys(c.names) + c.known)
+    if meant != nil {
+      hint = messages.say("did you mean '\{\}'?", [meant])
+      if c.src[start + 1..end] == node.name {
+        fixes = [{start: start, end: end, text: meant}]
+      }
+    }
+  }
+  problem = add_problem(c, "error", "name",
+    messages.say("there is no function named '\{\}'", [node.name]), hint, node.start, end)
+  problem.fixes = fixes
 }
 
 # The names of colors: color("green"), color(["green", "red"]).
@@ -865,9 +1076,13 @@ fn unknown_name(c, name, node) {
   if keyword != nil {
     rest = name[len(keyword) + 1..len(name)]
   }
+  habit = habits.for_name(name, has(node, "called"))
   if same != nil {
     hint = alike.meant(name, same)
     text = same
+  } else if habit != nil {
+    hint = habit.hint
+    text = habit.text
   } else if has(c.fields, name) {
     hint = messages.say("to use the field of the object, write \{\}.\{\}",
       [languages.spelled("self"), name])
@@ -894,7 +1109,9 @@ fn unknown_name(c, name, node) {
     }
   }
   problem = add_problem(c, "error", "name", message, hint, node.start, end)
-  if text != nil {
+  if text == "" {
+    push(problem.fixes, habits.whole_line(c.src, node.start, end))
+  } else if text != nil {
     push(problem.fixes, {start: node.start, end: end, text: text})
   }
   return {problem: problem, text: text}

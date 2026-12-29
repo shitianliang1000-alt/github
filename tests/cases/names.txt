@@ -42,23 +42,46 @@ if true {
 print(z, w, y)
 ---
 2 3 1
-=== let makes a constant
+=== let makes a constant, and changing it is found before the program starts
 print("before")
 let k = 1
 k = 2
 print(k)
 ---
-before
 error[name]: 'k' is a constant (let) and cannot be changed
   line 3
-=== a constant is checked when the line runs
+=== also where the line would never run
 let k = 1
 if false {
   k = 2
 }
 print(k)
 ---
+error[name]: 'k' is a constant (let) and cannot be changed
+  line 3
+=== a name that gets its value in several places is checked when the line runs
+print("before")
+if true { let k = 1 } else { let k = 2 }
+if false {
+  k = 3
+}
+print(k)
+k = 4
+---
+before
 1
+error[name]: 'k' is a constant (let) and cannot be changed
+  line 7
+=== what a function has made constant is another thing than the file's own
+fn f() {
+  let a = 1
+  return a
+}
+a = 5
+a = 6
+print(f(), a)
+---
+1 6
 === a constant, changed with an operator
 let k = 1
 k += 1
@@ -66,7 +89,7 @@ k += 1
 error[name]: 'k' is a constant (let) and cannot be changed
   line 2
 === the value is worked out before the constant is found
-let k = 1
+if true { let k = 1 } else { let k = 2 }
 k = print("value")
 ---
 value
@@ -80,7 +103,6 @@ fn f() {
 print(c)
 f()
 ---
-5
 error[name]: 'c' is a constant (let) and cannot be changed
   line 3
 === a function inside another cannot change its constant

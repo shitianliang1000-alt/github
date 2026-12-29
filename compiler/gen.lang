@@ -4083,6 +4083,8 @@ fn expr_with(f, e) {
     rt(f, "amounts.convert", e.line)
   } else if k == "match" {
     match_expr(f, e)
+  } else if k == "if" {
+    value_of(f, [e])
   } else if k == "percent" {
     expr(f, e.a)
     rt(f, "amounts.percent", e.line)

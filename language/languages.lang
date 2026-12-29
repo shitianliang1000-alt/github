@@ -133,6 +133,11 @@ fn for_example(items) {
   return join([spelled("for"), "x", spelled("in"), items, "\{ … \}"], " ")
 }
 
+# A choice between two values.
+fn choice_for_example() {
+  return "y = " + join([spelled("if"), "x > 3", spelled("then"), "10", spelled("else"), "5"], " ")
+}
+
 # A loop that runs while a condition holds.
 fn while_example(condition) {
   during = spellings("の間", NOW.writer)

@@ -31,7 +31,7 @@ English keywords and function names work in every program. The words of the othe
 | — | `を` | — | — | — | — | — |
 | `true` | `真` / `はい` | `真` | `참` | `verdadero` | `vrai` | `verdadeiro` |
 | `false` | `偽` / `いいえ` | `假` | `거짓` | `falso` | `faux` | `falso` |
-| `nil` / `null` | `無` / `なし` | `空` | `없음` | `nulo` | `nul` | `nulo` |
+| `nil` / `null` | `無` / `なし` / `無し` | `空` | `없음` | `nulo` | `nul` | `nulo` |
 | `and` | `かつ` | `并且` / `並且` / `且` | `그리고` | — | `et` | — |
 | `or` | `または` | `或者` / `或` | `또는` | — | `ou` | `ou` |
 | `not` | `否` | `非` / `不是` | `아님` | `no` | `non` | `não` / `nao` |
@@ -152,11 +152,13 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `contains(x, value)` | 含んでいるか（リスト・文字列・辞書のキー） | whether x contains value (lists, text, map keys) | `contains("Lang", "an")` | `true` |
 | `index_of(x, value)` | 何番目にあるか（1 から数えます。なければ nil） | the position of value, counting from 1 (nil if absent) | `index_of(["a", "b", "c"], "b")` | `2` |
 | `unique(list)` | 重複を取り除きます（順番はそのまま） | drops repeated items, keeping the order | `unique([1, 2, 2, 3, 1])` | `[1, 2, 3]` |
+| `group(list, f, g?)` | f の値が同じ要素をまとめて、f の値をキーとする辞書にします。g を渡すと、まとめたリストの代わりに g(リスト) を入れます | puts the items with the same f(item) together: a map from what f gives to the list of these items. With g, it has g(list) in place of each list | `group(["apple", "kiwi", "pear"], s => len(s))` | `{"5": ["apple"], "4": ["kiwi", "pear"]}` |
+| `copy(x)` | リスト・辞書・オブジェクトの写しを作ります。写しを変えても、元は変わりません（中に入っているものは同じものです） | a copy of a list, a map or an object: changing it leaves the first one as it is (what is in them is the same) | `xs = [1, 2]; ys = copy(xs); push(ys, 3); xs` | `[1, 2]` |
 | `union(a, b)` | どちらかにある要素（重複なし、順番はそのまま） | the items in either list (no repeats, order kept) | `union([1, 2], [2, 3])` | `[1, 2, 3]` |
 | `intersection(a, b)` | 両方にある要素 | the items that are in both lists | `intersection([1, 2, 3], [2, 3, 4])` | `[2, 3]` |
 | `difference(a, b)` | a にあって b にない要素 | the items of a that are not in b | `difference([1, 2, 3], [2])` | `[1, 3]` |
 | `zip(a, b, …)` | 同じ位置の要素を組にします | pairs up the items at the same position | `zip([1, 2], ["a", "b"])` | `[[1, "a"], [2, "b"]]` |
-| `range(n) / range(a, b, step?)` | 1〜n、または a〜b の数（両端を含みます） | the numbers 1 to n, or a to b (both ends included) | `range(0, 1, 0.25)` | `[0, 0.25, 0.5, 0.75, 1]` |
+| `steps(a, b, step)` | a から b までを step ずつ進む数（1 ずつなら a..b と書けます） | the numbers from a to b in steps (for steps of 1, write a..b) | `steps(0, 1, 0.25)` | `[0, 0.25, 0.5, 0.75, 1]` |
 
 ### 辞書 / Maps
 
@@ -287,11 +289,13 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `contains` | `含む` | `包含` | `포함` | `contiene` | `contient` | `contém` |
 | `index_of` | `位置` | `位置` | `위치` | `posición` | `position` | `posição` |
 | `unique` | `重複なし` | `去重` | `중복제거` | `únicos` | `uniques` | `únicos` |
+| `group` | `グループ分け` | `分组` | `묶기` | `agrupar` | `grouper` | `agrupar` |
+| `copy` | `複製` | `复制` | `복사` | `copiar` | `copier` | `copiar` |
 | `union` | `和集合` | `并集` | `합집합` | `unión` | — | `união` |
 | `intersection` | `共通部分` | `交集` | `교집합` | `intersección` | — | `interseção` |
 | `difference` | `差集合` | `差集` | `차집합` | `diferencia` | `différence` | `diferença` |
 | `zip` | `組にする` | `配对` | `짝짓기` | `emparejar` | `apparier` | `emparelhar` |
-| `range` | `範囲` | `范围` | `범위` | `rango` | `intervalle` | `intervalo` |
+| `steps` | `刻み` | `步进` | `간격` | `pasos` | `pas` | `passos` |
 | `keys` | `キー一覧` | `键` | `키목록` | `claves` | `clés` | `chaves` |
 | `values` | `値一覧` | `值列表` | `값목록` | `valores` | `valeurs` | `valores` |
 | `has` | `持つ` | `拥有` | `가짐` | `tiene` | `possède` | `possui` |
@@ -341,7 +345,7 @@ When calling a function, these words work too (unless the program defines the sa
 | `len` | `length`, `size`, `strlen`, `個数`, `要素数`, `文字数`, `大きさ`, `サイズ`, `長度`, `大小`, `个数`, `個數`, `크기`, `개수`, `tamaño`, `largo`, `taille`, `comprimento` |
 | `type` | `typeof`, `type_of` |
 | `str` | `string`, `to_string`, `toString` |
-| `num` | `number`, `to_number`, `parse_number` |
+| `num` | `number`, `to_number`, `parse_number`, `float`, `parse_float`, `parseFloat`, `Number` |
 | `round` | `丸める` |
 | `random` | `rand`, `ランダム`, `랜덤` |
 | `push` | `append`, `add`, `push_back`, `加える`, `付け加える`, `付け足す`, `加入`, `附加`, `넣기`, `붙이기`, `añadir`, `anadir`, `rajouter`, `acrescentar`, `anexar` |
@@ -352,13 +356,21 @@ When calling a function, these words work too (unless the program defines the sa
 | `avg` | `average`, `mean`, `平均値`, `평균값`, `media` |
 | `min` | `最小値`, `최솟값` |
 | `max` | `最大値`, `최댓값` |
+| `any` | `some` |
+| `all` | `every` |
+| `group` | `group_by`, `groupBy`, `groupby`, `グループ化`, `分類`, `分組`, `그룹화` |
+| `copy` | `clone`, `duplicate`, `コピー`, `複写`, `複制` |
+| `steps` | `步進` |
 | `contains` | `includes` |
 | `index_of` | `index`, `indexOf` |
+| `has` | `has_key`, `hasKey`, `contains_key`, `containsKey` |
 | `upper` | `uppercase`, `upcase`, `to_upper`, `toUpperCase` |
 | `lower` | `lowercase`, `downcase`, `to_lower`, `toLowerCase` |
 | `trim` | `strip` |
-| `starts_with` | `startswith`, `startsWith` |
-| `ends_with` | `endswith`, `endsWith` |
+| `split_lines` | `splitlines` |
+| `replace` | `replace_all`, `replaceAll` |
+| `starts_with` | `startswith`, `startsWith`, `始まる`, `から始まる` |
+| `ends_with` | `endswith`, `endsWith`, `終わる` |
 | `code_point` | `ord`, `codePointAt`, `char_code`, `charCodeAt` |
 | `from_code_point` | `chr`, `fromCodePoint`, `fromCharCode` |
 | `read_text` | `read_file`, `readFile`, `読む` |

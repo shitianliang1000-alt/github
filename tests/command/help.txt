@@ -207,7 +207,7 @@ $ lang help let var fn return if then else while repeat for in true false nil an
   example: if x > 3 { print("big") } else { print("small") }
 
 'then' is a keyword: then (English), なら / ならば (日本語), 那么 / 那麼 / 则 / 則 (中文), 이면 / 라면 (한국어), entonces (Español), alors (Français), então / entao (Português)
-  example: if x > 3 then { print("big") }
+  example: y = if x > 3 then 10 else 5
 
 'else' is a keyword: else (English), でなければ / それ以外 (日本語), 否则 / 否則 (中文), 아니면 (한국어), sino (Español), sinon (Français), senão / senao (Português)
   example: if x > 3 { print("big") } else { print("small") }
@@ -230,7 +230,7 @@ $ lang help let var fn return if then else while repeat for in true false nil an
 'false' is a keyword: false (English), 偽 / いいえ (日本語), 假 (中文), 거짓 (한국어), falso (Español), faux (Français), falso (Português)
   example: done = false
 
-'nil' is a keyword: nil / null (English), 無 / なし (日本語), 空 (中文), 없음 (한국어), nulo (Español), nul (Français), nulo (Português)
+'nil' is a keyword: nil / null (English), 無 / なし / 無し (日本語), 空 (中文), 없음 (한국어), nulo (Español), nul (Français), nulo (Português)
   example: answer = nil
 
 'and' is a keyword: and (English), かつ (日本語), 并且 / 並且 / 且 (中文), 그리고 (한국어), et (Français)

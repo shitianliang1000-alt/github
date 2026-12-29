@@ -144,13 +144,8 @@ x ^= 2
 ---
 error[syntax]: unexpected '=' (expected a value (number, string, name, …))
   line 2
-=== if is a statement, not a value
-x = if true { 1 } else { 2 }
----
-error[syntax]: unexpected 'if' (expected a value (number, string, name, …))
-  line 1
-=== not in is not an operator: write not (a in b)
-print(1 not in [1])
+=== is not and isn't are not operators: write !=
+print(1 is not 2)
 ---
 error[syntax]: unexpected 'not' (expected ))
   line 1

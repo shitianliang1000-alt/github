@@ -1,0 +1,1290 @@
+# How people write who know another programming language, Python, JavaScript or
+# C say, and what they write in Lang. When a program has a mistake, this looks
+# whether it is such a habit, so that the hint can show the right way, and
+# `lang fix` can mend it. An AI that has never seen Lang writes like that too.
+
+import "languages"
+import "messages"
+import "names"
+import "rewrite"
+
+# Words that start a statement elsewhere, with the keyword for them. Two
+# keywords stand one after the other: elif is else if.
+let STATEMENTS = [
+  ["fn", "def func fun sub defun procedure"],
+  ["else if", "elif elsif elseif elseIf elsIf"],
+  ["throw", "raise"], ["expect", "assert"], ["catch", "except rescue"],
+  ["match", "switch"], ["for", "foreach"], ["repeat", "loop"],
+  ["else", "otherwise 違えば そうでなければ さもなければ それ以外なら 他 その他"]
+]
+# Words before a function elsewhere, which Lang does not have.
+let BEFORE_FUNCTIONS = [
+  "async", "export", "public", "private", "protected", "static", "pub", "override", "inline"
+]
+# Words that stand for a value elsewhere.
+let VALUES = [
+  ["nil", "None none Null NULL Nil NIL undefined nullptr 無し 無い ない"],
+  ["true", "True TRUE"], ["false", "False FALSE"]
+]
+# Words before the name of a new variable. In Lang x = 1 is enough.
+let DECLARES = split(
+  "const val auto int integer Integer float double number string String str char bool boolean long " +
+  "final local my dim Dim set Set mut declare static", " "
+)
+# Functions that belong to something else elsewhere.
+let PATHS = [
+  ["print", "console.log console.info console.warn console.error System.out.println " +
+    "System.out.print Console.WriteLine Console.Write fmt.Println fmt.Print"],
+  ["json_parse", "JSON.parse json.loads"], ["json_text", "JSON.stringify json.dumps"],
+  ["keys", "Object.keys"], ["values", "Object.values"],
+  ["random", "Math.random random.random"], ["random_int", "random.randint"],
+  ["choice", "random.choice"], ["shuffle", "random.shuffle"],
+  ["today", "date.today datetime.date.today"],
+  ["now", "datetime.now datetime.datetime.now Date.now"],
+  ["sleep", "time.sleep"], ["exit", "sys.exit process.exit"],
+  ["avg", "statistics.mean np.mean"],
+  ["file_exists", "os.path.exists fs.existsSync"], ["read_text", "fs.readFileSync"]
+]
+# Names of range(1, 11), which leaves out its end in Python.
+let RANGES = ["range", "xrange", "arange", "範囲", "范围", "범위", "rango", "intervalle", "intervalo"]
+# What makes whole numbers, of texts and of other numbers.
+let WHOLE = ["int", "Integer", "parseInt", "to_i"]
+# What has the functions for numbers elsewhere. In Lang they stand alone.
+let NUMBERS = ["math", "Math"]
+# Modules that programs import elsewhere for what is always there in Lang.
+let MODULES = split(
+  "math random sys os re csv json time datetime decimal fractions statistics string collections " +
+  "itertools functools typing pathlib numpy pandas fs path Math java std", " "
+)
+# Functions and methods that Lang has not, with a program that does the same.
+let EXAMPLES = [
+  ["for i, x in xs \{ print(i, x) \}", "enumerate each_with_index"],
+  ["for key, value in m \{ print(key, value) \}", "items entries iteritems"],
+  ["for x in xs \{ print(x) \}", "forEach each"],
+  ["read_text(\"notes.txt\")", "open fopen"],
+  ["format(x, 2)", "toFixed toLocaleString sprintf"],
+  ["xs[2..3]", "slice substring substr"],
+  ["xs + ys", "concat extend addAll"],
+  ["len(xs) == 0", "isEmpty is_empty isempty"],
+  ["first(filter(xs, x => x > 3))", "find findIndex"],
+  ["pop(xs, 1)", "shift popleft"], ["insert(xs, 1, x)", "unshift appendleft"],
+  ["type(x) == \"number\"", "isinstance instanceof isNumber is_numeric isnumeric isdigit"],
+  ["print(\"x = \{x\}\")", "printf fprintf"], ["remove(m, \"name\")", "del"],
+  ["x ^ 2", "pow"], ["\{\}", "dict"]
+]
+# The names of arguments elsewhere that stand alone in Lang: sorted(xs, x => x.age).
+let UNNAMED = ["key", "by", "default", "ndigits", "digits", "initial", "initializer", "indent"]
+# The largest first, for sorted.
+let DOWN = {ja: "降順", zh: "降序", ko: "내림차순", es: "descendente", fr: "décroissant", pt: "decrescente"}
+
+let ENDS = ["\}", ")", "]"]
+let STARTS = ["\{", "(", "["]
+
+tables = nil
+
+# {word: what stands for it} for a list like STATEMENTS.
+fn by_word(entries) {
+  found = {}
+  for entry in entries {
+    for word in split(entry[2], " ") {
+      found[word] = entry[1]
+    }
+  }
+  return found
+}
+
+fn known() {
+  if tables == nil {
+    tables = {
+      statements: by_word(STATEMENTS), values: by_word(VALUES), paths: by_word(PATHS),
+      examples: by_word(EXAMPLES)
+    }
+  }
+  return tables
+}
+
+# A keyword, or two, in the words of the program.
+fn spelled(words) {
+  return join(map(split(words, " "), languages.spelled), " ")
+}
+
+# The keyword that a word stands for which starts a statement, or nil.
+fn statement_for(word) {
+  if has(known().statements, word) {
+    return known().statements[word]
+  }
+  # If, on a phone that starts each line with a capital.
+  small = lower(word)
+  if small != word and languages.keyword_in(small, languages.NOW.writer) in
+      ["if", "else", "for", "while", "repeat", "return", "fn", "match", "test", "try", "needs"] {
+    return languages.keyword_in(small, languages.NOW.writer)
+  }
+  return nil
+}
+
+# A short program in the words of the program at hand.
+fn example(code) {
+  found = rewrite.translate(code, languages.NOW.writer, file => nil, "")
+  if found.text == nil {
+    return code
+  }
+  return trim(split(found.text, "\n")[-1])
+}
+
+fn written_so(text) {
+  return messages.say("in Lang this is written: \{\}", [text])
+}
+
+fn meant(text) {
+  return messages.say("did you mean '\{\}'?", [text])
+}
+
+# ------------------------------------------------------ names nobody defined
+
+# What to write for a name that the program never defines, or nil:
+# {hint, text}, where `text` can take the place of the name, or is nil.
+# `is_called` tells whether something follows that the name is called with.
+fn for_name(word, is_called) {
+  text = nil
+  if has(known().values, word) {
+    text = spelled(known().values[word])
+  } else if is_called and statement_for(word) != nil {
+    text = spelled(statement_for(word))
+  }
+  if text != nil {
+    return {hint: meant(text), text: text}
+  }
+  if word == "pass" and not is_called {
+    return {hint: messages.say("leave '\{\}' out", [word]), text: ""}
+  }
+  if not is_called {
+    return nil
+  }
+  if word in WHOLE {
+    return {
+      hint: messages.say(
+        "\{\} makes a number of a text; \{\} leaves out what comes after the point",
+        [languages.named("num") + "(\"3.7\")", languages.named("floor") + "(3.7)"]),
+      text: nil
+    }
+  }
+  if has(known().examples, word) {
+    return {hint: written_so(example(known().examples[word])), text: nil}
+  }
+  return nil
+}
+
+# Where a word is that can be left out: with its line, if it stands alone there.
+fn whole_line(src, start, end) {
+  first = start
+  while first > 0 and src[first] == " " {
+    first -= 1
+  }
+  last = end
+  while last < len(src) and src[last + 1] == " " {
+    last += 1
+  }
+  if (first == 0 or src[first] == "\n") and last < len(src) and src[last + 1] == "\n" {
+    return change(first, last + 1, "")
+  }
+  return change(start, end, "")
+}
+
+# What to write for console.log and Math.max, or nil: {text, hint}, where
+# `text` is the name of a function.
+fn for_path(path) {
+  english = get(known().paths, path)
+  if english == nil {
+    parts = split(path, ".")
+    if len(parts) == 2 and parts[1] in NUMBERS {
+      if languages.is_constant(lower(parts[2])) {
+        return {text: lower(parts[2]), hint: meant(lower(parts[2]))}
+      }
+      english = languages.canonical(parts[2])
+    }
+  }
+  if english == nil {
+    return nil
+  }
+  text = languages.named(english)
+  return {text: text, hint: meant(text)}
+}
+
+# ----------------------------------------------------------------- mistakes
+
+# What the mistake `m` of a program comes from, if it is a habit, or nil:
+# {hint, fixes}. `toks` are the tokens of the program, or those before the
+# mistake if there was one in reading them.
+fn in_mistake(src, toks, m) {
+  h = {src: src, toks: toks, start: m.start, i: nil}
+  h.i = index_of(toks.starts, m.start)
+  if h.i == nil {
+    found = in_letters(h)
+    if found == nil {
+      found = in_text(h)
+    }
+    return found
+  }
+  h.first = line_start(h, h.i)
+  for look in [
+    blocks_with_colons, first_word, comment, long_text, declared, before_function, prefix, power,
+    remainder, same, ternary_after, comprehension, unnamed, part_of_list, by_name, types, itself, step,
+    loop_of_c, caught, several, module_named, block_after_then
+  ] {
+    found = look(h)
+    if found != nil {
+      return found
+    }
+  }
+  return nil
+}
+
+fn found_so(text, fixes) {
+  return {hint: written_so(text), fixes: fixes}
+}
+
+fn change(start, end, text) {
+  return {start: start, end: end, text: text}
+}
+
+fn sign(h, k, what) {
+  return k >= 1 and k <= len(h.toks.kinds) and h.toks.kinds[k] == "op" and h.toks.vals[k] == what
+}
+
+fn name(h, k) {
+  if k >= 1 and k <= len(h.toks.kinds) and h.toks.kinds[k] == "name" {
+    return h.toks.vals[k]
+  }
+  return nil
+}
+
+fn keyword(h, k) {
+  if k >= 1 and k <= len(h.toks.kinds) and h.toks.kinds[k] == "kw" {
+    return h.toks.vals[k]
+  }
+  return nil
+}
+
+# Whether no space is between a token and the one before it.
+fn joined(h, k) {
+  return k > 1 and h.toks.starts[k] == h.toks.ends[k - 1]
+}
+
+# The program from token a to token b.
+fn between(h, a, b) {
+  if b < a {
+    return ""
+  }
+  return h.src[h.toks.starts[a] + 1..h.toks.ends[b]]
+}
+
+fn is_line_end(h, k) {
+  return k > len(h.toks.kinds) or h.toks.kinds[k] in ["nl", "eof"]
+}
+
+# The first token of the statement that token i is in.
+fn line_start(h, i) {
+  k = i
+  while k > 1 and h.toks.kinds[k - 1] != "nl" and not sign(h, k - 1, "\{") and
+      not sign(h, k - 1, "\}") {
+    k -= 1
+  }
+  return k
+}
+
+# The last token of the line that token i is in.
+fn line_end(h, i) {
+  k = i
+  while not is_line_end(h, k + 1) {
+    k += 1
+  }
+  return k
+}
+
+# The ( [ or { that token i is in, or nil.
+fn opener(h, i) {
+  depth = 0
+  k = i - 1
+  while k >= 1 {
+    if h.toks.kinds[k] == "op" {
+      if h.toks.vals[k] in ENDS {
+        depth += 1
+      } else if h.toks.vals[k] in STARTS {
+        if depth == 0 {
+          return k
+        }
+        depth -= 1
+      }
+    }
+    k -= 1
+  }
+  return nil
+}
+
+# The first token from k on that is one of these signs, a keyword `word`, or
+# the end of the line, but for what is in brackets.
+fn next_of(h, k, signs, word) {
+  depth = 0
+  while not is_line_end(h, k) or depth > 0 {
+    if k > len(h.toks.kinds) {
+      return k
+    }
+    if h.toks.kinds[k] == "op" {
+      v = h.toks.vals[k]
+      if depth == 0 and (v in signs or v in ENDS) {
+        return k
+      }
+      if v in STARTS {
+        depth += 1
+      } else if v in ENDS {
+        depth -= 1
+      }
+    } else if depth == 0 and word != nil and keyword(h, k) == word {
+      return k
+    }
+    k += 1
+  }
+  return k
+}
+
+# The first token of the value that ends before token i.
+fn value_start(h, i) {
+  depth = 0
+  k = i - 1
+  while k >= 1 {
+    kind = h.toks.kinds[k]
+    v = h.toks.vals[k]
+    if kind == "nl" and depth == 0 or depth == 0 and keyword(h, k) == "return" {
+      return k + 1
+    }
+    if kind == "op" {
+      if v in ENDS {
+        depth += 1
+      } else if v in STARTS {
+        if depth == 0 {
+          return k + 1
+        }
+        depth -= 1
+      } else if depth == 0 and v in [",", "=", "=>", "+=", "-=", ":"] {
+        return k + 1
+      }
+    }
+    k -= 1
+  }
+  return 1
+}
+
+# ------------------------------------------- blocks that a colon starts
+
+# if x > 3: with the lines of the block further in. Mends all of them.
+fn blocks_with_colons(h) {
+  if colon_of(h, h.first) == nil {
+    return nil
+  }
+  lines = split(h.src, "\n")
+  starts = [0]
+  for line in lines {
+    push(starts, starts[-1] + len(line) + 1)
+  }
+  fixes = []
+  # What each line gets after it: the ends of the blocks, the inner ones first.
+  after = {}
+  k = 1
+  row = 1
+  while k <= len(h.toks.kinds) {
+    if is_line_end(h, k) or k > 1 and not is_line_end(h, k - 1) {
+      k += 1
+      continue
+    }
+    colon = colon_of(h, k)
+    if colon != nil {
+      while starts[row + 1] <= h.toks.starts[k] {
+        row += 1
+      }
+      note_block(h, k, colon, lines, starts, row, fixes, after)
+    }
+    k += 1
+  }
+  for row, text in after {
+    end = starts[num(row) + 1] - 1
+    push(fixes, change(end, end, text))
+  }
+  head = header(h, h.first, colon_of(h, h.first))
+  return found_so(head + " \{ … \}", fixes)
+}
+
+# The colon after what starts a block at token k, or nil.
+fn colon_of(h, k) {
+  word = keyword(h, k)
+  if word == nil {
+    if name(h, k) == nil or statement_for(name(h, k)) == nil {
+      return nil
+    }
+  } else if not (word in [
+    "if", "else", "while", "for", "repeat", "fn", "try", "catch", "finally", "class", "match", "test"
+  ]) {
+    return nil
+  }
+  colon = next_of(h, k + 1, [":"], nil)
+  if sign(h, colon, ":") {
+    return colon
+  }
+  return nil
+}
+
+# The start of a block without its colon: def f(x) → fn f(x).
+fn header(h, k, colon) {
+  word = name(h, k)
+  if word == nil {
+    return between(h, k, colon - 1)
+  }
+  if statement_for(word) == "catch" {
+    return without_class(h, k, colon - 1)
+  }
+  return trim(spelled(statement_for(word)) + " " + between(h, k + 1, colon - 1))
+}
+
+# except ValueError as e → catch e
+fn without_class(h, k, end) {
+  text = languages.spelled("catch")
+  if k < end and keyword(h, end - 1) == "as" {
+    return text + " " + between(h, end, end)
+  }
+  return text
+}
+
+fn note_block(h, k, colon, lines, starts, row, fixes, after) {
+  t = h.toks
+  if name(h, k) != nil {
+    push(fixes, change(t.starts[k], t.ends[colon - 1], header(h, k, colon)))
+  }
+  push(fixes, change(t.ends[colon - 1], t.ends[colon], " \{"))
+  depth = indentation(lines[row])
+  if not is_line_end(h, colon + 1) {
+    # if x > 3: print(x)
+    push(fixes, change(t.ends[line_end(h, colon)], t.ends[line_end(h, colon)], " \}"))
+    return nil
+  }
+  last = row
+  for r in row + 1..len(lines) {
+    text = trim(lines[r])
+    if text != "" and not starts_with(text, "#") {
+      if indentation(lines[r]) <= depth {
+        break
+      }
+      last = r
+    }
+  }
+  closing = "\n" + lines[row][1..len(lines[row]) - len(trim_left(lines[row]))] + "\}"
+  # The blocks further in come later here, but end before this one.
+  after[str(last)] = closing + get(after, str(last), "")
+}
+
+fn trim_left(line) {
+  k = 1
+  while k <= len(line) and line[k] in [" ", "\t", "　"] {
+    k += 1
+  }
+  return line[k..len(line)]
+}
+
+fn indentation(line) {
+  depth = 0
+  for c in line {
+    if c == "\t" {
+      depth += 8
+    } else if c == " " or c == "　" {
+      depth += 1
+    } else {
+      return depth
+    }
+  }
+  return depth
+}
+
+# --------------------------------------------------------- words and signs
+
+# def f(x) { and elif x > 3 {, where the rest of the line is as in Lang.
+fn first_word(h) {
+  word = name(h, h.first)
+  if word == nil or has(names.defined_in(h.toks), word) {
+    return nil
+  }
+  if word in ["case", "default"] {
+    return found_so(example("match x \{ 1 => print(\"one\"); else => print(\"many\") \}"), [])
+  }
+  if word == "with" {
+    return found_so(example("text = read_text(\"notes.txt\")"), [])
+  }
+  if statement_for(word) == nil {
+    return nil
+  }
+  text = spelled(statement_for(word))
+  end = h.first
+  if statement_for(word) == "catch" {
+    end = next_of(h, h.first + 1, ["\{", ":"], nil) - 1
+    text = without_class(h, h.first, end)
+  } else if statement_for(word) == "fn" and name(h, h.first + 1) == nil {
+    return nil
+  }
+  return {hint: meant(text), fixes: [change(h.toks.starts[h.first], h.toks.ends[end], text)]}
+}
+
+# /* … */
+fn comment(h) {
+  k = h.i
+  if sign(h, k, "*") {
+    k -= 1
+  }
+  if not sign(h, k, "/") or not sign(h, k + 1, "*") or not joined(h, k + 1) {
+    return nil
+  }
+  start = h.toks.starts[k]
+  end = start + 3
+  while end < len(h.src) and h.src[end..end + 1] != "*/" {
+    end += 1
+  }
+  if end >= len(h.src) {
+    return nil
+  }
+  lines = []
+  for line in split(h.src[start + 3..end - 1], "\n") {
+    line = trim(line)
+    while starts_with(line, "*") {
+      line = trim(line[2..len(line)])
+    }
+    if line != "" {
+      push(lines, "# " + line)
+    }
+  }
+  rest = trim(split(h.src[end + 2..len(h.src)] + "\n", "\n")[1])
+  if len(lines) == 0 or rest != "" {
+    return found_so("# …", [])
+  }
+  return found_so(lines[1], [change(start, end + 1, join(lines, "\n"))])
+}
+
+# Three quotes around a text of several lines, which describes a function if it
+# stands alone.
+fn long_text(h) {
+  k = h.i
+  if h.toks.kinds[k] != "text" or k < 2 or not joined(h, k) or h.toks.kinds[k - 1] != "text" or
+      h.toks.ends[k - 1] - h.toks.starts[k - 1] != 2 {
+    return nil
+  }
+  start = h.toks.starts[k - 1]
+  quote = h.src[start + 1]
+  end = start + 4
+  while end + 2 <= len(h.src) and h.src[end..end + 2] != quote * 3 {
+    end += 1
+  }
+  if end + 2 > len(h.src) {
+    return nil
+  }
+  inner = trim(h.src[start + 4..end - 1])
+  if k - 1 == h.first {
+    lines = map(split(inner, "\n"), line => trim("# " + trim(line)))
+    return found_so(lines[1], [change(start, end + 2, join(lines, "\n"))])
+  }
+  if contains(inner, quote) {
+    return nil
+  }
+  return found_so(quote + split(inner, "\n")[1] + " …" + quote, [change(start, end + 2, quote + inner + quote)])
+}
+
+# const x = 1, int x = 5, let mut x = 3
+fn declared(h) {
+  k = h.first
+  if keyword(h, k) in ["let", "var"] {
+    k += 1
+  }
+  if name(h, k) == nil or not (name(h, k) in DECLARES) or name(h, k + 1) == nil or
+      not sign(h, k + 2, "=") {
+    return nil
+  }
+  text = between(h, h.first, k - 1) + " " + between(h, k + 1, line_end(h, k))
+  return found_so(trim(text), [change(h.toks.starts[k], h.toks.starts[k + 1], "")])
+}
+
+# async function main() {
+fn before_function(h) {
+  if not (name(h, h.first) in BEFORE_FUNCTIONS) or keyword(h, h.first + 1) != "fn" {
+    return nil
+  }
+  return {
+    hint: messages.say("leave '\{\}' out", [name(h, h.first)]),
+    fixes: [change(h.toks.starts[h.first], h.toks.starts[h.first + 1], "")]
+  }
+}
+
+# f"…"
+fn prefix(h) {
+  if h.toks.kinds[h.i] != "text" or not joined(h, h.i) or
+      not (name(h, h.i - 1) in ["f", "F", "r", "R", "b", "u", "fr", "rf"]) {
+    return nil
+  }
+  return found_so(between(h, h.i, h.i), [change(h.toks.starts[h.i - 1], h.toks.starts[h.i], "")])
+}
+
+# 2 ** 3
+fn power(h) {
+  if not sign(h, h.i, "*") or not sign(h, h.i - 1, "*") or not joined(h, h.i) {
+    return nil
+  }
+  return {hint: meant("^"), fixes: [change(h.toks.starts[h.i - 1], h.toks.ends[h.i], "^")]}
+}
+
+# x % 2, where it is sure that no percentage is meant, and "%.2f" % x
+fn remainder(h) {
+  k = h.i
+  if not sign(h, k, "%") or k == 1 or is_line_end(h, k + 1) {
+    return nil
+  }
+  if h.toks.kinds[k - 1] == "text" {
+    return found_so(example("format(x, 2)"), [])
+  }
+  after = k + 2
+  compared = after <= len(h.toks.kinds) and h.toks.kinds[after] == "op" and
+    h.toks.vals[after] in ["==", "!=", "<", ">", "<=", ">="]
+  if h.toks.kinds[k - 1] == "num" and not compared {
+    return nil
+  }
+  text = " " + spelled("mod") + " "
+  return found_so(between(h, k - 1, k - 1) + text + between(h, k + 1, k + 1),
+    [change(h.toks.ends[k - 1], h.toks.starts[k + 1], text)])
+}
+
+# x === 1, x !== 1, x <> 1, x is None, x is not None, x := 1
+fn same(h) {
+  k = h.i
+  start = h.toks.starts[k]
+  end = h.toks.ends[k]
+  text = nil
+  if sign(h, k, "=") and joined(h, k) and (sign(h, k - 1, "==") or sign(h, k - 1, "!=")) {
+    start = h.toks.starts[k - 1]
+    text = h.toks.vals[k - 1]
+  } else if sign(h, k, ">") and joined(h, k) and sign(h, k - 1, "<") {
+    start = h.toks.starts[k - 1]
+    text = "!="
+  } else if sign(h, k, ":") and sign(h, k + 1, "=") and joined(h, k + 1) {
+    end = h.toks.ends[k + 1]
+    text = "="
+  } else if name(h, k) == "is" {
+    text = "=="
+    if keyword(h, k + 1) == "not" {
+      end = h.toks.ends[k + 1]
+      text = "!="
+    }
+  }
+  if text == nil {
+    return nil
+  }
+  return {hint: meant(text), fixes: [change(start, end, text)]}
+}
+
+# x++ and x--
+fn step(h) {
+  for one in ["+", "-"] {
+    if sign(h, h.i - 1, one) and sign(h, h.i - 2, one) and joined(h, h.i - 1) and
+        h.i - 3 >= h.first {
+      text = " " + one + "= 1"
+      return found_so(between(h, h.first, h.i - 3) + text,
+        [change(h.toks.ends[h.i - 3], h.toks.ends[h.i - 1], text)])
+    }
+  }
+  return nil
+}
+
+# catch (e) {
+fn caught(h) {
+  if not sign(h, h.i, "(") or keyword(h, h.i - 1) != "catch" {
+    return nil
+  }
+  close = next_of(h, h.i + 1, [], nil)
+  if name(h, close - 1) == nil {
+    return nil
+  }
+  text = between(h, close - 1, close - 1)
+  return found_so(languages.spelled("catch") + " " + text + " \{ … \}",
+    [change(h.toks.starts[h.i], h.toks.ends[close], text)])
+}
+
+# import math, from math import sqrt
+fn module_named(h) {
+  k = h.first + 1
+  if keyword(h, h.first) != "import" and name(h, h.first) != "from" {
+    return nil
+  }
+  if name(h, k) == nil or not (name(h, k) in MODULES) {
+    return nil
+  }
+  end = h.toks.ends[line_end(h, k)]
+  if end < len(h.src) and h.src[end + 1] == "\n" {
+    end += 1
+  }
+  return {
+    hint: messages.say("the functions of Lang are always there, so leave this line out"),
+    fixes: [change(h.toks.starts[h.first], end, "")]
+  }
+}
+
+# ------------------------------------------------------------------- values
+
+# if C then A else B, in the words of the program.
+fn choice(condition, first, second) {
+  return spelled("if") + " " + condition + " " + spelled("then") + " " + first + " " +
+    spelled("else") + " " + second
+}
+
+# A if C else B
+fn ternary_after(h) {
+  if keyword(h, h.i) != "if" {
+    return nil
+  }
+  other = next_of(h, h.i + 1, [], "else")
+  begin = value_start(h, h.i)
+  if keyword(h, other) != "else" or begin >= h.i or keyword(h, h.i - 1) == "then" {
+    return nil
+  }
+  end = next_of(h, other + 1, [","], "for") - 1
+  text = choice(between(h, h.i + 1, other - 1), between(h, begin, h.i - 1), between(h, other + 1, end))
+  return found_so(text, [change(h.toks.starts[begin], h.toks.ends[end], text)])
+}
+
+# [x * 2 for x in xs if x > 3], and the same in the parentheses of a call
+fn comprehension(h) {
+  if keyword(h, h.i) != "for" {
+    return nil
+  }
+  open = opener(h, h.i)
+  if open == nil {
+    return nil
+  }
+  if sign(h, open, "\{") {
+    return found_so(example("for x in xs \{ m[x] = x * 2 \}"), [])
+  }
+  x = name(h, h.i + 1)
+  from = h.i + 3
+  close = next_of(h, from, [], nil)
+  condition = next_of(h, from, [], "if")
+  if x == nil or keyword(h, h.i + 2) != "in" or keyword(h, next_of(h, from, [], "for")) == "for" {
+    return found_so(example("map(filter(xs, x => x > 3), x => x * 2)"), [])
+  }
+  value = between(h, open + 1, h.i - 1)
+  text = between(h, from, min(condition, close) - 1)
+  if condition < close {
+    text = languages.named("filter") + "(" + text + ", " + x + " => " +
+      between(h, condition + 1, close - 1) + ")"
+  }
+  if value != x {
+    text = languages.named("map") + "(" + text + ", " + x + " => " + value + ")"
+  }
+  if sign(h, open, "[") {
+    return found_so(text, [change(h.toks.starts[open], h.toks.ends[close], text)])
+  }
+  return found_so(text, [change(h.toks.ends[open], h.toks.starts[close], text)])
+}
+
+# lambda x: x * 2
+fn unnamed(h) {
+  k = h.i
+  if name(h, k) != "lambda" {
+    k -= 1
+  }
+  if name(h, k) != "lambda" {
+    return nil
+  }
+  colon = next_of(h, k + 1, [":"], nil)
+  if not sign(h, colon, ":") {
+    return nil
+  }
+  given = between(h, k + 1, colon - 1)
+  if given == "" or contains(given, ",") {
+    given = "(" + given + ")"
+  }
+  end = next_of(h, colon + 1, [","], nil) - 1
+  text = given + " => " + between(h, colon + 1, end)
+  return found_so(text, [change(h.toks.starts[k], h.toks.ends[end], text)])
+}
+
+fn is_whole(text) {
+  return text != "" and all(chars(text), c => c >= "0" and c <= "9")
+}
+
+# xs[1:3], which has the second and the third item
+fn part_of_list(h) {
+  open = opener(h, h.i)
+  if not sign(h, h.i, ":") or open == nil or not sign(h, open, "[") or not joined(h, open) {
+    return nil
+  }
+  close = next_of(h, h.i + 1, [":"], nil)
+  a = between(h, open + 1, h.i - 1)
+  b = between(h, h.i + 1, close - 1)
+  if sign(h, close, ":") {
+    return found_so(example("xs[2..5]"), [])
+  }
+  # Only where these are numbers is it sure what is meant.
+  sure = true
+  if a == "" {
+    a = "1"
+  } else if is_whole(a) {
+    a = str(num(a) + 1)
+  } else if not (starts_with(a, "-") and is_whole(a[2..len(a)])) {
+    sure = false
+    a = a + " + 1"
+  }
+  if b == "" {
+    b = "-1"
+  } else if starts_with(b, "-") and is_whole(b[2..len(b)]) {
+    b = str(num(b) - 1)
+  } else if not is_whole(b) {
+    sure = false
+  }
+  fixes = []
+  if sure {
+    fixes = [change(h.toks.ends[open], h.toks.starts[close], a + ".." + b)]
+  }
+  text = between(h, open - 1, open) + a + ".." + b + "]"
+  return {
+    hint: messages.say("positions start at 1, and the last one belongs to it: \{\}", [text]),
+    fixes: fixes
+  }
+}
+
+# f(x, key=3)
+fn by_name(h) {
+  k = h.i
+  open = opener(h, k)
+  if not sign(h, k, "=") or name(h, k - 1) == nil or open == nil or not sign(h, open, "(") or
+      not joined(h, open) or name(h, open - 1) == nil or
+      not (open == k - 2 or sign(h, k - 2, ",")) {
+    return nil
+  }
+  end = next_of(h, k + 1, [","], nil) - 1
+  value = between(h, k + 1, end)
+  # Whether the function is one of Lang's own.
+  english = languages.canonical(name(h, open - 1))
+  if english != nil and not has(names.defined_in(h.toks), name(h, open - 1)) {
+    found = without_name(english, name(h, k - 1), value)
+    if found != nil {
+      start = h.toks.starts[k - 1]
+      if found.text == "" and sign(h, k - 2, ",") {
+        start = h.toks.starts[k - 2]
+      }
+      text = between(h, open - 1, open) + trim(h.src[h.toks.ends[open] + 1..start]) + " " + found.text + ")"
+      return found_so(get(found, "example", replace(text, "( ", "(")),
+        map(found.fixes, one => change(start, h.toks.ends[end], one)))
+    }
+  }
+  return found_so(between(h, k - 1, k - 1) + ": " + value,
+    [change(h.toks.ends[k - 1], h.toks.starts[k + 1], ": ")])
+}
+
+# What an argument of one of Lang's own functions is without its name, or nil:
+# {text, fixes, example}, where `fixes` are the texts that can take its place.
+fn without_name(english, word, value) {
+  if english == "print" {
+    return {text: "", fixes: [], example: example("print(join(xs, \" \"))")}
+  }
+  if word == "reverse" and english in ["sort", "sorted"] {
+    text = ""
+    if lower(value) == "true" or value == languages.spelled("true") {
+      text = "\"" + get(DOWN, languages.NOW.writer, "desc") + "\""
+    }
+    return {text: text, fixes: [text]}
+  }
+  if word in UNNAMED {
+    return {text: value, fixes: [value]}
+  }
+  return nil
+}
+
+# fn add(a: number, b: number) -> number { and total: int = 5
+fn types(h) {
+  k = h.i
+  if not sign(h, k, ":") and not sign(h, k, "->") {
+    return nil
+  }
+  end = next_of(h, k + 1, [",", "=", "=>", ":", "\{"], nil) - 1
+  open = opener(h, k)
+  if sign(h, k, "->") {
+    if keyword(h, h.first) != "fn" or not sign(h, k - 1, ")") {
+      return nil
+    }
+  } else if name(h, k - 1) == nil or end <= k {
+    return nil
+  } else if open != nil and sign(h, open, "(") {
+    if keyword(h, open - 1) != "fn" and keyword(h, open - 2) != "fn" {
+      return nil
+    }
+  } else if not sign(h, end + 1, "=") or
+      k - 1 != h.first and not (k - 2 == h.first and keyword(h, h.first) in ["let", "var"]) {
+    return nil
+  }
+  text = trim(between(h, k, end))
+  return {
+    hint: messages.say("Lang needs no types: leave '\{\}' out", [text]),
+    fixes: [change(h.toks.ends[k - 1], h.toks.ends[end], "")]
+  }
+}
+
+# def name(self) {: an object knows itself.
+fn itself(h) {
+  k = h.i
+  if keyword(h, k) != "self" or not sign(h, k - 1, "(") or keyword(h, k - 3) != "fn" {
+    return nil
+  }
+  end = h.toks.ends[k]
+  if sign(h, k + 1, ",") {
+    end = h.toks.starts[k + 2]
+  }
+  if name(h, k - 2) == "__init__" {
+    return found_so(example("class Dog \{ name; fn greet() \{ print(\"\{self.name\}: Woof!\") \} \}"), [])
+  }
+  return {
+    hint: messages.say("leave '\{\}' out", [between(h, k, k)]),
+    fixes: [change(h.toks.starts[k], end, "")]
+  }
+}
+
+# if x > 3 then, and the block in the next lines; if a then if b then x else y
+fn block_after_then(h) {
+  if not (is_line_end(h, h.i) or keyword(h, h.i) == "if") or keyword(h, h.i - 1) != "then" or
+      h.i - 2 < h.first {
+    return nil
+  }
+  return found_so(between(h, h.first, h.i - 1) + " \{ … \}", [])
+}
+
+# a, b = 1, 2
+fn several(h) {
+  k = h.first
+  if name(h, k) == nil or not sign(h, h.i, ",") or h.i != k + 1 {
+    return nil
+  }
+  targets = []
+  while name(h, k) != nil {
+    push(targets, h.toks.vals[k])
+    if not sign(h, k + 1, ",") {
+      break
+    }
+    k += 2
+  }
+  if not sign(h, k + 1, "=") {
+    return nil
+  }
+  values = []
+  # Whether a value needs a name that has got a new one before.
+  mixed = false
+  at = k + 2
+  while true {
+    end = next_of(h, at, [","], nil)
+    push(values, between(h, at, end - 1))
+    if len(values) <= len(targets) and
+        any(at..end - 1, j => name(h, j) != nil and name(h, j) in targets[1..len(values) - 1]) {
+      mixed = true
+    }
+    if not sign(h, end, ",") {
+      break
+    }
+    at = end + 1
+  }
+  start = h.toks.starts[h.first]
+  end = h.toks.ends[line_end(h, h.first)]
+  if len(values) == len(targets) and not mixed {
+    parts = map(1..len(targets), j => targets[j] + " = " + values[j])
+  } else if len(values) == len(targets) {
+    parts = ["given = [" + join(values, ", ") + "]"]
+  } else if len(values) == 1 {
+    parts = ["given = " + values[1]]
+  } else {
+    return nil
+  }
+  if len(parts) == 1 {
+    for j, target in targets {
+      push(parts, target + " = given[" + str(j) + "]")
+    }
+  }
+  text = join(parts, "; ")
+  return found_so(text, [change(start, end, text)])
+}
+
+# -------------------------------------------------------------------- loops
+
+# The numbers from `first` up to `end`, but without it: 1..10 for 1 and 11. In
+# a list, where 0 is the first position elsewhere, that is 1..len(xs).
+fn up_to(first, end) {
+  if first == "0" and is_length(end) {
+    return "1.." + end
+  }
+  if is_whole(end) and is_whole(first) and num(end) > 0 {
+    return first + ".." + str(num(end) - 1)
+  }
+  if ends_with(end, "1") and ends_with(trim(end[1..-2]), "+") {
+    # range(1, n + 1)
+    return first + ".." + trim(trim(end[1..-2])[1..-2])
+  }
+  return first + "..<" + end
+}
+
+# What to write for range(…) with these arguments: {hint, text}, where `text` is
+# nil when it is not sure where the numbers end.
+fn for_range(given) {
+  text = nil
+  if len(given) == 1 {
+    text = up_to("0", given[1])
+  } else if len(given) == 2 {
+    text = up_to(given[1], given[2])
+  } else if len(given) == 3 {
+    by = whole(given[3])
+    if by != nil and by != 0 {
+      numbers = in_steps(given[1], given[2], by)
+      if numbers != nil {
+        text = languages.named("steps") + "(" + join(map(numbers + [by], str), ", ") + ")"
+      }
+    }
+  }
+  shown = text
+  if shown == nil {
+    shown = languages.named("steps") + "(0, 10, 2)"
+  }
+  return {
+    hint: messages.say("a row of numbers is written like this, and both ends belong to it: \{\}", [shown]),
+    text: text
+  }
+}
+
+# The first and the last number of range(first, end, by), or nil for none.
+fn in_steps(first, end, by) {
+  a = whole(first)
+  b = whole(end)
+  if a != nil and b != nil {
+    rounds = ceil((b - a) / by) - 1
+    if rounds < 0 {
+      return nil
+    }
+    return [a, a + rounds * by]
+  }
+  if by > 0 {
+    if is_length(end) and first == "0" {
+      return [1, end]
+    }
+    if b != nil {
+      return [first, b - 1]
+    }
+    return [first, end + " - 1"]
+  }
+  if is_length(first) and end == "-1" and ends_with(first, "1") {
+    # range(len(xs) - 1, -1, -1): all positions, from the last one.
+    return [trim(replace(first[1..-2], "-", " ")), 1]
+  }
+  if b != nil {
+    return [first, b + 1]
+  }
+  return [first, end + " + 1"]
+}
+
+# len(xs), xs.length: the number of the last position in Lang.
+fn is_length(text) {
+  return contains(text, "len") or contains(text, "size") or contains(text, languages.named("len"))
+}
+
+# The whole number that a text shows, or nil.
+fn whole(text) {
+  if is_whole(text) or starts_with(text, "-") and is_whole(text[2..len(text)]) {
+    return num(text)
+  }
+  return nil
+}
+
+# for x in items, in the words and the order of the program.
+fn loop_head(x, items) {
+  wo = languages.spellings("を", languages.NOW.writer)
+  if len(wo) > 0 {
+    return join([spelled("for"), x, wo[1], items, spelled("in")], " ")
+  }
+  return join([spelled("for"), x, spelled("in"), items], " ")
+}
+
+# for (let i = 0; i < 3; i++) and for (const x of xs)
+fn loop_of_c(h) {
+  k = h.first
+  if keyword(h, k) != "for" or not sign(h, k + 1, "(") {
+    return nil
+  }
+  start = h.toks.starts[k]
+  k += 2
+  if keyword(h, k) in ["let", "var"] or name(h, k) != nil and name(h, k + 1) != nil and
+      name(h, k + 1) != "of" {
+    k += 1
+  }
+  x = name(h, k)
+  if x == nil {
+    return nil
+  }
+  if name(h, k + 1) == "of" or keyword(h, k + 1) == "in" or sign(h, k + 1, ":") {
+    close = next_of(h, k + 2, [], nil)
+    text = loop_head(x, between(h, k + 2, close - 1))
+    return found_so(text + " \{ … \}", [change(start, h.toks.ends[close], text)])
+  }
+  # The parts are separated as lines are.
+  end = line_end(h, k)
+  check = end + 2
+  if not sign(h, k + 1, "=") or name(h, check) != x or
+      not (sign(h, check + 1, "<") or sign(h, check + 1, "<=")) {
+    return found_so(loop_head("i", "1..10") + " \{ … \}", [])
+  }
+  last = line_end(h, check)
+  from = between(h, k + 2, end)
+  to_here = between(h, check + 2, last)
+  if sign(h, check + 1, "<=") {
+    items = from + ".." + to_here
+  } else {
+    items = up_to(from, to_here)
+  }
+  text = loop_head(x, items)
+  close = next_of(h, last + 2, [], nil)
+  by = between(h, last + 2, close - 1)
+  if not sign(h, close, ")") or not (replace(by, " ", "") in [x + "++", "++" + x, x + "+=1"]) {
+    return found_so(loop_head("i", "1..10") + " \{ … \}", [])
+  }
+  return found_so(text + " \{ … \}", [change(start, h.toks.ends[close], text)])
+}
+
+# ------------------------------------------- what is no token of the program
+
+# From `at` in the program to the first of these characters, or to the end of
+# the line, but for what is in brackets and in texts.
+fn scan(src, at, stops) {
+  depth = 0
+  quote = nil
+  while at <= len(src) and src[at] != "\n" {
+    c = src[at]
+    if quote != nil {
+      if c == quote {
+        quote = nil
+      }
+    } else if c == "\"" or c == "'" {
+      quote = c
+    } else if depth == 0 and (c in stops or c in ENDS) {
+      return at
+    } else if c in STARTS {
+      depth += 1
+    } else if c in ENDS {
+      depth -= 1
+    }
+    at += 1
+  }
+  return at
+}
+
+# C ? A : B, `…${x}…`, and // at the start of a line
+fn in_letters(h) {
+  at = h.start + 1
+  if at > len(h.src) {
+    return nil
+  }
+  c = h.src[at]
+  if c == "?" and at < len(h.src) and h.src[at + 1] == "." {
+    return found_so(example("get(x, \"name\")"), [])
+  }
+  if c == "?" {
+    begin = value_start(h, len(h.toks.kinds) + 1)
+    colon = scan(h.src, at + 1, [":"])
+    end = scan(h.src, colon + 1, [",", ";"])
+    if begin > len(h.toks.kinds) or colon >= len(h.src) or h.src[colon] != ":" {
+      return nil
+    }
+    start = h.toks.starts[begin]
+    text = choice(trim(h.src[start + 1..h.start]), trim(h.src[at + 1..colon - 1]),
+      trim(h.src[colon + 1..end - 1]))
+    return found_so(text, [change(start, end - 1, text)])
+  }
+  if c == "`" {
+    end = at + 1
+    while end <= len(h.src) and h.src[end] != "`" {
+      end += 1
+    }
+    if end > len(h.src) {
+      return nil
+    }
+    inner = h.src[at + 1..end - 1]
+    if contains(inner, "\n") {
+      return nil
+    }
+    text = "\"" + replace(replace(inner, "\"", "\\\""), "$\{", "\{") + "\""
+    return found_so(text, [change(h.start, end, text)])
+  }
+  if c == "/" and h.src[at..min(at + 1, len(h.src))] == "//" {
+    before = split(h.src[1..h.start], "\n")
+    if len(before) > 0 and trim(before[-1]) != "" {
+      return whole_division(h, at + 2)
+    }
+    rest = split(h.src[at + 2..len(h.src)] + "\n", "\n")[1]
+    return found_so("#" + rest, [change(h.start, h.start + 2, "#")])
+  }
+  return nil
+}
+
+# 7 // 2, if it is sure that no comment is meant: a number follows.
+fn whole_division(h, at) {
+  while at <= len(h.src) and h.src[at] == " " {
+    at += 1
+  }
+  end = at
+  while end <= len(h.src) and (is_whole(h.src[end]) or h.src[end] == ".") {
+    end += 1
+  }
+  k = len(h.toks.kinds)
+  if end == at or k == 0 or not (h.toks.kinds[k] in ["num", "name"] or sign(h, k, ")") or sign(h, k, "]")) {
+    return nil
+  }
+  # f(x)[1].y is one value.
+  while true {
+    if sign(h, k, ")") or sign(h, k, "]") {
+      k = opener(h, k)
+    } else if joined(h, k) and (sign(h, k - 1, ")") or sign(h, k - 1, "]")) or
+        joined(h, k) and h.toks.kinds[k - 1] == "name" and not is_line_end(h, k) {
+      k -= 1
+    } else if sign(h, k, ".") {
+      k -= 1
+    } else if joined(h, k) and sign(h, k - 1, ".") {
+      k -= 2
+    } else {
+      break
+    }
+  }
+  start = h.toks.starts[k]
+  text = languages.named("floor") + "(" + trim(h.src[start + 1..h.start]) + " / " + h.src[at..end - 1] + ")"
+  return found_so(text, [change(start, end - 1, text)])
+}
+
+# "{x:.2f}": the token is inside a text.
+fn in_text(h) {
+  at = h.start + 1
+  if at > len(h.src) or h.src[at] != ":" {
+    return nil
+  }
+  start = at - 1
+  while start >= 1 and not (h.src[start] in ["\{", "\n"]) {
+    start -= 1
+  }
+  end = scan(h.src, at + 1, [])
+  if start < 1 or h.src[start] != "\{" or end > len(h.src) or h.src[end] != "\}" {
+    return nil
+  }
+  how = replace(replace(trim(h.src[at + 1..end - 1]), ",", ""), "f", "")
+  value = trim(h.src[start + 1..at - 1])
+  if value == "" {
+    # "{:.2f}".format(x)
+    return found_so(example("format(x, 2)"), [])
+  }
+  text = languages.named("format") + "(" + value
+  if starts_with(how, ".") and is_whole(how[2..len(how)]) {
+    text += ", " + how[2..len(how)]
+  } else if how != "" {
+    return nil
+  }
+  text = "\{" + text + ")\}"
+  return found_so(text, [change(start - 1, end, text)])
+}

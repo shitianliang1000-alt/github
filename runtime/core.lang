@@ -4642,13 +4642,21 @@ fn b_reverse(v) {
   return l
 }
 
-fn b_range(n) {
-  return range_new(3, small(want_int(n, 1, named("range"))))
-}
-
-fn b_range_from(a, b) {
-  a = small(want_int(a, 1, named("range")))
-  return range_new(a, small(want_int(b, 2, named("range"))))
+# An object of its own that has the same values in its fields.
+fn rt_copied(v) {
+  if CLASSES == 1 {
+    if is_obj(v, T_OBJECT) {
+      size = (load32(v + 4) + 2) * 8
+      o = object_new(load(v + 8), size)
+      i = 16
+      while i < size {
+        store(o + i, load(v + i))
+        i += 8
+      }
+      return o
+    }
+  }
+  return v
 }
 
 fn b_bit_and(a, b) {

@@ -4,11 +4,12 @@
 import "check"
 
 # One fix can show the next problem, but it has to end.
-let ROUNDS = 20
+let ROUNDS = 100
 
 # The program with everything mended that can be: {text, made}, where `made`
-# are the changes that it took, each {line, before, after}. `page` and `asked`
-# are the languages for messages, as in check.look_at.
+# are the changes that it took, each {line, before, after} with its line in the
+# new text, in the order of the text. `page` and `asked` are the languages for
+# messages, as in check.look_at.
 fn mend(src, page, asked = nil) {
   made = []
   for round in 1..ROUNDS {
@@ -21,31 +22,47 @@ fn mend(src, page, asked = nil) {
         fixes = fixes + problem.fixes
       }
     }
-    next = apply(src, fixes)
+    next = apply(src, fixes, made)
     if next.text == src {
       break
     }
     src = next.text
     made = made + next.made
   }
+  made = sorted(made, change => change.at)
+  for change in made {
+    change.line = len(split(src[1..change.at], "\n"))
+  }
   return {text: src, made: made}
 }
 
 # The text with the fixes made, but for those that overlap others. A change
-# says the line that it is in, what was there, and what is there now.
-fn apply(src, fixes) {
+# says where it is in the new text, what was there, and what is there now. The
+# changes made before move with the text.
+fn apply(src, fixes, before) {
   out = []
   at = 0
   made = []
+  size = 0
+  places = map(before, change => change.at)
   for fix in sorted(fixes, f => f.start * 1000000000 + f.end) {
     if fix.start >= at {
       push(out, src[at + 1..fix.start])
       push(out, fix.text)
-      push(made, {
-        line: len(split(src[1..fix.start], "\n")), before: src[fix.start + 1..fix.end],
-        after: without_end(fix.text)
-      })
+      size += fix.start - at
+      # Where the first letter is.
+      spaces = len(fix.text) + 1 - len(trim(fix.text + "."))
+      if trim(fix.text) == "" {
+        spaces = 0
+      }
+      push(made, {at: size + spaces, before: src[fix.start + 1..fix.end], after: without_end(fix.text)})
+      size += len(fix.text)
       at = fix.end
+      for i, change in before {
+        if places[i] > fix.start {
+          change.at += len(fix.text) - (fix.end - fix.start)
+        }
+      }
     }
   }
   push(out, src[at + 1..len(src)])

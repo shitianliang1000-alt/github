@@ -577,14 +577,6 @@ es: una unidad
 fr: une unité
 pt: uma unidade
 
-en: {{ or {}
-ja: {{ または {}
-zh: {{ 或 {}
-ko: {{ 또는 {}
-es: {{ o {}
-fr: {{ ou {}
-pt: {{ ou {}
-
 en: unexpected end of program (expected {})
 ja: プログラムが途中で終わっています（{}が必要です）
 zh: 程序意外结束（需要 {}）
@@ -658,6 +650,70 @@ ko: 가져온 파일에 있는 이름이라면 {}.{} 형태로 씁니다
 es: si viene de un archivo importado, escribe {}.{}
 fr: s'il vient d'un fichier importé, écrivez {}.{}
 pt: se vem de um arquivo importado, escreva {}.{}
+
+en: in Lang this is written: {}
+ja: Lang ではこう書きます: {}
+zh: 在 Lang 中这样写：{}
+ko: Lang에서는 이렇게 씁니다: {}
+es: en Lang se escribe así: {}
+fr: en Lang, cela s'écrit ainsi : {}
+pt: em Lang isto se escreve assim: {}
+
+en: {} makes a number of a text; {} leaves out what comes after the point
+ja: {} は文字列を数にし、{} は小数点より下を切り捨てます
+zh: {} 把文本变成数；{} 舍去小数点后的部分
+ko: {}는 문자열을 수로 바꾸고, {}는 소수점 아래를 버립니다
+es: {} convierte un texto en número; {} quita lo que va después del punto
+fr: {} fait un nombre d'un texte ; {} enlève ce qui suit la virgule
+pt: {} faz de um texto um número; {} tira o que vem depois do ponto
+
+en: leave '{}' out
+ja: 「{}」はいりません。消してください
+zh: 请去掉“{}”
+ko: '{}'는 필요 없으니 지우세요
+es: quita «{}»
+fr: enlevez « {} »
+pt: tire “{}”
+
+en: the functions of Lang are always there, so leave this line out
+ja: Lang の関数はいつでも使えるので、この行はいりません
+zh: Lang 的函数随时可用，请去掉这一行
+ko: Lang의 함수는 언제나 쓸 수 있으니 이 줄은 지우세요
+es: las funciones de Lang siempre están ahí, así que quita esta línea
+fr: les fonctions de Lang sont toujours là : enlevez cette ligne
+pt: as funções de Lang estão sempre disponíveis, por isso tire esta linha
+
+en: positions start at 1, and the last one belongs to it: {}
+ja: 位置は 1 から数え、終わりの位置も入ります: {}
+zh: 位置从 1 开始，并且包含最后一个：{}
+ko: 위치는 1부터 세고, 끝 위치도 들어갑니다: {}
+es: las posiciones empiezan en 1 y la última está incluida: {}
+fr: les positions commencent à 1 et la dernière est comprise : {}
+pt: as posições começam em 1 e a última está incluída: {}
+
+en: a row of numbers is written like this, and both ends belong to it: {}
+ja: 数の並びはこう書きます。両端も入ります: {}
+zh: 一串数这样写，两端都包含在内：{}
+ko: 수의 나열은 이렇게 쓰고, 양 끝도 들어갑니다: {}
+es: una serie de números se escribe así, y los dos extremos están incluidos: {}
+fr: une suite de nombres s'écrit ainsi, et ses deux bouts sont compris : {}
+pt: uma sequência de números se escreve assim, com as duas pontas incluídas: {}
+
+en: positions start at 1, so this is not the last one
+ja: 位置は 1 から数えるので、これは最後の要素ではありません
+zh: 位置从 1 开始，所以这不是最后一个
+ko: 위치는 1부터 세므로 이것은 마지막 것이 아닙니다
+es: las posiciones empiezan en 1, así que este no es el último
+fr: les positions commencent à 1, ce n'est donc pas le dernier
+pt: as posições começam em 1, então este não é o último
+
+en: Lang needs no types: leave '{}' out
+ja: Lang では型を書きません。「{}」を消してください
+zh: Lang 不需要写类型：请去掉“{}”
+ko: Lang에서는 타입을 쓰지 않습니다. '{}'를 지우세요
+es: Lang no necesita tipos: quita «{}»
+fr: Lang n'a pas besoin de types : enlevez « {} »
+pt: Lang não precisa de tipos: tire “{}”
 
 en: did you mean '{}'?
 ja: もしかして: {}
@@ -2797,6 +2853,14 @@ pt: passe-os em ordem, sem nomes
 
 # ── match, and functions for angles ─────────────────────────────
 
+en: this {} gives a value, so it needs an {} too
+ja: この「{}」は値になるので、「{}」も必要です
+zh: 这个“{}”要给出一个值，所以还需要“{}”
+ko: 이 '{}'는 값이 되므로 '{}'도 필요합니다
+es: este «{}» da un valor, así que también necesita «{}»
+fr: ce « {} » donne une valeur, il lui faut donc aussi « {} »
+pt: este “{}” dá um valor, por isso precisa também de “{}”
+
 en: the {} case must come last
 ja: 「{}」の場合は最後に書きます
 zh: “{}”分支必须放在最后
@@ -2872,6 +2936,14 @@ ko: {}번째 줄: '{}' 추가
 es: línea {}: se añadió «{}»
 fr: ligne {} : ajout de « {} »
 pt: linha {}: adicionado “{}”
+
+en: line {}: removed '{}'
+ja: {} 行目: 「{}」を削除
+zh: 第 {} 行：删除了“{}”
+ko: {}번째 줄: '{}' 삭제
+es: línea {}: se quitó «{}»
+fr: ligne {} : suppression de « {} »
+pt: linha {}: removido “{}”
 
 en: line {}: '{}' → '{}'
 ja: {} 行目: 「{}」→「{}」

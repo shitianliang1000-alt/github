@@ -220,13 +220,7 @@ fn refuse(s, path, line, kind, message, values) {
 # values.
 fn said(text) {
   if text == "'\{}' is a constant (\{}) and cannot be changed" {
-    # A program in the reader's language declares it with that language's word
-    # for "constant" (定数, constante), which nobody has to read twice.
-    reader = languages.NOW.reader
-    own = languages.spellings("let", reader)
-    if reader != languages.ENGLISH and languages.spelled("let") in own {
-      text = "'\{}' is a constant and cannot be changed"
-    }
+    text = messages.for_constants()
   }
   if text == ", " {
     # What stands between the things of a list: 、 in Japanese and Chinese.
@@ -335,8 +329,8 @@ fn statements_or_nil(u, nodes) {
   return statements(u, nodes)
 }
 
-# `matches` are the match expressions in it: their cases have statements that
-# belong to the same function.
+# `matches` are the expressions with match and if in it: they have statements
+# that belong to the same function.
 fn statement(u, s) {
   around = u.matches
   u.matches = []
@@ -615,6 +609,16 @@ fn expression(u, e) {
     })
     made = {k: k, line: line, a: a, arms: arms}
     push(u.matches, made)
+    return made
+  }
+  if k == "if" {
+    made = {
+      k: k, line: line, cond: expression(u, e.cond), then: statements(u, e.then),
+      els: statements(u, tree.some(e.els))
+    }
+    # What is in them belongs to the function, as with the cases of match.
+    ways = [{patterns: [], body: made.then}, {patterns: [], body: made.els}]
+    push(u.matches, {a: made.cond, arms: ways})
     return made
   }
   # gen.lang does not know the others yet.

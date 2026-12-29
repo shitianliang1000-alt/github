@@ -105,12 +105,12 @@ fn abs(n) {
   return n
 }
 
-fn range_by(a, b, step) {
-  want_number(a, 1, named("range"))
-  want_number(b, 2, named("range"))
-  want_number(step, 3, named("range"))
+fn steps(a, b, step) {
+  want_number(a, 1, named("steps"))
+  want_number(b, 2, named("steps"))
+  want_number(step, 3, named("steps"))
   if step == 0 {
-    core.fail(said("type"), core.say1(said("the step of \{} cannot be 0"), named("range")), nil)
+    core.fail(said("type"), core.say1(said("the step of \{} cannot be 0"), named("steps")), nil)
   }
   out = []
   while (step > 0 and a <= b) or (step < 0 and a >= b) {
@@ -370,6 +370,68 @@ fn unique(xs) {
 }
 
 # zip([1, 2], ["a", "b"]) is [[1, "a"], [2, "b"]], as long as the shortest.
+# The items with the same f(item) together: a map from what f gives to the list
+# of these items. The first one of each decides the order.
+fn group(xs, f) {
+  want_items(xs, named("group"))
+  want_function(f, 2, named("group"))
+  found = {}
+  for x in xs {
+    key = group_key(f(x))
+    if has(found, key) {
+      push(found[key], x)
+    } else {
+      found[key] = [x]
+    }
+  }
+  return found
+}
+
+# The same with into(items) in the place of the items.
+fn group_into(xs, f, into) {
+  want_function(into, 3, named("group"))
+  found = group(xs, f)
+  for key in keys(found) {
+    found[key] = into(found[key])
+  }
+  return found
+}
+
+# The keys of a map are texts: 12 stands for "12", and nil for an empty one.
+fn group_key(value) {
+  kind = type(value)
+  if kind == "string" {
+    return value
+  }
+  if kind == "nil" {
+    return ""
+  }
+  if kind == "list" or kind == "map" or kind == "function" {
+    core.fail_kind(said("map keys must be strings (not a \{})"), value)
+  }
+  return str(value)
+}
+
+# A list, a map or an object of its own with the same values in it. These stay
+# what they are. Other values never change, so they are their own copies.
+fn copy(x) {
+  if core.rt_is_matrix(x) {
+    return map(x, y => y)
+  }
+  kind = type(x)
+  if kind == "list" {
+    return map(x, y => y)
+  }
+  if kind == "map" {
+    made = {}
+    for key, value in x {
+      made[key] = value
+    }
+    return made
+  }
+  return core.rt_copied(x)
+}
+
 fn zip(lists) {
   if len(lists) < 2 {
     core.rt_bad_count(named("zip"), 2, nil, lists)

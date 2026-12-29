@@ -50,6 +50,18 @@ fn fill(text, values) {
   return join(out)
 }
 
+# That a constant cannot be changed, with places for its name and the word that
+# makes constants. A program in the reader's language declares it with that
+# language's word for "constant" (定数, constante), which nobody has to read
+# twice.
+fn for_constants() {
+  reader = languages.NOW.reader
+  if reader != languages.ENGLISH and languages.spelled("let") in languages.spellings("let", reader) {
+    return "'\{\}' is a constant and cannot be changed"
+  }
+  return "'\{\}' is a constant (\{\}) and cannot be changed"
+}
+
 # Whether a number of things takes the singular. French counts zero as one.
 fn is_one(count) {
   return count == 1 or (count == 0 and languages.NOW.reader == "fr")

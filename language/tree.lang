@@ -243,6 +243,22 @@ fn note_keys(node, names) {
     note_all(names, node.keys)
   } else if node.k == "assign" and node.target.k == "field" {
     names[node.target.name] = true
+  } else if node.k == "assign" and node.target.k == "index" and node.target.b.k == "text" {
+    names[node.target.b.v] = true
+  }
+}
+
+# Whether keys_of has every key that the maps of a program may get. It has not
+# when there is something like m[name] = x => x.
+fn has_all_keys(tree) {
+  open = []
+  walk(tree, node => note_open_key(node, open))
+  return len(open) == 0
+}
+
+fn note_open_key(node, open) {
+  if node.k == "assign" and node.target.k == "index" and not (node.target.b.k in ["text", "num"]) {
+    push(open, node)
   }
 }
 

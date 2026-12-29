@@ -23,7 +23,7 @@ let KEYWORDS = [
   [[], ["を"], [], [], [], [], []],
   [["true"], ["真", "はい"], ["真"], ["참"], ["verdadero"], ["vrai"], ["verdadeiro"]],
   [["false"], ["偽", "いいえ"], ["假"], ["거짓"], ["falso"], ["faux"], ["falso"]],
-  [["nil", "null"], ["無", "なし"], ["空"], ["없음"], ["nulo"], ["nul"], ["nulo"]],
+  [["nil", "null"], ["無", "なし", "無し"], ["空"], ["없음"], ["nulo"], ["nul"], ["nulo"]],
   [["and"], ["かつ"], ["并且", "並且", "且"], ["그리고"], [], ["et"], []],
   [["or"], ["または"], ["或者", "或"], ["또는"], [], ["ou"], ["ou"]],
   [["not"], ["否"], ["非", "不是"], ["아님"], ["no"], ["non"], ["não", "nao"]],
@@ -127,7 +127,7 @@ let FUNCTIONS = [
     ja: "文字列を数にします（\"1,500円\" \"$12.50\" \"25%\" \"1時間30分\" も読めます。数でなければエラーです）",
     en: "reads a number from text (\"1,500\", \"$12.50\", \"25%\" and \"1 h 30 min\" work; anything that is no number is an error)",
     example: "num(\"1,500円\")", result: "1500円",
-    others: ["number", "to_number", "parse_number"]
+    others: ["number", "to_number", "parse_number", "float", "parse_float", "parseFloat", "Number"]
   },
   {
     names: ["unit", "単位", "单位", "단위", "unidad", "unité", "unidade"],
@@ -551,7 +551,7 @@ let FUNCTIONS = [
     ja: "どれか1つでも真か",
     en: "whether any item (or f(item)) is true",
     example: "any([1, 2, 3], x => x > 2)", result: "true",
-    others: []
+    others: ["some"]
   },
   {
     names: ["all", "すべて", "全部", "모두", "todos", "tous", "todos"],
@@ -559,7 +559,7 @@ let FUNCTIONS = [
     ja: "すべて真か",
     en: "whether every item (or f(item)) is true",
     example: "all([1, 2, 3], x => x > 0)", result: "true",
-    others: []
+    others: ["every"]
   },
   {
     names: ["first", "最初", "第一个", "첫째", "primero", "premier", "primeiro"],
@@ -602,6 +602,22 @@ let FUNCTIONS = [
     others: []
   },
   {
+    names: ["group", "グループ分け", "分组", "묶기", "agrupar", "grouper", "agrupar"],
+    sig: "group(list, f, g?)", permission: "",
+    ja: "f の値が同じ要素をまとめて、f の値をキーとする辞書にします。g を渡すと、まとめたリストの代わりに g(リスト) を入れます",
+    en: "puts the items with the same f(item) together: a map from what f gives to the list of these items. With g, it has g(list) in place of each list",
+    example: "group([\"apple\", \"kiwi\", \"pear\"], s => len(s))", result: "\{\"5\": [\"apple\"], \"4\": [\"kiwi\", \"pear\"]\}",
+    others: ["group_by", "groupBy", "groupby", "グループ化", "分類", "分組", "그룹화"]
+  },
+  {
+    names: ["copy", "複製", "复制", "복사", "copiar", "copier", "copiar"],
+    sig: "copy(x)", permission: "",
+    ja: "リスト・辞書・オブジェクトの写しを作ります。写しを変えても、元は変わりません（中に入っているものは同じものです）",
+    en: "a copy of a list, a map or an object: changing it leaves the first one as it is (what is in them is the same)",
+    example: "xs = [1, 2]; ys = copy(xs); push(ys, 3); xs", result: "[1, 2]",
+    others: ["clone", "duplicate", "コピー", "複写", "複制"]
+  },
+  {
     names: ["union", "和集合", "并集", "합집합", "unión", "", "união"],
     sig: "union(a, b)", permission: "",
     ja: "どちらかにある要素（重複なし、順番はそのまま）",
@@ -634,12 +650,12 @@ let FUNCTIONS = [
     others: []
   },
   {
-    names: ["range", "範囲", "范围", "범위", "rango", "intervalle", "intervalo"],
-    sig: "range(n) / range(a, b, step?)", permission: "",
-    ja: "1〜n、または a〜b の数（両端を含みます）",
-    en: "the numbers 1 to n, or a to b (both ends included)",
-    example: "range(0, 1, 0.25)", result: "[0, 0.25, 0.5, 0.75, 1]",
-    others: []
+    names: ["steps", "刻み", "步进", "간격", "pasos", "pas", "passos"],
+    sig: "steps(a, b, step)", permission: "",
+    ja: "a から b までを step ずつ進む数（1 ずつなら a..b と書けます）",
+    en: "the numbers from a to b in steps (for steps of 1, write a..b)",
+    example: "steps(0, 1, 0.25)", result: "[0, 0.25, 0.5, 0.75, 1]",
+    others: ["步進"]
   },
   {
     names: ["keys", "キー一覧", "键", "키목록", "claves", "clés", "chaves"],
@@ -663,7 +679,7 @@ let FUNCTIONS = [
     ja: "キーがあるか",
     en: "whether the key is there",
     example: "has(\{a: 1\}, \"a\")", result: "true",
-    others: []
+    others: ["has_key", "hasKey", "contains_key", "containsKey"]
   },
   {
     names: ["get", "取得", "获取", "가져오기값", "obtener", "obtenir", "obter"],
@@ -711,7 +727,7 @@ let FUNCTIONS = [
     ja: "行ごとに分けます",
     en: "splits into lines",
     example: "split_lines(\"a\\nb\")", result: "[\"a\", \"b\"]",
-    others: []
+    others: ["splitlines"]
   },
   {
     names: ["join", "結合", "连接", "합치기", "unir", "joindre", "juntar"],
@@ -727,7 +743,7 @@ let FUNCTIONS = [
     ja: "old をすべて new に置き換えます",
     en: "replaces every old with new",
     example: "replace(\"2026/12/14\", \"/\", \"-\")", result: "\"2026-12-14\"",
-    others: []
+    others: ["replace_all", "replaceAll"]
   },
   {
     names: ["starts_with", "で始まる", "开头是", "시작", "empieza", "commence", "começa"],
@@ -735,7 +751,7 @@ let FUNCTIONS = [
     ja: "start で始まるか",
     en: "whether text starts with start",
     example: "starts_with(\"report.lang\", \"report\")", result: "true",
-    others: ["startswith", "startsWith"]
+    others: ["startswith", "startsWith", "始まる", "から始まる"]
   },
   {
     names: ["ends_with", "で終わる", "结尾是", "끝남", "termina", "finit", "termina_com"],
@@ -743,7 +759,7 @@ let FUNCTIONS = [
     ja: "end で終わるか",
     en: "whether text ends with end",
     example: "ends_with(\"photo.jpg\", \".png\")", result: "false",
-    others: ["endswith", "endsWith"]
+    others: ["endswith", "endsWith", "終わる"]
   },
   {
     names: ["chars", "文字一覧", "字符列表", "글자목록", "caracteres", "caractères", "caracteres"],
@@ -896,7 +912,7 @@ let GROUPS = [
   ["Output and input", ["print", "input", "exit", "sleep", "args", "error"]],
   ["Kinds and conversion", ["len", "type", "str", "num", "unit", "value", "approx", "exact"]],
   ["Numbers", ["abs", "round", "floor", "ceil", "sqrt", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "degrees", "radians", "log", "exp", "gcd", "lcm", "factorial", "hex", "bin", "oct", "bit_and", "bit_or", "bit_xor", "bit_not", "shift_left", "shift_right", "format", "random", "random_int", "choice", "shuffle"]],
-  ["Lists", ["push", "pop", "insert", "remove", "sort", "sorted", "reverse", "map", "filter", "reduce", "sum", "avg", "min", "max", "count", "any", "all", "first", "last", "contains", "index_of", "unique", "union", "intersection", "difference", "zip", "range"]],
+  ["Lists", ["push", "pop", "insert", "remove", "sort", "sorted", "reverse", "map", "filter", "reduce", "sum", "avg", "min", "max", "count", "any", "all", "first", "last", "contains", "index_of", "unique", "group", "copy", "union", "intersection", "difference", "zip", "steps"]],
   ["Maps", ["keys", "values", "has", "get"]],
   ["Text", ["upper", "lower", "trim", "split", "split_lines", "join", "replace", "starts_with", "ends_with", "chars", "code_point", "from_code_point"]],
   ["Date and time", ["now", "today"]],
@@ -976,7 +992,6 @@ let MESSAGES = {
   "a value (number, string, name, …)": ["値（数・文字列・名前など）", "值（数字、字符串、名字等）", "값 (숫자, 문자열, 이름 등)", "un valor (número, texto, nombre…)", "une valeur (nombre, texte, nom…)", "um valor (número, texto, nome…)"],
   "a key": ["項目の名前", "键", "키", "una clave", "une clé", "uma chave"],
   "a unit": ["単位", "单位", "단위", "una unidad", "une unité", "uma unidade"],
-  "\{\{ or \{\}": ["\{\{ または \{\}", "\{\{ 或 \{\}", "\{\{ 또는 \{\}", "\{\{ o \{\}", "\{\{ ou \{\}", "\{\{ ou \{\}"],
   "unexpected end of program (expected \{\})": ["プログラムが途中で終わっています（\{\}が必要です）", "程序意外结束（需要 \{\}）", "프로그램이 도중에 끝났습니다 (\{\} 필요)", "fin inesperado del programa (se esperaba \{\})", "fin inattendue du programme (il fallait \{\})", "fim inesperado do programa (esperava-se \{\})"],
   "unexpected end of line (expected \{\})": ["行が途中で終わっています（\{\}が必要です）", "这一行意外结束（需要 \{\}）", "줄이 도중에 끝났습니다 (\{\} 필요)", "fin de línea inesperado (se esperaba \{\})", "fin de ligne inattendue (il fallait \{\})", "fim de linha inesperado (esperava-se \{\})"],
   "unexpected '\{\}' (expected \{\})": ["ここに 「\{\}」 は書けません（\{\}が必要です）", "这里不能写“\{\}”（需要 \{\}）", "예상하지 못한 '\{\}' (\{\} 필요)", "«\{\}» inesperado (se esperaba \{\})", "« \{\} » inattendu (il fallait \{\})", "“\{\}” inesperado (esperava-se \{\})"],
@@ -986,6 +1001,14 @@ let MESSAGES = {
   "add at the top of the file: \{\}": ["ファイルの先頭に書きます: \{\}", "请在文件开头加上：\{\}", "파일 맨 위에 추가합니다: \{\}", "añade al principio del archivo: \{\}", "ajoutez en haut du fichier : \{\}", "adicione no início do arquivo: \{\}"],
   "'\{\}' is never defined": ["「\{\}」という名前はどこにも定義されていません", "没有任何地方定义了“\{\}”", "'\{\}' 이름은 어디에도 정의되어 있지 않습니다", "«\{\}» no está definido en ninguna parte", "« \{\} » n'est défini nulle part", "“\{\}” não está definido em lugar nenhum"],
   "if it comes from an imported file, write \{\}.\{\}": ["読み込んだファイルの中の名前なら \{\}.\{\} のように書きます", "如果它来自导入的文件，请写成 \{\}.\{\}", "가져온 파일에 있는 이름이라면 \{\}.\{\} 형태로 씁니다", "si viene de un archivo importado, escribe \{\}.\{\}", "s'il vient d'un fichier importé, écrivez \{\}.\{\}", "se vem de um arquivo importado, escreva \{\}.\{\}"],
+  "in Lang this is written: \{\}": ["Lang ではこう書きます: \{\}", "在 Lang 中这样写：\{\}", "Lang에서는 이렇게 씁니다: \{\}", "en Lang se escribe así: \{\}", "en Lang, cela s'écrit ainsi : \{\}", "em Lang isto se escreve assim: \{\}"],
+  "\{\} makes a number of a text; \{\} leaves out what comes after the point": ["\{\} は文字列を数にし、\{\} は小数点より下を切り捨てます", "\{\} 把文本变成数；\{\} 舍去小数点后的部分", "\{\}는 문자열을 수로 바꾸고, \{\}는 소수점 아래를 버립니다", "\{\} convierte un texto en número; \{\} quita lo que va después del punto", "\{\} fait un nombre d'un texte ; \{\} enlève ce qui suit la virgule", "\{\} faz de um texto um número; \{\} tira o que vem depois do ponto"],
+  "leave '\{\}' out": ["「\{\}」はいりません。消してください", "请去掉“\{\}”", "'\{\}'는 필요 없으니 지우세요", "quita «\{\}»", "enlevez « \{\} »", "tire “\{\}”"],
+  "the functions of Lang are always there, so leave this line out": ["Lang の関数はいつでも使えるので、この行はいりません", "Lang 的函数随时可用，请去掉这一行", "Lang의 함수는 언제나 쓸 수 있으니 이 줄은 지우세요", "las funciones de Lang siempre están ahí, así que quita esta línea", "les fonctions de Lang sont toujours là : enlevez cette ligne", "as funções de Lang estão sempre disponíveis, por isso tire esta linha"],
+  "positions start at 1, and the last one belongs to it: \{\}": ["位置は 1 から数え、終わりの位置も入ります: \{\}", "位置从 1 开始，并且包含最后一个：\{\}", "위치는 1부터 세고, 끝 위치도 들어갑니다: \{\}", "las posiciones empiezan en 1 y la última está incluida: \{\}", "les positions commencent à 1 et la dernière est comprise : \{\}", "as posições começam em 1 e a última está incluída: \{\}"],
+  "a row of numbers is written like this, and both ends belong to it: \{\}": ["数の並びはこう書きます。両端も入ります: \{\}", "一串数这样写，两端都包含在内：\{\}", "수의 나열은 이렇게 쓰고, 양 끝도 들어갑니다: \{\}", "una serie de números se escribe así, y los dos extremos están incluidos: \{\}", "une suite de nombres s'écrit ainsi, et ses deux bouts sont compris : \{\}", "uma sequência de números se escreve assim, com as duas pontas incluídas: \{\}"],
+  "positions start at 1, so this is not the last one": ["位置は 1 から数えるので、これは最後の要素ではありません", "位置从 1 开始，所以这不是最后一个", "위치는 1부터 세므로 이것은 마지막 것이 아닙니다", "las posiciones empiezan en 1, así que este no es el último", "les positions commencent à 1, ce n'est donc pas le dernier", "as posições começam em 1, então este não é o último"],
+  "Lang needs no types: leave '\{\}' out": ["Lang では型を書きません。「\{\}」を消してください", "Lang 不需要写类型：请去掉“\{\}”", "Lang에서는 타입을 쓰지 않습니다. '\{\}'를 지우세요", "Lang no necesita tipos: quita «\{\}»", "Lang n'a pas besoin de types : enlevez « \{\} »", "Lang não precisa de tipos: tire “\{\}”"],
   "did you mean '\{\}'?": ["もしかして: \{\}", "你是不是想写“\{\}”？", "혹시 '\{\}' 말인가요?", "¿quisiste decir «\{\}»?", "vouliez-vous dire « \{\} » ?", "você quis dizer “\{\}”?"],
   "maybe a space is missing between '\{\}' and '\{\}'": ["「\{\}」と「\{\}」の間に空白が必要かもしれません", "“\{\}”和“\{\}”之间可能少了空格", "'\{\}', '\{\}' 사이에 공백이 빠진 것 같습니다", "quizá falta un espacio entre «\{\}» y «\{\}»", "il manque peut-être une espace entre « \{\} » et « \{\} »", "talvez falte um espaço entre “\{\}” e “\{\}”"],
   "the declared permission '\{\}' is never used": ["宣言された権限「\{\}」は使われていません", "声明的权限“\{\}”从未使用", "'\{\}' 권한을 선언했지만 쓰지 않습니다", "el permiso declarado «\{\}» nunca se usa", "la permission déclarée « \{\} » n'est jamais utilisée", "a permissão declarada “\{\}” nunca é usada"],
@@ -1250,6 +1273,7 @@ let MESSAGES = {
   "\{\} needs a value for '\{\}'": ["\{\} には「\{\}」の値が必要です", "\{\} 需要“\{\}”的值", "\{\} 호출에는 '\{\}' 값이 필요합니다", "\{\} necesita un valor para «\{\}»", "\{\} a besoin d'une valeur pour « \{\} »", "\{\} precisa de um valor para “\{\}”"],
   "\{\} does not take arguments by name (\{\}: …)": ["\{\} には名前付きの引数（\{\}: …）を渡せません", "\{\} 不接受按名称传递的参数（\{\}: …）", "\{\} 함수에는 이름을 붙인 인수(\{\}: …)를 줄 수 없습니다", "\{\} no acepta argumentos con nombre (\{\}: …)", "\{\} n'accepte pas d'arguments nommés (\{\}: …)", "\{\} não aceita argumentos com nome (\{\}: …)"],
   "give them in order, without names": ["名前を付けずに、順番どおりに渡します", "请不写名称，按顺序传递", "이름 없이 순서대로 줍니다", "pásalos en orden, sin nombres", "passez-les dans l'ordre, sans noms", "passe-os em ordem, sem nomes"],
+  "this \{\} gives a value, so it needs an \{\} too": ["この「\{\}」は値になるので、「\{\}」も必要です", "这个“\{\}”要给出一个值，所以还需要“\{\}”", "이 '\{\}'는 값이 되므로 '\{\}'도 필요합니다", "este «\{\}» da un valor, así que también necesita «\{\}»", "ce « \{\} » donne une valeur, il lui faut donc aussi « \{\} »", "este “\{\}” dá um valor, por isso precisa também de “\{\}”"],
   "the \{\} case must come last": ["「\{\}」の場合は最後に書きます", "“\{\}”分支必须放在最后", "'\{\}' 경우는 맨 마지막에 와야 합니다", "el caso «\{\}» debe ir al final", "le cas « \{\} » doit venir en dernier", "o caso “\{\}” deve vir por último"],
   "write each case as: pattern => result": ["場合はそれぞれ「パターン => 結果」の形で書きます", "每个分支写成：模式 => 结果", "각 경우는 '패턴 => 결과' 형태로 씁니다", "escribe cada caso así: patrón => resultado", "écrivez chaque cas ainsi : motif => résultat", "escreva cada caso assim: padrão => resultado"],
   "an angle or a number": ["角度か数", "角度或数字", "각도나 숫자", "un ángulo o un número", "un angle ou un nombre", "um ângulo ou um número"],
@@ -1259,6 +1283,7 @@ let MESSAGES = {
   "a particle (を, に, と, 을/를 …) is missing before this": ["この前に助詞（を・に・と など）が必要です", "这之前缺少助词（を、に、と、을/를 等）", "이 앞에 조사(을/를, 에, 와/과 등)가 필요합니다", "falta una partícula (を, に, と, 을/를…) antes de esto", "il manque une particule (を, に, と, 을/를…) avant ceci", "falta uma partícula (を, に, と, 을/를…) antes disto"],
   "two particles in a row": ["助詞が二つ続いています", "连续出现了两个助词", "조사가 두 개 연달아 있습니다", "hay dos partículas seguidas", "deux particules se suivent", "há duas partículas seguidas"],
   "line \{\}: added '\{\}'": ["\{\} 行目: 「\{\}」を追加", "第 \{\} 行：添加了“\{\}”", "\{\}번째 줄: '\{\}' 추가", "línea \{\}: se añadió «\{\}»", "ligne \{\} : ajout de « \{\} »", "linha \{\}: adicionado “\{\}”"],
+  "line \{\}: removed '\{\}'": ["\{\} 行目: 「\{\}」を削除", "第 \{\} 行：删除了“\{\}”", "\{\}번째 줄: '\{\}' 삭제", "línea \{\}: se quitó «\{\}»", "ligne \{\} : suppression de « \{\} »", "linha \{\}: removido “\{\}”"],
   "line \{\}: '\{\}' → '\{\}'": ["\{\} 行目: 「\{\}」→「\{\}」", "第 \{\} 行：“\{\}” → “\{\}”", "\{\}번째 줄: '\{\}' → '\{\}'", "línea \{\}: «\{\}» → «\{\}»", "ligne \{\} : « \{\} » → « \{\} »", "linha \{\}: “\{\}” → “\{\}”"],
   "wrote natural wording the usual way": ["自然な書き方をいつもの書き方にしました", "已把自然写法改成常规写法", "자연스러운 표현을 일반적인 형태로 바꿨습니다", "se reescribió la forma natural de la manera habitual", "la formulation naturelle a été réécrite de la manière habituelle", "a forma natural foi reescrita do jeito habitual"],
   "LANG_AI is not set": ["LANG_AI が設定されていません", "没有设置 LANG_AI", "LANG_AI가 설정되어 있지 않습니다", "LANG_AI no está definida", "LANG_AI n'est pas définie", "LANG_AI não está definida"],

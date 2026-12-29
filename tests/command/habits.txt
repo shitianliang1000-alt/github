@@ -1,0 +1,279 @@
+# Programs of people who know other languages: `lang fix` makes Lang of what is
+# only written in another way, and the result does what they meant.
+
+=== a small program written like Python
++++ report.lang
+import math
+
+def average(numbers):
+    """The average, or None for an empty list."""
+    if len(numbers) == 0:
+        return None
+    return sum(numbers) / len(numbers)
+
+scores = {"Ann": [80, 92, 71], "Ben": [], "Cho": [65, 70]}
+for name, points in scores.items():
+    result = average(points)
+    if result is None:
+        print(f"{name}: no scores")
+    elif result >= 75:
+        print(f"{name}: {result:.1f} (good)")
+    else:
+        print(f"{name}: {result:.1f}")
+
+best = [name for name in scores.keys() if len(scores[name]) > 0]
+print(", ".join(best))
+for i in range(3, 0, -1):
+    print(i)
+print(math.floor(7.9), 7 // 2, "even" if 4 % 2 == 0 else "odd")
+$ lang report.lang
+error[syntax]: // is not used in Lang
+   --> report.lang:23:26
+   |
+23 | print(math.floor(7.9), 7 // 2, "even" if 4 % 2 == 0 else "odd")
+   |                          ^^
+  = hint: in Lang this is written: floor(7 / 2)
+exit 1
+$ lang fix report.lang --write
+--- report.lang
++++ report.lang
+@@ -1,23 +1,29 @@
+-import math
+ 
+-def average(numbers):
+-    """The average, or None for an empty list."""
+-    if len(numbers) == 0:
+-        return None
++fn average(numbers) {
++    # The average, or None for an empty list.
++    if len(numbers) == 0 {
++        return nil
++    }
+     return sum(numbers) / len(numbers)
++}
+ 
+ scores = {"Ann": [80, 92, 71], "Ben": [], "Cho": [65, 70]}
+-for name, points in scores.items():
++for name, points in scores {
+     result = average(points)
+-    if result is None:
+-        print(f"{name}: no scores")
+-    elif result >= 75:
+-        print(f"{name}: {result:.1f} (good)")
+-    else:
+-        print(f"{name}: {result:.1f}")
++    if result == nil {
++        print("{name}: no scores")
++    }
++    else if result >= 75 {
++        print("{name}: {format(result, 1)} (good)")
++    }
++    else {
++        print("{name}: {format(result, 1)}")
++    }
++}
+ 
+-best = [name for name in scores.keys() if len(scores[name]) > 0]
+-print(", ".join(best))
+-for i in range(3, 0, -1):
++best = filter(scores.keys(), name => len(scores[name]) > 0)
++print(join(best, ", "))
++for i in steps(3, 1, -1) {
+     print(i)
+-print(math.floor(7.9), 7 // 2, "even" if 4 % 2 == 0 else "odd")
++}
++print(floor(7.9), floor(7 / 2), if 4 mod 2 == 0 then "even" else "odd")
+  line 1: removed 'import math'
+  line 2: 'def average(numbers)' → 'fn average(numbers)'
+  line 2: ':' → '{'
+  line 3: '"""The average, or None for an empty list."""' → '# The average, or None for an empty list.'
+  line 4: ':' → '{'
+  line 5: 'None' → 'nil'
+  line 6: added '}'
+  line 8: added '}'
+  line 11: removed '.items()'
+  line 11: ':' → '{'
+  line 13: 'is' → '=='
+  line 13: 'None' → 'nil'
+  line 13: ':' → '{'
+  line 14: removed 'f'
+  line 15: added '}'
+  line 16: 'elif result >= 75' → 'else if result >= 75'
+  line 16: ':' → '{'
+  line 17: removed 'f'
+  line 17: '{result:.1f}' → '{format(result, 1)}'
+  line 18: added '}'
+  line 19: ':' → '{'
+  line 20: removed 'f'
+  line 20: '{result:.1f}' → '{format(result, 1)}'
+  line 21: added '} }'
+  line 24: '[name for name in scores.keys() if len(scores[name]) > 0]' → 'filter(scores.keys(), name => len(scores[name]) > 0)'
+  line 25: '", ".join(best)' → 'join(best, ", ")'
+  line 26: 'range(3, 0, -1)' → 'steps(3, 1, -1)'
+  line 26: ':' → '{'
+  line 28: added '}'
+  line 29: 'math.floor' → 'floor'
+  line 29: '7 // 2' → 'floor(7 / 2)'
+  line 29: '"even" if 4 % 2 == 0 else "odd"' → 'if 4 % 2 == 0 then "even" else "odd"'
+  line 29: '%' → 'mod'
+✓ saved report.lang
+$ lang report.lang
+Ann: 81.0 (good)
+Ben: no scores
+Cho: 67.5
+Ann, Cho
+3
+2
+1
+7 3 even
+
+=== a small program written like JavaScript
++++ cart.lang
+// What is in the basket
+const items = [
+  {name: "tea", price: 480, count: 2},
+  {name: "rice", price: 2150, count: 1},
+];
+let total = 0;
+for (const item of items) {
+  total += item.price * item.count;
+}
+function tax(amount) {
+  return Math.floor(amount * 0.08);
+}
+for (let i = 1; i <= items.length; i++) {
+  console.log(`${i}. ${items[i].name}`);
+}
+if (total === 3110 && items.length !== 0) {
+  console.log("Total: " + (total + tax(total)));
+}
+console.log(total > 3000 ? "free delivery" : "delivery 500");
+$ lang fix cart.lang --write
+--- cart.lang
++++ cart.lang
+@@ -1,19 +1,19 @@
+-// What is in the basket
+-const items = [
++# What is in the basket
++items = [
+   {name: "tea", price: 480, count: 2},
+   {name: "rice", price: 2150, count: 1},
+ ];
+-let total = 0;
+-for (const item of items) {
++var total = 0;
++for item in items {
+   total += item.price * item.count;
+ }
+ function tax(amount) {
+-  return Math.floor(amount * 0.08);
++  return floor(amount * 0.08);
+ }
+-for (let i = 1; i <= items.length; i++) {
+-  console.log(`${i}. ${items[i].name}`);
++for i in 1..items.length {
++  print("{i}. {items[i].name}");
+ }
+-if (total === 3110 && items.length !== 0) {
+-  console.log("Total: " + (total + tax(total)));
++if (total == 3110 && items.length != 0) {
++  print("Total: " + (total + tax(total)));
+ }
+-console.log(total > 3000 ? "free delivery" : "delivery 500");
++print(if total > 3000 then "free delivery" else "delivery 500");
+  line 1: '//' → '#'
+  line 2: removed 'const'
+  line 6: 'let' → 'var'
+  line 7: 'for (const item of items)' → 'for item in items'
+  line 11: 'Math.floor' → 'floor'
+  line 13: 'for (let i = 1; i <= items.length; i++)' → 'for i in 1..items.length'
+  line 14: 'console.log' → 'print'
+  line 14: '`${i}. ${items[i].name}`' → '"{i}. {items[i].name}"'
+  line 16: '===' → '=='
+  line 16: '!==' → '!='
+  line 17: 'console.log' → 'print'
+  line 19: 'console.log' → 'print'
+  line 19: 'total > 3000 ? "free delivery" : "delivery 500"' → 'if total > 3000 then "free delivery" else "delivery 500"'
+✓ saved cart.lang
+$ lang cart.lang
+1. tea
+2. rice
+Total: 3358
+free delivery
+
+=== and in Japanese, with words that Lang has under another name
++++ 家計.lang
+記録 = [{"費目": "食費", "金額": 3200}, {"費目": "交通費", "金額": 840}, {"費目": "食費", "金額": 4150}]
+費目別 = 記録.グループ化(行 => 行.費目, 行一覧 => 合計(行一覧, 行 => 行.金額))
+for 費目, 金額 in 費目別.items():
+    print(f"{費目}: {金額}円")
+多い = [行.金額 for 行 in 記録 if 行.金額 > 1000]
+もし 長さ(多い) >= 2:
+    表示("大きな買い物が", 長さ(多い), "回")
+それ以外なら:
+    表示(無し)
+$ lang fix 家計.lang --write
+--- 家計.lang
++++ 家計.lang
+@@ -1,9 +1,12 @@
+ 記録 = [{"費目": "食費", "金額": 3200}, {"費目": "交通費", "金額": 840}, {"費目": "食費", "金額": 4150}]
+ 費目別 = 記録.グループ化(行 => 行.費目, 行一覧 => 合計(行一覧, 行 => 行.金額))
+-for 費目, 金額 in 費目別.items():
+-    print(f"{費目}: {金額}円")
+-多い = [行.金額 for 行 in 記録 if 行.金額 > 1000]
+-もし 長さ(多い) >= 2:
++for 費目, 金額 in 費目別 {
++    print("{費目}: {金額}円")
++}
++多い = 変換(絞り込み(記録, 行 => 行.金額 > 1000), 行 => 行.金額)
++もし 長さ(多い) >= 2 {
+     表示("大きな買い物が", 長さ(多い), "回")
+-それ以外なら:
++}
++でなければ {
+     表示(無し)
++}
+  3 行目: 「.items()」を削除
+  3 行目: 「:」→「{」
+  4 行目: 「f」を削除
+  5 行目: 「}」を追加
+  6 行目: 「[行.金額 for 行 in 記録 if 行.金額 > 1000]」→「変換(絞り込み(記録, 行 => 行.金額 > 1000), 行 => 行.金額)」
+  7 行目: 「:」→「{」
+  9 行目: 「}」を追加
+  10 行目: 「それ以外なら」→「でなければ」
+  10 行目: 「:」→「{」
+  12 行目: 「}」を追加
+✓ 家計.lang に保存しました
+$ lang 家計.lang
+食費: 7350円
+交通費: 840円
+大きな買い物が 2 回
+
+=== a mistake is still a mistake
++++ sum.lang
+let x = 5
+let y = x
+y = y + 1
+print(x, y)
+$ lang sum.lang
+error[name]: 'y' is a constant (let) and cannot be changed
+  --> sum.lang:3:1
+  |
+3 | y = y + 1
+  | ^
+  = hint: declare it with var y = … to allow changes
+not run: 1 problem found.
+exit 1
+$ lang fix sum.lang --write
+--- sum.lang
++++ sum.lang
+@@ -1,4 +1,4 @@
+ let x = 5
+-let y = x
++var y = x
+ y = y + 1
+ print(x, y)
+  line 2: 'let' → 'var'
+✓ saved sum.lang
+$ lang sum.lang
+5 6

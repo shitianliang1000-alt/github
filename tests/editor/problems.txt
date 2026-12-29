@@ -258,7 +258,8 @@ print($-5)
 print(`hello there`)
 ---
 1:7-1:8 error syntax: unexpected character '`'
-  `…` is a name; texts are written in quotes: "…"
+  in Lang this is written: "hello there"
+  1:7-1:20 becomes "\"hello there\""
 
 === a keyword as a name, and how to write it
 ? problems es

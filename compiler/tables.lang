@@ -46,9 +46,7 @@ let BUILTINS = {
   reverse: {"1": "core.b_reverse"},
   first: {"1": "prelude.first", "2": "prelude.first_n"},
   last: {"1": "prelude.last", "2": "prelude.last_n"},
-  range: {
-    "1": "core.b_range", "2": "core.b_range_from", "3": "prelude.range_by"
-  },
+  steps: {"3": "prelude.steps"},
   min: {any: "prelude.min"},
   max: {any: "prelude.max"},
   abs: {"1": "prelude.abs"},
@@ -136,6 +134,8 @@ let BUILTINS = {
   count: {"1": "prelude.count", "2": "prelude.count_of"},
   reduce: {"2": "prelude.reduce", "3": "prelude.reduce_from"},
   unique: {"1": "prelude.unique"},
+  group: {"2": "prelude.group", "3": "prelude.group_into"},
+  copy: {"1": "prelude.copy"},
   zip: {any: "prelude.zip"},
   sum: {any: "prelude.sum"},
   avg: {any: "prelude.avg"},

@@ -102,6 +102,7 @@ error[name]: 'tax' is a constant (let) and cannot be changed
 2 | tax = 8%
   | ^^^
   = hint: declare it with var tax = … to allow changes
+not run: 1 problem found.
 ```
 
 The `-->` line of an error gives the file, line and column, and `^` marks the place. Most errors come with a **hint** on how to fix them.
@@ -487,7 +488,7 @@ error[index]: positions start at 1 (there is no [0])
 
 ```lang
 print(sum(1..100))
-print(range(2, 10, 2))
+print(steps(2, 10, 2))
 ```
 
 ```text
@@ -563,6 +564,30 @@ eggs
 
 Reading a CSV file gives you a table like this (see [Files and permissions](#files-and-permissions)).
 
+### Groups
+
+`group` puts the rows together for which a function gives the same. The result is a map: here from each shop to the rows of that shop.
+
+```lang
+bought = [
+    {shop: "Corner store", price: $4.20},
+    {shop: "Bakery", price: $3.10},
+    {shop: "Corner store", price: $9.75},
+]
+for shop, rows in group(bought, row => row.shop) {
+    print("{shop}: {len(rows)} times, {sum(rows, row => row.price)}")
+}
+print(group(bought, row => row.shop, len))
+```
+
+```text
+Corner store: 2 times, $13.95
+Bakery: 1 times, $3.10
+{"Corner store": 2, Bakery: 1}
+```
+
+With one more function, as in the last line, the map has what this function makes of each list.
+
 ## Conditions and loops
 
 ### if
@@ -596,6 +621,20 @@ too young to vote
 ```
 
 A condition must be true or false. `if 3 { … }` is an error, which tells you to write a comparison instead.
+
+An `if` can also choose a value. With `then` and `else`, it fits on one line:
+
+```lang
+age = 10
+price = if age < 12 then $5 else $10
+print(price)
+print("You are {if age < 18 then "a child" else "an adult"}.")
+```
+
+```text
+$5
+You are a child.
+```
 
 ### match
 
@@ -1283,6 +1322,36 @@ In a terminal, messages have colors. The environment variable `NO_COLOR=1` turns
 Every message is in [language/messages.txt](../language/messages.txt): its English, then one line for each other language. Anyone who knows a language can fix a message there without touching the code, and a test checks that every message is in every language.
 
 ## If you know other programming languages
+
+Write the way you are used to: Lang knows many habits from Python, JavaScript and C, says what to write instead, and `lang fix` changes it for you.
+
+```lang file=habits.lang
+for i in range(1, 4):
+    if i % 2 == 0:
+        print(f"{i} is even")
+```
+
+```text
+$ lang fix habits.lang
+  line 1: 'range(1, 4)' → '1..3'
+  line 1: ':' → '{'
+  line 2: '%' → 'mod'
+  line 2: ':' → '{'
+  line 3: removed 'f'
+  line 4: added '} }'
+--- habits.lang
++++ habits.lang
+@@ -1,3 +1,5 @@
+-for i in range(1, 4):
+-    if i % 2 == 0:
+-        print(f"{i} is even")
++for i in 1..3 {
++    if i mod 2 == 0 {
++        print("{i} is even")
++    }
++}
+to save the changes: lang fix habits.lang --write
+```
 
 Lang differs from many languages in a few ways. Where these are easy to trip over, the error hints point them out.
 

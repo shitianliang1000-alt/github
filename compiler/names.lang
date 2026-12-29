@@ -203,7 +203,8 @@ fn collect(c, scope, stmts, top) {
   }
 }
 
-# The cases of match are statements in the middle of an expression.
+# The cases of match, and what an if does that is a value, are statements in the
+# middle of an expression.
 fn collect_cases(c, scope, matches) {
   around = scope.inside
   scope.inside = true
@@ -566,6 +567,10 @@ fn uses_in(c, scope, e) {
       uses_in_all(c, scope, arm.patterns)
       uses(c, scope, arm.body)
     }
+  } else if k == "if" {
+    uses_in(c, scope, e.cond)
+    uses(c, scope, e.then)
+    uses(c, scope, e.els)
   }
 }
 

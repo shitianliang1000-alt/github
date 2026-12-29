@@ -462,7 +462,7 @@ fn keyword_statement(p, keyword) {
       unexpected(p, "=", messages.say("for example: \{\} = 10", [s.name]))
     }
     skip_lines(p)
-    s.value = sentence_or(p, expression(p))
+    s.value = sentence_or(p, value(p))
   } else if keyword == "fn" {
     advance(p)
     s.name = name_here(p, "a function name")
@@ -473,7 +473,7 @@ fn keyword_statement(p, keyword) {
     check_in_function(p, first)
     s.value = nil
     if not at_end(p) {
-      s.value = expression(p)
+      s.value = value(p)
       p.info.returns[p.toks.starts[first]] = p.toks.ends[before(p)]
     }
   } else if keyword == "if" {
@@ -560,18 +560,69 @@ fn check_at_top(p, first, message) {
   }
 }
 
-# After if: the condition, the block and what follows.
+# After if: the condition, what to do then, and what follows.
 fn if_rest(p, s) {
   keyword = p.toks.starts[before(p)]
   s.cond = expression(p)
-  if not eat_kw(p, "then") {
+  if eat_kw(p, "then") {
+    s.then = then_part(p)
+  } else {
     p.info.bodies[keyword] = start_here(p)
+    s.then = block(p)
   }
-  s.then = block(p)
   s.els = else_part(p)
 }
 
+# 点 >= 60 なら …: the same, where the condition e came first.
+fn then_rest(p, e) {
+  s = node("if", e.start)
+  s.cond = e
+  if sign_at(p, 1, "\{") {
+    note_postfix(p, "if", e, 1)
+  } else {
+    # Without a block, the word after the condition stays.
+    note_postfix(p, "if", e, 0)
+  }
+  advance(p)
+  s.then = then_part(p)
+  s.els = else_part(p)
+  return finish(p, s)
+}
+
+# What follows then and else: { … }, or one thing to do. A value there is the
+# value of the whole.
+fn way(p) {
+  if at_end(p) {
+    unexpected(p, "\{")
+    return []
+  }
+  if is_at(p, "\{") and not starts_map(p) {
+    return block(p)
+  }
+  p.blocks += 1
+  s = statement(p)
+  p.blocks -= 1
+  return [s]
+}
+
+# At { after then or else: whether it starts a map with something in it.
+fn starts_map(p) {
+  return key_at(p, past_lines(p))
+}
+
 # The statements after else, which may start the next line; nil without it.
+# What comes after `then`. Another if needs a block (or parentheses) there:
+# nobody can see whose else it is in `if a then if b then x else y`.
+fn then_part(p) {
+  start = p.i
+  made = way(p)
+  if len(made) == 1 and made[1].k == "if" and not get(made[1], "gives", false) and
+      not (p.toks.kinds[start] == "op" and p.toks.vals[start] == "\{") and p.mistake == nil {
+    wrong_at(p, start, messages.say("unexpected '\{\}' (expected \{\})", [token_text(p, start), "\{"]), nil)
+  }
+  return made
+}
+
 fn else_part(p) {
   back = p.i
   skip_lines(p)
@@ -579,26 +630,24 @@ fn else_part(p) {
     p.i = back
     return nil
   }
-  s = node("if", start_here(p))
-  if eat_kw(p, "if") {
-    if_rest(p, s)
-    return [finish(p, s)]
+  return way(p)
+}
+
+# Where an if stands for a value, there has to be one in any case.
+fn check_else(p, e) {
+  if e.els == nil {
+    # 点 >= 60 なら 「合格」 has no もし.
+    keyword = "then"
+    if p.toks.vals[index_of(p.toks.starts, e.start)] == "if" {
+      keyword = "if"
+    }
+    wrong(p, e.start, e.end,
+      messages.say("this \{\} gives a value, so it needs an \{\} too",
+        [languages.spelled(keyword), languages.spelled("else")]),
+      messages.say("for example: \{\}", [languages.choice_for_example()]))
+  } else if len(e.els) == 1 and e.els[1].k == "if" {
+    check_else(p, e.els[1])
   }
-  if is_at(p, "\{") {
-    return block(p)
-  }
-  # でなければ 点数 >= 60 なら { … }
-  cond_start = start_here(p)
-  s.cond = expression(p)
-  then_start = start_here(p)
-  then_end = p.toks.ends[p.i]
-  if not eat_kw(p, "then") {
-    unexpected(p, messages.say("\{\{ or \{\}", [languages.spelled("then")]))
-  }
-  push(p.info.postfix, {kw: "if", at: cond_start, remove: [[then_start, then_end]]})
-  s.then = block(p)
-  s.els = else_part(p)
-  return [finish(p, s)]
 }
 
 fn for_rest(p, s) {
@@ -780,7 +829,7 @@ fn function_body(p) {
     if is_at(p, "\{") and not map_ahead(p) {
       body = block(p)
     } else {
-      e = expression(p)
+      e = value(p)
       body = [{k: "expr", e: e, start: e.start, end: e.end}]
     }
   } else {
@@ -832,17 +881,11 @@ fn expression_statement(p) {
     }
     advance(p)
     skip_lines(p)
-    s.value = sentence_or(p, expression(p))
+    s.value = sentence_or(p, value(p))
     return s
   }
   if is_kw(p, "then") {
-    note_postfix(p, "if", e, 1)
-    advance(p)
-    s = node("if", e.start)
-    s.cond = e
-    s.then = block(p)
-    s.els = else_part(p)
-    return s
+    return then_rest(p, e)
   }
   if is_kw(p, "の間") {
     words = 1
@@ -1202,7 +1245,7 @@ fn command(p, f) {
     if kind(p) == "name" and sign_at(p, 1, ":") {
       push(e.args, named_value(p, false))
     } else {
-      push(e.args, expression(p))
+      push(e.args, value(p))
     }
     if not eat(p, ",") {
       finish(p, e)
@@ -1222,7 +1265,7 @@ fn named_value(p, inside) {
   if inside {
     skip_lines(p)
   }
-  e.a = expression(p)
+  e.a = value(p)
   return finish(p, e)
 }
 
@@ -1252,6 +1295,19 @@ fn possessive(p, word, start) {
 }
 
 # ------------------------------------------------------------ expressions
+
+# An expression, or in Japanese a choice between two: 点 >= 60 なら 「合格」
+# でなければ 「不合格」.
+fn value(p) {
+  e = expression(p)
+  if not is_kw(p, "then") {
+    return e
+  }
+  e = then_rest(p, e)
+  e.gives = true
+  check_else(p, e)
+  return e
+}
 
 # a, with the operator op and b after it.
 fn joined(k, op, a, b) {
@@ -1300,6 +1356,15 @@ fn compares(p) {
 # a < b, and a < b < c.
 fn comparison(p) {
   first = conversion(p)
+  if is_kw(p, "not") and kw_at(p, 1, "in") {
+    # x not in xs
+    advance(p)
+    advance(p)
+    skip_lines(p)
+    inside = {k: "cmp", items: [first, conversion(p)], ops: ["in"], start: first.start}
+    finish(p, inside)
+    return {k: "not", a: inside, start: first.start, end: inside.end}
+  }
   if not compares(p) {
     return first
   }
@@ -1519,7 +1584,7 @@ fn values_until(p, close) {
       }
       push(taken, e.name)
     } else {
-      e = expression(p)
+      e = value(p)
       if len(taken) > 0 {
         wrong(p, e.start, e.end,
           messages.say("arguments given by name (name: value) must come last"))
@@ -1640,6 +1705,14 @@ fn value_here(p) {
       match_rest(p, e)
       return finish(p, e)
     }
+    if v == "if" {
+      advance(p)
+      if_rest(p, e)
+      e.gives = true
+      finish(p, e)
+      check_else(p, e)
+      return e
+    }
   }
   if is_at(p, "(") {
     if not p.patterns and lambda_ahead(p) {
@@ -1650,7 +1723,7 @@ fn value_here(p) {
     }
     advance(p)
     skip_lines(p)
-    e = expression(p)
+    e = value(p)
     skip_lines(p)
     expect_sign(p, ")")
     e.start = start
@@ -1705,7 +1778,7 @@ fn map_rest(p, e) {
     }
     expect_sign(p, ":")
     skip_lines(p)
-    push(e.values, expression(p))
+    push(e.values, value(p))
     skip_lines(p)
     if not eat(p, ",") {
       break
@@ -1824,7 +1897,7 @@ fn code_in_text(p, start, end) {
   sub.functions = p.functions
   sub.methods = p.methods
   skip_lines(sub)
-  e = expression(sub)
+  e = value(sub)
   skip_lines(sub)
   if kind(sub) != "eof" {
     unexpected(sub, "\}")

@@ -129,11 +129,31 @@ fn fix(o) {
   return 0
 }
 
+# A text in one line, or only its first line and … if that would be long.
+fn in_one_line(text) {
+  lines = filter(split(problems.seen(text), "\n"), line => trim(line) != "")
+  if len(lines) < 2 {
+    return replace(problems.seen(text), "\n", "")
+  }
+  line = join(map(lines, trim), " ")
+  if len(line) > 80 {
+    return trim(lines[1]) + " …"
+  }
+  return line
+}
+
 fn about_change(change) {
-  before = problems.seen(change.before)
-  after = problems.seen(change.after)
+  before = in_one_line(change.before)
+  after = in_one_line(change.after)
+  if trim(before + after) != "" {
+    before = trim(before)
+    after = trim(after)
+  }
   if before == "" {
     return messages.say("line \{\}: added '\{\}'", [change.line, after])
+  }
+  if after == "" {
+    return messages.say("line \{\}: removed '\{\}'", [change.line, before])
   }
   return messages.say("line \{\}: '\{\}' → '\{\}'", [change.line, before, after])
 }
