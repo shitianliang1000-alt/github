@@ -1079,7 +1079,14 @@ fn m_eq(o, other) {
     }
     return types.NOT_IMPLEMENTED
   }
-  return core.truth(ops.equal(x, types.inside(other)))
+  other = types.inside(other)
+  if ops.equal(x, other) {
+    return kinds.TRUE
+  }
+  if types.kind(x) != types.kind(other) or x == kinds.NONE {
+    return types.NOT_IMPLEMENTED
+  }
+  return kinds.FALSE
 }
 
 fn m_ne(o, other) {
@@ -1103,9 +1110,9 @@ fn m_ne(o, other) {
 fn m_hash(o) {
   x = types.inside(o)
   if x == o and types.kind(o) == kinds.INSTANCE {
-    return arith.whole(shift_right(o, 4))
+    return functions.hash_as_number(shift_right(o, 4))
   }
-  return arith.whole(ops.hash(x))
+  return functions.hash_as_number(ops.hash(x))
 }
 
 # ---------------------------------------------------------------- super

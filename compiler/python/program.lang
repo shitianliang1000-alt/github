@@ -668,7 +668,9 @@ fn look_at_class(p, u, x, hidden) {
       }
     } else {
       if y.k == "def" and is_abstract(y) {
+        # A class that has a method for it is not abstract any more.
         p.texts[y.name] = true
+        say(p, y.name)
       }
       say_names(p, y)
       look_at(p, u, y, hidden)

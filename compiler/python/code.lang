@@ -2177,6 +2177,8 @@ fn new_site(f, name) {
   c = f.g.c
   site = gen.data_alloc(c, 40)
   gen.data_put(c, site + 16, data.text(f.g, name), 8)
+  # No kind yet: what stands at None and True, addresses 0 and 4, is 0.
+  gen.data_put(c, site + 28, 4294967295, 4)
   gen.data_put(c, site + 32, f.g.last_site, 8)
   f.g.last_site = site
   data.use_name(f.g, name)

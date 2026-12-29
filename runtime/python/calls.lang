@@ -755,6 +755,9 @@ fn call_unbound(f, p, n, names) {
   t = load(f + 16)
   name = load(load(g + 8) + 40)
   if n == 0 {
+    if show.is_slot(name, load32(t + 56)) {
+      errors.fail5(kinds.TYPE_ERROR, "descriptor '", name, "' of '", load(t + 8), "' object needs an argument")
+    }
     errors.fail5(kinds.TYPE_ERROR, "unbound method ", load(load(g + 8) + 48), "() needs an argument", "", "")
   }
   if not types.is_part_of(types.of(load(p)), t) {
@@ -825,8 +828,9 @@ fn look(o, site, n) {
   store(site + 8, f)
   store32(site + 24, goal)
   # The code itself looks at the kind of the object, which says enough
-  # unless there are several types of that kind.
-  if k != kinds.INSTANCE and load(types.OF_KIND + 8 * k) == 0 {
+  # unless there are several types of that kind. (None and True are no
+  # objects in memory.)
+  if below(o, 8) or k != kinds.INSTANCE and load(types.OF_KIND + 8 * k) == 0 {
     k = -1
   }
   store32(site + 28, k)

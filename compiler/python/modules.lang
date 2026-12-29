@@ -170,6 +170,10 @@ let MODULES = {
     text_of: "m_tracing.text_of o exception",
     stack_text: "m_tracing.stack_text n"
   },
+  _binary: {
+    from_float: "m_binary.from_float e x size",
+    to_float: "m_binary.to_float o data"
+  },
   _digests: {
     new: "m_hashes.new e which size parameters",
     more: "m_hashes.more e state data", copy: "m_hashes.copy o state",
@@ -225,11 +229,12 @@ let FIRST = {
 # that is not the one with its name, and the modules that others need.
 let FILES = [
   "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making",
-  "regex", "system", "hashes", "tracing"
+  "regex", "system", "hashes", "tracing", "binary"
 ]
 let USES = {
   _lang: ["making"], _regex: ["regex"], _string: ["string"], _os: ["system"],
   _digests: ["digests", "hashes"], _traces: ["tracing"],
+  _binary: ["math", "binary"],
   sys: ["records", "sys"], time: ["records", "strptime", "time"],
   random: ["digests", "random"]
 }

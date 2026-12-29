@@ -937,11 +937,6 @@ class _ActionsContainer:
 
 class _ArgumentGroup(_ActionsContainer):
     def __init__(self, container, title=None, description=None, **kwargs):
-        if "prefix_chars" in kwargs:
-            import warnings
-            warnings.warn("The use of the undocumented 'prefix_chars' "
-                          "parameter in ArgumentParser.add_argument_group() "
-                          "is deprecated.", DeprecationWarning, 3)
         _ActionsContainer.__init__(
             self, description,
             kwargs.pop("prefix_chars", container.prefix_chars),

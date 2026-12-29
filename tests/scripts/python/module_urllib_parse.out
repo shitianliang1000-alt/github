@@ -1,0 +1,16 @@
+ParseResult(scheme='https', netloc='user:pw@www.example.com:8080', path='/a/b', params='p', query='q=1&r=%E3%81%82', fragment='frag') www.example.com 8080 user pw https://user:pw@www.example.com:8080/a/b;p?q=1&r=%E3%81%82#frag https://user:pw@www.example.com:8080/a/b;p
+'//host/p' SplitResult(scheme='', netloc='host', path='/p', query='', fragment='') None DefragResult(url='//host/p', fragment='')
+'mailto:a@b.c' SplitResult(scheme='mailto', netloc='', path='a@b.c', query='', fragment='') None DefragResult(url='mailto:a@b.c', fragment='')
+'HTTP://EX.com/?' SplitResult(scheme='http', netloc='EX.com', path='/', query='', fragment='') None DefragResult(url='HTTP://EX.com/?', fragment='')
+'http://[::1]:80/x' SplitResult(scheme='http', netloc='[::1]:80', path='/x', query='', fragment='') 80 DefragResult(url='http://[::1]:80/x', fragment='')
+'http://[::1' ('ValueError', 'Invalid IPv6 URL') ('ValueError', 'Invalid IPv6 URL') DefragResult(url='http://[::1', fragment='')
+'http://h:x/' SplitResult(scheme='http', netloc='h:x', path='/', query='', fragment='') ('ValueError', "Port could not be cast to integer value as 'x'") DefragResult(url='http://h:x/', fragment='')
+'a b' SplitResult(scheme='', netloc='', path='a b', query='', fragment='') None DefragResult(url='a b', fragment='')
+'' SplitResult(scheme='', netloc='', path='', query='', fragment='') None DefragResult(url='', fragment='')
+['http://a/b/c/g', 'http://a/b/c/g', 'http://a/b/c/g/', 'http://a/g', 'http://g', 'http://a/b/c/d;p?y', 'http://a/b/c/d;p?q#s', 'http://a/b/', 'http://a/g', 'http://a/b/c/d;p?q', 'http://a/b/c/y', 'http://z/']
+http://a/b?c=d http://a/b;p?q#f SplitResultBytes(scheme=b'http', netloc=b'a', path=b'/b', query=b'', fragment=b'')
+a%20b/%C3%A9%26%E6%97%A5%E6%9C%AC a%2Fb a+b%2Fc%2Bd 日+x%zz a b+ %E9 � b'a \xff' %FF ('TypeError', 'quote_from_bytes() expected bytes')
+q=a+b&n=5&%C3%A9=%26%3D a=1&a=2 a=1&a=2 ('TypeError', 'not a valid non-string sequence or mapping object')
+{'a': ['1', '3'], 'b': ['2']} {'c': ['']} [('a', '  x'), ('b', '1')] ('ValueError', "bad query field: 'a'") ('ValueError', 'Max number of fields exceeded')
+&lt;a href=&#x27;x&#x27;&gt;&quot;&amp;&lt;/a&gt; '" <p> &amp; é©éé€ ¬it; ¬ &nosuch; &hellip � &#; &
+233 eacute > 2231

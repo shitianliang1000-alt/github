@@ -67,7 +67,11 @@ fn b_print(values, sep, end, file, flush) {
   }
   if flush != kinds.MISSING {
     if ops.truth(flush) {
-      calls.call0(types.get(file, "flush"))
+      if types.kind(file) == kinds.FILE {
+        files.m_flush(file)
+      } else {
+        calls.call0(types.get(file, "flush"))
+      }
     }
   }
   return kinds.NONE
@@ -1266,7 +1270,10 @@ fn min2(a, b) {
 # ---------------------------------------------------------------- objects
 
 fn b_hash(v) {
-  h = ops.hash(v)
+  return hash_as_number(ops.hash(v))
+}
+
+fn hash_as_number(h) {
   if h == texts.hash("") {
     # Of an empty text or bytes; dicts want a hash that is not 0.
     return kinds.ZERO

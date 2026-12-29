@@ -588,17 +588,35 @@ fn bind_class(f, t) {
 }
 
 # str.upper: a method of a built-in type without an object. t is the type
-# that was asked.
+# that was asked. Each is made once, so that `is` finds it again.
+var UNBOUNDS = 0
+
 fn unbound(f, t, name) {
   mro = load(t + 24)
   q = mro + 8
   while bit_and(load32(load(q) + 4), OWN) != 0 or dicts.get_name(load(load(q) + 16), name) != f {
+    if name == "__repr__" and bit_and(load32(load(q) + 4), OWN) == 0 {
+      # One function knows the texts of all built-in types.
+      break
+    }
     q += 8
   }
-  m = core.alloc(24)
+  owner = load(q)
+  m = UNBOUNDS
+  while m != 0 {
+    if load(m + 8) == f {
+      if load(m + 16) == owner {
+        return m
+      }
+    }
+    m = load(m + 24)
+  }
+  m = core.alloc(32)
   store(m, kinds.UNBOUND)
   store(m + 8, f)
-  store(m + 16, load(q))
+  store(m + 16, owner)
+  store(m + 24, UNBOUNDS)
+  UNBOUNDS = m
   return m
 }
 

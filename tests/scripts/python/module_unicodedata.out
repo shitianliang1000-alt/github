@@ -1,0 +1,40 @@
+'A' Lu Na 0 L 0 '' None None None
+'a' Ll Na 0 L 0 '' None None None
+'\xe9' Ll A 0 L 0 '0065 0301' None None None
+'\xbd' No A 0 ON 0 '<fraction> 0031 2044 0032' 0.5 None None
+'\xb2' No A 0 EN 0 '<super> 0032' 2.0 2 None
+'\u0663' Nd N 0 AN 0 '' 3.0 3 3
+'\u56db' Lo W 0 L 0 '' 4.0 None None
+'\u3042' Lo W 0 L 0 '' None None None
+'\u30a2' Lo W 0 L 0 '' None None None
+'\uac00' Lo W 0 L 0 '1100 1161' None None None
+'\ud55c' Lo W 0 L 0 '1112 1161 11AB' None None None
+'\ufb01' Ll N 0 L 0 '<compat> 0066 0069' None None None
+'\uff21' Lu F 0 L 0 '<wide> 0041' None None None
+'\u2460' No A 0 ON 0 '<circle> 0031' 1.0 1 None
+'\u3314' So W 0 L 0 '<square> 30AD 30ED' None None None
+' ' Zs Na 0 WS 0 '' None None None
+'\u0301' Mn A 230 NSM 0 '' None None None
+'\u200b' Cf N 0 BN 0 '' None None None
+'\U0001f600' So W 0 ON 0 '' None None None
+'\u20ac' Sc A 0 ET 0 '' None None None
+'\ue000' Co A 0 L 0 '' None None None
+["'Cr\\xe8me Br\\xfbl\\xe9e \\xe0 S\\xe3o'", "'Cre\\u0300me Bru\\u0302le\\u0301e a\\u0300 Sa\\u0303o'", "'Cr\\xe8me Br\\xfbl\\xe9e \\xe0 S\\xe3o'", "'Cre\\u0300me Bru\\u0302le\\u0301e a\\u0300 Sa\\u0303o'"] [True, False, True, False]
+["'\\uff71\\uff72\\uff73\\u30ac\\uff8a\\uff9f\\uff21\\uff22\\uff23\\uff11\\uff12\\uff13\\u3314\\u2460\\ufb01'", "'\\uff71\\uff72\\uff73\\u30ab\\u3099\\uff8a\\uff9f\\uff21\\uff22\\uff23\\uff11\\uff12\\uff13\\u3314\\u2460\\ufb01'", "'\\u30a2\\u30a4\\u30a6\\u30ac\\u30d1ABC123\\u30ad\\u30ed1fi'", "'\\u30a2\\u30a4\\u30a6\\u30ab\\u3099\\u30cf\\u309aABC123\\u30ad\\u30ed1fi'"] [True, False, False, False]
+["'\\uac01\\ud7a3\\uac00'", "'\\u1100\\u1161\\u11a8\\u1112\\u1175\\u11c2\\u1100\\u1161'", "'\\uac01\\ud7a3\\uac00'", "'\\u1100\\u1161\\u11a8\\u1112\\u1175\\u11c2\\u1100\\u1161'"] [True, False, True, False]
+["'\\u1e69\\u0323\\u0307s'", "'s\\u0323\\u0323\\u0307\\u0307s'", "'\\u1e69\\u0323\\u0307s'", "'s\\u0323\\u0323\\u0307\\u0307s'"] [True, False, True, False]
+["'\\xc5\\u03a9\\u0915\\u093c'", "'A\\u030a\\u03a9\\u0915\\u093c'", "'\\xc5\\u03a9\\u0915\\u093c'", "'A\\u030a\\u03a9\\u0915\\u093c'"] [False, False, False, False]
+["'\\xe1\\u0327\\u0300'", "'a\\u0327\\u0301\\u0300'", "'\\xe1\\u0327\\u0300'", "'a\\u0327\\u0301\\u0300'"] [False, True, False, True]
+["'plain'", "'plain'", "'plain'", "'plain'"] [True, True, True, True]
+Creme Brulee a Sao Þ 15.1.0
+14
+864054028
+NFC 817715277
+NFD 757275870
+NFKC 918515219
+NFKD 826378782
+TypeError category() argument must be a unicode character, not str
+TypeError category() argument must be a unicode character, not int
+ValueError not a numeric character
+ValueError not a digit
+ValueError invalid normalization form

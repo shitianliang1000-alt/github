@@ -56,6 +56,26 @@ fn add_answer(sb, f, v, mistake) {
   texts.add(sb, types.inside(r))
 }
 
+# Whether Python calls this method of a built-in type a slot wrapper: the
+# special ones, but for these.
+fn is_slot(name, kind) {
+  n = texts.size(name)
+  if n < 5 {
+    return false
+  }
+  if texts.at(name, 0) != 95 or texts.at(name, 1) != 95 or texts.at(name, n - 1) != 95 {
+    return false
+  }
+  if name == "__getitem__" and (kind == kinds.LIST or kind == kinds.DICT) or name == "__contains__" and (kind == kinds.DICT or kind == kinds.SET) {
+    return false
+  }
+  sb = core.sb_new()
+  core.sb_char(sb, 32)
+  texts.add(sb, name)
+  core.sb_char(sb, 32)
+  return not texts.contains(" __bytes__ __ceil__ __class_getitem__ __complex__ __dir__ __floor__ __format__ __getnewargs__ __getstate__ __instancecheck__ __reduce__ __reduce_ex__ __reversed__ __round__ __set_name__ __setstate__ __sizeof__ __subclasscheck__ __subclasses__ __trunc__ ", texts.done(sb))
+}
+
 # What str gives.
 fn add_text(sb, v) {
   if texts.is_text(v) {
@@ -280,8 +300,13 @@ fn add_rare(sb, v, k) {
       core.sb_char(sb, 62)
     }
   } else if k == kinds.UNBOUND {
-    texts.add(sb, "<method '")
-    texts.add(sb, load(load(load(v + 8) + 8) + 40))
+    name = load(load(load(v + 8) + 8) + 40)
+    if is_slot(name, load32(load(v + 16) + 56)) {
+      texts.add(sb, "<slot wrapper '")
+    } else {
+      texts.add(sb, "<method '")
+    }
+    texts.add(sb, name)
     texts.add(sb, "' of '")
     texts.add(sb, load(load(v + 16) + 8))
     texts.add(sb, "' objects>")
@@ -359,9 +384,9 @@ fn add_rare(sb, v, k) {
       add_as_type(sb, load(t + 8 + 8 * i))
     }
   } else if k == kinds.SUPER {
-    texts.add(sb, "<super: ")
-    add_repr(sb, load(v + 8))
-    texts.add(sb, ", <")
+    texts.add(sb, "<super: <class '")
+    texts.add(sb, load(load(v + 8) + 8))
+    texts.add(sb, "'>, <")
     texts.add(sb, load(load(v + 24) + 8))
     texts.add(sb, " object>>")
   } else if k == kinds.CLASSMETHOD or k == kinds.STATICMETHOD {
@@ -382,8 +407,9 @@ fn add_rare(sb, v, k) {
     add_address(sb, v)
     core.sb_char(sb, 62)
   } else {
+    # That of object would come back here.
     f = types.find(types.of(v), "__repr__")
-    if types.kind(f) == kinds.BUILTIN {
+    if types.kind(f) == kinds.BUILTIN and f != types.find(types.at(kinds.OBJECT_TYPE), "__repr__") {
       texts.add(sb, calls.call1(f, v))
     } else {
       add_object(sb, v)

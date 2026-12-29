@@ -1211,6 +1211,7 @@ fn i_from_bytes(type, v, order, signed) {
 
 # n.to_bytes(…)
 fn i_to_bytes(v, length, order, signed) {
+  v = arith.whole(v)
   n = 1
   if length != kinds.MISSING {
     n = ops.plain(ops.index(length))

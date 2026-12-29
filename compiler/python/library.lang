@@ -243,7 +243,7 @@ let THINGS = {
   __next__: ITERATORS + ",generator loops.i_next n; " + ALL_FILES + " files.m_next n",
   __reversed__: "list,dict,range loops.b_reversed n",
   __length_hint__: ITERATORS + " methods.length_hint n",
-  __bool__: "int,float,complex functions.b_bool n",
+  __bool__: "int,float,complex,NoneType,range functions.b_bool n",
   __int__: "int,float methods.whole_of n",
   __float__: "int,float functions.b_float n",
   __complex__: "complex methods.complex_of n",
