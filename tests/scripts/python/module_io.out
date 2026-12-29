@@ -1,0 +1,11 @@
+3 3 3 5 Ellipsis NotImplemented True <class 'ValueError'>
+a
+b
+ a
+b
+ True <class '_io.StringIO'>
+b'ab' b'abc' 2 8192
+hello
+<class 'io.UnsupportedOperation'> fileno
+I/O operation on closed file.
+'x 1\n'

@@ -10,7 +10,8 @@
 # Each is a line (from 1) times 4096 plus a column (from 0). FILES says
 # which places are in which file: 40 bytes for each, with the number of the
 # first place, the path, where the text of the file is and its size, and the
-# dict with its variables.
+# dict with its variables. A module that Python brings has no text here, and
+# is not seen in a traceback, as most of them are written in C there.
 
 import "../core"
 import "calls"
@@ -490,6 +491,10 @@ fn add_frames(t) {
   count = 0
   while t != 0 {
     place = load32(t + 4)
+    if load(file_of(place) + 16) == 0 {
+      t = load(t + 8)
+      continue
+    }
     info = load(t + 16)
     p = PLACES + 16 * place
     line = shift_right(load32(p), 12)

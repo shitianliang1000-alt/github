@@ -602,6 +602,9 @@ fn write_tables(g) {
     gen.data_put(c, q, u.first_place + 1, 4)
     gen.data_put(c, q + 32, u.dict, 8)
     gen.data_put(c, q + 8, data.text(g, u.path), 8)
+    if u.library {
+      continue
+    }
     source = wasm.utf8(join(u.s.lines, "\n"))
     at = gen.data_alloc(c, len(source) + 1)
     for j, b in source {
@@ -4542,6 +4545,13 @@ fn item_value(g, m, name) {
     v = data.type_at(g, g.type_numbers[what.type])
   } else if has(what, "module") {
     v = module_object(g, {k: "own", name: what.module})
+  } else if has(what, "constant") {
+    v = TRUE
+    if name == "Ellipsis" {
+      v = data.ellipsis(g)
+    } else if name == "NotImplemented" {
+      v = data.not_implemented(g)
+    }
   } else if has(what, "same") {
     if has(g.type_numbers, what.same) {
       data.use_type(g, what.same)
@@ -4593,7 +4603,7 @@ fn write_modules(g) {
       items = [{name: "__name__", value: data.text(g, m.name)}, {name: "__path__", value: data.tuple(g, [data.text(g, m.path)])}]
       gen.data_put(c, x.addr + 16, module_dict_of(g, items, {}), 8)
     } else {
-      if modules.is_standard(m.name) {
+      if modules.is_standard(m.name) and not m.unit.library {
         # Messages say that it hides one of Python's own.
         gen.data_put(c, x.addr + 24, 1, 8)
       }
@@ -4933,6 +4943,8 @@ fn match_statement(f, s) {
 }
 
 fn case_body(f, c, inside) {
+  # The body before this one may have ended with break or return.
+  f.dead = false
   f.pending = inside
   body(f, c.body)
   return f.dead

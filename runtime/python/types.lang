@@ -1112,7 +1112,10 @@ fn usual_set_of_type(t, name, v) {
     store(t + 72, v)
   }
   if name == "__abstractmethods__" {
-    store(t + 96, v)
+    store(t + 96, 0)
+    if ops.truth(v) {
+      store(t + 96, v)
+    }
   }
   if name == "__getattribute__" {
     store32(t + 4, bit_or(load32(t + 4), GETS))

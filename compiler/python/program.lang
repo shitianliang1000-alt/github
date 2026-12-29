@@ -6,7 +6,9 @@
 #
 #   own     a module that Python itself brings: modules.lang says what is in it
 #   unit    a file of the program, next to the main one or in a folder with
-#           __init__.py (a package)
+#           __init__.py (a package). With `library` it is a file of
+#           ../../runtime/python/library: a module that Python brings, too,
+#           written in Python
 #   folder  a folder without __init__.py
 #   lost    there is no such module: `text` says what Python says of it
 #
@@ -23,16 +25,23 @@ import "parser"
 import "source"
 
 # The file `path` with the text `text`, and all that it needs. s is its state
-# (source.new_state), and `loaded` is called with a path for each file that
-# is read. Returns {units, mods}: a unit is {s, tree, w, name, path, package,
-# folder}, the main one first, and mods has the modules by their names.
-fn read_program(s, text) {
+# (source.new_state), and `at` the folder of the library. Returns {units,
+# mods}: a unit is {s, tree, w, name, path, package, folder, library}, the
+# main one first, and mods has the modules by their names.
+fn read_program(s, text, at) {
   p = {
-    units: [], mods: {}, folder: folder_of(s.path), known: library.known(),
+    units: [], mods: {}, folder: folder_of(s.path), known: library.known(), library: at,
     # The units that are being read, from the main one to the innermost.
     open: []
   }
   read_unit(p, {name: "__main__", k: "unit", unit: nil, package: "", folder: nil}, s, text)
+  for u in p.units {
+    if u.library {
+      u.tree.body = filter(u.tree.body, x => x.is_kept)
+      imports_in(u.tree.body, u.imports)
+      u.w = names.resolve(u.s, u.tree, p.known)
+    }
+  }
   return p
 }
 
@@ -54,7 +63,7 @@ fn before_last(name) {
 fn read_unit(p, m, s, text) {
   u = {
     s: s, tree: nil, w: nil, name: m.name, path: s.path, package: m.package,
-    mod: m, needs: {}
+    library: false, mod: m, needs: {}, givers: {}, modules: {}
   }
   m.unit = u
   s.number = len(p.units)
@@ -67,12 +76,13 @@ fn read_unit(p, m, s, text) {
     # Where the reader is, should the module have a mistake.
     u.at = x
     if x.k == "import" {
-      for n in x.names {
-        n.steps = steps(p, u, n.name)
-      }
+      import_statement(p, u, x)
     } else if not (x.up == 0 and x.module == "__future__") {
       from_statement(p, u, x)
     }
+  }
+  if any(values(u.modules), is_library) {
+    look_at(p, u, u.tree.body)
   }
   u.w = names.resolve(s, u.tree, p.known)
   pop(p.open)
@@ -125,6 +135,20 @@ fn steps(p, u, name) {
   return found
 }
 
+fn import_statement(p, u, x) {
+  for n in x.names {
+    n.steps = steps(p, u, n.name)
+    m = n.steps[-1]
+    if m.k != "lost" {
+      if n.id == nil {
+        u.modules[split(n.name, ".")[1]] = n.steps[1]
+      } else {
+        u.modules[n.id] = m
+      }
+    }
+  }
+}
+
 fn from_statement(p, u, x) {
   name = x.module
   x.steps = []
@@ -160,6 +184,9 @@ fn from_statement(p, u, x) {
   for n in x.names {
     if n.name == "*" {
       n.gives = names_given(m)
+      if is_library(m) {
+        want_all(p, m.unit)
+      }
       continue
     }
     n.from = m
@@ -167,14 +194,29 @@ fn from_statement(p, u, x) {
     sub = find_module(p, u, m.name + "." + n.name)
     if sub.k != "lost" {
       n.sub = sub
+      u.modules[given_name(n)] = sub
+    }
+    if is_library(m) {
+      want(p, m.unit, n.name)
     }
   }
+}
+
+# The name that a name in an import statement gives.
+fn given_name(n) {
+  if n.id != nil {
+    return n.id
+  }
+  return split(n.name, ".")[1]
 }
 
 # The names that "from m import *" gives, or nil when nobody knows.
 fn names_given(m) {
   if m.k == "own" {
     return modules.given(m.name)
+  }
+  if is_library(m) {
+    return public_names(m.unit)
   }
   if m.k != "unit" or m.unit.w == nil {
     return nil
@@ -192,7 +234,9 @@ fn find_module(p, u, name) {
     }
   }
   if m.k == "unit" {
-    if m.unit == nil {
+    if m.unit == nil and is_library(m) {
+      read_library(p, m)
+    } else if m.unit == nil {
       s = source.new_state(m.path, m.path)
       s.speak = u.s.speak
       s.tell = u.s.tell
@@ -209,12 +253,15 @@ fn find_module(p, u, name) {
 fn look_for(p, name) {
   last = last_part(name)
   if not contains(name, ".") {
-    if has(modules.FIRST, name) and has(modules.MODULES, name) {
-      return {k: "own", name: name}
+    m = lost(name)
+    if not has(modules.FIRST, name) {
+      m = look_in(p, p.folder, name, name)
     }
-    m = look_in(p, p.folder, name, name)
-    if m.k == "lost" and has(modules.MODULES, name) {
-      return {k: "own", name: name}
+    if m.k == "lost" {
+      if has(modules.MODULES, name) {
+        return {k: "own", name: name}
+      }
+      return in_library(look_in(p, p.library, name, name))
     }
     return m
   }
@@ -227,10 +274,21 @@ fn look_for(p, name) {
       return lost(name)
     }
   } else if parent.folder != nil {
-    return look_in(p, parent.folder, last, name)
+    m = look_in(p, parent.folder, last, name)
+    if get(parent, "library", false) {
+      return in_library(m)
+    }
+    return m
   }
   m = lost(name)
   m.text = "No module named '" + name + "'; '" + parent.name + "' is not a package"
+  return m
+}
+
+fn in_library(m) {
+  if m.k == "unit" {
+    m.library = true
+  }
   return m
 }
 
@@ -259,4 +317,174 @@ fn look_in(p, folder, last, name) {
     return {k: "folder", name: name, unit: nil, path: start, package: name, folder: start}
   }
   return lost(name)
+}
+
+# ------------------------------------------- modules that are written in Python
+
+# A program gets only the part of them that it needs: the statements that give
+# the names it uses, and what these use. All that such a module does is to give
+# names, so nothing else is lost. The file is read when somebody wants a name.
+
+fn is_library(m) {
+  return get(m, "library", false)
+}
+
+fn read_library(p, m) {
+  s = source.new_state(m.path, m.path)
+  u = {
+    s: s, tree: parser.parse(s, read_text(m.path)), w: nil, name: m.name, path: m.path,
+    package: m.package, library: true, mod: m, needs: {}, imports: [],
+    # The statements that give a name, the names that somebody wants, and the
+    # modules that names stand for.
+    givers: {}, wanted: {}, modules: {}
+  }
+  m.unit = u
+  s.number = len(p.units)
+  push(p.units, u)
+  body = []
+  for x in u.tree.body {
+    if x.k in ["import", "from"] {
+      # One statement for each name.
+      for n in x.names {
+        one = x + {}
+        one.names = [n]
+        push(body, one)
+      }
+    } else {
+      push(body, x)
+    }
+  }
+  u.tree.body = body
+  others = []
+  for x in body {
+    x.is_kept = false
+    found = names_from(x)
+    for name in found {
+      if not has(u.givers, name) {
+        u.givers[name] = []
+      }
+      push(u.givers[name], x)
+    }
+    if found == [] {
+      push(others, x)
+    }
+  }
+  for x in others {
+    keep(p, u, x)
+  }
+}
+
+# The names that a statement of a module gives, when it does nothing else.
+fn names_from(x) {
+  if x.k == "def" or x.k == "class" {
+    return [x.name]
+  }
+  if x.k == "import" or x.k == "from" {
+    return map(x.names, given_name)
+  }
+  if x.k == "assign" {
+    found = []
+    for t in x.targets {
+      items = [t]
+      if t.k == "tuple" {
+        items = t.items
+      }
+      if not all(items, one => one.k == "name") {
+        return []
+      }
+      found += map(items, one => one.id)
+    }
+    return found
+  }
+  return []
+}
+
+fn public_names(u) {
+  for x in get(u.givers, "__all__", []) {
+    return map(x.e.items, one => one.v)
+  }
+  return filter(keys(u.givers), name => not starts_with(name, "_"))
+}
+
+fn want_all(p, u) {
+  for name in keys(u.givers) {
+    want(p, u, name)
+  }
+}
+
+fn want(p, u, name) {
+  if not u.library or has(u.wanted, name) {
+    return nil
+  }
+  u.wanted[name] = true
+  for x in get(u.givers, name, []) {
+    keep(p, u, x)
+  }
+}
+
+fn keep(p, u, x) {
+  if not x.is_kept {
+    x.is_kept = true
+    look_at(p, u, x)
+  }
+}
+
+# Finds what a part of the tree of a file needs of these modules.
+fn look_at(p, u, x) {
+  if type(x) == "list" {
+    for one in x {
+      look_at(p, u, one)
+    }
+    return nil
+  }
+  # A token, or no node at all.
+  if type(x) != "map" or has(x, "end_line") {
+    return nil
+  }
+  k = get(x, "k")
+  if k == "name" or k == "attr" {
+    m = module_of(p, u, x)
+    if m != nil and is_library(m) {
+      # Somebody gets the whole module.
+      want_all(p, m.unit)
+    } else if k == "attr" and module_of(p, u, x.e) == nil {
+      look_at(p, u, x.e)
+    }
+    return nil
+  }
+  if k == "import" or k == "from" {
+    # Those of the program itself were looked at before.
+    if u.library and k == "import" {
+      import_statement(p, u, x)
+    } else if u.library {
+      from_statement(p, u, x)
+    }
+    return nil
+  }
+  for part in values(x) {
+    look_at(p, u, part)
+  }
+}
+
+# The module that an expression stands for, or nil. What it goes through is
+# wanted.
+fn module_of(p, u, e) {
+  if e.k == "name" {
+    want(p, u, e.id)
+    return get(u.modules, e.id)
+  }
+  if e.k != "attr" {
+    return nil
+  }
+  m = module_of(p, u, e.e)
+  if m == nil {
+    return nil
+  }
+  if is_library(m) {
+    want(p, m.unit, e.name)
+    if has(m.unit.modules, e.name) {
+      return m.unit.modules[e.name]
+    }
+  }
+  return get(p.mods, m.name + "." + e.name)
 }

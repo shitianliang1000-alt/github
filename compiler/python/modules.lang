@@ -8,6 +8,9 @@
 #   {type: "deque"}        a type of library.lang
 #   {module: "os.path"}    another module
 #   {same: "print"}        a function or type that every program knows
+#   {constant: "Ellipsis"} a constant that every program knows
+
+import "library"
 
 let LETTERS = "abcdefghijklmnopqrstuvwxyz"
 let CAPITALS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -16,6 +19,7 @@ let SIGNS = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`\{|}~"
 let SPACES = " \t\n\r\u{b}\u{c}"
 
 let MODULES = {
+  # What every program knows: see item().
   builtins: {},
   __future__: {},
   math: {
@@ -102,6 +106,17 @@ let MODULES = {
     timezone: {made: "m_time.timezone"}, altzone: {made: "m_time.altzone"},
     daylight: {made: "m_time.daylight"}, tzname: {made: "m_time.tzname"}
   },
+  io: {
+    open: {same: "open"}, StringIO: {type: "_io.StringIO"},
+    BytesIO: {type: "_io.BytesIO"}, TextIOWrapper: {type: "_io.TextIOWrapper"},
+    BufferedReader: {type: "_io.BufferedReader"},
+    BufferedWriter: {type: "_io.BufferedWriter"},
+    BufferedRandom: {type: "_io.BufferedRandom"},
+    FileIO: {type: "_io.FileIO"},
+    UnsupportedOperation: {type: "io.UnsupportedOperation"},
+    SEEK_SET: {whole: 0}, SEEK_CUR: {whole: 1}, SEEK_END: {whole: 2},
+    DEFAULT_BUFFER_SIZE: {whole: 8192}
+  },
   string: {
     ascii_letters: {text: LETTERS + CAPITALS}, ascii_lowercase: {text: LETTERS},
     ascii_uppercase: {text: CAPITALS}, digits: {text: DIGITS},
@@ -183,14 +198,14 @@ fn record(number, of, name, how, fields, hidden) {
 # "whole" for those that get the object and not only what it has inside, and
 # "none" says that there is no such method.
 let TYPES = [
-  record(137, "sys", "sys.version_info", "", "major minor micro releaselevel serial", ""),
-  record(138, "sys", "sys.float_info", "", "max max_exp max_10_exp min min_exp min_10_exp dig mant_dig epsilon radix rounds", ""),
-  record(139, "sys", "sys.int_info", "", "bits_per_digit sizeof_digit default_max_str_digits str_digits_check_threshold", ""),
-  record(140, "sys", "sys.hash_info", "", "width modulus inf nan imag algorithm hash_bits seed_bits cutoff", ""),
-  record(141, "sys", "sys.flags", "", "debug inspect interactive optimize dont_write_bytecode no_user_site no_site ignore_environment verbose bytes_warning quiet hash_randomization isolated dev_mode utf8_mode warn_default_encoding safe_path int_max_str_digits", ""),
-  record(142, "time", "time.struct_time", "m_time.b_struct_time t iterable", "tm_year tm_mon tm_mday tm_hour tm_min tm_sec tm_wday tm_yday tm_isdst", "tm_zone tm_gmtoff"),
+  record(136, "sys", "sys.version_info", "", "major minor micro releaselevel serial", ""),
+  record(137, "sys", "sys.float_info", "", "max max_exp max_10_exp min min_exp min_10_exp dig mant_dig epsilon radix rounds", ""),
+  record(138, "sys", "sys.int_info", "", "bits_per_digit sizeof_digit default_max_str_digits str_digits_check_threshold", ""),
+  record(139, "sys", "sys.hash_info", "", "width modulus inf nan imag algorithm hash_bits seed_bits cutoff", ""),
+  record(140, "sys", "sys.flags", "", "debug inspect interactive optimize dont_write_bytecode no_user_site no_site ignore_environment verbose bytes_warning quiet hash_randomization isolated dev_mode utf8_mode warn_default_encoding safe_path int_max_str_digits", ""),
+  record(141, "time", "time.struct_time", "m_time.b_struct_time t iterable", "tm_year tm_mon tm_mday tm_hour tm_min tm_sec tm_wday tm_yday tm_isdst", "tm_zone tm_gmtoff"),
   {
-    number: 143, of: "random", row: ["Random", 0, FILLED, THING, 0, "m_random.b_random p x?", "random"],
+    number: 142, of: "random", row: ["Random", 0, FILLED, THING, 0, "m_random.b_random p x?", "random"],
     things: {
       __init__: "m_random.r_init p x?",
       random: "m_random.r_random n", seed: "m_random.r_seed p a? version?",
@@ -218,8 +233,8 @@ let TYPES = [
     }
   },
   {
-    number: 145, of: "random", things: {},
-    row: ["SystemRandom", 143, FILLED, THING, 0, "m_random.b_system_random p x?", "random"]
+    number: 144, of: "random", things: {},
+    row: ["SystemRandom", 142, FILLED, THING, 0, "m_random.b_system_random p x?", "random"]
   }
 ]
 
@@ -287,16 +302,29 @@ fn thing(t, name) {
 
 # What a name of a module is, or nil.
 fn item(module, name) {
+  if module == "builtins" {
+    how = get(library.known(), name)
+    if how == "constant" {
+      return {constant: name}
+    }
+    if how == nil or how == "special" {
+      return nil
+    }
+    return {same: name}
+  }
   return get(MODULES[module], name)
 }
 
 fn names_in(module) {
+  if module == "builtins" {
+    return keys(library.known())
+  }
   return keys(MODULES[module])
 }
 
 # The names that "from … import *" gives.
 fn given(module) {
-  return filter(keys(MODULES[module]), x => not starts_with(x, "_"))
+  return filter(names_in(module), x => not starts_with(x, "_"))
 }
 
 # Whether there are modules with this name and a point in front.

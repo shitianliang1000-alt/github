@@ -238,9 +238,6 @@ fn new_type(meta, name, bases, content, named) {
     }
     core.lpush(load(b + 112), t)
   }
-  if types.is_part_of(meta, types.at(kinds.ABC_META)) {
-    find_abstract(t, content)
-  }
   tell_names(t, content)
   tell_bases(t, named)
   return t
@@ -403,55 +400,8 @@ fn fail_order(bases) {
 
 # ---------------------------------------------------------------- abstract methods
 
-fn is_abstract(v) {
-  k = types.kind(v)
-  if k == kinds.FUNCTION {
-    if load(v + 32) == 0 {
-      return false
-    }
-    x = dicts.get_name(load(v + 32), "__isabstractmethod__")
-    return x == kinds.TRUE
-  }
-  if k == kinds.CLASSMETHOD or k == kinds.STATICMETHOD {
-    return is_abstract(load(v + 8))
-  }
-  if k == kinds.PROPERTY {
-    if load32(v + 4) != 0 {
-      return false
-    }
-    return is_abstract(load(v + 8)) or is_abstract(load(v + 16)) or is_abstract(load(v + 24))
-  }
-  return false
-}
-
-fn find_abstract(t, content) {
-  s = sets.new(kinds.FROZENSET)
-  p = dicts.first(content)
-  while p != 0 {
-    if is_abstract(load(p + 16)) {
-      sets.add_item(s, load(p + 8))
-    }
-    p = dicts.next(content, p)
-  }
-  bases = load(t + 32)
-  for i in 0..<load32(bases + 4) {
-    other = load(load(bases + 8 + 8 * i) + 96)
-    if other != 0 {
-      p = sets.first(other)
-      while p != 0 {
-        name = types.intern(load(p + 8))
-        if is_abstract(types.find(t, name)) {
-          sets.add_item(s, name)
-        }
-        p = sets.next(other, p)
-      }
-    }
-  }
-  if sets.count(s) > 0 {
-    store(t + 96, s)
-  }
-}
-
+# The names of the methods that a class still has to write are found by the
+# module abc (library/abc.py).
 fn fail_abstract(t) {
   names = lists.sorted(load(t + 96), kinds.MISSING, kinds.FALSE)
   n = load32(names + 4)
@@ -669,6 +619,10 @@ fn has_own(t, name) {
 # What object.__new__ and those of the other built-in types do, for a class
 # of the program.
 fn usual_new(t, p, n, names) {
+  if load32(t + 56) == kinds.TYPE {
+    # A metaclass without a __new__ of its own: M("A", (), {…}).
+    return class_from(t, p, n, names)
+  }
   if load(t + 96) != 0 {
     fail_abstract(t)
   }
@@ -876,6 +830,21 @@ fn type_new(meta, name, bases, content, named) {
   return new_type(meta, name, bases, dicts.copy(content), named)
 }
 
+fn class_from(meta, p, n, names) {
+  if n != 3 {
+    sb = core.sb_new()
+    texts.add(sb, "type.__new__() takes exactly 3 arguments (")
+    core.sb_int(sb, n)
+    texts.add(sb, " given)")
+    errors.type_error(texts.done(sb))
+  }
+  named = dicts.new()
+  for i in 0..<calls.many_names(names) {
+    dicts.set_name(named, load(names + 8 + 8 * i), load(p + 8 * (n + i)))
+  }
+  return type_new(meta, load(p), load(p + 8), load(p + 16), named)
+}
+
 # type(v), or type(name, bases, content)
 fn b_type(args, named) {
   n = load32(args + 4)
@@ -921,6 +890,10 @@ fn m_init_subclass(t, args, named) {
     errors.fail3(kinds.TYPE_ERROR, "", load(t + 80), ".__init_subclass__() takes no keyword arguments")
   }
   return kinds.NONE
+}
+
+fn m_subclasshook(t, args) {
+  return types.NOT_IMPLEMENTED
 }
 
 fn m_mro(t) {
