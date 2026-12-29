@@ -1,0 +1,284 @@
+['357.9828', '-34.047', '376.8', '306.9', '12.263']
+   mean 203.97976
+   median 306.9
+   median_low 306.9
+   mode 357.9828
+   pvariance 31517.6804051104
+   variance 39397.100506388
+   pstdev 177.5321954044122105189167632
+   stdev 198.4870285595207352465788012
+   multimode [Decimal('357.9828'), Decimal('-34.047'), Decimal('376.8'), Decimal('306.9'), Decimal('12.263')]
+   44.40055881279332433081466576 [Decimal('-10.892'), Decimal('306.9000'), Decimal('367.3914')] 203.97976 114.18461194008896 146.1284 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['159.0', '266.0', '352.151', '103.715']
+   mean 220.2165
+   median 212.5
+   median_low 159.0
+   mode 159.0
+   pvariance 9205.72513425
+   variance 12274.300179
+   pstdev 95.94647015002688466543862363
+   stdev 110.7894407378248299459520705
+   multimode [Decimal('159.0'), Decimal('266.0'), Decimal('352.151'), Decimal('103.715')]
+   178.7573802208656764340757168 [Decimal('117.53625'), Decimal('212.5'), Decimal('330.61325')] 220.2165 199.36556385823707 147.311 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['369.0', '26.3221', '194.7']
+   mean 196.6740333333333333333333333
+   median 194.7
+   median_low 194.7
+   mode 369.0
+   pvariance 19573.30559520222222222222222
+   variance 29359.95839280333333333333333
+   pstdev 139.9046303565476070916881954
+   stdev 171.3474785131177042186858302
+   multimode [Decimal('369.0'), Decimal('26.3221'), Decimal('194.7')]
+   67.54783193955793237009403654 [Decimal('26.3221'), Decimal('194.7'), Decimal('369.0')] 196.67403333333334 125.53617024666734 118.60442 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['485.0']
+   mean 485
+   median 485.0
+   median_low 485.0
+   mode 485.0
+   pvariance 0
+   variance ('StatisticsError', 'variance requires at least two data points')
+   pstdev 0.0
+   stdev ('StatisticsError', 'stdev requires at least two data points')
+   multimode [Decimal('485.0')]
+   486.0 [Decimal('485.0'), Decimal('485.0'), Decimal('485.0')] 485.0 485.99999999999994 162.6666666666666666666666667 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['375.5', '429.82', '122.5', '246.6']
+   mean 293.605
+   median 311.05
+   median_low 246.6
+   mode 375.5
+   pvariance 14186.927075
+   variance 18915.90276666666666666666667
+   pstdev 119.1088874727658599332409247
+   stdev 137.5350964905564265066607402
+   multimode [Decimal('375.5'), Decimal('429.82'), Decimal('122.5'), Decimal('246.6')]
+   233.7385776704203398298814760 [Decimal('153.525'), Decimal('311.05'), Decimal('416.24')] 293.605 265.3808670738557 196.2366666666666666666666667 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['467.5', '481.61', '114.33']
+   mean 354.48
+   median 467.5
+   median_low 467.5
+   mode 467.5
+   pvariance 28869.19326666666666666666667
+   variance 43303.7899
+   pstdev 169.9093678013860031167296994
+   stdev 208.0956268161347017787008857
+   multimode [Decimal('467.5'), Decimal('481.61'), Decimal('114.33')]
+   232.9679279228137395433518038 [Decimal('114.33'), Decimal('467.50'), Decimal('481.61')] 354.48 296.5396253928205 213.288 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['41.3', '95.1', '115.7475', '272.3777', '322.86', '-13.69', '400.185']
+   mean 176.2686
+   median 115.7475
+   median_low 115.7475
+   mode 41.3
+   pvariance 20773.78424526
+   variance 24236.08161947
+   pstdev 144.1311355858268397623001922
+   stdev 155.6794193831349051129476674
+   multimode [Decimal('41.3'), Decimal('95.1'), Decimal('115.7475'), Decimal('272.3777'), Decimal('322.86'), Decimal('-13.69'), Decimal('400.185')]
+   58.37039126306217951244442480 [Decimal('41.3'), Decimal('115.7475'), Decimal('322.860')] 176.26860000000002 113.83004017528019 137.4311333333333333333333333 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['51.625', '338.0', '91.0', '472.07', '415.0', '251.986']
+   mean 269.9468333333333333333333333
+   median 294.993
+   median_low 251.986
+   mode 51.625
+   pvariance 24422.40212680555555555555556
+   variance 29306.88255216666666666666667
+   pstdev 156.2766845271730083473110257
+   stdev 171.1925306553024429198089863
+   multimode [Decimal('51.625'), Decimal('338.0'), Decimal('91.0'), Decimal('472.07'), Decimal('415.0'), Decimal('251.986')]
+   145.3056145988501590275252780 [Decimal('81.15625'), Decimal('294.993'), Decimal('429.2675')] 269.94683333333336 208.31272985905534 202.835125 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['157.0', '199.1', '293.0', '15.5', '461.31', '139.41']
+   mean 210.8866666666666666666666667
+   median 178.05
+   median_low 157.0
+   mode 157.0
+   pvariance 19297.00118888888888888888889
+   variance 23156.40142666666666666666667
+   pstdev 138.9136465178597523122752311
+   stdev 152.1722754862615132428571742
+   multimode [Decimal('157.0'), Decimal('199.1'), Decimal('293.0'), Decimal('15.5'), Decimal('461.31'), Decimal('139.41')]
+   70.90598842885707541879040758 [Decimal('108.4325'), Decimal('178.05'), Decimal('335.0775')] 210.88666666666666 146.67107087023442 158.54 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['377.0', '274.37', '423.0', '188.0', '64.6659']
+   mean 265.40718
+   median 274.37
+   median_low 274.37
+   mode 377.0
+   pvariance 16731.5439090096
+   variance 20914.429886262
+   pstdev 129.3504693033991276365181534
+   stdev 144.6182211419501591706419633
+   multimode [Decimal('377.0'), Decimal('274.37'), Decimal('423.0'), Decimal('188.0'), Decimal('64.6659')]
+   171.4966977021059323566337014 [Decimal('126.33295'), Decimal('274.37'), Decimal('400.0')] 265.40718000000004 222.6974259310696 190.0051285714285714285714286 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['454.95', '101.622', '0.64', '118.0', '294.74', '498.2']
+   mean 244.692
+   median 206.37
+   median_low 118.0
+   mode 454.95
+   pvariance 34510.13356666666666666666667
+   variance 41412.16028
+   pstdev 185.7690328517287260807410673
+   stdev 203.4997795576201600913280526
+   multimode [Decimal('454.95'), Decimal('101.622'), Decimal('0.64'), Decimal('118.0'), Decimal('294.74'), Decimal('498.2')]
+   9.441656105123500983937893420 [Decimal('76.3765'), Decimal('206.37'), Decimal('465.7625')] 244.692 105.10471320539523 183.894 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['-5.473']
+   mean -5.473
+   median -5.473
+   median_low -5.473
+   mode -5.473
+   pvariance 0
+   variance ('StatisticsError', 'variance requires at least two data points')
+   pstdev 0.0
+   stdev ('StatisticsError', 'stdev requires at least two data points')
+   multimode [Decimal('-5.473')]
+   6.473 [Decimal('-5.473'), Decimal('-5.473'), Decimal('-5.473')] -5.473 6.473 -0.8243333333333333333333333333 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['-32.4954', '139.11', '200.616', '30.0', '390.92', '411.1', '489.7153']
+   mean 232.7094142857142857142857143
+   median 200.616
+   median_low 200.616
+   mode -32.4954
+   pvariance 34874.47907869265306122448980
+   variance 40686.89225847476190476190476
+   pstdev 186.7470992510798092723877311
+   stdev 201.7099210710141592384017987
+   multimode [Decimal('-32.4954'), Decimal('139.11'), Decimal('200.616'), Decimal('30.0'), Decimal('390.92'), Decimal('411.1'), Decimal('489.7153')]
+   86.17923695730140519105533703 [Decimal('30.00'), Decimal('200.616'), Decimal('411.1000')] 232.7094142857143 156.74576083432476 181.3295444444444444444444444 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['296.72', '8.647', '155.0']
+   mean 153.4556666666666666666666667
+   median 155.0
+   median_low 155.0
+   mode 296.72
+   pvariance 13832.20137088888888888888889
+   variance 20748.30205633333333333333333
+   pstdev 117.6103795202144940722696296
+   stdev 144.0427091398010791153233296
+   multimode [Decimal('296.72'), Decimal('8.647'), Decimal('155.0')]
+   26.44842933555962887196303356 [Decimal('8.647'), Decimal('155.00'), Decimal('296.72')] 153.45566666666667 76.52000018399256 92.6734 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['112.147', '457.1018', '418.739', '199.447', '328.86', '213.47', '208.5']
+   mean 276.8949714285714285714285714
+   median 213.47
+   median_low 213.47
+   mode 112.147
+   pvariance 13876.46788360489795918367347
+   variance 16189.21253087238095238095238
+   pstdev 117.7984205480060668847384546
+   stdev 127.2368363756046119038284161
+   multimode [Decimal('112.147'), Decimal('457.1018'), Decimal('418.739'), Decimal('199.447'), Decimal('328.86'), Decimal('213.47'), Decimal('208.5')]
+   226.8324691608130409602731842 [Decimal('199.447'), Decimal('213.47'), Decimal('418.7390')] 276.8949714285714 252.05474638840946 215.6960888888888888888888889 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['157.3504', '477.899']
+   mean 317.6247
+   median 317.6247
+   median_low 157.3504
+   mode 157.3504
+   pvariance 25687.85124049
+   variance 51375.70248098
+   pstdev 160.2743
+   stdev 226.6620887598541477801564991
+   multimode [Decimal('157.3504'), Decimal('477.899')]
+   238.0036708064377934290718830 [Decimal('77.21325'), Decimal('317.6247'), Decimal('558.03615')] 317.6247 275.3794622145957 159.56235 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['49.066', '99.7706', '427.06', '-15.29', '332.0', '367.8']
+   mean 210.0677666666666666666666667
+   median 215.8853
+   median_low 99.7706
+   mode 49.066
+   pvariance 29284.28552107222222222222222
+   variance 35141.14262528666666666666667
+   pstdev 171.1265190467924589175821662
+   stdev 187.4597093385313735658876324
+   multimode [Decimal('49.066'), Decimal('99.7706'), Decimal('427.06'), Decimal('-15.29'), Decimal('332.0'), Decimal('367.8')]
+   60.40158650497637143812750257 [Decimal('32.977'), Decimal('215.8853'), Decimal('382.615')] 210.06776666666667 127.6212329795668 157.925825 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['409.38', '373.36', '476.29', '307.3307', '418.502']
+   mean 396.97254
+   median 409.38
+   median_low 409.38
+   mode 409.38
+   pvariance 3100.3867392464
+   variance 3875.483424058
+   pstdev 55.68111654094590801105283707
+   stdev 62.25338082432150126221309234
+   multimode [Decimal('409.38'), Decimal('373.36'), Decimal('476.29'), Decimal('307.3307'), Decimal('418.502')]
+   389.7054304544727718828673831 [Decimal('340.34535'), Decimal('409.380'), Decimal('447.396')] 396.97254000000004 393.9143055640888 283.9803857142857142857142857 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['129.25', '204.6164', '306.09', '141.34', '355.805']
+   mean 227.42028
+   median 204.6164
+   median_low 204.6164
+   mode 129.25
+   pvariance 8047.7593195136
+   variance 10059.699149392
+   pstdev 89.70930453143419615415640254
+   stdev 100.2980515732583909899446459
+   multimode [Decimal('129.25'), Decimal('204.6164'), Decimal('306.09'), Decimal('141.34'), Decimal('355.805')]
+   195.1187059506438727325391177 [Decimal('135.295'), Decimal('204.6164'), Decimal('330.9475')] 227.42028 210.9462503921671 162.8716285714285714285714286 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['457.3', '428.451', '486.87', '234.9767', '489.1', '410.141']
+   mean 417.80645
+   median 442.8755
+   median_low 428.451
+   mode 457.3
+   pvariance 7501.844625879166666666666667
+   variance 9002.213551055
+   pstdev 86.61318967616402629782443530
+   stdev 94.87999552621722167615752726
+   multimode [Decimal('457.3'), Decimal('428.451'), Decimal('486.87'), Decimal('234.9767'), Decimal('489.1'), Decimal('410.141')]
+   392.9113646666961383953917457 [Decimal('366.349925'), Decimal('442.8755'), Decimal('487.4275')] 417.80645000000004 407.30402372906036 313.7298375 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['330.284', '44.5047', '234.05', '116.4664', '376.09']
+   mean 220.27902
+   median 234.05
+   median_low 234.05
+   mode 330.284
+   pvariance 15648.2937292496
+   variance 19560.367161562
+   pstdev 125.0931402165986078576532777
+   stdev 139.8583825216136267325015400
+   multimode [Decimal('330.284'), Decimal('44.5047'), Decimal('234.05'), Decimal('116.4664'), Decimal('376.09')]
+   123.7204720622610929985266946 [Decimal('80.48555'), Decimal('234.050'), Decimal('353.187')] 220.27902 173.44234208274042 157.7707285714285714285714286 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['57.5794']
+   mean 57.5794
+   median 57.5794
+   median_low 57.5794
+   mode 57.5794
+   pvariance 0
+   variance ('StatisticsError', 'variance requires at least two data points')
+   pstdev 0.0
+   stdev ('StatisticsError', 'stdev requires at least two data points')
+   multimode [Decimal('57.5794')]
+   58.5794 [Decimal('57.5794'), Decimal('57.5794'), Decimal('57.5794')] 57.5794 58.579399999999985 20.19313333333333333333333333 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['293.2', '70.5', '297.0', '492.6', '41.2', '11.0', '215.464', '-30.388']
+   mean 173.822
+   median 142.982
+   median_low 70.5
+   mode 293.2
+   pvariance 28656.769296
+   variance 32750.59348114285714285714286
+   pstdev 169.2831039885552193084462138
+   stdev 180.9712504270853988146050960
+   multimode [Decimal('293.2'), Decimal('70.5'), Decimal('297.0'), Decimal('492.6'), Decimal('41.2'), Decimal('11.0'), Decimal('215.464'), Decimal('-30.388')]
+   48.11285453613347551203942270 [Decimal('18.55'), Decimal('142.982'), Decimal('296.05')] 173.822 100.78546252356183 139.3576 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['159.1644', '-10.4', '80.82', '-49.637', '473.659', '426.5207']
+   mean 180.0211833333333333333333333
+   median 119.9922
+   median_low 80.82
+   mode 159.1644
+   pvariance 41044.02791890805555555555556
+   variance 49252.83350268966666666666667
+   pstdev 202.5932573382146288342815388
+   stdev 221.9297940851783574841044418
+   multimode [Decimal('159.1644'), Decimal('-10.4'), Decimal('80.82'), Decimal('-49.637'), Decimal('473.659'), Decimal('426.5207')]
+   46.01965195337339035389534122 [Decimal('-20.20925'), Decimal('119.9922'), Decimal('438.305275')] 180.0211833333333 107.4045942637565 135.3908875 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+['480.4039', '287.0', '112.4047', '136.6553', '111.26', '400.187']
+   mean 254.6518166666666666666666667
+   median 211.82765
+   median_low 136.6553
+   mode 480.4039
+   pvariance 21318.25515243138888888888889
+   variance 25581.90618291766666666666667
+   pstdev 146.0077229205064648620322185
+   stdev 159.9434468270509251834346305
+   multimode [Decimal('480.4039'), Decimal('287.0'), Decimal('112.4047'), Decimal('136.6553'), Decimal('111.26'), Decimal('400.187')]
+   181.6394342658995088521066104 [Decimal('112.118525'), Decimal('211.82765'), Decimal('420.241225')] 254.6518166666667 214.52751174098944 191.3638625 ('TypeError', "unsupported operand type(s) for /: 'decimal.Decimal' and 'float'")
+1.25 5/4 ('TypeError', "unsupported operand type(s) for +: 'Fraction' and 'decimal.Decimal'") ('TypeError', "unsupported operand type(s) for *: 'decimal.Decimal' and 'Fraction'") False True True 5/4 True
+3 3 ('TypeError', "unsupported operand type(s) for +: 'Fraction' and 'decimal.Decimal'") ('TypeError', "unsupported operand type(s) for *: 'decimal.Decimal' and 'Fraction'") False False False 3 False
+-0.1 -1/10 ('TypeError', "unsupported operand type(s) for +: 'Fraction' and 'decimal.Decimal'") ('TypeError', "unsupported operand type(s) for *: 'decimal.Decimal' and 'Fraction'") False True True -1/10 False
+1E+3 1000 ('TypeError', "unsupported operand type(s) for +: 'Fraction' and 'decimal.Decimal'") ('TypeError', "unsupported operand type(s) for *: 'decimal.Decimal' and 'Fraction'") False False False 1000 False
+NaN ('ValueError', 'cannot convert NaN to integer ratio') ('TypeError', "unsupported operand type(s) for +: 'Fraction' and 'decimal.Decimal'") ('TypeError', "unsupported operand type(s) for *: 'decimal.Decimal' and 'Fraction'") False ('InvalidOperation', "[<class 'decimal.InvalidOperation'>]") ('InvalidOperation', "[<class 'decimal.InvalidOperation'>]") ('ValueError', 'cannot convert NaN to integer ratio') False
+Infinity ('OverflowError', 'cannot convert Infinity to integer ratio') ('TypeError', "unsupported operand type(s) for +: 'Fraction' and 'decimal.Decimal'") ('TypeError', "unsupported operand type(s) for *: 'decimal.Decimal' and 'Fraction'") False False False ('OverflowError', 'cannot convert Infinity to integer ratio') False
+3.1428571429 3.333e-01 66.67 12.500000% 11/10 1/10
+2 ('TypeError', "unsupported operand type(s) for *: 'decimal.Decimal' and 'float'") ('TypeError', "unsupported operand type(s) for *: 'float' and 'decimal.Decimal'") ('TypeError', "unsupported operand type(s) for *: 'decimal.Decimal' and 'float'") 2 ('TypeError', "unsupported operand type(s) for &: 'decimal.Decimal' and 'int'") 2.68 ('TypeError', 'optional argument must be a context') ('TypeError', 'optional argument must be a context') NaN
+('TypeError', 'Object of type Decimal is not JSON serializable') [Decimal('1.10'), 2] {"a": "1.10"} ('TypeError', 'unsupported type for timedelta days component: decimal.Decimal')

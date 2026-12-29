@@ -1,0 +1,81 @@
+0.3 0.30000000000000004 0.3333333333333333333333333333 0.1000000000000000055511151231257827021181583404541015625 3.1 1.01 Decimal('1E+3') 1000
+145.00 145.00 14.5000 156 120 [Decimal('5.01'), Decimal('19.99'), Decimal('120')] 145.0 145 145 145.0
+145.00 145.00       145.00 145.00      | 1,234,567.9 25.6% 1000 145.00 145.00 145 -000003.14
+'1.5' 1.5; 1.5 1.5; 3 3; 'abc' ('InvalidOperation', "[<class 'decimal.ConversionSyntax'>]"); None ('TypeError', 'conversion from NoneType to Decimal is not supported'); [1] ('ValueError', 'argument must be a sequence of length 3'); (0, (1, 2, 3), -2) 1.23; (1, (0, 5), 'F') -Infinity; (0, (1,), 'n') NaN1; (0, (1, 11), 0) ('ValueError', 'coefficient must be a tuple of digits'); (2, (1,), 0) ('ValueError', 'sign must be an integer with the value 0 or 1'); (0, 1) ('ValueError', 'argument must be a sequence of length 3'); '' ('InvalidOperation', "[<class 'decimal.ConversionSyntax'>]"); ' 7 ' 7; '1_000.5' 1000.5; '+.5' 0.5; '5.' 5; '.' ('InvalidOperation', "[<class 'decimal.ConversionSyntax'>]"); '1e5' 1E+5; 'NaN12' NaN12; '-inf' -Infinity; True 1; Decimal('7') 7; (2+3j) ('TypeError', 'conversion from complex to Decimal is not supported'); b'1' ('TypeError', 'conversion from bytes to Decimal is not supported'); (0, (1,), 'x') ('ValueError', "string argument in the third position must be 'F', 'n' or 'N'"); '１２' 12; 100000000000000000000000000000 1000000000000000000000000000000; -5 -5; 
+D(5) / 0 => ('DivisionByZero', "[<class 'decimal.DivisionByZero'>]")
+D(0) / 0 => ('InvalidOperation', "[<class 'decimal.DivisionUndefined'>]")
+D('NaN') < 1 => ('InvalidOperation', "[<class 'decimal.InvalidOperation'>]")
+D('NaN') == D('NaN') => False
+D('sNaN') + 1 => ('InvalidOperation', "[<class 'decimal.InvalidOperation'>]")
+D(-1).sqrt() => ('InvalidOperation', "[<class 'decimal.InvalidOperation'>]")
+D('Infinity') - D('Infinity') => ('InvalidOperation', "[<class 'decimal.InvalidOperation'>]")
+int(D('Infinity')) => ('OverflowError', 'cannot convert Infinity to integer')
+int(D('NaN')) => ('ValueError', 'cannot convert NaN to integer')
+D(1) + 1.5 => ('TypeError', "unsupported operand type(s) for +: 'decimal.Decimal' and 'float'")
+D(1) < 1.5 => True
+D('1.5') == 1.5 => True
+D('0.1') == 0.1 => False
+D(1) + 'a' => ('TypeError', "unsupported operand type(s) for +: 'decimal.Decimal' and 'str'")
+D(10) ** 1000000000 => ('Overflow', "[<class 'decimal.Overflow'>]")
+D(5) % 0 => ('InvalidOperation', "[<class 'decimal.InvalidOperation'>]")
+D(5) // 0 => ('DivisionByZero', "[<class 'decimal.DivisionByZero'>]")
+D(0) ** 0 => ('InvalidOperation', "[<class 'decimal.InvalidOperation'>]")
+D(5).quantize(D('1e-40')) => ('InvalidOperation', "[<class 'decimal.InvalidOperation'>]")
+divmod(D(7), D(-2)) => (Decimal('-3'), Decimal('1'))
+D(-7) % 3 => -1
+D(-7) // 2 => -3
+-7 % 3 => 2
+pow(D(3), 4, 5) => 1
+D('1.10') == D('1.1') => True
+hash(D('1.10')) == hash(D('1.1')) => True
+hash(D(5)) == hash(5), hash(D('0.5')) == hash(0.5), hash(D('-1.25')) == hash(Fraction(-5, 4)) => (True, True, True)
+{D('1.0'): 'a'}[1] => a
+D('5') in [5, 6] => True
+D(5).x => ('AttributeError', "'decimal.Decimal' object has no attribute 'x'")
+bool(D('0.00')), bool(D('0.01')) => (False, True)
+abs(D('-2.50')), -D('2.50'), +D('2.50') => (Decimal('2.50'), Decimal('-2.50'), Decimal('2.50'))
+D('2.50').normalize(), D('100').normalize(), D('0.00').normalize() => (Decimal('2.5'), Decimal('1E+2'), Decimal('0'))
+D('123.456').as_tuple() => DecimalTuple(sign=0, digits=(1, 2, 3, 4, 5, 6), exponent=-3)
+D('123.456').as_integer_ratio() => (15432, 125)
+D('-0').is_signed(), D('-0') == 0 => (True, True)
+math.floor(D('-1.5')), math.ceil(D('-1.5')), math.trunc(D('-1.5')) => (-2, -1, -1)
+D('1.5').to_integral_value(), D('2.5').to_integral_value(), D('2.5').to_integral_value(ROUND_HALF_UP) => (Decimal('2'), Decimal('2'), Decimal('3'))
+D(2).sqrt(), D(2).ln(), D(2).log10(), D(1).exp() => (Decimal('1.414213562373095048801688724'), Decimal('0.6931471805599453094172321215'), Decimal('0.3010299956639811952137388947'), Decimal('2.718281828459045235360287471'))
+Fraction(D('0.125')), D(3) == Fraction(3), D('0.5') < Fraction(2, 3) => (Fraction(1, 8), True, True)
+math.sqrt(D(2)), math.isnan(D('nan')), math.sin(D(1)) => (1.4142135623730951, True, 0.8414709848078965)
+copy.copy(D(5)), copy.deepcopy([D('1.0')]) => (Decimal('5'), [Decimal('1.0')])
+min(D(1), 2, D('0.5')), max(1, D('1.0')) => (Decimal('0.5'), 1)
+D.from_float(0.1), D.from_float(3), D.from_number(2.5) if hasattr(D, 'from_number') else D('2.5') => (Decimal('0.1000000000000000055511151231257827021181583404541015625'), Decimal('3'), Decimal('2.5'))
+D.from_float('a') => ('TypeError', 'argument must be int or float')
+isinstance(D(1), Decimal), type(D(1)), D => (True, <class 'decimal.Decimal'>, <class 'decimal.Decimal'>)
+json.dumps(D(1)) => ('TypeError', 'Object of type Decimal is not JSON serializable')
+D(3).compare(4), D(3).max(4), D(3).min(D('nan')) => (Decimal('-1'), Decimal('4'), Decimal('3'))
+D('7').remainder_near(D('4')), D('1').next_plus(), D('1').next_minus() => (Decimal('-1'), Decimal('1.000000000000000000000000001'), Decimal('0.9999999999999999999999999999'))
+D('1.23456789').__round__(3), round(D('1.25'), 1), round(D('1.35'), 1), round(D('2.5')), round(D('-2.5')), round(D('3.5')) => (Decimal('1.235'), Decimal('1.2'), Decimal('1.4'), 2, -2, 4)
+D(1).quantize('0.1') => ('TypeError', 'conversion from str to Decimal is not supported')
+D(1).quantize(D('0.1'), rounding='UP') => ('TypeError', 'valid values for rounding are:\n  [ROUND_CEILING, ROUND_FLOOR, ROUND_UP, ROUND_DOWN,\n   ROUND_HALF_UP, ROUND_HALF_DOWN, ROUND_HALF_EVEN,\n   ROUND_05UP]')
+complex(D(2)), D(3).real, D(3).imag, D(3).conjugate() => ((2+0j), Decimal('3'), Decimal('0'), Decimal('3'))
+'%.3f' % D('2.0005'), '%s' % D('1E-10'), '%r' % D(1), '%e' % D('1234.5') => ('2.001', '1E-10', "Decimal('1')", '1.234500e+03')
+D('1E+2') + 0, D('1E-7'), D('0.000001'), D('0.0000001'), D('123E+3') => (Decimal('100'), Decimal('1E-7'), Decimal('0.000001'), Decimal('1E-7'), Decimal('1.23E+5'))
+str(D('1E+20')), D('1E+20').to_eng_string(), D('123E+7').to_eng_string() => ('1E+20', '100E+18', '1.23E+9')
+D(1).__add__('a'), D(1).__eq__('a') => (NotImplemented, NotImplemented)
+D('0.1').hex() => ('AttributeError', "'decimal.Decimal' object has no attribute 'hex'")
+sum([D('0.1')] * 10) == 1, sum([0.1] * 10) == 1 => (True, True)
+0.33334 0.66667 Context(prec=5, rounding=ROUND_UP, Emin=-999999, Emax=999999, capitals=1, clamp=0, flags=[InvalidOperation, DivisionByZero, Inexact, FloatOperation, Overflow, Rounded], traps=[InvalidOperation, DivisionByZero, Overflow]) True True
+0.3333333333333333333333333333 28
+-0.3333333334 10
+3.14 3.14159
+3.14286 Context(prec=6, rounding=ROUND_HALF_EVEN, Emin=-999999, Emax=999999, capitals=1, clamp=0, flags=[InvalidOperation, DivisionByZero, Inexact, FloatOperation, Overflow, Rounded], traps=[InvalidOperation, DivisionByZero, Overflow])
+0.3333 Infinity 1.414 2.235 3.142 1.414 Context(prec=4, rounding=ROUND_HALF_EVEN, Emin=-999999, Emax=999999, capitals=1, clamp=0, flags=[DivisionByZero, Inexact, Rounded], traps=[]) False True
+{<class 'decimal.InvalidOperation'>:False, <class 'decimal.FloatOperation'>:False, <class 'decimal.DivisionByZero'>:False, <class 'decimal.Overflow'>:False, <class 'decimal.Underflow'>:False, <class 'decimal.Subnormal'>:False, <class 'decimal.Inexact'>:False, <class 'decimal.Rounded'>:False, <class 'decimal.Clamped'>:False} 9 [<class 'decimal.InvalidOperation'>, <class 'decimal.FloatOperation'>] True
+Context(prec=4, rounding=ROUND_HALF_EVEN, Emin=-999999, Emax=999999, capitals=1, clamp=0, flags=[DivisionByZero, Inexact], traps=[DivisionByZero]) ('DivisionByZero', "[<class 'decimal.DivisionByZero'>]") ('KeyError', "'valid values for signals are:\\n  [InvalidOperation, FloatOperation, DivisionByZero,\\n   Overflow, Underflow, Subnormal, Inexact, Rounded,\\n   Clamped]'")
+('ValueError', 'valid range for prec is [1, MAX_PREC]') ('TypeError', 'valid values for rounding are:\n  [ROUND_CEILING, ROUND_FLOOR, ROUND_UP, ROUND_DOWN,\n   ROUND_HALF_UP, ROUND_HALF_DOWN, ROUND_HALF_EVEN,\n   ROUND_05UP]') ('TypeError', 'an integer is required') ('ValueError', 'valid range for prec is [1, MAX_PREC]') ('AttributeError', "'decimal.Context' object has no attribute 'x'") ('TypeError', 'argument must be a context') ('KeyError', "'valid values for signals are:\\n  [InvalidOperation, FloatOperation, DivisionByZero,\\n   Overflow, Underflow, Subnormal, Inexact, Rounded,\\n   Clamped]'") ('ValueError', 'valid values for capitals are 0 or 1') ('ValueError', 'valid range for Emin is [MIN_EMIN, 0]')
+Context(prec=28, rounding=ROUND_HALF_EVEN, Emin=-999999, Emax=999999, capitals=1, clamp=0, flags=[], traps=[InvalidOperation, DivisionByZero, Overflow])
+Context(prec=9, rounding=ROUND_HALF_UP, Emin=-999999, Emax=999999, capitals=1, clamp=0, flags=[], traps=[Clamped, InvalidOperation, DivisionByZero, Overflow, Underflow])
+Context(prec=9, rounding=ROUND_HALF_EVEN, Emin=-999999, Emax=999999, capitals=1, clamp=0, flags=[], traps=[])
+DecimalTuple(sign=0, digits=(1,), exponent=2) {'sign': 0, 'digits': (1,), 'exponent': 2} 999999999999999999 -1999999999999999997 True (<class 'decimal.Inexact'>, <class 'decimal.Rounded'>) True
+$1,234.50 Decimal('1234.5') 1235.5 <class 'decimal.Decimal'> <class '__main__.Money'> True True
+1E+5 -1000002 999996 10 True -1 4 1.2 10 1 0 3 (Decimal('1'), Decimal('3')) 3 -3 3
+0.15 1.258305739211791616206114134 1.5 0.33
+[Decimal('1000.00'), Decimal('1050.00'), Decimal('1102.50'), Decimal('1157.62'), Decimal('1215.51')] 768704.60
+3.141592653589793238462643383 13780.61233982227018411833717 1.414213562373095048801688724 0.125 8 2.000000000000000000000000000 1E+400

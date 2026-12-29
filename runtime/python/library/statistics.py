@@ -132,6 +132,9 @@ def _convert(n, d, kind):
         return kind(n)
     if issubclass(kind, float):
         return kind(n / d)
+    if hasattr(kind, "quantize"):
+        # Decimal
+        return kind(n) / d
     try:
         return kind(n, d)
     except TypeError:
@@ -161,7 +164,7 @@ def _root_of(n, d, kind):
         raise ValueError("inf or nan encountered in data")
     if kind is not float and hasattr(kind, "sqrt"):
         # Decimal: with as many digits as it has now.
-        return (kind(n) / kind(d)).sqrt()
+        return (kind(n) / kind(d)).sqrt() if n else kind("0.0")
     return _root(n, d)
 
 
