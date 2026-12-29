@@ -37,7 +37,7 @@ tot‸
 ---
 2:1-2:4
 name | total | total«»
-builtin | sum | sum(«») | sum(list, f?) | the total (quantities with units work; a text or nil among the values is an error); from this function to `all`, a map gives its values
+builtin | sum | sum(«») | sum(list, f?) | the total (quantities with units work; a text or nil among the values is an error)
 
 === a function of the program, with its parameters and its comment
 ? complete ja
@@ -217,7 +217,7 @@ keyword | para | para«» | for
 outline | para | para «elemento» en elementos {⏎  ⏎} | para elemento en elementos { … }
 builtin | hora | hora(«») | hora(text) | makes hours of a time of day or a length of time: 17:45 or 5:45 pm
 builtin | fecha | fecha(«») | fecha(text, order?) | makes a date of a text: 2026-12-29, 2026/12/29 or 2026年12月29日. For one that does not start with the year, the second argument says the order ("d/m/y"). Numbers do as well: `date(2026, 12, 29)`
-builtin | número | número(«») | número(text) | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error)
+builtin | número | número(«») | número(text, decimal?) | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error). For "1.500,50 €", with a comma before the decimals, give it ","
 and 1 more
 
 === after a backtick only names of the program come

@@ -29,7 +29,8 @@ Lang 0.1.0
       writes a program in another language: en ja zh ko es fr pt
   lang help NAME
       tells about a function, a keyword, a unit or a command, by its name in
-      any language
+      any language; lang help ai prints a text that teaches an AI to write
+      programs in Lang
 
 Options, to be written before FILE:
 
@@ -75,8 +76,8 @@ Lang 0.1.0
   lang translate ファイル --to 言語 [-o 出力]
       プログラムを別の言語に書き換えます（en ja zh ko es fr pt）
   lang help 名前
-      関数・キーワード・単位・コマンドを説明します。どの言語の名前でもかまいま
-      せん
+      関数・キーワード・単位・コマンドの説明を見せます（どの言語の名前でも調べ
+      られます）。lang help ai は、AI に Lang の書き方を教える文章を出します
 
 オプション（ファイルの前に書きます）:
 

@@ -97,6 +97,13 @@ fn name_in(english, language) {
   return name
 }
 
+# How a function is called, with its name in a language:
+# "remove(list, i) / remove(map, key)".
+fn signature(about, language) {
+  english = about.names[1]
+  return replace(about.sig, english + "(", name_in(english, language) + "(")
+}
+
 # The same as the program at hand would write it.
 fn named(english) {
   return name_in(english, NOW.writer)

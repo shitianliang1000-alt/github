@@ -149,6 +149,15 @@ let ORDERS = [
   "asc", "ascending", "昇順", "小さい順", "升序", "오름차순", "ascendente", "croissant", "crescente",
   "大きい順", "decroissant"
 ]
+# What read_csv and write_csv need not be told: Lang finds the encoding, the
+# sign between the cells and dates by itself, and writes no numbers of rows.
+let KNOWN_OF_CSV = {
+  read_csv: split(
+    "sep delimiter separator thousands encoding encoding_errors engine parse_dates quotechar low_memory " +
+    "skipinitialspace newline infer_datetime_format 区切り 区切り文字 文字コード", " "
+  ),
+  write_csv: split("index index_label encoding quoting newline lineterminator line_terminator 文字コード", " ")
+}
 # The largest first, for sorted.
 let DOWN = {ja: "降順", zh: "降序", ko: "내림차순", es: "descendente", fr: "décroissant", pt: "decrescente"}
 
@@ -319,7 +328,7 @@ fn in_mistake(src, toks, m) {
     return found
   }
   for look in [
-    main_block, blocks_with_colons, first_word, comment, long_text, module_named, declared, before_function,
+    opened, main_block, blocks_with_colons, first_word, comment, long_text, module_named, declared, before_function,
     prefix, type_of, power, remainder, same, ternary_after, comprehension, unnamed, part_of_list, spread,
     loop_with_parts, tuple,
     time_span, by_name, types, maker, itself, method, base_class, step, loop_of_c, do_while, caught, several,
@@ -719,6 +728,288 @@ fn main_block(h) {
 # How many blanks a line starts with.
 fn blanks(line) {
   return len(line) - len(trim_left(line))
+}
+
+# ------------------------------------------- files opened the way of Python
+
+# with open("sales.csv") as f: and the lines in it. In Lang a file is named by
+# its path wherever it is used: f.read() is read_text("sales.csv").
+fn opened(h) {
+  k = h.first + 1
+  if name(h, h.first) != "with" {
+    return nil
+  }
+  if name(h, k) in ["io", "codecs"] and sign(h, k + 1, ".") {
+    k += 2
+  }
+  close = next_of(h, k + 2, [], nil)
+  if name(h, k) != "open" or not sign(h, k + 1, "(") or not sign(h, close, ")") or close == k + 2 {
+    return nil
+  }
+  p = lines_of(h)
+  file = {
+    h: h, name: name(h, close + 2), path: nil, mode: nil, writes: [], rows: nil, reads_rows: false, p: p,
+    without: [], fixes: []
+  }
+  for i, one in arguments_of(h, k + 2) {
+    if i == 1 {
+      file.path = one.text
+    } else if i == 2 and one.name == nil or one.name == "mode" {
+      file.mode = replace(one.text[2..len(one.text) - 1], "t", "")
+    } else if not (one.name in ["encoding", "newline", "errors"]) {
+      return nil
+    }
+  }
+  if file.path == nil or file.name == nil or not (between(h, close + 1, close + 1) == "as") or
+      not sign(h, close + 3, ":") or not is_line_end(h, close + 4) or
+      not (file.mode in [nil, "r", "w", "x", "a"]) {
+    return nil
+  }
+  row = row_of(p, h.toks.starts[h.first])
+  last = last_inside(p.lines, row, indentation(p.lines[row]))
+  if last == row {
+    return nil
+  }
+  file.end = end_of_line(p, last)
+  for t in close + 4..len(h.toks.kinds) {
+    # The f of f"…" is not the file.
+    if h.toks.starts[t] < file.end and name(h, t) == file.name and not sign(h, t - 1, ".") and
+        not (joined(h, t + 1) and h.toks.kinds[t + 1] == "text") and not note_use(file, t) {
+      return found_so(instead_of(file), [])
+    }
+  }
+  before = blanks(p.lines[row])
+  margin = p.lines[row][1..before]
+  first = first_filled(p, row)
+  more = blanks(p.lines[first]) - before
+  begin = ""
+  if file.mode in ["w", "x", "a"] {
+    if file.mode != "a" and (len(file.writes) > 1 or any(file.writes, one =>
+        blanks(p.lines[row_of(p, h.toks.starts[one.first])]) != before + more)) {
+      # The first one of several begins the file, and the others go on with it.
+      begin = margin + languages.named("write_text") + "(" + file.path + ", \"\")\n"
+      file.mode = "a"
+    }
+    called = "write_text"
+    if file.mode == "a" {
+      called = "append_text"
+    }
+    for one in file.writes {
+      push(file.fixes, change(h.toks.starts[one.first], h.toks.ends[one.last],
+        languages.named(called) + "(" + file.path + ", " + one.text + ")"))
+    }
+  } else if len(file.writes) > 0 or file.rows != nil {
+    return nil
+  }
+  push(file.fixes, change(p.starts[row], p.starts[row + 1], begin))
+  for r in row + 1..last {
+    if r in file.without {
+      push(file.fixes, change(p.starts[r], p.starts[r + 1], ""))
+    } else if trim(p.lines[r]) != "" and blanks(p.lines[r]) >= before + more {
+      push(file.fixes, change(p.starts[r] + before, p.starts[r] + before + more, ""))
+    }
+  }
+  if file.rows != nil {
+    push(file.fixes, change(file.end, file.end,
+      "\n" + margin + languages.named("write_csv") + "(" + file.path + ", " + file.rows + ")"))
+  }
+  if file.reads_rows {
+    numbers_of_rows(h, close + 4, file.fixes)
+  }
+  return found_so(instead_of(file), file.fixes)
+}
+
+# What does something like the lines of the file, as an example.
+fn instead_of(file) {
+  if file.rows != nil {
+    return languages.named("write_csv") + "(" + file.path + ", " + file.rows + ")"
+  }
+  if file.reads_rows {
+    return "rows = " + languages.named("read_csv") + "(" + file.path + ")"
+  }
+  if file.mode in ["w", "x", "a"] {
+    return example("write_text(\"notes.txt\", \"hello\")")
+  }
+  return "text = " + languages.named("read_text") + "(" + file.path + ")"
+}
+
+fn end_of_line(p, row) {
+  return p.starts[row] + len(p.lines[row])
+}
+
+fn first_filled(p, row) {
+  first = row + 1
+  while trim(p.lines[first]) == "" or starts_with(trim(p.lines[first]), "#") {
+    first += 1
+  }
+  return first
+}
+
+# The arguments from token k up to the closing bracket: {name, text, first, last}.
+fn arguments_of(h, k) {
+  found = []
+  while k <= len(h.toks.kinds) and not sign(h, k, ")") {
+    end = next_of(h, k, [","], nil)
+    one = {name: nil, text: between(h, k, end - 1), first: k, last: end - 1}
+    if name(h, k) != nil and (sign(h, k + 1, "=") or sign(h, k + 1, ":")) {
+      one.name = name(h, k)
+      one.first = k + 2
+      one.text = between(h, k + 2, end - 1)
+    }
+    push(found, one)
+    if not sign(h, end, ",") {
+      return found
+    }
+    k = end + 1
+  }
+  return found
+}
+
+# What takes the place of the file at token t, or false where Lang has nothing
+# that does the same.
+fn note_use(file, t) {
+  h = file.h
+  if sign(h, t + 1, ".") {
+    if name(h, t + 2) == nil or not sign(h, t + 3, "(") {
+      return false
+    }
+    given = arguments_of(h, t + 4)
+    end = next_of(h, t + 4, [], nil)
+    if len(given) == 0 and name(h, t + 2) in ["read", "readlines"] {
+      called = "read_text"
+      if name(h, t + 2) == "readlines" {
+        called = "read_lines"
+      }
+      return note_change(file, t, end, languages.named(called) + "(" + file.path + ")")
+    }
+    if len(given) == 1 and name(h, t + 2) == "write" {
+      push(file.writes, {first: t, last: end, text: given[1].text})
+      return true
+    }
+    if len(given) == 1 and name(h, t + 2) == "writelines" {
+      push(file.writes, {first: t, last: end, text: languages.named("join") + "(" + given[1].text + ", \"\")"})
+      return true
+    }
+    return false
+  }
+  lines = languages.named("read_lines") + "(" + file.path + ")"
+  if keyword(h, t - 1) == "in" {
+    return note_change(file, t, t, lines)
+  }
+  open = opener(h, t)
+  if open == nil or name(h, open - 1) == nil {
+    return false
+  }
+  called = name(h, open - 1)
+  first = open - 1
+  end = next_of(h, open + 1, [], nil)
+  if sign(h, first - 1, ".") and name(h, first - 2) in ["csv", "json"] {
+    first -= 2
+  }
+  given = arguments_of(h, open + 1)
+  others = filter(given, one => one.first != t)
+  if called == "list" and len(others) == 0 {
+    return note_change(file, first, end, lines)
+  }
+  if called == "load" and len(others) == 0 {
+    return note_change(file, first, end,
+      languages.named("json_parse") + "(" + languages.named("read_text") + "(" + file.path + "))")
+  }
+  if called == "dump" and len(given) > 1 and given[2].first == t {
+    text = given[1].text
+    for one in given[3..len(given)] {
+      if one.name == "indent" {
+        text += ", " + one.text
+      } else if one.name != "ensure_ascii" {
+        return false
+      }
+    }
+    push(file.writes, {first: first, last: end, text: languages.named("json_text") + "(" + text + ")"})
+    return true
+  }
+  if called in ["DictReader", "reader"] {
+    file.reads_rows = true
+    if called == "reader" or
+        any(others, one => not (one.name in KNOWN_OF_CSV["read_csv"])) {
+      # The rows of csv.reader are lists, and those of Lang are maps.
+      return false
+    }
+    if sign(h, first - 1, "(") and name(h, first - 2) == "list" and sign(h, end + 1, ")") {
+      first -= 2
+      end += 1
+    }
+    return note_change(file, first, end, languages.named("read_csv") + "(" + file.path + ")")
+  }
+  if called in ["writer", "DictWriter"] {
+    return note_writer(file, first, end, others, called)
+  }
+  return false
+}
+
+fn note_change(file, first, last, text) {
+  push(file.fixes, change(file.h.toks.starts[first], file.h.toks.ends[last], text))
+  return true
+}
+
+# w = csv.writer(f), whose rows become a list that write_csv writes.
+fn note_writer(file, first, end, others, called) {
+  h = file.h
+  for one in others {
+    if one.name != nil and not (one.name in KNOWN_OF_CSV["write_csv"] + ["fieldnames"]) or
+        one.name in [nil, "fieldnames"] and called == "writer" {
+      return false
+    }
+  }
+  if file.rows != nil or not sign(h, first - 1, "=") or name(h, first - 2) == nil or
+      line_start(h, first) != first - 2 {
+    return false
+  }
+  file.rows = name(h, first - 2)
+  note_change(file, first, end, "[]")
+  for t in end + 1..len(h.toks.kinds) {
+    if h.toks.starts[t] < file.end and name(h, t) == file.rows {
+      if not sign(h, t + 1, ".") or not sign(h, t + 3, "(") {
+        return false
+      }
+      close = next_of(h, t + 4, [], nil)
+      row = between(h, t + 4, close - 1)
+      if name(h, t + 2) == "writerow" {
+        note_change(file, t, close, languages.named("push") + "(" + file.rows + ", " + row + ")")
+      } else if name(h, t + 2) == "writerows" {
+        note_change(file, t, close, file.rows + " = " + file.rows + " + " + row)
+      } else if name(h, t + 2) == "writeheader" and row_of(file.p, file.end) != row_of(file.p, h.toks.starts[t]) {
+        # The keys of the first row are the names of the columns.
+        push(file.without, row_of(file.p, h.toks.starts[t]))
+      } else {
+        return false
+      }
+    }
+  }
+  return true
+}
+
+# float(row["price"].replace(",", ".")) for the cells of rows: read_csv has made
+# numbers of them, and num gives a number as it is.
+fn numbers_of_rows(h, from, fixes) {
+  for t in from..len(h.toks.kinds) {
+    if name(h, t) in ["float", "Decimal", "num"] and sign(h, t + 1, "(") and name(h, t + 2) != nil and
+        sign(h, t + 3, "[") and sign(h, t + 5, "]") {
+      end = next_of(h, t + 2, [], nil)
+      k = t + 6
+      comma = ""
+      while sign(h, k, ".") and name(h, k + 1) in ["replace", "strip"] and sign(h, k + 2, "(") {
+        close = next_of(h, k + 3, [], nil)
+        if between(h, k + 3, close - 1) in ["\",\", \".\"", "',', '.'"] {
+          comma = ", \",\""
+        }
+        k = close + 1
+      }
+      if k == end and k > t + 6 {
+        push(fixes, change(h.toks.starts[t], h.toks.ends[end],
+          languages.named("num") + "(" + between(h, t + 2, t + 5) + comma + ")"))
+      }
+    }
+  }
 }
 
 fn first_word(h) {
@@ -1473,7 +1764,7 @@ fn by_name(h) {
     }
   }
   if english != nil and not has(own, called) {
-    found = without_name(english, name(h, k - 1), value)
+    found = without_name(english, name(h, k - 1), value, between(h, open, line_end(h, h.i)))
     if found != nil {
       start = h.toks.starts[k - 1]
       if found.text == "" and sign(h, k - 2, ",") {
@@ -1554,7 +1845,8 @@ fn pair_function(place) {
 
 # What an argument of one of Lang's own functions is without its name, or nil:
 # {text, fixes, example}, where `fixes` are the texts that can take its place.
-fn without_name(english, word, value) {
+# `beside` is the text of the call.
+fn without_name(english, word, value, beside) {
   if english == "print" {
     return {text: "", fixes: [], example: example("print(join(xs, \" \"))")}
   }
@@ -1563,6 +1855,9 @@ fn without_name(english, word, value) {
       return {text: "", fixes: [], example: example("table([[\"name\", \"price\"]] + rows)")}
     }
     return {text: "", fixes: [""]}
+  }
+  if has(KNOWN_OF_CSV, english) {
+    return for_csv(english, word, value, beside)
   }
   if (word in REVERSE or word in ["ascending", "昇順"]) and english in ["sort", "sorted"] {
     text = ""
@@ -1575,6 +1870,49 @@ fn without_name(english, word, value) {
     return {text: value, fixes: [value]}
   }
   return nil
+}
+
+# The same for read_csv(path, sep=";", decimal=",") and write_csv. What would
+# read or write something else than Lang does has no fix. With a comma before
+# the decimals, Lang puts semicolons between the cells.
+fn for_csv(english, word, value, beside) {
+  letter = nil
+  if len(value) == 3 {
+    letter = value[2]
+  }
+  if word == "decimal" and letter in [",", "."] {
+    return {text: value, fixes: [value]}
+  }
+  beside = replace(replace(replace(beside, " ", ""), "'", "\""), ":", "=")
+  if word in KNOWN_OF_CSV[english] or
+      word == "sep" and (letter == "," or contains(beside, "decimal=\",\"")) {
+    return {text: "", fixes: [""]}
+  }
+  return {text: value, fixes: []}
+}
+
+# df.to_csv("out.csv", index=False) is write_csv("out.csv", df): `value` is what
+# stands before the point, and `given` are the arguments, as {name, text} with
+# the name nil where there is none, and `beside` is their text. nil for what
+# Lang has not.
+fn to_csv(value, given, beside) {
+  if len(given) == 0 or given[1].name != nil {
+    return nil
+  }
+  text = languages.named("write_csv") + "(" + given[1].text + ", " + value
+  for one in given[2..len(given)] {
+    if one.name == nil {
+      return nil
+    }
+    found = for_csv("write_csv", one.name, one.text, beside)
+    if len(found.fixes) == 0 {
+      return nil
+    }
+    if found.text != "" {
+      text += ", " + found.text
+    }
+  }
+  return text + ")"
 }
 
 # fn add(a: number, b: number) -> number { and total: int = 5

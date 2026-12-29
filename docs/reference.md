@@ -83,7 +83,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `len(x)` | 文字数・要素の数 | the number of characters or items | `len("こんにちは")` | `5` |
 | `type(x)` | 値の種類: number, quantity, percent, date, string, list, map, bool, nil, function | the kind of value: number, quantity, percent, date, string, list, map, bool, nil, function | `type(3 kg)` | `"quantity"` |
 | `str(x)` | 文字列にします | turns a value into text | `str(0.1 + 0.2)` | `"0.3"` |
-| `num(text)` | 文字列を数にします（"1,500円" "$12.50" "25%" "1時間30分" も読めます。数でなければエラーです） | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error) | `num("1,500円")` | `1500円` |
+| `num(text, decimal?)` | 文字列を数にします（"1,500円" "$12.50" "25%" "1時間30分" も読めます。数でなければエラーです）。小数点がカンマの "1.500,50 €" には、"," を渡します | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error). For "1.500,50 €", with a comma before the decimals, give it "," | `num("1,500円")` | `1500円` |
 | `unit(x)` | 単位を文字列で返します | the unit, as text | `unit(31円/kWh)` | `"円/kWh"` |
 | `value(x, unit?)` | 単位を外した数（unit を渡すと、その単位に換算してから） | the number without its unit (converted to unit first, if given) | `value(1.5 km, "m")` | `1500` |
 | `approx(x)` | 近似値（浮動小数点数）にします。速くなりますが誤差が出ます | makes a number approximate (floating point): faster, but it can be slightly off | `approx(1 / 3)` | `0.333333333333` |
@@ -121,13 +121,17 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `bit_not(a)` | すべてのビットを反転します（-a - 1 になります） | flips every bit (gives -a - 1) | `bit_not(5)` | `-6` |
 | `shift_left(a, n)` | 左に n ビットずらします（a × 2ⁿ） | shifts left by n bits (a × 2ⁿ) | `shift_left(1, 10)` | `1024` |
 | `shift_right(a, n)` | 右に n ビットずらします（2ⁿ で割って切り捨て） | shifts right by n bits (divides by 2ⁿ, rounding down) | `shift_right(1024, 3)` | `128` |
-| `format(x, digits?)` | 3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。日付には "yyyy/mm/dd"、時間には "h:mm" のように書き方を渡します。"000" なら 7 は 007 になります | text with thousands separators (digits: places after the point). For a date it takes how to write it, "yyyy/mm/dd", and for hours "h:mm". With "000", 7 is 007 | `format(1234567.891, 2)` | `"1,234,567.89"` |
+| `format(x, digits?, decimal?)` | 3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。"," を渡すと "1.234,50" のように、小数点をカンマにします。日付には "yyyy/mm/dd"、時間には "h:mm" のように書き方を渡します。"000" なら 7 は 007 になります | text with thousands separators (digits: places after the point). With "," as the last argument it is "1.234,50", with a comma before the decimals. For a date it takes how to write it, "yyyy/mm/dd", and for hours "h:mm". With "000", 7 is 007 | `format(1234567.891, 2)` | `"1,234,567.89"` |
 | `random()` | 0 以上 1 未満の乱数 | a random number from 0 up to (not including) 1 | `random()` |  |
 | `random_int(a, b)` | a 以上 b 以下の整数の乱数 | a random whole number from a to b | `random_int(1, 6)` |  |
 | `choice(list)` | ランダムに1つ選びます | picks one item at random | `choice(["rock", "paper", "scissors"])` |  |
 | `shuffle(list)` | リストをその場でランダムに並べ替えます | shuffles a list in place | `cards = [1, 2, 3]; shuffle(cards)` |  |
 
 ### リスト / Lists
+
+`sum`、`avg`、`median`、`min`、`max`、`count`、`any`、`all`、`map`、`filter`、`sorted`、`first`、`last` には、辞書も渡せます。渡した関数は、値とキーを受け取ります（[くわしく](spec.ja.md#関数)）。
+
+`sum`, `avg`, `median`, `min`, `max`, `count`, `any`, `all`, `map`, `filter`, `sorted`, `first` and `last` take a map too, and a function that you give them gets the value and its key ([more](spec.en.md#functions)).
 
 | 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
 |---|---|---|---|---|
@@ -141,7 +145,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `map(list, f)` | 各要素に f を使った結果のリスト | applies f to every item | `map([1, 2, 3], x => x * 2)` | `[2, 4, 6]` |
 | `filter(list, f)` | f が真になる要素だけを残します | keeps the items for which f is true | `filter([1, 2, 3, 4], x => x mod 2 == 0)` | `[2, 4]` |
 | `reduce(list, f, start?)` | f(それまでの結果, 要素) で1つにまとめます | combines the items with f(result so far, item) | `reduce([1, 2, 3, 4], (a, b) => a * b)` | `24` |
-| `sum(list, f?)` | 合計（単位つきの値も足せます。文字列や無が混じっているとエラーです）。この関数から `all` までは、辞書を渡すと、その値を使います | the total (quantities with units work; a text or nil among the values is an error); from this function to `all`, a map gives its values | `sum([1200円, 800円, 1500円])` | `3500円` |
+| `sum(list, f?)` | 合計（単位つきの値も足せます。文字列や無が混じっているとエラーです） | the total (quantities with units work; a text or nil among the values is an error) | `sum([1200円, 800円, 1500円])` | `3500円` |
 | `avg(list, f?)` | 平均（合計と同じく、数だけを計算します） | the average (of numbers only, like sum) | `avg([80, 90, 100])` | `90` |
 | `median(list, f?)` | 中央値（並べたときに真ん中に来る値。個数が偶数なら、真ん中の 2 つの平均） | the median: what is in the middle when they are in order, or halfway between the two there | `median([3, 1, 9, 5])` | `4` |
 | `min(list, f?) / min(a, b, …)` | いちばん小さいもの（f を渡すとその値で比べます） | the smallest (compared by f, if given) | `min(3 m, 250 cm)` | `250 cm` |
@@ -214,12 +218,12 @@ Functions marked 🔒 can only be used when the program declares the permission 
 |---|---|---|---|---|
 | `read_text(path)` 🔒`files.read` | ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも） | reads a whole file as text (UTF-8, Shift_JIS or UTF-16) | `read_text("./data/memo.txt")` |  |
 | `read_lines(path)` 🔒`files.read` | ファイルを行のリストとして読みます | reads a file as a list of lines | `read_lines("./data/memo.txt")` |  |
-| `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、2026-12-29 や 2026/12/29 は日付に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV もそのまま読めます | reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, 2026-12-29 and 2026/12/29 become dates, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are | `read_csv("./data/家計簿.csv")` |  |
+| `read_csv(path, decimal?)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、2026-12-29 や 2026/12/29 は日付に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV も、小数点がカンマの CSV もそのまま読めます。どちらの書き方か決まらない数があるときは、小数点の "," か "." を渡します | reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, 2026-12-29 and 2026/12/29 become dates, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are, and so do files with a comma before the decimals. Where nobody can tell how a number is meant, give it the sign before the decimals, "," or "." | `read_csv("./data/家計簿.csv")` |  |
 | `read_bytes(path)` 🔒`files.read` | ファイルをバイト（0〜255 の数）のリストとして読みます | reads a file as a list of bytes (numbers from 0 to 255) | `read_bytes("./data/photo.png")` |  |
 | `write_text(path, text)` 🔒`files.write` | ファイルに書きます（中身を置き換えます） | writes text to a file (replacing what was there) | `write_text("./out/report.txt", "done")` |  |
 | `append_text(path, text)` 🔒`files.write` | ファイルの最後に書き足します | adds text to the end of a file | `append_text("./out/log.txt", "ok\n")` |  |
 | `write_bytes(path, bytes)` 🔒`files.write` | バイト（0〜255 の数）のリストをファイルに書きます（中身を置き換えます） | writes a list of bytes (numbers from 0 to 255) to a file, replacing what was there | `write_bytes("./out/data.bin", [0, 97, 115, 109])` |  |
-| `write_csv(path, rows)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます（無は空のセルになります） | writes a list of maps (or lists) as CSV (nil becomes an empty cell) | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |
+| `write_csv(path, rows, decimal?)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます（無は空のセルになります）。"," を渡すと、小数点をカンマ、セルの区切りをセミコロンにします（ヨーロッパやブラジルなどの Excel 用） | writes a list of maps (or lists) as CSV (nil becomes an empty cell). With "," the decimals have a comma and the cells are separated by semicolons, as Excel wants it in much of Europe and in Brazil | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |
 | `file_exists(path)` 🔒`files.read` | ファイルがあるか | whether the file exists | `file_exists("./data/memo.txt")` |  |
 | `list_files(folder?)` 🔒`files.read` | フォルダの中の名前（名前順） | the names in a folder, in order | `list_files("./data")` |  |
 | `env(name)` 🔒`env` | 環境変数の値（なければ nil） | an environment variable (nil if it is not set) | `env("HOME")` |  |

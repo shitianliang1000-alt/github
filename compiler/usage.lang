@@ -33,7 +33,7 @@ let COMMANDS = [
   ["translate", "FILE --to LANGUAGE [-o OUTPUT]",
     "writes a program in another language: \{\}", [CODES]],
   ["help", "NAME",
-    "tells about a function, a keyword, a unit or a command, by its name in any language", []]
+    "tells about a function, a keyword, a unit or a command, by its name in any language; lang help ai prints a text that teaches an AI to write programs in Lang", []]
 ]
 
 let OPTIONS = [

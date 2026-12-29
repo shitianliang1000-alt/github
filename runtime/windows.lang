@@ -842,7 +842,8 @@ fn draw_all() {
 
 # ---------------------------------------------------------------- what people do
 
-fn change(w, s, v) {
+# `commas` is whether the keys of the device have a comma for the decimals.
+fn change(w, s, v, commas) {
   if s.kind == "check" {
     s.value = v == true
   } else if s.kind in ["slider", "select"] {
@@ -851,7 +852,7 @@ fn change(w, s, v) {
     }
   } else {
     s.text = v
-    found = fields.read(v, s.kind, s.given)
+    found = fields.read(v, s.kind, s.given, commas)
     s.problem = get(found, "problem")
     if s.problem == nil {
       s.value = found.value
@@ -877,9 +878,9 @@ fn press(w, id) {
 }
 
 # The answer for the page, as JSON. No events ask for the page's own words too.
-# Each event is \{w, id, v\} for a new value
-# or \{w, id\} for a button and a timer; \{picture\} asks for the picture with
-# this number again.
+# Each event is \{w, id, v\} for a new value, with `commas` for a number where
+# people write 3,20, or \{w, id\} for a button and a timer; \{picture\} asks for
+# the picture with this number again.
 fn answer(text) {
   events = json.b_json_parse(text)
   SENT.photos = []
@@ -895,7 +896,7 @@ fn answer(text) {
     if w != nil and STATE.ended == nil {
       if has(e, "v") {
         if has(w.states, e.id) {
-          change(w, w.states[e.id], e.v)
+          change(w, w.states[e.id], e.v, has(e, "commas"))
         }
       } else {
         press(w, e.id)

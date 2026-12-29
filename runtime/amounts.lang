@@ -28,8 +28,6 @@ import "units"
 
 # The units that the program has used so far, by their keys.
 let UNITS = {}
-# The signs of money that go before the number.
-let SIGNS = ["$", "¥", "€", "£", "₩", "₹", "R$", "US$"]
 # The money that has no cents, or none that anybody uses.
 let NO_CENTS = ["¤JPY", "¤KRW", "¤VND", "¤CLP"]
 # How many degrees one radian is.
@@ -88,9 +86,13 @@ fn new_unit(key, terms) {
     money = above[1][1]
     u.money = money
     u.cents = u.plain == nil and not (keys(money.dimension)[1] in NO_CENTS)
-    if money.name in SIGNS {
+    if money.name in units.SIGNS {
       u.sign = money.name
       u.rest = after(u.shown, len(money.name))
+      if u.sign == "R$" {
+        # R$ 5, as it is written in Brazil.
+        u.sign = "R$ "
+      }
     }
   }
   if len(above) > 0 {
@@ -125,7 +127,7 @@ fn written(terms) {
   below = []
   for term in terms {
     power = abs(term[2])
-    name = term[1].name
+    name = units.shown_name(term[1].name)
     if term[2] < 0 and units.forms(name) != nil {
       # 10 kWh/day, also for 300 kWh / 30 days
       name = units.forms(name).one
@@ -339,7 +341,7 @@ fn to_the(u, power) {
 
 # v -> unit, where `sample` is 1 of the unit.
 fn convert(v, sample) {
-  target = core.rt_unit_of(sample)
+  target = on_the_side_of(core.rt_unit_of(sample), core.rt_unit_of(v))
   x = core.rt_number_of(v)
   if x == nil {
     core.fail_kind(said("a \{} cannot be converted to a unit"), v)
@@ -370,6 +372,23 @@ fn convert(v, sample) {
 }
 
 # x% for a number that is worked out: (1 + 2)%.
+# x -> €/kWh: the sign stays on the side where x has it.
+fn on_the_side_of(target, u) {
+  if u == nil or u.money == nil or target.money == nil or u.money.name == target.money.name or
+      units.shown_name(u.money.name) != units.shown_name(target.money.name) {
+    return target
+  }
+  terms = []
+  for term in target.terms {
+    if term[1].name == target.money.name {
+      push(terms, [u.money, term[2]])
+    } else {
+      push(terms, term)
+    }
+  }
+  return unit_of(terms)
+}
+
 fn percent(x) {
   if type(x) != "number" {
     t = said("% can only follow a number (not a \{})")
@@ -572,6 +591,13 @@ fn show(v) {
 }
 
 # The same with all digits, as other programs read it (numbers.lang).
+# Whether an amount is money and not a price for something: 5 €, but not
+# 5 €/kg. Money such as yen, which has no cents, does not count.
+fn rt_is_money(v) {
+  u = core.rt_unit_of(v)
+  return u.cents and len(u.terms) == 1
+}
+
 fn for_files(v) {
   return as_text(v, true)
 }
@@ -947,7 +973,7 @@ fn without_minus(text) {
     text = "¥" + after(text, 1)
   }
   sign = ""
-  for one in SIGNS {
+  for one in units.SIGNS {
     if starts_with(text, one) {
       sign = one
       text = trim(after(text, len(one)))
@@ -983,6 +1009,9 @@ fn without_minus(text) {
   found = in_units(rest)
   if found == nil or any(found.terms, term => term[1].kind == "own") {
     return nil
+  }
+  if sign == "" {
+    found.terms = units.after_number(found.terms)
   }
   return amount_of(x * found.number, found.terms)
 }

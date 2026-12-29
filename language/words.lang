@@ -131,9 +131,9 @@ let FUNCTIONS = [
   },
   {
     names: ["num", "数値", "数字", "숫자", "número", "nombre", "número"],
-    sig: "num(text)", permission: "",
-    ja: "文字列を数にします（\"1,500円\" \"$12.50\" \"25%\" \"1時間30分\" も読めます。数でなければエラーです）",
-    en: "reads a number from text (\"1,500\", \"$12.50\", \"25%\" and \"1 h 30 min\" work; anything that is no number is an error)",
+    sig: "num(text, decimal?)", permission: "",
+    ja: "文字列を数にします（\"1,500円\" \"$12.50\" \"25%\" \"1時間30分\" も読めます。数でなければエラーです）。小数点がカンマの \"1.500,50 €\" には、\",\" を渡します",
+    en: "reads a number from text (\"1,500\", \"$12.50\", \"25%\" and \"1 h 30 min\" work; anything that is no number is an error). For \"1.500,50 €\", with a comma before the decimals, give it \",\"",
     example: "num(\"1,500円\")", result: "1500円",
     others: ["number", "to_number", "parse_number", "float", "parse_float", "parseFloat", "Number"]
   },
@@ -395,9 +395,9 @@ let FUNCTIONS = [
   },
   {
     names: ["format", "書式", "格式化", "서식", "formato", "formater", "formatar"],
-    sig: "format(x, digits?)", permission: "",
-    ja: "3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。日付には \"yyyy/mm/dd\"、時間には \"h:mm\" のように書き方を渡します。\"000\" なら 7 は 007 になります",
-    en: "text with thousands separators (digits: places after the point). For a date it takes how to write it, \"yyyy/mm/dd\", and for hours \"h:mm\". With \"000\", 7 is 007",
+    sig: "format(x, digits?, decimal?)", permission: "",
+    ja: "3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。\",\" を渡すと \"1.234,50\" のように、小数点をカンマにします。日付には \"yyyy/mm/dd\"、時間には \"h:mm\" のように書き方を渡します。\"000\" なら 7 は 007 になります",
+    en: "text with thousands separators (digits: places after the point). With \",\" as the last argument it is \"1.234,50\", with a comma before the decimals. For a date it takes how to write it, \"yyyy/mm/dd\", and for hours \"h:mm\". With \"000\", 7 is 007",
     example: "format(1234567.891, 2)", result: "\"1,234,567.89\"",
     others: ["strftime"]
   },
@@ -516,8 +516,8 @@ let FUNCTIONS = [
   {
     names: ["sum", "合計", "求和", "합계", "suma", "somme", "soma"],
     sig: "sum(list, f?)", permission: "",
-    ja: "合計（単位つきの値も足せます。文字列や無が混じっているとエラーです）。この関数から `all` までは、辞書を渡すと、その値を使います",
-    en: "the total (quantities with units work; a text or nil among the values is an error); from this function to `all`, a map gives its values",
+    ja: "合計（単位つきの値も足せます。文字列や無が混じっているとエラーです）",
+    en: "the total (quantities with units work; a text or nil among the values is an error)",
     example: "sum([1200円, 800円, 1500円])", result: "3500円",
     others: ["total", "総和", "総計", "総額", "小計", "合算", "总和", "總和", "合计", "총합", "sumar", "additionner", "somar"]
   },
@@ -899,9 +899,9 @@ let FUNCTIONS = [
   },
   {
     names: ["read_csv", "CSV読込", "读取CSV", "CSV읽기", "leer_csv", "lire_csv", "ler_csv"],
-    sig: "read_csv(path)", permission: "files.read",
-    ja: "CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、2026-12-29 や 2026/12/29 は日付に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV もそのまま読めます",
-    en: "reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, 2026-12-29 and 2026/12/29 become dates, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are",
+    sig: "read_csv(path, decimal?)", permission: "files.read",
+    ja: "CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、2026-12-29 や 2026/12/29 は日付に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV も、小数点がカンマの CSV もそのまま読めます。どちらの書き方か決まらない数があるときは、小数点の \",\" か \".\" を渡します",
+    en: "reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, 2026-12-29 and 2026/12/29 become dates, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are, and so do files with a comma before the decimals. Where nobody can tell how a number is meant, give it the sign before the decimals, \",\" or \".\"",
     example: "read_csv(\"./data/家計簿.csv\")", result: "",
     others: []
   },
@@ -939,9 +939,9 @@ let FUNCTIONS = [
   },
   {
     names: ["write_csv", "CSV書込", "写入CSV", "CSV쓰기", "escribir_csv", "écrire_csv", "escrever_csv"],
-    sig: "write_csv(path, rows)", permission: "files.write",
-    ja: "辞書（またはリスト）のリストを CSV に書きます（無は空のセルになります）",
-    en: "writes a list of maps (or lists) as CSV (nil becomes an empty cell)",
+    sig: "write_csv(path, rows, decimal?)", permission: "files.write",
+    ja: "辞書（またはリスト）のリストを CSV に書きます（無は空のセルになります）。\",\" を渡すと、小数点をカンマ、セルの区切りをセミコロンにします（ヨーロッパやブラジルなどの Excel 用）",
+    en: "writes a list of maps (or lists) as CSV (nil becomes an empty cell). With \",\" the decimals have a comma and the cells are separated by semicolons, as Excel wants it in much of Europe and in Brazil",
     example: "write_csv(\"./out/total.csv\", [\{item: \"tea\", price: 300\}])", result: "",
     others: []
   },
@@ -1202,6 +1202,11 @@ let MESSAGES = {
   "permission denied": ["アクセスが拒否されました", "拒绝访问", "접근이 거부되었습니다", "permiso denegado", "accès refusé", "permissão negada"],
   "file '\{\}': \{\}": ["ファイル「\{\}」: \{\}", "文件“\{\}”：\{\}", "'\{\}' 파일: \{\}", "archivo «\{\}»: \{\}", "fichier « \{\} » : \{\}", "arquivo “\{\}”: \{\}"],
   "\{\} needs numbers, but one of the values is \{\}": ["\{\} は数を計算しますが、値の中に \{\} があります", "\{\}需要数，但其中有一个值是 \{\}", "\{\} 함수는 수를 계산하지만, 값 가운데 \{\} 값이 있습니다", "\{\} necesita números, pero uno de los valores es \{\}", "\{\} a besoin de nombres, mais l'une des valeurs est \{\}", "\{\} precisa de números, mas um dos valores é \{\}"],
+  "'\{\}' in line \{\} can be \{\} or \{\}": ["\{1\} 行目の「\{0\}」は、\{2\} とも \{3\} とも読めます", "第 \{1\} 行的“\{0\}”既可以读作 \{2\}，也可以读作 \{3\}", "\{1\}번째 줄의 '\{0\}'은(는) \{2\}(으)로도 \{3\}(으)로도 읽을 수 있습니다", "«\{\}» en la línea \{\} puede ser \{\} o \{\}", "« \{\} » à la ligne \{\} peut être \{\} ou \{\}", "“\{\}” na linha \{\} pode ser \{\} ou \{\}"],
+  "write \{\} if the comma stands before the decimals in this file, or \{\} if the point does": ["このファイルの小数点がカンマなら \{\}、ピリオドなら \{\} と書いてください", "如果这个文件的小数点是逗号，请写 \{\}；如果是句点，请写 \{\}", "이 파일의 소수점이 쉼표라면 \{\}, 마침표라면 \{\}(으)로 쓰세요", "escribe \{\} si en este archivo la coma separa los decimales, o \{\} si lo hace el punto", "écrivez \{\} si la virgule sépare les décimales dans ce fichier, ou \{\} si c'est le point", "escreva \{\} se neste arquivo a vírgula separa os decimais, ou \{\} se é o ponto"],
+  "if the comma stands before the decimals, write \{\}": ["小数点がカンマなら、\{\} と書きます", "如果小数点是逗号，请写 \{\}", "소수점이 쉼표라면 \{\} 형태로 씁니다", "si la coma separa los decimales, escribe \{\}", "si la virgule sépare les décimales, écrivez \{\}", "se a vírgula separa os decimais, escreva \{\}"],
+  "if the point stands before the decimals, write \{\}": ["小数点がピリオドなら、\{\} と書きます", "如果小数点是句点，请写 \{\}", "소수점이 마침표라면 \{\} 형태로 씁니다", "si el punto separa los decimales, escribe \{\}", "si le point sépare les décimales, écrivez \{\}", "se o ponto separa os decimais, escreva \{\}"],
+  "\",\" or \".\"": ["\",\" か \".\"", "\",\" 或 \".\"", "\",\" 또는 \".\"", "\",\" o \".\"", "\",\" ou \".\"", "\",\" ou \".\""],
   "line \{\} of '\{\}' has \{\} cells, but there are only \{\} columns": ["「\{1\}」の \{0\} 行目にはセルが \{2\} 個ありますが、列は \{3\} 個しかありません", "“\{1\}”的第 \{0\} 行有 \{2\} 个单元格，但只有 \{3\} 列", "'\{1\}' 파일의 \{0\}번째 줄에는 칸이 \{2\}개 있는데 열은 \{3\}개뿐입니다", "la línea \{\} de «\{\}» tiene \{\} celdas, pero solo hay \{\} columnas", "la ligne \{\} de « \{\} » a \{\} cellules, mais il n'y a que \{\} colonnes", "a linha \{\} de “\{\}” tem \{\} células, mas só há \{\} colunas"],
   "a cell that has a comma in it needs quotes: \{\}": ["カンマを含むセルは引用符で囲みます: \{\}", "含有逗号的单元格要加引号：\{\}", "쉼표가 들어 있는 칸은 따옴표로 묶습니다: \{\}", "una celda que lleva una coma va entre comillas: \{\}", "une cellule qui contient une virgule se met entre guillemets : \{\}", "uma célula que tem uma vírgula vai entre aspas: \{\}"],
   "\{\} takes \{\} argument (\{\} given)": ["\{\} には引数が \{\} 個必要です（\{\} 個渡されました）", "\{\} 需要 \{\} 个参数（收到 \{\} 个）", "\{\} 함수에는 인수가 \{\}개 필요합니다 (\{\}개를 받았습니다)", "\{\} espera \{\} argumento (recibió \{\})", "\{\} attend \{\} argument (reçu : \{\})", "\{\} espera \{\} argumento (recebeu \{\})"],
@@ -1336,6 +1341,7 @@ let MESSAGES = {
   "'\{\}' is given twice": ["「\{\}」が 2 回渡されています", "“\{\}”被传了两次", "'\{\}' 값이 두 번 주어졌습니다", "«\{\}» se da dos veces", "« \{\} » est donné deux fois", "“\{\}” foi passado duas vezes"],
   "\{\} has no parameter named '\{\}'": ["\{\} には「\{\}」という引数はありません", "\{\} 没有名为“\{\}”的参数", "\{\} 함수에는 이름이 '\{\}'인 매개변수가 없습니다", "\{\} no tiene ningún parámetro llamado «\{\}»", "\{\} n'a pas de paramètre nommé « \{\} »", "\{\} não tem parâmetro chamado “\{\}”"],
   "\{\} needs a value for '\{\}'": ["\{\} には「\{\}」の値が必要です", "\{\} 需要“\{\}”的值", "\{\} 호출에는 '\{\}' 값이 필요합니다", "\{\} necesita un valor para «\{\}»", "\{\} a besoin d'une valeur pour « \{\} »", "\{\} precisa de um valor para “\{\}”"],
+  "\{\} has commas between the thousands already, so this would make \{\} of it": ["\{\} には 3 桁ごとのカンマがもうあるので、これでは \{\} になってしまいます", "\{\} 的千位之间已经有逗号，这样会变成 \{\}", "\{\}에는 이미 세 자리마다 쉼표가 있어서, 이렇게 하면 \{\}처럼 됩니다", "\{\} ya tiene comas entre los miles, así que esto daría \{\}", "\{\} a déjà des virgules entre les milliers : cela donnerait \{\}", "\{\} já tem vírgulas entre os milhares, e isto daria \{\}"],
   "\{\} does not take arguments by name (\{\}: …)": ["\{\} には名前付きの引数（\{\}: …）を渡せません", "\{\} 不接受按名称传递的参数（\{\}: …）", "\{\} 함수에는 이름을 붙인 인수(\{\}: …)를 줄 수 없습니다", "\{\} no acepta argumentos con nombre (\{\}: …)", "\{\} n'accepte pas d'arguments nommés (\{\}: …)", "\{\} não aceita argumentos com nome (\{\}: …)"],
   "give them in order, without names": ["名前を付けずに、順番どおりに渡します", "请不写名称，按顺序传递", "이름 없이 순서대로 줍니다", "pásalos en orden, sin nombres", "passez-les dans l'ordre, sans noms", "passe-os em ordem, sem nomes"],
   "this \{\} gives a value, so it needs an \{\} too": ["この「\{\}」は値になるので、「\{\}」も必要です", "这个“\{\}”要给出一个值，所以还需要“\{\}”", "이 '\{\}'는 값이 되므로 '\{\}'도 필요합니다", "este «\{\}» da un valor, así que también necesita «\{\}»", "ce « \{\} » donne une valeur, il lui faut donc aussi « \{\} »", "este “\{\}” dá um valor, por isso precisa também de “\{\}”"],
@@ -1392,6 +1398,7 @@ let MESSAGES = {
   "window": ["画面", "窗口", "창", "ventana", "fenêtre", "janela"],
   "a text, a number or an amount": ["文字列・数・単位つきの数のどれか", "文本、数字或带单位的数", "문자열, 수 또는 단위가 있는 수", "un texto, un número o una cantidad con unidad", "un texte, un nombre ou une quantité avec unité", "um texto, um número ou uma quantidade com unidade"],
   "write a number here": ["数を入れてください", "请输入数字", "수를 입력하세요", "escribe un número", "écrivez un nombre", "escreva um número"],
+  "this can be \{\} or \{\}: write one of them": ["\{\} とも \{\} とも読めます。どちらかの形で書いてください", "这既可以读作 \{\}，也可以读作 \{\}：请写成其中一种", "\{\}(으)로도 \{\}(으)로도 읽을 수 있습니다. 둘 중 하나로 쓰세요", "esto puede ser \{\} o \{\}: escribe uno de los dos", "cela peut être \{\} ou \{\} : écrivez l'un des deux", "isto pode ser \{\} ou \{\}: escreva um dos dois"],
   "this is not a number": ["数として読めません", "这不是数字", "수로 읽을 수 없습니다", "esto no es un número", "ce n'est pas un nombre", "isto não é um número"],
   "write only the number, without a unit": ["単位をつけず、数だけを入れてください", "请只输入数字，不要带单位", "단위 없이 수만 입력하세요", "escribe solo el número, sin unidad", "écrivez seulement le nombre, sans unité", "escreva só o número, sem unidade"],
   "write an amount in \{\} here": ["\{\}で入れてください", "请以 \{\} 为单位输入", "\{\} 단위로 입력하세요", "escribe una cantidad en \{\}", "écrivez une quantité en \{\}", "escreva uma quantidade em \{\}"],
@@ -1462,7 +1469,7 @@ let MESSAGES = {
   "tells what a program would do, before it runs": ["プログラムが何をするかを、動かす前に説明します", "在运行之前，说明程序会做什么", "프로그램이 무엇을 하는지 실행하기 전에 설명합니다", "explica lo que haría un programa, antes de ejecutarlo", "explique ce que ferait un programme, avant de l'exécuter", "explica o que um programa faria, antes de executá-lo"],
   "calculates, as in: lang eval \{\}": ["計算します。例: lang eval \{\}", "计算，例如：lang eval \{\}", "계산합니다. 예: lang eval \{\}", "calcula, por ejemplo: lang eval \{\}", "calcule, par exemple : lang eval \{\}", "calcula, por exemplo: lang eval \{\}"],
   "writes a program in another language: \{\}": ["プログラムを別の言語に書き換えます（\{\}）", "把程序改写成另一种语言（\{\}）", "프로그램을 다른 언어로 바꿔 씁니다 (\{\})", "escribe un programa en otro idioma: \{\}", "écrit un programme dans une autre langue : \{\}", "escreve um programa em outro idioma: \{\}"],
-  "tells about a function, a keyword, a unit or a command, by its name in any language": ["関数・キーワード・単位・コマンドを説明します。どの言語の名前でもかまいません", "说明函数、关键字、单位或命令，可以用任何语言的名称", "함수, 키워드, 단위, 명령을 설명합니다. 어느 언어의 이름이든 됩니다", "explica una función, una palabra clave, una unidad o un comando, por su nombre en cualquier idioma", "explique une fonction, un mot-clé, une unité ou une commande, par son nom dans n'importe quelle langue", "explica uma função, uma palavra-chave, uma unidade ou um comando, pelo nome em qualquer idioma"],
+  "tells about a function, a keyword, a unit or a command, by its name in any language; lang help ai prints a text that teaches an AI to write programs in Lang": ["関数・キーワード・単位・コマンドの説明を見せます（どの言語の名前でも調べられます）。lang help ai は、AI に Lang の書き方を教える文章を出します", "说明函数、关键字、单位或命令（可以用任何一种语言的名称）。lang help ai 输出一篇教 AI 编写 Lang 程序的说明", "함수, 키워드, 단위, 명령을 설명합니다(어느 언어의 이름으로든 찾을 수 있습니다). lang help ai는 AI에게 Lang 쓰는 법을 알려 주는 글을 출력합니다", "explica una función, una palabra clave, una unidad o un comando, por su nombre en cualquier idioma; lang help ai muestra un texto que enseña a una IA a escribir programas en Lang", "explique une fonction, un mot-clé, une unité ou une commande, d'après son nom dans n'importe quelle langue ; lang help ai affiche un texte qui apprend à une IA à écrire des programmes en Lang", "explica uma função, uma palavra-chave, uma unidade ou um comando, pelo nome em qualquer idioma; lang help ai mostra um texto que ensina uma IA a escrever programas em Lang"],
   "Options, to be written before \{\}:": ["オプション（\{\}の前に書きます）:", "选项（写在\{\}之前）：", "옵션 (\{\} 앞에 씁니다):", "Opciones, que se escriben antes de \{\}:", "Options, à écrire avant \{\} :", "Opções, escritas antes de \{\}:"],
   "the program may do what it asks for (needs), without a question": ["プログラムが求めること（needs）を、たずねずに許可します", "允许程序做它要求的事（needs），不再询问", "프로그램이 요청하는 것(needs)을 묻지 않고 허용합니다", "el programa puede hacer lo que pide (needs), sin preguntar", "le programme peut faire ce qu'il demande (needs), sans question", "o programa pode fazer o que pede (needs), sem perguntar"],
   "the language of messages: \{\}, or none for only what Python or gcc says": ["メッセージの言語: \{\}。none にすると、Python や gcc の言葉だけになります", "消息的语言：\{\}；none 表示只显示 Python 或 gcc 的原文", "메시지의 언어: \{\}. none은 Python이나 gcc의 말만 보여 줍니다", "el idioma de los mensajes: \{\}; none muestra solo lo que dicen Python o gcc", "la langue des messages : \{\} ; none ne montre que ce que disent Python ou gcc", "o idioma das mensagens: \{\}; none mostra só o que Python ou gcc dizem"],
@@ -1617,5 +1624,6 @@ let MESSAGES = {
   "the function gets the value of each key here, not the key": ["ここでは、関数に渡るのは「キー」ではなく「値」です", "这里传给函数的是“值”，不是“键”", "여기서 함수가 받는 것은 '키'가 아니라 '값'입니다", "aquí la función recibe el valor de cada clave, no la clave", "ici, la fonction reçoit la valeur de chaque clé, pas la clé", "aqui a função recebe o valor de cada chave, não a chave"],
   "the function that \{\} gets says what to sort by, for one item at a time": ["\{\} に渡す関数は、要素を 1 つ受け取って「何の順に並べるか」を返します", "传给 \{\} 的函数每次接收一个元素，返回按什么排序", "\{\}에 주는 함수는 요소를 하나씩 받아 무엇을 기준으로 정렬할지 돌려줍니다", "la función que recibe \{\} dice según qué ordenar, para un elemento cada vez", "la fonction donnée à \{\} dit selon quoi trier, pour un élément à la fois", "a função dada a \{\} diz por que ordenar, para um item de cada vez"],
   "a program in Lang cannot reach the network: save the data in a file, and read that": ["Lang のプログラムはネットワークにつなげません。データをファイルに保存して、それを読んでください", "Lang 程序不能访问网络：请把数据保存成文件，再读取它", "Lang 프로그램은 네트워크에 연결할 수 없습니다. 데이터를 파일로 저장해서 읽으세요", "un programa de Lang no puede acceder a la red: guarda los datos en un archivo y léelo", "un programme Lang ne peut pas accéder au réseau : enregistrez les données dans un fichier, puis lisez-le", "um programa em Lang não pode acessar a rede: salve os dados em um arquivo e leia esse arquivo"],
-  "cannot take the median of an empty list": ["空のリストの中央値は求められません", "空列表没有中位数", "빈 리스트의 중앙값은 구할 수 없습니다", "una lista vacía no tiene mediana", "une liste vide n'a pas de médiane", "uma lista vazia não tem mediana"]
+  "cannot take the median of an empty list": ["空のリストの中央値は求められません", "空列表没有中位数", "빈 리스트의 중앙값은 구할 수 없습니다", "una lista vacía no tiene mediana", "une liste vide n'a pas de médiane", "uma lista vazia não tem mediana"],
+  "this text is for an AI: copy all of it, and write below it what the program should do": ["この文章を全部コピーして AI に渡し、続けて、してほしいことを書いてください", "请把这篇说明全部复制给 AI，并在后面写上您希望程序做的事", "이 글을 모두 복사해 AI에게 주고, 이어서 프로그램이 할 일을 적으세요", "este texto es para una IA: cópialo entero y escribe debajo lo que debe hacer el programa", "ce texte est pour une IA : copiez-le en entier et écrivez en dessous ce que le programme doit faire", "este texto é para uma IA: copie-o inteiro e escreva embaixo o que o programa deve fazer"]
 }

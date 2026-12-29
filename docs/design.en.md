@@ -18,6 +18,7 @@ In September 2026, AI agents opened more than 40% of the pull requests on GitHub
 - **Effects declared at the top.** A program says which folders it reads and writes. It cannot do anything else (see [Safe to run](#safe-to-run)).
 - **An explanation before running.** `lang explain` lists the permissions a program asks for, what it does with files and the screen, the units it uses and its tests.
 - **Mistakes found without running.** `lang check` finds undefined names, misspellings, missing permissions and similar mistakes before anything happens.
+- **A program from the AI, not the answer.** Your own computer does the calculation with that program: it is exact, gives the same result each time, and your own data, such as your accounts, need not be given to the AI. For AIs that do not know Lang yet there is [a text that teaches it](ai.en.md).
 
 ## Your own language
 

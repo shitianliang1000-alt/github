@@ -1953,6 +1953,7 @@ fn number_here(p, text, sign, start, end) {
   if amount != nil {
     e.text = "1"
     total = amount
+    total.terms = units.after_number(total.terms)
   } else if sign != nil {
     total.terms = [[units.resolve(sign).unit, 1]]
     while kind(p) == "name" and val(p) in MONEY_WORDS {
@@ -1962,6 +1963,7 @@ fn number_here(p, text, sign, start, end) {
     }
   } else if unit_follows(p) {
     add_unit(total, unit_here(p), 1)
+    total.terms = units.after_number(total.terms)
   } else {
     return e
   }

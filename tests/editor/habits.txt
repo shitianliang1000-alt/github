@@ -1015,6 +1015,191 @@ mostrar(ordenado(xs, descendente: verdadero))
 xs = [3, 1, 2]
 mostrar(ordenado(xs, "descendente"))
 
+=== what pandas is told about a file
+? mend en
+df = pd.read_csv("ventas.csv", sep=";", decimal=",", encoding="utf-8")
+df.to_csv("a.csv", index=False)
+df.to_csv("b.csv", sep=";", decimal=",", index=False)
+write_csv("c.csv", df, sep=";", decimal=",")
+print(read_csv("d.csv", thousands: ","))
+---
+15 changes
+needs files.write "."
+needs files.read "."
+df = read_csv("ventas.csv", ",")
+write_csv("a.csv", df)
+write_csv("b.csv", df, ",")
+write_csv("c.csv", df, ",")
+print(read_csv("d.csv"))
+
+=== what Lang cannot be told about a file
+? problems en
+needs files.read "."
+needs files.write "."
+rows = read_csv("a.csv", skiprows: 2)
+rows.to_csv("b.csv", sep: ";")
+write_csv("c.csv", rows, sep: ";")
+---
+3:26-3:37 error type: read_csv does not take arguments by name (skiprows: …)
+  give them in order, without names
+4:1-4:12 error name: there is no function named 'to_csv'
+5:26-5:34 error type: write_csv does not take arguments by name (sep: …)
+  give them in order, without names
+
+=== a program in Python that adds up a file, as an AI writes it
+? mend en
+import csv
+from collections import defaultdict
+
+totals = defaultdict(float)
+with open("ventas.csv", newline="", encoding="utf-8") as f:
+    for row in csv.DictReader(f, delimiter=";"):
+        totals[row["fecha"]] += float(row["importe"].replace(".", "").replace(",", "."))
+
+for date, total in sorted(totals.items()):
+    print(f"{date}: {total:.2f}")
+---
+17 changes
+needs files.read "."
+
+totals = {}
+for row in read_csv("ventas.csv") {
+    totals[row["fecha"]] = get(totals, row["fecha"], 0) + num(row["importe"], ",")
+}
+
+for date, total in sorted(totals) {
+    print("{date}: {format(total, 2)}")
+}
+
+=== files opened the way of Python, to read them
+? mend en
+with open("a.csv") as f:
+    reader = csv.DictReader(f)
+
+    # Rows without a price do not count.
+    rows = [row for row in reader if row["price"]]
+with open(name, "r", encoding="utf-8") as file:
+    text = file.read()
+with open("b.txt") as lines:
+    for line in lines:
+        print(line.strip())
+with open("c.json") as f:
+    data = json.load(f)
+---
+19 changes
+needs files.read "."
+reader = read_csv("a.csv")
+
+# Rows without a price do not count.
+rows = filter(reader, row => row["price"])
+text = read_text(name)
+for line in read_lines("b.txt") {
+    print(line.strip())
+}
+data = json_parse(read_text("c.json"))
+
+=== files opened the way of Python, to write them
+? mend en
+names = ["Ann", "Bob"]
+with open("a.txt", "w") as f:
+    f.write("Hello\n")
+if len(names) > 0:
+    with open("b.txt", mode="w", encoding="utf-8") as f:
+        f.write("Names:\n")
+        for name in names:
+            f.write(name + "\n")
+with open("log.txt", "a") as f:
+    f.write(f"{len(names)} names\n")
+with open("d.json", "w") as f:
+    json.dump({"names": names}, f, indent=2, ensure_ascii=False)
+---
+21 changes
+needs files.write "."
+names = ["Ann", "Bob"]
+write_text("a.txt", "Hello\n")
+if len(names) > 0 {
+    write_text("b.txt", "")
+    append_text("b.txt", "Names:\n")
+    for name in names {
+        append_text("b.txt", name + "\n")
+    }
+}
+append_text("log.txt", "{len(names)} names\n")
+write_text("d.json", json_text({"names": names}, 2))
+
+=== tables written the way of Python
+? mend en
+rows = [{"name": "tea", "price": 3}]
+with open("a.csv", "w", newline="") as f:
+    writer = csv.writer(f)
+    writer.writerow(["name", "price"])
+    for row in rows:
+        writer.writerow([row["name"], row["price"]])
+with open("b.csv", "w", newline="", encoding="utf-8") as f:
+    out = csv.DictWriter(f, fieldnames=["name", "price"])
+    out.writeheader()
+    out.writerows(rows)
+---
+19 changes
+needs files.write "."
+rows = [{"name": "tea", "price": 3}]
+writer = []
+push(writer, ["name", "price"])
+for row in rows {
+    push(writer, [row["name"], row["price"]])
+}
+write_csv("a.csv", writer)
+out = []
+out = out + rows
+write_csv("b.csv", out)
+
+=== files whose way of Python Lang has not
+? problems en
+with open("a.csv") as f:
+    for row in csv.reader(f):
+        print(row[0])
+---
+1:20-1:22 error syntax: unexpected 'as' (expected end of line)
+  in Lang this is written: rows = read_csv("a.csv")
+
+=== and two more
+? problems en
+with open("a.txt") as f:
+    first = f.readline()
+---
+1:20-1:22 error syntax: unexpected 'as' (expected end of line)
+  in Lang this is written: text = read_text("a.txt")
+
+=== and one that writes
+? problems en
+with open("a.bin", "wb") as f:
+    f.write(data)
+---
+1:26-1:28 error syntax: unexpected 'as' (expected end of line)
+  in Lang this is written: text = read_text("notes.txt")
+
+=== a comma before the decimals, by replacing the point
+? mend en
+total = 1234.5
+print(f"Total: {total:.2f} € or {total:.3f}".replace(".", ","))
+print(format(total, 2).replace(".", ","), replace(format(total, 1), ".", ","))
+print("1.5".replace(".", ","), format(total, 2).replace(",", " "))
+---
+6 changes
+total = 1234.5
+print("Total: {format(total, 2, ",")} € or {format(total, 3, ",")}")
+print(format(total, 2, ","), format(total, 1, ","))
+print("1.5".replace(".", ","), format(total, 2).replace(",", " "))
+
+=== the message about it
+? problems pt
+total = 1234.5
+imprimir(formatar(total, 2).replace(".", ","))
+---
+2:10-2:46 error valor: 1,234.50 já tem vírgulas entre os milhares, e isto daria 1,234,50
+  em Lang isto se escreve assim: formatar(total, 2, ",")
+  2:10-2:46 becomes "formatar(total, 2, \",\")"
+
 === a table the way pandas works with it
 ? mend en
 import pandas as pd

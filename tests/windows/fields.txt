@@ -132,6 +132,90 @@ window "Bill" {
   People [1/2] number ! this is not a number
   400円
 
+=== people who read Spanish write 3,20
+# lang: es
+ventana "Compra" {
+  precio = leer("Precio", 12000 €)
+  kilos = leer("Kilos", 2.5)
+  mostrar("Total", precio * kilos)
+}
+---
+[Compra]
+  Precio [12000 €] amount
+  Kilos [2.5] number
+  Total 30000 €
+> Precio = 1.250,50
+[Compra]
+  Precio [1.250,50 €] amount tidy: 1250.50
+  Kilos [2.5] number
+  Total 3126.25 €
+> Precio = 3,20 €
+[Compra]
+  Precio [3,20 € €] amount tidy: 3.20
+  Kilos [2.5] number
+  Total 8 €
+> Precio = 1.250
+[Compra] held
+  Precio [1.250 €] amount ! esto puede ser 1250 o 1.25: escribe uno de los dos
+  Kilos [2.5] number
+  Total 8 €
+> Precio = 1250
+[Compra]
+  Precio [1250 €] amount
+  Kilos [2.5] number
+  Total 3125 €
+> Kilos = 1,250
+[Compra] held
+  Precio [1250 €] amount
+  Kilos [1,250] number ! esto puede ser 1.25 o 1250: escribe uno de los dos
+  Total 3125 €
+> Kilos = 1.234
+[Compra] held
+  Precio [1250 €] amount
+  Kilos [1.234] number ! esto puede ser 1234 o 1.2340: escribe uno de los dos
+  Total 3125 €
+> Kilos = 1,2340
+[Compra]
+  Precio [1250 €] amount
+  Kilos [1,2340] number tidy: 1.234
+  Total 1542.50 €
+> Kilos = 3.5
+[Compra]
+  Precio [1250 €] amount
+  Kilos [3.5] number
+  Total 4375 €
+
+=== and so do others on a device with a comma on its keys
+window "Trip" {
+  distance = input("Distance", 12000 km)
+  show("Half", distance / 2)
+}
+---
+[Trip]
+  Distance [12,000 km] amount
+  Half 6000 km
+> Distance = 3,20
+[Trip] held
+  Distance [3,20 km] amount ! this is not a number
+  Half 6000 km
+> a device with 3,20 on its keys
+> Distance = 3,20
+[Trip]
+  Distance [3,20 km] amount tidy: 3.2
+  Half 1.6 km
+> Distance = 12,500
+[Trip]
+  Distance [12,500 km] amount
+  Half 6250 km
+> Distance = 1.250
+[Trip] held
+  Distance [1.250 km] amount ! this can be 1250 or 1.25: write one of them
+  Half 6250 km
+> Distance = 1.250,5
+[Trip]
+  Distance [1.250,5 km] amount tidy: 1,250.5
+  Half 625.25 km
+
 === texts, long texts and dates
 window "Note" {
   title = input("Title")

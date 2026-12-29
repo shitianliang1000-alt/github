@@ -2,7 +2,7 @@
 
 This guide explains how to write Lang, step by step from the start. Every code example in it is run by a test (`tests/docs.mjs`), which checks that it prints exactly what is shown.
 
-[日本語](guide.ja.md) · [README](../README.en.md) · [Functions and keywords](reference.md) · [Why Lang is the way it is](design.en.md)
+[日本語](guide.ja.md) · [README](../README.en.md) · [Let an AI write it](ai.en.md) · [Functions and keywords](reference.md) · [Why Lang is the way it is](design.en.md)
 
 1. [A first program](#a-first-program)
 2. [Numbers](#numbers)
@@ -204,6 +204,8 @@ print(format(1234567), format(1234.5, 2), format(7, "000"))
 1200
 1,234,567 1,234.50 007
 ```
+
+`format(1234.5, 2, ",")` is `1.234,50`, for countries that write a comma before the decimals.
 
 Lang never rounds on its own. The program says where to round, because that can change what people pay. Rounding the tax down for each item is not the same as rounding it down once for the sum:
 
@@ -1134,6 +1136,7 @@ This is how the cells are read:
 - A column in which a code such as `007` starts with 0 stays text as a whole, so no 0 gets lost.
 - An empty cell in a column of numbers is `nil`. Giving such a column to `sum` or `avg` is an error, so it does not go unnoticed. `filter(sales, row => row.sales != nil)` leaves out the rows with an empty cell.
 - A row with more cells than there are names is an error. Usually it has a number with a comma in it that is not in quotes.
+- `3,20 €` and `1.250,00 €` from countries with decimal commas become numbers too. If a file only has numbers such as `1.250`, nobody can tell whether that is 1250 or 1.25, and it is an error. Then `read_csv("sales.csv", ",")` says that a comma stands before the decimals, and `"."` that a point does.
 
 Files can be in UTF-8, UTF-16 or Shift_JIS (which Excel in Japan and many Japanese banks use); Lang reads them as they are.
 
@@ -1348,7 +1351,7 @@ $ lang fix oops.lang --ai
 
 Lang does not take the AI's word for it. It checks the answer and throws it away if mistakes remain, and it tells you if the answer asks for more permissions than the program did. The program is handed to the `LANG_AI` command, so for a program that should stay private, use a model that runs on your own computer. In Windows PowerShell, write `$env:LANG_AI = "claude -p"`. Lang never uses an AI unless you pass `--ai`.
 
-`lang explain` says what a program does: the permissions it asks for, what it does with files and the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you.
+`lang explain` says what a program does: the permissions it asks for, what it does with files and the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you ([how to ask, and what to look at](ai.en.md)).
 
 ```text
 $ lang explain sales.lang
@@ -1438,4 +1441,5 @@ Lang differs from many languages in a few ways. Where these are easy to trip ove
 - **`{` in text starts an expression.** Write a `{` itself as `\{` or `{{`.
 - **Numbers can have units.** Adding a number with a unit to a plain number, as in `3 m + 20`, is an error.
 - **Fields are written in the class.** Inside a method, always write `self.balance`, not a bare `balance`. Objects are made without `new`, and `==` compares what two objects hold, not whether they are the same object.
+- **Files are not opened and closed.** Write the path where you use the file: `read_csv("./data/sales.csv")`, `write_text("./out/result.txt", text)`. Where a program in Python reads or writes a CSV file or a text in `with open(…) as f:`, `lang fix` mends all of it.
 - **A program cannot touch everything.** Programs that use files or environment variables declare it at the top, and there is no network access.

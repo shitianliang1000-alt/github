@@ -23,6 +23,9 @@
 // every unit is worth, and tests/units.lang checks that. The programs in
 // examples/ print what the files beside them say.
 //
+// `lang help ai` prints a text that teaches an AI to write Lang. Its programs
+// are run in each of the seven languages, too.
+//
 // The examples of the other documents are in tests/run.mjs, tests/windows.mjs,
 // tests/scripts.mjs and tests/javascript.mjs.
 
@@ -96,8 +99,15 @@ function blocksOf(markdown) {
   const blocks = [];
   let block = null;
   let between = "";
+  // A text that has blocks of its own stands between four backticks:
+  // lessonWorks tries those.
+  let quoted = false;
   markdown.split("\n").forEach((line, i) => {
-    if (block) {
+    if (line.startsWith("````")) {
+      quoted = !quoted;
+    } else if (quoted) {
+      return;
+    } else if (block) {
       if (line.startsWith("```")) block = null;
       else block.lines.push(line);
     } else if (line.startsWith("```")) {
@@ -238,6 +248,46 @@ async function exampleWorks(file) {
   });
 }
 
+// The text for an AI, in a language: each program prints what the comments
+// "# → …" in it say, or what the block after it shows. Those with a window
+// pass `lang check`.
+async function lessonWorks(language) {
+  await inFolder(async (folder) => {
+    const { text } = await lang(folder, ["--lang", language, "help", "ai"]);
+    const lines = text.split("\n");
+    const blocks = blocksOf(text);
+    let section = "";
+    for (const [i, block] of blocks.entries()) {
+      section = lines.slice(0, block.line).findLast((line) => line.startsWith("## ")) ?? section;
+      const place = `lang help ai in ${language}, line ${block.line}`;
+      if (block.words[0] === "csv") {
+        const [, file] = /`([^`]+\.csv)`/.exec(lines[block.line - 3]);
+        mkdirSync(dirname(join(folder, file)), { recursive: true });
+        writeFileSync(join(folder, file), `${block.lines.join("\n")}\n`);
+      } else if (block.words[0] === "lang") {
+        writeFileSync(join(folder, "example.lang"), `${block.lines.join("\n")}\n`);
+        const { code, text: problems } = await lang(folder, ["check", "example.lang"]);
+        compare(`${place}: lang check`, "0", code === 0 ? "0" : problems);
+        if (section === "## Windows") continue;
+        const said = block.lines.flatMap((line) => /# → (.*)$/.exec(line)?.[1] ?? []);
+        const want = said.length > 0 ? said : blocks[i + 1].lines;
+        compare(place, want.join("\n"), (await lang(folder, ["--allow", "example.lang"])).text);
+        if (/^(test|テスト|测试|테스트|prueba|teste) /m.test(block.lines.join("\n"))) {
+          const tests = await lang(folder, ["test", "example.lang"]);
+          compare(`${place}: lang test`, "0", tests.code === 0 ? "0" : tests.text);
+        }
+      }
+    }
+    if (language !== "en") return;
+    // No function is left out.
+    const reference = readFileSync(join(root, "docs/reference.md"), "utf8");
+    for (const { name } of examplesOf(reference)) {
+      const [, english] = /^(\w+)/.exec(name.replace(/^`+/, ""));
+      compare(`lang help ai has ${english}`, "yes", new RegExp(`\`${english}[(\`]`).test(text) ? "yes" : "no");
+    }
+  });
+}
+
 // Every unit is worth what docs/units.md says.
 async function unitsWork() {
   await inFolder(async (folder) => {
@@ -249,10 +299,12 @@ async function unitsWork() {
 }
 
 await Promise.all([
-  ...["README.md", "README.en.md", "docs/guide.ja.md", "docs/guide.en.md"].map(documentWorks),
+  ...["README.md", "README.en.md", "docs/guide.ja.md", "docs/guide.en.md", "docs/ai.ja.md", "docs/ai.en.md"]
+    .map(documentWorks),
   referenceWorks("docs/reference.md"),
   ...readdirSync(join(root, "examples")).filter((file) => file.endsWith(".lang")).map(exampleWorks),
   unitsWork(),
+  ...LANGUAGES.map(lessonWorks),
 ]);
 console.log(`documents: ${passed} passed, ${failed} failed`);
 process.exitCode = failed > 0 ? 1 : 0;

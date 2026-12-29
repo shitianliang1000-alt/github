@@ -307,13 +307,8 @@ fn defined_on(name, line) {
 # A function of Lang: how to call it, what it does, an example and what it is
 # called in each language.
 fn about_function(about, language) {
-  english = about.names[1]
-  sig = about.sig
-  if starts_with(sig, english) {
-    sig = languages.name_in(english, language) + sig[len(english) + 1..len(sig)]
-  }
   japanese = languages.NOW.reader == "ja"
-  lines = [sig]
+  lines = [languages.signature(about, language)]
   if japanese {
     push(lines, about.ja)
   } else {

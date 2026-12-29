@@ -112,7 +112,7 @@ false 2 5
 
 A number has no comma in it, and its decimal sign is always the point. `1,500円`, `1,50 €`, `x = 1,500` and `[1,500, 2,300]` are errors, because a comma separates values and this looks like one. `max(10,200)` and `[100,200,300]` hold several values.
 
-A [unit](#units) can follow a number, with or without a space, and the sign of a currency can stand before it: `5 km`, `300円`, `$2.50`, `R$ 2.50`. A minus comes before the sign: `-$5`.
+A [unit](#units) can follow a number, with or without a space, and the sign of a currency can also stand before it: `5 km`, `300円`, `2.50 €`, `$2.50`, `R$ 2.50`. A minus comes before the sign: `-$5`.
 
 An amount can have several parts, each with a smaller unit of the same kind: `1時間30分`, `1 h 30 min`, `5 ft 3 inch`, `3万5000円`. That is one number, 1.5 hours or 35,000 yen. A time of day (`12時30分`) and other words with numbers in them are none, and an error. They can be written as texts.
 
@@ -299,6 +299,7 @@ print(floor(-2.5), ceil(-2.5), floor(2.999, 2), round(1 / 3, 2) * 3)
 `print`, `str` and `{…}` in a text show values in the same way.
 
 - **An exact number**: all its digits if it ends after at most 30 decimal places. Otherwise 12 decimal places, or for small numbers 12 digits, and `…`. The places are cut off, not rounded.
+  `format(x, 2)` makes a text with two decimal places and commas between the thousands, `1,234.50`, and `format(x, 2, ",")` makes `1.234,50`.
 - **An approximate number**: rounded to 12 digits, without zeros at the end. From 10^15 on and below 10^-7 it has an exponent: `1.5e20`. The others are `∞`, `-∞` and `NaN`.
 - **A text**: as it is. Inside a list, map or object it has quotes, with `\"` `\\` `\n` `\t` `\{` `\}` for those characters.
 - **A list, a map, a range**: `[1, "a"]`, `{name: 1, "two words": 2}`, `1..3`. A key has quotes unless it could be a name.
@@ -717,7 +718,7 @@ error[unit]: 20°C and 9°F are on different temperature scales
 
 ### Money
 
-Each currency is a unit of its own kind. Lang knows no exchange rates; a program that has one can write `$5 * 150円/$`. The sign of a currency stands before the number: `$5`, `¥1000`, `$0.17/kWh`. `¥` is always the yen, and `元` the yuan.
+Each currency is a unit of its own kind. Lang knows no exchange rates; a program that has one can write `$5 * 150円/$`. The sign of a currency can stand before the number or after it, and an amount is shown the way it was written: `$5`, `¥1000`, `5 €`, `0.30 €/kWh`. Both mean the same, and a sum is shown like its first amount: `5 € + €2` is `7 €`. `¥` is always the yen, and `元` the yuan.
 
 **Nothing is rounded on its own.** 8 percent of 98円 are 7.84円, and a third of 1000円 is exactly a third. A program says itself where it [rounds](#rounding), since that decides who pays: tax for each article or for the sum, and who gets the yen that is left over.
 
@@ -817,7 +818,7 @@ print(worked, format(worked, "h:mm"), worked * $20/h)
 
 ## Numbers in texts and files
 
-`num(text)` reads a number the way people write it: with full-width digits, spaces around it, commas between groups of three digits (`1,234,567.89`), units and signs of currencies that Lang knows (`5 km`, `-$5.50`, `$0.17/kWh`), and in several parts (`1時間30分`). For everything else it is an error, also for `1,23`, which is 1.23 in some countries and a slip in others.
+`num(text)` reads a number the way people write it: with full-width digits, spaces around it, commas between groups of three digits (`1,234,567.89`), units and signs of currencies that Lang knows (`5 km`, `-$5.50`, `$0.17/kWh`), and in several parts (`1時間30分`). For everything else it is an error, also for `1,23`, which is 1.23 in some countries and a slip in others. `num(text, ",")` reads the numbers of those countries. They have a comma before the decimals, and points or spaces between groups of three digits: `1.234,56 €`, `1 234,5 km`.
 
 `read_csv(path)` reads a table whose cells are separated by commas, semicolons or tabs, whichever its first line has. That line has the names of the columns, and every other one becomes a map.
 
@@ -827,6 +828,19 @@ print(worked, format(worked, "h:mm"), worked * $20/h)
 - An empty cell is an empty text, and in a column with numbers `nil`. So is one that a short row leaves out.
 - A second column of the same name is called `name2`; a column without a name has its number for a name, `"3"`.
 - A row with more cells than the first line is an error. Most often a number with a comma in it needs quotes.
+
+Numbers may have a point before their decimals, or a comma. A number that can be read in one way only is read in that way. The others are read as the rest of the file shows it:
+
+| A cell | is read as |
+|---|---|
+| `3.20`, `1,250.00` | 3.2 and 1250 |
+| `3,20 €`, `1.250,00`, `1 250,00` | 3.20 €, 1250 and 1250 |
+| `3,20` | 3.2, when semicolons separate the cells or when the numbers of the file have commas before their decimals. Otherwise it stays text, as it may be a list. |
+| `1.250`, `1,250` | 1.25 and 1250, when the other numbers of the file have points before their decimals; 1250 and 1.25, when they have commas |
+
+When no other number of the file shows how `1.250` or `1,250` is meant, or when some have points and some commas, it is an error, because the difference is a thousandfold. Only in a file with commas or tabs between its cells is such a number read with a point before its decimals, unless it is money with a point: `1.250 €`. `read_csv(path, ",")` and `read_csv(path, ".")` say which sign stands before the decimals, and read all numbers of the file in that way.
+
+`write_csv(path, rows, ",")` writes a comma before the decimals and semicolons between the cells, for spreadsheets of those countries. Where a number would have three decimals then, it gets a fourth, and so does money in every file: `1.1250 €`.
 
 `write_csv(path, rows)` and `json_text(value)` write all digits of a number, or as many as an approximate number needs when it has no end. What they write can be read again; `1 / 3` is then the approximate number 0.3333333333333333. `nil` is an empty cell. In JSON an amount is a text and an object a map of its fields; a function cannot be written.
 
@@ -850,6 +864,23 @@ print(sum(rows, r => r.price))
 {code: "013", item: "pear", price: nil}
 1400円
 error[type]: sum needs numbers, but one of the values is nil
+  --> example.lang:7
+```
+
+```lang
+needs files.read "."
+needs files.write "."
+write_text("costs.csv", "what;price\nrent;1.250 €\nbread;3,20 €\n")
+print(read_csv("costs.csv"))
+write_text("costs.csv", "what;price\nrent;1.250 €\nbread;3 €\n")
+print(read_csv("costs.csv", ","))
+print(read_csv("costs.csv"))
+```
+
+```text
+[{what: "rent", price: 1250 €}, {what: "bread", price: 3.20 €}]
+[{what: "rent", price: 1250 €}, {what: "bread", price: 3 €}]
+error[file]: '1.250 €' in line 2 can be 1250 € or 1.25 €
   --> example.lang:7
 ```
 

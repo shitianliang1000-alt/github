@@ -204,7 +204,13 @@ function play(program, steps, contents = {}) {
   });
   let answer = app.windows ? app.answer([]) : { ended: app.code, windows: [] };
   const parts = [shown() + asText(answer)];
+  let commas = false;
   for (const step of steps) {
+    if (step === "a device with 3,20 on its keys") {
+      commas = true;
+      parts.push("");
+      continue;
+    }
     const file = step.match(/^file (\S+) = (.*)$/);
     if (file) {
       files.write(file[1], contentOf(file[1], file[2]));
@@ -218,7 +224,9 @@ function play(program, steps, contents = {}) {
       continue;
     }
     const [, times, event] = step.match(/^(?:(\d+) times )?(.*)$/);
-    for (let n = Number(times ?? 1); n > 0; n -= 1) answer = app.answer([eventOf(event, answer)]);
+    for (let n = Number(times ?? 1); n > 0; n -= 1) {
+      answer = app.answer([{ ...eventOf(event, answer), ...(commas && { commas }) }]);
+    }
     parts.push(shown() + asText(answer));
   }
   return parts;

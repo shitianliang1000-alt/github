@@ -273,6 +273,33 @@ for (const [way, start] of Object.entries(ways)) {
   });
 }
 
+await test("a comma stands before the decimals where people write 3,20", async () => {
+  writeFileSync(join(work, "weight.lang"), `window "Fruit" {
+  weight = input("Weight", 2.5 kg)
+  boxes = input("Boxes", 3)
+  show("Together", weight * boxes)
+}
+`);
+  const program = await ways["with Node.js"]("weight.lang");
+  const here = await Page.open(program.url);
+  await here.shows("Together 7.5 kg");
+  await here.type("textbox", "Weight", "3,20");
+  await here.shows("this is not a number");
+  await here.close();
+  const there = await Page.open(program.url, { locale: "de-DE" });
+  await there.type("textbox", "Weight", "3,20");
+  await there.shows("Together 9.6 kg");
+  await there.type("textbox", "Weight", "1.250");
+  await there.shows("this can be 1250 or 1.25: write one of them");
+  await there.type("textbox", "Weight", "1.250,5");
+  await there.shows("Together 3751.5 kg");
+  await there.type("textbox", "Boxes", "3,5");
+  await there.press("textbox", "Boxes");
+  await there.key("ArrowUp");
+  await there.shows("Together 5627.25 kg");
+  await there.close();
+});
+
 await test("a page takes files with it", async () => {
   cpSync(join(root, "examples/windows/album.lang"), join(work, "album.lang"));
   await run(["build", "album.lang", "album.html", "--with", "photos"]);

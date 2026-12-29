@@ -853,7 +853,7 @@ fn check_named(c, node) {
   given = filter(node.args, arg => arg.k == "named")
   for i, arg in given {
     value = c.src[arg.a.start + 1..arg.a.end]
-    found = habits.without_name(english, arg.name, value)
+    found = habits.without_name(english, arg.name, value, c.src[node.start + 1..node.end])
     if found == nil and len(given) == 1 {
       found = {text: value, fixes: [value]}
     }
@@ -952,6 +952,40 @@ fn meaning_of(c, node) {
     return nil
   }
   return called_function(c, node.name, reading_of(c, node.name))
+}
+
+# replace(format(x, 2), ".", ","), for 1.234,50: the thousands have commas
+# already. The same with "{format(x, 2)} €".
+fn check_decimals(c, node) {
+  if meaning_of(c, node) != "replace" {
+    return nil
+  }
+  given = node.args
+  if node.k == "method" {
+    given = [node.a] + given
+  }
+  if len(given) != 3 or given[2].k != "text" or given[2].v != "." or given[3].k != "text" or
+      given[3].v != "," {
+    return nil
+  }
+  shown = [given[1]]
+  if given[1].k == "interp" {
+    shown = map(filter(given[1].parts, part => has(part, "code")), part => part.code)
+  }
+  calls = filter(shown, e => e.k in ["call", "method"] and meaning_of(c, e) == "format" and
+    e.args != [] and e.args[-1].k == "num")
+  if len(calls) == 0 {
+    return nil
+  }
+  # The sign goes before the last bracket of each.
+  text = c.src[given[1].start + 1..given[1].end]
+  for e in reverse(calls) {
+    at = e.end - given[1].start - 1
+    text = text[1..at] + ", \",\"" + text[at + 1..len(text)]
+  }
+  add_other_way(c, "value",
+    messages.say("\{\} has commas between the thousands already, so this would make \{\} of it",
+      ["1,234.50", "1,234,50"]), text, node.start, node.end)
 }
 
 # The name of a column in the place of a function: sum(rows, "price") is
@@ -1086,6 +1120,7 @@ fn check_call(c, node) {
   if not has(c.answered, str(node.end)) {
     check_column(c, node)
   }
+  check_decimals(c, node)
   if node.k == "method" {
     # ", ".join(names)
     if node.a.k == "text" and len(node.args) == 1 and node.args[1].k != "named" and
@@ -1204,6 +1239,14 @@ fn end_of_member(c, node) {
   return lexer.end_of_name(c.src, at)
 }
 
+# An argument as {name, text}, with the name nil for one that has none.
+fn argument_of(c, arg) {
+  if arg.k == "named" {
+    return {name: arg.name, text: c.src[arg.a.start + 1..arg.a.end]}
+  }
+  return {name: nil, text: c.src[arg.start + 1..arg.end]}
+}
+
 # x.items(): nothing has this name. What the program imports might have it, and
 # maps whose keys are only known when it runs.
 fn unknown_method(c, node) {
@@ -1219,6 +1262,10 @@ fn unknown_method(c, node) {
   if node.k == "method" {
     wide = habits.with_width(node.name, c.src[node.a.start + 1..node.a.end],
       map(node.args, arg => c.src[arg.start + 1..arg.end]))
+    if node.name in ["to_csv", "toCSV"] {
+      wide = habits.to_csv(c.src[node.a.start + 1..node.a.end], map(node.args, arg => argument_of(c, arg)),
+        c.src[end + 1..node.end])
+    }
   }
   if node.k == "method" and len(node.args) == 0 and node.name in days.PARTS {
     # d.year(), and d.weekday(), which is a number elsewhere.

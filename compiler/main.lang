@@ -53,6 +53,7 @@ import "../language/unseen" as unseen
 import "../language/languages" as languages
 import "../language/messages" as messages
 import "../language/rewrite" as rewrite
+import "../language/teaching" as teaching
 import "../language/tree" as tree
 import "cache"
 import "checking"
@@ -450,6 +451,11 @@ fn tell_about(names, o) {
   said = false
   for name in names {
     common.speak_to_user(o)
+    if lower(name) == "ai" {
+      print(teaching.text(languages.NOW.reader))
+      complain("\n" + messages.say("this text is for an AI: copy all of it, and write below it what the program should do"))
+      continue
+    }
     command = get(COMMANDS, name, name)
     if command != name and common.asked(o) == nil {
       languages.read_in("ja")

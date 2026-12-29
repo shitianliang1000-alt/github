@@ -15,7 +15,21 @@ var LINES = 0
 var BETWEEN = 44
 
 fn b_read_csv(path) {
+  return table_in(path, 0)
+}
+
+# read_csv("sales.csv", ","): the program says that a comma is before the
+# decimals.
+fn b_read_csv_with(path, sign) {
+  return table_in(path, numbers.decimal_sign(sign, 2, named("read_csv")))
+}
+
+fn table_in(path, sign) {
+  DECIMAL = sign
   read_rows(encodings.text_in(path, named("read_csv")))
+  if sign == 0 {
+    look_at_signs()
+  }
   count = core.llen(ROWS)
   table = core.list_new(count)
   if count == 0 {
@@ -27,9 +41,205 @@ fn b_read_csv(path) {
     core.lpush(table, core.map_new())
   }
   for k in 0..<core.llen(titles) {
-    fill_column(table, core.lget(titles, k), k)
+    fill_column(table, core.lget(titles, k), k, path)
   }
   return table
+}
+
+# ------------------------------------------- the sign before the decimals
+
+# In many countries 1250.5 is written 1.250,5, and there 1.250 is 1250. A
+# number that can be read in one way only is read in that way. For the others
+# the rest of the file shows it, or the program says it.
+
+# What the program says: 46 for a point, 44 for a comma, or 0 for nothing.
+var DECIMAL = 0
+# Whether there are numbers in the file that must have a point before the
+# decimals, and such that must have a comma.
+var POINTS = 0
+var COMMAS = 0
+
+# How a cell is written, besides 46 and 44 for the sign that must stand before
+# its decimals:
+# 1250, which has no such signs
+let PLAIN = 0
+# 1.250 and 1,250
+let EITHER = 1
+# 12,14 and 1.250.000, which may also be a list and a version
+let MAYBE_COMMA = 2
+# 1 250, which may also be a telephone number
+let SPACED = 3
+# 192.168.100.200, which is no number
+let ADDRESS = 4
+
+fn look_at_signs() {
+  POINTS = 0
+  COMMAS = 0
+  for i in 1..<core.llen(ROWS) {
+    row = core.lget(ROWS, i)
+    for k in 0..<core.llen(row) {
+      cell = core.lget(row, k)
+      writing = writing_of(cell)
+      if writing == 46 and POINTS == 0 {
+        POINTS = not core.is_text(cell_value(cell, 46))
+      } else if (writing == 44 or writing == MAYBE_COMMA) and COMMAS == 0 {
+        COMMAS = has_comma(cell, writing)
+      }
+    }
+  }
+}
+
+# Whether such a cell is a number with a comma before its decimals.
+fn has_comma(cell, writing) {
+  v = cell_value(cell, 44)
+  return not core.is_text(v) and (writing == 44 or BETWEEN == 59 or core.is_amount(v))
+}
+
+# How the first number in a cell is written.
+fn writing_of(cell) {
+  n = core.tlen(cell)
+  i = 0
+  while i < n and not is_digit(core.tchar(cell, i)) {
+    i += 1
+  }
+  if i == n {
+    return PLAIN
+  }
+  first = core.tchar(cell, i)
+  points = 0
+  commas = 0
+  gaps = 0
+  # Spaces that hold a number together, as programs for tables write them.
+  firm = 0
+  last = 0
+  # How many digits there are before the first sign, and after the last one.
+  before = 0
+  digits = 0
+  # Whether every part so far may be one of an address in a network.
+  parts = 1
+  part = 0
+  while i < n {
+    c = core.usual_char(core.tchar(cell, i))
+    if core.is_digit(c) {
+      digits += 1
+      part = 10 * part + c - 48
+      if part > 255 or digits > 1 and part < 10 {
+        parts = 0
+      }
+    } else if (c == 46 or c == 44 or numbers.is_gap(c)) and i + 1 < n and is_digit(core.tchar(cell, i + 1)) {
+      if last == 0 {
+        before = digits
+      }
+      points += c == 46
+      commas += c == 44
+      gaps += numbers.is_gap(c)
+      firm += c > 32 and numbers.is_gap(c)
+      last = c
+      digits = 0
+      part = 0
+    } else {
+      n = i
+    }
+    i += 1
+  }
+  if last == 0 {
+    return PLAIN
+  }
+  if points + commas == 0 {
+    if firm == gaps {
+      return 44
+    }
+    return SPACED
+  }
+  if points + commas == 1 and gaps == 0 {
+    if digits == 3 and before < 4 and first != 48 {
+      return EITHER
+    }
+    if last == 44 {
+      return MAYBE_COMMA
+    }
+    return 46
+  }
+  if points == 3 and commas + gaps == 0 and parts == 1 {
+    return ADDRESS
+  }
+  if commas == 0 and points > 1 {
+    return MAYBE_COMMA
+  }
+  if points == 0 and commas > 1 {
+    return 46
+  }
+  return last
+}
+
+# The value of a cell in line i of the file.
+fn value_in(cell, i, path) {
+  if DECIMAL != 0 {
+    return cell_value(cell, DECIMAL)
+  }
+  writing = writing_of(cell)
+  if writing == PLAIN {
+    return cell_value(cell, 46)
+  }
+  if writing == ADDRESS {
+    return cell
+  }
+  if writing == SPACED {
+    v = cell_value(cell, 44)
+    if core.is_number(v) {
+      return cell
+    }
+    return v
+  }
+  if writing == 44 or COMMAS == 1 and POINTS == 0 {
+    return cell_value(cell, 44)
+  }
+  if writing == MAYBE_COMMA {
+    if has_comma(cell, writing) {
+      return cell_value(cell, 44)
+    }
+    return cell
+  }
+  v = cell_value(cell, 46)
+  if writing == EITHER and not core.is_text(v) and nobody_knows(cell, v) {
+    t = said("'\{}' in line \{} can be \{} or \{}")
+    line = core.show(core.lget(LINES, i))
+    t = core.say4(t, core.b_trim(cell), line, core.show(cell_value(cell, 44)), core.show(v))
+    hint = said("write \{} if the comma stands before the decimals in this file, or \{} if the point does")
+    core.fail(said("file"), t, core.say2(hint, call_with(path, ","), call_with(path, ".")))
+  }
+  return v
+}
+
+# read_csv("sales.csv", ","), as a program writes it.
+fn call_with(path, sign) {
+  return core.say3("\{}(\{}, \"\{}\")", named("read_csv"), core.repr(path), sign)
+}
+
+# Whether 1.250 or 1,250 can be both. In a file with commas between its cells
+# the point stands before the decimals, unless something else shows a comma
+# there. Only money has rarely three of them: 1.250 € looks like 1250 €.
+fn nobody_knows(cell, v) {
+  if COMMAS == POINTS {
+    if COMMAS == 1 or BETWEEN == 59 {
+      return true
+    }
+    if AMOUNTS == 1 {
+      if core.is_amount(v) and has_point(cell) {
+        return amounts.rt_is_money(v) == core.TRUE
+      }
+    }
+  }
+  return false
+}
+
+fn has_point(cell) {
+  for i in 0..<core.tlen(cell) {
+    if core.usual_char(core.tchar(cell, i)) == 46 {
+      return true
+    }
+  }
+  return false
 }
 
 # The rows of a text. A cell may stand in quotes, and has them inside twice
@@ -192,7 +402,7 @@ fn want_short(row, i, columns, path) {
 }
 
 # Puts the cells of column k into the maps of the table.
-fn fill_column(table, title, k) {
+fn fill_column(table, title, k, path) {
   n = core.llen(table)
   cells = core.list_new(n)
   has_codes = 0
@@ -213,7 +423,7 @@ fn fill_column(table, title, k) {
     if has_codes == 1 {
       cell = core.b_trim(cell)
     } else {
-      cell = cell_value(cell)
+      cell = value_in(cell, i + 1, path)
       if not core.is_text(cell) {
         has_numbers = 1
       }
@@ -274,8 +484,8 @@ fn digits_end(cell, i, n) {
 
 # The number or the amount that a cell shows, or its text. 007円 is no
 # amount, and 5人 and 3階 stay as they are, because the number would lose
-# its word.
-fn cell_value(cell) {
+# its word. `sign` is the one before the decimals.
+fn cell_value(cell, sign) {
   n = core.tlen(cell)
   i = 0
   while i < n and core.is_space(core.tchar(cell, i)) {
@@ -306,7 +516,7 @@ fn cell_value(cell) {
   if has_digits == 0 {
     return cell
   }
-  v = numbers.rt_in_text(cell)
+  v = numbers.read_with(cell, sign)
   if v == core.NIL or has_letters == 1 and has_counter(cell, n) {
     return cell
   }
@@ -333,8 +543,26 @@ fn has_counter(cell, n) {
 
 # ---------------------------------------------------------------- writing
 
-# A row is a map or a list. The first line has all the keys of the maps.
+# write_csv("sales.csv", rows, ","): with commas before the decimals, and
+# semicolons between the cells, as programs for tables want it where people
+# write 1.250,5.
+fn b_write_csv_with(path, rows, sign) {
+  sign = numbers.decimal_sign(sign, 3, named("write_csv"))
+  between = 44
+  if sign == 44 {
+    between = 59
+  }
+  return write_table(path, rows, sign, between)
+}
+
 fn b_write_csv(path, rows) {
+  return write_table(path, rows, 46, 44)
+}
+
+# A row is a map or a list. The first line has all the keys of the maps.
+fn write_table(path, rows, sign, between) {
+  DECIMAL = sign
+  BETWEEN = between
   core.want_text(path, 1, named("write_csv"))
   rows = core.want_list(core.as_list(rows), 2, named("write_csv"))
   n = core.llen(rows)
@@ -384,7 +612,7 @@ fn b_write_csv(path, rows) {
 fn write_row(sb, cells) {
   for i in 0..<core.llen(cells) {
     if i > 0 {
-      core.sb_char(sb, 44)
+      core.sb_char(sb, BETWEEN)
     }
     write_cell(sb, cell_text(core.lget(cells, i)))
   }
@@ -397,14 +625,50 @@ fn cell_text(v) {
     return ""
   }
   if core.is_number(v) {
-    return numbers.rt_for_files(v)
+    t = numbers.rt_for_files(v)
+    if DECIMAL == 44 {
+      return with_sign(t)
+    }
+    return t
   }
   if AMOUNTS == 1 {
     if core.is_amount(v) {
-      return amounts.for_files(v)
+      t = amounts.for_files(v)
+      if DECIMAL == 44 or amounts.rt_is_money(v) == core.TRUE {
+        return with_sign(t)
+      }
+      return t
     }
   }
   return core.show(v)
+}
+
+# A number with the sign that the file has before the decimals. Three decimals
+# get a 0, so that nobody takes 1.125 € for 1125 €.
+fn with_sign(t) {
+  sb = core.sb_new()
+  # How many decimals there are so far (-1: before them).
+  after = -1
+  for i in 0..<core.tlen(t) {
+    c = core.tchar(t, i)
+    if after >= 0 and core.is_digit(c) {
+      after += 1
+    } else {
+      if after == 3 {
+        core.sb_char(sb, 48)
+      }
+      after = -1
+      if c == 46 {
+        after = 0
+        c = DECIMAL
+      }
+    }
+    core.sb_char(sb, c)
+  }
+  if after == 3 {
+    core.sb_char(sb, 48)
+  }
+  return core.sb_done(sb)
 }
 
 fn write_cell(sb, t) {
@@ -412,7 +676,7 @@ fn write_cell(sb, t) {
   needs_quotes = n > 0 and (core.tchar(t, 0) == 32 or core.tchar(t, n - 1) == 32)
   for i in 0..<n {
     c = core.tchar(t, i)
-    if c == 44 or c == 34 or c == 10 or c == 13 {
+    if c == BETWEEN or c == 34 or c == 10 or c == 13 {
       needs_quotes = true
     }
   }

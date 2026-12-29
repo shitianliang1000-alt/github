@@ -1753,6 +1753,46 @@ es: {} necesita números, pero uno de los valores es {}
 fr: {} a besoin de nombres, mais l'une des valeurs est {}
 pt: {} precisa de números, mas um dos valores é {}
 
+en: '{}' in line {} can be {} or {}
+ja: {1} 行目の「{0}」は、{2} とも {3} とも読めます
+zh: 第 {1} 行的“{0}”既可以读作 {2}，也可以读作 {3}
+ko: {1}번째 줄의 '{0}'은(는) {2}(으)로도 {3}(으)로도 읽을 수 있습니다
+es: «{}» en la línea {} puede ser {} o {}
+fr: « {} » à la ligne {} peut être {} ou {}
+pt: “{}” na linha {} pode ser {} ou {}
+
+en: write {} if the comma stands before the decimals in this file, or {} if the point does
+ja: このファイルの小数点がカンマなら {}、ピリオドなら {} と書いてください
+zh: 如果这个文件的小数点是逗号，请写 {}；如果是句点，请写 {}
+ko: 이 파일의 소수점이 쉼표라면 {}, 마침표라면 {}(으)로 쓰세요
+es: escribe {} si en este archivo la coma separa los decimales, o {} si lo hace el punto
+fr: écrivez {} si la virgule sépare les décimales dans ce fichier, ou {} si c'est le point
+pt: escreva {} se neste arquivo a vírgula separa os decimais, ou {} se é o ponto
+
+en: if the comma stands before the decimals, write {}
+ja: 小数点がカンマなら、{} と書きます
+zh: 如果小数点是逗号，请写 {}
+ko: 소수점이 쉼표라면 {} 형태로 씁니다
+es: si la coma separa los decimales, escribe {}
+fr: si la virgule sépare les décimales, écrivez {}
+pt: se a vírgula separa os decimais, escreva {}
+
+en: if the point stands before the decimals, write {}
+ja: 小数点がピリオドなら、{} と書きます
+zh: 如果小数点是句点，请写 {}
+ko: 소수점이 마침표라면 {} 형태로 씁니다
+es: si el punto separa los decimales, escribe {}
+fr: si le point sépare les décimales, écrivez {}
+pt: se o ponto separa os decimais, escreva {}
+
+en: "," or "."
+ja: "," か "."
+zh: "," 或 "."
+ko: "," 또는 "."
+es: "," o "."
+fr: "," ou "."
+pt: "," ou "."
+
 en: line {} of '{}' has {} cells, but there are only {} columns
 ja: 「{1}」の {0} 行目にはセルが {2} 個ありますが、列は {3} 個しかありません
 zh: “{1}”的第 {0} 行有 {2} 个单元格，但只有 {3} 列
@@ -2843,6 +2883,14 @@ es: {} necesita un valor para «{}»
 fr: {} a besoin d'une valeur pour « {} »
 pt: {} precisa de um valor para “{}”
 
+en: {} has commas between the thousands already, so this would make {} of it
+ja: {} には 3 桁ごとのカンマがもうあるので、これでは {} になってしまいます
+zh: {} 的千位之间已经有逗号，这样会变成 {}
+ko: {}에는 이미 세 자리마다 쉼표가 있어서, 이렇게 하면 {}처럼 됩니다
+es: {} ya tiene comas entre los miles, así que esto daría {}
+fr: {} a déjà des virgules entre les milliers : cela donnerait {}
+pt: {} já tem vírgulas entre os milhares, e isto daria {}
+
 en: {} does not take arguments by name ({}: …)
 ja: {} には名前付きの引数（{}: …）を渡せません
 zh: {} 不接受按名称传递的参数（{}: …）
@@ -3306,6 +3354,14 @@ ko: 수를 입력하세요
 es: escribe un número
 fr: écrivez un nombre
 pt: escreva um número
+
+en: this can be {} or {}: write one of them
+ja: {} とも {} とも読めます。どちらかの形で書いてください
+zh: 这既可以读作 {}，也可以读作 {}：请写成其中一种
+ko: {}(으)로도 {}(으)로도 읽을 수 있습니다. 둘 중 하나로 쓰세요
+es: esto puede ser {} o {}: escribe uno de los dos
+fr: cela peut être {} ou {} : écrivez l'un des deux
+pt: isto pode ser {} ou {}: escreva um dos dois
 
 en: this is not a number
 ja: 数として読めません
@@ -3877,13 +3933,13 @@ es: escribe un programa en otro idioma: {}
 fr: écrit un programme dans une autre langue : {}
 pt: escreve um programa em outro idioma: {}
 
-en: tells about a function, a keyword, a unit or a command, by its name in any language
-ja: 関数・キーワード・単位・コマンドを説明します。どの言語の名前でもかまいません
-zh: 说明函数、关键字、单位或命令，可以用任何语言的名称
-ko: 함수, 키워드, 단위, 명령을 설명합니다. 어느 언어의 이름이든 됩니다
-es: explica una función, una palabra clave, una unidad o un comando, por su nombre en cualquier idioma
-fr: explique une fonction, un mot-clé, une unité ou une commande, par son nom dans n'importe quelle langue
-pt: explica uma função, uma palavra-chave, uma unidade ou um comando, pelo nome em qualquer idioma
+en: tells about a function, a keyword, a unit or a command, by its name in any language; lang help ai prints a text that teaches an AI to write programs in Lang
+ja: 関数・キーワード・単位・コマンドの説明を見せます（どの言語の名前でも調べられます）。lang help ai は、AI に Lang の書き方を教える文章を出します
+zh: 说明函数、关键字、单位或命令（可以用任何一种语言的名称）。lang help ai 输出一篇教 AI 编写 Lang 程序的说明
+ko: 함수, 키워드, 단위, 명령을 설명합니다(어느 언어의 이름으로든 찾을 수 있습니다). lang help ai는 AI에게 Lang 쓰는 법을 알려 주는 글을 출력합니다
+es: explica una función, una palabra clave, una unidad o un comando, por su nombre en cualquier idioma; lang help ai muestra un texto que enseña a una IA a escribir programas en Lang
+fr: explique une fonction, un mot-clé, une unité ou une commande, d'après son nom dans n'importe quelle langue ; lang help ai affiche un texte qui apprend à une IA à écrire des programmes en Lang
+pt: explica uma função, uma palavra-chave, uma unidade ou um comando, pelo nome em qualquer idioma; lang help ai mostra um texto que ensina uma IA a escrever programas em Lang
 
 en: Options, to be written before {}:
 ja: オプション（{}の前に書きます）:
@@ -5126,3 +5182,11 @@ ko: 빈 리스트의 중앙값은 구할 수 없습니다
 es: una lista vacía no tiene mediana
 fr: une liste vide n'a pas de médiane
 pt: uma lista vazia não tem mediana
+
+en: this text is for an AI: copy all of it, and write below it what the program should do
+ja: この文章を全部コピーして AI に渡し、続けて、してほしいことを書いてください
+zh: 请把这篇说明全部复制给 AI，并在后面写上您希望程序做的事
+ko: 이 글을 모두 복사해 AI에게 주고, 이어서 프로그램이 할 일을 적으세요
+es: este texto es para una IA: cópialo entero y escribe debajo lo que debe hacer el programa
+fr: ce texte est pour une IA : copiez-le en entier et écrivez en dessous ce que le programme doit faire
+pt: este texto é para uma IA: copie-o inteiro e escreva embaixo o que o programa deve fazer

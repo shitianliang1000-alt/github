@@ -8,6 +8,7 @@ import "languages"
 import "messages"
 import "permissions"
 import "tree"
+import "../runtime/units"
 
 # What functions do outside the program, and how that is said, in the order in
 # which it is told.
@@ -167,15 +168,15 @@ fn about_function(f) {
 # The units in a program as they are written, each of them once.
 fn units_in(c) {
   # Each with its place. In `1500 W -> kWh` the target comes last.
-  units = []
+  found = []
   tree.walk(c.tree, node => {
     if (node.k == "num" or node.k == "convert") and node.unit != nil {
       for term in node.unit {
-        push(units, [node.end, term[1].name])
+        push(found, [node.end, units.shown_name(term[1].name)])
       }
     } else if node.k == "percent" {
-      push(units, [node.end, "%"])
+      push(found, [node.end, "%"])
     }
   })
-  return unique(map(sorted(units, u => u[1]), u => u[2]))
+  return unique(map(sorted(found, u => u[1]), u => u[2]))
 }

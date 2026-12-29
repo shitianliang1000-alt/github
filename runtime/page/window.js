@@ -444,6 +444,14 @@ export function start({ answer, title = "", isNight = () => byNight.matches, dev
 
   const label = (node) => el("span", "label", node.label);
 
+  // Whether numbers have a comma before their decimals on this device: its keys
+  // for numbers may have no point then.
+  const commas = new Intl.NumberFormat().format(1.5).includes(",");
+
+  // The number that a field shows: 12,000 and 3,5 have different commas.
+  const numberIn = (text) =>
+    Number(/,\d{3}(\D|$)/.test(text) ? text.replaceAll(",", "") : text.replace(",", "."));
+
   const KINDS = {
     fields: wrapper("fields"),
 
@@ -471,9 +479,10 @@ export function start({ answer, title = "", isNight = () => byNight.matches, dev
         input.setAttribute("aria-describedby", about.join(" "));
         const width = { long: "field long", text: "field wide" }[node.kind] ?? "field";
         const made = el("label", width, label(node), box, problem);
-        const changed = () => send({ w, id: node.id, v: input.value });
+        const changed = () =>
+          send({ w, id: node.id, v: input.value, ...(isCount && commas && { commas }) });
         const step = (by) => {
-          const n = Number(input.value.replaceAll(",", ""));
+          const n = numberIn(input.value);
           if (Number.isNaN(n) || (node.steps && n + by < 0)) return;
           input.value = String(Number((n + by).toPrecision(12)));
           changed();

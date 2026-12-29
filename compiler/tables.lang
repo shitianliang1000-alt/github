@@ -110,10 +110,10 @@ let BUILTINS = {
   start_input: {"1": "command.b_start_input"},
   run_shell: {"2": "command.b_run_shell"},
   milliseconds: {"0": "command.b_milliseconds"},
-  num: {"1": "numbers.b_num"},
+  num: {"1": "numbers.b_num", "2": "numbers.b_num_with"},
   approx: {"1": "numbers.b_approx"},
   exact: {"1": "numbers.b_exact"},
-  format: {"1": "numbers.b_format", "2": "numbers.b_format_to"},
+  format: {"1": "numbers.b_format", "2": "numbers.b_format_to", "3": "numbers.b_format_with"},
   table: {"1": "grid.b_table"},
   align: {"2": "grid.b_align", "3": "grid.b_align_to"},
   normalize: {"1": "tidy.b_normalize"},
@@ -177,8 +177,8 @@ let BUILTINS = {
   time: {"1": "amounts.time_in_text", "2": "amounts.time_from"},
   json_parse: {"1": "json.b_json_parse"},
   json_text: {"1": "json.b_json_text", "2": "json.b_json_text_with"},
-  read_csv: {"1": "csv.b_read_csv"},
-  write_csv: {"2": "csv.b_write_csv"},
+  read_csv: {"1": "csv.b_read_csv", "2": "csv.b_read_csv_with"},
+  write_csv: {"2": "csv.b_write_csv", "3": "csv.b_write_csv_with"},
   # A program that uses one of the functions in `amounts` gets the part of the
   # runtime for numbers with units.
   unit: {"1": "core.b_unit"},

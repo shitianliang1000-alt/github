@@ -24,9 +24,9 @@
 //
 // Then the examples and the tests are translated into all seven languages:
 // none may change what it means. After that come checks of the tables:
-// language/words.lang is what language/make_words.lang writes, and
-// docs/units.md what language/make_units.lang writes, the letters are those
-// of Unicode, and the examples have no problems.
+// the files that programs of language/ write (words.lang, lesson.lang,
+// docs/units.md, docs/ai.*.md) are what these programs write now, the letters
+// are those of Unicode, and the examples have no problems.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -298,7 +298,8 @@ for (const language of LANGUAGES) {
 }
 
 for (const [made, maker] of [["language/words.lang", "language/make_words.lang"],
-  ["docs/units.md", "language/make_units.lang"]]) {
+  ["language/lesson.lang", "language/make_words.lang"], ["docs/units.md", "language/make_units.lang"],
+  ["docs/ai.ja.md", "language/make_ai.lang"], ["docs/ai.en.md", "language/make_ai.lang"]]) {
   const files = filesWith();
   start(compile(maker), [], files);
   check(`${made} is up to date: lang --allow ${maker}`,

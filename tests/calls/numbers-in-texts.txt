@@ -10,7 +10,7 @@ num("-$5.50") → -$5.50
 num("$-5.50") → -$5.50
 num("-$-5.50") → error[type]: '-$-5.50' is not a number
 num("+$5.50") → $5.50
-num("5.50 $") → $5.50
+num("5.50 $") → 5.50 $
 num("５０％") → 50%
 num("50%") → 50%
 num("5 km") → 5 km
@@ -46,7 +46,7 @@ num("1,234.5 円/kWh") → 1234.5円/kWh
 num("29円80銭/kWh") → 29.8円/kWh
 num("$0.17/kWh") * 300 kWh → $51
 num("-$0.17/kWh") → -$0.17/kWh
-num("0.30 €/kWh") → €0.30/kWh
+num("0.30 €/kWh") → 0.30 €/kWh
 num("3万円/m²") → 3万円/m²
 num(str(9.8 m/s^2)) → 9.8 m/s²
 num(str($0.17/kWh)) → $0.17/kWh
@@ -73,3 +73,26 @@ num("￥５００") → ¥500
 num("\\3,200") → ¥3200
 num("-\\500") → -¥500
 num("\\") → error[type]: '\' is not a number
+
+# a comma before the decimals, as many countries write it
+num("3,20", ",") → 3.2
+num("1.250,50 €", ",") → 1250.50 €
+num("1.250", ",") → 1250
+num("1,250", ",") → 1.25
+num("1 250,5 km", ",") → 1250.5 km
+num("1.250.000", ",") → 1250000
+num("-€1.250,5", ",") → -€1250.50
+num("R$ 1.250,00", ",") → R$ 1250
+num("19,5%", ",") → 19.5%
+num("5 km", ",") → 5 km
+num("0,17 €/kWh", ",") → 0.17 €/kWh
+num("1 h 30 min", ",") → 1.5 h
+num("3,2", ".") → error[type]: '3,2' is not a number
+num("3.20", ",") → error[type]: '3.20' is not a number
+num("1.25,5", ",") → error[type]: '1.25,5' is not a number
+num("1.250 300,5", ",") → error[type]: '1.250 300,5' is not a number
+num("0.500", ",") → error[type]: '0.500' is not a number
+num("0,500") → error[type]: '0,500' is not a number
+num(5, ",") → 5
+num("5", ";") → error[type]: argument 2 of num must be "," or "." (got string)
+num("5", 1) → error[type]: argument 2 of num must be "," or "." (got number)

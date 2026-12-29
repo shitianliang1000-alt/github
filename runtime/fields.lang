@@ -134,12 +134,12 @@ fn shown(value, cents = false) {
   return str(value)
 }
 
-# Units in letters have a space before them: 5 kg, but 1,200円 and 10%.
+# Most units have a space before them: 5 kg and 36 €, but 1,200円 and 10%.
 fn apart(unit) {
-  if unit != "" and (unit[1] >= "a" and unit[1] <= "z" or unit[1] >= "A" and unit[1] <= "Z") {
-    return " "
+  if unit == "" or core.rt_is_tight(unit) {
+    return ""
   }
-  return ""
+  return " "
 }
 
 # What the field for a value has in it when nobody has typed yet.
@@ -150,12 +150,56 @@ fn text_of(value) {
   if type(value) in ["string", "date"] {
     return str(value)
   }
+  if writes_commas() {
+    # 12,000 would be 12 for these people.
+    return replace(number_text(value), ",", "")
+  }
   return number_text(value)
 }
 
+# Whether the person who reads writes 1.250,5 for 1250.5.
+fn writes_commas() {
+  return said("en") in ["es", "fr", "pt"]
+}
+
+# The number in a typed text: \{value\}, which is nil if there is none, or
+# \{problem\}. `commas` is whether 3,20 can be 3.2, because people write it so
+# or their keys have no point.
+fn number_in(text, commas) {
+  value = numbers.rt_in_text(text)
+  if not commas {
+    return {value: value}
+  }
+  other = numbers.rt_with_commas(text)
+  if value == nil or other == nil or value == other {
+    if value == nil {
+      value = other
+    }
+    return {value: value}
+  }
+  if contains(text, ",") and not writes_commas() {
+    # The field itself has such numbers: 12,000.
+    return {value: value}
+  }
+  return {problem: core.say2(said("this can be \{} or \{}: write one of them"), clear(other), clear(value))}
+}
+
+# A number that can be read in one way only: 1.2340 for 1.234.
+fn clear(value) {
+  if core.rt_is_amount(value) {
+    value = core.rt_number_of(value)
+  }
+  text = str(value)
+  if len(text) > 4 and text[-4] == "." {
+    text += "0"
+  }
+  return text
+}
+
 # Reads what somebody typed in a field of this kind, where `sample` is the
-# value it had at the start: \{value\} or \{problem\}.
-fn read(text, kind, sample) {
+# value it had at the start: \{value\} or \{problem\}. `commas` is whether the
+# keys for numbers have a comma for the decimals.
+fn read(text, kind, sample, commas = false) {
   if kind in ["text", "long"] {
     return {value: text}
   }
@@ -170,7 +214,11 @@ fn read(text, kind, sample) {
   if text == "" {
     return {problem: said("write a number here")}
   }
-  value = numbers.rt_in_text(core.rt_usual(text))
+  typed = number_in(core.rt_usual(text), commas or writes_commas())
+  if has(typed, "problem") {
+    return typed
+  }
+  value = typed["value"]
   if value == nil {
     return {problem: said("this is not a number")}
   }

@@ -103,9 +103,10 @@ export class Page {
   // `ready` is what tells that the page is there, and `before` a script that
   // runs before those of the page. Pages know nothing of each other, but for
   // what the one in `after` remembers. Files that somebody saves go to the
-  // folder `saved`. `device` is one of those above.
+  // folder `saved`. `device` is one of those above, and `locale` such as
+  // "de-DE" how numbers are written there.
   static async open(url, {
-    width = 800, height = 700, dark = false, scale = 1, before = null, after = null, saved = null, device = null,
+    width = 800, height = 700, dark = false, scale = 1, before = null, after = null, saved = null, device = null, locale = null,
     ready = "document.querySelector('h1, [role=tab]')",
   } = {}) {
     const browserContextId = after?.visitor ?? (await tell("Target.createBrowserContext")).browserContextId;
@@ -121,6 +122,7 @@ export class Page {
       autoAttach: true, waitForDebuggerOnStart: false, flatten: true, filter: [{ type: "iframe" }],
     });
     await page.size(width, height, scale);
+    if (locale) await page.tell("Emulation.setLocaleOverride", { locale });
     if (device) {
       const { agent, platform, touches } = DEVICES[device];
       await page.tell("Emulation.setUserAgentOverride", { userAgent: agent, platform });

@@ -211,6 +211,11 @@ let MONEY = [
   ["INR", " ₹ INR | rupee rupees | ルピー | 卢比 | 루피 "],
   ["BRL", " R$ BRL | | | | | real reales | | real reais "]
 ]
+# The signs of money that go before the number: $5. Many people write them
+# after it: 5 €. A sign that stands there has AFTER in its name, so that an
+# amount is shown the way it was written.
+let SIGNS = ["$", "¥", "€", "£", "₩", "₹", "R$", "US$"]
+let AFTER = "~"
 let OTHER_MONEY = " CHF CAD AUD NZD HKD SGD TWD THB VND PHP IDR MYR MXN SEK " +
   "NOK DKK ZAR TRY SAR AED PLN CZK HUF ILS EGP NGN KES ARS CLP COP PEN PKR " +
   "BDT LKR RUB UAH "
@@ -276,6 +281,23 @@ fn known(name) {
   return FOUND[name]
 }
 
+# The unit that stands after a number, where its first word is a sign of money.
+fn after_number(terms) {
+  if len(terms) == 0 or terms[1][2] != 1 or not (terms[1][1].name in SIGNS) {
+    return terms
+  }
+  return [[unit_of(AFTER + terms[1][1].name, terms[1][1]), 1]] + terms[2..len(terms)]
+}
+
+# The name of a unit as people read it: € for a sign that stands after its
+# number.
+fn shown_name(name) {
+  if starts_with(name, AFTER) and name[2..len(name)] in SIGNS {
+    return name[2..len(name)]
+  }
+  return name
+}
+
 fn is_known(name) {
   return known(name) != nil
 }
@@ -290,6 +312,9 @@ fn look_up(name) {
   # The names stand between spaces.
   if name == "|" or contains(name, " ") {
     return nil
+  }
+  if shown_name(name) != name {
+    return known(shown_name(name))
   }
   wanted = " " + name + " "
   for row in MEASURES {

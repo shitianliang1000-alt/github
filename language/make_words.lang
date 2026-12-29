@@ -1,17 +1,21 @@
 # Writes language/words.lang: the words of Lang in its seven languages, and
-# every message, as tables for the programs in this folder. From the top of
-# the repository:
+# every message, as tables for the programs in this folder; and
+# language/lesson.lang, the text that teaches an AI to write Lang. From the
+# top of the repository:
 #
 #   lang language/make_words.lang
 #
-# The words come from docs/reference.md and the messages from
-# language/messages.txt, so there is one place to change each of them.
+# The words come from docs/reference.md, the messages from
+# language/messages.txt and the text from language/teaching.txt, so there is
+# one place to change each of them.
 needs files.read "."
 needs files.write "./language"
 
 let REFERENCE = "docs/reference.md"
 let MESSAGES = "language/messages.txt"
 let TARGET = "language/words.lang"
+let TEACHING = "language/teaching.txt"
+let LESSON = "language/lesson.lang"
 let LANGUAGES = ["en", "ja", "zh", "ko", "es", "fr", "pt"]
 
 # ------------------------------------------------------------ the reference
@@ -226,6 +230,23 @@ fn shape_of(text) {
   return [sorted(unique(values)), trim(text[1]) == "", trim(text[-1]) == ""]
 }
 
+# The lines of the text for AIs, and the table of its words.
+fn lesson(text) {
+  parts = split(text, "\n==== words\n")
+  rows = []
+  seen = {}
+  for line in split_lines(parts[2]) {
+    row = map(split(line, " | "), trim)
+    if len(row) != len(LANGUAGES) or has(seen, row[1]) {
+      error("not a word in seven languages, or there twice: " + line)
+    }
+    seen[row[1]] = true
+    push(rows, list_of(row))
+  }
+  return ["let LINES = [\n  " + join(map(split_lines(parts[1]), literal), ",\n  ") + "\n]",
+    "let WORDS = [\n  " + join(rows, ",\n  ") + "\n]"]
+}
+
 reference = read_text(REFERENCE)
 write_text(TARGET, join([
   "# The words of Lang in its seven languages, and its messages. Written by",
@@ -250,4 +271,10 @@ write_text(TARGET, join([
   "# What Lang says: the English text, and the same in the other languages.",
   "let MESSAGES = " + messages(read_text(MESSAGES))
 ], "\n") + "\n")
-print("wrote", TARGET)
+write_text(LESSON, join([
+  "# The text of language/teaching.txt, for language/teaching.lang. Written by",
+  "# language/make_words.lang. Do not edit it here.",
+  "",
+  join(lesson(read_text(TEACHING)), "\n\n")
+], "\n") + "\n")
+print("wrote", TARGET, LESSON)

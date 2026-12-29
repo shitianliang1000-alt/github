@@ -118,7 +118,9 @@ window "Count" {
 | `select("Size", ["S", "M", "L"])`, `select(…, "M")` | choices: a few short ones side by side, more of them in a list to open | the one that is chosen |
 
 A field for a number takes `1200`, `1,200` and `$1200`. Other units work when they
-are of the same kind: `800 m` in a field for `42 km` is `0.8 km`.
+are of the same kind: `800 m` in a field for `42 km` is `0.8 km`. People who write
+`3,20` for 3.2 can do so if they read the window in Spanish, French or Portuguese,
+or if their device has a comma on its keys for numbers.
 
 If what somebody types is not a number, the field says so, and the window stays
 as it was until it is corrected. The program never gets a wrong value.
