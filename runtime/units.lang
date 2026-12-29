@@ -236,6 +236,17 @@ let NUMBERS = [
   [1000000000000, " | trillion | 兆 | | | | | trilhão trilhões "],
   [10000000000000000, " | | 京 "]
 ]
+# Units that are two others in one word, each with its power: 60 mph are
+# 60 mi/h, and 2 kWh are 2 kW for an hour.
+let MADE_OF = [
+  ["mph", "mi", 1, "h", -1], ["kn", "nmi", 1, "h", -1],
+  ["bps", "bit", 1, "s", -1], ["kbps", "kbit", 1, "s", -1], ["Mbps", "Mbit", 1, "s", -1],
+  ["Gbps", "Gbit", 1, "s", -1],
+  ["Wh", "W", 1, "h", 1], ["kWh", "kW", 1, "h", 1], ["MWh", "MW", 1, "h", 1], ["GWh", "GW", 1, "h", 1],
+  ["Ah", "A", 1, "h", 1], ["mAh", "mA", 1, "h", 1],
+  ["J", "W", 1, "s", 1], ["kJ", "kW", 1, "s", 1], ["MJ", "MW", 1, "s", 1],
+  ["W", "V", 1, "A", 1], ["kW", "V", 1, "A", 1], ["Wh", "V", 1, "Ah", 1], ["kWh", "V", 1, "Ah", 1]
+]
 # A word after a number is not its unit when one of these comes next.
 let NOT_BEFORE = ["(", "=", "=>", ":", "+=", "-="]
 # The number words that start others: 万円, 千万円, 만원.
@@ -462,6 +473,14 @@ fn resolve(name) {
       return {number: 1, unit: unit_of(short, meaning), power: num(name[-1])}
     }
   }
+  # L/100km
+  counted = count_in(name)
+  if counted != nil {
+    r = resolve(counted[2])
+    if r.unit != nil and r.number == 1 and r.power == 1 and not (r.unit.kind in ["temperature", "part"]) {
+      return {number: 1, unit: scaled(name, counted[1], r.unit), power: 1}
+    }
+  }
   # 万円, 千万円, 3億
   if name[1] in STARTS and len(name) > 1 {
     r = resolve(name[2..len(name)])
@@ -470,6 +489,15 @@ fn resolve(name) {
   }
   own = {dimension: only_of("#" + name), scale: 1, offset: 0, kind: "own"}
   return {number: 1, unit: unit_of(name, own), power: 1}
+}
+
+# The number and the name in 100km, as in L/100km; nil for other names.
+fn count_in(name) {
+  digits = join(take_while(chars(name), c => c >= "0" and c <= "9"))
+  if digits == "" or len(digits) == len(name) or num(digits) == 0 {
+    return nil
+  }
+  return [num(digits), name[len(digits) + 1..len(name)]]
 }
 
 # A number to a whole power; 1 when that is too large to hold, which nobody
@@ -736,10 +764,18 @@ fn raised(dimension, power) {
 # because units of one dimension become one: km * m is km² times 0.001.
 fn combine(terms, others, sign) {
   terms = map(terms, term => [term[1], term[2]])
+  others = map(others, term => [term[1], term[2] * sign])
   number = 1
+  if len(terms) > 0 and len(others) > 0 {
+    left = taken_apart(terms, others)
+    right = taken_apart(others, terms)
+    number = left.number * right.number
+    terms = left.terms
+    others = right.terms
+  }
   for other in others {
     unit = other[1]
-    power = other[2] * sign
+    power = other[2]
     at = place_for(terms, unit)
     if at == nil {
       push(terms, [unit, power])
@@ -751,6 +787,22 @@ fn combine(terms, others, sign) {
     }
   }
   terms = filter(terms, term => term[2] != 0)
+  for term in terms {
+    counted = nil
+    if term[2] > 0 {
+      # Only L/100km: 50 L / 7.2 L/100km are 694 km.
+      counted = count_in(term[1].name)
+    }
+    if counted != nil {
+      number = number * to_power(counted[1], term[2])
+      term[1] = resolve(counted[2]).unit
+    }
+  }
+  if len(terms) > 1 {
+    whole = in_one_word(terms)
+    number = number * whole.number
+    terms = whole.terms
+  }
   if len(terms) == 1 and terms[1][2] == 1 and terms[1][1].kind == "part" {
     # 3割 stays a part of something, not 0.3.
     return {number: number, terms: terms}
@@ -767,6 +819,120 @@ fn combine(terms, others, sign) {
     }
   }
   return {number: number, terms: terms}
+}
+
+# The terms where a unit is taken apart (see MADE_OF) when one of its two parts
+# cancels out with one of `others`: 60 mph * 2 h are 120 mi, 1500 W / 100 V are
+# 15 A. {number, terms}
+fn taken_apart(terms, others) {
+  number = 1
+  out = []
+  for term in terms {
+    found = nil
+    if abs(term[2]) == 1 and term[1].kind == "measure" {
+      found = parts_with(term, others)
+    }
+    if found == nil {
+      push(out, term)
+    } else {
+      number = number * found.number
+      out = out + found.terms
+    }
+  }
+  return {number: number, terms: out}
+}
+
+fn parts_with(term, others) {
+  sign = sign_of(term[1].name)
+  if sign == nil {
+    return nil
+  }
+  for made in MADE_OF {
+    if made[1] == sign.sign {
+      first = [by_sign(made[2], sign.group), made[3] * term[2]]
+      second = [by_sign(made[4], sign.group), made[5] * term[2]]
+      if any(others, other => cancels(first, other) or cancels(second, other)) {
+        return {number: to_power(term[1].scale / scale_of([[first[1], made[3]], [second[1], made[5]]]), term[2]),
+          terms: [first, second]}
+      }
+    }
+  }
+  return nil
+}
+
+fn cancels(part, other) {
+  if other[1].dimension != part[1].dimension or other[2] * part[2] > 0 {
+    return false
+  }
+  # 300 kWh/day is what a house needs, but 6 kWh in 5 h are 1.2 kW.
+  return part[1].name != "h" or part[2] < 0 or other[1].scale <= 3600
+}
+
+# The terms with two units as one word where there is one: W·h is Wh.
+fn in_one_word(terms) {
+  for i, first in terms {
+    sign = nil
+    if abs(first[2]) == 1 and first[1].kind == "measure" {
+      sign = sign_of(first[1].name)
+    }
+    if sign != nil {
+      for j, second in terms {
+        if second[2] == first[2] and second[1].kind == "measure" and j != i {
+          for made in MADE_OF {
+            if made[2] == sign.sign and made[5] == 1 {
+              part = by_sign(made[4], 1)
+              # W·s is J, and what is longer than seconds becomes hours.
+              if second[1].dimension == part.dimension and (part.dimension != DIMENSIONS.time or
+                  (second[1].scale >= 60) == (part.scale == 3600)) {
+                whole = by_sign(made[1], sign.group)
+                number = to_power(first[1].scale * second[1].scale / whole.scale, first[2])
+                rest = []
+                for k, term in terms {
+                  if k == i {
+                    push(rest, [whole, first[2]])
+                  } else if k != j {
+                    push(rest, term)
+                  }
+                }
+                return {number: number, terms: rest}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return {number: 1, terms: terms}
+}
+
+# The sign of a measure that all languages share, and which group of its names
+# (see MEASURES) this one is in: \{sign: "kW", group: 3\} for キロワット.
+fn sign_of(name) {
+  wanted = " " + name + " "
+  for row in MEASURES {
+    if contains(row[3], wanted) {
+      groups = split(row[3], "|")
+      for i, group in groups {
+        if contains(group, wanted) {
+          return {sign: split(trim(groups[1]), " ")[1], group: i}
+        }
+      }
+    }
+  }
+  return nil
+}
+
+# The measure with this sign, by its name in a group if it has one there.
+fn by_sign(sign, group) {
+  for row in MEASURES {
+    if starts_with(row[3], " " + sign + " ") {
+      groups = split(row[3], "|")
+      if group > 1 and len(groups) >= group and trim(groups[group]) != "" {
+        sign = split(trim(groups[group]), " ")[1]
+      }
+      return resolve(sign).unit
+    }
+  }
 }
 
 # Which one of the terms a unit is added to: the one of its name, or one that

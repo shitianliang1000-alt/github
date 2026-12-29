@@ -710,3 +710,26 @@ fn f() {
 1:6-1:9 error 書き方: 数を 0 で始めることはできません: 090
   数なら 90、番号や電話番号なら "090-1234-5678" と書いてください
   1:6-1:19 becomes "\"090-1234-5678\""
+
+=== a variable with the name of the function that made it needs a permission too
+? problems en
+read_text = read_text("a.txt")
+print(read_text)
+---
+1:13-1:22 error permission: using read_text requires declaring a permission (read files)
+  add at the top of the file: needs files.read "."
+  1:1-1:1 becomes "needs files.read \".\"\n"
+
+=== but not a function of the program, nor a variable that is only shown
+? problems en
+fn read_text(path) => "nothing"
+env = "test"
+print(read_text("a.txt"), env)
+---
+
+=== a function that a loop calls again under the name of its result
+? problems en
+sum = sum([1, 2])
+for i in 1..2 { sum = sum([sum, i]) }
+print(sum)
+---

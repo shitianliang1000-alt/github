@@ -19,7 +19,7 @@
 import "days"
 import "languages"
 import "letters"
-import "marks"
+import "../runtime/marks"
 import "messages"
 import "spelling"
 import "../runtime/units"

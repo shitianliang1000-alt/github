@@ -4,6 +4,7 @@
 import "../language/languages"
 import "../language/messages"
 import "../language/unseen"
+import "../runtime/widths"
 import "common"
 import "speak"
 
@@ -139,7 +140,7 @@ fn broken(text, indent, words = false) {
 }
 
 fn width(text) {
-  return sum(chars(text), c => speak.width_of(code_point(c)))
+  return widths.of_text(text)
 }
 
 # Whether a line can end between two characters.

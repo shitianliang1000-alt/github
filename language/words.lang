@@ -58,6 +58,14 @@ let FUNCTIONS = [
     others: ["show", "display", "say", "echo", "puts", "println", "output", "writeln", "write_line", "見せる", "出力", "書き出す", "プリント", "言う", "显示", "顯示", "输出", "輸出", "展示", "보여주기", "보이기", "표시", "인쇄", "말하기", "muestra", "muestre", "enseñar", "escribir", "montrer", "imprimer", "écrire", "ecrire", "exibir", "exiba", "escrever"]
   },
   {
+    names: ["table", "表", "表格", "표", "tabla", "tableau", "tabela"],
+    sig: "table(rows)", permission: "",
+    ja: "辞書のリスト（CSV を読んだものなど）を表にします。画面の中ではその部品になり、ほかでは列をそろえた文字で表示します",
+    en: "shows a list of maps, such as a CSV file that was read, as a table: a part of the window in a window, and text with straight columns elsewhere",
+    example: "table([\{name: \"tea\", price: $3\}])", result: "",
+    others: ["一覧表", "tabulate", "print_table", "show_table"]
+  },
+  {
     names: ["input", "入力", "输入", "입력", "leer", "lire", "ler"],
     sig: "input(prompt?)", permission: "",
     ja: "キーボードから1行読みます（入力が終わっていれば nil）",
@@ -388,8 +396,8 @@ let FUNCTIONS = [
   {
     names: ["format", "書式", "格式化", "서식", "formato", "formater", "formatar"],
     sig: "format(x, digits?)", permission: "",
-    ja: "3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。日付には \"yyyy/mm/dd\"、時間には \"h:mm\" のように書き方を渡します",
-    en: "text with thousands separators (digits: places after the point). For a date it takes how to write it, \"yyyy/mm/dd\", and for hours \"h:mm\"",
+    ja: "3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。日付には \"yyyy/mm/dd\"、時間には \"h:mm\" のように書き方を渡します。\"000\" なら 7 は 007 になります",
+    en: "text with thousands separators (digits: places after the point). For a date it takes how to write it, \"yyyy/mm/dd\", and for hours \"h:mm\". With \"000\", 7 is 007",
     example: "format(1234567.891, 2)", result: "\"1,234,567.89\"",
     others: ["strftime"]
   },
@@ -471,7 +479,7 @@ let FUNCTIONS = [
     ja: "並べ替えた新しいリスト（辞書ならキーを並べたもの）",
     en: "a sorted copy (for a map, its keys in order)",
     example: "sorted([\"bb\", \"a\", \"ccc\"], s => len(s))", result: "[\"a\", \"bb\", \"ccc\"]",
-    others: []
+    others: ["sort_by", "sort_values", "order_by", "sortBy", "orderBy"]
   },
   {
     names: ["reverse", "逆順", "反转", "뒤집기", "invertir", "inverser", "inverter"],
@@ -706,12 +714,28 @@ let FUNCTIONS = [
     others: ["lowercase", "downcase", "to_lower", "toLowerCase"]
   },
   {
+    names: ["align", "そろえる", "对齐", "줄맞춤", "alinear", "aligner", "alinhar"],
+    sig: "align(x, width, side?)", permission: "",
+    ja: "画面での幅が width になるまで空白を足します。全角の文字は 2 と数えます。side は \"左\"、\"中央\"、\"右\" で、なければ数は右、ほかは左に寄せます",
+    en: "adds spaces until x is that wide on the screen, where 日本 takes 4. The side is \"left\", \"center\" or \"right\"; without it, numbers stand at the right and everything else at the left",
+    example: "[align(\"tea\", 5), align(5, 3)]", result: "[\"tea  \", \"  5\"]",
+    others: ["ljust", "pad_right", "padEnd", "揃える", "桁揃え", "對齊"]
+  },
+  {
     names: ["trim", "空白除去", "去空白", "공백제거", "recortar", "rogner", "aparar"],
     sig: "trim(text)", permission: "",
     ja: "前後の空白を取り除きます",
     en: "removes spaces at both ends",
     example: "trim(\"  hi  \")", result: "\"hi\"",
     others: ["strip"]
+  },
+  {
+    names: ["normalize", "正規化", "规范化", "정규화", "normalizar", "normaliser", "normalizar"],
+    sig: "normalize(text)", permission: "",
+    ja: "全角の英数字・記号・空白と半角カナを、ふつうの文字にそろえます",
+    en: "writes full-width letters, digits, signs and spaces, and half-width kana, as the usual ones",
+    example: "normalize(\"ＡＢＣ－１２３　ｶﾅ\")", result: "\"ABC-123 カナ\"",
+    others: []
   },
   {
     names: ["split", "分割", "分割", "나누기", "dividir", "découper", "dividir"],
@@ -839,7 +863,7 @@ let FUNCTIONS = [
     ja: "JSON を読んで値にします",
     en: "reads JSON into values",
     example: "json_parse(\"[1, 2.5, true, null]\")", result: "[1, 2.5, true, nil]",
-    others: []
+    others: ["from_json", "parse_json", "fromJSON"]
   },
   {
     names: ["json_text", "JSON文字列", "JSON文本", "JSON문자열", "", "", ""],
@@ -847,7 +871,7 @@ let FUNCTIONS = [
     ja: "値を JSON の文字列にします（indent は true か字下げの幅）",
     en: "writes a value as JSON (indent: true or a width)",
     example: "print(json_text(\{a: [1, 2]\}))", result: "\{\"a\":[1,2]\}",
-    others: []
+    others: ["to_json", "toJSON"]
   },
   {
     names: ["read_text", "ファイル読込", "读取文件", "파일읽기", "leer_archivo", "lire_fichier", "ler_arquivo"],
@@ -941,12 +965,12 @@ let FUNCTIONS = [
 
 # Which of them belong together.
 let GROUPS = [
-  ["Output and input", ["print", "input", "exit", "sleep", "args", "error"]],
+  ["Output and input", ["print", "table", "input", "exit", "sleep", "args", "error"]],
   ["Kinds and conversion", ["len", "type", "str", "num", "unit", "value", "approx", "exact"]],
   ["Numbers", ["abs", "round", "floor", "ceil", "sqrt", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "degrees", "radians", "log", "exp", "gcd", "lcm", "factorial", "hex", "bin", "oct", "bit_and", "bit_or", "bit_xor", "bit_not", "shift_left", "shift_right", "format", "random", "random_int", "choice", "shuffle"]],
   ["Lists", ["push", "pop", "insert", "remove", "sort", "sorted", "reverse", "map", "filter", "reduce", "sum", "avg", "min", "max", "count", "any", "all", "first", "last", "contains", "index_of", "unique", "group", "copy", "union", "intersection", "difference", "zip", "steps"]],
   ["Maps", ["keys", "values", "has", "get"]],
-  ["Text", ["upper", "lower", "trim", "split", "split_lines", "join", "replace", "starts_with", "ends_with", "chars", "code_point", "from_code_point"]],
+  ["Text", ["upper", "lower", "align", "trim", "normalize", "split", "split_lines", "join", "replace", "starts_with", "ends_with", "chars", "code_point", "from_code_point"]],
   ["Date and time", ["now", "today", "date", "years_between", "months_between", "time"]],
   ["Data formats", ["json_parse", "json_text"]],
   ["Files and environment", ["read_text", "read_lines", "read_csv", "read_bytes", "write_text", "append_text", "write_bytes", "write_csv", "file_exists", "list_files", "env"]]
@@ -1072,6 +1096,7 @@ let MESSAGES = {
   "expectation failed: \{\}\n    left:  \{\}\n    right: \{\}": ["確認に失敗しました: \{\}\n    左: \{\}\n    右: \{\}", "检查失败：\{\}\n    左边：\{\}\n    右边：\{\}", "확인 실패: \{\}\n    왼쪽:   \{\}\n    오른쪽: \{\}", "la comprobación falló: \{\}\n    izquierda: \{\}\n    derecha:   \{\}", "la vérification a échoué : \{\}\n    gauche : \{\}\n    droite : \{\}", "a verificação falhou: \{\}\n    esquerda: \{\}\n    direita:  \{\}"],
   "expectation failed: \{\}": ["確認に失敗しました: \{\}", "检查失败：\{\}", "확인 실패: \{\}", "la comprobación falló: \{\}", "la vérification a échoué : \{\}", "a verificação falhou: \{\}"],
   "only maps have fields to set (.\{\} on a \{\})": ["項目（.\{\}）を設定できるのは辞書だけです（\{\} には設定できません）", "只有字典可以设置字段（.\{\} 不能用在\{\}上）", "항목(.\{\})을 설정할 수 있는 것은 사전뿐입니다 (\{\} 값에는 설정할 수 없습니다)", "solo los diccionarios tienen campos que se puedan asignar (.\{\} en \{\})", "seuls les dictionnaires ont des champs modifiables (.\{\} sur \{\})", "só dicionários têm campos que podem ser definidos (.\{\} em \{\})"],
+  "this is a column of the list; to change it, change its rows one by one in a loop": ["これはリストの列です。変えるには、繰り返しで 1 行ずつ変えます", "这是列表的一列；要修改它，请在循环里逐行修改", "이것은 리스트의 한 열입니다. 바꾸려면 반복문에서 한 행씩 바꿉니다", "es una columna de la lista; para cambiarla, cambia sus filas una a una en un bucle", "c'est une colonne de la liste ; pour la changer, changez ses lignes une à une dans une boucle", "é uma coluna da lista; para mudá-la, mude as linhas uma a uma num laço"],
   "cannot assign to this": ["ここには代入できません", "不能给这里赋值", "여기에는 대입할 수 없습니다", "no se puede asignar a esto", "impossible d'affecter une valeur ici", "não é possível atribuir a isto"],
   "only .lang files can be imported (\{\})": ["読み込めるのは .lang ファイルだけです（\{\}）", "只能导入 .lang 文件（\{\}）", ".lang 파일만 가져올 수 있습니다 (\{\})", "solo se pueden importar archivos .lang (\{\})", "seuls les fichiers .lang peuvent être importés (\{\})", "só arquivos .lang podem ser importados (\{\})"],
   "read data files with \{\} and friends after declaring \{\}": ["データファイルは \{1\} を宣言して \{0\} などで読みます", "数据文件请先声明 \{1\}，再用 \{0\} 等函数读取", "데이터 파일은 \{1\} 선언을 한 뒤 \{0\} 등의 함수로 읽습니다", "lee archivos de datos con \{\} y funciones similares después de declarar \{\}", "lisez les fichiers de données avec \{\} et les fonctions voisines après avoir déclaré \{\}", "leia arquivos de dados com \{\} e funções parecidas depois de declarar \{\}"],
@@ -1576,5 +1601,8 @@ let MESSAGES = {
   "the difference of two dates is a time with its unit, such as 28 days": ["日付どうしの差は、28日 のように単位のついた値です", "两个日期的差是带单位的值，如 28天", "두 날짜의 차이는 28일처럼 단위가 붙은 값입니다", "la diferencia entre dos fechas es un tiempo con su unidad, como 28 días", "la différence entre deux dates est une durée avec son unité, comme 28 jours", "a diferença entre duas datas é um tempo com a sua unidade, como 28 dias"],
   "for the number alone, write \{\}": ["数だけにするには \{\} と書きます", "只要数字时，请写 \{\}", "숫자만 필요하면 \{\}(으)로 쓰세요", "para tener solo el número, escribe \{\}", "pour le nombre seul, écrivez \{\}", "para ter só o número, escreva \{\}"],
   "a \{\} cannot be written in this form": ["\{\} は、この形では書けません", "\{\}不能写成这种形式", "\{\}은(는) 이 형식으로 쓸 수 없습니다", "un valor de tipo \{\} no se puede escribir de esta forma", "une valeur de type \{\} ne peut pas s'écrire sous cette forme", "um valor do tipo \{\} não pode ser escrito desta forma"],
-  "\{\} is today's date, and \{\} has the time too": ["今日の日付は \{\}、時刻も入ったものは \{\} です", "\{\} 是今天的日期，\{\} 还包含时间", "\{\}은(는) 오늘 날짜이고, \{\}에는 시각도 들어 있습니다", "\{\} es la fecha de hoy, y \{\} incluye también la hora", "\{\} est la date d'aujourd'hui, et \{\} contient aussi l'heure", "\{\} é a data de hoje, e \{\} inclui também a hora"]
+  "\{\} is today's date, and \{\} has the time too": ["今日の日付は \{\}、時刻も入ったものは \{\} です", "\{\} 是今天的日期，\{\} 还包含时间", "\{\}은(는) 오늘 날짜이고, \{\}에는 시각도 들어 있습니다", "\{\} es la fecha de hoy, y \{\} incluye también la hora", "\{\} est la date d'aujourd'hui, et \{\} contient aussi l'heure", "\{\} é a data de hoje, e \{\} inclui também a hora"],
+  "\"left\", \"center\" or \"right\"": ["\"左\"、\"中央\"、\"右\" のどれか", "\"左\"、\"居中\"或\"右\"", "\"왼쪽\", \"가운데\", \"오른쪽\" 중 하나", "\"izquierda\", \"centro\" o \"derecha\"", "\"gauche\", \"centre\" ou \"droite\"", "\"esquerda\", \"centro\" ou \"direita\""],
+  "'\{\}' shows the table by itself, without '\{\}'": ["「\{\}」は自分で表を表示します。「\{\}」はいりません", "“\{\}”自己就会显示表格，不需要“\{\}”", "'\{\}' 함수가 스스로 표를 보여 줍니다. '\{\}'은(는) 필요 없습니다", "«\{\}» ya muestra la tabla por sí misma, sin «\{\}»", "« \{\} » affiche le tableau tout seul, sans « \{\} »", "“\{\}” já mostra a tabela sozinha, sem “\{\}”"],
+  "'\{\}' is the number 1, 2, 3, … here, and '\{\}' the whole item, such as \{\}": ["ここでは「\{\}」は 1、2、3 … という番号、「\{\}」は要素まるごと（\{\} など）です", "在这里“\{\}”是序号 1、2、3……，“\{\}”是整个元素，例如 \{\}", "여기서 '\{\}'은(는) 1, 2, 3 … 같은 번호이고, '\{\}'은(는) \{\} 같은 항목 전체입니다", "aquí «\{\}» es el número 1, 2, 3, … y «\{\}» el elemento entero, como \{\}", "ici « \{\} » est le numéro 1, 2, 3, … et « \{\} » l'élément entier, comme \{\}", "aqui “\{\}” é o número 1, 2, 3, … e “\{\}” o item inteiro, como \{\}"]
 }

@@ -4,6 +4,7 @@
 
 import "hints"
 import "../speak"
+import "../../runtime/widths"
 
 # The texts of gcc, and the name of the warning if it has one. %1, %2 … are
 # filled in.
@@ -400,7 +401,7 @@ fn without_tabs(line) {
       at += n
     } else if ch != "\r" {
       out += ch
-      at += speak.width_of(code_point(ch))
+      at += widths.of_letter(code_point(ch))
     }
   }
   return out
@@ -414,7 +415,7 @@ fn width(line, n) {
     if line[i] == "\t" {
       at += 8 - at mod 8
     } else {
-      at += speak.width_of(code_point(line[i]))
+      at += widths.of_letter(code_point(line[i]))
     }
     i += 1
   }

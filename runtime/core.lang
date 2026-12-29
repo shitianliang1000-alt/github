@@ -1688,6 +1688,13 @@ fn fail_pair(t, a, b) {
       hint = no_date(a, b) + no_date(b, a)
     }
   }
+  if hint == 0 {
+    # "17:45" - "9:00"
+    hint = rt_no_text(a)
+    if hint == 0 {
+      hint = rt_no_text(b)
+    }
+  }
   fail(said("type"), say2(t, kind_name(a), kind_name(b)), hint)
 }
 
@@ -3174,6 +3181,26 @@ fn rt_usual(t) {
   return r
 }
 
+# A text with the usual letters, digits, signs and spaces in place of
+# full-width ones. Unlike rt_usual it keeps 、 and ×, which only a number means
+# as a comma and a sign.
+fn rt_half(t) {
+  n = tlen(t)
+  r = text_new(n)
+  for i in 0..<n {
+    c = tchar(t, i)
+    if c == 160 or c == 12288 {
+      c = 32
+    } else if c == 65509 {
+      c = 165
+    } else if c != 12289 {
+      c = usual_char(c)
+    }
+    tset(r, i, c)
+  }
+  return r
+}
+
 # ---------------------------------------------------------------- comparing
 
 # Whether two objects have the same class and the same values.
@@ -3752,11 +3779,39 @@ fn slice(r, n) {
   return a - 1
 }
 
+# The same where the item is a list or map that is changed: no column.
+fn op_index_own(c, i) {
+  if is_text(i) {
+    if is_list(c) {
+      no_column_to_set(c, i)
+      position(i, llen(c))
+    }
+  }
+  return op_index(c, i)
+}
+
+# rows["total"] = … for a list of maps.
+fn no_column_to_set(rows, key) {
+  if llen(rows) > 0 {
+    if is_map(lget(rows, 0)) {
+      if numbers.rt_in_text(key) == NIL {
+        fail_set_field(rows, key)
+      }
+    }
+  }
+}
+
 fn op_index(c, i) {
   if is_list(c) {
     if is_obj(i, T_RANGE) {
       start = slice(i, llen(c))
       return list_part(c, start, SLICE_N)
+    }
+    if is_text(i) {
+      v = column_at(c, i)
+      if v != MISSING {
+        return v
+      }
     }
     return lget(c, position(i, llen(c)))
   }
@@ -3800,6 +3855,9 @@ fn op_index(c, i) {
 
 fn op_set_index(c, i, v) {
   if is_list(c) {
+    if is_text(i) {
+      no_column_to_set(c, i)
+    }
     lset(c, position(i, llen(c)), v)
     return NIL
   }
@@ -3836,7 +3894,13 @@ fn op_field(o, name) {
       }
     }
   }
-  rt_no_field(o, name)
+  if is_list(o) {
+    v = column_of(o, name)
+    if v != MISSING {
+      return v
+    }
+  }
+  return no_part(o, name)
 }
 
 # The field, or MISSING.
@@ -3858,6 +3922,100 @@ fn op_field_try(o, name) {
   return MISSING
 }
 
+# The field where it is a list or map that is changed: no column.
+fn op_field_own(o, name) {
+  if is_list(o) {
+    fail_set_field(o, name)
+  }
+  return op_field(o, name)
+}
+
+# x.name without parentheses: the field, or MISSING. A list of maps has a
+# column of every key: rows.price.
+fn op_part(o, name) {
+  if is_list(o) {
+    return column_of(o, name)
+  }
+  return op_field_try(o, name)
+}
+
+# What rows.name is: the values that all the maps in a list have there. It is
+# MISSING when the first one has no such value.
+fn column_of(rows, name) {
+  if llen(rows) == 0 {
+    return MISSING
+  }
+  v = op_field_try(lget(rows, 0), name)
+  if v == MISSING {
+    return MISSING
+  }
+  r = list_new(llen(rows))
+  lpush(r, v)
+  for i in 1..<llen(rows) {
+    v = op_field_try(lget(rows, i), name)
+    if v == MISSING {
+      rt_no_field(lget(rows, i), name)
+    }
+    lpush(r, v)
+  }
+  return r
+}
+
+# The same for objects too, whose member called name has this number. A method
+# of the program may run here, which is why there are two of them: a module has
+# to store what it needs before that (see ../compiler/frames.lang).
+fn column_of_members(rows, name, number) {
+  if llen(rows) == 0 {
+    return MISSING
+  }
+  v = op_member_try(lget(rows, 0), name, number)
+  if v == MISSING {
+    return MISSING
+  }
+  r = list_new(llen(rows))
+  lpush(r, v)
+  i = 1
+  while i < llen(rows) {
+    v = op_member_try(lget(rows, i), name, number)
+    if v == MISSING {
+      rt_no_field(lget(rows, i), name)
+    }
+    lpush(r, v)
+    i += 1
+  }
+  return r
+}
+
+# rows["price"] is rows.price, for a list of maps. A text with a number in it
+# is no key here but a position that was typed: xs[input("Which? ")].
+fn column_at(rows, key) {
+  if numbers.rt_in_text(key) != NIL {
+    return MISSING
+  }
+  if llen(rows) == 0 {
+    return list_new(0)
+  }
+  if not is_map(lget(rows, 0)) {
+    return MISSING
+  }
+  v = column_of(rows, key)
+  if v == MISSING {
+    fail_key(lget(rows, 0), key)
+  }
+  return v
+}
+
+# What x.name is when x has no part of that name and no function is meant: an
+# empty list has an empty column.
+fn no_part(o, name) {
+  if is_list(o) {
+    if llen(o) == 0 {
+      return list_new(0)
+    }
+  }
+  rt_no_field(o, name)
+}
+
 # The function in o's field called name, for o.name(…) when no function of
 # that name could be meant.
 fn op_method(o, name) {
@@ -3873,7 +4031,19 @@ fn op_field_or(v, o, name, f) {
   if is_obj(f, T_FUNC) {
     return call1(f, o)
   }
-  rt_no_field(o, name)
+  return no_part(o, name)
+}
+
+# The same where the value of o.name is changed: no column.
+fn op_field_own_or(v, o, name, f) {
+  if v == MISSING {
+    if is_list(o) {
+      if not is_obj(f, T_FUNC) {
+        fail_set_field(o, name)
+      }
+    }
+  }
+  return op_field_or(v, o, name, f)
 }
 
 # For m.name += 1: the address of the field's value. Only maps have one.
@@ -3889,6 +4059,15 @@ fn op_field_place(o, name) {
 }
 
 # What x.name(…) calls when x has no such field: v, if it is a function.
+# What a call means when a variable has the name of a built-in function: the
+# variable, or that function where the variable holds none.
+fn function_or(v, built_in) {
+  if is_obj(v, T_FUNC) {
+    return v
+  }
+  return built_in
+}
+
 fn rt_callable(v, name) {
   if not is_obj(v, T_FUNC) {
     rt_no_method(name)
@@ -3922,6 +4101,13 @@ fn rt_circular(path) {
 fn rt_no_field(o, name) {
   if is_map(o) {
     fail_key(o, name)
+  }
+  if is_list(o) {
+    if llen(o) > 0 {
+      if is_map(lget(o, 0)) {
+        fail_key(lget(o, 0), name)
+      }
+    }
   }
   if CLASSES == 1 {
     if is_obj(o, T_OBJECT) {
@@ -3958,7 +4144,11 @@ fn fail_set_field(o, name) {
     }
   }
   t = said("only maps have fields to set (.\{} on a \{})")
-  fail(said("type"), say2(t, name, kind_name(o)), 0)
+  hint = 0
+  if is_list(o) {
+    hint = said("this is a column of the list; to change it, change its rows one by one in a loop")
+  }
+  fail(said("type"), say2(t, name, kind_name(o)), hint)
 }
 
 # ---------------------------------------------------------------- objects
@@ -4002,12 +4192,29 @@ fn op_member_try(o, name, number) {
   return MISSING
 }
 
+# The same for x.name without parentheses: see op_part.
+fn op_member_part(o, name, number) {
+  if is_list(o) {
+    return column_of_members(o, name, number)
+  }
+  return op_member_try(o, name, number)
+}
+
 # The same, when v is what that gave and nothing else can be meant.
 fn op_field_there(v, o, name) {
   if v == MISSING {
-    rt_no_field(o, name)
+    return no_part(o, name)
   }
   return v
+}
+
+fn op_field_own_there(v, o, name) {
+  if v == MISSING {
+    if is_list(o) {
+      fail_set_field(o, name)
+    }
+  }
+  return op_field_there(v, o, name)
 }
 
 fn op_method_there(v, o, name) {
@@ -4133,6 +4340,19 @@ fn sb_object(b, o, depth) {
     sb_repr(b, load(o + 16 + 8 * i), depth + 1)
   }
   sb_char(b, 41)
+}
+
+# The fields of an object as a map, for tables, or nil for another value.
+fn rt_fields(o) {
+  if not is_obj(o, T_OBJECT) {
+    return NIL
+  }
+  k = load(o + 8)
+  m = map_new()
+  for i in 0..<load32(k + 16) {
+    map_set(m, lget(load(k + 24), i), load(o + 16 + 8 * i))
+  }
+  return m
 }
 
 # ---------------------------------------------------------------- function values

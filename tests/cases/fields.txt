@@ -50,13 +50,22 @@ print([1].size())
 ---
 error[name]: there is no function named 'size'
   line 2
-=== of the variables of that name, only the nearest counts
+=== a call means the built-in function where the variable of that name holds none
 count = 5
 xs = [1]
-print(xs.count())
+print(xs.count(), count([1, 2]), count)
+sum = sum([1, 2])
+for i in 1..2 { sum = sum([sum, i]) }
+print(sum)
 ---
-error[name]: there is no function named 'count'
-  line 3
+1 2 5
+6
+=== but a function of the program goes before the built-in one
+sum = xs => "mine"
+fn show(sum) => sum([1, 2])
+print(sum([1, 2]), [1, 2].sum(), show(5), show(xs => len(xs)))
+---
+mine mine 3 2
 === a call of a function that is not there: the arguments do not come first
 m = {a: 1}
 print(m
@@ -108,3 +117,133 @@ print(h(4), h({double: 7}))
 3
 4
 8 7
+=== a list of maps has a column of every key
+rows = [{item: "Tea", price: 300円, date: 2026-12-01}, {item: "Cake", price: 450円, date: 2026-12-24}]
+print(rows.price, sum(rows.price), rows["item"], rows.date.month)
+rows[1].price = 320円
+print(rows.price.max(), rows[1..1].price, filter(rows, r => r.price > 400円).item)
+---
+[300円, 450円] 750円 ["Tea", "Cake"] [12, 12]
+450円 [320円] ["Cake"]
+=== a column goes before the function of that name, but not where it is called
+rows = [{count: 2, max: 7}, {count: 5, max: 1}]
+fn total(xs) => "all of {len(xs)}"
+print(rows.count, rows.max, rows.len, rows.count(r => r.max > 2), rows.total)
+rows[1].total = 1
+rows[2].total = 3
+print(rows.total, rows.total())
+---
+[2, 5] [7, 1] 2 1 all of 2
+[1, 3] all of 2
+=== an empty list has empty columns
+rows = []
+print(rows.price, sum(rows.price), rows["price"], rows.len)
+---
+[] 0 [] 0
+=== a list of objects has the fields and what the methods give
+class Pet {
+    name
+    legs = 4
+    fn half() => self.legs / 2
+}
+pets = [Pet("Rex"), Pet("Bee", 6)]
+print(pets.name, sum(pets.legs), pets.half)
+print([{name: "Ada"}, Pet("Rex")].name)
+print(pets.colour)
+---
+["Rex", "Bee"] 10 [2, 3]
+["Ada", "Rex"]
+error[name]: a list has no field or function named 'colour'
+  line 9
+=== a row without it is a mistake
+rows = [{a: 1}, {b: 2}]
+print(rows.a)
+---
+error[name]: the map has no key 'a'
+  line 2
+=== and so is a column that no row has
+rows = [{price: 1}]
+print(rows.prize)
+---
+error[name]: the map has no key 'prize'
+  line 2
+=== the same with a text between [ ]
+rows = [{price: 1}]
+print(rows["prize"])
+---
+error[name]: the map has no key 'prize'
+  line 2
+=== a text with a number is a position that was typed
+rows = [{price: 1}]
+print(rows["1"])
+---
+error[type]: positions must be whole numbers (not "1")
+  line 2
+=== other lists have no columns
+print([1, 2].price)
+---
+error[name]: a list has no field or function named 'price'
+  line 1
+=== and in [ ] they have only positions
+print([1, 2]["price"])
+---
+error[type]: positions must be whole numbers (not "price")
+  line 1
+=== a column is read, not changed
+rows = [{price: 1}]
+rows.price = 5
+---
+error[type]: only maps have fields to set (.price on a list)
+  line 2
+=== nor is one item of it
+rows = [{price: 1}]
+rows.price[1] = 5
+---
+error[type]: only maps have fields to set (.price on a list)
+  line 2
+=== nor with a text between [ ]
+rows = [{price: 1}]
+rows["price"][1] += 5
+---
+error[type]: only maps have fields to set (.price on a list)
+  line 2
+=== nor by a function that changes lists
+rows = [{price: 1}]
+push(rows.price, 5)
+---
+error[type]: only maps have fields to set (.price on a list)
+  line 2
+=== also after a point
+rows = [{price: 1}]
+rows.price.push(5)
+---
+error[type]: only maps have fields to set (.price on a list)
+  line 2
+=== but what is in the rows themselves can change
+rows = [{tags: ["a"], size: {x: 1}}, {tags: [], size: {x: 2}}]
+rows.tags[2].push("b")
+rows.size[1].x = 5
+rows[1].tags.push("c")
+rows[1]["tags"][1] = "d"
+prices = rows.size.x
+prices[1] = 7
+print(rows, prices)
+---
+[{tags: ["d", "c"], size: {x: 5}}, {tags: ["b"], size: {x: 2}}] [7, 2]
+=== the parts of dates
+print([2026-12-29, 2027-01-05].month, (2026-12-30..2027-01-01).len)
+---
+[12, 1] 3
+=== columns in Japanese, and with の
+明細 = [{品目: "お茶", 金額: 300円}, {品目: "本", 金額: 1200円}]
+表示(合計(明細.金額), 明細の品目)
+明細の金額の合計を表示する
+---
+1500円 ["お茶", "本"]
+1500円
+=== nor is a new one made
+rows = [{price: 1}]
+rows["total"] = 5
+---
+error[type]: only maps have fields to set (.total on a list)
+  line 2

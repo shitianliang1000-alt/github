@@ -143,7 +143,7 @@ does that for all of them.
 | `print "{count} left"` | a line of text |
 | `show_big("Total", $99.48)`, `show_big($99.48)` | a large number, for what matters most |
 | `heading("This month")` | a heading |
-| `table(records)` | a table of a list of maps, such as `read_csv` gives, or of one map. In a list of lists, such as `[["Fruit", "How many"], ["Apples", 3]]`, a first one with nothing but texts has the titles |
+| `table(records)` | a table of a list of maps, such as `read_csv` gives, or of one map. In a list of lists, such as `[["Fruit", "How many"], ["Apples", 3]]`, a first one with nothing but texts has the titles. In a program without a window it prints the table |
 | `chart({Food: $150, Travel: $36})` | a chart with bars |
 | `line_chart({October: $1207, November: $1456})` | a chart with a line, for what changes over time |
 

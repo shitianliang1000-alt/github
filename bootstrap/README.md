@@ -131,6 +131,8 @@ Node.js that runs it.
 | `runtime/linux.lang` | what an executable asks Linux for: memory, a stack, writing, files, threads |
 | `runtime/prelude.lang` | the built-in functions written in ordinary Lang (`sort`, `map`, `num`, …) |
 | `runtime/units.lang`, `runtime/amounts.lang` | which units there are, and calculating with money, weights, times and percentages |
+| `runtime/grid.lang`, `runtime/widths.lang` | tables with straight columns, and how much space a letter takes in a terminal |
+| `runtime/tidy.lang`, `runtime/marks.lang` | the same letters written in the same way: full-width and half-width ones, and those written in parts |
 | `runtime/encodings.lang` | files in UTF-8, UTF-16 and Shift_JIS as text |
 | `runtime/csv.lang`, `runtime/json.lang` | reading and writing tables and JSON |
 | `runtime/calendar.lang`, `runtime/dates.lang` | the local time, and the parts of a date with their names in seven languages |

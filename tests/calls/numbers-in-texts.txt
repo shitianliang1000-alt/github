@@ -59,3 +59,17 @@ num("2024/1/5") → error[type]: '2024/1/5' is not a number
 num("5 m * 3 m") → error[type]: '5 m * 3 m' is not a number
 num("5 km/h; 3") → error[type]: '5 km/h; 3' is not a number
 value(3 km, "m; 5") → error[type]: 'm; 5' is not a unit
+
+# full-width digits and signs
+num("１２３") → 123
+num("１，２３４円") → 1234円
+num("３．５") → 3.5
+num("－３") → -3
+num("２０％") → 20%
+num("￥５００") → ¥500
+１２３ + 4 → 127
+
+# the yen sign of files in Shift_JIS
+num("\\3,200") → ¥3200
+num("-\\500") → -¥500
+num("\\") → error[type]: '\' is not a number

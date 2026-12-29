@@ -467,6 +467,7 @@ sorted(list, f?, order?)
   a sorted copy (for a map, its keys in order)
   example: sorted(["bb", "a", "ccc"], s => len(s))  → ["a", "bb", "ccc"]
   names: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
+  other words: sort_by, sort_values, order_by, sortBy, orderBy
 > :help if km
 'if' is a keyword: if (English), もし (日本語), 如果 (中文), 만약 (한국어), si (Español), si (Français), se (Português)
   example: if x > 3 { print("big") } else { print("small") }
@@ -618,6 +619,7 @@ $ lang -i
   並べ替えた新しいリスト（辞書ならキーを並べたもの）
   例: 並べ替えた(["bb", "a", "ccc"], s => 長さ(s))  → ["a", "bb", "ccc"]
   名前: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
+  ほかの言い方: sort_by, sort_values, order_by, sortBy, orderBy
 > ：単位
 単位は数のすぐ後に書き、-> で変換します。使える単位:
   長さ        m km cm mm μm nm ft yd mi nmi メートル キロメートル センチ ミリ

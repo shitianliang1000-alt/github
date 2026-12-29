@@ -7,6 +7,7 @@ pri‸
 ---
 1:1-1:4
 builtin | print | print(«») | print(a, b, …) | shows values separated by spaces, then starts a new line
+builtin | table | table(«») | table(rows) | shows a list of maps, such as a CSV file that was read, as a table: a part of the window in a window, and text with straight columns elsewhere
 
 === a Japanese program gets Japanese words, also by their English names
 ? complete en
@@ -14,6 +15,7 @@ builtin | print | print(«») | print(a, b, …) | shows values separated by spa
 pri‸
 ---
 2:1-2:4
+builtin | 表 | 表(«») | 表(rows) | 辞書のリスト（CSV を読んだものなど）を表にします。画面の中ではその部品になり、ほかでは列をそろえた文字で表示します
 builtin | 表示 | 表示(«») | 表示(a, b, …) | 値を空白で区切って表示し、改行します
 builtin | print | print(«») | print(a, b, …) | 値を空白で区切って表示し、改行します
 
@@ -61,12 +63,14 @@ prin‸(1)
 ---
 1:1-1:5
 builtin | print | print«» | print(a, b, …) | shows values separated by spaces, then starts a new line
+builtin | table | table«» | table(rows) | shows a list of maps, such as a CSV file that was read, as a table: a part of the window in a window, and text with straight columns elsewhere
 
 === a sentence has no parentheses
 ? complete ja
 「やあ」を 表‸
 ---
 1:7-1:8
+builtin | 表 | 表«» | 表(rows) | 辞書のリスト（CSV を読んだものなど）を表にします。画面の中ではその部品になり、ほかでは列をそろえた文字で表示します
 builtin | 表示 | 表示«» | 表示(a, b, …) | 値を空白で区切って表示し、改行します
 
 === the outline of a loop, in the order of Japanese
@@ -149,6 +153,7 @@ print("{prin‸}")
 ---
 1:9-1:13
 builtin | print | print(«») | print(a, b, …) | shows values separated by spaces, then starts a new line
+builtin | table | table(«») | table(rows) | shows a list of maps, such as a CSV file that was read, as a table: a part of the window in a window, and text with straight columns elsewhere
 
 === a function for matrices
 ? complete en
@@ -213,6 +218,7 @@ outline | para | para «elemento» en elementos {⏎  ⏎} | para elemento en el
 builtin | hora | hora(«») | hora(text) | makes hours of a time of day or a length of time: 17:45 or 5:45 pm
 builtin | fecha | fecha(«») | fecha(text, order?) | makes a date of a text: 2026-12-29, 2026/12/29 or 2026年12月29日. For one that does not start with the year, the second argument says the order ("d/m/y"). Numbers do as well: `date(2026, 12, 29)`
 builtin | número | número(«») | número(text) | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error)
+and 1 more
 
 === after a backtick only names of the program come
 ? complete es
@@ -230,7 +236,7 @@ name | para | para`«»
 }
 ---
 2:3-2:4
-builtin | 表 | 表(«») | 表(rows) | 辞書のリスト（CSV を読んだものなど）を表にします
+builtin | 表 | 表(«») | 表(rows) | 辞書のリスト（CSV を読んだものなど）を表にします。画面の中ではその部品になり、ほかでは列をそろえた文字で表示します
 builtin | 表示 | 表示(«») | 表示(a, b, …) | 値を空白で区切って表示し、改行します
 
 === and without one, only the function that makes one
@@ -344,6 +350,7 @@ builtin | color | color("«»") | color(name) / color(name) { … } | the color 
 ひょう‸
 ---
 1:1-1:4
+builtin | 表 | 表(«») | 表(rows) | 辞書のリスト（CSV を読んだものなど）を表にします。画面の中ではその部品になり、ほかでは列をそろえた文字で表示します
 builtin | 表示 | 表示(«») | 表示(a, b, …) | 値を空白で区切って表示し、改行します
 
 === and in a window, one in katakana too

@@ -308,7 +308,7 @@ fn note_use(program, f, name, object, args) {
   if reading != nil and reading.own {
     return add_use(f, get(program.by_name, reading.name, []), nil, args)
   }
-  english = check.function_of(c, name, reading)
+  english = check.called_function(c, name, reading)
   if english == nil {
     return nil
   }

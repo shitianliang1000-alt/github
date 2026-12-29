@@ -92,14 +92,6 @@ let FUNCTIONS = [
     others: ["dropdown", "プルダウン", "選択肢", "下拉", "選項", "선택상자", "selectionner"]
   },
   {
-    names: ["table", "表", "表格", "표", "tabla", "tableau", "tabela"],
-    sig: "table(rows)", permission: "",
-    ja: "辞書のリスト（CSV を読んだものなど）を表にします",
-    en: "a table of a list of maps, such as a CSV file that was read",
-    example: "table([\{name: \"tea\", price: $3\}])", result: "",
-    others: ["一覧表"]
-  },
-  {
     names: ["chart", "グラフ", "图表", "그래프", "gráfico", "graphique", "gráfico"],
     sig: "chart(data)", permission: "",
     ja: "名前ごとの数を棒グラフにします",

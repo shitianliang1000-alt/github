@@ -4,6 +4,7 @@
 # warning where one of the two is likely.
 
 import "days"
+import "habits"
 import "languages"
 import "messages"
 import "tree"
@@ -13,7 +14,9 @@ import "../runtime/units"
 # fixes}, …]. `meant` gives the English name of the built-in function that a
 # name stands for, or nil.
 fn doubts_in(src, program, meant) {
-  d = {src: src, meant: meant, found: [], typed: {}, texts: {}, dates: {}, spans: {}, inside: {}, told: {}}
+  d = {
+    src: src, meant: meant, found: [], typed: {}, texts: {}, dates: {}, spans: {}, pairs: {}, inside: {}, told: {}
+  }
   d.typed = always(program, e => is_typed(d, e))
   d.texts = always(program, is_text_date)
   d.dates = always(program, e => is_dated(d, e))
@@ -22,6 +25,7 @@ fn doubts_in(src, program, meant) {
     d.dates = always(program, e => is_dated(d, e))
   }
   d.spans = always(program, e => is_span(d, e))
+  d.pairs = always(program, e => is_pairs(d, e))
   tree.walk(program, node => look_at(d, node))
   # What somebody types is told about once, and where it cannot work first.
   for place in keys(d.told) {
@@ -78,6 +82,9 @@ fn look_at(d, node) {
     }
     if node.f.k == "name" {
       called = d.meant(node.f.name)
+      if called == "print" and len(node.args) == 1 {
+        note_table(d, node, node.args[1])
+      }
       if called != nil {
         for arg in node.args {
           not_called(d, arg, not (called in TAKE_VALUES))
@@ -91,6 +98,8 @@ fn look_at(d, node) {
     }
   } else if k == "index" {
     look_at_position(d, node)
+  } else if k == "for" {
+    look_at_pairs(d, node)
   } else if k == "interp" {
     for part in node.parts {
       if has(part, "code") {
@@ -394,6 +403,125 @@ fn note_product(d, node) {
     messages.say("\{\} is a number and cannot be called", [number]),
     messages.say("did you mean '\{\}'?", [number + " * " + rest]),
     [{start: node.f.end, end: node.end - len(rest), text: " * "}])
+}
+
+# print(table(rows)), where a table shows itself
+fn note_table(d, node, e) {
+  if e.k != "call" or e.f.k != "name" or d.meant(e.f.name) != "table" {
+    return nil
+  }
+  note(d, "error", "value", node,
+    messages.say("'\{\}' shows the table by itself, without '\{\}'",
+      [languages.named("table"), languages.named("print")]),
+    habits.written_so(d.src[e.start + 1..e.end]),
+    [{start: node.start, end: e.start, text: ""}, {start: e.end, end: node.end, text: ""}])
+}
+
+# for name, price in [["tea", 3], ["coffee", 4.5]]: elsewhere each name gets a
+# part of the item, and in Lang the first one its number.
+fn look_at_pairs(d, node) {
+  if node.b == nil or not is_pairs(d, node.iter) {
+    return nil
+  }
+  # What the program does with the two: whether it knows what they are, and
+  # whether it takes the second one for a single value.
+  uses = {known: false, single: false}
+  tree.walk(node.body, e => note_use(d, node, e, uses))
+  if uses.known {
+    return nil
+  }
+  level = "warning"
+  if uses.single {
+    level = "error"
+  }
+  item = d.src[node.iter.start + 1..node.iter.end]
+  if node.iter.k == "name" {
+    pairs = d.pairs[node.iter.name][1]
+    if pairs.k == "list" {
+      item = d.src[pairs.items[1].start + 1..pairs.items[1].end]
+    }
+  } else if node.iter.k == "list" {
+    item = d.src[node.iter.items[1].start + 1..node.iter.items[1].end]
+  }
+  brace = node.iter.end
+  while brace < len(d.src) and d.src[brace + 1] != "\{" {
+    brace += 1
+  }
+  meant = habits.loop_over_lists(d.src, node.start, brace, [node.a, node.b],
+    d.src[node.iter.start + 1..node.iter.end], nil)
+  head = {start: node.start, end: node.iter.end}
+  note(d, level, "value", head,
+    messages.say("'\{\}' is the number 1, 2, 3, … here, and '\{\}' the whole item, such as \{\}",
+      [node.a, node.b, item]),
+    habits.written_so(meant.text), meant.fixes)
+}
+
+fn is_named(e, name) {
+  return e != nil and e.k == "name" and e.name == name
+}
+
+fn note_use(d, node, e, uses) {
+  k = e.k
+  if k == "index" or k == "field" or k == "method" {
+    if is_named(e.a, node.b) {
+      uses.known = true
+    }
+  } else if k == "for" {
+    if is_named(e.iter, node.b) {
+      uses.known = true
+    }
+  } else if k in ["assign", "let", "return"] {
+    if is_named(get(e, "value"), node.b) {
+      uses.known = true
+    }
+    if k == "assign" and e.op != nil and is_named(e.value, node.b) {
+      uses.known = false
+      uses.single = true
+    }
+  } else if k == "bin" {
+    if is_named(e.a, node.a) or is_named(e.b, node.a) {
+      uses.known = true
+    } else if is_named(e.a, node.b) or is_named(e.b, node.b) {
+      uses.single = true
+    }
+  } else if k == "cmp" {
+    if any(e.items, one => is_named(one, node.a)) and any(e.items, is_a_number) {
+      uses.known = true
+    } else if any(e.items, one => is_named(one, node.b)) and any(e.items, is_a_number) {
+      uses.single = true
+    }
+  } else if k == "call" and any(e.args, arg => is_named(arg, node.b)) {
+    called = nil
+    if e.f.k == "name" {
+      called = d.meant(e.f.name)
+    }
+    if called == nil or called == "len" or not (called in TAKE_VALUES) {
+      uses.known = true
+    } else if not (called in ["print", "str"]) {
+      uses.single = true
+    }
+  }
+}
+
+# A list of lists with two items each, which are not both numbers as in a
+# matrix, or what a function makes of such a list.
+fn is_pairs(d, e) {
+  if e.k == "list" {
+    return len(e.items) > 0 and
+      all(e.items, one => one.k == "list" and len(one.items) == 2 and not all(one.items, is_a_number))
+  }
+  if e.k == "name" {
+    return has(d.pairs, e.name)
+  }
+  if e.k == "call" and e.f.k == "name" {
+    called = d.meant(e.f.name)
+    return called == "zip" and len(e.args) == 2 or
+      called in ["sorted", "filter", "reverse", "unique"] and len(e.args) > 0 and is_pairs(d, e.args[1])
+  }
+  if e.k == "method" {
+    return d.meant(e.name) in ["sorted", "filter", "reverse", "unique"] and is_pairs(d, e.a)
+  }
+  return false
 }
 
 # ------------------------------------------------------- what somebody types

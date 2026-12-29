@@ -194,7 +194,7 @@ print(round(2.675, 2))
 print(round(-2.5))
 print(floor(1234.5), ceil(1234.5))
 print(round(1234, -2))
-print(format(1234567))
+print(format(1234567), format(1234.5, 2), format(7, "000"))
 ```
 
 ```text
@@ -202,7 +202,7 @@ print(format(1234567))
 -3
 1234 1235
 1200
-1,234,567
+1,234,567 1,234.50 007
 ```
 
 Lang never rounds on its own. The program says where to round, because that can change what people pay. Rounding the tax down for each item is not the same as rounding it down once for the sum:
@@ -288,7 +288,7 @@ print(1500 W * 3 h to kWh)
 ```text
 5000 m
 27.777777777777… m/s
-4500 W·h
+4500 Wh
 4.5 kWh
 ```
 
@@ -482,6 +482,7 @@ print(replace("rainy today", "rainy", "sunny"))
 print(contains("ice cream", "cream"))
 print("hello"[1], "hello"[-1], "hello"[1..3])
 print(num("$1,200.50") + $10)
+print(align("Tea", 8) + align("$3.00", 8, "right"))
 ```
 
 ```text
@@ -492,9 +493,10 @@ sunny today
 true
 h o hel
 $1210.50
+Tea        $3.00
 ```
 
-`num` reads numbers and amounts as people write them, such as `"$1,200.50"` or `"25%"`.
+`num` reads numbers and amounts as people write them, such as `"$1,200.50"` or `"25%"`. `align` adds spaces up to a width; for whole tables there is [`table`](#tables). `normalize` makes `"ＡＢＣ　１２３"` the usual `"ABC 123"`, so that texts typed in different ways can be compared.
 
 ## Lists and maps
 
@@ -607,16 +609,22 @@ shopping = [
     {item: "eggs", price: $2.48, count: 1},
     {item: "bread", price: $1.60, count: 3},
 ]
-print(sum(shopping, row => row.price * row.count))
+print(sum(shopping.count), "things for", sum(shopping, row => row.price * row.count))
 print(max(shopping, row => row.price).item)
+table(shopping)
 ```
 
 ```text
-$11.24
+6 things for $11.24
 eggs
+item   price  count
+-----  -----  -----
+milk   $1.98      2
+eggs   $2.48      1
+bread  $1.60      3
 ```
 
-Reading a CSV file gives you a table like this (see [Files and permissions](#files-and-permissions)).
+`shopping.count` is a column of the table: the list `[2, 1, 3]`. For something that needs more than one column, a function says what to do with each row. `table` shows it all in straight columns. Reading a CSV file gives you a table like this (see [Files and permissions](#files-and-permissions)).
 
 ### Groups
 
@@ -629,7 +637,7 @@ bought = [
     {shop: "Corner store", price: $9.75},
 ]
 for shop, rows in group(bought, row => row.shop) {
-    print("{shop}: {len(rows)} times, {sum(rows, row => row.price)}")
+    print("{shop}: {len(rows)} times, {sum(rows.price)}")
 }
 print(group(bought, row => row.shop, len))
 ```

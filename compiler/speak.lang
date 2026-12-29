@@ -1,5 +1,4 @@
-# Talking to the reader of a message: in which language, and how wide the
-# letters are.
+# Talking to the reader of a message: in which language.
 
 let LANGUAGES = ["en", "ja", "zh", "ko", "es", "fr", "pt"]
 # For no explanations at all.
@@ -87,31 +86,4 @@ fn language_for(asked, text, system) {
   }
   # Japanese comments may well be without kana: 合計, 消費税.
   return "ja"
-}
-
-# How many places a character takes on the screen.
-fn width_of(c) {
-  if c < 0x300 {
-    return 1
-  }
-  if c < 0x1100 {
-    if c < 0x370 {
-      return 0
-    }
-    return 1
-  }
-  if c == 0x3099 or c == 0x309A {
-    return 0
-  }
-  if (c <= 0x115F or c >= 0x2E80 and c <= 0xA4CF and c != 0x303F
-    or c >= 0xAC00 and c <= 0xD7A3 or c >= 0xF900 and c <= 0xFAFF
-    or c >= 0xFE30 and c <= 0xFE6F or c >= 0xFF01 and c <= 0xFF60
-    or c >= 0xFFE0 and c <= 0xFFE6 or c >= 0x1F300 and c <= 0x1FAFF
-    or c >= 0x20000 and c <= 0x3FFFD) {
-    return 2
-  }
-  if c >= 0x200B and c <= 0x200F or c >= 0xFE00 and c <= 0xFE0F {
-    return 0
-  }
-  return 1
 }

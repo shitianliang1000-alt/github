@@ -126,6 +126,8 @@ Linux 用には `build/lang` とそれに必要なものが、ほかの種類に
 | `runtime/linux.lang` | 実行ファイルが Linux に頼むこと：メモリ、スタック、出力、ファイル、スレッド |
 | `runtime/prelude.lang` | 普通の Lang で書いた組み込み関数（`sort`、`map`、`num` など） |
 | `runtime/units.lang`、`runtime/amounts.lang` | どんな単位があるかと、お金・重さ・時間・パーセントの計算 |
+| `runtime/grid.lang`、`runtime/widths.lang` | 列をそろえた表と、端末で 1 文字が取る幅 |
+| `runtime/tidy.lang`、`runtime/marks.lang` | 同じ文字を同じ形にそろえる（全角と半角、2 つに分けて書かれた文字） |
 | `runtime/encodings.lang` | UTF-8・UTF-16・Shift_JIS のファイルを文字列にする |
 | `runtime/csv.lang`、`runtime/json.lang` | 表と JSON の読み書き |
 | `runtime/calendar.lang`、`runtime/dates.lang` | その土地の時刻と、日付の各部分の 7 つの言語での名前 |

@@ -965,6 +965,14 @@ es: solo los diccionarios tienen campos que se puedan asignar (.{} en {})
 fr: seuls les dictionnaires ont des champs modifiables (.{} sur {})
 pt: só dicionários têm campos que podem ser definidos (.{} em {})
 
+en: this is a column of the list; to change it, change its rows one by one in a loop
+ja: これはリストの列です。変えるには、繰り返しで 1 行ずつ変えます
+zh: 这是列表的一列；要修改它，请在循环里逐行修改
+ko: 이것은 리스트의 한 열입니다. 바꾸려면 반복문에서 한 행씩 바꿉니다
+es: es una columna de la lista; para cambiarla, cambia sus filas una a una en un bucle
+fr: c'est une colonne de la liste ; pour la changer, changez ses lignes une à une dans une boucle
+pt: é uma coluna da lista; para mudá-la, mude as linhas uma a uma num laço
+
 en: cannot assign to this
 ja: ここには代入できません
 zh: 不能给这里赋值
@@ -5054,3 +5062,27 @@ ko: {}은(는) 오늘 날짜이고, {}에는 시각도 들어 있습니다
 es: {} es la fecha de hoy, y {} incluye también la hora
 fr: {} est la date d'aujourd'hui, et {} contient aussi l'heure
 pt: {} é a data de hoje, e {} inclui também a hora
+
+en: "left", "center" or "right"
+ja: "左"、"中央"、"右" のどれか
+zh: "左"、"居中"或"右"
+ko: "왼쪽", "가운데", "오른쪽" 중 하나
+es: "izquierda", "centro" o "derecha"
+fr: "gauche", "centre" ou "droite"
+pt: "esquerda", "centro" ou "direita"
+
+en: '{}' shows the table by itself, without '{}'
+ja: 「{}」は自分で表を表示します。「{}」はいりません
+zh: “{}”自己就会显示表格，不需要“{}”
+ko: '{}' 함수가 스스로 표를 보여 줍니다. '{}'은(는) 필요 없습니다
+es: «{}» ya muestra la tabla por sí misma, sin «{}»
+fr: « {} » affiche le tableau tout seul, sans « {} »
+pt: “{}” já mostra a tabela sozinha, sem “{}”
+
+en: '{}' is the number 1, 2, 3, … here, and '{}' the whole item, such as {}
+ja: ここでは「{}」は 1、2、3 … という番号、「{}」は要素まるごと（{} など）です
+zh: 在这里“{}”是序号 1、2、3……，“{}”是整个元素，例如 {}
+ko: 여기서 '{}'은(는) 1, 2, 3 … 같은 번호이고, '{}'은(는) {} 같은 항목 전체입니다
+es: aquí «{}» es el número 1, 2, 3, … y «{}» el elemento entero, como {}
+fr: ici « {} » est le numéro 1, 2, 3, … et « {} » l'élément entier, comme {}
+pt: aqui “{}” é o número 1, 2, 3, … e “{}” o item inteiro, como {}

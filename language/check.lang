@@ -258,6 +258,7 @@ fn how_far(text) {
 
 fn check_tree(c) {
   c.names = tree.defined_in(c.tree)
+  c.values = tree.values_in(c.tree, name => languages.canonical(name) != nil)
   c.fields = tree.members_of(c.tree, false)
   # A method obj.save() is the class's own, not the function save, and
   # config.env is what the program calls env in its maps. If it is the
@@ -274,6 +275,8 @@ fn check_tree(c) {
   c.all_keys = tree.has_all_keys(c.tree)
   # Where loops over the pairs of a map end: for k, v in m.items()
   c.over_pairs = {}
+  # Where calls end that are a part of what has an answer already.
+  c.answered = {}
   # Where names are that check_call has spoken about.
   c.known_calls = {}
   tree.walk(c.tree, node => note_folder(c, node))
@@ -422,6 +425,15 @@ fn function_of(c, name, reading) {
   return languages.canonical(name)
 }
 
+# The same where the name is called. After total = total(xs) the variable is a
+# number, and total(ys) means the function.
+fn called_function(c, name, reading) {
+  if has(c.values, name) {
+    return languages.canonical(name)
+  }
+  return function_of(c, name, reading)
+}
+
 # Remembers the folder that each permission is first used for, when the
 # program says it: read_text("./notes/a.txt") is for ./notes.
 fn note_folder(c, node) {
@@ -430,7 +442,7 @@ fn note_folder(c, node) {
   }
   if node.f.k == "name" {
     node.f.called = true
-    english = function_of(c, node.f.name, reading_of(c, node.f.name))
+    english = called_function(c, node.f.name, reading_of(c, node.f.name))
     if len(node.args) > 0 and english != nil {
       text = start_of(node.args[1])
       if english == "image" {
@@ -680,8 +692,12 @@ fn value_of(node) {
 
 fn check_node(c, node) {
   k = node.k
-  if k == "for" and node.b != nil and node.iter.k == "method" and len(node.iter.args) == 0 {
+  if k == "for" and node.b != nil and
+      (node.iter.k == "method" and len(node.iter.args) == 0 or node.iter.k == "call") {
     c.over_pairs[str(node.iter.end)] = node.a + ", " + node.b
+  }
+  if k == "index" or k == "method" {
+    check_rows(c, node)
   }
   if k == "call" and node.f.k == "name" or k == "method" {
     check_call(c, node)
@@ -701,7 +717,11 @@ fn check_node(c, node) {
   if of_something or has(node, "called") {
     reading = reading_of(c, name)
   }
-  english = function_of(c, name, reading)
+  if k == "method" or has(node, "called") {
+    english = called_function(c, name, reading)
+  } else {
+    english = function_of(c, name, reading)
+  }
   if english != nil {
     permission = permissions.needed_by(english)
     if get(node, "is_open", false) {
@@ -791,8 +811,161 @@ fn note_given(found, node) {
   }
 }
 
+# Lang's own functions take no arguments by name, but for how the things of a
+# window look: sorted(xs, reverse: true) is sorted(xs, "desc").
+fn check_named(c, node) {
+  if node.k == "call" {
+    called = node.f.name
+  } else {
+    called = node.name
+  }
+  english = called_function(c, called, reading_of(c, called))
+  if english == nil or english in designs.THINGS + ["window", "design"] or
+      node.k == "method" and has(c.members, called) {
+    return nil
+  }
+  given = filter(node.args, arg => arg.k == "named")
+  for i, arg in given {
+    value = c.src[arg.a.start + 1..arg.a.end]
+    found = habits.without_name(english, arg.name, value)
+    if found == nil and len(given) == 1 {
+      found = {text: value, fixes: [value]}
+    }
+    problem = add_problem(c, "error", "type",
+      messages.say("\{\} does not take arguments by name (\{\}: …)", [called, arg.name]),
+      messages.say("give them in order, without names"), arg.start, arg.end)
+    if found != nil and len(found.fixes) > 0 {
+      start = arg.start
+      if found.text == "" {
+        # The comma goes too.
+        while start > 0 and c.src[start] in [",", " ", "\n"] {
+          start -= 1
+        }
+      }
+      problem.fixes = map(found.fixes, one => ({start: start, end: arg.end, text: one}))
+    }
+  }
+}
+
+# Adds a problem with something that is written another way in Lang, and that
+# way as its hint and its fix.
+fn add_other_way(c, kind, message, text, start, end) {
+  problem = add_problem(c, "error", kind, message, habits.written_so(text), start, end)
+  problem.fixes = [{start: start, end: end, text: text}]
+}
+
+# The function that a call means, by its English name, or nil.
+fn meaning_of(c, node) {
+  if node.k == "call" {
+    return called_function(c, node.f.name, reading_of(c, node.f.name))
+  }
+  if has(c.members, node.name) {
+    return nil
+  }
+  return called_function(c, node.name, reading_of(c, node.name))
+}
+
+# The name of a column in the place of a function: sum(rows, "price") is
+# sum(rows.price), and group(rows, "shop") is group(rows, row => row.shop).
+fn check_column(c, node) {
+  english = meaning_of(c, node)
+  if english == nil or not (english in habits.TAKES_COLUMN) {
+    return nil
+  }
+  items = node.args
+  if node.k == "method" {
+    items = [node.a] + items
+  }
+  if len(items) < 2 or items[2].k != "text" or not may_have_columns(items[1]) or
+      english in ["sort", "sorted"] and habits.is_order(items[2].v) {
+    return nil
+  }
+  key = items[2]
+  message = no_function(english)
+  if english in ["sum", "avg", "map"] and len(items) == 2 and
+      items[1].k in ["name", "field", "call", "method", "index"] {
+    text = habits.column_of(c.src[items[1].start + 1..items[1].end], key.v)
+    if english != "map" {
+      if node.k == "call" {
+        text = node.f.name + "(" + text + ")"
+      } else {
+        text = node.name + "(" + text + ")"
+      }
+    }
+    add_other_way(c, "type", message, text, node.start, node.end)
+    return nil
+  }
+  row = habits.free_row(c.src)
+  add_other_way(c, "type", message, row + " => " + habits.column_of(row, key.v), key.start, key.end)
+}
+
+# Whether a value may be a list of maps, as far as one can see. sum("a", "b")
+# and sorted([3, 1], "up") are told what they need when they run.
+fn may_have_columns(node) {
+  if node.k == "list" {
+    return len(node.items) > 0 and node.items[1].k == "map"
+  }
+  return node.k in ["name", "field", "call", "method", "index"]
+}
+
+fn no_function(english) {
+  return messages.say("argument \{\} of \{\} must be \{\} (got \{\})",
+    ["2", languages.named(english), messages.say("a function"), messages.say("string")])
+}
+
+# df.groupby("shop")["price"].sum(), and df[df.price > 5], as in pandas.
+fn check_rows(c, node) {
+  if node.k == "index" {
+    if node.a.k != "name" or not (node.b.k in ["cmp", "and", "or", "not"]) {
+      return nil
+    }
+    row = habits.free_row(c.src)
+    condition = ""
+    at = node.b.start
+    found = false
+    tree.walk([node.b], e => {
+      if e.k == "name" and e.name == node.a.name {
+        condition += c.src[at + 1..e.start] + row
+        at = e.end
+        found = true
+      }
+    })
+    if found {
+      condition += c.src[at + 1..node.b.end]
+      text = languages.named("filter") + "(" + node.a.name + ", " + row + " => " + condition + ")"
+      add_other_way(c, "type", messages.say("positions must be whole numbers (not \{\})",
+        [c.src[node.b.start + 1..node.b.end]]), text, node.start, node.end)
+    }
+    return nil
+  }
+  if node.k != "method" or len(node.args) > 0 or node.a.k != "index" or node.a.b.k != "text" {
+    return nil
+  }
+  grouped = node.a.a
+  if grouped.k != "method" or len(grouped.args) != 1 or grouped.args[1].k != "text" or
+      meaning_of(c, grouped) != "group" {
+    return nil
+  }
+  english = meaning_of(c, node)
+  if english in ["sum", "avg", "min", "max", "len"] {
+    row = habits.free_row(c.src)
+    together = get(habits.MANY, languages.NOW.writer, "rows")
+    text = languages.named("group") + "(" + c.src[grouped.a.start + 1..grouped.a.end] + ", " + row + " => " +
+      habits.column_of(row, grouped.args[1].v) + ", " + together + " => " + languages.named(english) + "(" +
+      habits.column_of(together, node.a.b.v) + "))"
+    add_other_way(c, "type", no_function("group"), text, node.start, node.end)
+    c.answered[str(grouped.end)] = true
+  }
+}
+
 # Calls that are written another way elsewhere, where the change is sure.
 fn check_call(c, node) {
+  if any(node.args, arg => arg.k == "named") {
+    check_named(c, node)
+  }
+  if not has(c.answered, str(node.end)) {
+    check_column(c, node)
+  }
   if node.k == "method" {
     # ", ".join(names)
     if node.a.k == "text" and len(node.args) == 1 and node.args[1].k != "named" and
@@ -809,6 +982,18 @@ fn check_call(c, node) {
     return nil
   }
   name = node.f.name
+  if not has(c.names, name) and len(node.args) == 2 and node.args[2].k == "text" and
+      not (node.args[1].k in ["list", "map", "text", "date"]) and languages.canonical(name) == "format" {
+    # format(x, ".2f")
+    value = node.args[1]
+    text = habits.format_with(c.src[value.start + 1..value.end], node.args[2].v)
+    if text != nil {
+      problem = add_problem(c, "error", "value", messages.say("a \{\} cannot be written in this form",
+        [messages.say("number")]), habits.written_so(text), node.start, node.end)
+      problem.fixes = [{start: node.start, end: node.end, text: text}]
+    }
+    return nil
+  }
   if has(c.names, name) or languages.canonical(name) != nil {
     return nil
   }
@@ -824,6 +1009,16 @@ fn check_call(c, node) {
       }
       problem.fixes = [{start: node.start, end: node.end, text: text}]
     }
+    c.known_calls[str(node.f.start)] = true
+    return nil
+  }
+  if name == "enumerate" and len(node.args) == 2 and has(c.over_pairs, str(node.end)) and
+      replace(c.src[node.args[2].start + 1..node.args[2].end], " ", "") in ["1", "start:1"] {
+    # for i, x in enumerate(xs, 1)
+    text = c.src[node.args[1].start + 1..node.args[1].end]
+    problem = add_problem(c, "error", "name", messages.say("'\{\}' is never defined", [name]),
+      habits.written_so(habits.loop_head(c.over_pairs[str(node.end)], text)), node.start, node.end)
+    problem.fixes = [{start: node.start, end: node.end, text: text}]
     c.known_calls[str(node.f.start)] = true
     return nil
   }
@@ -897,12 +1092,28 @@ fn unknown_method(c, node) {
   fixes = []
   hint = nil
   habit = habits.for_name(node.name, true)
+  wide = nil
+  if node.k == "method" {
+    wide = habits.with_width(node.name, c.src[node.a.start + 1..node.a.end],
+      map(node.args, arg => c.src[arg.start + 1..arg.end]))
+  }
   if node.k == "method" and len(node.args) == 0 and node.name in days.PARTS {
     # d.year(), and d.weekday(), which is a number elsewhere.
     hint = habits.written_so(c.src[node.a.start + 1..node.a.end] + "." + node.name)
     if node.name != "weekday" {
       fixes = [{start: end, end: node.end, text: ""}]
     }
+  } else if node.k == "method" and has(habits.FIRST_OR_LAST, node.name) and len(node.args) < 2 {
+    # df.head(3), and df.head(), which is 5 in pandas
+    text = languages.named(habits.FIRST_OR_LAST[node.name]) + "(5)"
+    if len(node.args) == 1 {
+      text = languages.named(habits.FIRST_OR_LAST[node.name]) + c.src[end + 1..node.end]
+    }
+    hint = habits.written_so(c.src[node.a.start + 1..start] + text)
+    fixes = [{start: start, end: node.end, text: text}]
+  } else if wide != nil {
+    hint = habits.written_so(wide)
+    fixes = [{start: node.start, end: node.end, text: wide}]
   } else if habit != nil {
     hint = habit.hint
     if node.k == "method" and len(node.args) == 0 and has(habits.AS_FIELD, node.name) {

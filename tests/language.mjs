@@ -386,7 +386,7 @@ for n in 0..1114111 {
     "joined.lang": `import "/lib/marks.lang"
 for name in split("${written.join(" ")}", " ") { print(marks.joined(name)) }
 `,
-    "/lib/marks.lang": readFileSync(join(root, "language/marks.lang")),
+    "/lib/marks.lang": readFileSync(join(root, "runtime/marks.lang")),
   });
   const ours = start(module, [], inMemory()).trimEnd().split("\n");
   const wrong = written.filter((name, i) => ours[i] !== name.normalize("NFC"));

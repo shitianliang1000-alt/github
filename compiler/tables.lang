@@ -114,6 +114,9 @@ let BUILTINS = {
   approx: {"1": "numbers.b_approx"},
   exact: {"1": "numbers.b_exact"},
   format: {"1": "numbers.b_format", "2": "numbers.b_format_to"},
+  table: {"1": "grid.b_table"},
+  align: {"2": "grid.b_align", "3": "grid.b_align_to"},
+  normalize: {"1": "tidy.b_normalize"},
   sqrt: {"1": "numbers.b_sqrt"},
   exp: {"1": "numbers.b_exp"},
   log: {"1": "numbers.b_log", "2": "numbers.b_log_base"},
@@ -213,7 +216,6 @@ let BUILTINS = {
   checkbox: {"1": "windows.b_checkbox", "2": "windows.b_checkbox_or"},
   slider: {"2": "windows.b_slider", "3": "windows.b_slider_from"},
   select: {"2": "windows.b_select", "3": "windows.b_select_from"},
-  table: {"1": "windows.b_table"},
   chart: {"1": "windows.b_chart"},
   line_chart: {"1": "windows.b_line_chart"},
   show_big: {"1": "windows.b_big_only", "2": "windows.b_big"},
@@ -242,7 +244,8 @@ let WITH_MATRICES = {
 let WITH_WINDOWS = {
   input: {
     "0": "world.b_input", "1": "windows.b_input", "2": "windows.b_input_or"
-  }
+  },
+  table: {"1": "windows.b_table"}
 }
 
 # In a program with windows, these take how the thing that they make looks, as
@@ -261,6 +264,8 @@ let MAKE_NEW = [
   "relu", "softmax", "row_sums", "column_sums", "exp", "log", "sqrt", "abs",
   "sin", "cos"
 ]
+# Built-in functions that change their first argument.
+let CHANGE = ["push", "pop", "insert", "remove", "sort", "shuffle"]
 # With one argument, these give a number or a list of numbers.
 let ONLY_LOOK = ["sum", "avg", "min", "max", "shape", "index_of_max", "len"]
 # The operators that can do that, and the functions, with their numbers in

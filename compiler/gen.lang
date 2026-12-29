@@ -82,8 +82,10 @@ let PARTS = {
   clock: ["calendar", "encodings", "world", "clock"],
   dates: ["units", "amounts", "calendar", "encodings", "world", "clock", "dates"],
   json: ["json"],
+  tidy: ["marks", "tidy"],
   fields: ["page", "fields"],
-  windows: ["json", "page", "fields", "tones", "designs", "looks", "windows"],
+  grid: ["page", "fields", "widths", "grid"],
+  windows: ["json", "page", "fields", "tones", "designs", "looks", "widths", "grid", "windows"],
   csv: ["encodings", "csv"]
 }
 # They are loaded after the program's own files, like this one, which asks the
@@ -539,7 +541,7 @@ fn load_parts(c, dir) {
       }
     }
   }
-  if c.windows or has(used, "fields") {
+  if c.windows or has(used, "fields") or has(used, "grid") {
     used.world = true
   }
   if c.traced {
@@ -3452,6 +3454,15 @@ fn raw_elsewhere(f, t, s) {
   fail("raw mode gives values to names only", f.m.path, s.line)
 }
 
+# What is changed in x.name[1] = … and push(x.name, …) is a value that x has.
+# A column of a list is none: that is a new list, which nobody would see again.
+fn to_change(e) {
+  if e.k == "field" or e.k == "index" {
+    e.own = true
+  }
+  return e
+}
+
 fn assign(f, s) {
   t = s.target
   if f.raw {
@@ -3475,11 +3486,11 @@ fn assign(f, s) {
     }
     assign_name(f, t.name, t.line)
   } else if t.k == "index" {
-    a = items_of(f, t.a)
+    a = items_of(f, to_change(t.a))
     i = keep(f, t.i)
     v = keep(f, s.value)
     if s.op != nil {
-      read_from(f, a, i, t.line)
+      read_from(f, a, i, t.line, true)
       old = temp(f)
       local_set(f, old)
       operation(f, s.op, held(old, t.line), v, reusable(f, nil, s.value), s.line)
@@ -4086,7 +4097,7 @@ fn expr_with(f, e) {
     field(f, e)
   } else if k == "index" {
     a = items_of(f, e.a)
-    read_from(f, a, keep(f, e.i), e.line)
+    read_from(f, a, keep(f, e.i), e.line, has(e, "own"))
   } else if k == "bin" {
     known = simple(f, e)
     if known.k == "int" {
@@ -4924,17 +4935,21 @@ fn may_look_like_a_number(e) {
 # ---------------------------------------------------------------- items, right here
 
 # x[i]: leaves the item.
-fn read_item(f, x, i, line) {
+fn read_item(f, x, i, line, own) {
+  name = "core.op_index"
+  if own {
+    name = "core.op_index_own"
+  }
   if not f.often or x.k != "held" or not may_be_place(i) {
     push_args(f, [x, i])
-    rt(f, "core.op_index", line)
+    rt(f, name, line)
     return nil
   }
   fast_start(f, wasm.I64)
   item_address(f, x, i)
   memory_at(f, wasm.LOAD, 3, 0)
   fast_end(f)
-  rarely(f, "core.op_index", [x, i], line)
+  rarely(f, name, [x, i], line)
   close(f)
 }
 
@@ -4982,16 +4997,16 @@ fn items_of(f, e) {
   rt(f, "matrix.look_at_row", e.line)
   fast_end(f)
   f.now = now
-  read_item(f, m, i, e.line)
+  read_item(f, m, i, e.line, has(e, "own"))
   close(f)
   local_set(f, item)
   f.now = 0
   return {matrix: m, row: i, item: held(item, e.line)}
 }
 
-fn read_from(f, a, i, line) {
+fn read_from(f, a, i, line, own) {
   if a.row == nil {
-    read_item(f, a.item, i, line)
+    read_item(f, a.item, i, line, own)
     return nil
   }
   now = f.now
@@ -5001,7 +5016,7 @@ fn read_from(f, a, i, line) {
   rt(f, "matrix.index_two", line)
   op(f, wasm.ELSE)
   f.now = now
-  read_item(f, a.item, i, line)
+  read_item(f, a.item, i, line, own)
   close(f)
   f.now = 0
 }
@@ -5186,14 +5201,34 @@ fn call_expr(f, e) {
   if callee.k == "name" {
     found = known_function(f, callee.name)
     if fits(f, found, len(e.args), e.names) {
+      if changes_first(found) and len(e.args) > 0 {
+        to_change(e.args[1])
+      }
       call_known(f, found, e.args, e.names, e.line)
       return nil
     }
     get_name(f, callee.name, callee.line, "fn")
+    or_built_in(f, callee.name)
   } else {
     expr(f, callee)
   }
   call_value(f, e.args, e.names, e.line)
+}
+
+# After total = total(xs) the variable is a number, and total(ys) still means
+# the function: what a call finds on the stack is taken only if it is one.
+fn or_built_in(f, name) {
+  built_in = english(f.m, name)
+  if len(candidates(f, name).vars) > 0 and has_built_in(f.c, built_in) and
+      not has(tables.BUILTINS[built_in], "value") {
+    i64c(f, builtin_object(f.c, built_in))
+    call_rt(f, "core.function_or")
+  }
+}
+
+# Whether this is a built-in function that changes the list it gets.
+fn changes_first(found) {
+  return found.def == nil and found.name in tables.CHANGE
 }
 
 fn call_known(f, found, items, given, line) {
@@ -5424,6 +5459,9 @@ fn field_method(f, e) {
     call_value(f, e.args, e.names, e.line)
     return nil
   }
+  if found != nil and changes_first(found) {
+    to_change(e.a)
+  }
   x = keep(f, e.a)
   fn_place = temp(f)
   if fits(f, found, len(e.args) + 1, e.names) {
@@ -5462,6 +5500,7 @@ fn field_method(f, e) {
   open(f, "if", wasm.IF, wasm.NOTHING)
   b = split_ways(f)
   get_name(f, name, e.line, "any")
+  or_built_in(f, name)
   text_const(f, e.name)
   rt(f, "core.rt_callable", e.line)
   local_set(f, fn_place)
@@ -5487,13 +5526,23 @@ fn field_only(f, e, name) {
   if has(f.c.members, e.name) {
     x = keep(f, e.a)
     expr(f, x)
-    try_field(f, e)
+    if name == "core.op_field" {
+      try_part(f, e)
+    } else {
+      try_field(f, e)
+    }
     expr(f, x)
     text_const(f, e.name)
+    if has(e, "own") {
+      name += "_own"
+    }
     rt(f, name + "_there", e.line)
   } else {
     expr(f, e.a)
     text_const(f, e.name)
+    if has(e, "own") and name == "core.op_field" {
+      name = "core.op_field_own"
+    }
     rt(f, name, e.line)
   }
 }
@@ -5510,6 +5559,22 @@ fn try_field(f, e) {
   }
 }
 
+# The same for x.name without parentheses, where a list of maps or objects has
+# the fields of all of them.
+fn try_part(f, e) {
+  if has(e, "own") {
+    try_field(f, e)
+    return nil
+  }
+  text_const(f, e.name)
+  if has(f.c.members, e.name) {
+    i64c(f, f.c.members[e.name].number)
+    rt(f, "core.op_member_part", e.line)
+  } else {
+    rt(f, "core.op_part", e.line)
+  }
+}
+
 # Adds a value to the list in this place.
 fn add_to(f, place, e) {
   local_get(f, place)
@@ -5520,7 +5585,7 @@ fn add_to(f, place, e) {
 
 # Whether a value cannot have fields: it is written as text, a list…
 fn has_no_fields(e) {
-  return e.k in ["int", "num", "text", "interp", "bool", "nil", "list", "range", "cmp"]
+  return e.k in ["int", "num", "text", "interp", "bool", "nil", "range", "cmp"]
 }
 
 # m.name(…), where m is always the same file.
@@ -5583,7 +5648,7 @@ fn field(f, e) {
       return nil
     }
     expr(f, x)
-    try_field(f, e)
+    try_part(f, e)
     place = temp(f)
     local_tee(f, place)
     i64c(f, MISSING)
@@ -5600,7 +5665,7 @@ fn field(f, e) {
   }
   x = keep(f, e.a)
   expr(f, x)
-  try_field(f, e)
+  try_part(f, e)
   expr(f, x)
   text_const(f, e.name)
   if built_in {
@@ -5608,7 +5673,11 @@ fn field(f, e) {
   } else {
     get_name(f, name, e.line, "own")
   }
-  rt(f, "core.op_field_or", e.line)
+  if has(e, "own") {
+    rt(f, "core.op_field_own_or", e.line)
+  } else {
+    rt(f, "core.op_field_or", e.line)
+  }
 }
 
 # ---------------------------------------------------------------- classes

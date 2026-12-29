@@ -149,6 +149,40 @@ fn defined_in(tree) {
   return names
 }
 
+# The names that a program only gives values that are surely no functions. A
+# call of such a name means the built-in function: total = total(xs). `made_by`
+# says whether a name is that of a built-in function.
+fn values_in(tree, made_by) {
+  values = {}
+  others = {}
+  walk(tree, node => {
+    for name in names_of(node) {
+      if node.k in ["assign", "let"] and node.value != nil and is_no_function(node.value, made_by) {
+        values[name] = true
+      } else {
+        others[name] = true
+      }
+    }
+    for f in functions_of(node) {
+      note_all(others, f.params)
+    }
+  })
+  return filter(values, (yes, name) => not has(others, name))
+}
+
+fn is_no_function(e, made_by) {
+  if e.k == "call" {
+    return e.f.k == "name" and made_by(e.f.name)
+  }
+  if e.k == "method" {
+    return made_by(e.name)
+  }
+  return e.k in [
+    "num", "percent", "money", "date", "text", "interp", "list", "map", "range", "bin", "cmp", "neg", "not",
+    "bool", "true", "false", "nil", "convert"
+  ]
+}
+
 fn note_names(node, names) {
   note_all(names, names_of(node))
   for f in functions_of(node) {

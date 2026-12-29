@@ -92,3 +92,28 @@ last("héy", 2) → éy
 "abc"[4] → error[index]: position 4 is out of range (there are 3 items)
 "ab" * 3 → ababab
 "ab" * nil → error[type]: string and nil cannot be multiplied
+
+# align: spaces up to a width, in columns of a terminal
+"[" + align("ab", 5) + "]" → [ab   ]
+"[" + align("ab", 5, "right") + "]" → [   ab]
+"[" + align("ab", 5, "center") + "]" → [ ab  ]
+"[" + align("ab", 5, "右") + "]" → [   ab]
+"[" + align("ab", 5, "derecha") + "]" → [   ab]
+"[" + align("お茶", 6) + "]" → [お茶  ]
+"[" + align("ﾅｼ", 6) + "]" → [ﾅｼ    ]
+"[" + align("abcdef", 3) + "]" → [abcdef]
+align(5, 4, "right") →    5
+align($3.50, 7, "right") →   $3.50
+align("ab", "5") → error[type]: argument 2 of align must be a whole number (got string)
+align("ab", 5, "up") → error[type]: argument 3 of align must be "left", "center" or "right" (got string)
+
+# normalize: the same letters in the same way
+normalize("ＡＢＣ－１２３　ｘ") → ABC-123 x
+normalize("ｶﾞｷﾞｸﾞ ﾊﾟﾋﾟ ｱｲｳ｡") → ガギグ パピ アイウ。
+normalize("か゛") == "か゛" → true
+normalize("か\u{3099}") == "が" → true
+normalize("e\u{301}") == "é" → true
+normalize("plain, 、×") → plain, 、×
+normalize("") → 
+normalize("１２") == "12" → true
+normalize(12) → error[type]: argument 1 of normalize must be a string (got number)

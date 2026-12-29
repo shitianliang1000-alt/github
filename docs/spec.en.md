@@ -360,7 +360,7 @@ A name gets a value by `=`, `let`, `var`, `for`, `fn`, `class`, `import`, `catch
 - Inside a function, the variables around it can be read and changed. `x = 1` changes the nearest variable `x` that has a value: first one of the function, then of the functions around it, then of the file. If there is none, the function gets a new one.
 - `let` and `var` always make a variable of the function (or file) they are in. A variable made with `let` is constant: giving it another value is an error. What is in a list or map can still change. Another `let`, `var` or `for` with the same name makes it anew.
 - When a name gets its value in one place, a `let`, and a later line changes it, the program does not start.
-- The names of built-in functions, and `pi`, are used when there is no variable of that name. So a program can use them for itself.
+- The names of built-in functions, and `pi`, are used when there is no variable of that name. So a program can use them for itself. A call always means a function: after `total = sum(xs)` or even `sum = sum(xs)`, `sum(ys)` still adds up, because the variable is only a number.
 - A name that gets no value anywhere in the file is an error before the program starts. Reading one that has no value yet is an error when it happens.
 
 ```lang
@@ -489,6 +489,8 @@ error[type]: a condition must be true or false, but got 15 (number)
 
 Positions start at 1, and -1 is the last. `xs[a..b]` gives the part from `a` to `b` as a new list or text, as far as there is one. In a map, `m[key]` is the value of a key.
 
+A list of maps has a column of every key: `rows["price"]` is the list of all prices, and the same as `rows.price` ([more](#after-a-point)).
+
 A position that does not exist is an error, and so is a key that is not there; `get(m, key, default)` gives a default instead. Characters of a text can be read, not changed.
 
 ```lang
@@ -513,13 +515,18 @@ error[index]: positions start at 1 (there is no [0])
 `x.name` is the first of these that exists:
 
 1. the value of the key `name`, if `x` is a map, or the field or method `name`, if it is an object. A method is called without arguments.
-2. `name(x)`, for a function `name` of the program or a built-in one.
+2. a column, if `x` is a list whose first item is a map or an object with `name`: the list of what all its items have there. So `sum(rows.price)` adds up the prices in a table. When one of the others has no `name`, that is an error.
+3. `name(x)`, for a function `name` of the program or a built-in one.
+
+In an empty list every column is empty, so that `sum(rows.price)` is 0. Columns are read, not changed: `rows.price = 5` is an error.
 
 In the same way `x.name(a, b)` calls what is in the map or object, or is `name(x, a, b)`.
 
 ```lang
 p = {name: "Hana", greet: other => "Hi, {other}!"}
 print(p.name, p.greet("Ken"), p.len)
+rows = [{item: "Tea", price: $3}, {item: "Cake", price: $4.50}]
+print(rows.item, sum(rows.price), rows.len)
 print([3, 1, 2].sorted.map(x => x * 10))
 fn twice(x) => x * 2
 print(5.twice)
@@ -527,6 +534,7 @@ print(5.twice)
 
 ```text
 Hana Hi, Ken! 2
+["Tea", "Cake"] $7.50 2
 [10, 20, 30]
 10
 ```
@@ -580,7 +588,8 @@ What may be meant as it is written does not stop the program. `lang check` and t
 
 - `[3 -1]` holds one value, a difference, and not two.
 - `a + b` for two texts that somebody typed, and `a * 3`: `5` and `3` make `53`, not `8`.
-- A variable with the name of a function or of an imported file. From then on the name stands for the value.
+- A variable with the name of a function of the program or of an imported file. From then on the name stands for the value.
+- `for name, price in [("tea", 3), …]`. In Python this takes the pairs apart; in Lang the first name counts.
 - A value that nobody uses, such as a line with nothing but `x == 2`, or one that starts with `+`.
 
 ```lang
@@ -607,6 +616,7 @@ The name of a unit means the same in every program, whatever its language. That 
 - Number words are part of the number: `3万`, `2 dozen`, `5 million`, `3万円`. Words that only count, such as `3 pieces` or `3個`, leave a plain number.
 - Any other word after a number is a unit of its own: `3 apples`. It goes only with itself.
 - A variable is never taken for a unit. `1000円/people` is an error in a program that has a variable `people` there, and the hint says how to write it. Only directly after a number a unit may be called like the variable for it: `apples = 5 apples`.
+- Fuel is counted for 100 km, and what is in food for 100 g. After one unit of volume, energy or weight, `/100km` and `/100 g` are part of the unit: `7.2 L/100km`. After `->` it goes with any unit: `-> 円/100g`. Elsewhere a number after `/` divides: `1000円/5kg` is `200円/kg`.
 - `1/2 h` could be half an hour or one in two hours, and `3 m² ^ 2` could be read in two ways as well. Both are errors. `1 h / 2` and `1 / (2 h)` say what is meant.
 
 ### Calculating with them
@@ -618,9 +628,11 @@ The name of a unit means the same in every program, whatever its language. That 
 | `a ^ n` | for a whole `n` |
 | `a -> unit` | the same amount in another unit of the same kind |
 
+Some units are two others in one word, and Lang knows it when they are multiplied or divided: `60 mph * 2 h` is `120 mi`, `100 W * 3 h` is `300 Wh`, `1 kWh / 100 W` is `10 h`, `1500 W / 100 V` is `15 A` and `5 GB / 100 Mbps` is `400 s`.
+
 A plain number does not go with a quantity, and neither do quantities of different kinds: adding, comparing or converting them is an error. Only 0 is the same in every unit. It can be added to any quantity, compared with it and converted, so that a sum can begin with `0`.
 
-Converting is exact. A quantity is shown with a space before a unit that starts with a Latin or Greek letter, and without one otherwise. The names of units that Lang knows change with the number, by the rules of their language: `1 day`, `2 days`, `1.5 days`, but `1.5 jour`.
+Converting is exact. A quantity is shown with a space before a unit that starts with a Latin or Greek letter, and without one otherwise. The names of units that Lang knows change with the number, by the rules of their language: `1 day`, `2 days`, `1.5 days`, but `1.5 jour`. Below the line of a fraction there is always one of them: `10 kWh/day`.
 
 ```lang
 print(5 km + 300 m, 90 km / 2 h, 3 m * 4 m, 10 m / 2 m, 1.5 h -> min)

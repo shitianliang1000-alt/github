@@ -1914,8 +1914,14 @@ fn code_in_text(p, start, end) {
     # "{" + "}" reads as one text with " + " in its { }. When what is there
     # starts with a quote and is no real expression, the { was surely meant
     # as a character.
+    first = p.mistake == nil
     wrong(p, start - 1, start, messages.say("a \{\{ inside a string starts an expression"),
       messages.say("to write a literal \{\{, use \\\{\{ or \{\{\{\{"))
+    if first {
+      p.mistake.fixes = [
+        {start: start - 1, end: start, text: "\\\{"}, {start: end, end: end + 1, text: "\\\}"}
+      ]
+    }
   } else if m != nil {
     wrong(p, m.start, m.end, m.message, m.hint)
   }
@@ -1960,7 +1966,7 @@ fn number_here(p, text, sign, start, end) {
     return e
   }
   # km/h: / and * between units have no spaces around them.
-  while (is_at(p, "/") or is_at(p, "*")) and kind_at(p, 1) == "name" and
+  while (is_at(p, "/") or is_at(p, "*")) and (kind_at(p, 1) == "name" or is_per_hundred(p, total.terms)) and
       not p.toks.spaced[p.i] and not p.toks.spaced[p.i + 1] {
     power = 1
     if is_at(p, "/") {
@@ -2081,10 +2087,32 @@ fn unit_follows(p) {
   return not (kind_at(p, 1) == "op" and val_at(p, 1) in units.NOT_BEFORE)
 }
 
+# Whether /100km comes next, after a unit for fuel or energy: 7.2 L/100km is
+# how much a car needs. Other numbers after a / are divided by: 1000円/5人.
+fn is_per_hundred(p, terms) {
+  if len(terms) != 1 or terms[1][2] != 1 or not is_at(p, "/") or kind_at(p, 1) != "num" or
+      val_at(p, 1) != "100" or kind_at(p, 2) != "name" {
+    return false
+  }
+  per = units.resolve(val_at(p, 2))
+  return per.unit != nil and per.power == 1 and per.unit.dimension == units.DIMENSIONS.length and
+    any(["volume", "energy", "mass"], kind => units.DIMENSIONS[kind] == terms[1][1].dimension)
+}
+
 # One unit and maybe ^n: {number, terms} (see units.meant), without terms for
 # a number word.
 fn unit_here(p) {
   one = {number: 1, terms: []}
+  if kind(p) == "num" and kind_at(p, 1) == "name" {
+    # The 100km of L/100km
+    name = val(p) + val_at(p, 1)
+    if units.count_in(name) != nil {
+      advance(p)
+      p.info.units[start_here(p)] = true
+      advance(p)
+      return units.meant(name, 1)
+    }
+  }
   if kind(p) != "name" {
     hint = nil
     if is_kw(p, "in") {

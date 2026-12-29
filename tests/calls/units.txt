@@ -51,7 +51,7 @@ sum([]) -> km → 0 km
 5 km / 20 min -> km/h → 15 km/h
 60 km/h * 30 min → 30 km
 60 km/h * 1.5 h → 90 km
-100 W * 3 h → 300 W·h
+100 W * 3 h → 300 Wh
 100 W * 3 h -> kWh → 0.3 kWh
 31円/kWh * 100 W * 3 h → 9.3円
 1 kWh -> J → 3600000 J
@@ -61,6 +61,34 @@ sum([]) -> km → 0 km
 5 km / 1000 m → 5
 sqrt(9 m^2) → 3 m
 sqrt(9 m) → error[unit]: the square root of 9 m has no unit
+
+# units that are two others in one word
+60 mph * 2.5 h → 150 mi
+300 mi / 60 mph → 5 h
+60 mph / 10 s → 6 mph/s
+20 kn * 3 h → 60 nmi
+100 Mbps * 1 h -> GB → 45 GB
+5 GB / 100 Mbps → 400 s
+2 kW * 30 min → 1 kWh
+100 W * 10 s → 1000 J
+1 kWh / 100 W → 10 h
+6 kWh / 5 h → 1.2 kW
+3000 mAh / 500 mA → 6 h
+3.7 V * 5000 mAh → 18.5 Wh
+1500 W / 100 V → 15 A
+300 kWh / 30 days → 10 kWh/day
+300 kWh / 30日 → 10 kWh/日
+5 km/h / 2 → 2.5 km/h
+
+# for 100 km, for 100 g
+7.2 L/100km * 350 km → 25.2 L
+7.2 L/100km == 0.072 L/km → true
+24 L / 300 km -> L/100km → 8 L/100km
+16 kWh/100km * 250 km → 40 kWh
+500 kcal/100 g * 30 g → 150 kcal
+198円 / 100 g -> 円/100g → 198円/100g
+1000円/5kg → 200円/kg
+num("7.2 L/100km") → 7.2 L/100km
 
 # ^ belongs to the unit, whatever the spaces, unless there are ( )
 3 m^2 → 3 m²

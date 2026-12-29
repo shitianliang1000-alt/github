@@ -69,6 +69,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
 |---|---|---|---|---|
 | `print(a, b, …)` | 値を空白で区切って表示し、改行します | shows values separated by spaces, then starts a new line | `print("total:", 3 kg)` | `total: 3 kg` |
+| `table(rows)` | 辞書のリスト（CSV を読んだものなど）を表にします。画面の中ではその部品になり、ほかでは列をそろえた文字で表示します | shows a list of maps, such as a CSV file that was read, as a table: a part of the window in a window, and text with straight columns elsewhere | `table([{name: "tea", price: $3}])` |  |
 | `input(prompt?)` | キーボードから1行読みます（入力が終わっていれば nil） | reads one line from the keyboard (nil when the input has ended) | `name = input("Name? ")` |  |
 | `exit(code?)` | プログラムを終えます（終了コードは省略すると 0） | stops the program (exit code 0 unless given) | `exit(1)` |  |
 | `sleep(time)` | 指定した時間だけ待ちます（単位のない数は秒） | waits for a while (a plain number means seconds) | `sleep(500 ms)` |  |
@@ -120,7 +121,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `bit_not(a)` | すべてのビットを反転します（-a - 1 になります） | flips every bit (gives -a - 1) | `bit_not(5)` | `-6` |
 | `shift_left(a, n)` | 左に n ビットずらします（a × 2ⁿ） | shifts left by n bits (a × 2ⁿ) | `shift_left(1, 10)` | `1024` |
 | `shift_right(a, n)` | 右に n ビットずらします（2ⁿ で割って切り捨て） | shifts right by n bits (divides by 2ⁿ, rounding down) | `shift_right(1024, 3)` | `128` |
-| `format(x, digits?)` | 3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。日付には "yyyy/mm/dd"、時間には "h:mm" のように書き方を渡します | text with thousands separators (digits: places after the point). For a date it takes how to write it, "yyyy/mm/dd", and for hours "h:mm" | `format(1234567.891, 2)` | `"1,234,567.89"` |
+| `format(x, digits?)` | 3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。日付には "yyyy/mm/dd"、時間には "h:mm" のように書き方を渡します。"000" なら 7 は 007 になります | text with thousands separators (digits: places after the point). For a date it takes how to write it, "yyyy/mm/dd", and for hours "h:mm". With "000", 7 is 007 | `format(1234567.891, 2)` | `"1,234,567.89"` |
 | `random()` | 0 以上 1 未満の乱数 | a random number from 0 up to (not including) 1 | `random()` |  |
 | `random_int(a, b)` | a 以上 b 以下の整数の乱数 | a random whole number from a to b | `random_int(1, 6)` |  |
 | `choice(list)` | ランダムに1つ選びます | picks one item at random | `choice(["rock", "paper", "scissors"])` |  |
@@ -175,7 +176,9 @@ Functions marked 🔒 can only be used when the program declares the permission 
 |---|---|---|---|---|
 | `upper(text)` | 大文字にします | to capital letters | `upper("abc")` | `"ABC"` |
 | `lower(text)` | 小文字にします | to small letters | `lower("ABC")` | `"abc"` |
+| `align(x, width, side?)` | 画面での幅が width になるまで空白を足します。全角の文字は 2 と数えます。side は "左"、"中央"、"右" で、なければ数は右、ほかは左に寄せます | adds spaces until x is that wide on the screen, where 日本 takes 4. The side is "left", "center" or "right"; without it, numbers stand at the right and everything else at the left | `[align("tea", 5), align(5, 3)]` | `["tea  ", "  5"]` |
 | `trim(text)` | 前後の空白を取り除きます | removes spaces at both ends | `trim("  hi  ")` | `"hi"` |
+| `normalize(text)` | 全角の英数字・記号・空白と半角カナを、ふつうの文字にそろえます | writes full-width letters, digits, signs and spaces, and half-width kana, as the usual ones | `normalize("ＡＢＣ－１２３　ｶﾅ")` | `"ABC-123 カナ"` |
 | `split(text, sep?)` | sep で区切って分けます（省略すると空白で） | splits at sep (at spaces if omitted) | `split("a,b,c", ",")` | `["a", "b", "c"]` |
 | `split_lines(text)` | 行ごとに分けます | splits into lines | `split_lines("a\nb")` | `["a", "b"]` |
 | `join(list, sep?)` | つなげて1つの文字列にします | joins the items into one text | `join(["a", "b", "c"], "-")` | `"a-b-c"` |
@@ -225,6 +228,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | English | 日本語 | 中文 | 한국어 | Español | Français | Português |
 |---|---|---|---|---|---|---|
 | `print` | `表示` | `打印` | `출력` | `imprimir` | `afficher` | `mostrar` |
+| `table` | `表` | `表格` | `표` | `tabla` | `tableau` | `tabela` |
 | `input` | `入力` | `输入` | `입력` | `leer` | `lire` | `ler` |
 | `exit` | `終了` | `退出` | `종료` | `salir` | `quitter` | `sair` |
 | `sleep` | `待つ` | `等待` | `기다리기` | `esperar` | `attendre` | `aguardar` |
@@ -306,7 +310,9 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `get` | `取得` | `获取` | `가져오기값` | `obtener` | `obtenir` | `obter` |
 | `upper` | `大文字` | `大写` | `대문자` | `mayúsculas` | `majuscules` | `maiúsculas` |
 | `lower` | `小文字` | `小写` | `소문자` | `minúsculas` | `minuscules` | `minúsculas` |
+| `align` | `そろえる` | `对齐` | `줄맞춤` | `alinear` | `aligner` | `alinhar` |
 | `trim` | `空白除去` | `去空白` | `공백제거` | `recortar` | `rogner` | `aparar` |
+| `normalize` | `正規化` | `规范化` | `정규화` | `normalizar` | `normaliser` | `normalizar` |
 | `split` | `分割` | `分割` | `나누기` | `dividir` | `découper` | `dividir` |
 | `split_lines` | `行分割` | `分行` | `줄나누기` | — | — | — |
 | `join` | `結合` | `连接` | `합치기` | `unir` | `joindre` | `juntar` |
@@ -347,6 +353,7 @@ When calling a function, these words work too (unless the program defines the sa
 | 関数 / Function | ほかの言い方 / Other words |
 |---|---|
 | `print` | `show`, `display`, `say`, `echo`, `puts`, `println`, `output`, `writeln`, `write_line`, `見せる`, `出力`, `書き出す`, `プリント`, `言う`, `显示`, `顯示`, `输出`, `輸出`, `展示`, `보여주기`, `보이기`, `표시`, `인쇄`, `말하기`, `muestra`, `muestre`, `enseñar`, `escribir`, `montrer`, `imprimer`, `écrire`, `ecrire`, `exibir`, `exiba`, `escrever` |
+| `table` | `一覧表`, `tabulate`, `print_table`, `show_table` |
 | `input` | `ask`, `prompt`, `read_line`, `readline`, `gets`, `聞く`, `尋ねる`, `受け取る`, `询问`, `詢問`, `读入`, `讀入`, `묻기`, `질문`, `입력받기`, `preguntar`, `pedir`, `demander`, `perguntar` |
 | `exit` | `quit` |
 | `sleep` | `wait`, `pause`, `待機` |
@@ -360,6 +367,7 @@ When calling a function, these words work too (unless the program defines the sa
 | `push` | `append`, `add`, `push_back`, `加える`, `付け加える`, `付け足す`, `加入`, `附加`, `넣기`, `붙이기`, `añadir`, `anadir`, `rajouter`, `acrescentar`, `anexar` |
 | `remove` | `delete`, `erase`, `消す`, `取り除く`, `除く`, `移除`, `去掉`, `刪除`, `제거`, `지우기`, `quitar`, `borrar`, `enlever`, `effacer`, `excluir`, `apagar` |
 | `sort` | `並び替え`, `並べる`, `ソート`, `整列`, `排列`, `ordonner`, `classer`, `classificar` |
+| `sorted` | `sort_by`, `sort_values`, `order_by`, `sortBy`, `orderBy` |
 | `reverse` | `reversed` |
 | `sum` | `total`, `総和`, `総計`, `总和`, `總和`, `合计`, `총합`, `sumar`, `additionner`, `somar` |
 | `avg` | `average`, `mean`, `平均値`, `평균값`, `media` |
@@ -367,6 +375,8 @@ When calling a function, these words work too (unless the program defines the sa
 | `max` | `最大値`, `최댓값` |
 | `any` | `some` |
 | `all` | `every` |
+| `json_parse` | `from_json`, `parse_json`, `fromJSON` |
+| `json_text` | `to_json`, `toJSON` |
 | `group` | `group_by`, `groupBy`, `groupby`, `グループ化`, `分類`, `分組`, `그룹화` |
 | `copy` | `clone`, `duplicate`, `コピー`, `複写`, `複制` |
 | `steps` | `步進` |
@@ -375,6 +385,7 @@ When calling a function, these words work too (unless the program defines the sa
 | `has` | `has_key`, `hasKey`, `contains_key`, `containsKey` |
 | `upper` | `uppercase`, `upcase`, `to_upper`, `toUpperCase` |
 | `lower` | `lowercase`, `downcase`, `to_lower`, `toLowerCase` |
+| `align` | `ljust`, `pad_right`, `padEnd`, `揃える`, `桁揃え`, `對齊` |
 | `trim` | `strip` |
 | `split_lines` | `splitlines` |
 | `replace` | `replace_all`, `replaceAll` |

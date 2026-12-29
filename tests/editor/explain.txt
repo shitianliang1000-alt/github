@@ -104,3 +104,23 @@ print(1
 ---
 1:8 fin inattendue du programme (il fallait ))
   le « ( » de la ligne 1 n'est jamais fermé
+
+=== a variable with the name of the function that made it
+? explain en
+read_text = read_text("a.txt")
+print(read_text)
+---
+This program (2 lines, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  • reads files
+  • prints to the screen
+  network: never (Lang has no network access)
+
+■ Tests
+  0
+
+⚠ 1 problem and no warnings

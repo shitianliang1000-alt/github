@@ -11,13 +11,13 @@ Results: Large number, Table, Bar chart, Line chart
 Look: Color, Text color, Background, Size, Font, Bold, Italic, Underline, Align, Line height, Letter spacing, Corners, Border, Shadow, Padding, Margin, Gap, Width, Height, Columns, Theme
 Building blocks: if condition { … }, if condition { … } else { … }, for item in items { … }, repeat 3 { … }, while condition { … }, fn name(x) { … }, match x { … }, try { … } catch problem { … }, class Name { … }, test "name" { … }
 Calculation: =, +, -, *, /, ^, mod, %, to
-Window: window, button, row, card, color, design, heading, image, checkbox, slider, select, table, chart, line_chart, show_big, reset, timer
-Output and input: print, input, exit, sleep, args, error
+Window: window, button, row, card, color, design, heading, image, checkbox, slider, select, chart, line_chart, show_big, reset, timer
+Output and input: print, table, input, exit, sleep, args, error
 Kinds and conversion: len, type, str, num, unit, value, approx, exact
 Numbers: abs, round, floor, ceil, sqrt, sin, cos, tan, asin, acos, atan, atan2, degrees, radians, log, exp, gcd, lcm, factorial, hex, bin, oct, bit_and, bit_or, bit_xor, bit_not, shift_left, shift_right, format, random, random_int, choice, shuffle
 Lists: push, pop, insert, remove, sort, sorted, reverse, map, filter, reduce, sum, avg, min, max, count, any, all, first, last, contains, index_of, unique, group, copy, union, intersection, difference, zip, steps
 Maps: keys, values, has, get
-Text: upper, lower, trim, split, split_lines, join, replace, starts_with, ends_with, chars, code_point, from_code_point
+Text: upper, lower, align, trim, normalize, split, split_lines, join, replace, starts_with, ends_with, chars, code_point, from_code_point
 Date and time: now, today, date, years_between, months_between, time
 Data formats: json_parse, json_text
 Files: read_text, read_lines, read_csv, read_bytes, write_text, append_text, write_bytes, write_csv, file_exists, list_files, env
@@ -47,13 +47,13 @@ Colors: red #e5352c, orange #f26a0d, yellow #f8c400, lime #8fc31f, green #1c9c4c
 見た目: 色, 文字色, 背景, 大きさ, 書体, 太字, 斜体, 下線, そろえ, 行間, 字間, 角, 枠線, 影, 余白, 外側の余白, 間隔, 幅, 高さ, 列, テーマ
 組み立て: もし 条件 なら { … }, もし 条件 なら { … } でなければ { … }, それぞれ 要素 を リスト から { … }, 3回 繰り返す { … }, 条件 の間 { … }, 関数 名前(x) { … }, 場合分け x { … }, 試す { … } 失敗したら 問題 { … }, クラス 名前 { … }, テスト 「名前」 { … }
 計算: =, +, -, *, /, ^, 余り, %, 換算
-画面: 画面, ボタン, 横並び, カード, 色, デザイン, 見出し, 画像, チェック, スライダー, 選択, 表, グラフ, 折れ線グラフ, 大きく表示, リセット, タイマー
-表示と入力: 表示, 入力, 終了, 待つ, コマンド引数, エラー
+画面: 画面, ボタン, 横並び, カード, 色, デザイン, 見出し, 画像, チェック, スライダー, 選択, グラフ, 折れ線グラフ, 大きく表示, リセット, タイマー
+表示と入力: 表示, 表, 入力, 終了, 待つ, コマンド引数, エラー
 種類と変換: 長さ, 型, 文字列, 数値, 単位, 値, 近似, 正確
 数: 絶対値, 四捨五入, 切り捨て, 切り上げ, 平方根, sin, cos, tan, asin, acos, atan, atan2, 角度, ラジアン, 対数, exp, 最大公約数, 最小公倍数, 階乗, hex, bin, oct, bit_and, bit_or, bit_xor, bit_not, shift_left, shift_right, 書式, 乱数, 整数乱数, 選ぶ, 混ぜる
 リスト: 追加, 取り出す, 挿入, 削除, 並べ替え, 並べ替えた, 逆順, 変換, 絞り込み, 畳み込み, 合計, 平均, 最小, 最大, 数える, どれか, すべて, 最初, 最後, 含む, 位置, 重複なし, グループ分け, 複製, 和集合, 共通部分, 差集合, 組にする, 刻み
 辞書: キー一覧, 値一覧, 持つ, 取得
-文字列: 大文字, 小文字, 空白除去, 分割, 行分割, 結合, 置換, で始まる, で終わる, 文字一覧, 文字コード, コードの文字
+文字列: 大文字, 小文字, そろえる, 空白除去, 正規化, 分割, 行分割, 結合, 置換, で始まる, で終わる, 文字一覧, 文字コード, コードの文字
 日付と時刻: 現在時刻, 今日, 日付, 経過年数, 経過月数, 時刻
 データ形式: JSON読込, JSON文字列
 ファイル: ファイル読込, 行読込, CSV読込, バイト読込, ファイル書込, ファイル追記, バイト書込, CSV書込, ファイルがある, ファイル一覧, 環境変数

@@ -1159,6 +1159,36 @@ fn b_format(v) {
 }
 
 # The same with so many digits after the point.
+fn is_zeros(t) {
+  n = core.tlen(t)
+  if n == 0 {
+    return false
+  }
+  for i in 0..<n {
+    if core.tchar(t, i) != 48 {
+      return false
+    }
+  }
+  return true
+}
+
+# format(7, "000"): a whole number with at least so many digits.
+fn with_zeros(v, size) {
+  if not core.is_number(v) or core.is_float(v) or is_fraction(v) {
+    core.fail_arg(1, named("format"), said("a whole number"), v)
+  }
+  t = core.show(without_sign(v))
+  sb = core.sb_new()
+  if below_zero(v) {
+    core.sb_char(sb, 45)
+  }
+  for i in core.tlen(t)..<size {
+    core.sb_char(sb, 48)
+  }
+  core.sb_text(sb, t)
+  return core.sb_done(sb)
+}
+
 fn b_format_to(v, places) {
   if DATES == 1 {
     if core.is_date(v) {
@@ -1175,6 +1205,11 @@ fn b_format_to(v, places) {
       core.fail(said("type"), core.say1(said("a \{} cannot be written in this form"), core.kind_name(v)),
         core.say2(said("\{} is today's date, and \{} has the time too"), core.say1("\{}()", named("today")),
           core.say1("\{}().text", named("now"))))
+    }
+  }
+  if core.is_text(places) {
+    if is_zeros(places) {
+      return with_zeros(v, core.tlen(places))
     }
   }
   places = core.want_int(places, 2, named("format"))

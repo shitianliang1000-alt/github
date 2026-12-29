@@ -126,6 +126,10 @@ fn written(terms) {
   for term in terms {
     power = abs(term[2])
     name = term[1].name
+    if term[2] < 0 and units.forms(name) != nil {
+      # 10 kWh/day, also for 300 kWh / 30 days
+      name = units.forms(name).one
+    }
     if power > 1 {
       name += units.superscript(power)
     }
@@ -938,6 +942,10 @@ fn in_text(text) {
 }
 
 fn without_minus(text) {
+  if starts_with(text, "\\") {
+    # The yen sign of files in Shift_JIS, which is a backslash elsewhere.
+    text = "¥" + after(text, 1)
+  }
   sign = ""
   for one in SIGNS {
     if starts_with(text, one) {
@@ -1028,11 +1036,26 @@ fn in_units(text) {
       return nil
     }
     text = after(text, 1)
+    digits = ""
+    if sign < 0 {
+      # L/100km and L/100 km
+      digits = join(units.take_while(chars(text), c => c >= "0" and c <= "9"))
+      text = after(text, len(digits))
+      if digits != "" and starts_with(text, " ") {
+        text = after(text, 1)
+      }
+    }
     name = in_first(text)
     if not core.rt_is_unit_name(name) {
       return nil
     }
     text = after(text, len(name))
+    if digits != "" {
+      name = digits + name
+      if units.count_in(name) == nil {
+        return nil
+      }
+    }
     power = 1
     if starts_with(text, "^") {
       digits = units.part_before(after(text, 1), "/*·")

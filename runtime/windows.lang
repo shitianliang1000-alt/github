@@ -11,6 +11,7 @@
 import "core"
 import "designs"
 import "fields"
+import "grid"
 import "json"
 import "looks"
 import "page"
@@ -646,89 +647,27 @@ fn b_big_only(value) {
   b_big("", value)
 }
 
-fn is_map(v) {
-  return type(v) == "map"
-}
-
-fn is_list(v) {
-  return page.rt_is_list(v)
-}
-
-fn is_count(v) {
-  return type(v) == "number" or core.rt_is_amount(v)
-}
-
-# The rows of a table as lists, and the titles of its columns, or nil.
-fn rows_of(v, name) {
-  if is_map(v) {
-    return {titles: nil, rows: map(keys(v), key => [key, v[key]])}
-  }
-  if not is_list(v) or any(v, row => not is_map(row) and not is_list(row)) {
-    core.rt_bad_arg(1, name, said("a list of maps"), v)
-  }
-  titles = []
-  if any(v, row => not is_map(row)) {
-    if any(v, row => not is_list(row)) {
-      core.rt_bad_arg(1, name, said("a list of maps"), v)
-    }
-    if any(v[1], title => title != nil and type(title) != "string") {
-      return {titles: nil, rows: map(v, row => row + [])}
-    }
-    # The first list has only texts: these are the titles.
-    return {titles: map(v[1], title => fields.shown(title)), rows: map(v[2..len(v)], row => row + [])}
-  }
-  known = {}
-  for row in v {
-    for key in keys(row) {
-      if not has(known, key) {
-        known[key] = true
-        push(titles, key)
-      }
-    }
-  }
-  return {titles: titles, rows: map(v, row => map(titles, title => get(row, title)))}
-}
-
-fn widest(rows) {
-  most = 0
-  for row in rows {
-    most = max(most, len(row))
-  }
-  return most
-}
-
-fn column(rows, i) {
-  return map(rows, row => item_of(row, i))
-}
-
-fn item_of(row, i) {
-  if i > len(row) {
-    return nil
-  }
-  return row[i]
-}
-
 fn b_table(v) {
   name = named("table")
-  want_window(name)
-  found = rows_of(v, name)
+  if NOW.window == nil {
+    # Outside the window it is text, as in a program that has none.
+    grid.b_table(v)
+    return nil
+  }
+  found = grid.rows_of(v, name)
   rows = found.rows
-  most = widest(rows)
+  most = grid.widest(rows)
   if found.titles != nil {
     most = max(most, len(found.titles))
   }
-  counts = []
-  for i in 1..most {
-    items = filter(column(rows, i), item => item != nil)
-    push(counts, len(items) > 0 and all(items, is_count))
-  }
+  counts = grid.counts_of(rows, most)
   shown = rows
   if len(rows) > MOST_ROWS {
     shown = rows[1..MOST_ROWS]
   }
   put({
     k: "table", titles: found.titles, counts: counts, more: len(rows) - len(shown),
-    rows: map(shown, row => map(row, item => fields.shown(item)))
+    rows: grid.texts_of(shown, most)
   })
 }
 
@@ -744,10 +683,10 @@ fn chart(v, name, kind, most) {
   want_window(name)
   labels = []
   series = []
-  if is_map(v) {
+  if grid.is_map(v) {
     labels = keys(v)
     series = [{title: "", values: values(v)}]
-    if len(v) > 0 and all(values(v), is_map) {
+    if len(v) > 0 and all(values(v), grid.is_map) {
       # A map for each color: the names are those of all of them.
       titles = labels
       labels = []
@@ -760,32 +699,32 @@ fn chart(v, name, kind, most) {
       }
       series = map(titles, one => {title: one, values: map(labels, label => get(v[one], label, nil))})
     }
-  } else if is_list(v) and all(v, is_count) {
+  } else if grid.is_list(v) and all(v, grid.is_count) {
     labels = map(1..len(v), i => str(i))
     series = [{title: "", values: v + []}]
   } else {
-    found = rows_of(v, name)
+    found = grid.rows_of(v, name)
     titles = found.titles
     if titles == nil {
-      titles = map(1..widest(found.rows), i => "")
+      titles = map(1..grid.widest(found.rows), i => "")
     }
     place = nil
     for i, title in titles {
-      items = filter(column(found.rows, i), item => item != nil)
-      if len(items) > 0 and all(items, is_count) and (place != nil or i > 1) {
-        push(series, {title: title, values: column(found.rows, i)})
+      items = filter(grid.column(found.rows, i), item => item != nil)
+      if len(items) > 0 and all(items, grid.is_count) and (place != nil or i > 1) {
+        push(series, {title: title, values: grid.column(found.rows, i)})
       } else if place == nil {
         place = i
       }
     }
     if place != nil {
-      labels = map(column(found.rows, place), item => fields.shown(item))
+      labels = map(grid.column(found.rows, place), item => fields.shown(item))
     }
   }
   sample = nil
   for one in series {
     for x in one.values {
-      if x != nil and not is_count(x) {
+      if x != nil and not grid.is_count(x) {
         core.rt_bad_arg(1, name, said("numbers for the names"), x)
       }
       if sample == nil and x != nil {
@@ -794,7 +733,7 @@ fn chart(v, name, kind, most) {
     }
   }
   if sample == nil {
-    if len(labels) > 0 or not is_map(v) and len(v) > 0 {
+    if len(labels) > 0 or not grid.is_map(v) and len(v) > 0 {
       core.rt_bad_arg(1, name, said("numbers for the names"), v)
     }
     series = []

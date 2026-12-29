@@ -10,7 +10,7 @@
 
 import "../language/messages"
 import "../language/unseen"
-import "speak"
+import "../runtime/widths"
 
 # `p` is a problem as language/check.lang describes it, and `text` the program
 # in the file of this name.
@@ -120,7 +120,7 @@ fn width(text) {
     if ch == "\t" {
       columns += 4
     } else {
-      columns += speak.width_of(code_point(ch))
+      columns += widths.of_letter(code_point(ch))
     }
   }
   return columns

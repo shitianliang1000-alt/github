@@ -498,6 +498,8 @@ print(x.toFixed(2), [1].forEach(print))
 "a".zfill(3)
 ---
 1:1-1:10 error name: there is no function named 'zfill'
+  in Lang this is written: format(num("a"), "000")
+  1:1-1:13 becomes "format(num(\"a\"), \"000\")"
 
 === if after then
 ? problems en
@@ -830,3 +832,250 @@ print("ok");
 ---
 1 changes
 print("ok");
+
+=== widths and forms of numbers in a text of Python
+? mend en
+name = "Tea"; price = 1234.5; share = 0.256
+print(f"{name:<10}{price:>12,.2f}")
+print(f"{7:03d}|{share:.1%}|{price:,.0f}|{name:^9}|{42:>6}")
+---
+9 changes
+name = "Tea"; price = 1234.5; share = 0.256
+print("{align(name, 10, "left")}{align(format(price, 2), 12, "right")}")
+print("{format(7, "000")}|{format(share -> %, 1)}|{format(price, 0)}|{align(name, 9, "center")}|{align(42, 6, "right")}")
+
+=== and those that Lang cannot write
+? problems en
+name = "Tea"
+print(f"{name:*^20}")
+---
+2:8-2:21 error syntax: unexpected '"{name:*^20}"' (expected ))
+  in Lang this is written: "{name:*^20}"
+  2:7-2:8 becomes ""
+
+=== methods that fill a text up
+? mend en
+code = "42"
+n = 7
+print(code.rjust(6), code.ljust(6), code.center(6), str(n).zfill(3), code.zfill(5))
+print(n.toString().padStart(3, "0"), code.padEnd(8), format(3.14159, ".2f"))
+---
+6 changes
+code = "42"
+n = 7
+print(align(code, 6, "right"), code.ljust(6), align(code, 6, "center"), format(n, "000"), format(num(code), "00000"))
+print(format(n, "000"), code.padEnd(8), format(3.14159, 2))
+
+=== a spreadsheet's way to write numbers
+? mend en
+total = 1234.5
+print(format(total, "#,##0.00"), format(total, "0.0"))
+---
+2 changes
+total = 1234.5
+print(format(total, 2), format(total, 1))
+
+=== a tuple
+? mend en
+items = [("tea", 3), ("cake", 5)]
+point = (1, 2)
+print(items, point)
+---
+3 changes
+items = [["tea", 3], ["cake", 5]]
+point = [1, 2]
+print(items, point)
+
+=== a loop that takes pairs apart
+? mend en
+for name, price in [("tea", 3), ("cake", 5)]:
+    print(name, price * 2)
+---
+5 changes
+for row in [["tea", 3], ["cake", 5]] {
+    name = row[1]; price = row[2]
+    print(name, price * 2)
+}
+
+=== the same with the names in ( ), and with more of them
+? mend en
+rows = [["tea", 3, 2], ["cake", 5, 1]]
+for a, b, c in rows {
+    print(a, b * c)
+}
+for (a, b, c) in rows { print(a) }
+---
+2 changes
+rows = [["tea", 3, 2], ["cake", 5, 1]]
+for row in rows {
+    a = row[1]; b = row[2]; c = row[3]
+    print(a, b * c)
+}
+for pair in rows { a = pair[1]; b = pair[2]; c = pair[3]; print(a) }
+
+=== numbered pairs
+? mend en
+pairs = [["tea", 3], ["cake", 5]]
+for i, (name, price) in enumerate(pairs, 1):
+    print(i, name, price)
+---
+4 changes
+pairs = [["tea", 3], ["cake", 5]]
+for i, row in pairs {
+    name = row[1]; price = row[2]
+    print(i, name, price)
+}
+
+=== the pairs of JavaScript
+? mend en
+const prices = {tea: 3, cake: 5};
+for (const [name, price] of Object.entries(prices)) {
+    console.log(name, price);
+}
+---
+3 changes
+prices = {tea: 3, cake: 5};
+for name, price in prices {
+    print(name, price);
+}
+
+=== two names count, and that may not be meant
+? problems en
+pairs = [["tea", 3], ["cake", 5]]
+for name, price in pairs {
+    print(name, price)
+}
+---
+2:1-2:25 warning value: 'name' is the number 1, 2, 3, … here, and 'price' the whole item, such as ["tea", 3]
+  in Lang this is written: for row in pairs { name = row[1]; price = row[2]; … }
+  2:1-2:27 becomes "for row in pairs {\n    name = row[1]; price = row[2]"
+
+=== nothing to say where the second name is used as the list that it is
+? problems en
+pairs = [["tea", 3], ["cake", 5]]
+for i, pair in pairs {
+    print(i, pair[1])
+}
+---
+
+=== a table is shown, not printed
+? mend en
+rows = [{a: 1}]
+print(table(rows))
+---
+2 changes
+rows = [{a: 1}]
+table(rows)
+
+=== other names for a table
+? mend en
+rows = [{item: "tea", price: 3}]
+print(tabulate(rows, headers="keys", tablefmt="grid"))
+console.table(rows)
+---
+5 changes
+rows = [{item: "tea", price: 3}]
+tabulate(rows)
+table(rows)
+
+=== arguments by name
+? mend en
+xs = [3, 1, 2]
+print(sorted(xs, reverse=True), sorted(xs, key=lambda x: -x), round(3.14159, digits: 2))
+---
+4 changes
+xs = [3, 1, 2]
+print(sorted(xs, "desc"), sorted(xs, x => -x), round(3.14159, 2))
+
+=== arguments by name in Japanese
+? problems ja
+生徒 = [{名前: "ハナ", 国語: 80}]
+並べ替えた(生徒, 人 => 人.国語, 逆順: 真)
+---
+2:22-2:27 error 型: 並べ替えた には名前付きの引数（逆順: …）を渡せません
+  名前を付けずに、順番どおりに渡します
+  2:22-2:27 becomes "\"降順\""
+
+=== full-width letters
+? problems ja
+住所 = "東京都１－２"
+表示(半角(住所))
+---
+2:4-2:6 error 名前: 「半角」という名前はどこにも定義されていません
+  Lang ではこう書きます: 正規化(text)
+
+=== the largest first in other languages
+? mend es
+xs = [3, 1, 2]
+mostrar(ordenado(xs, descendente: verdadero))
+---
+1 changes
+xs = [3, 1, 2]
+mostrar(ordenado(xs, "descendente"))
+
+=== a table the way pandas works with it
+? mend en
+import pandas as pd
+df = pd.read_csv("sales.csv")
+print(df.head(3))
+print(df["price"].sum(), df.price.mean())
+print(df[df["price"] > 100])
+print(df[df.price > 100 and df.shop == "A"].price.sum())
+print(df.groupby("shop")["price"].sum())
+print(df.sort_values("price", ascending=False))
+---
+9 changes
+needs files.read "."
+df = read_csv("sales.csv")
+print(df.first(3))
+print(df["price"].sum(), df.price.mean())
+print(filter(df, row => row["price"] > 100))
+print(filter(df, row => row.price > 100 and row.shop == "A").price.sum())
+print(group(df, row => row.shop, rows => sum(rows.price)))
+print(df.sort_values(row => row.price, "desc"))
+
+=== the name of a column in the place of a function
+? mend en
+rows = [{shop: "A", price: $3, "in stock": 4}]
+print(sum(rows, "price"), rows.sum("in stock"), map(rows, "shop"))
+print(group(rows, "shop"), sorted(rows, "price"), sorted(rows, "price", "desc"), sorted([3, 1], "desc"))
+---
+6 changes
+rows = [{shop: "A", price: $3, "in stock": 4}]
+print(sum(rows.price), sum(rows["in stock"]), rows.shop)
+print(group(rows, row => row.shop), sorted(rows, row => row.price), sorted(rows, row => row.price, "desc"), sorted([3, 1], "desc"))
+
+=== the same in Japanese
+? mend ja
+売上 = [{店: "東", 金額: 300円}]
+表示(合計(売上, "金額"), 並べ替えた(売上, "金額"), 売上[売上.金額 > 200円])
+---
+3 changes
+売上 = [{店: "東", 金額: 300円}]
+表示(合計(売上.金額), 並べ替えた(売上, 行 => 行.金額), 絞り込み(売上, 行 => 行.金額 > 200円))
+
+=== a position is no condition
+? problems en
+xs = [1, 2, 3]
+i = 1
+print(xs[i], xs[len(xs)], xs[1..2])
+---
+
+=== JSON
+? mend en
+import json
+data = json.loads('{"a": {"b": [1, 2]}}')
+print(json.dumps(data), to_json(data))
+---
+7 changes
+data = json_parse('\{"a": \{"b": [1, 2]\}\}')
+print(json_text(data), to_json(data))
+
+=== files of JSON
+? problems en
+needs files.read "."
+data = read_json("a.json")
+---
+2:8-2:17 error name: 'read_json' is never defined
+  in Lang this is written: json_parse(read_text("data.json"))
+1:1-1:21 warning permission: the declared permission 'files.read' is never used

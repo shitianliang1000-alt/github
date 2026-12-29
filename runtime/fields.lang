@@ -96,11 +96,16 @@ fn marks_of(value, n = 2) {
 }
 
 # The number in a value as people read it, without its unit.
-fn number_text(value) {
+# `cents` is whether an amount of money has them although they are 0.
+fn number_text(value, cents = false) {
   if core.rt_is_amount(value) {
     text = of_amount(core.rt_number_of(value))
-    if core.rt_unit_of(value).cents and len(text) > 2 and text[-2] == "." {
-      text += "0"
+    if core.rt_unit_of(value).cents {
+      if len(text) > 2 and text[-2] == "." {
+        text += "0"
+      } else if cents and not contains(text, ".") {
+        text += ".00"
+      }
     }
     return text
   }
@@ -108,13 +113,13 @@ fn number_text(value) {
 }
 
 # A value as it is shown in a table, for example.
-fn shown(value) {
+fn shown(value, cents = false) {
   if value == nil {
     return ""
   }
   if core.rt_is_amount(value) {
     marks = marks_of(value, core.rt_number_of(value))
-    text = number_text(value)
+    text = number_text(value, cents)
     if marks[1] != "" {
       if starts_with(text, "-") {
         return "-" + marks[1] + text[2..len(text)] + marks[2]

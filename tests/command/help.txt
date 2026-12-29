@@ -188,6 +188,7 @@ $ lang help 並べ替えた
   並べ替えた新しいリスト（辞書ならキーを並べたもの）
   例: 並べ替えた(["bb", "a", "ccc"], s => 長さ(s))  → ["a", "bb", "ccc"]
   名前: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
+  ほかの言い方: sort_by, sort_values, order_by, sortBy, orderBy
 
 === keywords, and how to use them
 $ lang help let var fn return if then else while repeat for in true false nil and or not
@@ -345,6 +346,7 @@ sorted(list, f?, order?)
   a sorted copy (for a map, its keys in order)
   example: sorted(["bb", "a", "ccc"], s => len(s))  → ["a", "bb", "ccc"]
   names: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
+  other words: sort_by, sort_values, order_by, sortBy, orderBy
 
 len(x)
   the number of characters or items
