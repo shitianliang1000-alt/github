@@ -75,6 +75,47 @@ fn text_of(e) {
   return t
 }
 
+# The part for one frame.
+fn text_of_frame(info, place) {
+  old = SB
+  SB = core.sb_new()
+  p = PLACES + 20 * place
+  add_frame(info, place, p, shift_right(load32(p), 12))
+  t = texts.done(SB)
+  SB = old
+  return t
+}
+
+# The same with one line of the program and no marks.
+fn short_text(info, place) {
+  old = SB
+  SB = core.sb_new()
+  file = file_of(place)
+  line = line_of(place)
+  add_frame_line(info, file, line)
+  read_lines(file, line, line)
+  if MANY_LINES > 0 {
+    cut = spaces_at_start(0)
+    write("    ")
+    p = load(LINES) + 4 * cut
+    core.sb_chars(SB, p, load(LINES + 8) - cut)
+    end_line()
+  }
+  t = texts.done(SB)
+  SB = old
+  return t
+}
+
+# The type of an exception, its message and its notes.
+fn text_of_last(e) {
+  old = SB
+  SB = core.sb_new()
+  add_last(e)
+  t = texts.done(SB)
+  SB = old
+  return t
+}
+
 # Shows exceptions with what caused them first. SEEN are those that were
 # shown already.
 var SEEN = 0
@@ -538,8 +579,7 @@ fn add_repeated(count) {
   }
 }
 
-fn add_frame(info, place, p, line) {
-  file = file_of(place)
+fn add_frame_line(info, file, line) {
   write("  File \"")
   write(load(file))
   write("\", line ")
@@ -547,6 +587,11 @@ fn add_frame(info, place, p, line) {
   write(", in ")
   write(load(info + 40))
   end_line()
+}
+
+fn add_frame(info, place, p, line) {
+  file = file_of(place)
+  add_frame_line(info, file, line)
   last = shift_right(load32(p + 4), 12)
   read_lines(file, line, last)
   if MANY_LINES > 0 {

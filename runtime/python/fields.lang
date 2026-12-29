@@ -181,6 +181,71 @@ fn g_exceptions(e) {
   return lists.to_tuple(arg(e, 1))
 }
 
+# A group with other exceptions, but with the same steps and notes.
+fn derived(e, list) {
+  if load32(list + 4) == 0 {
+    return kinds.NONE
+  }
+  made = calls.call1(types.get(e, "derive"), list)
+  if not types.is_a(made, kinds.BASE_EXCEPTION_GROUP) {
+    errors.type_error("derive must return an instance of BaseExceptionGroup")
+  }
+  from = errors.record_of(e)
+  r = errors.record_of(made)
+  store32(r + 4, load32(from + 4))
+  store(r + 16, load(from + 16))
+  store(r + 24, load(from + 24))
+  store(r + 32, load(from + 32))
+  if load(from + 40) != 0 {
+    store(r + 40, lists.to_list(load(from + 40)))
+  }
+  return made
+}
+
+fn g_derive(e, list) {
+  t = errors.tuple2(arg(e, 0), list)
+  return calls.call_all(types.at(kinds.BASE_EXCEPTION_GROUP), t, 0)
+}
+
+# Whether a type, one of several types or a function takes e.
+fn is_meant(e, how) {
+  if types.is_type(how) or types.kind(how) == kinds.TUPLE {
+    return errors.fits(e, how)
+  }
+  return ops.truth(calls.call1(how, e))
+}
+
+# (a group with the exceptions that are meant or None, one with the others)
+fn g_split(e, how) {
+  if is_meant(e, how) {
+    return errors.tuple2(e, kinds.NONE)
+  }
+  yes = lists.new(4)
+  no = lists.new(4)
+  all = g_exceptions(e)
+  for i in 0..<load32(all + 4) {
+    x = load(all + 8 + 8 * i)
+    if types.is_a(x, kinds.BASE_EXCEPTION_GROUP) {
+      both = g_split(x, how)
+      if load(both + 8) != kinds.NONE {
+        core.lpush(yes, load(both + 8))
+      }
+      if load(both + 16) != kinds.NONE {
+        core.lpush(no, load(both + 16))
+      }
+    } else if is_meant(x, how) {
+      core.lpush(yes, x)
+    } else {
+      core.lpush(no, x)
+    }
+  }
+  return errors.tuple2(derived(e, yes), derived(e, no))
+}
+
+fn g_subgroup(e, how) {
+  return load(g_split(e, how) + 8)
+}
+
 # A SyntaxError has its place in a tuple: (file, line, column, text, end
 # line, end column).
 fn place_part(e, i) {
@@ -375,12 +440,20 @@ fn t_frame(t) {
   return frame(load(t + 16), load32(t + 4))
 }
 
-# What a function that runs is known by: +4 the place in it, +8 the function.
+# What a function that runs is known by: +4 the place in it, +8 the function,
+# +16 where it is in the list of frames, or 0 when it is not there any more.
 fn frame(info, place) {
-  f = core.alloc(16)
+  f = core.alloc(24)
   store32(f, kinds.FRAME)
   store32(f + 4, place)
   store(f + 8, info)
+  store(f + 16, 0)
+  return f
+}
+
+fn frame_at(p) {
+  f = frame(load32(p), load32(p + 4))
+  store(f + 16, p)
   return f
 }
 
@@ -397,7 +470,11 @@ fn f_locals(f) {
 }
 
 fn f_back(f) {
-  return kinds.NONE
+  p = load(f + 16) - 8
+  if p <= errors.FRAMES {
+    return kinds.NONE
+  }
+  return frame_at(p)
 }
 
 # Of a frame or a generator.
@@ -433,7 +510,7 @@ fn c_varnames(c) {
 }
 
 fn c_filename(c) {
-  return trace.main_path()
+  return load(trace.FILES + 32 * load32(load(c + 8) + 100))
 }
 
 # ---------------------------------------------------------------- generators, cells, views

@@ -163,6 +163,13 @@ let MODULES = {
     processors: "m_system.processors n", uname: "m_system.uname n",
     leave: "m_system.leave o code", strerror: "m_system.strerror o code"
   },
+  _traces: {
+    caller: "m_tracing.caller o depth", stack: "m_tracing.stack n",
+    steps: "m_tracing.steps o traceback",
+    last_lines: "m_tracing.last_lines o exception",
+    text_of: "m_tracing.text_of o exception",
+    stack_text: "m_tracing.stack_text n"
+  },
   _digests: {
     new: "m_hashes.new e which size parameters",
     more: "m_hashes.more e state data", copy: "m_hashes.copy o state",
@@ -218,11 +225,11 @@ let FIRST = {
 # that is not the one with its name, and the modules that others need.
 let FILES = [
   "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making",
-  "regex", "system", "hashes"
+  "regex", "system", "hashes", "tracing"
 ]
 let USES = {
   _lang: ["making"], _regex: ["regex"], _string: ["string"], _os: ["system"],
-  _digests: ["digests", "hashes"],
+  _digests: ["digests", "hashes"], _traces: ["tracing"],
   sys: ["records", "sys"], time: ["records", "strptime", "time"],
   random: ["digests", "random"]
 }

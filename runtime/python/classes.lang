@@ -583,6 +583,9 @@ fn create(t, p, n, names) {
 
 fn new_error(t, p, n, names) {
   args = lists.tuple_of(p, n)
+  if load32(t + 60) == kinds.BASE_EXCEPTION_GROUP or load32(t + 60) == kinds.EXCEPTION_GROUP {
+    t = check_group(t, p, n)
+  }
   if load32(t + 60) == kinds.OS_ERROR and n >= 2 and n <= 5 and bit_and(load32(t + 4), types.OWN) == 0 {
     # OSError(2, "…") is a FileNotFoundError.
     k = arith.whole(load(p))
@@ -596,6 +599,50 @@ fn new_error(t, p, n, names) {
     names_of_error(e, p + 8 * n, names)
   }
   return e
+}
+
+# Looks at the message and the exceptions of a group, and gives its type.
+fn check_group(t, p, n) {
+  if n != 2 {
+    sb = core.sb_new()
+    texts.add(sb, "BaseExceptionGroup.__new__() takes exactly 2 arguments (")
+    core.sb_int(sb, n)
+    texts.add(sb, " given)")
+    errors.type_error(texts.done(sb))
+  }
+  if not texts.is_text(load(p)) {
+    errors.fail_for("BaseExceptionGroup.__new__() argument 1 must be str, not ", load(p), "")
+  }
+  k = types.kind(load(p + 8))
+  if k != kinds.LIST and k != kinds.TUPLE {
+    errors.type_error("second argument (exceptions) must be a sequence")
+  }
+  list = lists.to_tuple(load(p + 8))
+  many = load32(list + 4)
+  if many == 0 {
+    errors.value_error("second argument (exceptions) must be a non-empty sequence")
+  }
+  usual = true
+  for i in 0..<many {
+    x = load(list + 8 + 8 * i)
+    if not errors.is_error(x) {
+      sb = core.sb_new()
+      texts.add(sb, "Item ")
+      core.sb_int(sb, i)
+      texts.add(sb, " of second argument (exceptions) is not an exception")
+      errors.value_error(texts.done(sb))
+    }
+    if not types.is_a(x, kinds.EXCEPTION) {
+      usual = false
+    }
+  }
+  if load32(t + 60) == kinds.EXCEPTION_GROUP and not usual {
+    errors.type_error("Cannot nest BaseExceptions in an ExceptionGroup")
+  }
+  if usual and t == types.at(kinds.BASE_EXCEPTION_GROUP) {
+    return types.at(kinds.EXCEPTION_GROUP)
+  }
+  return t
 }
 
 # ImportError(…, name=…), AttributeError(…, name=…, obj=…)

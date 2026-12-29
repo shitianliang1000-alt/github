@@ -1,0 +1,235 @@
+'{message}' ('m 1', False, '{message}')
+'{message:>10}|{levelno:05d}' ('       m 1|00030', False, '{message:>10}|{levelno:05d}')
+'{n:.2f}' ('3.14', False, '{n:.2f}')
+'{n:8.3f}|' ('   3.142|', False, '{n:8.3f}|')
+'{thing[k]}' ('[1, 2]', False, '{thing[k]}')
+'{thing[k][0]}' ('1', False, '{thing[k][0]}')
+'{message!r:^12}' ("   'm 1'    ", False, '{message!r:^12}')
+'{message!x}' ('new', 'ValueError', "invalid format: invalid conversion: 'x'")
+'{message:zz}' ('new', 'ValueError', "invalid format: bad specifier: 'zz'")
+'{a b}' ('new', 'ValueError', "invalid format: invalid field name/expression: 'a b'")
+'{}' ('new', 'ValueError', 'invalid format: no fields')
+'{0}' ('format', 'IndexError', 'Replacement index 0 out of range for positional args tuple')
+'{message' ('new', 'ValueError', "invalid format: expected '}' before end of string")
+'message}' ('new', 'ValueError', "invalid format: Single '}' encountered in format string")
+'{{message}}' ('new', 'ValueError', 'invalid format: no fields')
+'{{{message}}}' ('{m 1}', False, '{{{message}}}')
+'{message:{w}}' ('m 1      ', False, '{message:{w}}')
+'{message:<{w}}|' ('m 1      |', False, '{message:<{w}}|')
+'{n:.{w}f}' ('3.141590000', False, '{n:.{w}f}')
+'{n:+.1e}' ('+3.1e+00', False, '{n:+.1e}')
+'{levelno:#x}' ('0x1e', False, '{levelno:#x}')
+'{levelno:,}' ('30', False, '{levelno:,}')
+'{levelno:_d}' ('30', False, '{levelno:_d}')
+'{name.real}' ('format', 'AttributeError', "'str' object has no attribute 'real'")
+'{name.}' ('new', 'ValueError', "invalid format: invalid field name/expression: 'name.'")
+'{thing[}' ('new', 'ValueError', "invalid format: expected '}' before end of string")
+'{thing[]}' ('new', 'ValueError', "invalid format: invalid field name/expression: 'thing[]'")
+'{thing[k]x}' ('new', 'ValueError', "invalid format: invalid field name/expression: 'thing[k]x'")
+'{nope}' ('format', 'ValueError', "Formatting field not found in record: 'nope'")
+'' ('m 1', False, '{message}')
+None ('m 1', False, '{message}')
+'{asctime:.4s}' ('2026', True, '{asctime:.4s}')
+'{message:*^12}' ('****m 1*****', False, '{message:*^12}')
+'{message:=5}' ('format', 'ValueError', "'=' alignment not allowed in string format specifier")
+'{levelno:=+8}' ('+     30', False, '{levelno:=+8}')
+'{n:010.2f}' ('0000003.14', False, '{n:010.2f}')
+'{message:s}{levelname:<10}|' ('m 1WARNING   |', False, '{message:s}{levelname:<10}|')
+'$message' ('m 1', False, '$message')
+'${message}' ('m 1', False, '${message}')
+'$message$name' ('m 1a.b', False, '$message$name')
+'$$message' ('new', 'ValueError', 'invalid format: no fields')
+'$$$message' ('$m 1', False, '$$$message')
+'$' ('new', 'ValueError', "invalid format: bare '$' not allowed")
+'a $ b $message' ('new', 'ValueError', "invalid format: bare '$' not allowed")
+'$message$' ('new', 'ValueError', "invalid format: bare '$' not allowed")
+'${message' ('new', 'ValueError', "invalid format: bare '$' not allowed")
+'${mess age}' ('new', 'ValueError', "invalid format: bare '$' not allowed")
+'$1' ('new', 'ValueError', "invalid format: bare '$' not allowed")
+'${}' ('new', 'ValueError', "invalid format: bare '$' not allowed")
+'$Message' ('format', 'ValueError', "Formatting field not found in record: 'Message'")
+'$nope' ('format', 'ValueError', "Formatting field not found in record: 'nope'")
+'$levelno5' ('format', 'ValueError', "Formatting field not found in record: 'levelno5'")
+'${levelno}5' ('305', False, '${levelno}5')
+'$asc $name' ('format', 'ValueError', "Formatting field not found in record: 'asc'")
+'' ('m 1', False, '${message}')
+None ('m 1', False, '${message}')
+'$é $name' ('new', 'ValueError', "invalid format: bare '$' not allowed")
+'$nameé' ('a.bé', False, '$nameé')
+'no' ('new', 'ValueError', 'invalid format: no fields')
+'$$' ('new', 'ValueError', 'invalid format: no fields')
+'$_x $name' ('format', 'ValueError', "Formatting field not found in record: '_x'")
+'%(message)s' ('m 1', False, '%(message)s')
+'%(message)-10s|' ('m 1       |', False, '%(message)-10s|')
+'%(levelno)05d' ('00030', False, '%(levelno)05d')
+'%(n).2f' ('3.14', False, '%(n).2f')
+'%(message)' ('new', 'ValueError', "Invalid format '%(message)' for '%' style")
+'%(message)y' ('new', 'ValueError', "Invalid format '%(message)y' for '%' style")
+'%s' ('new', 'ValueError', "Invalid format '%s' for '%' style")
+'%' ('new', 'ValueError', "Invalid format '%' for '%' style")
+'%%(message)s' ('%(message)s', False, '%%(message)s')
+'%(a b)s' ('new', 'ValueError', "Invalid format '%(a b)s' for '%' style")
+'%(nope)s' ('format', 'ValueError', "Formatting field not found in record: 'nope'")
+'' ('m 1', False, '%(message)s')
+None ('m 1', False, '%(message)s')
+'%(message)s %d' ('format', 'TypeError', 'not enough arguments for format string')
+'%(levelno)x' ('1e', False, '%(levelno)x')
+'%(n)8.3f|' ('   3.142|', False, '%(n)8.3f|')
+'%(message)*d' ('format', 'TypeError', '* wants int')
+'%(thing)r' ("{'k': [1, 2]}", False, '%(thing)r')
+'%(message) 5s' ('  m 1', False, '%(message) 5s')
+'%()s %(name)s' ('format', 'ValueError', "Formatting field not found in record: ''")
+'100%' ('new', 'ValueError', "Invalid format '100%' for '%' style")
+'%(message)s 100%' ('format', 'ValueError', 'incomplete format')
+'%(name).3s' ('a.b', False, '%(name).3s')
+('5 m 1', False, '%(x)s %(message)s') ('5 m 1', False, '{x} {message}') ('5 m 1', False, '$x $message') ('m 1', False, '%(message)s') ('nothing', False, 'nothing') ('format', 'ValueError', 'Invalid placeholder in string: line 1, col 3')
+'name:' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'name:' for '%' style")]
+'d)>5messagemessage{' [('new', 'ValueError', "invalid format: Single '{' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'd)>5messagemessage{' for '%' style")]
+' name}]' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ' name}]' for '%' style")]
+' $.!r:' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format ' $.!r:' for '%' style")]
+'[{.' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '[{.' for '%' style")]
+'.[!rnamename$message' [('new', 'ValueError', 'invalid format: no fields'), ('.[!rnamenamem 1', False, '.[!rnamename$message'), ('new', 'ValueError', "Invalid format '.[!rnamename$message' for '%' style")]
+'0ds]!r])' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '0ds]!r])' for '%' style")]
+'message name' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'message name' for '%' style")]
+'name' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'name' for '%' style")]
+'names[%%' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'names[%%' for '%' style")]
+'name%(!r]' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'name%(!r]' for '%' style")]
+'.}message' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '.}message' for '%' style")]
+'(' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '(' for '%' style")]
+'.s )0>5' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '.s )0>5' for '%' style")]
+'[message%[(.' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '[message%[(.' for '%' style")]
+'$%' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '$%' for '%' style")]
+'0 [0:}' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '0 [0:}' for '%' style")]
+'].]:0!r' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '].]:0!r' for '%' style")]
+'({}' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '({}' for '%' style")]
+'messagename0' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'messagename0' for '%' style")]
+'0' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '0' for '%' style")]
+'0>5%' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '0>5%' for '%' style")]
+'messagename[(name>5.' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'messagename[(name>5.' for '%' style")]
+'!r0{$' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '!r0{$' for '%' style")]
+'(' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '(' for '%' style")]
+'$$' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '$$' for '%' style")]
+':([' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ':([' for '%' style")]
+'[:}}' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '[:}}' for '%' style")]
+'!r' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '!r' for '%' style")]
+'>5} )]' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>5} )]' for '%' style")]
+'}:s' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '}:s' for '%' style")]
+'%[)' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '%[)' for '%' style")]
+'](' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '](' for '%' style")]
+')}]%' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ')}]%' for '%' style")]
+']%[)' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ']%[)' for '%' style")]
+'}}' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '}}' for '%' style")]
+'.]s' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '.]s' for '%' style")]
+']%' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ']%' for '%' style")]
+'.>50}0:d' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '.>50}0:d' for '%' style")]
+'})dmessage%[' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '})dmessage%[' for '%' style")]
+'!r0name)0%s' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '!r0name)0%s' for '%' style")]
+'.0' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '.0' for '%' style")]
+')message.[' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ')message.[' for '%' style")]
+'d' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'd' for '%' style")]
+'>5.}!r(' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>5.}!r(' for '%' style")]
+')dd[{' [('new', 'ValueError', "invalid format: Single '{' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ')dd[{' for '%' style")]
+'!r{' [('new', 'ValueError', "invalid format: Single '{' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '!r{' for '%' style")]
+'.:dd]' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '.:dd]' for '%' style")]
+'}[!r0 ' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '}[!r0 ' for '%' style")]
+')s({message}:' [(')s(m 1:', False, ')s({message}:'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ')s({message}:' for '%' style")]
+' .>5}' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ' .>5}' for '%' style")]
+'messages{' [('new', 'ValueError', "invalid format: Single '{' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'messages{' for '%' style")]
+'$messagemessage' [('new', 'ValueError', 'invalid format: no fields'), ('format', 'ValueError', "Formatting field not found in record: 'messagemessage'"), ('new', 'ValueError', "Invalid format '$messagemessage' for '%' style")]
+'(d[named' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '(d[named' for '%' style")]
+')d' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ')d' for '%' style")]
+'message' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'message' for '%' style")]
+'$' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '$' for '%' style")]
+'%%(message[' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '%%(message[' for '%' style")]
+'name)%: !r' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'name)%: !r' for '%' style")]
+'!r!r>5' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '!r!r>5' for '%' style")]
+')0.' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ')0.' for '%' style")]
+'{!r{name:' [('new', 'ValueError', "invalid format: expected ':' after conversion specifier"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '{!r{name:' for '%' style")]
+':))smessage' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ':))smessage' for '%' style")]
+']%name$]' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format ']%name$]' for '%' style")]
+'!r{}0 (name' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '!r{}0 (name' for '%' style")]
+'s((d>5.$' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format 's((d>5.$' for '%' style")]
+'0>5%message>5!r' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '0>5%message>5!r' for '%' style")]
+'$[$' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '$[$' for '%' style")]
+'messagemessaged!r0$' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format 'messagemessaged!r0$' for '%' style")]
+'!rname{' [('new', 'ValueError', "invalid format: Single '{' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '!rname{' for '%' style")]
+'{smessage$:' [('new', 'ValueError', "invalid format: unmatched '{' in format spec"), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '{smessage$:' for '%' style")]
+'!r)' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '!r)' for '%' style")]
+'message:!r)]name' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'message:!r)]name' for '%' style")]
+'d])]name$]' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format 'd])]name$]' for '%' style")]
+'0 s(ds' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '0 s(ds' for '%' style")]
+'0name(%' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '0name(%' for '%' style")]
+'{.!r (' [('new', 'ValueError', "invalid format: expected ':' after conversion specifier"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '{.!r (' for '%' style")]
+' $dd{>5' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('format', 'ValueError', "Formatting field not found in record: 'dd'"), ('new', 'ValueError', "Invalid format ' $dd{>5' for '%' style")]
+'message($namemessage' [('new', 'ValueError', 'invalid format: no fields'), ('format', 'ValueError', "Formatting field not found in record: 'namemessage'"), ('new', 'ValueError', "Invalid format 'message($namemessage' for '%' style")]
+'.)])message>5]' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '.)])message>5]' for '%' style")]
+'name' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'name' for '%' style")]
+'}!r' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '}!r' for '%' style")]
+'  .{' [('new', 'ValueError', "invalid format: Single '{' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '  .{' for '%' style")]
+']!r:[}' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ']!r:[}' for '%' style")]
+'message:.' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'message:.' for '%' style")]
+'name' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'name' for '%' style")]
+'!r>5%>5message' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '!r>5%>5message' for '%' style")]
+'${ >5s' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '${ >5s' for '%' style")]
+'>5[name)' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>5[name)' for '%' style")]
+'messaged!r!r.' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'messaged!r!r.' for '%' style")]
+'d named0' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'd named0' for '%' style")]
+'d}' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'd}' for '%' style")]
+'{.{name' [('new', 'ValueError', "invalid format: unexpected '{' in field name"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '{.{name' for '%' style")]
+'>5message!r:{]]' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>5message!r:{]]' for '%' style")]
+'{) !r(' [('new', 'ValueError', "invalid format: expected ':' after conversion specifier"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '{) !r(' for '%' style")]
+'d0!rs[:' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'd0!rs[:' for '%' style")]
+'$name%}' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('a.b%}', False, '$name%}'), ('new', 'ValueError', "Invalid format '$name%}' for '%' style")]
+'[.name)0message]' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '[.name)0message]' for '%' style")]
+':}0' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ':}0' for '%' style")]
+')$message!r}' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), (')m 1!r}', False, ')$message!r}'), ('new', 'ValueError', "Invalid format ')$message!r}' for '%' style")]
+'s ]}' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 's ]}' for '%' style")]
+'message0' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'message0' for '%' style")]
+'>5name:ss{message' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>5name:ss{message' for '%' style")]
+'].{}{)>5' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '].{}{)>5' for '%' style")]
+'$]' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '$]' for '%' style")]
+'$namedd}!r' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('format', 'ValueError', "Formatting field not found in record: 'namedd'"), ('new', 'ValueError', "Invalid format '$namedd}!r' for '%' style")]
+')messagess' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ')messagess' for '%' style")]
+' name[' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ' name[' for '%' style")]
+'%0!r[{)' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '%0!r[{)' for '%' style")]
+'.0%%' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '.0%%' for '%' style")]
+'[..' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '[..' for '%' style")]
+'message{d.name' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'message{d.name' for '%' style")]
+'>50message!rmessage[' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>50message!rmessage[' for '%' style")]
+'[):' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '[):' for '%' style")]
+'0{([!rmessage' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '0{([!rmessage' for '%' style")]
+'s:' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 's:' for '%' style")]
+'0' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '0' for '%' style")]
+'>5message!r' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>5message!r' for '%' style")]
+'{!r[.}0' [('new', 'ValueError', "invalid format: expected ':' after conversion specifier"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '{!r[.}0' for '%' style")]
+'0$!r!r[}' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '0$!r!r[}' for '%' style")]
+'!r' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '!r' for '%' style")]
+'}.):[>5' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '}.):[>5' for '%' style")]
+') ) ' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ') ) ' for '%' style")]
+'$%d' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '$%d' for '%' style")]
+'}}!r>5$]name' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '}}!r>5$]name' for '%' style")]
+'$[' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '$[' for '%' style")]
+'$d$ :' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '$d$ :' for '%' style")]
+'[$' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '[$' for '%' style")]
+' [' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ' [' for '%' style")]
+'{' [('new', 'ValueError', "invalid format: Single '{' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '{' for '%' style")]
+'[' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '[' for '%' style")]
+'0 )' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '0 )' for '%' style")]
+'name' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'name' for '%' style")]
+'d!r>5d($$' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'd!r>5d($$' for '%' style")]
+'(' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '(' for '%' style")]
+'>5({%[:' [('new', 'ValueError', "invalid format: expected '}' before end of string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>5({%[:' for '%' style")]
+'name }' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 'name }' for '%' style")]
+')' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ')' for '%' style")]
+'s}' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format 's}' for '%' style")]
+']0' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format ']0' for '%' style")]
+'{{d%]' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '{{d%]' for '%' style")]
+'>5}>5!rname]%' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>5}>5!rname]%' for '%' style")]
+'0 $!r$ ' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '0 $!r$ ' for '%' style")]
+'$.0 } ' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '$.0 } ' for '%' style")]
+'$[' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "invalid format: bare '$' not allowed"), ('new', 'ValueError', "Invalid format '$[' for '%' style")]
+'):message[' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '):message[' for '%' style")]
+'>5 ' [('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>5 ' for '%' style")]
+'>5} $message}' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('>5} m 1}', False, '>5} $message}'), ('new', 'ValueError', "Invalid format '>5} $message}' for '%' style")]
+'>5 !r.}name)' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '>5 !r.}name)' for '%' style")]
+'.[)names}>5' [('new', 'ValueError', "invalid format: Single '}' encountered in format string"), ('new', 'ValueError', 'invalid format: no fields'), ('new', 'ValueError', "Invalid format '.[)names}>5' for '%' style")]

@@ -352,7 +352,7 @@ fn no_frame(depth) {
   if n < 0 or p <= errors.FRAMES {
     errors.value_error("call stack is not deep enough")
   }
-  return fields.frame(load32(p), load32(p + 4))
+  return fields.frame_at(p)
 }
 
 fn excepthook(type, v, tb) {

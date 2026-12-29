@@ -103,101 +103,100 @@ class Template:
 def _parse(text):
     i = 0
     n = len(text)
-    piece = []
     while i < n:
+        start = i
+        while i < n and text[i] not in "{}":
+            i += 1
+        if i == n:
+            yield text[start:], None, None, None
+            return
         c = text[i]
         i += 1
-        if c not in "{}":
-            j = i
-            while j < n and text[j] not in "{}":
-                j += 1
-            piece.append(text[i - 1:j])
-            i = j
-            continue
         if text[i:i + 1] == c:
-            yield "".join(piece) + c, None, None, None
-            piece = []
+            yield text[start:i], None, None, None
             i += 1
             continue
         if c == "}":
             raise ValueError("Single '}' encountered in format string")
-        if i >= n:
+        if i == n:
             raise ValueError("Single '{' encountered in format string")
+        before = text[start:i - 1]
         start = i
-        depth = 1
-        inside = False
+        # The name goes to the first : or !, or the bracket that ends it.
+        c = ""
         while i < n:
             c = text[i]
-            if c == "[":
-                inside = True
-            elif c == "]":
-                inside = False
-            elif not inside or depth > 1:
-                if c == "{":
-                    depth += 1
-                elif c == "}":
-                    depth -= 1
-                    if depth == 0:
-                        break
             i += 1
-        else:
-            raise ValueError("expected '}' before end of string")
-        field = text[start:i]
-        i += 1
-        end = len(field)
-        inside = False
-        for k, c in enumerate(field):
-            if c == "[":
-                inside = True
-            elif c == "]":
-                inside = False
-            elif c in ":!" and not inside:
-                end = k
+            if c in "}:!":
                 break
-        name, rest = field[:end], field[end:]
+            if c == "{":
+                raise ValueError("unexpected '{' in field name")
+            if c == "[":
+                while i < n and text[i] != "]":
+                    i += 1
+        if c == "" or c not in "}:!":
+            raise ValueError("expected '}' before end of string")
+        name = text[start:i - 1]
         conversion = None
-        if rest[:1] == "!":
-            conversion = rest[1:2]
-            if not conversion:
+        if c == "!":
+            if i == n:
+                raise ValueError("end of string while looking for conversion "
+                                 "specifier")
+            conversion = text[i]
+            i += 1
+            if i < n:
+                c = text[i]
+                i += 1
+                if c not in ":}":
+                    raise ValueError("expected ':' after conversion "
+                                     "specifier")
+        start = i
+        if c != "}":
+            depth = 1
+            while i < n and depth > 0:
+                if text[i] == "{":
+                    depth += 1
+                elif text[i] == "}":
+                    depth -= 1
+                i += 1
+            if depth > 0:
                 raise ValueError("unmatched '{' in format spec")
-            rest = rest[2:]
-            if rest and rest[0] != ":":
-                raise ValueError("expected ':' after conversion specifier")
-        yield "".join(piece), name, rest[1:], conversion
-        piece = []
-    if piece:
-        yield "".join(piece), None, None, None
+            yield before, name, text[start:i - 1], conversion
+        else:
+            yield before, name, "", conversion
 
 
-# "a.b[0]": the first name, and the steps from it: (is it .name, name).
-def _split_field(name):
-    n = len(name)
+# "a.b[0]": where the first name ends, and the steps from there on:
+# (is it .name, name).
+def _end_of_first(name):
     i = 0
-    while i < n and name[i] not in ".[":
+    while i < len(name) and name[i] not in ".[":
         i += 1
-    first = name[:i]
-    steps = []
+    return i
+
+
+def _steps(name, i):
+    n = len(name)
     while i < n:
-        if name[i] == ".":
+        is_attribute = name[i] == "."
+        if is_attribute:
             j = i + 1
             while j < n and name[j] not in ".[":
                 j += 1
-            step = name[i + 1:j]
-            steps.append((True, step))
         elif name[i] == "[":
             j = name.find("]", i)
             if j < 0:
                 raise ValueError("Missing ']' in format string")
-            step = name[i + 1:j]
-            steps.append((False, int(step) if step.isdecimal() else step))
-            j += 1
         else:
             raise ValueError("Only '.' or '[' may follow ']' in format field "
                              "specifier")
+        step = name[i + 1:j]
         if step == "":
             raise ValueError("Empty attribute in format string")
-        i = j
-    return int(first) if first.isdecimal() else first, steps
+        i = j if is_attribute else j + 1
+        if not is_attribute and step.isdecimal():
+            step = int(step)
+        yield is_attribute, step
 
 
 class Formatter:
@@ -221,15 +220,14 @@ class Formatter:
                 result.append(text)
             if name is None:
                 continue
-            first, _ = _split_field(name)
-            if first == "":
+            if name == "":
                 if number is False:
                     raise ValueError("cannot switch from manual field "
                                      "specification to automatic field "
                                      "numbering")
-                name = str(number) + name
+                name = str(number)
                 number += 1
-            elif isinstance(first, int):
+            elif name.isdigit():
                 if number:
                     raise ValueError("cannot switch from manual field "
                                      "specification to automatic field "
@@ -269,8 +267,11 @@ class Formatter:
         return _parse(format_string)
 
     def get_field(self, field_name, args, kwargs):
-        first, steps = _split_field(field_name)
+        i = _end_of_first(field_name)
+        first = field_name[:i]
+        if first.isdecimal():
+            first = int(first)
         value = self.get_value(first, args, kwargs)
-        for is_attribute, step in steps:
+        for is_attribute, step in _steps(field_name, i):
             value = getattr(value, step) if is_attribute else value[step]
         return value, first

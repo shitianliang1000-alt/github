@@ -551,3 +551,52 @@ Traceback (most recent call last):
     int([1])
     ~~~^^^^^
 TypeError: int() argument must be a string, a bytes-like object or a real number, not 'list'
+=== the module traceback and warnings know the file of each function
+import sys, traceback, warnings, logging
+import helper
+sys.stderr = sys.stdout
+helper.old(); helper.old(); helper.loud()
+try: helper.fail(6)
+except ValueError as e:
+    traceback.print_exc()
+    s = traceback.extract_tb(e.__traceback__)
+    print(len(s), s[-1].filename.split("/")[-1], s[-1].lineno, s.format()[-2:])
+helper.note("from outside")
+logging.basicConfig(format="%(filename)s:%(lineno)d %(module)s %(funcName)s %(message)s")
+helper.note("with a place"); logging.warning("here")
++++ helper.py
+import logging, warnings
+def old():
+    warnings.warn("old() is old", DeprecationWarning, stacklevel=2)
+def fail(n):
+    if n == 0:
+        raise ValueError("deep")
+    fail(n - 1)
+def loud(): warnings.warn("from the helper")
+def note(text): logging.getLogger(__name__).error(text)
+---
+case.py:4: DeprecationWarning: old() is old
+  helper.old(); helper.old(); helper.loud()
+helper.py:8: UserWarning: from the helper
+  def loud(): warnings.warn("from the helper")
+Traceback (most recent call last):
+  File "case.py", line 5, in <module>
+    try: helper.fail(6)
+         ~~~~~~~~~~~^^^
+  File "helper.py", line 7, in fail
+    fail(n - 1)
+    ~~~~^^^^^^^
+  File "helper.py", line 7, in fail
+    fail(n - 1)
+    ~~~~^^^^^^^
+  File "helper.py", line 7, in fail
+    fail(n - 1)
+    ~~~~^^^^^^^
+  [Previous line repeated 3 more times]
+  File "helper.py", line 6, in fail
+    raise ValueError("deep")
+ValueError: deep
+8 helper.py 6 ['  [Previous line repeated 3 more times]\n', '  File "helper.py", line 6, in fail\n    raise ValueError("deep")\n']
+from outside
+helper.py:9 helper note with a place
+case.py:12 case <module> here

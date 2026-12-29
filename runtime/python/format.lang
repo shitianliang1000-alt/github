@@ -809,24 +809,28 @@ fn fill_in(sb, p, end, args, named, depth) {
 fn field(sb, p, end, args, named, depth) {
   # The name goes to the first : or !, or the bracket that ends it.
   q = p
-  inside = false
   while q < end {
     c = load32(q)
-    if c == 91 {
-      inside = true
-    } else if c == 93 {
-      inside = false
-    } else if not inside and (c == 58 or c == 33 or c == 125) {
+    if c == 58 or c == 33 or c == 125 {
       break
-    } else if c == 123 and not inside {
+    }
+    if c == 123 {
       errors.value_error("unexpected '\{' in field name")
     }
     q += 4
+    if c == 91 {
+      while q < end {
+        if load32(q) == 93 {
+          break
+        }
+        q += 4
+      }
+    }
   }
   if q >= end {
     errors.value_error("expected '}' before end of string")
   }
-  v = field_value(p, q, args, named)
+  name_end = q
   c = load32(q)
   q += 4
   how = 0
@@ -835,9 +839,6 @@ fn field(sb, p, end, args, named, depth) {
       errors.value_error("end of string while looking for conversion specifier")
     }
     how = load32(q)
-    if how == 125 {
-      errors.value_error("unmatched '\{' in format spec")
-    }
     q += 4
     if q >= end {
       errors.value_error("unmatched '\{' in format spec")
@@ -848,11 +849,11 @@ fn field(sb, p, end, args, named, depth) {
       errors.value_error("expected ':' after conversion specifier")
     }
   }
-  spec = ""
+  a = q
+  b = q
+  nested = false
   if c == 58 {
-    a = q
     open = 1
-    nested = false
     while q < end {
       c = load32(q)
       if c == 123 {
@@ -869,17 +870,20 @@ fn field(sb, p, end, args, named, depth) {
     if q >= end {
       errors.value_error("unmatched '\{' in format spec")
     }
-    if nested {
-      b = core.sb_new()
-      fill_in(b, a, q, args, named, depth - 1)
-      spec = texts.done(b)
-    } else {
-      spec = texts.from(a, (q - a) / 4)
-    }
+    b = q
     q += 4
   }
+  v = field_value(p, name_end, args, named)
   if how != 0 {
     v = converted(v, how)
+  }
+  spec = ""
+  if nested {
+    inner = core.sb_new()
+    fill_in(inner, a, b, args, named, depth - 1)
+    spec = texts.done(inner)
+  } else if b > a {
+    spec = texts.from(a, (b - a) / 4)
   }
   add(sb, v, spec)
   return q
@@ -1098,8 +1102,10 @@ fn percent_in(t, v, in_bytes) {
   return sb
 }
 
-fn star() {
-  v = next_value()
+fn star(v) {
+  if v == kinds.MISSING {
+    v = next_value()
+  }
   n = arith.whole(v)
   if n == kinds.MISSING {
     errors.type_error("* wants int")
@@ -1114,6 +1120,10 @@ fn incomplete() {
 fn one_percent(sb, p, end, start, mapping, in_bytes) {
   v = kinds.MISSING
   if p < end {
+    if load32(p) == 37 {
+      core.sb_char(sb, 37)
+      return p + 4
+    }
     if load32(p) == 40 {
       if mapping == kinds.MISSING {
         errors.type_error("format requires a mapping")
@@ -1160,9 +1170,13 @@ fn one_percent(sb, p, end, start, mapping, in_bytes) {
     p += 4
   }
   width = NOT_THERE
+  # A value found by its name can only be the width or what is shown.
+  taken = kinds.MISSING
   if p < end {
     if load32(p) == 42 {
-      width = star()
+      width = star(v)
+      taken = v
+      v = kinds.MISSING
       if width < 0 {
         flags = bit_or(flags, MINUS)
         width = 0 - width
@@ -1189,7 +1203,11 @@ fn one_percent(sb, p, end, start, mapping, in_bytes) {
       p += 4
       if p < end {
         if load32(p) == 42 {
-          precision = star()
+          precision = star(v)
+          if v != kinds.MISSING {
+            taken = v
+            v = kinds.MISSING
+          }
           if precision < 0 {
             precision = 0
           }
@@ -1218,11 +1236,10 @@ fn one_percent(sb, p, end, start, mapping, in_bytes) {
   }
   c = load32(p)
   p += 4
-  if c == 37 {
-    core.sb_char(sb, 37)
-    return p
-  }
   if v == kinds.MISSING {
+    if taken != kinds.MISSING {
+      errors.type_error("not enough arguments for format string")
+    }
     v = next_value()
   }
   align = RIGHT

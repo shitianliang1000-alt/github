@@ -1,0 +1,153 @@
+Traceback (most recent call last):
+  File "module_traceback.py", line 8, in <module>
+    try: g(0)
+         ~^^^
+  File "module_traceback.py", line 7, in g
+    return f(x) + 1
+           ~^^^
+  File "module_traceback.py", line 5, in f
+    return 10 / x
+           ~~~^~~
+ZeroDivisionError: division by zero
+'Traceback (most recent call last):\n  File "module_traceback.py", line 8, in <module>\n    try: g(0)\n         ~^^^\n  File "module_traceback.py", line 7, in g\n    return f(x) + 1\n           ~^^^\n  File "module_traceback.py", line 5, in f\n    return 10 / x\n           ~~~^~~\nZeroDivisionError: division by zero\n'
+['Traceback (most recent call last):\n', '  File "module_traceback.py", line 8, in <module>\n    try: g(0)\n         ~^^^\n', '  File "module_traceback.py", line 7, in g\n    return f(x) + 1\n           ~^^^\n', '  File "module_traceback.py", line 5, in f\n    return 10 / x\n           ~~~^~~\n', 'ZeroDivisionError: division by zero\n']
+['Traceback (most recent call last):\n', '  File "module_traceback.py", line 8, in <module>\n    try: g(0)\n         ~^^^\n', '  File "module_traceback.py", line 7, in g\n    return f(x) + 1\n           ~^^^\n', '  File "module_traceback.py", line 5, in f\n    return 10 / x\n           ~~~^~~\n', 'ZeroDivisionError: division by zero\n']
+['ZeroDivisionError: division by zero\n'] ['ZeroDivisionError: division by zero\n']
+['  File "module_traceback.py", line 8, in <module>\n    try: g(0)\n         ~^^^\n', '  File "module_traceback.py", line 7, in g\n    return f(x) + 1\n           ~^^^\n', '  File "module_traceback.py", line 5, in f\n    return 10 / x\n           ~~~^~~\n']
+<FrameSummary file module_traceback.py, line 8 in <module>> 8 <module> try: g(0) True 8 (8, '<module>', 'try: g(0)') 4 5 9 8
+<FrameSummary file module_traceback.py, line 7 in g> 7 g return f(x) + 1 True 7 (7, 'g', 'return f(x) + 1') 4 11 15 7
+<FrameSummary file module_traceback.py, line 5 in f> 5 f return 10 / x True 5 (5, 'f', 'return 10 / x') 4 11 17 5
+  File "module_traceback.py", line 8, in <module>
+    try: g(0)
+         ~^^^
+  File "module_traceback.py", line 5, in f
+    return 10 / x
+           ~~~^~~
+<class 'ZeroDivisionError'> module_traceback.py 8 <module>
+f 5
+[('<module>', 8), ('g', 7), ('f', 5)]
+Traceback (most recent call last):
+  File "module_traceback.py", line 27, in <module>
+    try: deep(6)
+         ~~~~^^^
+  File "module_traceback.py", line 26, in deep
+    deep(n - 1)
+    ~~~~^^^^^^^
+  File "module_traceback.py", line 26, in deep
+    deep(n - 1)
+    ~~~~^^^^^^^
+  File "module_traceback.py", line 26, in deep
+    deep(n - 1)
+    ~~~~^^^^^^^
+  [Previous line repeated 3 more times]
+  File "module_traceback.py", line 25, in deep
+    raise ValueError("deep")
+ValueError: deep
+8
+module_traceback.py
+25
+['  [Previous line repeated 3 more times]\n', '  File "module_traceback.py", line 25, in deep\n    raise ValueError("deep")\n']
+Traceback (most recent call last):
+  File "module_traceback.py", line 27, in <module>
+    try: deep(6)
+         ~~~~^^^
+  File "module_traceback.py", line 26, in deep
+    deep(n - 1)
+    ~~~~^^^^^^^
+ValueError: deep
+Traceback (most recent call last):
+  File "module_traceback.py", line 34, in h
+    try: g(0)
+         ~^^^
+  File "module_traceback.py", line 7, in g
+    return f(x) + 1
+           ~^^^
+  File "module_traceback.py", line 5, in f
+    return 10 / x
+           ~~~^~~
+ZeroDivisionError: division by zero
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "module_traceback.py", line 36, in <module>
+    try: h()
+         ~^^
+  File "module_traceback.py", line 35, in h
+    except Exception as e: raise RuntimeError("second") from e
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: second
+Traceback (most recent call last):
+  File "module_traceback.py", line 36, in <module>
+    try: h()
+         ~^^
+  File "module_traceback.py", line 35, in h
+    except Exception as e: raise RuntimeError("second") from e
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: second
+second RuntimeError ZeroDivisionError 2 ['RuntimeError: second\n'] True
+Traceback (most recent call last):
+  File "module_traceback.py", line 42, in <module>
+    try: {}["a"]
+         ~~^^^^^
+KeyError: 'a'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "module_traceback.py", line 43, in <module>
+    except KeyError: int("x")
+                     ~~~^^^^^
+ValueError: invalid literal for int() with base 10: 'x'
+  File "module_traceback.py", line 46, in <module>
+    print("".join(where()), end="")
+  File "module_traceback.py", line 45, in where
+    def where(): return traceback.format_stack()
+('caller', 49, True, True) ('<module>', 50, False, True)
+  File "module_traceback.py", line 51, in <module>
+    traceback.print_stack(file=out)
+['  File "a.py", line 3, in f\n    x = 1\n', '  File "b.py", line 5, in g\n', '  File "b.py", line 6, in g\n']
+['ValueError: a\n', 'note 1\n', 'note\n', '2\n'] ['ValueError: a\n', 'note 1\n', 'note\n', '2\n']
+ValueError: invalid literal for int() with base 10: '3x'
+NoneType: None
+
+  + Exception Group Traceback (most recent call last):
+  |   File "module_traceback.py", line 58, in <module>
+  |     try: raise eg
+  |          ^^^^^^^^
+  | ExceptionGroup: many (3 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | ValueError: 1
+    +---------------- 2 ----------------
+    | TypeError: t
+    +---------------- 3 ----------------
+    | ExceptionGroup: in (1 sub-exception)
+    +-+---------------- 1 ----------------
+      | KeyError: 'k'
+      +------------------------------------
+  + Exception Group Traceback (most recent call last):
+  |   File "module_traceback.py", line 58, in <module>
+  |     try: raise eg
+  |          ^^^^^^^^
+  | ExceptionGroup: many (3 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | ValueError: 1
+    +---------------- 2 ----------------
+    | TypeError: t
+    +---------------- 3 ----------------
+    | ExceptionGroup: in (1 sub-exception)
+    +-+---------------- 1 ----------------
+      | KeyError: 'k'
+      +------------------------------------
+
+['MyError: mine\ntwo lines\n']
+Traceback (most recent call last):
+  File "module_traceback.py", line 63, in <module>
+    try: raise MyError
+         ^^^^^^^^^^^^^
+MyError: mine
+two lines
+5 IndexError: pop from empty list
+('TypeError', 'Exception expected for value, int found') ('ValueError', 'Both or neither of value and tb must be given') None
+--- errors
+NoneType: None

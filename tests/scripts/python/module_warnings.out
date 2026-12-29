@@ -1,0 +1,41 @@
+module_warnings.py:6: UserWarning: plain
+  warnings.warn("plain"); warnings.warn("plain")
+module_warnings.py:7: UserWarning: in a loop
+  for i in range(3): warnings.warn("in a loop"); warnings.warn(f"number {i}")
+module_warnings.py:7: UserWarning: number 0
+  for i in range(3): warnings.warn("in a loop"); warnings.warn(f"number {i}")
+module_warnings.py:7: UserWarning: number 1
+  for i in range(3): warnings.warn("in a loop"); warnings.warn(f"number {i}")
+module_warnings.py:7: UserWarning: number 2
+  for i in range(3): warnings.warn("in a loop"); warnings.warn(f"number {i}")
+module_warnings.py:8: DeprecationWarning: old() is old
+  old(); old()
+module_warnings.py:9: DeprecationWarning: gone
+  warnings.warn("gone", DeprecationWarning); warnings.warn("pending", PendingDeprecationWarning); warnings.warn(RuntimeWarning("an object")); warnings.warn("two\nlines", FutureWarning)
+module_warnings.py:9: RuntimeWarning: an object
+  warnings.warn("gone", DeprecationWarning); warnings.warn("pending", PendingDeprecationWarning); warnings.warn(RuntimeWarning("an object")); warnings.warn("two\nlines", FutureWarning)
+module_warnings.py:9: FutureWarning: two
+lines
+  warnings.warn("gone", DeprecationWarning); warnings.warn("pending", PendingDeprecationWarning); warnings.warn(RuntimeWarning("an object")); warnings.warn("two\nlines", FutureWarning)
+module_warnings.py:11: UserWarning: caller
+  f(); f()
+3 [('caller', 'UserWarning', 14, True), ('old() is old', 'DeprecationWarning', 14, True), ('x', 'UserWarning', 14, True)] caller <class 'UserWarning'>
+('UserWarning', 'caller') ('DeprecationWarning', 'now')
+('UserWarning', 'very BAD thing') None
+module_warnings.py:25: UserWarning: once
+  warnings.filterwarnings("once"); [warnings.warn("once") for _ in range(3)]; warnings.warn("once")
+('TypeError', "category must be a Warning subclass, not 'int'") ('TypeError', "category must be a Warning subclass, not 'type'") ('ValueError', "invalid action: 'abc'") ('TypeError', 'message must be a string') None ('ValueError', 'lineno must be an int >= 0')
+'f.py:3: UserWarning: m\n' 'f.py:3: UserWarning: m\n  code\n'
+UserWarning: short form
+SHOWN by a function <class 'UserWarning'> 32
+none.py:7: UserWarning: explicit
+none.py:7: UserWarning: direct
+module_warnings.py:36: DeprecationWarning: use g()
+  print(g(4), g.__deprecated__, g.__name__)
+8 use g() g
+module_warnings.py:40: DeprecationWarning: old class
+  print(C(3).x)
+3
+module_warnings.py:41: DeprecationWarning: deprecated is shown now
+  warnings.resetwarnings(); warnings.warn("deprecated is shown now", DeprecationWarning)
+True []

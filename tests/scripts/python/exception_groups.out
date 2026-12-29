@@ -1,0 +1,66 @@
+many (2 sub-exceptions) ('many', [ValueError(1), TypeError('t')]) True (ValueError(1), TypeError('t')) many <class 'ExceptionGroup'> (<class 'ExceptionGroup'>, <class 'BaseExceptionGroup'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>)
+many (1 sub-exception) (ExceptionGroup('many', [TypeError('t')]), ExceptionGroup('many', [ValueError(1)])) many (1 sub-exception)
+<class 'BaseExceptionGroup'> b (1 sub-exception) BaseExceptionGroup('b', [KeyboardInterrupt()])
+<class 'ExceptionGroup'>
+second argument (exceptions) must be a non-empty sequence
+('TypeError', 'BaseExceptionGroup.__new__() takes exactly 2 arguments (1 given)') ('TypeError', 'BaseExceptionGroup.__new__() argument 1 must be str, not int') ('TypeError', 'second argument (exceptions) must be a sequence') ('ValueError', 'Item 0 of second argument (exceptions) is not an exception') ('TypeError', 'Cannot nest BaseExceptions in an ExceptionGroup')
+ExceptionGroup('top', [ValueError(1), ExceptionGroup('in', [ValueError(3)])]) ExceptionGroup('top', [ExceptionGroup('in', [KeyError(2)]), OSError(4)]) ['n'] top (1 sub-exception) None (ExceptionGroup('top', [ExceptionGroup('in', [KeyError(2)]), OSError(4)]), ExceptionGroup('top', [ValueError(1), ExceptionGroup('in', [ValueError(3)])])) True
+<class '__main__.My'> mine (2 sub-exceptions) My('mine', [ValueError(1), TypeError(2)]) (ValueError(1), TypeError(2))
+not writable True True (<class 'io.UnsupportedOperation'>, <class 'OSError'>, <class 'ValueError'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>) (<class 'OSError'>, <class 'ValueError'>)
+Traceback (most recent call last):
+  File "exception_groups.py", line 21, in <module>
+    try: raise ValueError("a")
+         ^^^^^^^^^^^^^^^^^^^^^
+ValueError: a
+
+During handling of the above exception, another exception occurred:
+
+  + Exception Group Traceback (most recent call last):
+  |   File "exception_groups.py", line 22, in <module>
+  |     except ValueError as e: raise g
+  |                             ^^^^^^^
+  | ExceptionGroup: top (3 sub-exceptions)
+  | n
+  +-+---------------- 1 ----------------
+    | ValueError: 1
+    +---------------- 2 ----------------
+    | ExceptionGroup: in (2 sub-exceptions)
+    +-+---------------- 1 ----------------
+      | KeyError: 2
+      +---------------- 2 ----------------
+      | ValueError: 3
+      +------------------------------------
+    +---------------- 3 ----------------
+    | OSError: 4
+    +------------------------------------
+True
+--- errors
+Traceback (most recent call last):
+  File "exception_groups.py", line 21, in <module>
+    try: raise ValueError("a")
+         ^^^^^^^^^^^^^^^^^^^^^
+ValueError: a
+
+During handling of the above exception, another exception occurred:
+
+  + Exception Group Traceback (most recent call last):
+  |   File "exception_groups.py", line 25, in <module>
+  |     raise g
+  |   File "exception_groups.py", line 22, in <module>
+  |     except ValueError as e: raise g
+  |                             ^^^^^^^
+  | ExceptionGroup: top (3 sub-exceptions)
+  | n
+  +-+---------------- 1 ----------------
+    | ValueError: 1
+    +---------------- 2 ----------------
+    | ExceptionGroup: in (2 sub-exceptions)
+    +-+---------------- 1 ----------------
+      | KeyError: 2
+      +---------------- 2 ----------------
+      | ValueError: 3
+      +------------------------------------
+    +---------------- 3 ----------------
+    | OSError: 4
+    +------------------------------------
+--- exit 1

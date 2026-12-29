@@ -343,7 +343,7 @@ let THINGS = {
   rpartition: "str strings.s_rpartition o sep; bytes,bytearray bytes.m_rpartition o sep",
   rsplit: "str strings.s_rsplit t sep? maxsplit?; bytes,bytearray bytes.m_rsplit t sep? maxsplit?",
   rstrip: "str strings.s_rstrip e chars?; bytes,bytearray bytes.m_rstrip e bytes?",
-  split: "str strings.s_split t sep? maxsplit?; bytes,bytearray bytes.m_split t sep? maxsplit?",
+  split: "str strings.s_split t sep? maxsplit?; bytes,bytearray bytes.m_split t sep? maxsplit?; BaseExceptionGroup fields.g_split o condition",
   splitlines: "str strings.s_splitlines t keepends?; bytes,bytearray bytes.m_splitlines t keepends?",
   startswith: "str strings.s_startswith e prefix start? end?; bytes,bytearray bytes.m_startswith e prefix start? end?",
   strip: "str strings.s_strip e chars?; bytes,bytearray bytes.m_strip e bytes?",
@@ -465,6 +465,8 @@ let THINGS = {
   reason: "UnicodeDecodeError,UnicodeEncodeError fields.u_reason a",
   message: "BaseExceptionGroup fields.g_message a",
   exceptions: "BaseExceptionGroup fields.g_exceptions a",
+  derive: "BaseExceptionGroup fields.g_derive o exceptions",
+  subgroup: "BaseExceptionGroup fields.g_subgroup o condition",
 
   # files
   name: "NameError,AttributeError,ImportError fields.e_second a fields.set_e_second; _io.TextIOWrapper," + BINARY + " files.a_name a",

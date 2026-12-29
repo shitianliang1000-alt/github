@@ -744,6 +744,8 @@ fn info_of(g, scope) {
   gen.data_put(c, info + 40, data.text(g, scope.name), 8)
   gen.data_put(c, info + 48, data.text(g, scope.full), 8)
   gen.data_put(c, info + 112, data.text(g, scope.unit.name), 8)
+  # Which of the files (trace.lang) it is in.
+  gen.data_put(c, info + 100, scope.unit.number, 4)
   if scope.k == "def" or scope.k == "lambda" {
     params = scope.node.params
     with_value = 0

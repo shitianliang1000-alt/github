@@ -135,6 +135,8 @@ fn begin() {
     }
     store(t + 48, new_shape(t, 0, 0))
   }
+  add_parent(at(kinds.EXCEPTION_GROUP), at(kinds.BASE_EXCEPTION_GROUP), 1)
+  add_parent(at(kinds.UNSUPPORTED_OPERATION), at(kinds.VALUE_ERROR), 2)
   store(OF_KIND + 8 * kinds.VIEW, at(kinds.TEXT_TYPE))
   # A program that has them in its text has made them already.
   if NOT_IMPLEMENTED == 0 {
@@ -150,6 +152,27 @@ fn begin() {
     dicts.set_name(load(at(load(p)) + 16), load(p + 8), load(p + 16))
     p += 24
   }
+}
+
+# Two types have two parents: a second one that comes after `n` types in the
+# list of types where things are looked for.
+fn add_parent(t, other, n) {
+  if load(t) == 0 or load(other) == 0 {
+    return 0
+  }
+  base = load(load(t + 32) + 8)
+  if n == 1 {
+    store(t + 32, errors.tuple2(other, base))
+  } else {
+    store(t + 32, errors.tuple2(base, other))
+  }
+  old = load(t + 24)
+  size = load32(old + 4)
+  mro = errors.tuple(size + 1)
+  mem_copy(mro + 8, old + 8, 8 * n)
+  store(mro + 8 + 8 * n, other)
+  mem_copy(mro + 16 + 8 * n, old + 8 + 8 * n, 8 * (size - n))
+  store(t + 24, mro)
 }
 
 # ---------------------------------------------------------------- the type of a value
