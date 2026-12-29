@@ -163,9 +163,23 @@ def _root_of(n, d, kind):
     if d is None:
         raise ValueError("inf or nan encountered in data")
     if kind is not float and hasattr(kind, "sqrt"):
-        # Decimal: with as many digits as it has now.
-        return (kind(n) / kind(d)).sqrt() if n else kind("0.0")
+        return _decimal_root(n, d, kind) if n else kind("0.0")
     return _root(n, d)
+
+
+# The same for Decimal, with as many digits as it has now. n / d is rounded
+# too, so that the root may be one step beside the nearest number.
+def _decimal_root(n, d, kind):
+    root = (kind(n) / kind(d)).sqrt()
+    a, b = root.as_integer_ratio()
+    for near in (root.next_plus(), root.next_minus()):
+        x, y = near.as_integer_ratio()
+        # The number in the middle of both is middle / (2 * b * y).
+        middle = a * y + x * b
+        far = 4 * n * (b * y) ** 2 - d * middle * middle
+        if far > 0 if near > root else far < 0:
+            return near
+    return root
 
 
 def _fail_negative(values, message):

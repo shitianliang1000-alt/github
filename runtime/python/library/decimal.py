@@ -1,6 +1,8 @@
 """Numbers with as many decimal digits as one wants, for money and the like:
 0.1 is exactly 0.1. After the General Decimal Arithmetic Specification."""
 
+import _specs
+
 __all__ = [
     "Decimal", "Context", "DecimalTuple", "DefaultContext", "BasicContext",
     "ExtendedContext", "DecimalException", "Clamped", "InvalidOperation",
@@ -2063,80 +2065,24 @@ def _power_modulo(a, b, m, ctx):
 
 # ---------------------------------------------------------------- format()
 
-def _read_spec(spec):
-    """What stands behind the : in {x:>10.2f}, or None."""
-    found = {"fill": " ", "align": None, "sign": "-", "zero": False,
-             "width": 0, "group": "", "places": None, "type": None,
-             "z": False, "point": False}
-    i = 0
-    if spec[1:2] in ("<", ">", "=", "^") and spec[1:2]:
-        found["fill"] = spec[0]
-        found["align"] = spec[1]
-        i = 2
-    elif spec[:1] in ("<", ">", "=", "^") and spec:
-        found["align"] = spec[0]
-        i = 1
-    if spec[i:i + 1] in ("+", "-", " ") and spec[i:]:
-        found["sign"] = spec[i]
-        i += 1
-    if spec[i:i + 1] == "z":
-        found["z"] = True
-        i += 1
-    if spec[i:i + 1] == "#":
-        found["point"] = True
-        i += 1
-    if spec[i:i + 1] == "0":
-        if found["align"] is None:
-            found["zero"] = True
-            found["fill"] = "0"
-            found["align"] = "="
-        i += 1
-    start = i
-    while spec[i:i + 1].isdecimal():
-        i += 1
-    if i > start:
-        found["width"] = int(spec[start:i])
-    if spec[i:i + 1] in (",", "_") and spec[i:]:
-        found["group"] = spec[i]
-        i += 1
-    if spec[i:i + 1] == ".":
-        i += 1
-        start = i
-        while spec[i:i + 1].isdecimal():
-            i += 1
-        if i == start:
-            return None
-        found["places"] = int(spec[start:i])
-    kind = spec[i:]
-    if kind:
-        if kind not in ("e", "E", "f", "F", "g", "G", "n", "%"):
-            return None
-        found["type"] = kind
-        if kind == "n" and found["group"]:
-            return None
-    return found
-
-
 def _formatted(x, spec, ctx):
     if not isinstance(spec, str):
         raise TypeError("format arg must be str")
-    how = _read_spec(spec)
-    if how is None:
+    how = _specs.read(spec, "eEfFgGn%")
+    if (how is None or how.kind == "n" and how.group or
+            how.zeros and how.align):
         raise ValueError("invalid format string")
-    kind = how["type"]
-    places = how["places"]
-    group = how["group"]
+    kind = how.kind
+    places = how.places
     if kind == "n":
         kind = "g"
     if x._k:
+        whole = ""
         text = _shown(_with_sign(x, 0))
         if kind == "%":
             text += "%"
-        if how["zero"]:
-            # Zeros in front would make no sense.
-            how["fill"] = " "
-            how["align"] = ">"
-        group = ""
+        # Zeros in front would make no sense.
+        how.zeros = False
         s = x._s
     else:
         s = x._s
@@ -2202,49 +2148,19 @@ def _formatted(x, spec, ctx):
         else:
             whole = digits[:point]
             part = digits[point:]
-        if how["z"] and s and not (whole + part).strip("0"):
+        if how.no_minus_zero and s and not (whole + part).strip("0"):
             s = 0
         far = left - point
-        text = "." + part if part or how["point"] else ""
+        text = "." + part if part or how.point else ""
         if far != 0 or kind in ("e", "E"):
             letter = "e" if kind in ("e", "g") else "E"
-            if kind is None and not ctx.capitals:
+            if not kind and not ctx.capitals:
                 letter = "e"
             text += letter + ("-" if far < 0 else "+") + str(abs(far))
         if kind == "%":
             text += "%"
-        if group:
-            whole = _grouped(whole, group, how, len(text), s)
-        text = whole + text
-    sign = "-" if s else how["sign"] if how["sign"] in "+ " else ""
-    missing = how["width"] - len(sign) - len(text)
-    align = how["align"] or ">"
-    fill = how["fill"]
-    if missing > 0:
-        if align == "=":
-            return sign + fill * missing + text
-        if align == "<":
-            return sign + text + fill * missing
-        if align == "^":
-            half = missing // 2
-            return fill * half + sign + text + fill * (missing - half)
-        return fill * missing + sign + text
-    return sign + text
-
-
-def _grouped(whole, group, how, after, s):
-    """1,234,567; zeros in front get their commas too."""
-    if how["zero"]:
-        room = how["width"] - after - (1 if s or how["sign"] != "-" else 0)
-        while len(whole) + (len(whole) - 1) // 3 < room:
-            whole = "0" + whole
-    parts = []
-    while len(whole) > 3:
-        parts.append(whole[-3:])
-        whole = whole[:-3]
-    parts.append(whole)
-    parts.reverse()
-    return group.join(parts)
+    sign = "-" if s else how.sign if how.sign in "+ " else ""
+    return _specs.put_together(how, sign, whole, text)
 
 
 # ---------------------------------------------------------------- how it is counted

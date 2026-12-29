@@ -1,5 +1,6 @@
 """Exact fractions."""
 
+import _specs
 import math
 
 __all__ = ["Fraction"]
@@ -53,6 +54,87 @@ def _reduced(top, bottom):
     if bottom < 0:
         g = -g
     return _exact(top // g, bottom // g)
+
+
+def _formatted(top, bottom, spec):
+    """top / bottom as format() shows it, or None for a wrong spec."""
+    how = _specs.read(spec, "eEfFgG%")
+    if how is None:
+        return None
+    if how.zeros and not how.width:
+        # "0" is a width.
+        how.zeros = False
+    minus = top < 0
+    top = abs(top)
+    if not how.kind:
+        if how.zeros or how.no_minus_zero or how.places is not None:
+            return None
+        whole = str(top)
+        rest = ""
+        if bottom > 1 or how.point:
+            rest = "/" + (f"{bottom:{how.group}}" if how.group
+                          else str(bottom))
+    elif how.zeros and how.align:
+        return None
+    else:
+        whole, rest = _digits(top, bottom, how)
+        if how.no_minus_zero and not (whole + rest).strip("0.%"):
+            minus = False
+    sign = "-" if minus else "" if how.sign == "-" else how.sign
+    return _specs.put_together(how, sign, whole, rest)
+
+
+def _digits(top, bottom, how):
+    """The digits before the point and what comes after them."""
+    kind = how.kind
+    places = 6 if how.places is None else how.places
+    low = kind.lower()
+    e = None
+    if low == "f" or kind == "%":
+        n = _nearest(top * 10 ** (places + 2 if kind == "%" else places),
+                     bottom)
+    else:
+        size = max(places, 1) if low == "g" else places + 1
+        n, e = _rounded(top, bottom, size)
+        # e is the exponent of the first digit.
+        if low == "e" or e >= size or e < -4:
+            places = size - 1
+        else:
+            places = size - 1 - e
+            e = None
+    text = str(n).rjust(places + 1, "0")
+    whole = text[:len(text) - places]
+    part = text[len(text) - places:]
+    if low == "g" and not how.point:
+        part = part.rstrip("0")
+    rest = "." + part if part or how.point else ""
+    if e is not None:
+        rest += ("E" if kind in "EG" else "e") + ("-" if e < 0 else "+") + \
+            str(abs(e)).rjust(2, "0")
+    return whole, rest + "%" if kind == "%" else rest
+
+
+def _nearest(top, bottom):
+    """The nearest whole number; of two equally near ones the even one."""
+    n, rest = divmod(top, bottom)
+    if 2 * rest + (n & 1) > bottom:
+        n += 1
+    return n
+
+
+def _rounded(top, bottom, size):
+    """That many digits, and the exponent of the first one."""
+    if not top:
+        return 0, 0
+    e = len(str(top)) - len(str(bottom))
+    if top * 10 ** max(-e, 0) < bottom * 10 ** max(e, 0):
+        e -= 1
+    drop = e - size + 1
+    n = _nearest(top * 10 ** max(-drop, 0), bottom * 10 ** max(drop, 0))
+    if n == 10 ** size:
+        n //= 10
+        e += 1
+    return n, e
 
 
 class Fraction:
@@ -145,23 +227,12 @@ class Fraction:
     def __format__(self, format_spec, /):
         if not format_spec:
             return str(self)
-        kind = format_spec[-1]
-        if kind in "eEfFgG%":
-            # With as many digits as the format shows, and some more.
-            from decimal import Context, Decimal
-            digits = "".join([c if c.isdigit() else " " for c in
-                              format_spec.partition(".")[2]]).split()
-            size = len(str(abs(self._numerator) // self._denominator))
-            context = Context(prec=size + int(digits[0] if digits else 6) + 30)
-            return format(context.divide(Decimal(self._numerator),
-                                         Decimal(self._denominator)),
-                          format_spec)
-        try:
-            return format(str(self), format_spec.replace("=", ">"))
-        except ValueError:
+        found = _formatted(self._numerator, self._denominator, format_spec)
+        if found is None:
             raise ValueError(
                 f"Invalid format specifier {format_spec!r} for object of "
-                f"type {type(self).__name__!r}") from None
+                f"type {type(self).__name__!r}")
+        return found
 
     def _add(self, other, sign=1):
         a, b = self._numerator, self._denominator
