@@ -299,7 +299,7 @@ print(floor(-2.5), ceil(-2.5), floor(2.999, 2), round(1 / 3, 2) * 3)
 `print`, `str` and `{…}` in a text show values in the same way.
 
 - **An exact number**: all its digits if it ends after at most 30 decimal places. Otherwise 12 decimal places, or for small numbers 12 digits, and `…`. The places are cut off, not rounded.
-  `format(x, 2)` makes a text with two decimal places and commas between the thousands, `1,234.50`, and `format(x, 2, ",")` makes `1.234,50`.
+  `format(x, 2)` makes a text with two decimal places and commas between the thousands, `1,234.50`, and `format(x, 2, ",")` makes `1.234,50`. Tables and windows have the same commas, but a space for people who read them in Spanish, French or Portuguese, `1 234.50 €`: many of them would read `1,250 €` as 1.25 €.
 - **An approximate number**: rounded to 12 digits, without zeros at the end. From 10^15 on and below 10^-7 it has an exponent: `1.5e20`. The others are `∞`, `-∞` and `NaN`.
 - **A text**: as it is. Inside a list, map or object it has quotes, with `\"` `\\` `\n` `\t` `\{` `\}` for those characters.
 - **A list, a map, a range**: `[1, "a"]`, `{name: 1, "two words": 2}`, `1..3`. A key has quotes unless it could be a name.
@@ -591,6 +591,7 @@ For `1,500` and `007` see [numbers](#numbers), for `100円 == 100` and `"5" == 5
 What may be meant as it is written does not stop the program. `lang check` and the editors warn about it:
 
 - `[3 -1]` holds one value, a difference, and not two.
+- `1.250 €` is 1.25 €, as a point always stands before the decimals. Many countries write 1250 € like that. Where such an amount is compared or rounded, there is no warning.
 - `a + b` for two texts that somebody typed, and `a * 3`: `5` and `3` make `53`, not `8`.
 - A variable with the name of a function of the program or of an imported file. From then on the name stands for the value.
 - `for name, price in [("tea", 3), …]`. In Python this takes the pairs apart; in Lang the first name counts.
@@ -1176,7 +1177,7 @@ si `si` > 2 { imprimir(`si`) }
 3
 ```
 
-Values look the same in every language: `nil`, `true`, and the names that `type(x)` gives. Only where Lang itself chooses a unit, it is one of the program's language: the days between two [dates](#dates) are `28 days` in an English program and `28日` in its Japanese translation, which is the same amount. Messages are for people, so their language is that of the program or its reader. This includes the text that `catch e` gives for a mistake which Lang found. A program can show that text but should not compare it.
+Values look the same in every language: `nil`, `true`, and the names that `type(x)` gives. Only where Lang itself chooses a unit, it is one of the program's language: the days between two [dates](#dates) are `28 days` in an English program and `28日` in its Japanese translation, which is the same amount. And in tables and windows, the [sign between the thousands](#how-values-are-shown) goes by the reader. Messages are for people, so their language is that of the program or its reader. This includes the text that `catch e` gives for a mistake which Lang found. A program can show that text but should not compare it.
 
 ## Programs of several files
 

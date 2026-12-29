@@ -247,6 +247,14 @@ es: un número no lleva comas
 fr: un nombre ne contient pas de virgule
 pt: um número não leva vírgula
 
+en: in a program a point stands before the decimals, so this is {}
+ja: プログラムではピリオドが小数点なので、これは {} です
+zh: 在程序里，点是小数点，所以这是 {}
+ko: 프로그램에서 점은 소수점이므로 이것은 {}입니다
+es: en un programa el punto va antes de los decimales, así que esto es {}
+fr: dans un programme, le point précède les décimales : ceci vaut {}
+pt: num programa, o ponto vem antes dos decimais, então isto é {}
+
 en: write {} for one number, or a space after the comma for two values
 ja: 1 つの数なら {} と書き、2 つの値ならカンマのあとに空白を入れます
 zh: 如果是一个数，写成 {}；如果是两个值，在逗号后面加空格

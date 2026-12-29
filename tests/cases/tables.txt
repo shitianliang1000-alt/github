@@ -156,3 +156,15 @@ a
 b
 -
 2
+=== a space between the thousands for people who would read 1,250 as 1.25
+# lang: es
+gastos = [{concepto: "Alquiler", importe: 1250 €}, {concepto: "Coche", importe: 12300.5 €}, {concepto: "Pan", importe: 3.2 €}]
+tabla(gastos)
+mostrar(formato(1250 €), formato(1250 €, 2, ","), 1250 €)
+---
+concepto      importe
+--------  -----------
+Alquiler   1 250.00 €
+Coche     12 300.50 €
+Pan            3.20 €
+1,250 € 1.250,00 € 1250 €

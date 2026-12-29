@@ -162,6 +162,11 @@ window "Electricity" {
 
 With the mouse on a chart, it shows the values there.
 
+`show_big`, tables and charts put commas between the thousands: `$1,250`, and `12,500`
+for a number without a unit. For people who read the window in Spanish, French or
+Portuguese a space stands there, `1 250 €`, because many of them would read `1,250 €`
+as 1.25 €. The text of `print` and `{…}` stays as it is everywhere: `1250 €`.
+
 ## Side by side
 
 Things go below each other, in the order in which you write them.

@@ -34,6 +34,17 @@ fn kind_of(value, name) {
   core.rt_bad_arg(2, name, said("a text, a number or an amount"), value)
 }
 
+# What stands between the thousands for people who would read 1,250 as 1.25:
+# the rules of their languages ask for a space. No line ends there.
+let SPACE = "\u{a0}"
+
+fn grouped(x) {
+  if writes_commas() {
+    return replace(format(x), ",", SPACE)
+  }
+  return format(x)
+}
+
 # A plain number for people: 12,500 and 0.3333…, but 2026.
 fn plain(x) {
   text = str(x)
@@ -41,7 +52,7 @@ fn plain(x) {
     return text
   }
   if x <= -10000 or x >= 10000 {
-    text = format(x)
+    text = grouped(x)
   }
   point = index_of(text, ".")
   if point != nil and len(text) > point + 4 and not contains(text, "e") {
@@ -55,7 +66,7 @@ fn plain(x) {
 
 # The same for the number of an amount, where 1,200 is never a year.
 fn of_amount(x) {
-  text = format(x)
+  text = grouped(x)
   if len(text) <= 4 {
     return text
   }
@@ -150,11 +161,8 @@ fn text_of(value) {
   if type(value) in ["string", "date"] {
     return str(value)
   }
-  if writes_commas() {
-    # 12,000 would be 12 for these people.
-    return replace(number_text(value), ",", "")
-  }
-  return number_text(value)
+  # Nobody types that space.
+  return replace(number_text(value), SPACE, "")
 }
 
 # Whether the person who reads writes 1.250,5 for 1250.5.

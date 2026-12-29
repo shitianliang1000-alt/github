@@ -131,3 +131,22 @@ window {
   line
     2024: 98 98
     2025: 91 91
+
+=== a space between the thousands for people who would read 1,250 as 1.25
+# lang: fr
+fenêtre "Budget" {
+  montant = lire("Montant", 12500 €)
+  afficher_en_grand("Total", montant)
+  tableau([{poste: "Loyer", prix: 1250.5 €}, {poste: "Pain", prix: 3 €}])
+  courbe({janv: 12500 €, févr: 9800 €})
+}
+---
+[Budget]
+  Montant [12500 €] amount
+  Total = 12 500 €
+  poste | prix >
+  Loyer | 1 250.50 €
+  Pain | 3.00 €
+  line (€)
+    janv: 12500 12 500 €
+    févr: 9800 9 800 €

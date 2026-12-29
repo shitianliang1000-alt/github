@@ -1011,10 +1011,13 @@ export function start({ answer, title = "", isNight = () => byNight.matches, dev
     // A scale from 0 unless the numbers are far from it.
     const scale = ticks(least > 0 && least < most * 0.7 ? 0 : least, Math.max(most, 0));
     const [low, high] = [scale[0], scale.at(-1)];
-    const digits = new Intl.NumberFormat(words.language, high >= 10000 || low <= -10000
+    const scaled = new Intl.NumberFormat(words.language, high >= 10000 || low <= -10000
       ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 3 });
+    // The decimals and thousands look as in ../fields.lang.
+    const digits = (v) => scaled.formatToParts(v).map(({ type, value }) =>
+      (type === "decimal" ? "." : type !== "group" ? value : /es|fr|pt/.test(words.language) ? "\u00a0" : ",")).join("");
     const space = node.series.some((one) => one.texts.some((text) => text?.endsWith(` ${node.after}`)));
-    const onScale = (v) => `${node.before}${digits.format(v)}${space ? " " : ""}${node.after}`;
+    const onScale = (v) => `${node.before}${digits(v)}${space ? " " : ""}${node.after}`;
     // 16 of the program are as large as the letters of the device.
     const height = (node.d?.height ?? 260) * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
     const count = node.labels.length;
@@ -1025,7 +1028,7 @@ export function start({ answer, title = "", isNight = () => byNight.matches, dev
       const width = made.clientWidth;
       if (width === 0) return;
       // The unit once, at the top.
-      const names = scale.map((v, i) => (i === scale.length - 1 ? onScale(v) : digits.format(v)));
+      const names = scale.map((v, i) => (i === scale.length - 1 ? onScale(v) : digits(v)));
       const left = Math.max(...names.map(wide)) + 12;
       const ends = node.series.map((one) => one.texts.findLast((text) => text) ?? "");
       const right = node.series.length === 1 ? wide(ends[0]) + 14 : 16;

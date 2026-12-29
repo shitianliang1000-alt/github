@@ -300,6 +300,20 @@ await test("a comma stands before the decimals where people write 3,20", async (
   await there.close();
 });
 
+await test("the scale of a chart has the same signs as its numbers", async () => {
+  writeFileSync(join(work, "gastos.lang"), `ventana "Gastos" {
+  gráfico_de_líneas(\{ene: 10100 €, feb: 11600 €, mar: 10850.5 €\})
+}
+`);
+  const program = await ways["with Node.js"]("gastos.lang");
+  const page = await Page.open(program.url);
+  await page.until("document.querySelectorAll('.plot text').length > 5", "the chart");
+  const signs = await page.get("[...document.querySelectorAll('.plot text')].map((one) => one.textContent).join('|')");
+  same(signs.includes(","), false, `a comma in ${signs}`);
+  same(/10\.5\smil.*10\s850\.50\s€/.test(signs), true, `the scale and the last number: ${signs}`);
+  await page.close();
+});
+
 await test("a page takes files with it", async () => {
   cpSync(join(root, "examples/windows/album.lang"), join(work, "album.lang"));
   await run(["build", "album.lang", "album.html", "--with", "photos"]);

@@ -731,3 +731,17 @@ sum = sum([1, 2])
 for i in 1..2 { sum = sum([sum, i]) }
 print(sum)
 ---
+
+=== money with a point between the thousands
+? problems es
+alquiler = 1.250 €
+total = $12.000
+imprimir(1.459 €/L * 40 L, 0.125 €, 12.50 €, 1.250 kg, alquiler, total)
+imprimir(redondear(10.725 €, 2), total / 3 == 10.725 €)
+---
+1:12-1:19 warning valor: en un programa el punto va antes de los decimales, así que esto es 1.25 €
+  ¿quisiste decir «1250 €»?
+  1:12-1:19 becomes "1250 €"
+2:9-2:16 warning valor: en un programa el punto va antes de los decimales, así que esto es $12
+  ¿quisiste decir «$12000»?
+  2:9-2:16 becomes "$12000"
