@@ -764,7 +764,7 @@ fn find_digits(b) {
     # With so many places after the point as few as possible, if they are few.
     p = 1
     k = 0
-    while x * to_float(p) < 1000000000000000 and k < 20 {
+    while x * to_float(p) < 1000000000000000 and k < 19 {
       y = x * to_float(p)
       m = truncate(y + 0.5)
       if to_float(m) / to_float(p) == x {
@@ -788,7 +788,7 @@ fn find_digits(b) {
     n = 1
   }
   while n < 17 {
-    q = numbers.digits(b, n, 1)
+    q = numbers.digits(b, n, 0)
     k = numbers.POWER
     if back(q, k - n + 1) == b {
       break
@@ -803,7 +803,7 @@ fn find_digits(b) {
     n += 1
   }
   if n == 17 {
-    q = numbers.digits(b, 17, 1)
+    q = numbers.digits(b, 17, 0)
     k = numbers.POWER
   }
   DIGITS = q

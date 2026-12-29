@@ -2874,6 +2874,9 @@ fn decoded(p, t, is_bytes) {
         return ""
       }
       push(out, any_letter(v))
+    } else if ch == "N" and not is_bytes and i <= n and text[i] == "\{" {
+      found(p, t, t, "Lang does not know characters by their names yet: use \\u and their number")
+      return ""
     } else {
       if ch != "" {
         note_escape(p, t, "invalid escape sequence '\\" + ch + "'")

@@ -1708,13 +1708,7 @@ class TextIO(IO[str]):
     __slots__ = ()
 
 
-class _Pattern:
-    pass
-
-
-class _Match:
-    pass
-
+from re import Match as _Match, Pattern as _Pattern
 
 Pattern = _SpecialGenericAlias(_Pattern, 1, name="Pattern")
 Match = _SpecialGenericAlias(_Match, 1, name="Match")

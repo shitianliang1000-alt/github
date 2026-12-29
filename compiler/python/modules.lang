@@ -38,6 +38,13 @@ let MODULES = {
     values_of: "m_making.values_of e o names",
     data_init: "m_making.data_init t *args"
   },
+  _regex: {
+    find: "m_regex.find t *args",
+    find_all: "m_regex.find_all e code text start end",
+    replace: "m_regex.replace e code text parts count",
+    pack: "m_regex.pack o code", as_text: "m_regex.as_text o data",
+    small_of: "m_regex.small_of o character"
+  },
   math: {
     pi: {bits: 4614256656552045848}, e: {bits: 4613303445314885481},
     tau: {bits: 4618760256179416344}, inf: {bits: 9218868437227405312},
@@ -135,7 +142,7 @@ let MODULES = {
     SEEK_SET: {whole: 0}, SEEK_CUR: {whole: 1}, SEEK_END: {whole: 2},
     DEFAULT_BUFFER_SIZE: {whole: 8192}
   },
-  string: {
+  _string: {
     ascii_letters: {text: LETTERS + CAPITALS}, ascii_lowercase: {text: LETTERS},
     ascii_uppercase: {text: CAPITALS}, digits: {text: DIGITS},
     hexdigits: {text: DIGITS + "abcdefABCDEF"}, octdigits: {text: "01234567"},
@@ -180,10 +187,11 @@ let FIRST = {
 # The files in ../../runtime/python/modules, those that a module needs when
 # that is not the one with its name, and the modules that others need.
 let FILES = [
-  "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making"
+  "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making",
+  "regex"
 ]
 let USES = {
-  _lang: ["making"],
+  _lang: ["making"], _regex: ["regex"], _string: ["string"],
   sys: ["records", "sys"], time: ["records", "strptime", "time"],
   random: ["digests", "random"]
 }

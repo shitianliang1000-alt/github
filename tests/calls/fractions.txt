@@ -140,6 +140,19 @@ exact(1 / 3) → 0.333333333333…
 approx("a") → error[type]: argument 1 of approx must be a number (got string)
 exact("a") → error[type]: argument 1 of exact must be a number (got string)
 
+# Of two decimals that are as close, the one with an even last digit; and all
+# digits of what functions give are right.
+exact(approx(691320540559851.2)) → 691320540559851.2
+exact(approx(0.0006712735421625182)) → 0.0006712735421625182
+exact(exp(1)) → 2.718281828459045
+exact(log(10)) → 2.302585092994046
+exact(log(2, 10)) → 0.3010299956639812
+exact(sin(1)) → 0.8414709848078965
+exact(cos(1)) → 0.5403023058681398
+exact(tan(1)) → 1.5574077246549023
+exact(approx(2) ^ 0.5) → 1.4142135623730951
+exact(approx(10) ^ 0.3) → 1.9952623149688795
+
 # rounding
 floor(2.5) → 2
 floor(-2.5) → -3
@@ -192,6 +205,12 @@ log(8, 2) → 3
 log(1000, 10) → 3
 log(1 / 8, 2) → -3
 log(10, 3) → 2.09590327429
+log(10^400) → 921.034037198
+log(1 / 10^400) → -921.034037198
+log(10^400, 7) → 473.317864982
+log(10^400, 10) → 400
+log(7, 10^400) → 0.00211274510004
+log(approx(1000), 10) → 3
 log(5, 1) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
 log(5, 0) → error[math]: this calculation has no defined result (e.g. square root of a negative number)
 log(5, "a") → error[type]: argument 2 of log must be a number (got string)

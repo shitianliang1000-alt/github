@@ -642,19 +642,20 @@ fn c_expm1(b) {
     return b
   }
   x = as_float(b)
-  if x > 0.35 or x < -0.35 {
+  if x > 0.25 or x < -0.25 {
     if x > 709.79 {
       return too_large(INFINITY)
     }
     if x < -45 {
       return bits(-1 + as_float(math.exp(b)))
     }
-    e = math.exp(b)
-    return bits(as_float(e) - 1)
+    e = as_float(math.exponent(b, 0))
+    low = as_float(math.LOST)
+    two = as_float(math.two_to(math.SCALE))
+    return bits(math.plus(e * two, low * two, to_float(-1), to_float(0)))
   }
   # x + x^2 / 2! + …
-  p = 7.647163731819816e-13 * x + 1.1470745597729725e-11
-  p = p * x + 1.6059043836821613e-10
+  p = 1.1470745597729725e-11 * x + 1.6059043836821613e-10
   p = p * x + 2.08767569878681e-9
   p = p * x + 2.505210838544172e-8
   p = p * x + 2.755731922398589e-7
@@ -665,8 +666,8 @@ fn c_expm1(b) {
   p = p * x + 0.008333333333333333
   p = p * x + 0.041666666666666664
   p = p * x + 0.16666666666666666
-  p = p * x + 0.5
-  return bits(x + x * x * p)
+  q = x * x
+  return bits(math.plus(x, to_float(0), 0.5 * q, 0.5 * math.lost_in(x, x, q) + q * x * p))
 }
 
 fn before_log(b) {
@@ -709,7 +710,7 @@ fn c_log1p(b) {
   } else {
     rest = 1 - (u - x)
   }
-  return bits(as_float(math.log(bits(u))) + rest / u)
+  return math.log_of(bits(u), bits(rest))
 }
 
 fn c_log2(b) {
@@ -720,17 +721,7 @@ fn c_log2(b) {
     }
     return b
   }
-  k = power_of_two(b)
-  m = as_float(c_ldexp(b, 0 - k))
-  if m > 1.4142135623730951 {
-    m = 0.5 * m
-    k += 1
-  }
-  if m == 1 {
-    return bits(to_float(k))
-  }
-  l = as_float(math.log(bits(m)))
-  return bits(to_float(k) + (1.4426950408889634 * l + 2.0355273740931033e-17 * l))
+  return math.log_to(b, bits(1.4426950408889634), bits(2.0355273740931033e-17))
 }
 
 fn c_log10(b) {
@@ -741,22 +732,7 @@ fn c_log10(b) {
     }
     return b
   }
-  x = as_float(b)
-  # A power of 10 has a whole result.
-  l = as_float(math.log(b)) * 0.4342944819032518
-  n = math.nearest(bits(l))
-  if n >= 0 and n <= 22 and as_float(power_of_ten(n)) == x {
-    return bits(to_float(n))
-  }
-  return bits(l)
-}
-
-fn power_of_ten(n) {
-  p = 1.5 - 0.5
-  repeat n {
-    p = p * 10
-  }
-  return bits(p)
+  return math.log_to(b, bits(0.4342944819032518), bits(1.098319650216765e-17))
 }
 
 fn c_pow(a, b) {
@@ -821,14 +797,10 @@ fn c_cbrt(b) {
     scale = -18
   }
   r = as_float(math.exp(bits(as_float(math.log(x)) / 3)))
-  # Two steps nearer, the second one with the exact error.
-  r = r - (r * r * r - as_float(x)) / (3 * r * r)
-  rr = product(bits(r), bits(r))
-  low = as_float(LOST)
-  rrr = product(rr, bits(r))
-  low = as_float(LOST) + low * r
-  rest = (as_float(x) - as_float(rrr)) - low
-  r = r + rest / (3 * r * r)
+  # A step nearer, with the exact error.
+  q = r * r
+  p = math.times(q, math.lost_in(r, r, q), r, to_float(0))
+  r = r + ((as_float(x) - p) - as_float(math.LOST)) / (3 * q)
   if scale != 0 {
     return like(c_ldexp(bits(r), scale), b)
   }
@@ -938,20 +910,35 @@ fn c_sinh(b) {
     return b
   }
   x = as_float(no_sign(b))
-  if x < 22 {
-    e = as_float(c_expm1(bits(x)))
-    if x < 1 {
-      r = 0.5 * (2 * e - e * e / (e + 1))
-    } else {
-      r = 0.5 * (e + e / (e + 1))
-    }
-  } else if x < 709 {
-    r = 0.5 * as_float(math.exp(bits(x)))
-  } else {
-    h = as_float(math.exp(bits(0.5 * x)))
-    r = 0.5 * h * h
+  if x <= 0.25 {
+    return like(bits(x + as_float(sinh_rest(bits(x)))), b)
   }
-  return too_large(like(bits(r), b))
+  if x > 711 {
+    return too_large(like(INFINITY, b))
+  }
+  e = as_float(math.exponent(bits(x), 0))
+  low = as_float(math.LOST)
+  if x > 40 {
+    return too_large(like(math.scaled(bits(e), math.SCALE - 1), b))
+  }
+  two = as_float(math.two_to(math.SCALE))
+  e = e * two
+  low = low * two
+  q = math.over(to_float(1), to_float(0), e, low)
+  q_low = as_float(math.LOST)
+  return like(bits(0.5 * math.plus(e, low, -q, -q_low)), b)
+}
+
+# x^3 / 3! + x^5 / 5! + …
+fn sinh_rest(b) {
+  x = as_float(b)
+  z = x * x
+  p = 1.6059043836821613e-10 * z + 2.505210838544172e-8
+  p = p * z + 2.7557319223985893e-6
+  p = p * z + 0.0001984126984126984
+  p = p * z + 0.008333333333333333
+  p = p * z + 0.16666666666666666
+  return bits(x * z * p)
 }
 
 fn c_cosh(b) {
@@ -959,19 +946,20 @@ fn c_cosh(b) {
     return no_sign(b)
   }
   x = as_float(no_sign(b))
-  if x < 0.35 {
-    e = as_float(c_expm1(bits(x)))
-    r = 1 + e * e / (2 * (1 + e))
-  } else if x < 22 {
-    e = as_float(math.exp(bits(x)))
-    r = 0.5 * e + 0.5 / e
-  } else if x < 709 {
-    r = 0.5 * as_float(math.exp(bits(x)))
-  } else {
-    h = as_float(math.exp(bits(0.5 * x)))
-    r = 0.5 * h * h
+  if x > 711 {
+    return too_large(INFINITY)
   }
-  return too_large(bits(r))
+  e = as_float(math.exponent(bits(x), 0))
+  low = as_float(math.LOST)
+  if x > 40 {
+    return too_large(math.scaled(bits(e), math.SCALE - 1))
+  }
+  two = as_float(math.two_to(math.SCALE))
+  e = e * two
+  low = low * two
+  q = math.over(to_float(1), to_float(0), e, low)
+  q_low = as_float(math.LOST)
+  return bits(0.5 * math.plus(e, low, q, q_low))
 }
 
 fn c_tanh(b) {
@@ -982,45 +970,62 @@ fn c_tanh(b) {
   if x > 22 {
     return like(ONE, b)
   }
-  e = as_float(c_expm1(bits(2 * x)))
-  if x >= 1 {
-    return like(bits(1 - 2 / (e + 2)), b)
+  if x <= 0.25 {
+    # sinh x / cosh x
+    z = x * x
+    p = 2.08767569878681e-9 * z + 2.755731922398589e-7
+    p = p * z + 2.48015873015873e-5
+    p = p * z + 0.001388888888888889
+    p = p * z + 0.041666666666666664
+    q = 0.5 * z + z * z * p
+    c = 1 + q
+    return like(bits(math.over(x, as_float(sinh_rest(bits(x))), c, q - (c - 1))), b)
   }
-  return like(bits(e / (e + 2)), b)
+  # 1 - 2 / (e^2x + 1)
+  e = as_float(math.exponent(bits(2 * x), 0))
+  low = as_float(math.LOST)
+  two = as_float(math.two_to(math.SCALE))
+  e = math.plus(e * two, low * two, to_float(1), to_float(0))
+  low = as_float(math.LOST)
+  q = math.over(to_float(2), to_float(0), e, low)
+  low = as_float(math.LOST)
+  return like(bits(math.plus(to_float(1), to_float(0), -q, -low)), b)
+}
+
+# ln(x + sqrt(x^2 + n))
+fn log_beside(b, n) {
+  x = as_float(b)
+  if x > 268435456 {
+    r = as_float(math.log(b))
+    low = as_float(math.LOST)
+    return bits(math.plus(r, low, math.ALL_LN2, math.ALL_LN2_REST))
+  }
+  q = x * x
+  s = math.plus(q, math.lost_in(x, x, q), to_float(n), to_float(0))
+  if s == 0 {
+    return 0
+  }
+  s = math.root(s, as_float(math.LOST))
+  low = as_float(math.LOST)
+  s = math.plus(s, low, x, to_float(0))
+  return math.log_of(bits(s), math.LOST)
 }
 
 fn c_asinh(b) {
   if no_sign(b) >= INFINITY or no_sign(b) < shift_left(1023 - 28, 52) {
     return b
   }
-  x = as_float(no_sign(b))
-  if x > 268435456 {
-    r = as_float(math.log(bits(x))) + LN2
-  } else if x > 2 {
-    r = as_float(math.log(bits(2 * x + 1 / (square_root(x * x + 1) + x))))
-  } else {
-    t = x * x
-    r = as_float(c_log1p(bits(x + t / (1 + square_root(1 + t)))))
-  }
-  return like(bits(r), b)
+  return like(log_beside(no_sign(b), 1), b)
 }
 
 fn c_acosh(b) {
   if is_nan(b) or b == INFINITY {
     return b
   }
-  x = as_float(b)
-  if x < 1 {
+  if as_float(b) < 1 {
     return none(SIGN)
   }
-  if x > 268435456 {
-    return bits(as_float(math.log(b)) + LN2)
-  }
-  if x > 2 {
-    return math.log(bits(2 * x - 1 / (x + square_root(x * x - 1))))
-  }
-  t = x - 1
-  return c_log1p(bits(t + square_root(2 * t + t * t)))
+  return log_beside(b, -1)
 }
 
 fn c_atanh(b) {
@@ -1035,7 +1040,14 @@ fn c_atanh(b) {
     store32(start.ERRNO, TOO_LARGE)
     return like(INFINITY, b)
   }
-  return like(bits(0.5 * as_float(c_log1p(bits(2 * x / (1 - x))))), b)
+  # (ln(1 + x) - ln(1 - x)) / 2
+  u = 1 + x
+  c = as_float(math.log_of(bits(u), bits(x - (u - 1))))
+  c_low = as_float(math.LOST)
+  u = 1 - x
+  d = as_float(math.log_of(bits(u), bits((1 - u) - x)))
+  d_low = as_float(math.LOST)
+  return like(bits(0.5 * math.plus(c, c_low, -d, -d_low)), b)
 }
 
 # ---------------------------------------------------------------- others
@@ -1049,7 +1061,7 @@ fn c_erf(b) {
   if x > 6 {
     return like(ONE, b)
   }
-  if x < 2 {
+  if x < 2.5 {
     return like(erf_near(bits(x)), b)
   }
   return like(bits(1 - as_float(erfc_far(bits(x)))), b)
@@ -1060,17 +1072,20 @@ fn c_erfc(b) {
     return b
   }
   x = as_float(no_sign(b))
+  if x < 2.5 {
+    r = as_float(erf_near(bits(x)))
+    low = as_float(math.LOST)
+    if b >= 0 {
+      r = -r
+      low = -low
+    }
+    return bits(math.plus(to_float(1), to_float(0), r, low))
+  }
   if b < 0 {
     if x > 6 {
       return bits(to_float(2))
     }
-    if x < 2 {
-      return bits(1 + as_float(erf_near(bits(x))))
-    }
     return bits(2 - as_float(erfc_far(bits(x))))
-  }
-  if x < 0.5 {
-    return bits(1 - as_float(erf_near(b)))
   }
   if x > 27.3 {
     return 0
@@ -1078,18 +1093,38 @@ fn c_erfc(b) {
   return erfc_far(b)
 }
 
+# e^(-x^2) in two parts, still to be multiplied by 2^SCALE.
+fn bell(b) {
+  x = as_float(b)
+  q = x * x
+  return math.exponent(bits(-q), bits(-math.lost_in(x, x, q)))
+}
+
 # 2 / sqrt(pi) * e^(-x^2) * (x + 2/3 x^3 + 4/15 x^5 + …)
 fn erf_near(b) {
   x = as_float(b)
+  q = 2 * x * x
+  q_low = 2 * math.lost_in(x, x, 0.5 * q)
   term = x
+  term_low = to_float(0)
   all = x
+  all_low = to_float(0)
   k = 1
-  while term > all * 1e-18 {
-    term = term * 2 * x * x / to_float(2 * k + 1)
-    all = all + term
+  while term > all * 1e-24 {
+    term = math.times(term, term_low, q, q_low)
+    term_low = as_float(math.LOST)
+    term = math.over(term, term_low, to_float(2 * k + 1), to_float(0))
+    term_low = as_float(math.LOST)
+    all = math.plus(all, all_low, term, term_low)
+    all_low = as_float(math.LOST)
     k += 1
   }
-  return bits(1.1283791670955126 * all * as_float(math.exp(bits(-(x * x)))))
+  e = as_float(bell(b))
+  e_low = as_float(math.LOST)
+  two = as_float(math.two_to(math.SCALE))
+  all = math.times(all, all_low, e * two, e_low * two)
+  all_low = as_float(math.LOST)
+  return bits(math.times(all, all_low, 1.1283791670955126, 1.533545961316588e-17))
 }
 
 # e^(-x^2) / sqrt(pi) / (x + 1/2 / (x + 1 / (x + 3/2 / (x + …))))
@@ -1097,14 +1132,91 @@ fn erfc_far(b) {
   x = as_float(b)
   k = 20 + truncate(200 / (x * x))
   t = x
+  low = to_float(0)
   while k > 0 {
-    t = x + 0.5 * to_float(k) / t
+    t = math.over(0.5 * to_float(k), to_float(0), t, low)
+    low = as_float(math.LOST)
+    t = math.plus(x, to_float(0), t, low)
+    low = as_float(math.LOST)
     k -= 1
   }
-  # e^(-x^2), with the digits that x^2 leaves out.
-  xx = product(b, b)
-  low = -as_float(LOST)
-  return bits(0.5641895835477563 / t * as_float(math.exp_of(bits(-as_float(xx)), bits(low))))
+  e = as_float(bell(b))
+  e_low = as_float(math.LOST)
+  e = math.over(e, e_low, t, low)
+  e_low = as_float(math.LOST)
+  e = math.times(e, e_low, 0.5641895835477563, 7.66772980658294e-18)
+  k = 0
+  if e < 0.5 {
+    # `scaled` wants a number from 0.5 to 2.
+    k = -8
+    e = e * 256
+  }
+  while e < 0.5 {
+    e = e * 2
+    k -= 1
+  }
+  return math.scaled(bits(e), math.SCALE + k)
+}
+
+# Lanczos' formula, with the numbers that Python and Boost use, so that the
+# results are the same: gamma(x) = S(x) y^(x - 1/2) / e^y for y = x + G - 1/2,
+# where S(x) is what `lanczos` gives.
+let G = 6.02468004077673
+let G_LESS = 5.52468004077673
+let LN_PI = 1.1447298858494002
+
+fn lanczos(b) {
+  x = as_float(b)
+  if x < 5 {
+    n = 2.5066282746310002 * x + 210.82427775157936
+    n = n * x + 8071.672002365816
+    n = n * x + 186056.26539522348
+    n = n * x + 2876370.6289353725
+    n = n * x + 31426415.585400194
+    n = n * x + 248874557.86205417
+    n = n * x + 1439720407.3117216
+    n = n * x + 6039542586.352028
+    n = n * x + 17921034426.037209
+    n = n * x + 35711959237.35567
+    n = n * x + 42919803642.6491
+    n = n * x + 23531376880.41076
+    d = x + 66
+    d = d * x + 1925
+    d = d * x + 32670
+    d = d * x + 357423
+    d = d * x + 2637558
+    d = d * x + 13339535
+    d = d * x + 45995730
+    d = d * x + 105258076
+    d = d * x + 150917976
+    d = d * x + 120543840
+    d = d * x + 39916800
+    return bits(n / (d * x))
+  }
+  n = 23531376880.41076 / x + 42919803642.6491
+  n = n / x + 35711959237.35567
+  n = n / x + 17921034426.037209
+  n = n / x + 6039542586.352028
+  n = n / x + 1439720407.3117216
+  n = n / x + 248874557.86205417
+  n = n / x + 31426415.585400194
+  n = n / x + 2876370.6289353725
+  n = n / x + 186056.26539522348
+  n = n / x + 8071.672002365816
+  n = n / x + 210.82427775157936
+  n = n / x + 2.5066282746310002
+  d = 39916800 / x + 120543840
+  d = d / x + 150917976
+  d = d / x + 105258076
+  d = d / x + 45995730
+  d = d / x + 13339535
+  d = d / x + 2637558
+  d = d / x + 357423
+  d = d / x + 32670
+  d = d / x + 1925
+  d = d / x + 66
+  d = d / x + 1
+  return bits(n / d)
 }
 
 fn c_tgamma(b) {
@@ -1116,65 +1228,74 @@ fn c_tgamma(b) {
     store32(start.ERRNO, TOO_LARGE)
     return like(INFINITY, b)
   }
-  n = 0
-  if x > -200 and x < 200 {
-    n = truncate(x)
+  if x < 0 and (no_sign(b) == INFINITY or c_floor(b) == b) {
+    return none(SIGN)
   }
-  if x < 0 {
-    if x <= -200 or to_float(n) == x {
-      if to_float(truncate(x)) == x or no_sign(b) == INFINITY {
-        return none(SIGN)
-      }
-      return too_large(0)
-    }
-    # gamma(x) = pi / (sin(pi x) gamma(1 - x))
-    s = as_float(sine_of_pi(b))
-    return too_large(bits(3.141592653589793 / (s * as_float(c_tgamma(bits(1 - x))))))
-  }
-  if x > 171.7 {
-    return too_large(INFINITY)
-  }
-  if to_float(n) == x and n <= 23 {
-    p = 1.5 - 0.5
-    for i in 2..<n {
+  if x > 0 and x <= 23 and c_floor(b) == b {
+    p = to_float(1)
+    for i in 2..<truncate(x) {
       p = p * to_float(i)
     }
     return bits(p)
   }
-  # From the values for larger numbers.
-  below_it = 1.5 - 0.5
-  while x < 12 {
-    below_it = below_it * x
-    x = x + 1
+  size = as_float(no_sign(b))
+  if size < 1e-20 {
+    return too_large(bits(1 / x))
   }
-  # sqrt(2 pi / x) * (x / e)^x * (1 + 1/(12 x) + …)
-  half = as_float(math.power(bits(x), bits(0.5 * x - 0.25)))
-  r = 2.5066282746310007 * half * as_float(math.exp(bits(-x))) * half
-  z = 1 / x
-  s = -0.0005921664373536939 * z + 6.972813758365857e-05
-  s = s * z + 0.0007840392217200666
-  s = s * z - 0.00022947209362139917
-  s = s * z - 0.0026813271604938273
-  s = s * z + 0.0034722222222222222
-  s = s * z + 0.08333333333333333
-  r = r + r * z * s
-  return too_large(bits(r / below_it))
+  if size > 200 {
+    if x > 0 {
+      return too_large(INFINITY)
+    }
+    return too_large(bits(0 / as_float(sine_of_pi(b))))
+  }
+  y = size + G_LESS
+  # What y has no digits for.
+  if size > G_LESS {
+    z = (y - size) - G_LESS
+  } else {
+    z = (y - G_LESS) - size
+  }
+  z = z * G / y
+  sum_of = as_float(lanczos(bits(size)))
+  e = as_float(math.exp(bits(y)))
+  if x < 0 {
+    r = -3.141592653589793 / as_float(sine_of_pi(bits(size))) / size * e / sum_of
+    r = r - z * r
+  } else {
+    r = sum_of / e
+    r = r + z * r
+  }
+  # y^(x - 1/2), in two steps if it could be too large.
+  if size < 140 {
+    q = as_float(math.power(bits(y), bits(size - 0.5)))
+    if x < 0 {
+      return too_large(bits(r / q))
+    }
+    return too_large(bits(r * q))
+  }
+  q = as_float(math.power(bits(y), bits(size / 2 - 0.25)))
+  if x < 0 {
+    return too_large(bits(r / q / q))
+  }
+  return too_large(bits(r * q * q))
 }
 
 # sin(pi x)
 fn sine_of_pi(b) {
-  r = as_float(c_fmod(b, bits(to_float(2))))
-  if r > 1 {
-    r = r - 2
-  } else if r < -1 {
-    r = r + 2
+  y = as_float(c_fmod(no_sign(b), bits(to_float(2))))
+  n = truncate(2 * y + 0.5)
+  if n == 0 {
+    r = math.sin(bits(3.141592653589793 * y))
+  } else if n == 1 {
+    r = math.cos(bits(3.141592653589793 * (y - 0.5)))
+  } else if n == 2 {
+    r = math.sin(bits(3.141592653589793 * (1 - y)))
+  } else if n == 3 {
+    r = bit_xor(math.cos(bits(3.141592653589793 * (y - 1.5))), SIGN)
+  } else {
+    r = math.sin(bits(3.141592653589793 * (y - 2)))
   }
-  if r > 0.5 {
-    r = 1 - r
-  } else if r < -0.5 {
-    r = -1 - r
-  }
-  return math.sin(bits(3.141592653589793 * r))
+  return bit_xor(r, bit_and(b, SIGN))
 }
 
 # The logarithm of |gamma(x)|.
@@ -1190,25 +1311,17 @@ fn c_lgamma(b) {
     store32(start.ERRNO, TOO_LARGE)
     return INFINITY
   }
-  if x < 0.5 {
-    if x > 0 {
-      # gamma(x) = gamma(x + 1) / x
-      return bits(as_float(c_lgamma(bits(x + 1))) - as_float(math.log(b)))
-    }
-    s = as_float(no_sign(sine_of_pi(b)))
-    return bits(as_float(math.log(bits(3.141592653589793 / s))) - as_float(c_lgamma(bits(1 - x))))
-  }
   if x == 1 or x == 2 {
     return 0
   }
-  if x < 20 {
-    return math.log(c_tgamma(b))
+  size = as_float(no_sign(b))
+  if size < 1e-20 {
+    return bit_xor(math.log(bits(size)), SIGN)
   }
-  z = 1 / (x * x)
-  s = -0.0019175269175269176 * z + 0.0008417508417508417
-  s = s * z - 0.0005952380952380953
-  s = s * z + 0.0007936507936507937
-  s = s * z - 0.002777777777777778
-  s = s * z + 0.08333333333333333
-  return bits((x - 0.5) * as_float(math.log(b)) - x + 0.9189385332046727 + s / x)
+  r = as_float(math.log(lanczos(bits(size)))) - G
+  r = r + (size - 0.5) * (as_float(math.log(bits(size + G - 0.5))) - 1)
+  if x < 0 {
+    r = LN_PI - as_float(math.log(no_sign(sine_of_pi(bits(size))))) - as_float(math.log(bits(size))) - r
+  }
+  return bits(r)
 }

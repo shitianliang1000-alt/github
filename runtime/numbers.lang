@@ -758,7 +758,7 @@ fn decimal(q, k) {
 
 # The number that people see in an approximate one: of all decimals that are
 # closer to it than to any other approximate number, the one with the fewest
-# digits.
+# digits; of two that are as close, the one with an even last digit.
 fn exact(v) {
   if not core.is_float(v) {
     return v
@@ -789,7 +789,7 @@ fn shortest_digits(b) {
   # Any decimal with up to 15 digits can be told from the others, and 17
   # digits are always enough.
   for n in 15..16 {
-    q = digits(b, n, 1)
+    q = digits(b, n, 0)
     PLACES = POWER - n + 1
     if bits_of(decimal(core.small(q), PLACES)) == b {
       return q
@@ -801,7 +801,7 @@ fn shortest_digits(b) {
       }
     }
   }
-  q = digits(b, 17, 1)
+  q = digits(b, 17, 0)
   PLACES = POWER - 16
   return q
 }
@@ -1325,23 +1325,36 @@ fn b_exp(v) {
 fn b_log(v) {
   want(v, named("log"))
   want_above_zero(v)
-  if not core.is_float(v) {
-    if v == ONE {
-      return ZERO
-    }
-    return core.pack(log_exact(v))
-  }
-  b = bits_of(v)
-  if b == bits(to_float(1)) {
+  if v == ONE or core.is_float(v) and bits_of(v) == bits(to_float(1)) {
     return ZERO
   }
-  return core.pack(math.log(b))
+  return core.pack(log_of(v))
 }
 
-# The logarithm of an exact number, which may be too large or too close to 0
-# for an approximate one.
-fn log_exact(v) {
-  return math.log(bits_of(v))
+# The logarithm of a number above 0, in two parts like the results in
+# math.lang. An exact number may be too large or too close to 0 for an
+# approximate one.
+fn log_of(v) {
+  if core.is_float(v) {
+    return math.log(bits_of(v))
+  }
+  n = above(v)
+  d = below_line(v)
+  k = length(n) - length(d)
+  if k < 1000 and k > -1000 {
+    return math.log(bits_of(v))
+  }
+  # v = m * 2^k
+  if k > 0 {
+    d = big.shift_up(d, k)
+  } else {
+    n = big.shift_up(n, 0 - k)
+  }
+  a = as_float(math.log(closest(n, d)))
+  low = as_float(math.LOST)
+  b = math.times(to_float(k), to_float(0), math.ALL_LN2, math.ALL_LN2_REST)
+  b_low = as_float(math.LOST)
+  return bits(math.plus(b, b_low, a, low))
 }
 
 fn want_above_zero(v) {
@@ -1384,8 +1397,13 @@ fn b_log_base(v, base) {
       }
     }
   }
-  x = as_float(math.log(bits_of(v)))
-  return core.pack(bits(x / as_float(math.log(bits_of(base)))))
+  x = as_float(log_of(v))
+  low = as_float(math.LOST)
+  y = as_float(log_of(base))
+  if not is_finite(bits(x)) or not is_finite(bits(y)) {
+    return defined(bits(x / y))
+  }
+  return core.pack(bits(math.over(x, low, y, as_float(math.LOST))))
 }
 
 fn b_sin(v) {
