@@ -172,7 +172,7 @@ fn is_list(h, open) {
   while k <= len(h.toks.kinds) and h.toks.kinds[k] == "nl" {
     k += 1
   }
-  return k < len(h.toks.kinds) and h.toks.kinds[k] in ["name", "text", "num"] and habits.sign(h, k + 1, ":")
+  return k < len(h.toks.kinds) and h.toks.kinds[k] in ["name", "text", "num", "date"] and habits.sign(h, k + 1, ":")
 }
 
 # A bracket that nobody closed, or one too many.
@@ -278,7 +278,7 @@ fn comma(h) {
   fixes = [habits.change(h.toks.ends[before], h.toks.ends[before], ",")]
   end = habits.next_of(h, open + 1, [], nil)
   for j in h.i + 1..end - 1 {
-    if ends_value(h, j - 1) and h.toks.kinds[j] in ["num", "text", "name"] and
+    if ends_value(h, j - 1) and h.toks.kinds[j] in ["num", "date", "text", "name"] and
         habits.opener(h, j) == habits.opener(h, h.i) and
         h.toks.ends[j - 1] < h.toks.starts[j] {
       push(fixes, habits.change(h.toks.ends[j - 1], h.toks.ends[j - 1], ","))
@@ -293,17 +293,17 @@ fn comma(h) {
 fn without_brackets(h) {
   word = habits.name(h, h.first)
   return word != nil and languages.canonical(word) != nil and h.i > h.first + 1 and
-    h.toks.kinds[h.i] in ["num", "text", "name"] and not habits.sign(h, h.i + 1, "(") and
+    h.toks.kinds[h.i] in ["num", "date", "text", "name"] and not habits.sign(h, h.i + 1, "(") and
     not habits.sign(h, h.first + 1, "=") and not habits.sign(h, h.first + 1, "(")
 }
 
 fn ends_value(h, k) {
-  return h.toks.kinds[k] in ["num", "text", "name"] or habits.keyword(h, k) in ["true", "false", "nil", "self"] or
+  return h.toks.kinds[k] in ["num", "date", "text", "name"] or habits.keyword(h, k) in ["true", "false", "nil", "self"] or
     h.toks.kinds[k] == "op" and h.toks.vals[k] in habits.ENDS
 }
 
 fn starts_value(h, k) {
-  return h.toks.kinds[k] in ["num", "text", "name"] or
+  return h.toks.kinds[k] in ["num", "date", "text", "name"] or
     habits.keyword(h, k) in ["true", "false", "nil", "self", "not", "if", "match", "fn"] or
     habits.sign(h, k, "\{") or habits.sign(h, k, "[") or habits.sign(h, k, "(")
 }
@@ -458,7 +458,7 @@ fn runs_on(h, k) {
   if k == len(h.toks.kinds) {
     return h.toks.ends[k] == h.start
   }
-  return h.toks.ends[k] == h.toks.starts[k + 1] and h.toks.kinds[k + 1] in ["name", "num", "text", "kw"]
+  return h.toks.ends[k] == h.toks.starts[k + 1] and h.toks.kinds[k + 1] in ["name", "num", "date", "text", "kw"]
 }
 
 fn not_ended(h, start) {

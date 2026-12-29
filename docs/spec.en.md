@@ -114,7 +114,9 @@ A number has no comma in it, and its decimal sign is always the point. `1,500円
 
 A [unit](#units) can follow a number, with or without a space, and the sign of a currency can stand before it: `5 km`, `300円`, `$2.50`, `R$ 2.50`. A minus comes before the sign: `-$5`.
 
-An amount can have several parts, each with a smaller unit of the same kind: `1時間30分`, `1 h 30 min`, `5 ft 3 inch`, `3万5000円`. That is one number, 1.5 hours or 35,000 yen. A time of day (`12時30分`), a date (`2024年1月5日`) and other words with numbers in them are none, and an error. They can be written as texts.
+An amount can have several parts, each with a smaller unit of the same kind: `1時間30分`, `1 h 30 min`, `5 ft 3 inch`, `3万5000円`. That is one number, 1.5 hours or 35,000 yen. A time of day (`12時30分`) and other words with numbers in them are none, and an error. They can be written as texts.
+
+`2026-12-29`, without spaces, is a [date](#dates).
 
 ### Texts
 
@@ -191,7 +193,7 @@ product     = signed { ( "*" | "/" | "mod" ) signed } .
 signed      = ( "-" | "+" ) signed | postfix [ "^" signed ] .
 postfix     = value { "(" [ argument { "," argument } ] ")" | "[" expression "]" | "." NAME | "%" } .
 argument    = [ NAME ":" ] expression .
-value       = NUMBER [ unit ] | CURRENCY NUMBER | TEXT | "true" | "false" | "nil" | "self" | NAME
+value       = NUMBER [ unit ] | CURRENCY NUMBER | DATE | TEXT | "true" | "false" | "nil" | "self" | NAME
             | "(" expression ")"
             | "[" [ expression { "," expression } ] "]"
             | "{" [ key ":" expression { "," key ":" expression } ] "}"
@@ -199,13 +201,13 @@ value       = NUMBER [ unit ] | CURRENCY NUMBER | TEXT | "true" | "false" | "nil
             | [ "fn" ] parameters body
             | "match" expression "{" { case } "}"
             | choice .
-key         = NAME | NUMBER | TEXT .
+key         = NAME | NUMBER | DATE | TEXT .
 case        = ( pattern { "," pattern } | "else" | "_" ) "=>" ( block | statement ) .
 pattern     = expression | [ sum ] ( ".." | "..<" ) [ sum ] .
 unit        = UNITNAME [ "^" [ "-" ] NUMBER ] { ( "/" | "*" ) UNITNAME [ "^" [ "-" ] NUMBER ] } .
 ```
 
-- `NAME` is a word that is no [keyword](#names-and-keywords), or any word in backticks. `CURRENCY` is one of `$` `¥` `€` `£` `₩` `₹` `R$` `US$`.
+- `NAME` is a word that is no [keyword](#names-and-keywords), or any word in backticks. `DATE` is a [date](#dates) such as `2026-12-29`. `CURRENCY` is one of `$` `¥` `€` `£` `₩` `₹` `R$` `US$`.
 - A list of things separated by commas may end with one more comma.
 - At the start of a statement and after `=>`, `{` starts a map when `}` or a key with `:` follows, and a block otherwise.
 - A block after an expression belongs to a [call](#blocks-after-calls), or to a name or a field that is then called with only the block.
@@ -224,6 +226,7 @@ unit        = UNITNAME [ "^" [ "-" ] NUMBER ] { ( "/" | "*" ) UNITNAME [ "^" [ "
 | number | `"number"` | `42`, `1 / 3`, `sqrt(2)` |
 | quantity | `"quantity"` | `5 km`, `300円` |
 | percentage | `"percent"` | `10%` |
+| date | `"date"` | `2026-12-29` |
 | text | `"string"` | `"Hello"` |
 | list | `"list"` | `[1, "two"]`, `1..10` |
 | map | `"map"` | `{name: "Hana", age: 12}` |
@@ -231,7 +234,7 @@ unit        = UNITNAME [ "^" [ "-" ] NUMBER ] { ( "/" | "*" ) UNITNAME [ "^" [ "
 | class | `"class"` | a [class](#classes) |
 | object | the name of its class | what a class makes |
 
-A text is a row of Unicode characters, and its length and positions count those. A map keeps its keys in the order in which they were added. Its keys are texts; a number as a key stands for its text.
+A text is a row of Unicode characters, and its length and positions count those. A map keeps its keys in the order in which they were added. Its keys are texts; a number or a date as a key stands for its text.
 
 Lists, maps and objects can change. Giving one to another name, or to a function, does not copy it: both then mean the same one. All other values never change.
 
@@ -318,10 +321,11 @@ print(["a\nb", nil, 1..3, {x: 1, "x y": 2}])
 
 `==` compares what values contain. Values of different kinds are not equal, with these exceptions: a range is equal to the list of its numbers, a percentage to its number (`50% == 0.5`), and 0 to 0 of any unit.
 
-Two things are errors, because whoever writes them has forgotten something. Inside lists and maps, and for `in`, `index_of` and `unique`, they are simply not equal.
+Three things are errors, because whoever writes them has forgotten something. Inside lists and maps, and for `in`, `index_of` and `unique`, they are simply not equal.
 
 - Quantities that cannot be compared: `100円 == 100`, `5 km == 1 kg`, `$5 == 500円`.
 - A number and a text that would be equal if it were read as a number: `"5" == 5`, `"1,500円" == 1500円`. What comes from `input` or a file as a text becomes a number with `num`.
+- A date and a text that shows the same date: `2026-12-29 == "2026/12/29"`. The function `date` makes a date of it.
 
 The other rules:
 
@@ -333,7 +337,7 @@ The other rules:
 
 ### Smaller and larger values
 
-`<`, `<=`, `>`, `>=`, `sort`, `min` and `max` compare numbers, quantities of the same kind, and percentages with numbers; anything with a unit can be compared with 0. Texts are compared character by character, by the numbers of the characters. `false` is smaller than `true`. Lists are compared item by item, and when one is the start of the other, the shorter one is smaller. Everything else is an error.
+`<`, `<=`, `>`, `>=`, `sort`, `min` and `max` compare numbers, quantities of the same kind, and percentages with numbers; anything with a unit can be compared with 0. Of two dates the earlier one is smaller. Texts are compared character by character, by the numbers of the characters. `false` is smaller than `true`. Lists are compared item by item, and when one is the start of the other, the shorter one is smaller. Everything else is an error.
 
 ```lang
 print({a: 1, b: 2} == {b: 2, a: 1}, 1..3 == [1, 2, 3], "a" == 1, nil == false)
@@ -479,7 +483,7 @@ error[type]: a condition must be true or false, but got 15 (number)
 
 ### Ranges
 
-`a..b` holds the whole numbers from `a` to `b`, both included; `a..<b` leaves out `b`. It is empty when there are none. Both ends have to be whole numbers. A range behaves like the list of its numbers, but cannot be changed.
+`a..b` holds the whole numbers from `a` to `b`, both included; `a..<b` leaves out `b`. It is empty when there are none. Both ends have to be whole numbers, or both [dates](#dates): then it holds the days. A range behaves like the list of its numbers, but cannot be changed.
 
 ### Positions
 
@@ -562,7 +566,9 @@ What would run with another meaning than its writer had in mind is an error befo
 
 | written | why, and what to write |
 |---|---|
-| `2026-12-28`, `12/28/2026` | a calculation, not a date. A date is a text, `"2026-12-28"`; a calculation has spaces: `2026 - 12 - 28` |
+| `2026/12/28`, `12/28/2026`, `2026-1-5` | a calculation, not a date. A date is written `2026-12-28`; a calculation has spaces: `2026 / 12 / 28` |
+| `"2026-12-28" + 3 days` | a text, not a date: this would write the two next to each other. A date has no quotes |
+| `print(today)`, `"Total: {sum}"` | the name of a function without a call. Write `today()` |
 | `print (1 + 2) * 3`, `print -5` | does `print` get all of it, or only what is in parentheses? Write `print((1 + 2) * 3)` and `print(-5)` |
 | `2(1 + 2)` | a product needs its sign: `2 * (1 + 2)` |
 | `10 % 3` | `%` always means percent. A remainder is `10 mod 3`, a part of something `200 * 5%` |
@@ -578,7 +584,7 @@ What may be meant as it is written does not stop the program. `lang check` and t
 - A value that nobody uses, such as a line with nothing but `x == 2`, or one that starts with `+`.
 
 ```lang
-print(2026 - 12 - 28)
+print(2026 / 2 / 1)
 people = input("How many people? ")
 print($120 / people)
 ```
@@ -614,7 +620,7 @@ The name of a unit means the same in every program, whatever its language. That 
 
 A plain number does not go with a quantity, and neither do quantities of different kinds: adding, comparing or converting them is an error. Only 0 is the same in every unit. It can be added to any quantity, compared with it and converted, so that a sum can begin with `0`.
 
-Converting is exact. A quantity is shown with a space before a unit that starts with a Latin or Greek letter, and without one otherwise.
+Converting is exact. A quantity is shown with a space before a unit that starts with a Latin or Greek letter, and without one otherwise. The names of units that Lang knows change with the number, by the rules of their language: `1 day`, `2 days`, `1.5 days`, but `1.5 jour`.
 
 ```lang
 print(5 km + 300 m, 90 km / 2 h, 3 m * 4 m, 10 m / 2 m, 1.5 h -> min)
@@ -725,10 +731,74 @@ Amounts with one decimal place are shown with a second one: `$5.50`. Yen, won, d
 
 ### What units are worth
 
-- A year is 365 days, and a month a twelfth of it: 30.41666… days. Calculations with dates need a calendar and not these.
+- A year is 365 days, and a month a twelfth of it: 30.41666… days. Calculations with [dates](#dates) follow the calendar instead.
 - `KB` `MB` `GB` go in steps of 1000, `KiB` `MiB` `GiB` in steps of 1024. `Mbps` counts bits, `MB` bytes.
 - `cup` `tbsp` `tsp` `gal` `floz` are the American ones. カップ is 200 ml, 大さじ 15 ml and 小さじ 5 ml; 坪 畳 尺 寸 升 合 are those used in Japan.
 - `billion` is 10^9 and `trillion` 10^12; `万` is 10^4, `億` 10^8 and `兆` 10^12.
+
+## Dates
+
+A date is a day of the calendar, without a time of day. Lang uses the present (Gregorian) calendar for all years from 1 to 9999.
+
+### Writing and reading them
+
+- `2026-12-29`: four digits, two and two, with `-` between them and no spaces. The way of writing dates in Japanese, Chinese and Korean means the same: `2026年1月5日`, `2026년 1월 5일`. A day that does not exist, such as `2026-02-30`, is an error before the program starts.
+- `date(text)` makes a date of a text that starts with the year: `2026-12-29`, `2026/1/5`, `2026.1.5`, `2026年1月5日`, `20261229`. A time of day after it is left out.
+- For any other order it needs a second text, which says what comes first: `date("29/12/2026", "d/m/y")`. Nobody can know whether `5/6/2026` is in May or in June, so without it this is an error. The year always needs four digits.
+- `date(2026, 12, 29)` makes a date of three numbers, and `today()` gives today's.
+
+A date is shown as `2026-12-29`, also in texts, JSON and CSV files. `format(day, "d/m/yyyy")` writes it in another way: `yyyy` or `yy`, `mm` or `m` and `dd` or `d` stand for its parts. `%d/%m/%Y` works as well.
+
+### Its parts
+
+`day.year`, `day.month` and `day.day` are numbers. `day.weekday` is a text such as `"Tuesday"`, and `day.year_month` one such as `"2026-12"`, which is handy for `group`. Each part has a name in every language (`day.年`, `day.mes`), and that of the weekday also chooses the language of the answer: `day.曜日` is `"火"`.
+
+### Calculating with them
+
+| | |
+|---|---|
+| `date - date` | the time between the two in days: `28 days` |
+| `date + time`, `date - time` | a date, so many days later or earlier. The time has to be whole days: `2 weeks` and `48 h` are, `36 h` are not |
+| `date + 1 month`, `date - 2 years` | the same day of another month. Where a month is too short for it, its last day: `2026-01-31 + 1 month` is `2026-02-28`. Only whole months and years |
+| `years_between(a, b)`, `months_between(a, b)` | how many whole years or months lie between them. This is how to calculate an age |
+
+A plain number cannot be added to a date, because it could mean days or months. Everything else that is not in the table is an error too.
+
+`a..b` holds every day from `a` to `b`. With it a loop goes through the days, `in` asks whether a day is among them, and `match` finds the time in which a day lies.
+
+```lang
+due = 2026-01-31
+print(due + 1 month, due - 2 weeks, due.weekday, format(due, "d/m/yyyy"))
+print(2026-12-29 - due, years_between(1985-04-12, 2026-12-29))
+for day in 2026-12-30..2027-01-02 { print(day, day in 2026-12-01..2026-12-31) }
+print(date("29/12/2026", "d/m/y") == 2026-12-29, date("5/6/2026"))
+```
+
+```text
+2026-02-28 2026-01-17 Saturday 31/1/2026
+332 days 41
+2026-12-30 true
+2026-12-31 true
+2027-01-01 false
+2027-01-02 false
+error[type]: cannot read '5/6/2026' as a date
+  --> example.lang:5
+```
+
+### Times of day
+
+A time of day is the time since midnight, a quantity in hours. `time(text)` reads it: `17:45`, `5:45 pm`, `午後5時45分`, `17h45`. The difference of two is how long something takes, and goes with everything that has hours: `(time("17:45") - time("9:00")) * $20/h` is `$175`. `format` writes hours as on a clock: `h`, `m` and `s` stand for hours, minutes and seconds.
+
+`now()` gives a map with the date and the time of day: `now().hour`.
+
+```lang
+worked = time("17:45") - time("9:00") - 45 min
+print(worked, format(worked, "h:mm"), worked * $20/h)
+```
+
+```text
+8 h 8:00 $160
+```
 
 ## Numbers in texts and files
 
@@ -737,6 +807,7 @@ Amounts with one decimal place are shown with a second one: `$5.50`. Yen, won, d
 `read_csv(path)` reads a table whose cells are separated by commas, semicolons or tabs, whichever its first line has. That line has the names of the columns, and every other one becomes a map.
 
 - A cell is a number when `num` can read it. It stays text when a word that only counts would be lost: `5人`, `3階`.
+- A cell is a date when it is written with the year first, as `2026-12-29`, `2026/1/5` or `2026年1月5日`. For any other order it stays text, and `date` makes a date of it.
 - When a cell of a column is a code, the whole column stays text. Codes are digits that begin with 0 (`007`), a `+` with at least 7 digits (a telephone number), and digits with an E between them (`1E5`).
 - An empty cell is an empty text, and in a column with numbers `nil`. So is one that a short row leaves out.
 - A second column of the same name is called `name2`; a column without a name has its number for a name, `"3"`.
@@ -1044,7 +1115,7 @@ si `si` > 2 { imprimir(`si`) }
 3
 ```
 
-Values look the same in every language: `nil`, `true`, and the names that `type(x)` gives. Messages are for people, so their language is that of the program or its reader. This includes the text that `catch e` gives for a mistake which Lang found. A program can show that text but should not compare it.
+Values look the same in every language: `nil`, `true`, and the names that `type(x)` gives. Only where Lang itself chooses a unit, it is one of the program's language: the days between two [dates](#dates) are `28 days` in an English program and `28日` in its Japanese translation, which is the same amount. Messages are for people, so their language is that of the program or its reader. This includes the text that `catch e` gives for a mistake which Lang found. A program can show that text but should not compare it.
 
 ## Programs of several files
 

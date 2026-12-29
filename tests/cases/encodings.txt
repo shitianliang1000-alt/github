@@ -8,7 +8,7 @@ write_bytes("t.csv", [147, 250, 149, 116, 44, 139, 224, 138, 122, 44, 131, 129, 
 print(read_csv("t.csv"))
 print(read_lines("t.csv"))
 ---
-[{日付: "2026-12-01", 金額: 1500円, メモ: "ｶﾌｪ ①"}]
+[{日付: 2026-12-01, 金額: 1500円, メモ: "ｶﾌｪ ①"}]
 ["日付,金額,メモ", "2026-12-01,\"1,500円\",ｶﾌｪ ①"]
 === the same in UTF-8 with a mark, and in UTF-16 both ways
 needs files.read "."

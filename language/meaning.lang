@@ -146,6 +146,9 @@ fn shown(w, node) {
   if k == "bool" {
     return str(node.v)
   }
+  if k == "date" {
+    return node.text
+  }
   if k in ["nil", "self", "break", "continue"] {
     return k
   }

@@ -19,7 +19,7 @@ fn walk(nodes, see) {
 # The statements and expressions right inside a node.
 fn parts_of(node) {
   k = node.k
-  if k in ["name", "num", "text", "bool", "nil", "self", "break", "continue", "needs", "import"] {
+  if k in ["name", "num", "date", "text", "bool", "nil", "self", "break", "continue", "needs", "import"] {
     return []
   }
   if k in ["bin", "or", "and", "range"] {

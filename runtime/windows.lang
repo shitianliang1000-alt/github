@@ -628,7 +628,7 @@ fn back(w, label) {
 
 fn b_big(label, value) {
   want_window(named("show_big"))
-  marks = fields.marks_of(value)
+  marks = fields.marks_of(value, core.rt_number_of(value))
   text = fields.shown(value)
   if marks[1] != "" or marks[2] != "" or type(value) == "number" {
     text = fields.number_text(value)

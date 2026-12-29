@@ -35,6 +35,12 @@ let NO_CENTS = ["¤JPY", "¤KRW", "¤VND", "¤CLP"]
 # How many degrees one radian is.
 let DEGREES = 57.29577951308232
 let LARGEST_POWER = 64
+# The hands of a clock, with their seconds.
+let HANDS = [["h", 3600], ["m", 60], ["s", 1]]
+# What stands after hours, minutes and seconds in words.
+let HAND_WORDS = ["時时点點시h", "分분m", "秒초s"]
+# The two halves of the day, on a clock with 12 hours.
+let HALVES = [["am", "a.m.", "午前", "上午", "오전"], ["pm", "p.m.", "午後", "下午", "오후"]]
 
 # ------------------------------------------------------------------ units
 
@@ -67,7 +73,7 @@ fn new_unit(key, terms) {
     key: key, terms: terms, dimension: units.dimension_of(terms),
     scale: units.scale_of(terms), part: false, on_scale: false,
     shown: written(terms), money: nil, sign: "", rest: "", cents: false,
-    tight: false, plain: nil, rates: {}, products: {}, quotients: {},
+    tight: false, plain: nil, forms: nil, rates: {}, products: {}, quotients: {},
     powers: {}
   }
   above = filter(terms, term => term[2] > 0)
@@ -76,6 +82,7 @@ fn new_unit(key, terms) {
     u.part = only.kind == "part"
     u.on_scale = only.kind == "temperature"
     u.plain = plain_unit(only.name)
+    u.forms = units.forms(only.name)
   }
   if len(above) == 1 and above[1][2] == 1 and above[1][1].kind == "money" {
     money = above[1][1]
@@ -347,7 +354,7 @@ fn convert(v, sample) {
     if u == nil {
       hint = core.say2(
         said("give the number a unit first (e.g. 5 km -> m); to attach a unit write \{} * 1\{}"),
-        str(x), trim(attached(target, "")))
+        str(x), trim(attached(target, 2, "")))
     } else {
       hint = why(u, target)
     }
@@ -580,11 +587,11 @@ fn as_text(v, all_digits) {
   if u.cents and len(text) > 2 and text[-2] == "." {
     text += "0"
   }
-  return attached(u, text)
+  return attached(u, x, text)
 }
 
-# The text of a number with its unit.
-fn attached(u, text) {
+# The text of the number x with its unit.
+fn attached(u, x, text) {
   if u.sign != "" {
     if starts_with(text, "-") {
       return "-" + u.sign + after(text, 1) + u.rest
@@ -593,7 +600,19 @@ fn attached(u, text) {
   } else if u.tight {
     return text + u.shown
   }
-  return text + " " + u.shown
+  return text + " " + name_for(u, x)
+}
+
+# 1 day, but 28 days, whatever the program calls the unit.
+fn name_for(u, x) {
+  if u.forms == nil {
+    return u.shown
+  }
+  x = abs(x)
+  if x == 1 or u.forms.late and x < 2 {
+    return u.forms.one
+  }
+  return u.forms.more
 }
 
 # What messages call the kind of an amount.
@@ -606,11 +625,75 @@ fn kind(v) {
 }
 
 fn formatted(v) {
-  return attached(core.rt_unit_of(v), format(core.rt_number_of(v)))
+  x = core.rt_number_of(v)
+  return attached(core.rt_unit_of(v), x, format(x))
 }
 
 fn formatted_to(v, places) {
-  return attached(core.rt_unit_of(v), format(core.rt_number_of(v), places))
+  if type(places) == "string" {
+    return as_time(v, places)
+  }
+  x = core.rt_number_of(v)
+  return attached(core.rt_unit_of(v), x, format(x, places))
+}
+
+# format(8.75 h, "h:mm") is 8:45. h, m and s stand for hours, minutes and
+# seconds, and two letters for two digits. The largest one has all that there
+# is, so that "m:ss" can say 525:00.
+fn as_time(v, pattern) {
+  seconds = in_seconds(v)
+  if seconds == nil {
+    core.rt_bad_arg(2, named("format"), said("a whole number"), pattern)
+  }
+  pieces = time_pieces(pattern)
+  shown = filter(HANDS, hand => any(pieces, piece => piece.hand == hand[1]))
+  if len(shown) == 0 {
+    core.fail(said("type"), core.say1(said("'\{}' does not say how to write a time"), pattern),
+      core.say1(said("h, m and s stand for hours, minutes and seconds, as in \"\{}\""), "h:mm"))
+  }
+  least = shown[-1][2]
+  all = round(abs(seconds) / least) * least
+  out = ""
+  for piece in pieces {
+    if piece.hand == "" {
+      out += piece.text
+      continue
+    }
+    rest = all
+    for hand in shown {
+      n = floor(rest / hand[2])
+      if hand[1] == piece.hand {
+        text = str(n)
+        if len(text) < len(piece.text) {
+          text = "0" + text
+        }
+        out += text
+        break
+      }
+      rest = rest - n * hand[2]
+    }
+  }
+  if seconds < 0 and all > 0 {
+    return "-" + out
+  }
+  return out
+}
+
+# h:mm as \{text, hand\}: hands of a clock, and what stands between them.
+fn time_pieces(pattern) {
+  pieces = []
+  for c in chars(pattern) {
+    hand = ""
+    if lower(c) in ["h", "m", "s"] {
+      hand = lower(c)
+    }
+    if len(pieces) > 0 and pieces[-1].hand == hand and (hand == "" or len(pieces[-1].text) < 2) {
+      pieces[-1].text += c
+    } else {
+      push(pieces, {text: c, hand: hand})
+    }
+  }
+  return pieces
 }
 
 # -------------------------------------------------------- built-in functions
@@ -693,6 +776,96 @@ fn degrees(v) {
     x = in_degrees(v, named("degrees"))
   }
   return core.rt_amount(x, unit_for("° 1"))
+}
+
+# time("17:45") is 17.75 hours: how long after midnight that is, or how long
+# something takes.
+fn time_in_text(x) {
+  if core.rt_is_amount(x) and in_seconds(x) != nil {
+    return x
+  }
+  if type(x) != "string" {
+    core.rt_bad_arg(1, named("time"), said("a string"), x)
+  }
+  hours = hours_in(lower(trim(core.rt_usual(x))))
+  if hours == nil {
+    core.fail(said("type"), core.say1(said("cannot read '\{}' as a time"), x),
+      said("write hours and minutes, as in 17:45 or 5:45 pm"))
+  }
+  return in_hours(hours)
+}
+
+# time(17, 45)
+fn time_from(hours, minutes) {
+  for i, x in [hours, minutes] {
+    if type(x) != "number" {
+      core.rt_bad_arg(i, named("time"), said("a number"), x)
+    }
+  }
+  return in_hours(hours + minutes / 60)
+}
+
+fn in_hours(n) {
+  return core.rt_amount(n, unit_for(own_word("h") + " 1"))
+}
+
+# The hours of 17:45, 17:45:30, 5:45 pm or 午後5時45分, or nil.
+fn hours_in(text) {
+  half = 0
+  for i, words in HALVES {
+    for word in words {
+      if starts_with(text, word) {
+        half = i
+        text = trim(after(text, len(word)))
+      } else if ends_with(text, word) and len(text) > len(word) {
+        half = i
+        text = trim(text[1..len(text) - len(word)])
+      }
+    }
+  }
+  # 17h45min is 17h45m.
+  text = replace(replace(text, "min", "m"), "mn", "m")
+  groups = [""]
+  # Whether words such as 時 stand after the numbers.
+  worded = false
+  for c in chars(text) {
+    if c >= "0" and c <= "9" {
+      groups[-1] += c
+    } else if c == ":" and not worded {
+      push(groups, "")
+    } else if len(groups) <= 3 and contains(HAND_WORDS[len(groups)], c) {
+      worded = true
+      push(groups, "")
+    } else if c in ["半", "반"] and worded and len(groups) == 2 and groups[2] == "" {
+      groups[2] = "30"
+    } else if c != " " or not worded {
+      return nil
+    }
+  }
+  if worded and groups[-1] == "" {
+    groups = groups[1..len(groups) - 1]
+  }
+  if len(groups) > 3 or len(groups) == 1 and not worded and half == 0 {
+    return nil
+  }
+  hours = 0
+  for i, digits in groups {
+    if digits == "" or len(digits) > 6 or i > 1 and not worded and len(digits) != 2 {
+      return nil
+    }
+    n = num(digits)
+    if i > 1 and n > 59 or half > 0 and i == 1 and n > 12 {
+      return nil
+    }
+    hours += n / 60 ^ (i - 1)
+  }
+  if half > 0 and num(groups[1]) == 12 {
+    hours -= 12
+  }
+  if half == 2 {
+    hours += 12
+  }
+  return hours
 }
 
 # How many seconds an amount of time has, or nil for any other amount.
@@ -875,4 +1048,24 @@ fn in_units(text) {
     total.terms = all.terms
   }
   return total
+}
+
+# "2026-12-29" + 3 days and "9:00" + 30 min would only write the two next to
+# each other.
+fn want_no_time(text, x) {
+  if in_seconds(x) != nil {
+    hint = core.rt_no_text(text)
+    if hint != nil {
+      core.fail(said("type"),
+        core.say2(said("\{} and \{} cannot be added"), core.rt_kind_name(text), core.rt_kind_name(x)), hint)
+    }
+  }
+}
+
+# The hint for x.days, where x is an amount, or nil.
+fn as_number(name) {
+  if units.is_known(name) {
+    return core.say1(said("for the number alone, write \{}"), "x." + named("value") + "(\"" + name + "\")")
+  }
+  return nil
 }

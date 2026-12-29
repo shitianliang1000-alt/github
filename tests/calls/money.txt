@@ -156,4 +156,4 @@ $5 * 2 kg → 10 $·kg
 1.5 yenes → 1.5 yenes
 1.5 won → 1.5 won
 1.5 VND → 1.5 VND
-1.5 reais → 1.50 reais
+1.5 reais → 1.50 real

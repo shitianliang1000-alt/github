@@ -12,7 +12,16 @@ fn say(text, values = []) {
 
 # The same without the values.
 fn template(text) {
-  k = languages.place(languages.NOW.reader)
+  return in_language(text, languages.NOW.reader)
+}
+
+# The same in the language that the program at hand is written in.
+fn in_own_words(text) {
+  return in_language(text, languages.NOW.writer)
+}
+
+fn in_language(text, language) {
+  k = languages.place(language)
   others = get(words.MESSAGES, text)
   if k == 1 or others == nil {
     return text

@@ -368,6 +368,12 @@ fn write(sb, v, level) {
       return 0
     }
   }
+  if DATES == 1 {
+    if core.is_date(v) {
+      write_text(sb, core.show(v))
+      return 0
+    }
+  }
   if CLASSES == 1 {
     if core.is_obj(v, core.T_OBJECT) {
       v = core.object_fields(v)

@@ -57,10 +57,10 @@
 3A4 → error[syntax]: '3A4' is not a number
 3 h2o → 3 h2o
 
-# a time of day, a date and an address are no numbers
+# a time of day and an address are no numbers, and a date is a date
 12時30分 → error[syntax]: '12時30分' is not a number
 17時30分 - 9時15分 → error[syntax]: '17時30分' is not a number
-2024年1月5日 → error[syntax]: '2024年1月5日' is not a number
+2024年1月5日 → 2024-01-05
 12 時30分 → error[syntax]: '12 時30分' is not a number
 2024 年1月5日 → error[syntax]: '2024 年1月5日' is not a number
 1丁目2番地 → error[syntax]: '1丁目2番地' is not a number

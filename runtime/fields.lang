@@ -13,10 +13,10 @@ fn kind_of(value, name) {
   if value == nil {
     return "text"
   }
+  if t == "date" {
+    return "date"
+  }
   if t == "string" {
-    if is_date(value) {
-      return "date"
-    }
     if contains(value, "\n") {
       return "long"
     }
@@ -32,21 +32,6 @@ fn kind_of(value, name) {
     return "amount"
   }
   core.rt_bad_arg(2, name, said("a text, a number or an amount"), value)
-}
-
-# 2026-12-31
-fn is_date(text) {
-  if len(text) != 10 or text[5] != "-" or text[8] != "-" {
-    return false
-  }
-  for i in 1..10 {
-    if i != 5 and i != 8 and not (text[i] in "0123456789") {
-      return false
-    }
-  }
-  month = num(text[6..7])
-  day = num(text[9..10])
-  return month >= 1 and month <= 12 and day >= 1 and day <= 31
 }
 
 # A plain number for people: 12,500 and 0.3333…, but 2026.
@@ -82,19 +67,30 @@ fn of_amount(x) {
 }
 
 # What stands before and after the number of an amount: ["$", ""], ["", "kg"].
-fn marks_of(value) {
+# `n` is the number that it stands next to, if there is only one: 1 day, but 2
+# days.
+fn marks_of(value, n = 2) {
   if not core.rt_is_amount(value) {
     return ["", ""]
   }
-  one = format(core.rt_amount(1, core.rt_unit_of(value)))
-  i = index_of(one, "1")
+  unit = core.rt_unit_of(value)
+  # A number that is like n, and short.
+  sample = 2
+  if abs(n) == 1 {
+    sample = 1
+  } else if abs(n) < 2 and not unit.cents {
+    sample = 1.5
+  }
+  written = format(core.rt_amount(sample, unit))
+  i = index_of(written, str(sample))
+  end = i + len(str(sample))
   after = ""
-  if i < len(one) {
-    after = trim(one[i + 1..len(one)])
+  if end <= len(written) {
+    after = trim(written[end..len(written)])
   }
   before = ""
   if i > 1 {
-    before = one[1..i - 1]
+    before = written[1..i - 1]
   }
   return [before, after]
 }
@@ -117,7 +113,7 @@ fn shown(value) {
     return ""
   }
   if core.rt_is_amount(value) {
-    marks = marks_of(value)
+    marks = marks_of(value, core.rt_number_of(value))
     text = number_text(value)
     if marks[1] != "" {
       if starts_with(text, "-") {
@@ -146,8 +142,8 @@ fn text_of(value) {
   if value == nil {
     return ""
   }
-  if type(value) == "string" {
-    return value
+  if type(value) in ["string", "date"] {
+    return str(value)
   }
   return number_text(value)
 }
@@ -155,10 +151,17 @@ fn text_of(value) {
 # Reads what somebody typed in a field of this kind, where `sample` is the
 # value it had at the start: \{value\} or \{problem\}.
 fn read(text, kind, sample) {
-  if kind in ["text", "long", "date"] {
+  if kind in ["text", "long"] {
     return {value: text}
   }
   text = trim(text)
+  if kind == "date" {
+    value = core.rt_read_date(text)
+    if value == nil {
+      return {problem: said("write a date here, such as 2026-12-29")}
+    }
+    return {value: value}
+  }
   if text == "" {
     return {problem: said("write a number here")}
   }

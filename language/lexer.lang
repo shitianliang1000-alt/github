@@ -7,7 +7,7 @@
 # `si`, is one in every language, also where si is a keyword.
 #
 # The tokens are kept in lists side by side, one place per token:
-#   kinds   "num", "money" ($5), "text", "name", "kw", "op", "nl" (the end
+#   kinds   "num", "date", "money" ($5), "text", "name", "kw", "op", "nl" (the end
 #           of a statement) or "eof"
 #   vals    the digits, the name, the keyword (see languages.lang) or the
 #           operator; for "money", [sign, digits]; for "text", its parts:
@@ -16,6 +16,7 @@
 #   ends    the same for its end: the token is src[start + 1..end]
 #   spaced  whether a space or the start of a line comes right before it
 
+import "days"
 import "languages"
 import "letters"
 import "marks"
@@ -220,6 +221,9 @@ fn token(lx, c) {
       [languages.named("floor")]
     ))
   } else if is_digit(c) {
+    if date_here(lx) {
+      return nil
+    }
     digits = number_at(lx)
     check_commas(lx, digits, false)
     if lx.mistake == nil {
@@ -394,26 +398,70 @@ fn first_word(lx) {
   if not any(chars(text), is_digit) {
     return nil
   }
+  # 17h45, but not 5h2 or 1h30m.
+  timed = len(text) == 3 and is_time(text) and is_digit(text[3]) and units.is_ascii(text) and not lx.spaced
   parts = units.parts_of(text)
-  if parts != nil {
+  if parts != nil and not timed {
     return len(parts[1][2])
   }
   found = units.no_amount(text)
   # After a space h2o is a word like any other, 時30分 is not.
-  if found != nil and not (lx.spaced and units.is_ascii(text)) {
+  if timed or found != nil and not (lx.spaced and units.is_ascii(text)) {
     start = toks.starts[-1]
     written = lx.src[start + 1..lx.i + k]
     hint = messages.say("if it is text, put it in quotes: \{\}", ["\"" + written + "\""])
     meant = nil
-    if found != "" {
+    if not (found in ["", nil]) {
       meant = units.near(found, spelling.closest, spelling.distance)
     }
     if meant != nil {
       hint = messages.say("did you mean '\{\}'?", [meant])
     }
-    wrong(lx, start, lx.i + k, messages.say("'\{\}' is not a number", [written]), hint)
+    message = messages.say("'\{\}' is not a number", [written])
+    if is_time(text) {
+      wrong_time(lx, start, lx.i + k, message)
+    } else {
+      wrong(lx, start, lx.i + k, message, hint)
+    }
   }
   return nil
+}
+
+let HOURS = ["時", "时", "點", "点", "시", "h", "H"]
+let MINUTES = ["分", "분", "min", "mn", "m", ""]
+
+# Whether this, after a number, makes a time of day of it: 17時45分, 17h45.
+fn is_time(text) {
+  if text == "" or not (text[1] in HOURS) {
+    return false
+  }
+  n = 1
+  while n < len(text) and is_digit(text[n + 1]) {
+    n += 1
+  }
+  return n in [2, 3] and text[n + 1..len(text)] in MINUTES
+}
+
+# The mistake of a time of day that is not a text.
+fn wrong_time(lx, start, end, message) {
+  time = languages.named("time") + "(\"" + lx.src[start + 1..end] + "\")"
+  wrong(lx, start, end, message, messages.say("write a time of day as \{\}", [time]))
+  lx.mistake.fixes = [{start: start, end: end, text: time}]
+}
+
+# 1985/04/12 and 9:00: where the digits around a place begin and end, with the
+# signs between them.
+fn digits_around(src, start, signs) {
+  end = start
+  while start > 0 and (is_digit(src[start]) or
+      src[start] in signs and start > 1 and is_digit(src[start - 1])) {
+    start -= 1
+  }
+  while end < len(src) and (is_digit(src[end + 1]) or
+      src[end + 1] in signs and end + 2 <= len(src) and is_digit(src[end + 2])) {
+    end += 1
+  }
+  return [start, end]
 }
 
 # 1,000円 and 1,50 €: is that one number or two? Nobody can tell, so it is a
@@ -502,6 +550,56 @@ fn skip(lx, among) {
   }
 }
 
+# 2026-12-29 and 2026年12月29日. Tells whether one starts here: then it is a
+# token, or a mistake when there is no such day.
+fn date_here(lx) {
+  after = get(days.MARKS, at(lx, 4))
+  if after == nil or not all(1..3, k => is_digit(at(lx, k))) {
+    return false
+  }
+  worded = after[2] != ""
+  parts = [usual_from(lx, 0, 4)]
+  k = 5
+  for mark in after {
+    while worded and at(lx, k) == " " {
+      k += 1
+    }
+    size = 0
+    while is_digit(at(lx, k + size)) {
+      size += 1
+    }
+    if size == 0 or size > 2 or size == 1 and not worded {
+      return false
+    }
+    push(parts, usual_from(lx, k, size))
+    k += size
+    if mark != "" {
+      if at(lx, k) != mark {
+        return false
+      }
+      k += 1
+    }
+  }
+  start = lx.i
+  lx.i += k
+  numbers = map(parts, part => num(part))
+  if days.is_day(numbers[1], numbers[2], numbers[3]) {
+    put(lx, "date", days.written(numbers[1], numbers[2], numbers[3]))
+    return true
+  }
+  hint = messages.say("to calculate, use spaces: \{\}", [join(parts, " - ")])
+  if numbers[2] >= 1 and numbers[2] <= 12 and numbers[1] >= 1 {
+    last = days.days_in(numbers[1], numbers[2])
+    hint = messages.say("month \{1\} of \{0\} has \{2\} days", [numbers[1], numbers[2], last])
+  }
+  wrong(lx, start, lx.i, messages.say("there is no such day: \{\}", [lx.src[start + 1..lx.i]]), hint)
+  return true
+}
+
+fn usual_from(lx, k, size) {
+  return join(map(k..<k + size, i => at(lx, i)))
+}
+
 fn number_at(lx) {
   start = lx.i
   if at(lx, 0) == "0" and has(BASES, at(lx, 1)) {
@@ -525,6 +623,23 @@ fn number_at(lx) {
     while len(short) > 1 and short[1] == "0" and is_digit(short[2]) {
       short = short[2..len(short)]
     }
+    message = messages.say("a number does not start with 0: \{\}", [whole])
+    around = digits_around(lx.src, start, [":"])
+    if start > around[1] and lx.src[start] == ":" {
+      wrong_time(lx, around[1], around[2], message)
+      return whole
+    }
+    for between in ["/", "-"] {
+      around = digits_around(lx.src, start, [between])
+      found = days.as_calculation(lx.src[around[1] + 1..around[2]])
+      if found != nil {
+        wrong(lx, around[1], around[2], found.message, found.hint)
+        if found.meant != nil {
+          lx.mistake.fixes = [{start: around[1], end: around[2], text: found.meant}]
+        }
+        return whole
+      }
+    }
     # A phone number: 090-1234-5678
     end = lx.i
     while end + 2 <= len(lx.src) and lx.src[end + 1] == "-" and is_digit(lx.src[end + 2]) {
@@ -534,7 +649,7 @@ fn number_at(lx) {
       }
     }
     code = "\"" + lx.src[start + 1..end] + "\""
-    wrong(lx, start, lx.i, messages.say("a number does not start with 0: \{\}", [whole]),
+    wrong(lx, start, lx.i, message,
       messages.say("write \{\} for the number, or \{\} for a code or a phone number", [short, code]))
     if end > lx.i and lx.mistake != nil {
       lx.mistake.fixes = [{start: start, end: end, text: code}]

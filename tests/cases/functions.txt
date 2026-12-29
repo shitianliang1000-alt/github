@@ -191,9 +191,9 @@ fn f(a, b = 2) {
   return [a, b]
 }
 g = f
-print(g(1), g == f, f == (x => x), type(f), f, x => x, len)
+print(g(1), g == f, f == (x => x), type(f), f, x => x, [len])
 ---
-[1, 2] true false function <fn f> <fn> <builtin len>
+[1, 2] true false function <fn f> <fn> [<builtin len>]
 === functions without a name
 f = fn(x) {
   y = x * 2

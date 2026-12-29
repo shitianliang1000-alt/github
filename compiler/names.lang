@@ -58,6 +58,7 @@ fn new_scope(c, parent, m, file) {
 #   defs      the functions defined with this name; `imports`: the imports
 #   certain   the file always gives it a value before its end (in the interactive
 #             mode an error may end an input before that)
+#   given     the statement that does so has been read
 #   boxed     functions inside use it, so it lives in a box they share
 #   shared    a file's variable that its functions or other files use
 #   value     what it always is, when it is a constant written out: let N = 5
@@ -75,7 +76,7 @@ fn own(c, scope, name) {
   v = {
     id: str(c.count), name: name, scope: scope.id, param: false, ready: false,
     declared: false, lets: false, others: false, changed: false, defs: [],
-    imports: [], certain: false, boxed: false, shared: false, value: nil,
+    imports: [], certain: false, given: false, boxed: false, shared: false, value: nil,
     fixed: false, flagged: false, dropped: false, checked: false, place: nil,
     flag: nil, of: nil, kept: false
   }
@@ -199,6 +200,11 @@ fn collect(c, scope, stmts, top) {
     }
     if top and v != nil and c.part == nil {
       v.certain = true
+      if k == "let" or k == "assign" {
+        s.fills = v
+      } else {
+        v.given = true
+      }
     }
   }
 }
@@ -353,7 +359,7 @@ fn literal(e) {
   if e.k == "neg" and e.a.k == "amount" {
     return {k: "amount", line: e.line, number: literal({k: "neg", line: e.line, a: e.a.number}), unit: e.a.unit}
   }
-  if e.k in ["int", "num", "amount", "text", "bool", "nil"] {
+  if e.k in ["int", "num", "amount", "date", "text", "bool", "nil"] {
     return e
   }
   return nil
@@ -409,6 +415,7 @@ fn uses(c, scope, stmts) {
       uses_in(c, scope, s.e)
     } else if k == "let" or k == "throw" {
       uses_in(c, scope, s.value)
+      note_given(s)
       if k == "let" and has(scope.lent, s.name) {
         use(scope, s.name, true)
       }
@@ -431,6 +438,7 @@ fn uses(c, scope, stmts) {
         }
       }
       uses_in(c, scope, s.value)
+      note_given(s)
     } else if k == "fn" {
       function_scope(c, scope, s)
     } else if k == "class" {
@@ -527,6 +535,8 @@ fn uses_in(c, scope, e) {
     uses_in(c, scope, e.a)
   } else if k == "amount" {
     scope.m.amounts = true
+  } else if k == "date" {
+    scope.m.dates = true
   } else if k in ["and", "or", "bin", "cmp", "range"] {
     if k == "bin" {
       scope.m.words[e.op] = {}
@@ -574,6 +584,13 @@ fn uses_in(c, scope, e) {
   }
 }
 
+# In now = now() the variable has no value yet when the function is called.
+fn note_given(s) {
+  if has(s, "fills") {
+    s.fills.given = true
+  }
+}
+
 # A name whose value is read. `member` is the m of name.m, or nil; `set` is
 # whether name.m is given a value.
 fn mention(c, scope, e, member, set) {
@@ -593,7 +610,7 @@ fn note_word(scope, name, given) {
       alone = false
       v = s.names[name]
       # A function of the file has its value from the start.
-      if v.param or v.certain or any(v.defs, d => get(d, "hoisted", false)) {
+      if v.param or v.certain and v.given or any(v.defs, d => get(d, "hoisted", false)) {
         return nil
       }
     }

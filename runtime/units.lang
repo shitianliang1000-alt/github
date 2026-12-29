@@ -314,6 +314,34 @@ fn look_up(name) {
   }
 }
 
+# The words for one and for several of a unit, when its name is one of such a
+# pair: \{one: "day", more: "days", late\}, where `late` says that more than one
+# starts at 2, as in French and Portuguese: 1.5 jour.
+fn forms(name) {
+  wanted = " " + name + " "
+  for row in MEASURES + MONEY {
+    if contains(row[-1], wanted) {
+      return pair_in(split(row[-1], "|"), name)
+    }
+  }
+  return nil
+}
+
+fn pair_in(groups, name) {
+  for i, group in groups {
+    if i > 1 and contains(group, " " + name + " ") {
+      words = split(trim(group), " ")
+      k = index_of(words, name)
+      if len(words) mod 2 != 0 or not (LANGUAGES[i - 1] in ["en", "es", "fr", "pt"]) {
+        return nil
+      }
+      first = k - (k + 1) mod 2
+      return {one: words[first], more: words[first + 1], late: i > 6}
+    }
+  }
+  return nil
+}
+
 fn a_unit(dimension, scale, offset, kind) {
   return {dimension: dimension, scale: scale, offset: offset, kind: kind}
 }

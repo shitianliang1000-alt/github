@@ -38,6 +38,213 @@ fn day_number(year, month, day) {
   return era * 146097 + 365 * y + y / 4 - y / 100 + of_year + day - 1 - 719468
 }
 
+# The date of a day in one number: 512 * year + 32 * month + day. Here the
+# month counts from 1.
+fn date_of(days) {
+  n = days + 719468
+  era = core.floor_div(n, 146097)
+  n -= era * 146097
+  y = (n - n / 1460 + n / 36524 - n / 146096) / 365
+  n -= 365 * y + y / 4 - y / 100
+  m = (5 * n + 2) / 153
+  day = n - (153 * m + 2) / 5 + 1
+  year = y + 400 * era
+  month = m + 3
+  if month > 12 {
+    month -= 12
+    year += 1
+  }
+  return 512 * year + 32 * month + day
+}
+
+# How many days a month has, which counts from 1.
+fn days_in(year, month) {
+  return day_number(year, month, 1) - day_number(year, month - 1, 1)
+}
+
+# ---------------------------------------------------------------- the dates of Lang
+
+# What a program calls a date (T_DATE in core.lang) has the number of a day,
+# from January 1 of year 1 to December 31 of year 9999.
+
+# These stand for a text that is no date, and for a date that does not exist.
+let NO_DATE = 100000000
+let NO_DAY = 100000001
+
+# What the number just read was, and where the date just read ends.
+var NUMBER = 0
+var READ_TO = 0
+
+fn char_at(t, i) {
+  if i >= core.tlen(t) {
+    return 0
+  }
+  return core.usual_char(core.tchar(t, i))
+}
+
+# Reads up to `most` digits from i on; the result is where they end.
+fn read_digits(t, i, most) {
+  NUMBER = 0
+  stop = i + most
+  while i < stop and core.is_digit(char_at(t, i)) {
+    NUMBER = 10 * NUMBER + char_at(t, i) - 48
+    i += 1
+  }
+  return i
+}
+
+fn past_spaces(t, i) {
+  while i < core.tlen(t) and core.is_space(core.tchar(t, i)) {
+    i += 1
+  }
+  return i
+}
+
+# The day of the date at i in a text: 2026-12-29, 2026/12/29, 2026.12.29 or
+# 2026年12月29日. A month and a day may have one digit.
+fn read_date(t, i) {
+  stop = read_digits(t, i, 5)
+  if stop != i + 4 {
+    return NO_DATE
+  }
+  year = NUMBER
+  second = char_at(t, stop)
+  third = 0
+  if second == 24180 {
+    second = 26376
+    third = 26085
+  } else if second == 45380 {
+    second = 50900
+    third = 51068
+  } else if second < 45 or second > 47 {
+    return NO_DATE
+  }
+  i = stop + 1
+  if third != 0 {
+    i = past_spaces(t, i)
+  }
+  stop = read_digits(t, i, 3)
+  if stop == i or stop > i + 2 or char_at(t, stop) != second {
+    return NO_DATE
+  }
+  month = NUMBER
+  i = stop + 1
+  if third != 0 {
+    i = past_spaces(t, i)
+  }
+  stop = read_digits(t, i, 3)
+  if stop == i or stop > i + 2 {
+    return NO_DATE
+  }
+  if third != 0 {
+    if char_at(t, stop) != third {
+      return NO_DATE
+    }
+    stop += 1
+  }
+  READ_TO = stop
+  return day_or_none(year, month, NUMBER)
+}
+
+fn day_or_none(year, month, day) {
+  if year < 1 or year > 9999 or month < 1 or month > 12 or day < 1 {
+    return NO_DAY
+  }
+  if day > days_in(year, month) {
+    return NO_DAY
+  }
+  return day_number(year, month - 1, day)
+}
+
+# The date that a text shows: nil when it shows none, and false when there is
+# no such day. When it may be `timed`, a time of day can follow, which does not
+# count: 2026-12-29T17:45.
+fn rt_in_text(t, timed) {
+  i = past_spaces(t, 0)
+  day = read_date(t, i)
+  if day == NO_DATE {
+    return core.NIL
+  }
+  i = READ_TO
+  after = past_spaces(t, i)
+  if after < core.tlen(t) {
+    if timed != core.TRUE {
+      return core.NIL
+    }
+    if after == i and char_at(t, i) == 84 {
+      after += 1
+    } else if after == i {
+      return core.NIL
+    }
+    if not core.is_digit(char_at(t, after)) {
+      return core.NIL
+    }
+  }
+  if day == NO_DAY {
+    return core.FALSE
+  }
+  return core.rt_date(core.small(day))
+}
+
+# The date in a cell of a table from i on, or 0. 2026.12.29 can be the number of
+# a version there.
+fn in_cell(t, i) {
+  if core.tlen(t) < i + 8 or char_at(t, i + 4) == 46 {
+    return 0
+  }
+  day = read_date(t, i)
+  if day >= NO_DATE or past_spaces(t, READ_TO) < core.tlen(t) {
+    return 0
+  }
+  return core.rt_date(core.small(day))
+}
+
+# The number of a day, or nil when there is no such day.
+fn rt_day(year, month, day) {
+  n = day_or_none(core.untag(year), core.untag(month), core.untag(day))
+  if n == NO_DAY {
+    return core.NIL
+  }
+  return core.small(n)
+}
+
+fn rt_days_in(year, month) {
+  return core.small(days_in(core.untag(year), core.untag(month)))
+}
+
+# The year, the month, the day and the day of the week (from Sunday as 1) of a
+# date.
+fn rt_parts(v) {
+  days = core.untag(load(v + 8))
+  d = date_of(days)
+  l = core.list_new(4)
+  core.lpush(l, core.small(core.floor_div(d, 512)))
+  core.lpush(l, core.small(bit_and(shift_right(d, 5), 15)))
+  core.lpush(l, core.small(bit_and(d, 31)))
+  weekday = (days + 4) mod 7
+  if weekday < 0 {
+    weekday += 7
+  }
+  core.lpush(l, core.small(weekday + 1))
+  return l
+}
+
+fn sb_date(b, v) {
+  d = date_of(core.untag(load(v + 8)))
+  sb_digits(b, core.floor_div(d, 512), 1000)
+  core.sb_char(b, 45)
+  sb_digits(b, bit_and(shift_right(d, 5), 15), 10)
+  core.sb_char(b, 45)
+  sb_digits(b, bit_and(d, 31), 10)
+}
+
+fn sb_digits(b, n, place) {
+  while place > 0 {
+    core.sb_char(b, 48 + n / place mod 10)
+    place = place / 10
+  }
+}
+
 # Fills in the parts of a moment; `ahead` is what the clock there adds.
 fn split_time(t, ahead, is_summer, zone, into) {
   t += ahead
@@ -50,21 +257,10 @@ fn split_time(t, ahead, is_summer, zone, into) {
   if weekday < 0 {
     weekday += 7
   }
-  n = days + 719468
-  era = core.floor_div(n, 146097)
-  n -= era * 146097
-  y = (n - n / 1460 + n / 36524 - n / 146096) / 365
-  n -= 365 * y + y / 4 - y / 100
-  m = (5 * n + 2) / 153
-  day = n - (153 * m + 2) / 5 + 1
-  year = y + 400 * era
-  month = m + 2
-  if month > 11 {
-    month -= 12
-    year += 1
-  }
-  store32(into + 12, day)
-  store32(into + 16, month)
+  d = date_of(days)
+  year = core.floor_div(d, 512)
+  store32(into + 12, bit_and(d, 31))
+  store32(into + 16, bit_and(shift_right(d, 5), 15) - 1)
   store32(into + 20, year - 1900)
   store32(into + 24, weekday)
   store32(into + 28, days - day_number(year, 0, 1))

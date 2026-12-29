@@ -162,20 +162,19 @@ print([1,000円, 2,000円])
 2:8-2:13 error syntax: a number has no comma in it
   write 1000 for one number, or a space after the comma for two values
 
-=== a time of day and a date are no amounts, and the message is in Japanese
+=== a time of day is no amount, and the message is in Japanese
 ? problems en
 開始 = 9時15分
 表示(開始)
 ---
 1:6-1:11 error 書き方: 「9時15分」は数として読めません
-  もしかして: 時間
+  時刻は 時刻("9時15分") と書いてください
+  1:6-1:11 becomes "時刻(\"9時15分\")"
 
-=== a date is text
+=== a date is a value
 ? problems en
 print(2024年1月5日)
 ---
-1:7-1:16 error syntax: '2024年1月5日' is not a number
-  if it is text, put it in quotes: "2024年1月5日"
 
 === a variable is no unit
 ? problems en
@@ -600,13 +599,13 @@ x = "a⟨202e⟩b" # c
   在文本中请写成 \u{202e}
   1:7-1:8 becomes "\\u{202e}"
 
-=== a date without quotes
+=== a calculation that looks like a date
 ? problems ko
-출력(2026-12-28)
+출력(2026/12/28)
 ---
-1:4-1:14 error 값: 여기의 2026-12-28은(는) 날짜가 아니라 계산이 됩니다
-  날짜라면 텍스트로 "2026-12-28", 계산이라면 띄어쓰기를 넣어 2026 - 12 - 28(으)로 쓰세요
-  1:4-1:14 becomes "\"2026-12-28\""
+1:4-1:14 error 값: 여기의 2026/12/28은(는) 날짜가 아니라 계산이 됩니다
+  날짜라면 2026-12-28, 계산이라면 띄어쓰기를 넣어 2026 / 12 / 28(으)로 쓰세요
+  1:4-1:14 becomes "2026-12-28"
 
 === the parentheses of print
 ? problems en
@@ -650,8 +649,8 @@ afficher(.5)
 打印(10:30)
 ---
 1:6-1:7 error 语法: 这里不能写“:”（需要 )）
-  时刻请写成文本："10:30"
-  1:4-1:9 becomes "\"10:30\""
+  时刻请写成 时刻("10:30")
+  1:4-1:9 becomes "时刻(\"10:30\")"
 
 === a part of something
 ? problems en

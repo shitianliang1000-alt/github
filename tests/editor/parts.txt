@@ -18,7 +18,7 @@ Numbers: abs, round, floor, ceil, sqrt, sin, cos, tan, asin, acos, atan, atan2, 
 Lists: push, pop, insert, remove, sort, sorted, reverse, map, filter, reduce, sum, avg, min, max, count, any, all, first, last, contains, index_of, unique, group, copy, union, intersection, difference, zip, steps
 Maps: keys, values, has, get
 Text: upper, lower, trim, split, split_lines, join, replace, starts_with, ends_with, chars, code_point, from_code_point
-Date and time: now, today
+Date and time: now, today, date, years_between, months_between, time
 Data formats: json_parse, json_text
 Files: read_text, read_lines, read_csv, read_bytes, write_text, append_text, write_bytes, write_csv, file_exists, list_files, env
 Matrices: vector, matrix, zeros, ones, identity, random_matrix, normal_matrix, reshape, transpose, column, shape, dot, tanh, sigmoid, relu, softmax, row_sums, column_sums, index_of_max
@@ -54,7 +54,7 @@ Colors: red #e5352c, orange #f26a0d, yellow #f8c400, lime #8fc31f, green #1c9c4c
 リスト: 追加, 取り出す, 挿入, 削除, 並べ替え, 並べ替えた, 逆順, 変換, 絞り込み, 畳み込み, 合計, 平均, 最小, 最大, 数える, どれか, すべて, 最初, 最後, 含む, 位置, 重複なし, グループ分け, 複製, 和集合, 共通部分, 差集合, 組にする, 刻み
 辞書: キー一覧, 値一覧, 持つ, 取得
 文字列: 大文字, 小文字, 空白除去, 分割, 行分割, 結合, 置換, で始まる, で終わる, 文字一覧, 文字コード, コードの文字
-日付と時刻: 現在時刻, 今日
+日付と時刻: 現在時刻, 今日, 日付, 経過年数, 経過月数, 時刻
 データ形式: JSON読込, JSON文字列
 ファイル: ファイル読込, 行読込, CSV読込, バイト読込, ファイル書込, ファイル追記, バイト書込, CSV書込, ファイルがある, ファイル一覧, 環境変数
 行列: vector, matrix, zeros, ones, identity, random_matrix, normal_matrix, reshape, transpose, column, shape, dot, tanh, sigmoid, relu, softmax, row_sums, column_sums, index_of_max

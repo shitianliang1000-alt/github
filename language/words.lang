@@ -108,8 +108,8 @@ let FUNCTIONS = [
   {
     names: ["type", "型", "类型", "타입", "tipo", "", ""],
     sig: "type(x)", permission: "",
-    ja: "値の種類: number, quantity, percent, string, list, map, bool, nil, function",
-    en: "the kind of value: number, quantity, percent, string, list, map, bool, nil, function",
+    ja: "値の種類: number, quantity, percent, date, string, list, map, bool, nil, function",
+    en: "the kind of value: number, quantity, percent, date, string, list, map, bool, nil, function",
     example: "type(3 kg)", result: "\"quantity\"",
     others: ["typeof", "type_of"]
   },
@@ -119,7 +119,7 @@ let FUNCTIONS = [
     ja: "文字列にします",
     en: "turns a value into text",
     example: "str(0.1 + 0.2)", result: "\"0.3\"",
-    others: ["string", "to_string", "toString"]
+    others: ["string", "to_string", "toString", "isoformat", "toISOString"]
   },
   {
     names: ["num", "数値", "数字", "숫자", "número", "nombre", "número"],
@@ -388,10 +388,10 @@ let FUNCTIONS = [
   {
     names: ["format", "書式", "格式化", "서식", "formato", "formater", "formatar"],
     sig: "format(x, digits?)", permission: "",
-    ja: "3桁ごとに区切った文字列にします（digits は小数点以下の桁数）",
-    en: "text with thousands separators (digits: places after the point)",
+    ja: "3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。日付には \"yyyy/mm/dd\"、時間には \"h:mm\" のように書き方を渡します",
+    en: "text with thousands separators (digits: places after the point). For a date it takes how to write it, \"yyyy/mm/dd\", and for hours \"h:mm\"",
     example: "format(1234567.891, 2)", result: "\"1,234,567.89\"",
-    others: []
+    others: ["strftime"]
   },
   {
     names: ["random", "乱数", "随机", "난수", "aleatorio", "aléatoire", "aleatório"],
@@ -791,15 +791,47 @@ let FUNCTIONS = [
     ja: "いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。年・月・日・時・分・秒・曜日・文字列 など、どの言語の名前でも読めます）",
     en: "the current date and time: a map with year, month, day, hour, minute, second, weekday and text, which also answers to their names in the other languages (año, 年)",
     example: "now().hour", result: "",
-    others: []
+    others: ["current_time", "今", "現在", "现在时间", "当前时间", "현재"]
   },
   {
     names: ["today", "今日", "今天", "오늘", "hoy", "aujourdhui", "hoje"],
     sig: "today()", permission: "",
-    ja: "今日の日付（\"2026-12-14\" の形）",
-    en: "today's date as text like \"2026-12-14\"",
+    ja: "今日の日付",
+    en: "today's date",
     example: "today()", result: "",
-    others: []
+    others: ["current_date", "本日", "当日", "當日"]
+  },
+  {
+    names: ["date", "日付", "日期", "날짜", "fecha", "", "data"],
+    sig: "date(text, order?)", permission: "",
+    ja: "文字列を日付にします。2026-12-29、2026/12/29、2026年12月29日 が読めます。年から始まらないものは、2つ目に並び順を書きます（\"d/m/y\"）。`date(2026, 12, 29)` のように数からも作れます",
+    en: "makes a date of a text: 2026-12-29, 2026/12/29 or 2026年12月29日. For one that does not start with the year, the second argument says the order (\"d/m/y\"). Numbers do as well: `date(2026, 12, 29)`",
+    example: "date(\"29/12/2026\", \"d/m/y\")", result: "2026-12-29",
+    others: ["to_date", "parse_date", "日付にする", "转为日期", "a_fecha", "en_date", "para_data"]
+  },
+  {
+    names: ["years_between", "経過年数", "相隔年数", "경과연수", "años_entre", "années_entre", "anos_entre"],
+    sig: "years_between(a, b)", permission: "",
+    ja: "a から b までの満年数（年齢など）",
+    en: "how many whole years lie between two dates, such as an age",
+    example: "years_between(1985-04-12, 2026-12-29)", result: "41",
+    others: ["age", "年齢", "満年齢", "满年", "年龄", "나이", "edad", "âge", "idade"]
+  },
+  {
+    names: ["months_between", "経過月数", "相隔月数", "경과월수", "meses_entre", "mois_entre", ""],
+    sig: "months_between(a, b)", permission: "",
+    ja: "a から b までの満月数",
+    en: "how many whole months lie between two dates",
+    example: "months_between(2026-01-31, 2026-12-29)", result: "10",
+    others: ["月数"]
+  },
+  {
+    names: ["time", "時刻", "时刻", "시각", "hora", "heure", ""],
+    sig: "time(text)", permission: "",
+    ja: "時刻や時間の長さの文字列を、時間を単位とする数にします。17:45、午後5時45分 が読めます",
+    en: "makes hours of a time of day or a length of time: 17:45 or 5:45 pm",
+    example: "time(\"17:45\") - time(\"9:00\") -> min", result: "525 min",
+    others: ["to_time", "parse_time", "時分", "时间", "horário", "horario"]
   },
   {
     names: ["json_parse", "JSON読込", "解析JSON", "JSON읽기", "", "", ""],
@@ -836,8 +868,8 @@ let FUNCTIONS = [
   {
     names: ["read_csv", "CSV読込", "读取CSV", "CSV읽기", "leer_csv", "lire_csv", "ler_csv"],
     sig: "read_csv(path)", permission: "files.read",
-    ja: "CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV もそのまま読めます",
-    en: "reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are",
+    ja: "CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、2026-12-29 や 2026/12/29 は日付に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV もそのまま読めます",
+    en: "reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, 2026-12-29 and 2026/12/29 become dates, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are",
     example: "read_csv(\"./data/家計簿.csv\")", result: "",
     others: []
   },
@@ -915,7 +947,7 @@ let GROUPS = [
   ["Lists", ["push", "pop", "insert", "remove", "sort", "sorted", "reverse", "map", "filter", "reduce", "sum", "avg", "min", "max", "count", "any", "all", "first", "last", "contains", "index_of", "unique", "group", "copy", "union", "intersection", "difference", "zip", "steps"]],
   ["Maps", ["keys", "values", "has", "get"]],
   ["Text", ["upper", "lower", "trim", "split", "split_lines", "join", "replace", "starts_with", "ends_with", "chars", "code_point", "from_code_point"]],
-  ["Date and time", ["now", "today"]],
+  ["Date and time", ["now", "today", "date", "years_between", "months_between", "time"]],
   ["Data formats", ["json_parse", "json_text"]],
   ["Files and environment", ["read_text", "read_lines", "read_csv", "read_bytes", "write_text", "append_text", "write_bytes", "write_csv", "file_exists", "list_files", "env"]]
 ]
@@ -1479,7 +1511,9 @@ let MESSAGES = {
   "'\{\}' and '\{\}' look the same, but are two names": ["「\{\}」と「\{\}」は、見た目が同じでも別の名前です", "“\{\}”和“\{\}”看起来一样，但是两个不同的名称", "'\{\}'과(와) '\{\}'은(는) 똑같아 보이지만 서로 다른 이름입니다", "«\{\}» y «\{\}» parecen iguales, pero son dos nombres", "« \{\} » et « \{\} » se ressemblent, mais ce sont deux noms", "“\{\}” e “\{\}” parecem iguais, mas são dois nomes"],
   "did you mean '\{\}'? '\{\}' here is another letter that only looks like '\{\}'": ["もしかして: \{\}（ここの「\{\}」は、「\{\}」に似た別の文字です）", "是不是想写“\{\}”？这里的“\{\}”是另一个字符，只是看起来像“\{\}”", "혹시 '\{\}'인가요? 여기의 '\{\}'은(는) '\{\}'과(와) 비슷하게 생긴 다른 글자입니다", "¿quisiste decir «\{\}»? Aquí «\{\}» es otra letra que solo se parece a «\{\}»", "vouliez-vous dire « \{\} » ? Ici, « \{\} » est une autre lettre qui ressemble seulement à « \{\} »", "você quis dizer “\{\}”? Aqui, “\{\}” é outra letra que só se parece com “\{\}”"],
   "\{\} is not a date here, but a calculation": ["ここの \{\} は、日付ではなく計算になります", "这里的 \{\} 不是日期，而是一个计算", "여기의 \{\}은(는) 날짜가 아니라 계산이 됩니다", "aquí \{\} no es una fecha, sino un cálculo", "ici, \{\} n'est pas une date mais un calcul", "aqui \{\} não é uma data, e sim um cálculo"],
-  "write a date as a text: \{\}; to calculate, use spaces: \{\}": ["日付なら引用符で囲んで \{\}、計算なら空白を入れて \{\} と書いてください", "日期请写成文本：\{\}；要计算时请加空格：\{\}", "날짜라면 텍스트로 \{\}, 계산이라면 띄어쓰기를 넣어 \{\}(으)로 쓰세요", "escribe una fecha como texto: \{\}; para calcular, usa espacios: \{\}", "écrivez une date comme un texte : \{\} ; pour calculer, mettez des espaces : \{\}", "escreva uma data como texto: \{\}; para calcular, use espaços: \{\}"],
+  "write the date as \{\}; to calculate, use spaces: \{\}": ["日付なら \{\}、計算なら空白を入れて \{\} と書いてください", "日期请写成 \{\}；要计算时请加空格：\{\}", "날짜라면 \{\}, 계산이라면 띄어쓰기를 넣어 \{\}(으)로 쓰세요", "escribe la fecha como \{\}; para calcular, usa espacios: \{\}", "écrivez la date comme \{\} ; pour calculer, mettez des espaces : \{\}", "escreva a data como \{\}; para calcular, use espaços: \{\}"],
+  "write the date as \{\} or \{\}; to calculate, use spaces: \{\}": ["日付なら \{\} か \{\}、計算なら空白を入れて \{\} と書いてください", "日期请写成 \{\} 或 \{\}；要计算时请加空格：\{\}", "날짜라면 \{\} 또는 \{\}, 계산이라면 띄어쓰기를 넣어 \{\}(으)로 쓰세요", "escribe la fecha como \{\} o \{\}; para calcular, usa espacios: \{\}", "écrivez la date comme \{\} ou \{\} ; pour calculer, mettez des espaces : \{\}", "escreva a data como \{\} ou \{\}; para calcular, use espaços: \{\}"],
+  "to calculate, use spaces: \{\}": ["計算なら空白を入れて \{\} と書いてください", "要计算时请加空格：\{\}", "계산이라면 띄어쓰기를 넣어 \{\}(으)로 쓰세요", "para calcular, usa espacios: \{\}", "pour calculer, mettez des espaces : \{\}", "para calcular, use espaços: \{\}"],
   "'\{\}' is a function, so nothing can be calculated with it": ["「\{\}」は関数なので、計算には使えません", "“\{\}”是函数，不能用来计算", "'\{\}'은(는) 함수이므로 계산에 쓸 수 없습니다", "«\{\}» es una función, así que no se puede calcular con ella", "« \{\} » est une fonction : on ne peut pas calculer avec elle", "“\{\}” é uma função, então não dá para calcular com ela"],
   "'\{\}' gives no value, so nothing can be calculated with it": ["「\{\}」は値を返さないので、計算には使えません", "“\{\}”不返回值，不能用来计算", "'\{\}'은(는) 값을 돌려주지 않으므로 계산에 쓸 수 없습니다", "«\{\}» no devuelve ningún valor, así que no se puede calcular con ella", "« \{\} » ne renvoie aucune valeur : on ne peut pas calculer avec elle", "“\{\}” não devolve nenhum valor, então não dá para calcular com ela"],
   "to show the result of all of it, write \{\}": ["全体の結果を表示するなら \{\} と書いてください", "要显示整个计算的结果，请写 \{\}", "전체 결과를 보이려면 \{\}(으)로 쓰세요", "para mostrar el resultado de todo, escribe \{\}", "pour afficher le résultat du tout, écrivez \{\}", "para mostrar o resultado de tudo, escreva \{\}"],
@@ -1491,7 +1525,7 @@ let MESSAGES = {
   "write \{\} for the number, or \{\} for a code or a phone number": ["数なら \{\}、番号や電話番号なら \{\} と書いてください", "数字请写 \{\}；编号或电话号码请写 \{\}", "수라면 \{\}, 번호나 전화번호라면 \{\}(으)로 쓰세요", "escribe \{\} para el número, o \{\} para un código o un teléfono", "écrivez \{\} pour le nombre, ou \{\} pour un code ou un numéro de téléphone", "escreva \{\} para o número, ou \{\} para um código ou telefone"],
   "for a part of something write \{\}": ["何かの一部を求めるなら \{\} と書いてください", "要求某个数的一部分，请写 \{\}", "어떤 수의 일부를 구하려면 \{\}(으)로 쓰세요", "para una parte de algo escribe \{\}", "pour une partie de quelque chose, écrivez \{\}", "para uma parte de algo escreva \{\}"],
   "a number needs a digit before the point": ["小数点の前にも数字が必要です", "小数点前面需要有数字", "소수점 앞에도 숫자가 필요합니다", "un número necesita una cifra antes del punto", "il faut un chiffre avant la virgule décimale (.)", "um número precisa de um algarismo antes do ponto"],
-  "write a time of day as a text: \{\}": ["時刻は文字列で \{\} と書いてください", "时刻请写成文本：\{\}", "시각은 텍스트로 \{\}(으)로 쓰세요", "escribe una hora del día como texto: \{\}", "écrivez une heure de la journée comme un texte : \{\}", "escreva um horário como texto: \{\}"],
+  "write a time of day as \{\}": ["時刻は \{\} と書いてください", "时刻请写成 \{\}", "시각은 \{\}(으)로 쓰세요", "escribe una hora del día como \{\}", "écrivez une heure de la journée comme \{\}", "escreva um horário como \{\}"],
   "without a comma, \{\} is one value: a subtraction": ["カンマがないので、\{\} は引き算（1 つの値）になります", "没有逗号，\{\} 是一个值：一个减法", "쉼표가 없어서 \{\}은(는) 값 하나, 곧 뺄셈이 됩니다", "sin una coma, \{\} es un solo valor: una resta", "sans virgule, \{\} est une seule valeur : une soustraction", "sem uma vírgula, \{\} é um só valor: uma subtração"],
   "for two values write \{\}": ["2 つの値なら \{\} と書いてください", "两个值请写成 \{\}", "두 값이라면 \{\}(으)로 쓰세요", "para dos valores escribe \{\}", "pour deux valeurs, écrivez \{\}", "para dois valores escreva \{\}"],
   "\{\} is a text and \{\} a number, and these are never equal": ["\{\} は文字列で、\{\} は数です。文字列と数が等しくなることはありません", "\{\} 是文本，\{\} 是数字，它们永远不会相等", "\{\}은(는) 텍스트이고 \{\}은(는) 수입니다. 텍스트와 수는 결코 같지 않습니다", "\{\} es un texto y \{\} un número, y nunca son iguales", "\{\} est un texte et \{\} un nombre : ils ne sont jamais égaux", "\{\} é um texto e \{\} é um número, e eles nunca são iguais"],
@@ -1504,5 +1538,43 @@ let MESSAGES = {
   "the text that starts in line \{\} has no \{\} at its end": ["\{\} 行目から始まる文字列に、終わりの \{\} がありません", "从第 \{\} 行开始的文本末尾没有 \{\}", "\{\}행에서 시작한 텍스트의 끝에 \{\} 기호가 없습니다", "al texto que empieza en la línea \{\} le falta \{\} al final", "le texte qui commence à la ligne \{\} n'a pas de \{\} à la fin", "o texto que começa na linha \{\} não tem \{\} no fim"],
   "the text that ends in line \{\} has no \{\} at its start": ["\{\} 行目で終わる文字列に、始まりの \{\} がありません", "在第 \{\} 行结束的文本开头没有 \{\}", "\{\}행에서 끝나는 텍스트의 앞에 \{\} 기호가 없습니다", "al texto que termina en la línea \{\} le falta \{\} al principio", "le texte qui finit à la ligne \{\} n'a pas de \{\} au début", "o texto que termina na linha \{\} não tem \{\} no início"],
   "the lines with ``` and what is outside them do not belong to the program": ["``` の行と、その外側の文章は、プログラムではありません", "带 ``` 的行以及它们外面的文字不属于程序", "``` 줄과 그 바깥의 글은 프로그램이 아닙니다", "las líneas con ``` y lo que está fuera de ellas no son parte del programa", "les lignes avec ``` et ce qui est en dehors ne font pas partie du programme", "as linhas com ``` e o que está fora delas não fazem parte do programa"],
-  "\{0\} is not \{1\}: this gives \{2\} the value \{3\}": ["\{0\} は \{1\} とは違います。\{2\} の値が \{3\} になります", "\{0\} 不是 \{1\}：这里 \{2\} 的值会变成 \{3\}", "\{0\}은(는) \{1\}와(과) 다릅니다: \{2\}의 값이 \{3\}이(가) 됩니다", "\{0\} no es \{1\}: esto da a \{2\} el valor \{3\}", "\{0\} n'est pas \{1\} : ceci donne à \{2\} la valeur \{3\}", "\{0\} não é \{1\}: isto dá a \{2\} o valor \{3\}"]
+  "\{0\} is not \{1\}: this gives \{2\} the value \{3\}": ["\{0\} は \{1\} とは違います。\{2\} の値が \{3\} になります", "\{0\} 不是 \{1\}：这里 \{2\} 的值会变成 \{3\}", "\{0\}은(는) \{1\}와(과) 다릅니다: \{2\}의 값이 \{3\}이(가) 됩니다", "\{0\} no es \{1\}: esto da a \{2\} el valor \{3\}", "\{0\} n'est pas \{1\} : ceci donne à \{2\} la valeur \{3\}", "\{0\} não é \{1\}: isto dá a \{2\} o valor \{3\}"],
+  "date": ["日付", "日期", "날짜", "fecha", "date", "data"],
+  "a date": ["日付", "日期", "날짜", "una fecha", "une date", "uma data"],
+  "\{\} is text; \{\} makes a date of it": ["\{\} は文字列です。\{\} で日付にできます", "\{\} 是字符串；用 \{\} 可以变成日期", "\{\} 값은 문자열입니다. \{\} 형태로 쓰면 날짜가 됩니다", "\{\} es un texto; \{\} lo convierte en fecha", "\{\} est un texte ; \{\} en fait une date", "\{\} é um texto; \{\} faz dele uma data"],
+  "\{\}(…) gives the text of a date, and its parts are .year, .month, .day, .weekday and .year_month": ["日付を文字列にするには \{\}(…)、部分を取り出すには .年 .月 .日 .曜日 .年月 を使ってください", "用 \{\}(…) 可以得到日期的文本，用 .年 .月 .日 .星期 .年月 可以取出各部分", "날짜의 텍스트는 \{\}(…)로 얻고, 각 부분은 .년 .월 .일 .요일 .연월 로 꺼냅니다", "\{\}(…) da el texto de una fecha, y sus partes son .año, .mes, .día, .día_semana y .año_mes", "\{\}(…) donne le texte d'une date, et ses parties sont .année, .mois, .jour, .jour_semaine et .année_mois", "\{\}(…) dá o texto de uma data, e suas partes são .ano, .mês, .dia, .dia_semana e .ano_mes"],
+  "\{\} is a text and \{\} a date, and these are never equal": ["\{\} は文字列で \{\} は日付なので、等しくなることはありません", "\{\} 是字符串，\{\} 是日期，两者永远不会相等", "\{\} 값은 문자열이고 \{\} 값은 날짜라서 결코 같을 수 없습니다", "\{\} es un texto y \{\} una fecha, y nunca son iguales", "\{\} est un texte et \{\} une date : ils ne sont jamais égaux", "\{\} é um texto e \{\} uma data, e eles nunca são iguais"],
+  "cannot read '\{\}' as a date": ["「\{\}」は日付として読めません", "无法把“\{\}”读作日期", "'\{\}'을(를) 날짜로 읽을 수 없습니다", "no se puede leer «\{\}» como fecha", "impossible de lire « \{\} » comme une date", "não é possível ler “\{\}” como data"],
+  "write the year first, as in 2026-12-29 or 2026/12/29, or say what comes first: \{\}(\"29/12/2026\", \"\{\}\")": ["2026-12-29 や 2026/12/29 のように年から書くか、\{\}(\"29/12/2026\", \"\{\}\") のように並び順を書いてください", "请先写年份，如 2026-12-29 或 2026/12/29，或者写明顺序：\{\}(\"29/12/2026\", \"\{\}\")", "2026-12-29나 2026/12/29처럼 연도부터 쓰거나, \{\}(\"29/12/2026\", \"\{\}\")처럼 순서를 알려 주세요", "escribe primero el año, como en 2026-12-29 o 2026/12/29, o indica el orden: \{\}(\"29/12/2026\", \"\{\}\")", "écrivez d'abord l'année, comme dans 2026-12-29 ou 2026/12/29, ou indiquez l'ordre : \{\}(\"29/12/2026\", \"\{\}\")", "escreva primeiro o ano, como em 2026-12-29 ou 2026/12/29, ou diga a ordem: \{\}(\"29/12/2026\", \"\{\}\")"],
+  "d/m/y": ["d/m/y", "d/m/y", "d/m/y", "d/m/a", "j/m/a", "d/m/a"],
+  "there is no such day: \{\}": ["そのような日はありません: \{\}", "没有这一天：\{\}", "그런 날은 없습니다: \{\}", "ese día no existe: \{\}", "ce jour n'existe pas : \{\}", "esse dia não existe: \{\}"],
+  "month \{1\} of \{0\} has \{2\} days": ["\{0\}年\{1\}月は\{2\}日までです", "\{0\}年\{1\}月只有\{2\}天", "\{0\}년 \{1\}월은 \{2\}일까지입니다", "el mes \{1\} de \{0\} tiene \{2\} días", "le mois \{1\} de \{0\} a \{2\} jours", "o mês \{1\} de \{0\} tem \{2\} dias"],
+  "'\{\}' does not say the order of day, month and year": ["「\{\}」では年・月・日の並び順が分かりません", "“\{\}”没有说明年、月、日的顺序", "'\{\}'만으로는 연·월·일의 순서를 알 수 없습니다", "«\{\}» no indica el orden de día, mes y año", "« \{\} » n'indique pas l'ordre du jour, du mois et de l'année", "“\{\}” não diz a ordem de dia, mês e ano"],
+  "write it as in \"\{\}\"": ["\"\{\}\" のように書いてください", "请写成 \"\{\}\" 这样", "\"\{\}\"처럼 쓰세요", "escríbelo como en \"\{\}\"", "écrivez-le comme dans \"\{\}\"", "escreva como em \"\{\}\""],
+  "the year needs four digits": ["年は4桁で書いてください", "年份需要写成四位数", "연도는 네 자리로 써야 합니다", "el año necesita cuatro cifras", "l'année doit avoir quatre chiffres", "o ano precisa de quatro dígitos"],
+  "days": ["日", "天", "일", "días", "jours", "dias"],
+  "h": ["時間", "小时", "시간", "h", "h", "h"],
+  "write a unit after the number, as in \{\}": ["\{\} のように、数のあとに単位を書いてください", "请在数字后面写上单位，如 \{\}", "\{\}처럼 수 뒤에 단위를 쓰세요", "escribe una unidad después del número, como en \{\}", "écrivez une unité après le nombre, comme dans \{\}", "escreva uma unidade depois do número, como em \{\}"],
+  "only whole months can be added to a date (not \{\})": ["日付に足し引きできるのは、ちょうど何か月という長さだけです（\{\} はできません）", "日期只能加减整数个月（\{\} 不行）", "날짜에는 딱 떨어지는 달수만 더하거나 뺄 수 있습니다 (\{\}은(는) 안 됩니다)", "a una fecha solo se le pueden sumar meses enteros (no \{\})", "on ne peut ajouter à une date que des mois entiers (pas \{\})", "só é possível somar meses inteiros a uma data (não \{\})"],
+  "a date has no time of day, so only whole days can be added to it (not \{\})": ["日付には時刻がないので、足し引きできるのはちょうど何日という長さだけです（\{\} はできません）", "日期没有时刻，所以只能加减整数天（\{\} 不行）", "날짜에는 시각이 없어서 딱 떨어지는 날수만 더하거나 뺄 수 있습니다 (\{\}은(는) 안 됩니다)", "una fecha no tiene hora, así que solo se le pueden sumar días enteros (no \{\})", "une date n'a pas d'heure : on ne peut y ajouter que des jours entiers (pas \{\})", "uma data não tem horário, então só é possível somar dias inteiros a ela (não \{\})"],
+  "dates go from 0001-01-01 to 9999-12-31": ["日付は 0001-01-01 から 9999-12-31 までです", "日期的范围是 0001-01-01 到 9999-12-31", "날짜는 0001-01-01부터 9999-12-31까지입니다", "las fechas van de 0001-01-01 a 9999-12-31", "les dates vont de 0001-01-01 à 9999-12-31", "as datas vão de 0001-01-01 a 9999-12-31"],
+  "'\{\}' does not say how to write a date": ["「\{\}」では日付の書き方が分かりません", "“\{\}”没有说明日期的写法", "'\{\}'만으로는 날짜를 쓰는 방법을 알 수 없습니다", "«\{\}» no indica cómo escribir una fecha", "« \{\} » n'indique pas comment écrire une date", "“\{\}” não diz como escrever uma data"],
+  "y, m and d stand for its parts, as in \"\{\}\"": ["\"\{\}\" のように、年は y、月は m、日は d で書いてください", "请用 y、m、d 表示年、月、日，如 \"\{\}\"", "\"\{\}\"처럼 연도는 y, 월은 m, 일은 d로 쓰세요", "a, m y d representan sus partes, como en \"\{\}\"", "a, m et j représentent ses parties, comme dans \"\{\}\"", "a, m e d representam suas partes, como em \"\{\}\""],
+  "yyyy-mm-dd": ["yyyy-mm-dd", "yyyy-mm-dd", "yyyy-mm-dd", "aaaa-mm-dd", "aaaa-mm-jj", "aaaa-mm-dd"],
+  "'\{\}' does not say how to write a time": ["「\{\}」では時間の書き方が分かりません", "“\{\}”没有说明时间的写法", "'\{\}'만으로는 시간을 쓰는 방법을 알 수 없습니다", "«\{\}» no indica cómo escribir un tiempo", "« \{\} » n'indique pas comment écrire une durée", "“\{\}” não diz como escrever um tempo"],
+  "h, m and s stand for hours, minutes and seconds, as in \"\{\}\"": ["\"\{\}\" のように、時間は h、分は m、秒は s で書いてください", "请用 h、m、s 表示时、分、秒，如 \"\{\}\"", "\"\{\}\"처럼 시간은 h, 분은 m, 초는 s로 쓰세요", "h, m y s representan horas, minutos y segundos, como en \"\{\}\"", "h, m et s représentent les heures, les minutes et les secondes, comme dans \"\{\}\"", "h, m e s representam horas, minutos e segundos, como em \"\{\}\""],
+  "cannot read '\{\}' as a time": ["「\{\}」は時刻として読めません", "无法把“\{\}”读作时刻", "'\{\}'을(를) 시각으로 읽을 수 없습니다", "no se puede leer «\{\}» como hora", "impossible de lire « \{\} » comme une heure", "não é possível ler “\{\}” como horário"],
+  "write hours and minutes, as in 17:45 or 5:45 pm": ["17:45 や 午後5時45分 のように、時と分を書いてください", "请写出时和分，如 17:45 或 下午5点45分", "17:45나 오후 5시 45분처럼 시와 분을 쓰세요", "escribe las horas y los minutos, como en 17:45 o 5:45 pm", "écrivez les heures et les minutes, comme dans 17:45 ou 5:45 pm", "escreva as horas e os minutos, como em 17:45 ou 5:45 pm"],
+  "write a date here, such as 2026-12-29": ["2026-12-29 のような日付を入れてください", "请在这里填写日期，如 2026-12-29", "여기에 2026-12-29 같은 날짜를 넣으세요", "escribe aquí una fecha, como 2026-12-29", "écrivez ici une date, comme 2026-12-29", "escreva aqui uma data, como 2026-12-29"],
+  "\{\} is a text here, not a date": ["ここの \{\} は日付ではなく文字列です", "这里的 \{\} 是文本，不是日期", "여기의 \{\}은(는) 날짜가 아니라 문자열입니다", "aquí \{\} es un texto, no una fecha", "ici, \{\} est un texte, pas une date", "aqui \{\} é um texto, não uma data"],
+  "write the date without quotes: \{\}": ["日付は引用符をつけずに書きます: \{\}", "日期不加引号：\{\}", "날짜는 따옴표 없이 쓰세요: \{\}", "escribe la fecha sin comillas: \{\}", "écrivez la date sans guillemets : \{\}", "escreva a data sem aspas: \{\}"],
+  "'\{\}' is a function, and it is not called here": ["「\{\}」は関数ですが、ここでは呼び出されていません", "“\{\}”是函数，但这里没有调用它", "'\{\}'은(는) 함수인데 여기서는 호출되지 않았습니다", "«\{\}» es una función, y aquí no se la llama", "« \{\} » est une fonction, et elle n'est pas appelée ici", "“\{\}” é uma função, e aqui ela não é chamada"],
+  "write \{\}": ["\{\} と書きます", "请写成 \{\}", "\{\}(으)로 쓰세요", "escribe \{\}", "écrivez \{\}", "escreva \{\}"],
+  "it is called like this: \{\}": ["呼び出すときは、こう書きます: \{\}", "调用时这样写：\{\}", "호출할 때는 이렇게 씁니다: \{\}", "se llama así: \{\}", "on l'appelle ainsi : \{\}", "ela é chamada assim: \{\}"],
+  "for a date, write \{\}": ["日付にするには \{\} と書きます", "要得到日期，请写 \{\}", "날짜로 쓰려면 \{\}(으)로 쓰세요", "para una fecha, escribe \{\}", "pour une date, écrivez \{\}", "para uma data, escreva \{\}"],
+  "\{\} is text; \{\} makes a time of day of it": ["\{\} は文字列です。\{\} とすると時刻になります", "\{\} 是文本；用 \{\} 可以得到时刻", "\{\}은(는) 문자열입니다. \{\}(으)로 시각이 됩니다", "\{\} es texto; \{\} lo convierte en una hora", "\{\} est un texte ; \{\} en fait une heure", "\{\} é texto; \{\} faz dele uma hora"],
+  "the difference of two dates is a time with its unit, such as 28 days": ["日付どうしの差は、28日 のように単位のついた値です", "两个日期的差是带单位的值，如 28天", "두 날짜의 차이는 28일처럼 단위가 붙은 값입니다", "la diferencia entre dos fechas es un tiempo con su unidad, como 28 días", "la différence entre deux dates est une durée avec son unité, comme 28 jours", "a diferença entre duas datas é um tempo com a sua unidade, como 28 dias"],
+  "for the number alone, write \{\}": ["数だけにするには \{\} と書きます", "只要数字时，请写 \{\}", "숫자만 필요하면 \{\}(으)로 쓰세요", "para tener solo el número, escribe \{\}", "pour le nombre seul, écrivez \{\}", "para ter só o número, escreva \{\}"],
+  "a \{\} cannot be written in this form": ["\{\} は、この形では書けません", "\{\}不能写成这种形式", "\{\}은(는) 이 형식으로 쓸 수 없습니다", "un valor de tipo \{\} no se puede escribir de esta forma", "une valeur de type \{\} ne peut pas s'écrire sous cette forme", "um valor do tipo \{\} não pode ser escrito desta forma"],
+  "\{\} is today's date, and \{\} has the time too": ["今日の日付は \{\}、時刻も入ったものは \{\} です", "\{\} 是今天的日期，\{\} 还包含时间", "\{\}은(는) 오늘 날짜이고, \{\}에는 시각도 들어 있습니다", "\{\} es la fecha de hoy, y \{\} incluye también la hora", "\{\} est la date d'aujourd'hui, et \{\} contient aussi l'heure", "\{\} é a data de hoje, e \{\} inclui também a hora"]
 }

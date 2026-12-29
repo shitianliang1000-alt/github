@@ -1,0 +1,214 @@
+# Dates. A date is a day without a time of day.
+
+2026-12-29 → 2026-12-29
+2026年12月29日 → 2026-12-29
+2026年1月5日 → 2026-01-05
+2026년 1월 5일 → 2026-01-05
+type(2026-12-29) → date
+[2026-12-29, 1985-04-12] → [2026-12-29, 1985-04-12]
+str(2026-12-29) → 2026-12-29
+"due " + 2026-12-29 → due 2026-12-29
+2026 - 12 - 29 → 1985
+2026-12 → 2014
+2026-02-30 → error[syntax]: there is no such day: 2026-02-30
+2026-02-29 → error[syntax]: there is no such day: 2026-02-29
+2024-02-29 → 2024-02-29
+1900-02-29 → error[syntax]: there is no such day: 1900-02-29
+2000-02-29 → 2000-02-29
+0001-01-01 → 0001-01-01
+9999-12-31 → 9999-12-31
+
+# its parts, by their names in every language
+2026-12-29.year → 2026
+2026-12-29.month → 12
+2026-12-29.day → 29
+2026-12-29.weekday → Tuesday
+2026-12-29.year_month → 2026-12
+[2026-12-29.年, 2026-12-29.月, 2026-12-29.日, 2026-12-29.曜日, 2026-12-29.年月] → [2026, 12, 29, "火", "2026-12"]
+[2026-12-29.星期, 2026-12-29.요일, 2026-12-29.día_semana, 2026-12-29.jour_semaine, 2026-12-29.dia_semana] → ["二", "화", "martes", "mardi", "terça-feira"]
+2026-12-29.hour → error[name]: a date has no field or function named 'hour'
+
+# how far two dates are apart
+2026-12-29 - 2026-12-01 → 28 days
+2026-12-01 - 2026-12-29 → -28 days
+2026-12-29 - 2026-12-28 → 1 day
+2026-12-29 - 2026-12-29 → 0 days
+2024-03-01 - 2024-02-28 → 2 days
+2027-01-01 - 2026-01-01 -> weeks → 52.142857142857… weeks
+2026-12-29 - 1985-04-12 > 40 years → true
+years_between(1985-04-12, 2026-12-29) → 41
+years_between(1985-04-12, 2026-04-11) → 40
+years_between(1985-04-12, 2026-04-12) → 41
+years_between(2004-02-29, 2026-02-28) → 22
+years_between(2026-12-29, 1985-04-12) → -41
+months_between(2026-01-31, 2026-02-27) → 0
+months_between(2026-01-31, 2026-02-28) → 1
+months_between(2026-01-31, 2026-12-29) → 10
+
+# later and earlier
+2026-12-29 + 3 days → 2027-01-01
+3 days + 2026-12-29 → 2027-01-01
+2026-12-29 - 2 weeks → 2026-12-15
+2026-12-29 + 48 h → 2026-12-31
+2026-01-31 + 1 month → 2026-02-28
+2024-01-31 + 1 month → 2024-02-29
+2026-01-31 + 1 month + 1 month → 2026-03-28
+2026-01-31 + 2 months → 2026-03-31
+2026-03-31 - 1 month → 2026-02-28
+2024-02-29 + 1 year → 2025-02-28
+2024-02-29 + 4 years → 2028-02-29
+2026-12-29 + 0.5 years → 2027-06-29
+2026-12-29 + 36 h → error[type]: a date has no time of day, so only whole days can be added to it (not 36 h)
+2026-12-29 + 1.5 months → error[type]: only whole months can be added to a date (not 1.5 months)
+2026-12-29 + 5 → error[type]: date and number cannot be added
+2026-12-29 + 5 km → error[type]: date and quantity (km) cannot be added
+2026-12-29 + 2026-12-29 → error[type]: date and date cannot be added
+5 days - 2026-12-29 → error[type]: quantity (days) and date cannot be subtracted
+2026-12-29 * 2 → error[type]: date and number cannot be multiplied
+-2026-12-29 → error[type]: cannot negate a date
+9999-12-31 + 1 day → error[limit]: dates go from 0001-01-01 to 9999-12-31
+0001-01-01 - 1 month → error[limit]: dates go from 0001-01-01 to 9999-12-31
+
+# comparing
+2026-12-29 == date("2026/12/29") → true
+2026-12-29 == 2026-12-30 → false
+2026-12-29 == 5 → false
+2026-12-29 < 2027-01-01 → true
+2026-12-01 <= 2026-12-29 <= 2026-12-31 → true
+max(2026-12-29, 2027-01-01) → 2027-01-01
+sorted([2026-12-29, 1950-01-01, 2027-01-01]) → [1950-01-01, 2026-12-29, 2027-01-01]
+unique([2026-12-29, date("2026-12-29")]) → [2026-12-29]
+2026-12-29 == "2026-12-29" → error[type]: "2026-12-29" is a text here, not a date
+2026-12-29 == str("2026-12-29") → error[type]: "2026-12-29" is a text and 2026-12-29 a date, and these are never equal
+2026-12-29 == "soon" → false
+2026-12-29 < "2026-12-30" → error[type]: "2026-12-30" is a text here, not a date
+2026-12-29 < str("2026-12-30") → error[type]: cannot order a date and a string
+2026-12-29 < 5 → error[type]: cannot order a date and a number
+
+# from one date to another
+2026-12-30..2027-01-02 → 2026-12-30..2027-01-02
+len(2026-12-01..2026-12-31) → 31
+2026-12-05 in 2026-12-01..2026-12-31 → true
+2027-01-01 in 2026-12-01..2026-12-31 → false
+2026-12-31 in 2026-12-01..<2026-12-31 → false
+"2026-12-05" in 2026-12-01..2026-12-31 → error[type]: "2026-12-05" is a text and 2026-12-01 a date, and these are never equal
+map(2026-12-30..2027-01-02, d => d.day) → [30, 31, 1, 2]
+(2026-12-01..2026-12-31)[-1] → 2026-12-31
+(2026-12-01..2026-12-31)[1..3] → 2026-12-01..2026-12-03
+filter(2026-12-28..2027-01-03, d => d.weekday == "Sunday") → [2027-01-03]
+1..2026-12-29 → error[type]: range ends must be whole numbers (not 2026-12-29)
+
+# reading
+date("2026-12-29") → 2026-12-29
+date("2026/1/5") → 2026-01-05
+date("2026.12.29") → 2026-12-29
+date(" 2026年12月29日 ") → 2026-12-29
+date("２０２６／１２／２９") → 2026-12-29
+date("2026-12-29T17:45:00") → 2026-12-29
+date("2026-12-29 17:45") → 2026-12-29
+date("20261229") → 2026-12-29
+date(20261229) → 2026-12-29
+date(2026, 12, 29) → 2026-12-29
+date(2026-12-29) → 2026-12-29
+date("29/12/2026", "d/m/y") → 2026-12-29
+date("12/29/2026", "m/d/y") → 2026-12-29
+date("29.12.2026", "dd.mm.yyyy") → 2026-12-29
+date("29/12/2026 17:45", "%d/%m/%Y %H:%M") → 2026-12-29
+date("29122026", "ddmmyyyy") → 2026-12-29
+date("29/12/2026", "dd/mm/aaaa") → 2026-12-29
+date("29/12/2026", "jj/mm/aaaa") → 2026-12-29
+date("29/12/2026", "day/month/year") → 2026-12-29
+date("29/12/2026") → error[type]: cannot read '29/12/2026' as a date
+date("5/6/26", "d/m/y") → error[type]: cannot read '5/6/26' as a date
+date("2026-02-30") → error[type]: there is no such day: 2026-02-30
+date("30/2/2026", "d/m/y") → error[type]: there is no such day: 30/2/2026
+date(2026, 13, 1) → error[type]: there is no such day: 2026-13-01
+date("tomorrow") → error[type]: cannot read 'tomorrow' as a date
+date("29/12/2026", "?") → error[type]: '?' does not say the order of day, month and year
+date(nil) → error[type]: argument 1 of date must be a string (got nil)
+
+# writing
+format(2026-01-05, "yyyy/mm/dd") → 2026/01/05
+format(2026-01-05, "m/d/yy") → 1/5/26
+format(2026-01-05, "yyyy年m月d日") → 2026年1月5日
+format(2026-01-05, "d de m de aaaa") → 5 de 1 de 2026
+format(2026-01-05, "yyyymmdd") → 20260105
+format(2026-01-05) → 2026-01-05
+format(2026-01-05, "%d/%m/%Y") → 05/01/2026
+format(2026-01-05, "%-d.%-m.%y") → 5.1.26
+format(2026-01-05, "%Y%m%d") → 20260105
+format(2026-01-05, "%F") → 2026-01-05
+format(2026-01-05, "%B %d") → error[type]: '%B %d' does not say how to write a date
+format(2026-01-05, "100%") → error[type]: '100%' does not say how to write a date
+format(2026-01-05, "ddd") → error[type]: 'ddd' does not say how to write a date
+format(2026-01-05, 2) → error[type]: argument 2 of format must be a string (got number)
+json_text({day: 2026-01-05}) → {"day":"2026-01-05"}
+
+# texts and dates are different things
+str("2026-12-29") + 3 days → error[type]: string and quantity (days) cannot be added
+str("9:00") + 30 min → error[type]: string and quantity (min) cannot be added
+str("12-29") + 3 days → 12-293 days
+str("2026-12-29") + 3 km → 2026-12-293 km
+str("2026-12-29").year → error[name]: a string has no field or function named 'year'
+(28 days).days → error[name]: a quantity (days) has no field or function named 'days'
+num("2026-12-29") → error[type]: '2026-12-29' is not a number
+num("17:45") → error[type]: '17:45' is not a number
+2026-12-29[1..4] → error[type]: cannot index a date with [ ]
+split(2026-12-29, "-") → error[type]: argument 1 of split must be a string (got date)
+split(str(2026-12-29), "-") → ["2026", "12", "29"]
+date("2026-12-01") - "2026-11-01" → error[type]: "2026-11-01" is a text here, not a date
+date("2026-12-01") - str("2026-11-01") → error[type]: date and string cannot be subtracted
+
+# times of day, and how long something takes
+time("17:45") → 17.75 h
+time("9:00") → 9 h
+time("17:45") - time("9:00") → 8.75 h
+time("5:45 pm") → 17.75 h
+time("5:45 AM") → 5.75 h
+time("12:30 am") → 0.5 h
+time("12:30 pm") → 12.5 h
+time("午後5時45分") → 17.75 h
+time("17時45分") → 17.75 h
+time("17時半") → 17.5 h
+time("下午5点45分") → 17.75 h
+time("오후 5시 45분") → 17.75 h
+time("17:45:36") → 17.76 h
+time("25:30") → 25.5 h
+time("17h45") → 17.75 h
+time("17h 45min") → 17.75 h
+time("9h") → 9 h
+time("1h30m") → 1.5 h
+time(17, 45) → 17.75 h
+time("17:45") - 45 min → 17 h
+(time("17:45") - time("9:00")) * $20/h → $175
+time("17:5") → error[type]: cannot read '17:5' as a time
+time("17h60") → error[type]: cannot read '17h60' as a time
+time("17:60") → error[type]: cannot read '17:60' as a time
+time("45分") → error[type]: cannot read '45分' as a time
+time("13:00 pm") → error[type]: cannot read '13:00 pm' as a time
+time("soon") → error[type]: cannot read 'soon' as a time
+format(8.75 h, "h:mm") → 8:45
+format(8.75 h, "h時間mm分") → 8時間45分
+format(-8.75 h, "h:mm") → -8:45
+format(90 min, "h:mm") → 1:30
+format(5 min, "hh:mm") → 00:05
+format(525 s, "m:ss") → 8:45
+format(26.5 h, "h:mm:ss") → 26:30:00
+format(59.6 min, "h:mm") → 1:00
+format(8.75 h, "?") → error[type]: '?' does not say how to write a time
+format(5 km, "h:mm") → error[type]: argument 2 of format must be a whole number (got string)
+
+# one and several
+1 day → 1 day
+3 days - 2 days → 1 day
+1 day * 3 → 3 days
+1.5 day → 1.5 days
+0 day → 0 days
+1 week -> days → 7 days
+-1 days → -1 day
+1 hours → 1 hour
+1 jour + 0.5 jours → 1.5 jour
+2 jour → 2 jours
+3 día → 3 días
+1 miles → 1 mile
+5 min → 5 min

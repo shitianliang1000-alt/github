@@ -289,7 +289,7 @@ $ lang fix strokes.lang
 +left = 30 - 12
  print left
 -start = 10:30
-+start = "10:30"
++start = time("10:30")
   line 1: '–' → '-'
-  line 3: '10:30' → '"10:30"'
+  line 3: '10:30' → 'time("10:30")'
 to save the changes: lang fix strokes.lang --write

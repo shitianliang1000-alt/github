@@ -1,18 +1,27 @@
-# What can be read in two ways: 2026-12-28 looks like a date and is a
+# What can be read in two ways: 2026/12/28 looks like a date and is a
 # subtraction, and "5" looks like a number and is a text. Such a program would
 # run and give something that nobody meant, so it is a mistake, or at least a
 # warning where one of the two is likely.
 
+import "days"
 import "languages"
 import "messages"
 import "tree"
+import "../runtime/units"
 
 # The doubts about a program: [{level, about, message, hint, start, end,
 # fixes}, …]. `meant` gives the English name of the built-in function that a
 # name stands for, or nil.
 fn doubts_in(src, program, meant) {
-  d = {src: src, meant: meant, found: [], typed: {}, inside: {}, told: {}}
-  d.typed = typed_in(d, program)
+  d = {src: src, meant: meant, found: [], typed: {}, texts: {}, dates: {}, spans: {}, inside: {}, told: {}}
+  d.typed = always(program, e => is_typed(d, e))
+  d.texts = always(program, is_text_date)
+  d.dates = always(program, e => is_dated(d, e))
+  if len(d.dates) > 0 {
+    # end = start + 30 days
+    d.dates = always(program, e => is_dated(d, e))
+  }
+  d.spans = always(program, e => is_span(d, e))
   tree.walk(program, node => look_at(d, node))
   # What somebody types is told about once, and where it cannot work first.
   for place in keys(d.told) {
@@ -39,13 +48,27 @@ fn look_at(d, node) {
   if k == "bin" {
     if is_date(d, node) {
       note_date(d, node)
-    } else if not look_at_function(d, node) {
-      look_at_typed(d, node, node.op, node.a, node.b)
+    } else if not look_at_function(d, node) and not look_for_milliseconds(d, node) and
+        not not_called(d, node.a, false) and not not_called(d, node.b, false) {
+      if not (node.op in ["+", "-"]) or
+          not ((is_time(node.b) or is_dated(d, node.b)) and look_for_text_date(d, node, node.a) or
+            is_dated(d, node.a) and node.op == "-" and look_for_text_date(d, node, node.b)) {
+        look_at_typed(d, node, node.op, node.a, node.b)
+      }
     }
   } else if k == "cmp" {
     for i, op in node.ops {
-      look_at_typed(d, node, op, node.items[i], node.items[i + 1])
+      a = node.items[i]
+      b = node.items[i + 1]
+      # The two are functions where a program looks which one it has.
+      if not not_called(d, a, op in ["==", "!="]) and not not_called(d, b, op in ["==", "!="]) and
+          not (is_dated(d, b) and look_for_text_date(d, node, a)) and
+          not (is_dated(d, a) and look_for_text_date(d, node, b)) {
+        look_at_typed(d, node, op, a, b)
+      }
     }
+  } else if k == "num" {
+    look_at_hour(d, node)
   } else if k == "call" {
     if node.f.k == "num" {
       note_product(d, node)
@@ -53,13 +76,82 @@ fn look_at(d, node) {
     if len(node.args) > 1 {
       look_for_comma(d, node.args)
     }
+    if node.f.k == "name" {
+      called = d.meant(node.f.name)
+      if called != nil {
+        for arg in node.args {
+          not_called(d, arg, not (called in TAKE_VALUES))
+        }
+      }
+    }
   } else if k == "list" {
     look_for_comma(d, node.items)
+    for item in node.items {
+      not_called(d, item, true)
+    }
   } else if k == "index" {
     look_at_position(d, node)
-  } else if k == "assign" and node.value != nil {
-    look_at_sign(d, node)
+  } else if k == "interp" {
+    for part in node.parts {
+      if has(part, "code") {
+        not_called(d, part.code, false)
+      }
+    }
+  } else if k in ["field", "method"] {
+    # What Python writes as random.randint(1, 6) has an answer of its own.
+    of_random = node.a.k == "name" and d.meant(node.a.name) == "random"
+    if not of_random and not_called(d, node.a, true) {
+      return nil
+    }
+    if node.name in days.PARTS {
+      look_for_text_date(d, node, node.a)
+    } else if has(SPANS, node.name) and is_span(d, node.a) {
+      note_span(d, node)
+    }
+  } else if k == "map" {
+    for value in node.values {
+      not_called(d, value, true)
+    }
+  } else if k in ["assign", "let"] and node.value != nil {
+    not_called(d, node.value, true)
+    if k == "assign" {
+      look_at_sign(d, node)
+    }
   }
+}
+
+# Functions that need nothing between their parentheses.
+let NEED_NOTHING = ["today", "now", "random"]
+# Functions that do something with values, and nothing with a function.
+let TAKE_VALUES = [
+  "print", "str", "format", "len", "num", "abs", "round", "floor", "ceil", "sqrt", "upper", "lower", "trim",
+  "date", "time", "years_between", "months_between", "show_big", "heading"
+]
+
+# print(today) and "\{sum\}": the name of a function where only what it gives
+# makes sense. `may_be` is whether another function could be meant to stand
+# there, and only one that needs nothing is a mistake. Tells whether it noted
+# something.
+fn not_called(d, e, may_be) {
+  if e.k != "name" {
+    return false
+  }
+  english = d.meant(e.name)
+  if english == nil or may_be and not (english in NEED_NOTHING) {
+    return false
+  }
+  message = messages.say("'\{\}' is a function, and it is not called here", [e.name])
+  if english in NEED_NOTHING {
+    text = e.name + "()"
+    note(d, "error", "name", e, message, messages.say("write \{\}", [text]),
+      [{start: e.start, end: e.end, text: text}])
+    return true
+  }
+  sample = first(filter(languages.FUNCTIONS, row => row.names[1] == english))
+  hint = messages.say("it is called like this: \{\}",
+    [replace(sample.example, english + "(", e.name + "(")])
+  note(d, "error", "name", e, message, hint, [])
+  return true
 }
 
 # x =- 1, which is not x -= 1.
@@ -133,33 +225,120 @@ fn look_for_comma(d, items) {
 
 # ------------------------------------------------------------------- dates
 
-# 2026-12-28 and 2026/12/28, without spaces.
+# 2026/12/28, 12/28/2026 and 2026-1-5, without spaces.
 fn is_date(d, node) {
   if not (node.op in ["-", "/"]) or node.a.k != "bin" or node.end - node.start > 10 {
     return false
   }
-  parts = split(written(d, node), node.op)
-  if len(parts) != 3 or not all(parts, is_digits) {
-    return false
-  }
-  sizes = map(parts, part => len(part))
-  return (sizes[1] == 4 and sizes[2] <= 2 and sizes[3] <= 2 or
-      sizes[1] <= 2 and sizes[2] <= 2 and sizes[3] == 4)
-}
-
-fn is_digits(text) {
-  return text != "" and all(chars(text), c => c >= "0" and c <= "9")
+  return days.as_calculation(written(d, node)) != nil
 }
 
 fn note_date(d, node) {
-  text = written(d, node)
-  # The parts of it are no dates of their own.
-  spread = replace(replace(text, "-", " - "), "/", " / ")
-  note(d, "error", "value", node,
-    messages.say("\{\} is not a date here, but a calculation", [text]),
-    messages.say("write a date as a text: \{\}; to calculate, use spaces: \{\}",
-      ["\"" + text + "\"", spread]),
-    [{start: node.start, end: node.end, text: "\"" + text + "\""}])
+  found = days.as_calculation(written(d, node))
+  fixes = []
+  if found.meant != nil {
+    fixes = [{start: node.start, end: node.end, text: found.meant}]
+  }
+  note(d, "error", "value", node, found.message, found.hint, fixes)
+}
+
+# "2026-12-29" is a text, and "2026-12-29" + 3 days would only write the two
+# next to each other. Tells whether it noted something.
+fn look_for_text_date(d, node, e) {
+  texts = []
+  if is_text_date(e) {
+    texts = [e]
+  } else if e.k == "name" {
+    texts = get(d.texts, e.name, [])
+  }
+  if len(texts) == 0 {
+    return false
+  }
+  fixes = map(texts, t => {start: t.start, end: t.end, text: days.found_in(t.v)})
+  if not any(d.found, f => f.fixes == fixes) {
+    note(d, "error", "type", node,
+      messages.say("\{\} is a text here, not a date", [d.src[texts[1].start + 1..texts[1].end]]),
+      messages.say("write the date without quotes: \{\}", [fixes[1].text]), fixes)
+  }
+  return true
+}
+
+fn is_text_date(e) {
+  return e.k == "text" and days.found_in(e.v) != nil
+}
+
+# Whether a value is surely a date, or a time to be added to one.
+fn is_dated(d, e) {
+  if e.k == "date" or e.k == "name" and has(d.dates, e.name) {
+    return true
+  }
+  if e.k == "bin" and e.op in ["+", "-"] {
+    return is_dated(d, e.a) and is_time(e.b)
+  }
+  return e.k == "call" and e.f.k == "name" and d.meant(e.f.name) in ["today", "date"]
+}
+
+fn is_time(e) {
+  return e.k == "num" and e.unit != nil and units.dimension_of(e.unit) == {T: 1}
+}
+
+# 9時, which would be nine of something called 時.
+fn look_at_hour(d, node) {
+  if node.unit != nil and len(node.unit) == 1 and node.unit[1][1].name in ["時", "时", "시"] and
+      node.unit[1][2] == 1 and contains("0123456789", d.src[node.start + 1]) {
+    text = written(d, node)
+    call = languages.named("time") + "(\"" + text + "\")"
+    note(d, "error", "unit", node, messages.say("'\{\}' is not a number", [text]),
+      messages.say("write a time of day as \{\}", [call]), [{start: node.start, end: node.end, text: call}])
+  }
+}
+
+# The time from one date to another.
+fn is_span(d, e) {
+  return e.k == "name" and has(d.spans, e.name) or
+    e.k == "bin" and e.op == "-" and is_dated(d, e.a) and is_dated(d, e.b)
+}
+
+# (end - start).days, as in Python: the unit for value.
+let SPANS = {days: "days", total_seconds: "s"}
+
+fn note_span(d, node) {
+  note_number_of(d, node, SPANS[node.name])
+}
+
+# `node` takes the number of a time, node.a, in another way than Lang.
+fn note_number_of(d, node, unit) {
+  text = "." + languages.named("value") + "(\"" + unit + "\")"
+  note(d, "error", "name", node,
+    messages.say("the difference of two dates is a time with its unit, such as 28 days"),
+    messages.say("for the number alone, write \{\}", [written(d, node.a) + text]),
+    [{start: node.a.end, end: node.end, text: text}])
+}
+
+# (end - start) / (1000 * 60 * 60 * 24), where programs elsewhere count the
+# milliseconds of a day.
+fn look_for_milliseconds(d, node) {
+  if node.op != "/" or node.a.k != "bin" or node.a.op != "-" or
+      not is_dated(d, node.a.a) or not is_dated(d, node.a.b) or not (product(node.b) in [86400000, 86400]) {
+    return false
+  }
+  note_number_of(d, node, "days")
+  return true
+}
+
+# What numbers that are multiplied give, or nil.
+fn product(e) {
+  if e.k == "num" and e.unit == nil {
+    return num(e.text) * e.number
+  }
+  if e.k == "bin" and e.op == "*" {
+    a = product(e.a)
+    b = product(e.b)
+    if a != nil and b != nil {
+      return a * b
+    }
+  }
+  return nil
 }
 
 # --------------------------------------------------------------- functions
@@ -219,15 +398,14 @@ fn note_product(d, node) {
 
 # ------------------------------------------------------- what somebody types
 
-# The names that only ever get what `input` gives, with the calls: {name:
-# [call, …]}.
-fn typed_in(d, program) {
-  typed = {}
+# The variables that always have a value of one kind: {name: [the values]}.
+fn always(program, is_one) {
+  found = {}
   others = {}
   tree.walk(program, node => {
     for name in tree.names_of(node) {
-      if node.k in ["assign", "let"] and node.value != nil and is_typed(d, node.value) {
-        typed[name] = get(typed, name, []) + [node.value]
+      if node.k in ["assign", "let"] and node.value != nil and get(node, "op") == nil and is_one(node.value) {
+        found[name] = get(found, name, []) + [node.value]
       } else {
         others[name] = true
       }
@@ -238,12 +416,7 @@ fn typed_in(d, program) {
       }
     }
   })
-  for name in keys(others) {
-    if has(typed, name) {
-      typed[name] = []
-    }
-  }
-  return typed
+  return filter(found, (all, name) => not has(others, name))
 }
 
 # input("How many? "): a text. In a window, input("How many", 4) is a number.
@@ -276,7 +449,8 @@ fn look_at_typed(d, node, op, a, b) {
   level = nil
   if op in ["-", "/", "mod", "^"] {
     level = "error"
-  } else if op in ["+", "==", "!=", "<", "<=", ">", ">="] and (is_a_number(a) or is_a_number(b)) {
+  } else if op in ["+", "==", "!=", "<", "<=", ">", ">="] and
+      (is_a_number(a) or is_a_number(b) or op != "+" and (is_dated(d, a) or is_dated(d, b))) {
     level = "error"
   } else if op == "*" or op == "+" and len(left) > 0 and len(right) > 0 {
     level = "warning"
@@ -293,6 +467,14 @@ fn look_at_typed(d, node, op, a, b) {
     calls = left + right
   }
   number = languages.named("num")
+  other = b
+  if len(left) == 0 {
+    other = a
+  }
+  dated = is_dated(d, other) or is_time(other) and op in ["+", "-"]
+  if dated {
+    number = languages.named("date")
+  }
   call = calls[1]
   fixes = []
   for one in calls {
@@ -310,8 +492,11 @@ fn look_at_typed(d, node, op, a, b) {
         ["*", "555"])
     }
   }
-  one = doubt(level, "type", node, message,
-    messages.say("for a number, write \{\}", [number + "(" + name + "(…))"]), fixes)
+  hint = messages.say("for a number, write \{\}", [number + "(" + name + "(…))"])
+  if dated {
+    hint = messages.say("for a date, write \{\}", [number + "(" + name + "(…))"])
+  }
+  one = doubt(level, "type", node, message, hint, fixes)
   places = map(calls, c => str(c.start))
   if any(places, p => has(d.told, p) and (d.told[p].level == "error" or level == "warning")) {
     return nil

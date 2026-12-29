@@ -26,11 +26,10 @@ error[syntax]: a number has no comma in it
   = hint: write 1500 for one number, or a space after the comma for two values
 exit 1
 
-=== a time of day, a date and an address are no amounts
+=== a time of day and an address are no amounts
 +++ 予定.lang
 開始 = 9時15分
 表示(17時30分 - 開始)
-日付 = 2024年1月5日
 住所 = 1丁目2番地
 +++ hours.lang
 print(1時間30分 + 45分)
@@ -40,7 +39,7 @@ $ lang 予定.lang
   |
 1 | 開始 = 9時15分
   |        ^^^^^^^
-  = ヒント: もしかして: 時間
+  = ヒント: 時刻は 時刻("9時15分") と書いてください
 exit 1
 $ lang hours.lang
 2.25時間

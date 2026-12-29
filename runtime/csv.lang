@@ -284,6 +284,12 @@ fn cell_value(cell) {
   if i == n {
     return ""
   }
+  if DATES == 1 {
+    date = calendar.in_cell(cell, i)
+    if date != 0 {
+      return date
+    }
+  }
   if i + 1 < n and core.tchar(cell, i) == 48 and core.is_digit(core.tchar(cell, i + 1)) {
     return cell
   }

@@ -347,7 +347,7 @@ fn is_value(toks, i, keywords) {
     return false
   }
   kind = toks.kinds[i]
-  return kind in ["name", "num", "money", "text"] or (kind == "kw" and toks.vals[i] in keywords)
+  return kind in ["name", "num", "date", "money", "text"] or (kind == "kw" and toks.vals[i] in keywords)
 }
 
 # Whether a language has a keyword or a function of this name.

@@ -136,8 +136,9 @@ window "Bill" {
 window "Note" {
   title = input("Title")
   text = input("Text", "a\nb")
-  day = input("Day", "2026-12-26")
-  print len(title), len(split_lines(text)), day
+  day = input("Day", 2026-12-26)
+  code = input("Code", "2026-12-26")
+  print len(title), len(split_lines(text)), day, day + 1 month, day.weekday, code
 }
 ---
 [Note]
@@ -145,26 +146,65 @@ window "Note" {
   Text [a
 b] long
   Day [2026-12-26] date
-  0 2 2026-12-26
+  Code [2026-12-26]
+  0 2 2026-12-26 2027-01-26 Saturday 2026-12-26
 > Title = tea
 [Note]
   Title [tea]
   Text [a
 b] long
   Day [2026-12-26] date
-  3 2 2026-12-26
+  Code [2026-12-26]
+  3 2 2026-12-26 2027-01-26 Saturday 2026-12-26
 > Text = one
 [Note]
   Title [tea]
   Text [one] long
   Day [2026-12-26] date
-  3 1 2026-12-26
-> Day = 2027-01-01
+  Code [2026-12-26]
+  3 1 2026-12-26 2027-01-26 Saturday 2026-12-26
+> Day = 2027-01-31
 [Note]
   Title [tea]
   Text [one] long
-  Day [2027-01-01] date
-  3 1 2027-01-01
+  Day [2027-01-31] date
+  Code [2026-12-26]
+  3 1 2027-01-31 2027-02-28 Sunday 2026-12-26
+> Day = 2027/2/1
+[Note]
+  Title [tea]
+  Text [one] long
+  Day [2027/2/1] date
+  Code [2026-12-26]
+  3 1 2027-02-01 2027-03-01 Monday 2026-12-26
+> Day = 2027-02-30
+[Note] held
+  Title [tea]
+  Text [one] long
+  Day [2027-02-30] date ! write a date here, such as 2026-12-29
+  Code [2026-12-26]
+  3 1 2027-02-01 2027-03-01 Monday 2026-12-26
+> Day =
+[Note] held
+  Title [tea]
+  Text [one] long
+  Day [] date ! write a date here, such as 2026-12-29
+  Code [2026-12-26]
+  3 1 2027-02-01 2027-03-01 Monday 2026-12-26
+> Day = 2027-03-01
+[Note]
+  Title [tea]
+  Text [one] long
+  Day [2027-03-01] date
+  Code [2026-12-26]
+  3 1 2027-03-01 2027-04-01 Monday 2026-12-26
+> Code = x
+[Note]
+  Title [tea]
+  Text [one] long
+  Day [2027-03-01] date
+  Code [x]
+  3 1 2027-03-01 2027-04-01 Monday x
 
 === boxes, sliders and choices
 window "Order" {
@@ -340,3 +380,77 @@ window "Shop" {
   Kind: <fruit> fish
   What: <apple> pear
   fruit apple
+
+=== dates in choices, tables and charts
+rows = [{day: 2026-12-01, n: 2}, {day: 2026-12-02, n: 5}, {day: 2027-01-03, n: 1}]
+window "Days" {
+  day = select("Day", map(rows, r => r.day))
+  print type(day), day.month
+  table(filter(rows, r => r.day >= day))
+  chart(group(rows, r => r.day.year_month, all => sum(all, r => r.n)))
+  line_chart(map(rows, r => [r.day, r.n]))
+  show_big("Since", today() - 2026-12-01 > 0 days)
+}
+---
+[Days]
+  Day: <2026-12-01> 2026-12-02 2027-01-03
+  date 12
+  day | n >
+  2026-12-01 | 2
+  2026-12-02 | 5
+  2027-01-03 | 1
+  bars
+    2026-12: 7 7
+    2027-01: 1 1
+  line
+    2026-12-01: 2 2
+    2026-12-02: 5 5
+    2027-01-03: 1 1
+  Since = true
+> Day = 2026-12-02
+[Days]
+  Day: 2026-12-01 <2026-12-02> 2027-01-03
+  date 12
+  day | n >
+  2026-12-02 | 5
+  2027-01-03 | 1
+  bars
+    2026-12: 7 7
+    2027-01: 1 1
+  line
+    2026-12-01: 2 2
+    2026-12-02: 5 5
+    2027-01-03: 1 1
+  Since = true
+
+=== a slider along days
+window "Day" {
+  day = slider("Day", 2026-12-01..2026-12-31, 2026-12-24)
+  print day
+}
+---
+[Day]
+  Day: 2026-12-01 <2026-12-24> 2026-12-31
+  2026-12-24
+> Day = 3
+[Day]
+  Day: 2026-12-01 <2026-12-03> 2026-12-31
+  2026-12-03
+
+=== one and several, beside a field and by themselves
+window "Trip" {
+  time = input("Time", 1 hour)
+  way = input("Chemin", 1.5 heure)
+  show_big("Time", time)
+  show_big("Rest", 1.5 day - 12 h)
+  table([{time: 1 day, more: 1.5 jours}, {time: 2 day, more: 2 jour}])
+}
+---
+[Trip]
+  Time [1 hours] amount
+  Chemin [1.5 heures] amount
+  Time = 1 hour
+  Rest = 1 day
+  time > | more >
+  1 day | 1.5 jour
+  2 days | 2 jours

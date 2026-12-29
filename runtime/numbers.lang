@@ -1160,9 +1160,21 @@ fn b_format(v) {
 
 # The same with so many digits after the point.
 fn b_format_to(v, places) {
+  if DATES == 1 {
+    if core.is_date(v) {
+      return dates.formatted(v, places)
+    }
+  }
   if AMOUNTS == 1 {
     if has_unit(v) {
       return amounts.formatted_to(v, places)
+    }
+  }
+  if core.is_map(v) {
+    if core.is_text(places) {
+      core.fail(said("type"), core.say1(said("a \{} cannot be written in this form"), core.kind_name(v)),
+        core.say2(said("\{} is today's date, and \{} has the time too"), core.say1("\{}()", named("today")),
+          core.say1("\{}().text", named("now"))))
     }
   }
   places = core.want_int(places, 2, named("format"))
@@ -1416,7 +1428,7 @@ fn b_num(v) {
   }
   r = rt_in_text(v)
   if r == core.NIL {
-    core.fail(said("type"), core.say1(said("'\{}' is not a number"), v), 0)
+    core.fail(said("type"), core.say1(said("'\{}' is not a number"), v), core.rt_no_text(v))
   }
   return r
 }

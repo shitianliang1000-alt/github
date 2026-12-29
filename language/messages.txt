@@ -4525,13 +4525,29 @@ es: aquí {} no es una fecha, sino un cálculo
 fr: ici, {} n'est pas une date mais un calcul
 pt: aqui {} não é uma data, e sim um cálculo
 
-en: write a date as a text: {}; to calculate, use spaces: {}
-ja: 日付なら引用符で囲んで {}、計算なら空白を入れて {} と書いてください
-zh: 日期请写成文本：{}；要计算时请加空格：{}
-ko: 날짜라면 텍스트로 {}, 계산이라면 띄어쓰기를 넣어 {}(으)로 쓰세요
-es: escribe una fecha como texto: {}; para calcular, usa espacios: {}
-fr: écrivez une date comme un texte : {} ; pour calculer, mettez des espaces : {}
-pt: escreva uma data como texto: {}; para calcular, use espaços: {}
+en: write the date as {}; to calculate, use spaces: {}
+ja: 日付なら {}、計算なら空白を入れて {} と書いてください
+zh: 日期请写成 {}；要计算时请加空格：{}
+ko: 날짜라면 {}, 계산이라면 띄어쓰기를 넣어 {}(으)로 쓰세요
+es: escribe la fecha como {}; para calcular, usa espacios: {}
+fr: écrivez la date comme {} ; pour calculer, mettez des espaces : {}
+pt: escreva a data como {}; para calcular, use espaços: {}
+
+en: write the date as {} or {}; to calculate, use spaces: {}
+ja: 日付なら {} か {}、計算なら空白を入れて {} と書いてください
+zh: 日期请写成 {} 或 {}；要计算时请加空格：{}
+ko: 날짜라면 {} 또는 {}, 계산이라면 띄어쓰기를 넣어 {}(으)로 쓰세요
+es: escribe la fecha como {} o {}; para calcular, usa espacios: {}
+fr: écrivez la date comme {} ou {} ; pour calculer, mettez des espaces : {}
+pt: escreva a data como {} ou {}; para calcular, use espaços: {}
+
+en: to calculate, use spaces: {}
+ja: 計算なら空白を入れて {} と書いてください
+zh: 要计算时请加空格：{}
+ko: 계산이라면 띄어쓰기를 넣어 {}(으)로 쓰세요
+es: para calcular, usa espacios: {}
+fr: pour calculer, mettez des espaces : {}
+pt: para calcular, use espaços: {}
 
 en: '{}' is a function, so nothing can be calculated with it
 ja: 「{}」は関数なので、計算には使えません
@@ -4621,13 +4637,13 @@ es: un número necesita una cifra antes del punto
 fr: il faut un chiffre avant la virgule décimale (.)
 pt: um número precisa de um algarismo antes do ponto
 
-en: write a time of day as a text: {}
-ja: 時刻は文字列で {} と書いてください
-zh: 时刻请写成文本：{}
-ko: 시각은 텍스트로 {}(으)로 쓰세요
-es: escribe una hora del día como texto: {}
-fr: écrivez une heure de la journée comme un texte : {}
-pt: escreva um horário como texto: {}
+en: write a time of day as {}
+ja: 時刻は {} と書いてください
+zh: 时刻请写成 {}
+ko: 시각은 {}(으)로 쓰세요
+es: escribe una hora del día como {}
+fr: écrivez une heure de la journée comme {}
+pt: escreva um horário como {}
 
 en: without a comma, {} is one value: a subtraction
 ja: カンマがないので、{} は引き算（1 つの値）になります
@@ -4732,3 +4748,309 @@ ko: {0}은(는) {1}와(과) 다릅니다: {2}의 값이 {3}이(가) 됩니다
 es: {0} no es {1}: esto da a {2} el valor {3}
 fr: {0} n'est pas {1} : ceci donne à {2} la valeur {3}
 pt: {0} não é {1}: isto dá a {2} o valor {3}
+
+# ── Dates and times of day ───────────────────────────────────────
+
+en: date
+ja: 日付
+zh: 日期
+ko: 날짜
+es: fecha
+fr: date
+pt: data
+
+en: a date
+ja: 日付
+zh: 日期
+ko: 날짜
+es: una fecha
+fr: une date
+pt: uma data
+
+en: {} is text; {} makes a date of it
+ja: {} は文字列です。{} で日付にできます
+zh: {} 是字符串；用 {} 可以变成日期
+ko: {} 값은 문자열입니다. {} 형태로 쓰면 날짜가 됩니다
+es: {} es un texto; {} lo convierte en fecha
+fr: {} est un texte ; {} en fait une date
+pt: {} é um texto; {} faz dele uma data
+
+en: {}(…) gives the text of a date, and its parts are .year, .month, .day, .weekday and .year_month
+ja: 日付を文字列にするには {}(…)、部分を取り出すには .年 .月 .日 .曜日 .年月 を使ってください
+zh: 用 {}(…) 可以得到日期的文本，用 .年 .月 .日 .星期 .年月 可以取出各部分
+ko: 날짜의 텍스트는 {}(…)로 얻고, 각 부분은 .년 .월 .일 .요일 .연월 로 꺼냅니다
+es: {}(…) da el texto de una fecha, y sus partes son .año, .mes, .día, .día_semana y .año_mes
+fr: {}(…) donne le texte d'une date, et ses parties sont .année, .mois, .jour, .jour_semaine et .année_mois
+pt: {}(…) dá o texto de uma data, e suas partes são .ano, .mês, .dia, .dia_semana e .ano_mes
+
+en: {} is a text and {} a date, and these are never equal
+ja: {} は文字列で {} は日付なので、等しくなることはありません
+zh: {} 是字符串，{} 是日期，两者永远不会相等
+ko: {} 값은 문자열이고 {} 값은 날짜라서 결코 같을 수 없습니다
+es: {} es un texto y {} una fecha, y nunca son iguales
+fr: {} est un texte et {} une date : ils ne sont jamais égaux
+pt: {} é um texto e {} uma data, e eles nunca são iguais
+
+en: cannot read '{}' as a date
+ja: 「{}」は日付として読めません
+zh: 无法把“{}”读作日期
+ko: '{}'을(를) 날짜로 읽을 수 없습니다
+es: no se puede leer «{}» como fecha
+fr: impossible de lire « {} » comme une date
+pt: não é possível ler “{}” como data
+
+en: write the year first, as in 2026-12-29 or 2026/12/29, or say what comes first: {}("29/12/2026", "{}")
+ja: 2026-12-29 や 2026/12/29 のように年から書くか、{}("29/12/2026", "{}") のように並び順を書いてください
+zh: 请先写年份，如 2026-12-29 或 2026/12/29，或者写明顺序：{}("29/12/2026", "{}")
+ko: 2026-12-29나 2026/12/29처럼 연도부터 쓰거나, {}("29/12/2026", "{}")처럼 순서를 알려 주세요
+es: escribe primero el año, como en 2026-12-29 o 2026/12/29, o indica el orden: {}("29/12/2026", "{}")
+fr: écrivez d'abord l'année, comme dans 2026-12-29 ou 2026/12/29, ou indiquez l'ordre : {}("29/12/2026", "{}")
+pt: escreva primeiro o ano, como em 2026-12-29 ou 2026/12/29, ou diga a ordem: {}("29/12/2026", "{}")
+
+en: d/m/y
+ja: d/m/y
+zh: d/m/y
+ko: d/m/y
+es: d/m/a
+fr: j/m/a
+pt: d/m/a
+
+en: there is no such day: {}
+ja: そのような日はありません: {}
+zh: 没有这一天：{}
+ko: 그런 날은 없습니다: {}
+es: ese día no existe: {}
+fr: ce jour n'existe pas : {}
+pt: esse dia não existe: {}
+
+en: month {1} of {0} has {2} days
+ja: {0}年{1}月は{2}日までです
+zh: {0}年{1}月只有{2}天
+ko: {0}년 {1}월은 {2}일까지입니다
+es: el mes {1} de {0} tiene {2} días
+fr: le mois {1} de {0} a {2} jours
+pt: o mês {1} de {0} tem {2} dias
+
+en: '{}' does not say the order of day, month and year
+ja: 「{}」では年・月・日の並び順が分かりません
+zh: “{}”没有说明年、月、日的顺序
+ko: '{}'만으로는 연·월·일의 순서를 알 수 없습니다
+es: «{}» no indica el orden de día, mes y año
+fr: « {} » n'indique pas l'ordre du jour, du mois et de l'année
+pt: “{}” não diz a ordem de dia, mês e ano
+
+en: write it as in "{}"
+ja: "{}" のように書いてください
+zh: 请写成 "{}" 这样
+ko: "{}"처럼 쓰세요
+es: escríbelo como en "{}"
+fr: écrivez-le comme dans "{}"
+pt: escreva como em "{}"
+
+en: the year needs four digits
+ja: 年は4桁で書いてください
+zh: 年份需要写成四位数
+ko: 연도는 네 자리로 써야 합니다
+es: el año necesita cuatro cifras
+fr: l'année doit avoir quatre chiffres
+pt: o ano precisa de quatro dígitos
+
+en: days
+ja: 日
+zh: 天
+ko: 일
+es: días
+fr: jours
+pt: dias
+
+en: h
+ja: 時間
+zh: 小时
+ko: 시간
+es: h
+fr: h
+pt: h
+
+en: write a unit after the number, as in {}
+ja: {} のように、数のあとに単位を書いてください
+zh: 请在数字后面写上单位，如 {}
+ko: {}처럼 수 뒤에 단위를 쓰세요
+es: escribe una unidad después del número, como en {}
+fr: écrivez une unité après le nombre, comme dans {}
+pt: escreva uma unidade depois do número, como em {}
+
+en: only whole months can be added to a date (not {})
+ja: 日付に足し引きできるのは、ちょうど何か月という長さだけです（{} はできません）
+zh: 日期只能加减整数个月（{} 不行）
+ko: 날짜에는 딱 떨어지는 달수만 더하거나 뺄 수 있습니다 ({}은(는) 안 됩니다)
+es: a una fecha solo se le pueden sumar meses enteros (no {})
+fr: on ne peut ajouter à une date que des mois entiers (pas {})
+pt: só é possível somar meses inteiros a uma data (não {})
+
+en: a date has no time of day, so only whole days can be added to it (not {})
+ja: 日付には時刻がないので、足し引きできるのはちょうど何日という長さだけです（{} はできません）
+zh: 日期没有时刻，所以只能加减整数天（{} 不行）
+ko: 날짜에는 시각이 없어서 딱 떨어지는 날수만 더하거나 뺄 수 있습니다 ({}은(는) 안 됩니다)
+es: una fecha no tiene hora, así que solo se le pueden sumar días enteros (no {})
+fr: une date n'a pas d'heure : on ne peut y ajouter que des jours entiers (pas {})
+pt: uma data não tem horário, então só é possível somar dias inteiros a ela (não {})
+
+en: dates go from 0001-01-01 to 9999-12-31
+ja: 日付は 0001-01-01 から 9999-12-31 までです
+zh: 日期的范围是 0001-01-01 到 9999-12-31
+ko: 날짜는 0001-01-01부터 9999-12-31까지입니다
+es: las fechas van de 0001-01-01 a 9999-12-31
+fr: les dates vont de 0001-01-01 à 9999-12-31
+pt: as datas vão de 0001-01-01 a 9999-12-31
+
+en: '{}' does not say how to write a date
+ja: 「{}」では日付の書き方が分かりません
+zh: “{}”没有说明日期的写法
+ko: '{}'만으로는 날짜를 쓰는 방법을 알 수 없습니다
+es: «{}» no indica cómo escribir una fecha
+fr: « {} » n'indique pas comment écrire une date
+pt: “{}” não diz como escrever uma data
+
+en: y, m and d stand for its parts, as in "{}"
+ja: "{}" のように、年は y、月は m、日は d で書いてください
+zh: 请用 y、m、d 表示年、月、日，如 "{}"
+ko: "{}"처럼 연도는 y, 월은 m, 일은 d로 쓰세요
+es: a, m y d representan sus partes, como en "{}"
+fr: a, m et j représentent ses parties, comme dans "{}"
+pt: a, m e d representam suas partes, como em "{}"
+
+en: yyyy-mm-dd
+ja: yyyy-mm-dd
+zh: yyyy-mm-dd
+ko: yyyy-mm-dd
+es: aaaa-mm-dd
+fr: aaaa-mm-jj
+pt: aaaa-mm-dd
+
+en: '{}' does not say how to write a time
+ja: 「{}」では時間の書き方が分かりません
+zh: “{}”没有说明时间的写法
+ko: '{}'만으로는 시간을 쓰는 방법을 알 수 없습니다
+es: «{}» no indica cómo escribir un tiempo
+fr: « {} » n'indique pas comment écrire une durée
+pt: “{}” não diz como escrever um tempo
+
+en: h, m and s stand for hours, minutes and seconds, as in "{}"
+ja: "{}" のように、時間は h、分は m、秒は s で書いてください
+zh: 请用 h、m、s 表示时、分、秒，如 "{}"
+ko: "{}"처럼 시간은 h, 분은 m, 초는 s로 쓰세요
+es: h, m y s representan horas, minutos y segundos, como en "{}"
+fr: h, m et s représentent les heures, les minutes et les secondes, comme dans "{}"
+pt: h, m e s representam horas, minutos e segundos, como em "{}"
+
+en: cannot read '{}' as a time
+ja: 「{}」は時刻として読めません
+zh: 无法把“{}”读作时刻
+ko: '{}'을(를) 시각으로 읽을 수 없습니다
+es: no se puede leer «{}» como hora
+fr: impossible de lire « {} » comme une heure
+pt: não é possível ler “{}” como horário
+
+en: write hours and minutes, as in 17:45 or 5:45 pm
+ja: 17:45 や 午後5時45分 のように、時と分を書いてください
+zh: 请写出时和分，如 17:45 或 下午5点45分
+ko: 17:45나 오후 5시 45분처럼 시와 분을 쓰세요
+es: escribe las horas y los minutos, como en 17:45 o 5:45 pm
+fr: écrivez les heures et les minutes, comme dans 17:45 ou 5:45 pm
+pt: escreva as horas e os minutos, como em 17:45 ou 5:45 pm
+
+en: write a date here, such as 2026-12-29
+ja: 2026-12-29 のような日付を入れてください
+zh: 请在这里填写日期，如 2026-12-29
+ko: 여기에 2026-12-29 같은 날짜를 넣으세요
+es: escribe aquí una fecha, como 2026-12-29
+fr: écrivez ici une date, comme 2026-12-29
+pt: escreva aqui uma data, como 2026-12-29
+
+en: {} is a text here, not a date
+ja: ここの {} は日付ではなく文字列です
+zh: 这里的 {} 是文本，不是日期
+ko: 여기의 {}은(는) 날짜가 아니라 문자열입니다
+es: aquí {} es un texto, no una fecha
+fr: ici, {} est un texte, pas une date
+pt: aqui {} é um texto, não uma data
+
+en: write the date without quotes: {}
+ja: 日付は引用符をつけずに書きます: {}
+zh: 日期不加引号：{}
+ko: 날짜는 따옴표 없이 쓰세요: {}
+es: escribe la fecha sin comillas: {}
+fr: écrivez la date sans guillemets : {}
+pt: escreva a data sem aspas: {}
+
+en: '{}' is a function, and it is not called here
+ja: 「{}」は関数ですが、ここでは呼び出されていません
+zh: “{}”是函数，但这里没有调用它
+ko: '{}'은(는) 함수인데 여기서는 호출되지 않았습니다
+es: «{}» es una función, y aquí no se la llama
+fr: « {} » est une fonction, et elle n'est pas appelée ici
+pt: “{}” é uma função, e aqui ela não é chamada
+
+en: write {}
+ja: {} と書きます
+zh: 请写成 {}
+ko: {}(으)로 쓰세요
+es: escribe {}
+fr: écrivez {}
+pt: escreva {}
+
+en: it is called like this: {}
+ja: 呼び出すときは、こう書きます: {}
+zh: 调用时这样写：{}
+ko: 호출할 때는 이렇게 씁니다: {}
+es: se llama así: {}
+fr: on l'appelle ainsi : {}
+pt: ela é chamada assim: {}
+
+en: for a date, write {}
+ja: 日付にするには {} と書きます
+zh: 要得到日期，请写 {}
+ko: 날짜로 쓰려면 {}(으)로 쓰세요
+es: para una fecha, escribe {}
+fr: pour une date, écrivez {}
+pt: para uma data, escreva {}
+
+en: {} is text; {} makes a time of day of it
+ja: {} は文字列です。{} とすると時刻になります
+zh: {} 是文本；用 {} 可以得到时刻
+ko: {}은(는) 문자열입니다. {}(으)로 시각이 됩니다
+es: {} es texto; {} lo convierte en una hora
+fr: {} est un texte ; {} en fait une heure
+pt: {} é texto; {} faz dele uma hora
+
+en: the difference of two dates is a time with its unit, such as 28 days
+ja: 日付どうしの差は、28日 のように単位のついた値です
+zh: 两个日期的差是带单位的值，如 28天
+ko: 두 날짜의 차이는 28일처럼 단위가 붙은 값입니다
+es: la diferencia entre dos fechas es un tiempo con su unidad, como 28 días
+fr: la différence entre deux dates est une durée avec son unité, comme 28 jours
+pt: a diferença entre duas datas é um tempo com a sua unidade, como 28 dias
+
+en: for the number alone, write {}
+ja: 数だけにするには {} と書きます
+zh: 只要数字时，请写 {}
+ko: 숫자만 필요하면 {}(으)로 쓰세요
+es: para tener solo el número, escribe {}
+fr: pour le nombre seul, écrivez {}
+pt: para ter só o número, escreva {}
+
+en: a {} cannot be written in this form
+ja: {} は、この形では書けません
+zh: {}不能写成这种形式
+ko: {}은(는) 이 형식으로 쓸 수 없습니다
+es: un valor de tipo {} no se puede escribir de esta forma
+fr: une valeur de type {} ne peut pas s'écrire sous cette forme
+pt: um valor do tipo {} não pode ser escrito desta forma
+
+en: {} is today's date, and {} has the time too
+ja: 今日の日付は {}、時刻も入ったものは {} です
+zh: {} 是今天的日期，{} 还包含时间
+ko: {}은(는) 오늘 날짜이고, {}에는 시각도 들어 있습니다
+es: {} es la fecha de hoy, y {} incluye también la hora
+fr: {} est la date d'aujourd'hui, et {} contient aussi l'heure
+pt: {} é a data de hoje, e {} inclui também a hora

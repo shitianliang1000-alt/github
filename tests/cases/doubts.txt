@@ -1,19 +1,19 @@
 # What can be read in two ways is a mistake, before the program runs.
 
-=== a date without quotes
-print(2026-12-28)
+=== a date with slashes
+print(2026/12/28)
 ---
-error[value]: 2026-12-28 is not a date here, but a calculation
+error[value]: 2026/12/28 is not a date here, but a calculation
   line 1
-=== with slashes, and with the year at the end
+=== with the year at the end
 print(12/28/2026)
 ---
 error[value]: 12/28/2026 is not a date here, but a calculation
   line 1
 === with spaces it is a calculation
-print(2026 - 12 - 28, 2026 / 2 / 1)
+print(2026 - 12 - 28, 2026 / 2 / 1, 2026-12-28)
 ---
-1986 1013
+1986 1013 2026-12-28
 === what looks less like a date is a calculation
 print(100-20-3, 2026-12)
 ---

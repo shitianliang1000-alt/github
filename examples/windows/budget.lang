@@ -7,25 +7,18 @@ needs files.write "./data"
 file = "data/spending.csv"
 records = read_csv(file)
 
-fn month_of(one) { return one.date[1..7] }
+fn month_of(one) { return one.date.year_month }
 
-# Adds up what was paid for each name. `name_of` says which name a record has.
-fn totals(records, name_of) {
-  result = {}
-  for one in records {
-    result[name_of(one)] = get(result, name_of(one), $0) + one.amount
-  }
-  return result
-}
+fn total(records) { return sum(records, one => one.amount) }
 
 window "Overview" {
-  months = totals(records, month_of)
+  months = group(records, month_of, total)
   month = select("Month", keys(months), keys(months)[-1])
   shown = filter(records, one => month_of(one) == month)
 
   show_big("Spent", months[month])
   heading("What it was for")
-  chart(totals(shown, one => one.category))
+  chart(group(shown, one => one.category, total))
   heading("Month by month")
   line_chart(months)
   heading("Records")

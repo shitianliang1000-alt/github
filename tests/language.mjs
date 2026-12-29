@@ -285,7 +285,7 @@ for (const language of LANGUAGES) {
       // A long text is written as "…" + "…".
       const code = readFileSync(join(root, folder, name), "utf8").replace(/"\s*\+\n\s*"/g, "");
       for (const [, text] of code.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) texts.add(plain(text));
-      for (const [, text] of code.matchAll(/\b(?:said|say)\("((?:[^"\\\n]|\\.)*)"/g)) {
+      for (const [, text] of code.matchAll(/\b(?:said|say|own_word)\("((?:[^"\\\n]|\\.)*)"/g)) {
         // Signs, and the word for a class, are the same in all languages.
         if (/^\W*$|^class$/.test(text) || messages.has(plain(text))) continue;
         unknown.push(`${folder}/${name}: ${text}`);

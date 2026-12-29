@@ -80,7 +80,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
 |---|---|---|---|---|
 | `len(x)` | 文字数・要素の数 | the number of characters or items | `len("こんにちは")` | `5` |
-| `type(x)` | 値の種類: number, quantity, percent, string, list, map, bool, nil, function | the kind of value: number, quantity, percent, string, list, map, bool, nil, function | `type(3 kg)` | `"quantity"` |
+| `type(x)` | 値の種類: number, quantity, percent, date, string, list, map, bool, nil, function | the kind of value: number, quantity, percent, date, string, list, map, bool, nil, function | `type(3 kg)` | `"quantity"` |
 | `str(x)` | 文字列にします | turns a value into text | `str(0.1 + 0.2)` | `"0.3"` |
 | `num(text)` | 文字列を数にします（"1,500円" "$12.50" "25%" "1時間30分" も読めます。数でなければエラーです） | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error) | `num("1,500円")` | `1500円` |
 | `unit(x)` | 単位を文字列で返します | the unit, as text | `unit(31円/kWh)` | `"円/kWh"` |
@@ -120,7 +120,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `bit_not(a)` | すべてのビットを反転します（-a - 1 になります） | flips every bit (gives -a - 1) | `bit_not(5)` | `-6` |
 | `shift_left(a, n)` | 左に n ビットずらします（a × 2ⁿ） | shifts left by n bits (a × 2ⁿ) | `shift_left(1, 10)` | `1024` |
 | `shift_right(a, n)` | 右に n ビットずらします（2ⁿ で割って切り捨て） | shifts right by n bits (divides by 2ⁿ, rounding down) | `shift_right(1024, 3)` | `128` |
-| `format(x, digits?)` | 3桁ごとに区切った文字列にします（digits は小数点以下の桁数） | text with thousands separators (digits: places after the point) | `format(1234567.891, 2)` | `"1,234,567.89"` |
+| `format(x, digits?)` | 3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。日付には "yyyy/mm/dd"、時間には "h:mm" のように書き方を渡します | text with thousands separators (digits: places after the point). For a date it takes how to write it, "yyyy/mm/dd", and for hours "h:mm" | `format(1234567.891, 2)` | `"1,234,567.89"` |
 | `random()` | 0 以上 1 未満の乱数 | a random number from 0 up to (not including) 1 | `random()` |  |
 | `random_int(a, b)` | a 以上 b 以下の整数の乱数 | a random whole number from a to b | `random_int(1, 6)` |  |
 | `choice(list)` | ランダムに1つ選びます | picks one item at random | `choice(["rock", "paper", "scissors"])` |  |
@@ -191,7 +191,11 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
 |---|---|---|---|---|
 | `now()` | いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。年・月・日・時・分・秒・曜日・文字列 など、どの言語の名前でも読めます） | the current date and time: a map with year, month, day, hour, minute, second, weekday and text, which also answers to their names in the other languages (año, 年) | `now().hour` |  |
-| `today()` | 今日の日付（"2026-12-14" の形） | today's date as text like "2026-12-14" | `today()` |  |
+| `today()` | 今日の日付 | today's date | `today()` |  |
+| `date(text, order?)` | 文字列を日付にします。2026-12-29、2026/12/29、2026年12月29日 が読めます。年から始まらないものは、2つ目に並び順を書きます（"d/m/y"）。`date(2026, 12, 29)` のように数からも作れます | makes a date of a text: 2026-12-29, 2026/12/29 or 2026年12月29日. For one that does not start with the year, the second argument says the order ("d/m/y"). Numbers do as well: `date(2026, 12, 29)` | `date("29/12/2026", "d/m/y")` | `2026-12-29` |
+| `years_between(a, b)` | a から b までの満年数（年齢など） | how many whole years lie between two dates, such as an age | `years_between(1985-04-12, 2026-12-29)` | `41` |
+| `months_between(a, b)` | a から b までの満月数 | how many whole months lie between two dates | `months_between(2026-01-31, 2026-12-29)` | `10` |
+| `time(text)` | 時刻や時間の長さの文字列を、時間を単位とする数にします。17:45、午後5時45分 が読めます | makes hours of a time of day or a length of time: 17:45 or 5:45 pm | `time("17:45") - time("9:00") -> min` | `525 min` |
 
 ### データ形式 / Data formats
 
@@ -206,7 +210,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 |---|---|---|---|---|
 | `read_text(path)` 🔒`files.read` | ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも） | reads a whole file as text (UTF-8, Shift_JIS or UTF-16) | `read_text("./data/memo.txt")` |  |
 | `read_lines(path)` 🔒`files.read` | ファイルを行のリストとして読みます | reads a file as a list of lines | `read_lines("./data/memo.txt")` |  |
-| `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV もそのまま読めます | reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are | `read_csv("./data/家計簿.csv")` |  |
+| `read_csv(path)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、2026-12-29 や 2026/12/29 は日付に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV もそのまま読めます | reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, 2026-12-29 and 2026/12/29 become dates, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are | `read_csv("./data/家計簿.csv")` |  |
 | `read_bytes(path)` 🔒`files.read` | ファイルをバイト（0〜255 の数）のリストとして読みます | reads a file as a list of bytes (numbers from 0 to 255) | `read_bytes("./data/photo.png")` |  |
 | `write_text(path, text)` 🔒`files.write` | ファイルに書きます（中身を置き換えます） | writes text to a file (replacing what was there) | `write_text("./out/report.txt", "done")` |  |
 | `append_text(path, text)` 🔒`files.write` | ファイルの最後に書き足します | adds text to the end of a file | `append_text("./out/log.txt", "ok\n")` |  |
@@ -314,6 +318,10 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `from_code_point` | `コードの文字` | `码点字符` | `코드문자` | `carácter_de` | `caractère_de` | `caractere_de` |
 | `now` | `現在時刻` | `现在` | `지금` | `ahora` | `maintenant` | `agora` |
 | `today` | `今日` | `今天` | `오늘` | `hoy` | `aujourdhui` | `hoje` |
+| `date` | `日付` | `日期` | `날짜` | `fecha` | — | `data` |
+| `years_between` | `経過年数` | `相隔年数` | `경과연수` | `años_entre` | `années_entre` | `anos_entre` |
+| `months_between` | `経過月数` | `相隔月数` | `경과월수` | `meses_entre` | `mois_entre` | — |
+| `time` | `時刻` | `时刻` | `시각` | `hora` | `heure` | — |
 | `json_parse` | `JSON読込` | `解析JSON` | `JSON읽기` | — | — | — |
 | `json_text` | `JSON文字列` | `JSON文本` | `JSON문자열` | — | — | — |
 | `read_text` | `ファイル読込` | `读取文件` | `파일읽기` | `leer_archivo` | `lire_fichier` | `ler_arquivo` |
@@ -344,9 +352,10 @@ When calling a function, these words work too (unless the program defines the sa
 | `sleep` | `wait`, `pause`, `待機` |
 | `len` | `length`, `size`, `strlen`, `個数`, `要素数`, `文字数`, `大きさ`, `サイズ`, `長度`, `大小`, `个数`, `個數`, `크기`, `개수`, `tamaño`, `largo`, `taille`, `comprimento` |
 | `type` | `typeof`, `type_of` |
-| `str` | `string`, `to_string`, `toString` |
+| `str` | `string`, `to_string`, `toString`, `isoformat`, `toISOString` |
 | `num` | `number`, `to_number`, `parse_number`, `float`, `parse_float`, `parseFloat`, `Number` |
 | `round` | `丸める` |
+| `format` | `strftime` |
 | `random` | `rand`, `ランダム`, `랜덤` |
 | `push` | `append`, `add`, `push_back`, `加える`, `付け加える`, `付け足す`, `加入`, `附加`, `넣기`, `붙이기`, `añadir`, `anadir`, `rajouter`, `acrescentar`, `anexar` |
 | `remove` | `delete`, `erase`, `消す`, `取り除く`, `除く`, `移除`, `去掉`, `刪除`, `제거`, `지우기`, `quitar`, `borrar`, `enlever`, `effacer`, `excluir`, `apagar` |
@@ -373,6 +382,12 @@ When calling a function, these words work too (unless the program defines the sa
 | `ends_with` | `endswith`, `endsWith`, `終わる` |
 | `code_point` | `ord`, `codePointAt`, `char_code`, `charCodeAt` |
 | `from_code_point` | `chr`, `fromCodePoint`, `fromCharCode` |
+| `now` | `current_time`, `今`, `現在`, `现在时间`, `当前时间`, `현재` |
+| `today` | `current_date`, `本日`, `当日`, `當日` |
+| `date` | `to_date`, `parse_date`, `日付にする`, `转为日期`, `a_fecha`, `en_date`, `para_data` |
+| `years_between` | `age`, `年齢`, `満年齢`, `满年`, `年龄`, `나이`, `edad`, `âge`, `idade` |
+| `months_between` | `月数` |
+| `time` | `to_time`, `parse_time`, `時分`, `时间`, `horário`, `horario` |
 | `read_text` | `read_file`, `readFile`, `読む` |
 | `write_text` | `write_file`, `writeFile`, `書き込む` |
 | `append_text` | `追記` |

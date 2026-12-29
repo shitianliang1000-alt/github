@@ -28,6 +28,7 @@
 # the program, where everything stops by itself; what it was reading is then
 # no tree to use.
 
+import "days"
 import "languages"
 import "lexer"
 import "messages"
@@ -262,8 +263,8 @@ fn unexpected(p, wanted, hint = nil) {
         kind_at(p, 1) == "num" {
       start = p.toks.starts[p.i - 1]
       end = p.toks.ends[p.i + 1]
-      time = "\"" + written(p, start, end) + "\""
-      hint = messages.say("write a time of day as a text: \{\}", [time])
+      time = languages.named("time") + "(\"" + written(p, start, end) + "\")"
+      hint = messages.say("write a time of day as \{\}", [time])
       if p.mistake == nil {
         wrong_at(p, p.i, message, hint)
         p.mistake.fixes = [{start: start, end: end, text: time}]
@@ -384,7 +385,7 @@ fn end_statement(p) {
       wrong(p, start, end,
         messages.say("'\{\}' cannot be a name", [written(p, start, end)]),
         messages.say("names cannot start with a digit (e.g. day1, first_day)"))
-    } else if k in ["text", "num", "name"] and last == "name" {
+    } else if k in ["text", "num", "date", "name"] and last == "name" {
       unexpected(p, messages.say("end of line"), messages.say(
         "to call a function, use parentheses: \{\}(…)", [token_text(p, before(p))]
       ))
@@ -1226,7 +1227,7 @@ fn call_of(p, first, items, verb) {
 # without parentheses: print "hi", 表示 x.
 fn value_follows(p) {
   k = kind(p)
-  if k in ["text", "num", "money"] {
+  if k in ["text", "num", "date", "money"] {
     return true
   }
   if k == "kw" {
@@ -1644,6 +1645,10 @@ fn value_here(p) {
     advance(p)
     return number_here(p, v, nil, start, end)
   }
+  if k == "date" {
+    advance(p)
+    return {k: k, v: days.number_of(v), text: v, start: start, end: end}
+  }
   if k == "money" {
     advance(p)
     return number_here(p, v[2], v[1], start, end)
@@ -1766,6 +1771,8 @@ fn map_rest(p, e) {
       push(e.keys, str(number_of(val(p))))
     } else if kind(p) == "text" {
       push(e.keys, plain(val(p)))
+    } else if kind(p) == "date" {
+      push(e.keys, val(p))
     } else if kind(p) == "kw" {
       push(e.keys, token_text(p, p.i))
     } else {

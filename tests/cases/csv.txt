@@ -90,14 +90,14 @@ x
 ---
 [0, 0.5, 0.05, -0.5]
 0.05
-=== dates, times, fractions and counted things are no numbers
+=== a date is a date; times, fractions and counted things are texts
 needs files.read "."
 print(read_csv("text.csv")[1])
 +++ text.csv
 date,time,part,people,floor,yes,range,formula
 2024-01-05,12:30,1/2,5人,3階,TRUE,3-4,=1+1
 ---
-{date: "2024-01-05", time: "12:30", part: "1/2", people: "5人", floor: "3階", yes: "TRUE", range: "3-4", formula: "=1+1"}
+{date: 2024-01-05, time: "12:30", part: "1/2", people: "5人", floor: "3階", yes: "TRUE", range: "3-4", formula: "=1+1"}
 === nor are numbers with a comma in the wrong place
 needs files.read "."
 print(read_csv("comma.csv"))

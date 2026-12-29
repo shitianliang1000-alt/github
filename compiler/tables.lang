@@ -164,8 +164,13 @@ let BUILTINS = {
   sleep: {"1": "world.b_sleep"},
   append_text: {"2": "world.b_append_text"},
   list_files: {"0": "world.b_list_files", "1": "world.b_list_files_in"},
-  now: {"0": "dates.now"},
-  today: {"0": "dates.today"},
+  now: {"0": "clock.now"},
+  today: {"0": "clock.today"},
+  # A program with dates gets the part of the runtime for them.
+  date: {"1": "dates.date", "2": "dates.date_in_order", "3": "dates.date_from"},
+  years_between: {"2": "dates.years_between"},
+  months_between: {"2": "dates.months_between"},
+  time: {"1": "amounts.time_in_text", "2": "amounts.time_from"},
   json_parse: {"1": "json.b_json_parse"},
   json_text: {"1": "json.b_json_text", "2": "json.b_json_text_with"},
   read_csv: {"1": "csv.b_read_csv"},
@@ -215,6 +220,9 @@ let BUILTINS = {
   reset: {"0": "windows.b_reset", "1": "windows.b_reset_one"},
   timer: {"2": "windows.b_timer"}
 }
+
+# x.date is a column of a table, and never what the function makes of x.
+let NOT_AFTER_A_POINT = ["date", "time"]
 
 # In such a program these take matrices too.
 let WITH_MATRICES = {

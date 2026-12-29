@@ -8,6 +8,7 @@
 # write in place of what is there. All fixes of a problem go together.
 
 import "alike"
+import "days"
 import "designing"
 import "detect"
 import "doubts"
@@ -896,8 +897,17 @@ fn unknown_method(c, node) {
   fixes = []
   hint = nil
   habit = habits.for_name(node.name, true)
-  if habit != nil {
+  if node.k == "method" and len(node.args) == 0 and node.name in days.PARTS {
+    # d.year(), and d.weekday(), which is a number elsewhere.
+    hint = habits.written_so(c.src[node.a.start + 1..node.a.end] + "." + node.name)
+    if node.name != "weekday" {
+      fixes = [{start: end, end: node.end, text: ""}]
+    }
+  } else if habit != nil {
     hint = habit.hint
+    if node.k == "method" and len(node.args) == 0 and has(habits.AS_FIELD, node.name) {
+      fixes = [{start: start, end: node.end, text: habits.AS_FIELD[node.name]}]
+    }
     if has(c.over_pairs, str(node.end)) and node.name in ["items", "entries", "iteritems"] {
       hint = habits.written_so(
         habits.loop_head(c.over_pairs[str(node.end)], c.src[node.a.start + 1..node.a.end]))

@@ -111,7 +111,7 @@ window "Count" {
 | `input("Name")` | a field with one line | a text |
 | `input("People", 4)` | a field for a number; `4` is what it has at first. A small whole number has − and + beside it | a number |
 | `input("Bill", $86.50)` | a field for a number with a unit | an amount like `$86.50` |
-| `input("Date", today())` | a field for a date | a text like `"2026-12-26"` |
+| `input("Date", today())` | a field for a date | a date like `2026-12-26` |
 | `input("Notes", "first line\nsecond line")` | a field with many lines, when the first value has more than one | a text |
 | `checkbox("With tax")`, `checkbox("With tax", true)` | a box to tick | `true` or `false` |
 | `slider("People", 1..20)`, `slider("People", 1..20, 4)` | a knob to move along a range or a list | the number it is at |

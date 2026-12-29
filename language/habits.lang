@@ -40,7 +40,9 @@ let PATHS = [
   ["keys", "Object.keys"], ["values", "Object.values"],
   ["random", "Math.random random.random"], ["random_int", "random.randint"],
   ["choice", "random.choice"], ["shuffle", "random.shuffle"],
-  ["today", "date.today datetime.date.today"],
+  ["today", "date.today datetime.date.today datetime.today"],
+  ["date", "datetime.strptime datetime.datetime.strptime date.fromisoformat datetime.fromisoformat " +
+    "datetime.date.fromisoformat datetime.date pd.to_datetime Date.parse LocalDate.of LocalDate.parse"],
   ["now", "datetime.now datetime.datetime.now Date.now"],
   ["sleep", "time.sleep"], ["exit", "sys.exit process.exit"],
   ["avg", "statistics.mean np.mean"],
@@ -74,8 +76,18 @@ let EXAMPLES = [
   ["type(x) == \"number\"", "isinstance instanceof isNumber is_numeric isnumeric isdigit"],
   ["print(\"x = \{x\}\")", "printf fprintf"], ["remove(m, \"name\")", "del"],
   ["x ^ 2", "pow"], ["\{\}", "dict"], ["type(x)", "typeof typeOf getClass"],
-  ["a == b", "equals equalsIgnoreCase isEqual"]
+  ["a == b", "equals equalsIgnoreCase isEqual"],
+  ["format(day, \"yyyy/mm/dd\")", "toLocaleDateString formatDate format_date"],
+  ["day + 30 days", "timedelta addDays plusDays add_days"],
+  ["day + 1 month", "relativedelta addMonths plusMonths add_months edate EDATE"],
+  ["end - start", "days_between daysBetween datediff datedif DATEDIF diff_days dateDiff"],
+  ["day.year", "year getFullYear YEAR 年"], ["day.month", "month getMonth MONTH 月"],
+  ["day.day", "getDate"], ["day.weekday", "weekday getDay isoweekday WEEKDAY day_of_week 曜日"],
+  ["str(day)", "toDateString"], ["value(end - start)", "days total_seconds getTime"]
 ]
+# d.getFullYear() is d.year. The months of getMonth() and the days of the week
+# are counted in another way elsewhere, so those are only explained.
+let AS_FIELD = {getFullYear: "year", getDate: "day"}
 # Words before a condition, or a value, that Lang has not.
 let BEFORE = [
   ["if not (x > 3) \{ print(x) \}", "unless"], ["while not (x > 3) \{ x += 1 \}", "until"]
@@ -245,7 +257,7 @@ fn in_mistake(src, toks, m) {
   for look in [
     main_block, blocks_with_colons, first_word, comment, long_text, module_named, declared, before_function,
     prefix, type_of, power, remainder, same, ternary_after, comprehension, unnamed, part_of_list, spread,
-    by_name, types, maker, itself, method, base_class, step, loop_of_c, do_while, caught, several,
+    time_span, by_name, types, maker, itself, method, base_class, step, loop_of_c, do_while, caught, several,
     taken_apart, short_field, case_arm, block_after_then
   ] {
     found = look(h)
@@ -761,6 +773,11 @@ fn prefix(h) {
 # typeof x, and new Dog("Pochi")
 fn type_of(h) {
   if name(h, h.i - 1) == "new" and name(h, h.i) != nil {
+    if name(h, h.i) == "Date" and sign(h, h.i + 1, "(") and sign(h, h.i + 2, ")") {
+      # The day it is now.
+      text = languages.named("today") + "()"
+      return found_so(text, [change(h.toks.starts[h.i - 1], h.toks.ends[h.i + 2], text)])
+    }
     return {
       hint: messages.say("leave '\{\}' out", ["new"]),
       fixes: [change(h.toks.starts[h.i - 1], h.toks.starts[h.i], "")]
@@ -1031,6 +1048,46 @@ fn part_of_list(h) {
     fixes: fixes
   }
 }
+
+# timedelta(days=30) is 30 days.
+fn time_span(h) {
+  open = opener(h, h.i)
+  if not sign(h, h.i, "=") or open == nil or not sign(h, open, "(") or
+      not (name(h, open - 1) in ["timedelta", "relativedelta"]) {
+    return nil
+  }
+  close = closer(h, open)
+  if close == nil {
+    return nil
+  }
+  start = open - 1
+  while sign(h, start - 1, ".") and name(h, start - 2) != nil {
+    start -= 2
+  }
+  parts = []
+  k = open + 1
+  while k < close {
+    unit = name(h, k)
+    end = next_of(h, k, [","], nil) - 1
+    if not (unit in SPANS) or not sign(h, k + 1, "=") or end < k + 2 {
+      return nil
+    }
+    amount = between(h, k + 2, end)
+    if end == k + 2 and h.toks.kinds[end] == "num" {
+      push(parts, amount + " " + unit)
+    } else {
+      push(parts, amount + " * 1 " + unit[1..len(unit) - 1])
+    }
+    k = end + 2
+  }
+  text = join(parts, " + ")
+  if len(parts) > 1 {
+    text = "(" + text + ")"
+  }
+  return found_so(text, [change(h.toks.starts[start], h.toks.ends[close], text)])
+}
+
+let SPANS = ["years", "months", "weeks", "days", "hours", "minutes", "seconds"]
 
 # f(x, key=3)
 fn by_name(h) {

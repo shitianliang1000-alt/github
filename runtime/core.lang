@@ -93,6 +93,7 @@ let T_MATRIX = 10
 let T_AMOUNT = 11
 let T_ERROR = 12
 let T_OBJECT = 13
+let T_DATE = 14
 
 let MAX_SMALL = 4611686018427387903
 let MIN_SMALL = -4611686018427387904
@@ -637,6 +638,11 @@ fn type_name(v) {
   if t == T_MAP {
     return "map"
   }
+  if DATES == 1 {
+    if t == T_DATE {
+      return "date"
+    }
+  }
   if MATRICES == 1 {
     if t == T_MATRIX {
       return matrix.type_name(v)
@@ -681,6 +687,11 @@ fn kind_name(v) {
   }
   if t == T_MAP {
     return said("map")
+  }
+  if DATES == 1 {
+    if t == T_DATE {
+      return said("date")
+    }
   }
   if MATRICES == 1 {
     if t == T_MATRIX {
@@ -1176,6 +1187,14 @@ fn sb_repr(b, v, depth) {
     }
     sb_char(b, 125)
   } else if t == T_RANGE {
+    if DATES == 1 {
+      if load32(v + 4) == 1 {
+        calendar.sb_date(b, v)
+        sb_text(b, "..")
+        calendar.sb_date(b, v + 8)
+        return 0
+      }
+    }
     sb_int(b, untag(load(v + 8)))
     sb_text(b, "..")
     sb_int(b, untag(load(v + 16)))
@@ -1213,6 +1232,11 @@ fn sb_repr(b, v, depth) {
     if AMOUNTS == 1 {
       if t == T_AMOUNT {
         sb_text(b, amounts.show(v))
+      }
+    }
+    if DATES == 1 {
+      if t == T_DATE {
+        calendar.sb_date(b, v)
       }
     }
   }
@@ -1659,6 +1683,11 @@ fn fail_pair(t, a, b) {
   if hint == 0 {
     hint = no_number(b)
   }
+  if DATES == 1 {
+    if hint == 0 {
+      hint = no_date(a, b) + no_date(b, a)
+    }
+  }
   fail(said("type"), say2(t, kind_name(a), kind_name(b)), hint)
 }
 
@@ -1683,6 +1712,11 @@ fn fail_arg(i, name, what, v) {
   hint = 0
   if v == NIL or equal(what, said("a number")) or equal(what, said("a whole number")) or equal(what, said("an angle or a number")) {
     hint = no_number(v)
+  }
+  if DATES == 1 {
+    if is_date(v) and equal(what, said("a string")) {
+      hint = parts_of_date()
+    }
   }
   fail(said("type"), say4(t, int_text(i), name, what, kind_name(v)), hint)
 }
@@ -2066,6 +2100,11 @@ fn map_key(k) {
   if is_number(k) {
     return show(k)
   }
+  if DATES == 1 {
+    if is_date(k) {
+      return show(k)
+    }
+  }
   fail_kind(said("map keys must be strings (not a \{})"), k)
 }
 
@@ -2393,9 +2432,10 @@ fn rt_take_items(l, others) {
 
 # ---------------------------------------------------------------- ranges
 
+# +4 is 1 for a range of dates, whose ends are the numbers of its days.
 fn range_new(a, b) {
   r = alloc(24)
-  store32(r, T_RANGE)
+  store(r, T_RANGE)
   store(r + 8, a)
   store(r + 16, b)
   return r
@@ -2411,6 +2451,11 @@ fn range_len(r) {
 
 # The i-th number of a range (from 0).
 fn range_at(r, i) {
+  if DATES == 1 {
+    if load32(r + 4) == 1 {
+      return rt_date(load(r + 8) + 2 * i)
+    }
+  }
   return load(r + 8) + 2 * i
 }
 
@@ -2438,11 +2483,60 @@ fn as_list(v) {
 }
 
 fn op_range(a, b) {
+  if DATES == 1 {
+    if is_date(a) and is_date(b) {
+      return range_of_days(load(a + 8), load(b + 8))
+    }
+  }
   return range_new(op_int(a), op_int(b))
 }
 
 fn op_range_below(a, b) {
+  if DATES == 1 {
+    if is_date(a) and is_date(b) {
+      return range_of_days(load(a + 8), load(b + 8) - 2)
+    }
+  }
   return range_new(op_int(a), op_int(b) - 2)
+}
+
+fn range_of_days(a, b) {
+  r = range_new(a, b)
+  store32(r + 4, 1)
+  return r
+}
+
+# An end of a range, which is on a line of its own.
+fn op_end(v) {
+  if DATES == 1 {
+    if is_date(v) {
+      return v
+    }
+  }
+  return op_int(v)
+}
+
+# For a loop over a..b, which counts without making the range: 1 when it goes
+# from one date to another. Then it counts the numbers of their days.
+fn op_days(a, b) {
+  if is_date(a) and is_date(b) {
+    return 1
+  }
+  return 0
+}
+
+fn op_count_from(v, days) {
+  if days == 1 {
+    return load(v + 8)
+  }
+  return op_int(v)
+}
+
+fn op_counted(i, days) {
+  if days == 1 {
+    return rt_date(i)
+  }
+  return i
 }
 
 # ---------------------------------------------------------------- arithmetic
@@ -2455,6 +2549,14 @@ fn op_add(a, b) {
     return pack(bits(unpacked(a) + unpacked(b)))
   }
   if is_text(a) {
+    if AMOUNTS == 1 {
+      if is_amount(b) {
+        if starts_with_digit(a) {
+          # "2026-12-29" + 3 days
+          amounts.want_no_time(a, b)
+        }
+      }
+    }
     return text_join2(a, show(b))
   }
   if is_text(b) {
@@ -2465,6 +2567,11 @@ fn op_add(a, b) {
       return big.add(a, b)
     }
     return numbers.add(a, b)
+  }
+  if DATES == 1 {
+    if is_date(a) or is_date(b) {
+      return dates.add(a, b)
+    }
   }
   if MATRICES == 1 {
     if matrix.one_of(a, b) {
@@ -2520,6 +2627,11 @@ fn op_sub(a, b) {
       return big.sub(a, b)
     }
     return numbers.sub(a, b)
+  }
+  if DATES == 1 {
+    if is_date(a) {
+      return dates.subtract(a, b)
+    }
   }
   if MATRICES == 1 {
     if matrix.one_of(a, b) {
@@ -2739,6 +2851,141 @@ fn op_neg(a) {
     }
   }
   fail(said("type"), say1(said("cannot negate a \{}"), kind_name(a)), no_number(a))
+}
+
+# ---------------------------------------------------------------- dates
+
+# Only programs that use dates have any: see dates.lang. A date is +8 the
+# number of its day (see calendar.lang).
+
+fn is_date(v) {
+  return is_obj(v, T_DATE)
+}
+
+fn rt_is_date(v) {
+  if DATES == 1 {
+    return truth(is_date(v))
+  }
+  return FALSE
+}
+
+fn rt_date(day) {
+  v = alloc_plain(16)
+  store32(v, T_DATE)
+  store(v + 8, day)
+  return v
+}
+
+fn rt_day_of(v) {
+  return load(v + 8)
+}
+
+# The date that somebody typed, or nil. A program without dates never asks.
+fn rt_read_date(t) {
+  if DATES == 1 {
+    v = calendar.rt_in_text(t, FALSE)
+    if v != FALSE {
+      return v
+    }
+  }
+  return NIL
+}
+
+# A hint about the text v next to a date, or 0.
+fn no_date(v, other) {
+  if is_date(other) {
+    return rt_no_text(v)
+  }
+  return 0
+}
+
+fn starts_with_digit(t) {
+  return tlen(t) > 0 and is_digit(calendar.char_at(t, 0))
+}
+
+# The hint for a text that shows a date or a time of day where something else
+# is needed, or 0.
+fn rt_no_text(v) {
+  if is_text(v) {
+    if AMOUNTS == 1 {
+      return shown_by_text(v)
+    }
+    if looks_like_date(v) {
+      return makes_date(v)
+    }
+  }
+  return 0
+}
+
+fn makes_date(v) {
+  shown = repr(v)
+  return say2(said("\{} is text; \{} makes a date of it"), shown, say2("\{}(\{})", named("date"), shown))
+}
+
+# 2026-12-29 or 2026/12/29, as far as a program can tell that has no calendar.
+fn looks_like_date(t) {
+  if tlen(t) != 10 {
+    return false
+  }
+  for i in 0..9 {
+    c = tchar(t, i)
+    if i == 4 or i == 7 {
+      if c != 45 and c != 47 {
+        return false
+      }
+    } else if not is_digit(c) {
+      return false
+    }
+  }
+  return true
+}
+
+fn shown_by_text(v) {
+  if not starts_with_digit(v) {
+    return 0
+  }
+  shown = repr(v)
+  if shows_time(v) {
+    return say2(said("\{} is text; \{} makes a time of day of it"), shown, say2("\{}(\{})", named("time"), shown))
+  }
+  found = calendar.rt_in_text(v, TRUE)
+  if found != NIL and found != FALSE {
+    return makes_date(v)
+  }
+  return 0
+}
+
+# Whether a text that starts with a digit is one such as 9:00 or 17:45.
+fn shows_time(t) {
+  i = 1
+  if tlen(t) > 4 {
+    if is_digit(calendar.char_at(t, 1)) {
+      i = 2
+    }
+  }
+  if tlen(t) != i + 3 {
+    return 0
+  }
+  return calendar.char_at(t, i) == 58 and is_digit(calendar.char_at(t, i + 1)) and is_digit(calendar.char_at(t, i + 2))
+}
+
+# For argument i of a function that wants a date.
+fn rt_want_date(i, name, v) {
+  hint = 0
+  if DATES == 1 {
+    hint = no_date(v, rt_date(1))
+  }
+  t = said("argument \{} of \{} must be \{} (got \{})")
+  fail(said("type"), say4(t, show(i), name, said("a date"), kind_name(v)), hint)
+}
+
+fn rt_kind_name(v) {
+  return kind_name(v)
+}
+
+# How to get at what is in a date, for a function that wants a text.
+fn parts_of_date() {
+  return say1(said("\{}(…) gives the text of a date, and its parts are .year, .month, .day, .weekday and .year_month"), named("str"))
 }
 
 # ---------------------------------------------------------------- amounts
@@ -3009,7 +3256,12 @@ fn equal(a, b) {
     return true
   }
   if t == T_RANGE {
-    return load(a + 8) == load(b + 8) and load(a + 16) == load(b + 16)
+    return load(a) == load(b) and load(a + 8) == load(b + 8) and load(a + 16) == load(b + 16)
+  }
+  if DATES == 1 {
+    if t == T_DATE {
+      return load(a + 8) == load(b + 8)
+    }
   }
   return is_number_kind(t) and numbers.compare(a, b) == 0
 }
@@ -3034,6 +3286,11 @@ fn order(a, b) {
   if (a == TRUE or a == FALSE) and (b == TRUE or b == FALSE) {
     # false is before true.
     return shift_right(a - b, 1)
+  }
+  if DATES == 1 {
+    if is_date(a) and is_date(b) {
+      return order(load(a + 8), load(b + 8))
+    }
   }
   if MATRICES == 1 {
     if matrix.one_of(a, b) {
@@ -3100,6 +3357,11 @@ fn can_order(a, b, alone) {
   }
   if (a == TRUE or a == FALSE) and (b == TRUE or b == FALSE) {
     return true
+  }
+  if DATES == 1 {
+    if is_date(a) and is_date(b) {
+      return true
+    }
   }
   if AMOUNTS == 1 {
     if with_units(a, b) {
@@ -3209,6 +3471,20 @@ fn want_one_kind(a, b) {
       want_other_text(b, a)
     }
   }
+  if DATES == 1 {
+    if is_date(a) {
+      want_no_date(b, a)
+    } else if is_date(b) {
+      want_no_date(a, b)
+    }
+  }
+}
+
+fn want_no_date(t, d) {
+  hint = no_date(t, d)
+  if hint != 0 {
+    fail(said("type"), say2(said("\{} is a text and \{} a date, and these are never equal"), repr(t), show(d)), hint)
+  }
 }
 
 fn want_other_text(t, n) {
@@ -3248,6 +3524,15 @@ fn op_in(x, c) {
     return truth(map_get(c, x) != MISSING)
   }
   if is_obj(c, T_RANGE) {
+    if DATES == 1 {
+      if load32(c + 4) == 1 {
+        if is_date(x) {
+          return truth(load(x + 8) >= load(c + 8) and load(x + 8) <= load(c + 16))
+        }
+        want_one_kind(x, range_at(c, 0))
+        return FALSE
+      }
+    }
     if AMOUNTS == 1 {
       if is_amount(x) {
         # 5 km in 1..10 is the same mistake as 5 km < 10.
@@ -3496,13 +3781,18 @@ fn op_index(c, i) {
       if SLICE_N == 0 {
         return list_new(0)
       }
-      return range_new(range_at(c, start), range_at(c, start + SLICE_N - 1))
+      return op_range(range_at(c, start), range_at(c, start + SLICE_N - 1))
     }
     return range_at(c, position(i, range_len(c)))
   }
   if MATRICES == 1 {
     if matrix.is_matrix(c) {
       return matrix.index(c, i)
+    }
+  }
+  if DATES == 1 {
+    if is_date(c) {
+      fail(said("type"), say1(said("cannot index a \{} with [ ]"), kind_name(c)), parts_of_date())
     }
   }
   fail_kind(said("cannot index a \{} with [ ]"), c)
@@ -3538,6 +3828,14 @@ fn op_field(o, name) {
       return load(p)
     }
   }
+  if DATES == 1 {
+    if is_date(o) {
+      v = dates.part(o, name)
+      if v != NIL {
+        return v
+      }
+    }
+  }
   rt_no_field(o, name)
 }
 
@@ -3547,6 +3845,14 @@ fn op_field_try(o, name) {
     p = value_place(o, name)
     if p != 0 {
       return load(p)
+    }
+  }
+  if DATES == 1 {
+    if is_date(o) {
+      v = dates.part(o, name)
+      if v != NIL {
+        return v
+      }
     }
   }
   return MISSING
@@ -3623,7 +3929,13 @@ fn rt_no_field(o, name) {
     }
   }
   t = said("a \{} has no field or function named '\{}'")
-  fail(said("name"), say2(t, kind_name(o), name), 0)
+  hint = rt_no_text(o)
+  if AMOUNTS == 1 {
+    if is_amount(o) {
+      hint = amounts.as_number(name)
+    }
+  }
+  fail(said("name"), say2(t, kind_name(o), name), hint)
 }
 
 fn op_set_field(o, name, v) {
@@ -4390,7 +4702,7 @@ fn b_remove(c, k) {
     if is_number(k) {
       k = show(k)
     }
-    v = map_remove(c, want_text(k, 2, named("remove")))
+    v = map_remove(c, want_key(k, named("remove")))
     if v == MISSING {
       return NIL
     }
@@ -4422,6 +4734,19 @@ fn b_values(m) {
   return l
 }
 
+# The key that argument 2 of a function stands for, as in m[k].
+fn want_key(k, name) {
+  if is_number(k) {
+    return show(k)
+  }
+  if DATES == 1 {
+    if is_date(k) {
+      return show(k)
+    }
+  }
+  return want_text(k, 2, name)
+}
+
 fn b_get(c, k) {
   return b_get_or(c, k, NIL)
 }
@@ -4429,13 +4754,7 @@ fn b_get(c, k) {
 # What is at k in a map, a list or a text; otherwise, when nothing is there.
 fn b_get_or(c, k, otherwise) {
   if is_map(c) {
-    if not is_text(k) {
-      if not is_number(k) {
-        fail_arg(2, named("get"), said("a string"), k)
-      }
-      k = show(k)
-    }
-    v = map_get(c, k)
+    v = map_get(c, want_key(k, named("get")))
     if v == MISSING {
       return otherwise
     }

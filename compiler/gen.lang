@@ -37,6 +37,7 @@ let T_CELL = 7
 let T_FRACTION = 8
 let T_MATRIX = 10
 let T_AMOUNT = 11
+let T_DATE = 14
 # What the runtime notes about a function value, apart from ordinary ones.
 let A_BUILT_IN = 1
 let A_METHOD = 2
@@ -64,21 +65,22 @@ let MAP_ENTRIES = 40
 # `at` in reader.lang).
 let LENGTHS = 65536
 # What stands for a text in files of the runtime (see `spoken`).
-let SPOKEN = ["said", "named", "word"]
+let SPOKEN = ["said", "own_word", "named", "word"]
 # The parts of the runtime that only some programs need: the files of each,
 # those first that others import. tables.BUILTINS says which functions are in
 # which part.
 let PARTS = {
   tests: ["tests"],
   matrix: ["matrix", "vectors", "matrices"],
-  amounts: ["units", "amounts"],
+  amounts: ["units", "calendar", "amounts"],
   encodings: ["encodings"],
   command: ["encodings", "slots", "command"],
   world: ["calendar", "encodings", "world"],
   keeping: ["slots", "keeping"],
   heap: ["heap"],
   trace: ["trace"],
-  dates: ["calendar", "encodings", "world", "dates"],
+  clock: ["calendar", "encodings", "world", "clock"],
+  dates: ["units", "amounts", "calendar", "encodings", "world", "clock", "dates"],
   json: ["json"],
   fields: ["page", "fields"],
   windows: ["json", "page", "fields", "tones", "designs", "looks", "windows"],
@@ -222,7 +224,8 @@ fn empty_program(as_native) {
     ids: {},
     # Whether the program uses matrices and numbers with units, and whether it
     # throws anything, and catches errors.
-    matrices: false, amounts: false, throws: false, catches: false, testing: false,
+    matrices: false, amounts: false, dates: false, throws: false, catches: false,
+    testing: false,
     # Whether memory that it does not need any more is taken back while it runs
     # (../runtime/heap.lang): not for programs in C, which do that themselves.
     # `saver` is the function that finds what is in a module's variables.
@@ -296,6 +299,7 @@ fn tell_files(c) {
         copy.consts.NATIVE = one_if(c.native)
         copy.consts.MATRICES = one_if(c.matrices)
         copy.consts.AMOUNTS = one_if(c.amounts)
+        copy.consts.DATES = one_if(c.dates)
         copy.consts.CATCHES = one_if(c.catches)
         copy.consts.COLLECTS = one_if(c.collects)
         copy.consts.TESTING = one_if(c.testing)
@@ -312,9 +316,11 @@ fn tell_files(c) {
 }
 
 # In files of the runtime, said("…") is a message in the language of the
-# person who runs the program, named("len") the name of a built-in function
-# and word("in") a keyword, both as the program writes them. The program has
-# just the text: c.front has a function for each of the three that gives it,
+# person who runs the program, and own_word("days") is one in the language that
+# the program is written in, for what values show: a program prints the same
+# whoever runs it. named("len") is the name of a built-in function and
+# word("in") a keyword, both as the program writes them. The program has just
+# the text: c.front has a function for each of the four that gives it,
 # and says whether zero things are "one" in the reader's language, as in
 # French. Without c.front everything is in English.
 fn spoken(f, e) {
@@ -519,7 +525,9 @@ fn one_if(yes) {
 fn load_parts(c, dir) {
   used = parts_used(c)
   c.matrices = has(used, "matrix")
-  c.amounts = has(used, "amounts")
+  c.dates = has(used, "dates")
+  # The days between two dates are an amount.
+  c.amounts = c.dates or has(used, "amounts")
   if has(used, "windows") {
     c.windows = true
     # A mistake in a window is shown there.
@@ -567,7 +575,7 @@ fn load_parts(c, dir) {
   }
   if c.native {
     links.linux = path_of("linux")
-  } else if has(used, "command") or has(used, "world") or has(used, "dates") {
+  } else if has(used, "command") or has(used, "world") or has(used, "clock") or has(used, "dates") {
     load(c, path_of(HOST_FILE), HOST_FILE)
     more_host(c)
   }
@@ -592,6 +600,9 @@ fn parts_used(c) {
       if m.amounts {
         used.amounts = true
       }
+      if m.dates {
+        used.dates = true
+      }
       if has(m.words, "@") {
         used.matrix = true
       }
@@ -604,7 +615,7 @@ fn parts_used(c) {
           every_way = any(keys(counts), count => not (count in ["field", "alone"] or has(ways, count)))
           for count, place in ways {
             if count != "value" and (every_way or has(counts, count)
-                or count == "1" and has(counts, "field")) {
+                or count == "1" and has(counts, "field") and not (word in tables.NOT_AFTER_A_POINT)) {
               needed = split(place, ".")[1]
               # Things of a program are often called row, table or select.
               # Only a program that has nothing of that name means a window.
@@ -616,6 +627,9 @@ fn parts_used(c) {
           if c.front != nil and word in ["num", "read_csv"] {
             # What they read may have a unit. The compiler itself needs none.
             used.amounts = true
+          }
+          if c.front != nil and word in ["today", "read_csv"] {
+            used.dates = true
           }
         }
       }
@@ -727,7 +741,7 @@ fn load(c, path, id) {
     # the code notes, each with its number.
     called: {}, text: nil, starts: nil, places: {},
     # Whether numbers with units are written in it.
-    amounts: false
+    amounts: false, dates: false
   }
   c.modules[path] = m
   if m.raw {
@@ -1581,6 +1595,18 @@ fn fraction_addr(c, n, d) {
 
 # A number with a unit: +4 1 for a percentage, +8 the number, +16 the unit. The
 # program works out what its units are when it starts (core.rt_name_units).
+# A date that is written in the program: v is the number of its day.
+fn date_addr(c, v) {
+  key = "date " + v
+  if not has(c.written, key) {
+    addr = data_alloc(c, 16)
+    data_put(c, addr, T_DATE, 4)
+    data_put(c, addr + 8, whole_value(c, v), 8)
+    c.written[key] = addr
+  }
+  return c.written[key]
+}
+
 fn amount_addr(c, e) {
   number = e.number
   if number.k == "int" {
@@ -3056,7 +3082,7 @@ fn fits_pattern(f, x, p) {
     rt(f, "core.op_between", p.line)
   } else {
     p = simple(f, p)
-    if p.k in ["int", "num", "amount", "text", "bool", "nil"] {
+    if p.k in ["int", "num", "amount", "date", "text", "bool", "nil"] {
       compare(f, "==", x, p, p.line)
       return nil
     }
@@ -3260,6 +3286,11 @@ fn end_round(f, s) {
   }
 }
 
+# Whether an end of a range is a number for sure.
+fn is_sure_number(f, e) {
+  return simple(f, e).k == "int"
+}
+
 fn for_loop(f, s) {
   it = s.iter
   i = temp(f)
@@ -3271,7 +3302,22 @@ fn for_loop(f, s) {
     expr(f, it.b)
     local_set(f, n)
     step = 1
-    if not f.raw {
+    days = nil
+    if f.c.dates and not f.raw and not (is_sure_number(f, it.a) or is_sure_number(f, it.b)) {
+      # It may go from one date to another.
+      days = temp(f)
+      local_get(f, i)
+      local_get(f, n)
+      call_rt(f, "core.op_days")
+      local_set(f, days)
+      step = 2
+      for x in [[i, it.a.line], [n, it.b.line]] {
+        local_get(f, x[1])
+        local_get(f, days)
+        rt(f, "core.op_count_from", x[2])
+        local_set(f, x[1])
+      }
+    } else if not f.raw {
       step = 2
       local_get(f, i)
       rt(f, "core.op_int", it.a.line)
@@ -3284,6 +3330,10 @@ fn for_loop(f, s) {
     count_start(f, i, n, it.inclusive)
     end_round(f, s)
     local_get(f, i)
+    if days != nil {
+      local_get(f, days)
+      call_rt(f, "core.op_counted")
+    }
     loop_var(f, s.a, s.line)
     count_end(f, i, step, s)
     loop_end(f, b)
@@ -4024,6 +4074,8 @@ fn expr_with(f, e) {
     }
   } else if k == "amount" {
     i64c(f, amount_addr(f.c, e))
+  } else if k == "date" {
+    i64c(f, date_addr(f.c, e.v))
   } else if f.raw {
     raw_expr(f, e)
   } else if k == "call" {
@@ -4122,7 +4174,7 @@ fn bool_const(f, v) {
 # value.
 fn keep(f, e) {
   e = simple(f, e)
-  if e.k in ["held", "int", "num", "amount", "text", "bool", "nil"] {
+  if e.k in ["held", "int", "num", "amount", "date", "text", "bool", "nil"] {
     return e
   }
   place = own_place(f, e)
@@ -4254,9 +4306,9 @@ fn range(f, e) {
     a = keep(f, e.a)
     b = keep(f, e.b)
     expr(f, a)
-    rt(f, "core.op_int", a.line)
+    rt(f, "core.op_end", a.line)
     expr(f, b)
-    rt(f, "core.op_int", b.line)
+    rt(f, "core.op_end", b.line)
   }
   if e.inclusive {
     rt(f, "core.op_range", e.line)
@@ -5518,6 +5570,7 @@ fn field(f, e) {
   found = known_function(f, name)
   # x.now cannot be now(x), which takes nothing.
   built_in = has_built_in(f.c, english(f.m, name)) and
+    not (english(f.m, name) in tables.NOT_AFTER_A_POINT) and
     fits(f, {def: nil, ways: ways_of(f.c, english(f.m, name))}, 1, [])
   if len(candidates(f, name).vars) == 0 and not built_in {
     field_only(f, e, "core.op_field")

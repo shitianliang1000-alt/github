@@ -401,3 +401,29 @@ print(``)
 ---
 error[syntax]: unexpected character '`'
   line 1
+=== a variable named like the function that gives its value
+today = today()
+print(type(today), today.year > 2000)
+now = now()
+print(now.year == today.year)
+json_text = json_text({a: 1})
+print(json_text)
+fn f() {
+  let csv_text = upper("x")
+  let lower = lower("ABC")
+  return lower + csv_text
+}
+print(f())
+fn g() { return round(steps, 1) }
+steps = 0.25
+print(g())
+if len(json_text) > 100 { sqrt = 5 }
+sqrt = sqrt(16)
+print(sqrt)
+---
+date true
+true
+{"a":1}
+abcX
+0.3
+4

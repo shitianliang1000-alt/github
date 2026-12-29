@@ -52,7 +52,7 @@ let STOP = "(stop)"
 fn new_reader(asked, system, whole) {
   s = {
     asked: asked, system: system, whole: whole, writer: nil, texts: {},
-    said: said, named: languages.named, word: written,
+    said: said, own_word: messages.in_own_words, named: languages.named, word: written,
     zero_is_one: false, given: {}, answers: false, tests: false, found: nil,
     session: nil
   }
@@ -526,7 +526,7 @@ fn expression(u, e) {
   if k == "num" {
     return number(e, line)
   }
-  if k == "text" or k == "bool" {
+  if k == "text" or k == "bool" or k == "date" {
     return {k: k, line: line, v: e.v}
   }
   if k == "nil" {

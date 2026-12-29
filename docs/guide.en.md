@@ -7,20 +7,21 @@ This guide explains how to write Lang, step by step from the start. Every code e
 1. [A first program](#a-first-program)
 2. [Numbers](#numbers)
 3. [Units](#units)
-4. [Text](#text)
-5. [Lists and maps](#lists-and-maps)
-6. [Conditions and loops](#conditions-and-loops)
-7. [Functions](#functions)
-8. [Classes](#classes)
-9. [Errors](#errors)
-10. [Tests](#tests)
-11. [Files and permissions](#files-and-permissions)
-12. [Importing other files](#importing-other-files)
-13. [Translating a program](#translating-a-program)
-14. [Writing in everyday words](#writing-in-everyday-words)
-15. [Checking before you run](#checking-before-you-run)
-16. [Messages in your language](#messages-in-your-language)
-17. [If you know other programming languages](#if-you-know-other-programming-languages)
+4. [Dates](#dates)
+5. [Text](#text)
+6. [Lists and maps](#lists-and-maps)
+7. [Conditions and loops](#conditions-and-loops)
+8. [Functions](#functions)
+9. [Classes](#classes)
+10. [Errors](#errors)
+11. [Tests](#tests)
+12. [Files and permissions](#files-and-permissions)
+13. [Importing other files](#importing-other-files)
+14. [Translating a program](#translating-a-program)
+15. [Writing in everyday words](#writing-in-everyday-words)
+16. [Checking before you run](#checking-before-you-run)
+17. [Messages in your language](#messages-in-your-language)
+18. [If you know other programming languages](#if-you-know-other-programming-languages)
 
 The examples here are in English. Every keyword and built-in function also has a name in Japanese, Chinese, Korean, Spanish, French and Portuguese, and `lang translate` turns a program from one language into another.
 
@@ -388,6 +389,59 @@ km
 ```
 
 `value(x)` gives the number without its unit; `value(x, "m")` converts to metres first.
+
+## Dates
+
+A date is written with the year first, `2026-12-29`, and Lang calculates with it by the calendar.
+
+```lang
+due = 2026-12-29
+print(due - 2026-12-01)
+print(due + 3 days, due + 1 month, due - 2 weeks)
+print(due.year, due.month, due.weekday)
+print(years_between(1985-04-12, due))
+```
+
+```text
+28 days
+2027-01-01 2027-01-29 2026-12-15
+2026 12 Tuesday
+41
+```
+
+- `today()` is today's date, so `2026-12-31 - today()` says how many days are left.
+- `date("12/29/2026", "m/d/y")` makes a date of a text. For a text that starts with the year, such as `"2026/12/29"`, the second part is not needed.
+- `format(due, "m/d/yyyy")` writes `12/29/2026`.
+- With spaces, `2026 - 12 - 29` is a calculation. A day that does not exist, such as `2026-02-30`, is an error.
+
+Two dates with `..` between them are all the days from one to the other:
+
+```lang
+for day in 2026-12-31..2027-01-02 {
+    print(day, day.weekday)
+}
+```
+
+```text
+2026-12-31 Thursday
+2027-01-01 Friday
+2027-01-02 Saturday
+```
+
+### Times
+
+`time` turns a time of day into hours, and with hours you can calculate:
+
+```lang
+worked = time("17:45") - time("9:00") - 45 min
+print(worked, "are", format(worked, "h:mm"))
+print("pay:", worked * $21.50/h)
+```
+
+```text
+8 h are 8:00
+pay: $172
+```
 
 ## Text
 
@@ -1048,6 +1102,7 @@ error[permission]: '../secret.txt' is outside the folders where this program may
 This is how the cells are read:
 
 - `1234` becomes a number, and `$1,500`, `12.50 €` or `25%` a number with its unit.
+- `2026-12-01` or `2026/12/1` becomes a [date](#dates). In a file with dates such as `12/1/2026` they stay text, because that could also be the 12th of January; `date(row.date, "m/d/y")` reads them.
 - A column in which a code such as `007` starts with 0 stays text as a whole, so no 0 gets lost.
 - An empty cell in a column of numbers is `nil`. Giving such a column to `sum` or `avg` is an error, so it does not go unnoticed. `filter(sales, row => row.sales != nil)` leaves out the rows with an empty cell.
 - A row with more cells than there are names is an error. Usually it has a number with a comma in it that is not in quotes.

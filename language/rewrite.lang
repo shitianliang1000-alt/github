@@ -435,7 +435,20 @@ fn process(t, toks, i) {
     keyword_at(t, toks, i, keyword)
   } else if kind == "name" {
     name_at(t, toks, i, toks.vals[i])
+  } else if kind == "date" {
+    # 2026年12月29日 is for those who read it, and 2026-12-29 for everybody.
+    own = get(DATES, t.to, "-")
+    if not contains(own, usual_mark(t, start)) {
+      set(t, start, toks.ends[i], toks.vals[i])
+    }
   }
+}
+
+# The languages that write dates in words, with what stands after the year.
+let DATES = {ja: "-年", zh: "-年", ko: "-년"}
+
+fn usual_mark(t, start) {
+  return lexer.usual(t.src[start + 5])
 }
 
 fn is_sign(toks, i, sign) {

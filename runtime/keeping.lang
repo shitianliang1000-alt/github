@@ -237,7 +237,7 @@ fn size_of(kind, n) {
   if kind == core.T_FUNC or kind == core.T_OBJECT {
     return 16 + 8 * n
   }
-  if kind == core.T_FLOAT {
+  if kind == core.T_FLOAT or kind == core.T_DATE {
     return 16
   }
   return 24
