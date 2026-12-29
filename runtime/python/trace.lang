@@ -372,6 +372,25 @@ fn look_in_object(name, o, last) {
   if n < suggest.MOST_NAMES {
     suggest.look(name, p, n)
   }
+  # And those that were not taken in: see check_left_out in types.lang.
+  t = types.of(o)
+  if types.kind(o) == kinds.TYPE {
+    t = o
+  }
+  mro = load(t + 24)
+  if mro == 0 {
+    return 0
+  }
+  for i in 0..<load32(mro + 4) {
+    out = dicts.get_name(load(load(mro + 8 + 8 * i) + 16), "__left_out__")
+    if out != kinds.MISSING {
+      for j in 0..<load32(out + 4) {
+        if is_hidden(name) or not is_hidden(load(out + 8 + 8 * j)) {
+          suggest.look(name, out + 8 + 8 * j, 1)
+        }
+      }
+    }
+  }
 }
 
 # The names of all attributes of a value, sorted: a tuple.

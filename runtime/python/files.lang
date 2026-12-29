@@ -281,7 +281,9 @@ fn b_open(name, mode, buffering, encoding, how, newline, closefd, opener) {
   v = types.inside(name)
   number = ops.index_or(v)
   if number == kinds.MISSING {
+    # From here on a Path is its text.
     v = as_path(name)
+    name = v
   }
   room = -1
   if buffering != kinds.MISSING {
@@ -392,13 +394,13 @@ fn b_open(name, mode, buffering, encoding, how, newline, closefd, opener) {
     path = path_of(v)
     fd = system(2, real(path), o + CLOSE_AT_START, 438)
     if fd < 0 {
-      fail(fd, name)
+      fail(fd, v)
     }
     about = core.alloc(160)
     n = system(5, fd, real(about))
     if n >= 0 and bit_and(load32(about + 24), 61440) == 16384 {
       system(3, fd)
-      fail(-21, name)
+      fail(-21, v)
     }
   }
   type = kinds.FILE_TYPE

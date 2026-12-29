@@ -28,13 +28,22 @@ import "source"
 # (source.new_state), and `at` the folder of the library. Returns {units,
 # mods}: a unit is {s, tree, w, name, path, package, folder, library}, the
 # main one first, and mods has the modules by their names.
-fn read_program(s, text, at) {
+fn read_program(s, text, at, windows) {
   p = {
+    # Whether this is Windows.
+    windows: windows,
     units: [], mods: {}, folder: folder_of(s.path), known: library.known(), library: at,
     # The units that are being read, from the main one to the innermost.
-    open: []
+    open: [],
+    # For the methods of the library's classes: the names that some part of
+    # the program writes, the methods that wait for theirs, those whose turn
+    # it is, the classes, and whether they are all needed.
+    said: {}, waiting: {}, turn: [], classes: [], whole: false,
+    # The names in texts.
+    texts: {}
   }
   read_unit(p, {name: "__main__", k: "unit", unit: nil, package: "", folder: nil}, s, text)
+  choose_methods(p)
   for u in p.units {
     if u.library {
       u.tree.body = filter(u.tree.body, x => x.is_kept)
@@ -81,9 +90,7 @@ fn read_unit(p, m, s, text) {
       from_statement(p, u, x)
     }
   }
-  if any(values(u.modules), is_library) {
-    look_at(p, u, u.tree.body)
-  }
+  look_at(p, u, u.tree.body, {})
   u.w = names.resolve(s, u.tree, p.known)
   pop(p.open)
 }
@@ -225,6 +232,18 @@ fn names_given(m) {
 }
 
 fn find_module(p, u, name) {
+  if has(modules.SHOWN, name) and not has(p.mods, name) {
+    # Another name for a module of the library.
+    other = modules.SHOWN[name]
+    if other == "posixpath" and p.windows {
+      other = "ntpath"
+    }
+    m = find_module(p, u, other)
+    if is_library(m) and is_library(p.mods[before_last(name)]) {
+      p.mods[name] = m
+      return m
+    }
+  }
   if has(p.mods, name) {
     m = p.mods[name]
   } else {
@@ -329,6 +348,24 @@ fn is_library(m) {
   return get(m, "library", false)
 }
 
+# The library is different on Windows: `if _os.WINDOWS:` at the top of a file
+# is decided here, and only what stands for this system is there.
+fn for_this_system(p, stmts) {
+  found = []
+  for x in stmts {
+    if x.k == "if" and x.c.k == "attr" and x.c.name == "WINDOWS" {
+      if p.windows {
+        found += x.body
+      } else if x.els != nil {
+        found += x.els
+      }
+    } else {
+      push(found, x)
+    }
+  }
+  return found
+}
+
 fn read_library(p, m) {
   s = source.new_state(m.path, m.path)
   u = {
@@ -342,7 +379,7 @@ fn read_library(p, m) {
   s.number = len(p.units)
   push(p.units, u)
   body = []
-  for x in u.tree.body {
+  for x in for_this_system(p, u.tree.body) {
     if x.k in ["import", "from"] {
       # One statement for each name.
       for n in x.names {
@@ -430,15 +467,16 @@ fn want(p, u, name) {
 fn keep(p, u, x) {
   if not x.is_kept {
     x.is_kept = true
-    look_at(p, u, x)
+    look_at(p, u, x, {})
   }
 }
 
 # Finds what a part of the tree of a file needs of these modules.
-fn look_at(p, u, x) {
+# `hidden` has the names that mean something else here: parameters.
+fn look_at(p, u, x, hidden) {
   if type(x) == "list" {
     for one in x {
-      look_at(p, u, one)
+      look_at(p, u, one, hidden)
     }
     return nil
   }
@@ -448,14 +486,63 @@ fn look_at(p, u, x) {
   }
   k = get(x, "k")
   if k == "name" or k == "attr" {
-    m = module_of(p, u, x)
+    m = module_of(p, u, x, hidden)
     if m != nil and is_library(m) {
       # Somebody gets the whole module.
       want_all(p, m.unit)
-    } else if k == "attr" and module_of(p, u, x.e) == nil {
-      look_at(p, u, x.e)
+    } else if k == "attr" and module_of(p, u, x.e, hidden) == nil {
+      say(p, x.name)
+      look_at(p, u, x.e, hidden)
+    } else if k == "name" and not u.library and x.id in BY_NAME {
+      # Who knows which names it gets.
+      p.whole = true
     }
     return nil
+  }
+  if k == "str" {
+    say_text(p, u, x.v)
+    return nil
+  }
+  if k == "expr" and x.e.k == "str" {
+    # Only a description.
+    return nil
+  }
+  if k == "class" and has(x, "f") {
+    # case Point(x=0):
+    for name in x.names {
+      say(p, name)
+    }
+  } else if k == "class" {
+    if is_protocol(x) {
+      # Whether a value fits is asked with the names of its methods.
+      for y in x.body {
+        if y.k == "def" {
+          p.texts[y.name] = true
+        }
+      }
+    }
+    if u.library {
+      look_at_class(p, u, x, hidden)
+      return nil
+    }
+  } else if k == "def" and not u.library {
+    # What a class of the program has under this name can be asked for.
+    say(p, x.name)
+    if is_abstract(x) {
+      p.texts[x.name] = true
+    }
+  } else if k == "call" and not u.library {
+    f = last_name(x.f)
+    if f in ["attrgetter", "methodcaller"] and not all(x.args, y => y.k == "str") {
+      p.whole = true
+    } else if f in GETTERS and x.f.k == "name" and len(x.args) > 1 and x.args[2].k == "str" {
+      for key, part in x {
+        if key != "f" {
+          look_at(p, u, part, hidden)
+        }
+      }
+      return nil
+    }
   }
   if k == "import" or k == "from" {
     # Those of the program itself were looked at before.
@@ -466,22 +553,209 @@ fn look_at(p, u, x) {
     }
     return nil
   }
-  for part in values(x) {
-    look_at(p, u, part)
+  for key, part in x {
+    if key == "body" and (k == "def" or k == "lambda") {
+      look_at(p, u, part, with_parameters(x.params, hidden))
+    } else {
+      look_at(p, u, part, hidden)
+    }
   }
+}
+
+# ---------------------------------------------------------------- methods
+
+# The methods of a class of the library are only taken in when some part of
+# the program writes their names; what is not taken in does not have to be
+# compiled each time. The class keeps the names of the others, so that the
+# runtime can say what happened should it need one of them after all.
+
+# These find attributes by names that can be made while the program runs.
+let GETTERS = ["getattr", "hasattr", "setattr", "delattr"]
+let BY_NAME = GETTERS + ["dir", "vars", "globals", "locals"]
+# The runtime itself calls these.
+let ALWAYS = ["close", "flush", "get", "group", "keys", "readline", "send", "throw", "write"]
+
+fn last_name(x) {
+  if x.k == "name" {
+    return x.id
+  }
+  if x.k == "attr" {
+    return x.name
+  }
+  return ""
+}
+
+fn is_optional(x) {
+  if x.k != "def" or starts_with(x.name, "__") or x.name in ALWAYS {
+    return false
+  }
+  if starts_with(x.name, "_") and ends_with(x.name, "_") {
+    return false
+  }
+  return not is_abstract(x)
+}
+
+# Python says what a class still has to have. It looks for these by their
+# names.
+fn is_abstract(x) {
+  return any(get(x, "marks", []), y => ends_with(last_name(y), "abstractmethod"))
+}
+
+fn is_protocol(x) {
+  return any(x.bases, y => last_name(y) == "Protocol" or y.k == "index" and last_name(y.e) == "Protocol")
+}
+
+fn say(p, name) {
+  if not has(p.said, name) {
+    p.said[name] = true
+    for one in get(p.waiting, name, []) {
+      push(p.turn, one)
+    }
+    p.waiting[name] = []
+  }
+}
+
+# The names in a text: getattr(x, "year"), attrgetter("a.b"), "\{0.year}".
+fn say_text(p, u, text) {
+  if len(text) > 2000 {
+    return nil
+  }
+  if is_dotted(text) {
+    for name in split(text, ".") {
+      say(p, name)
+      p.texts[name] = true
+    }
+  } else if not u.library and contains(text, "\{") {
+    for part in split(text, ".")[2..-1] {
+      n = 1
+      while n <= len(part) and is_dotted(part[n]) {
+        n += 1
+      }
+      say(p, part[1..n - 1])
+      p.texts[part[1..n - 1]] = true
+    }
+  }
+}
+
+fn is_dotted(text) {
+  for c in chars(text) {
+    n = code_point(c)
+    if not (n >= 97 and n <= 122 or n >= 65 and n <= 90 or n >= 48 and n <= 57 or n == 95 or n == 46 or n > 127) {
+      return false
+    }
+  }
+  return true
+}
+
+fn look_at_class(p, u, x, hidden) {
+  for key, part in x {
+    if key != "body" {
+      look_at(p, u, part, hidden)
+    }
+  }
+  push(p.classes, x)
+  for y in x.body {
+    if is_optional(y) {
+      y.is_in = false
+      one = {u: u, x: y, hidden: hidden}
+      if has(p.said, y.name) {
+        push(p.turn, one)
+      } else {
+        if not has(p.waiting, y.name) {
+          p.waiting[y.name] = []
+        }
+        push(p.waiting[y.name], one)
+      }
+    } else {
+      if y.k == "def" and is_abstract(y) {
+        p.texts[y.name] = true
+      }
+      say_names(p, y)
+      look_at(p, u, y, hidden)
+    }
+  }
+}
+
+# What stands in a class outside of its functions can mean these by their
+# names alone: __radd__ = add.
+fn say_names(p, x) {
+  if type(x) == "list" {
+    for one in x {
+      say_names(p, one)
+    }
+  } else if type(x) == "map" and not has(x, "end_line") {
+    if get(x, "k") == "name" {
+      say(p, x.id)
+    }
+    for key, part in x {
+      if key != "body" {
+        say_names(p, part)
+      }
+    }
+  }
+}
+
+# Now everything is read that the program surely needs.
+fn choose_methods(p) {
+  if p.classes == [] {
+    return nil
+  }
+  while true {
+    if p.whole {
+      for name in keys(p.waiting) {
+        say(p, name)
+      }
+    }
+    if p.turn == [] {
+      break
+    }
+    turn = p.turn
+    p.turn = []
+    for one in turn {
+      one.x.is_in = true
+      say_names(p, one.x.marks)
+      look_at(p, one.u, one.x, one.hidden)
+    }
+  }
+  for x in p.classes {
+    out = filter(x.body, y => not get(y, "is_in", true))
+    if out != [] {
+      x.body = filter(x.body, y => get(y, "is_in", true))
+      push(x.body, {
+        k: "assign", a: x.a, z: x.a, targets: [{k: "name", a: x.a, z: x.a, id: "__left_out__"}],
+        e: {k: "tuple", a: x.a, z: x.a, items: map(out, y => {k: "str", a: x.a, z: x.a, v: y.name})}
+      })
+    }
+  }
+}
+
+fn with_parameters(params, hidden) {
+  all = {}
+  for name in keys(hidden) {
+    all[name] = true
+  }
+  for x in params.plain + params.named + [params.rest, params.others] {
+    if x != nil {
+      all[x.name] = true
+    }
+  }
+  return all
 }
 
 # The module that an expression stands for, or nil. What it goes through is
 # wanted.
-fn module_of(p, u, e) {
+fn module_of(p, u, e, hidden) {
   if e.k == "name" {
+    if has(hidden, e.id) {
+      return nil
+    }
     want(p, u, e.id)
     return get(u.modules, e.id)
   }
   if e.k != "attr" {
     return nil
   }
-  m = module_of(p, u, e.e)
+  m = module_of(p, u, e.e, hidden)
   if m == nil {
     return nil
   }

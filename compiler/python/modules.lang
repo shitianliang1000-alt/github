@@ -142,6 +142,26 @@ let MODULES = {
     SEEK_SET: {whole: 0}, SEEK_CUR: {whole: 1}, SEEK_END: {whole: 2},
     DEFAULT_BUFFER_SIZE: {whole: 8192}
   },
+  _os: {
+    fspath: "m_system.fspath o path",
+    act: "m_system.act e who n name a b",
+    works: "m_system.works e who n name a",
+    act_two: "m_system.act_two e who n name other",
+    act_number: "m_system.act_number e n a b c",
+    about: "m_system.about e n what",
+    about_or_none: "m_system.about_or_none e n what",
+    about_disk: "m_system.about_disk o name",
+    names_in: "m_system.names_in e who name all",
+    getcwd: "m_system.getcwd n", readlink: "m_system.readlink o name",
+    utime: "m_system.utime e name a b follow",
+    read: "m_system.read e fd n", write: "m_system.write e fd data",
+    isatty: "m_system.isatty o fd",
+    terminal_size: "m_system.terminal_size o fd",
+    urandom: "m_system.urandom o n", variables: "m_system.variables n",
+    shell: "m_system.shell e command variables",
+    processors: "m_system.processors n", uname: "m_system.uname n",
+    leave: "m_system.leave o code", strerror: "m_system.strerror o code"
+  },
   _string: {
     ascii_letters: {text: LETTERS + CAPITALS}, ascii_lowercase: {text: LETTERS},
     ascii_uppercase: {text: CAPITALS}, digits: {text: DIGITS},
@@ -188,10 +208,10 @@ let FIRST = {
 # that is not the one with its name, and the modules that others need.
 let FILES = [
   "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making",
-  "regex"
+  "regex", "system"
 ]
 let USES = {
-  _lang: ["making"], _regex: ["regex"], _string: ["string"],
+  _lang: ["making"], _regex: ["regex"], _string: ["string"], _os: ["system"],
   sys: ["records", "sys"], time: ["records", "strptime", "time"],
   random: ["digests", "random"]
 }

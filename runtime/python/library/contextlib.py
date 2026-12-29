@@ -112,28 +112,32 @@ class closing(AbstractContextManager):
         self.thing.close()
 
 
-class _Redirect(AbstractContextManager):
-    _stream = None
-
+class redirect_stdout(AbstractContextManager):
     def __init__(self, new_target):
         self._new_target = new_target
         self._old_targets = []
 
     def __enter__(self):
-        self._old_targets.append(getattr(sys, self._stream))
-        setattr(sys, self._stream, self._new_target)
+        self._old_targets.append(sys.stdout)
+        sys.stdout = self._new_target
         return self._new_target
 
     def __exit__(self, exctype, excinst, exctb):
-        setattr(sys, self._stream, self._old_targets.pop())
+        sys.stdout = self._old_targets.pop()
 
 
-class redirect_stdout(_Redirect):
-    _stream = "stdout"
+class redirect_stderr(AbstractContextManager):
+    def __init__(self, new_target):
+        self._new_target = new_target
+        self._old_targets = []
 
+    def __enter__(self):
+        self._old_targets.append(sys.stderr)
+        sys.stderr = self._new_target
+        return self._new_target
 
-class redirect_stderr(_Redirect):
-    _stream = "stderr"
+    def __exit__(self, exctype, excinst, exctb):
+        sys.stderr = self._old_targets.pop()
 
 
 class suppress(AbstractContextManager):

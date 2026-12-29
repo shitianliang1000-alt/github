@@ -282,6 +282,14 @@ class MutableSet(Set):
 class Mapping(Collection):
     __slots__ = ()
 
+    @classmethod
+    def __subclasshook__(cls, C):
+        # os.environ, whose class knows nothing about this module.
+        if (cls is Mapping or cls is MutableMapping) and (
+                C.__module__ == "os" and C.__name__ == "_Environ"):
+            return True
+        return NotImplemented
+
     @abstractmethod
     def __getitem__(self, key):
         raise KeyError

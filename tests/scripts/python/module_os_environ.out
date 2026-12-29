@@ -1,0 +1,31 @@
+True True False True False True False
+True False False {'a': 1, 'b': 1}
+0 environ({}) False
+environ({'A': '1', 'B': '2'}) 2 ['A', 'B'] [('A', '1'), ('B', '2')] ['A', 'B'] ['1', '2'] True False None 5 True False True False
+KeyError 'C'
+1
+'1'
+('B', '2')
+KeyError 
+TypeError str expected, not int
+TypeError str expected, not int
+TypeError str expected, not int
+environ({'X': '1', 'Y': '2', 'Z': '3'})
+TypeError str expected, not int
+TypeError str expected, not int
+1 9 {'X': '7', 'Y': '2', 'Z': '3', 'W': '9'} {'X': '1', 'K': '1', 'Y': '2', 'Z': '3', 'W': '9'}
+environ({'X': '1', 'Y': '2', 'Z': '3', 'W': '9', 'K': '2'}) {'X': '1', 'Y': '2', 'Z': '3', 'W': '9', 'K': '2'}
+TypeError unhashable type: '_Environ'
+KeyError 'NO'
+environ({}) None d 1
+False
+[5]
+
+[]
+
+OSError [Errno 22] Invalid argument
+None
+['/bin', '/usr/bin']
+a/b a/b/c ['y', 'z'] ['b/a', 'a/b']
+x/y
+p/q /

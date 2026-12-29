@@ -38,8 +38,8 @@ fn python(path, text, spoken, runtime, as_native) {
   s = python_source.new_state(place, place)
   s.speak = spoken
   s.tell = complain
-  p = python_program.read_program(s, text, runtime + "/python/library")
-  return python_code.compile(p.units, p.mods, runtime, as_native)
+  p = python_program.read_program(s, text, runtime + "/python/library", common.drive() != "")
+  return python_code.compile(p, runtime, as_native)
 }
 
 fn c(path, text, spoken, runtime, as_native) {

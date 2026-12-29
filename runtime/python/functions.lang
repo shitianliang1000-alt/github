@@ -1310,6 +1310,7 @@ fn b_getattr(o, name, otherwise) {
     errors.back_to(frame, handling)
   }
   if v == kinds.MISSING {
+    types.check_left_out(o, name)
     return otherwise
   }
   return v
@@ -1327,6 +1328,9 @@ fn b_hasattr(o, name) {
       throw e
     }
     errors.back_to(frame, handling)
+  }
+  if v == kinds.MISSING {
+    types.check_left_out(o, name)
   }
   return core.truth(v != kinds.MISSING)
 }

@@ -868,12 +868,37 @@ fn get(o, name) {
   return v
 }
 
+# Methods of the library that no part of the program names are not taken in
+# (choose_methods in ../../compiler/python/program.lang). Here somebody wants
+# one of them after all, by a name that was made while the program runs.
+fn check_left_out(o, name) {
+  t = of(o)
+  if kind(o) == kinds.TYPE {
+    t = o
+  }
+  mro = load(t + 24)
+  if mro == 0 {
+    return 0
+  }
+  for i in 0..<load32(mro + 4) {
+    v = dicts.get_name(load(load(mro + 8 + 8 * i) + 16), "__left_out__")
+    if v != kinds.MISSING {
+      for j in 0..<load32(v + 4) {
+        if texts.equal(load(v + 8 + 8 * j), name) {
+          errors.fail5(kinds.NOT_IMPLEMENTED_ERROR, "Lang did not take in the method '", name, "' of '", load(load(mro + 8 + 8 * i) + 8), "': the program has to write its name somewhere")
+        }
+      }
+    }
+  }
+}
+
 fn fail_no_attribute(o, name) {
   sb = core.sb_new()
   k = kind(o)
   if k == kinds.MODULE {
     imports.no_name(o, name)
   }
+  check_left_out(o, name)
   if k == kinds.TYPE {
     texts.add(sb, "type object '")
     texts.add(sb, load(o + 8))

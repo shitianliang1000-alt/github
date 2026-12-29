@@ -56,7 +56,7 @@ export function notes(module) {
 // The errors that a program can get from its host, by their names in Node.js,
 // with the numbers that Linux has for them.
 export const ERRORS = {
-  EPERM: 1, ENOENT: 2, EINTR: 4, EIO: 5, EBADF: 9, EAGAIN: 11, ENOMEM: 12,
+  EPERM: 1, ENOENT: 2, ESRCH: 3, EINTR: 4, EIO: 5, EBADF: 9, EAGAIN: 11, ENOMEM: 12,
   EACCES: 13, EBUSY: 16, EEXIST: 17, EXDEV: 18, ENOTDIR: 20, EISDIR: 21,
   EINVAL: 22, ERR_INVALID_ARG_VALUE: 22, EMFILE: 24, ENOTTY: 25, EFBIG: 27,
   ENOSPC: 28, ESPIPE: 29, EROFS: 30, EPIPE: 32, ENAMETOOLONG: 36, ENOSYS: 38,

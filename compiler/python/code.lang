@@ -89,7 +89,10 @@ fn new_state(units, own, runtime_dir, as_native) {
     # the types that come with them.
     own: {}, types: [],
     # The objects that stand for modules: {addr, m} each.
-    module_objects: [], written: 0, mods: {}
+    module_objects: [], written: 0, mods: {},
+    # The names in texts of the program, and whether it asks for names that
+    # are not written in it.
+    texts: {}, whole: false
   }
   begin = gen.load(c, gen.join_path(runtime_dir, "python/begin.lang"), "py.begin")
   for name in RUNTIME {
@@ -150,9 +153,13 @@ fn try_runtime(runtime_dir, as_native, left_out) {
 # The program's bytes: a WebAssembly module, or with as_native an
 # executable. `units` are its files, the main one first, and `mods` the
 # modules that they import, as program.lang makes them.
-fn compile(units, mods, runtime_dir, as_native) {
+# p is what program.read_program gives.
+fn compile(p, runtime_dir, as_native) {
+  units = p.units
   g = new_state(units, own_modules(units), runtime_dir, as_native)
-  g.mods = mods
+  g.mods = p.mods
+  g.texts = p.texts
+  g.whole = p.whole
   c = g.c
   for u in units {
     look_for_changes(g, u)
@@ -2886,6 +2893,14 @@ fn uses_attribute(f, e) {
       data.use_name(f.g, e.args[2].v)
       return nil
     }
+  }
+  if f.u.library and not f.g.whole {
+    # The library asks for names that it or the program has in texts.
+    for name in keys(f.g.texts) {
+      data.use_name(f.g, name)
+    }
+    f.g.texts = {}
+    return nil
   }
   data.use_all_names(f.g)
 }

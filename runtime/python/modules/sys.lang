@@ -151,6 +151,15 @@ fn executable() {
 }
 
 fn platform() {
+  if NATIVE == 0 {
+    n = system(1019)
+    if n == 1 {
+      return "win32"
+    }
+    if n == 2 {
+      return "darwin"
+    }
+  }
   return "linux"
 }
 
