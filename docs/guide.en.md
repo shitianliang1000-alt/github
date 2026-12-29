@@ -1255,6 +1255,12 @@ sales.lang (15 lines, written in English)
   0 (run with: lang test sales.lang)
 ```
 
+## The second time starts at once
+
+`lang FILE` turns the program into a form that the computer can run directly, and then runs it. It keeps what it has made, so the same program starts at once the next time. When you change the program, or a file that it imports, Lang makes it anew by itself. It asks for permissions every time, just as before.
+
+These files are in `~/.cache/lang`, on Windows in `%LOCALAPPDATA%\lang\cache`. You can delete them whenever you like: Lang makes them again when it needs them. To keep them in another folder, name it in the environment variable `LANG_CACHE`. With `LANG_CACHE=off` nothing is kept.
+
 ## Messages in your language
 
 Error messages, hints and the reports of `lang check`, `test` and `explain` come in all seven languages. Lang picks the language from the program: a program that calls `表示` gets Japanese messages, and one that calls `imprimir` gets Spanish ones. When the words of a program do not decide, its `# lang:` line does, and after that the language of the computer. `--lang` chooses outright, and the environment variable `LANG_MESSAGES` does the same for every program:

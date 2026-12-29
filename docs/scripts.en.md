@@ -168,8 +168,9 @@ Some differences are good to know:
 - The last digit of calculations from `math` can differ from python3's.
 - Memory that is no longer used is not given back yet, so programs that run
   for long and make very much are not for this version.
-- Every run compiles the program first. It takes about 0.05 seconds for C
-  and 0.2 seconds for Python until it starts.
+- The first time, and after a change, the program is compiled. It takes about
+  0.03 seconds for C and 0.2 seconds for Python until it starts. [The second
+  time starts at once](guide.en.md#the-second-time-starts-at-once).
 
 ## How this is checked
 

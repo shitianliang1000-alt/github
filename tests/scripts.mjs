@@ -241,7 +241,10 @@ function shown(out, err, code, folder) {
   return code ? `${text}--- exit ${code}\n` : text;
 }
 
-const env = { ...process.env, LANG: "C", LC_ALL: "C", TZ: "UTC", PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1" };
+const env = {
+  ...process.env, LANG: "C", LC_ALL: "C", TZ: "UTC", LANG_CACHE: "off",
+  PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1",
+};
 
 function execute(command, args, folder, input) {
   return new Promise((done) => {

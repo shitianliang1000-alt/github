@@ -1,14 +1,13 @@
 // What programs get when Node.js runs them: files on the disk, the screen,
 // and what else they ask the system for (system.mjs).
 
-import { spawnSync } from "node:child_process";
 import {
   appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync,
   realpathSync, rmSync, statSync, writeFileSync, writeSync,
 } from "node:fs";
 import { constants } from "node:os";
 import { basename, dirname, join, parse, resolve, sep } from "node:path";
-import { isInside, open } from "./lang.mjs";
+import { isInside, notes, open } from "./lang.mjs";
 import { nodeSystem, withPath } from "./system.mjs";
 
 // Shows bytes on the screen (1) or among the errors (2).
@@ -115,36 +114,61 @@ export function disk(folder = ".") {
   };
 }
 
+// Thrown where a program goes on as another one: {module, name, args}. So the
+// first one has ended, and its memory is free, before the other begins.
+class Next {
+  constructor(program) {
+    this.program = program;
+  }
+}
+
+// Thrown when a program needs a large stack and this thread has none: it has
+// to be started anew, in one that has.
+export class NeedsRoom extends Next {}
+
 // Runs a module, and returns what `open` in lang.mjs does. A program that it
-// makes and starts (the lang command does) runs here too, in its place: when
-// that has windows, it is the one that this returns.
+// makes and starts (the lang command does) runs here too, in its place, and is
+// the one that this returns.
 //   name     where the module's file is
 //   folder   where names of files without a folder are looked for (the folder
 //            of this process when missing)
-export function openWithNode(module, { args = [], name = "", write = show, byLine = false, folder } = {}) {
+//   flat     whether there is no large stack here, and NeedsRoom is wanted
+export function openWithNode(module, {
+  args = [], name = "", write = show, byLine = false, folder, flat = false,
+} = {}) {
   // Programs in Lang get paths with /, on Windows too.
   name = name.replaceAll(sep, "/");
   const world = { write, byLine, files: disk(folder) };
-  let shown = null;
-  // When nobody reads what a program writes any more (`lang a.lang | head`),
-  // it ends as if the system had ended it: with the number that the shell has
-  // for the signal SIGPIPE.
-  const opened = (wasm, itsWorld) => {
-    try {
-      return open(wasm, itsWorld);
-    } catch (e) {
-      if (e.code !== "EPIPE") throw e;
-      return { code: 128 + 13 };
+  const opened = (program) => {
+    for (;;) {
+      if (flat && notes(program.module).deep === true) throw new NeedsRoom(program);
+      try {
+        return open(program.module, { ...world, name: program.name, args: program.args });
+      } catch (e) {
+        if (e instanceof Next && !(e instanceof NeedsRoom)) {
+          program = e.program;
+        } else if (e.code === "EPIPE" || e.code === "ECONNRESET") {
+          // When nobody reads what a program writes any more (`lang a.lang |
+          // head`), it ends as if the system had ended it: with the number
+          // that the shell has for the signal SIGPIPE.
+          return { code: 128 + 13 };
+        } else {
+          throw e;
+        }
+      }
     }
   };
   const start = (bytes, itsName, itsArgs) => {
-    const program = opened(new WebAssembly.Module(bytes), { ...world, name: itsName, args: itsArgs });
-    if (program.windows) shown = program;
-    return program.code;
+    throw new Next({ module: new WebAssembly.Module(bytes), name: itsName, args: itsArgs });
   };
-  const again = (itsArgs) => opened(module, { ...world, name, args: itsArgs }).code;
+  const again = (itsArgs) => opened({ module, name, args: itsArgs }).code;
+  const deeper = () => {
+    if (flat) throw new NeedsRoom({ module, name, args });
+  };
   // A program that a signal ended counts as the shell does it.
   const shell = (command, input) => {
+    // Loading it takes time, and only few programs need it.
+    const { spawnSync } = process.getBuiltinModule("node:child_process");
     const { status, signal, stdout } = spawnSync(command, {
       shell: true, input, cwd: folder, stdio: ["pipe", "pipe", "inherit"], maxBuffer: 2 ** 30,
     });
@@ -152,10 +176,9 @@ export function openWithNode(module, { args = [], name = "", write = show, byLin
     return { code: status ?? 128 + (constants.signals[signal] ?? 0), output: stdout };
   };
   world.system = nodeSystem({
-    write, start, again, shell, folder, lead: (path) => whereIs(path, folder),
+    write, start, again, deeper, shell, folder, lead: (path) => whereIs(path, folder),
   });
-  const program = opened(module, { ...world, name, args });
-  return shown ?? program;
+  return opened({ module, name, args });
 }
 
 // The same for a program without windows: returns the number that it ends

@@ -11,8 +11,18 @@ import "slots"
 # is_file(path): whether it can be read (a folder cannot).
 fn b_is_file(path) {
   core.want_text(path, 1, named("is_file"))
-  p = core.utf8_encode(path)
-  return core.truth(host_file_size(p, core.BYTES) >= 0)
+  # Without looking into it: what comes through a pipe can be read only once.
+  kind = bit_and(load32(about(core.c_text(path)) + 24), 61440)
+  is = core.truth(kind != 0 and kind != 16384)
+  if NATIVE == 0 {
+    if kind == 0 {
+      # In a browser there is no such call.
+      p = core.utf8_encode(path)
+      is = core.truth(host_file_size(p, core.BYTES) >= 0)
+    }
+  }
+  core.watch(path, is)
+  return is
 }
 
 # text_or_nil(path): the text in a file, or nil when it is none.
@@ -52,6 +62,8 @@ fn b_env(name) {
 # complain(text): the text as a line of its own among the errors.
 fn b_complain(t) {
   core.want_text(t, 1, named("complain"))
+  # It has to be said again next time (watched_files).
+  core.WATCHED = 0
   core.out_flush()
   p = core.utf8_encode(t)
   n = core.BYTES
@@ -158,12 +170,17 @@ fn is_screen(file) {
 fn b_run_program(bytes, name, arguments) {
   core.want_list(bytes, 1, named("run_program"))
   core.want_text(name, 2, named("run_program"))
-  core.want_list(arguments, 3, named("run_program"))
   n = core.llen(bytes)
-  data = core.alloc(n + 1)
+  data = core.alloc_plain(n + 1)
   for i in 0..<n {
     store8(data + i, core.untag(core.lget(bytes, i)))
   }
+  go_on_as(data, n, name, arguments)
+}
+
+# The same for a program of n bytes that are in memory.
+fn go_on_as(data, n, name, arguments) {
+  core.want_list(arguments, 3, named("run_program"))
   core.out_flush()
   many = core.llen(arguments)
   if NATIVE == 1 {
@@ -191,6 +208,147 @@ fn b_run_program(bytes, name, arguments) {
     host_exit(system(1005, data, n, words, size, real(core.c_text(name))))
   }
   unreachable()
+}
+
+# ---------------------------------------------------------------- programs that are kept
+#
+# For compiler/cache.lang.
+
+# watch_files(): from now on the names of the files that the command looks for
+# or reads are noted, each with what it has found: true or false when it only
+# asked whether the file is there, or the file_hash of what it has read.
+fn b_watch_files() {
+  core.WATCHED = core.list_new(64)
+  return 0
+}
+
+# watched_files(): these names, each followed by what was found, or nil when
+# something was said since then.
+fn b_watched_files() {
+  l = core.WATCHED
+  core.WATCHED = 0
+  return l
+}
+
+# file_hash(path): a number for what is in a file, or nil when it is none that
+# can be read twice.
+fn b_file_hash(path) {
+  core.want_text(path, 1, named("file_hash"))
+  p = plain_file(path)
+  if p == 0 {
+    return 0
+  }
+  return core.small(core.hash_bytes(p, core.BYTES))
+}
+
+# What is in a file, or 0. BYTES says how much it is.
+fn plain_file(path) {
+  if bit_and(load32(about(core.c_text(path)) + 24), 61440) != 32768 {
+    return 0
+  }
+  name = core.utf8_encode(path)
+  n = core.BYTES
+  size = host_file_size(name, n)
+  if size < 0 {
+    return 0
+  }
+  p = core.alloc_plain(size + 1)
+  got = host_file_read(name, n, p, size)
+  if got < 0 {
+    return 0
+  }
+  core.BYTES = got
+  return p
+}
+
+# What the system knows about the file with this name (stat): all 0 when there
+# is none.
+fn about(name) {
+  into = core.alloc_plain(144)
+  mem_fill(into, 0, 144)
+  system(4, real(name), real(into))
+  return into
+}
+
+# file_stamp(path): a number that is another one when the file was changed, 0
+# without a file.
+fn b_file_stamp(path) {
+  core.want_text(path, 1, named("file_stamp"))
+  p = core.utf8_encode(path)
+  return core.small(host_file_exists(p, core.BYTES))
+}
+
+# private_folder(path): whether this folder is there and nobody but the user
+# can write to it. Makes it when it is missing, and those that it is in; but not
+# in a folder of somebody else, such as that of the user who has called sudo.
+fn b_private_folder(path) {
+  core.want_text(path, 1, named("private_folder"))
+  name = core.c_text(path)
+  is = about(name)
+  if load32(is + 24) == 0 {
+    make_folders(name)
+    is = about(name)
+  }
+  kind = bit_and(load32(is + 24), 61458)
+  return core.truth(kind == 16384 and load32(is + 28) == system(102))
+}
+
+fn make_folders(name) {
+  # Whether something can be made in the folder before: in the user's own, and
+  # where everybody can, as in /tmp. A name without a folder is in this one.
+  can = load8(name) != 47
+  i = 1
+  while load8(name + i - 1) != 0 {
+    c = load8(name + i)
+    if c == 0 or c == 47 {
+      store8(name + i, 0)
+      is = about(name)
+      if load32(is + 24) == 0 and can {
+        system(83, real(name), 448)
+        is = about(name)
+      }
+      store8(name + i, c)
+      can = load32(is + 28) == system(102) or bit_and(load32(is + 24), 2) != 0
+    }
+    i += 1
+  }
+}
+
+# rename_file(path, name): gives a file another name, in place of the file that
+# had it. Whether that worked.
+fn b_rename_file(path, name) {
+  core.want_text(path, 1, named("rename_file"))
+  core.want_text(name, 2, named("rename_file"))
+  return core.truth(system(82, real(core.c_text(path)), real(core.c_text(name))) >= 0)
+}
+
+# remove_file(path): whether that worked.
+fn b_remove_file(path) {
+  core.want_text(path, 1, named("remove_file"))
+  return core.truth(system(87, real(core.c_text(path))) >= 0)
+}
+
+# run_kept(path, hash, name, arguments): goes on as the program in this file,
+# like run_program. Returns false when what is in it has another file_hash.
+fn b_run_kept(path, hash, name, arguments) {
+  core.want_text(path, 1, named("run_kept"))
+  core.want_text(name, 3, named("run_kept"))
+  p = plain_file(path)
+  n = core.BYTES
+  if p == 0 or core.small(core.hash_bytes(p, n)) != hash {
+    return 2
+  }
+  go_on_as(p, n, name, arguments)
+}
+
+# deep_calls(): says that functions call each other many levels deep from here
+# on. A module has little room for that at first, and then starts again where
+# there is more (host/run.mjs): so nothing may have been written before.
+fn b_deep_calls() {
+  if NATIVE == 0 {
+    system(1017)
+  }
+  return 0
 }
 
 # In an executable: the number of an open file with the program in it. Its

@@ -54,6 +54,7 @@ import "../language/languages" as languages
 import "../language/messages" as messages
 import "../language/rewrite" as rewrite
 import "../language/tree" as tree
+import "cache"
 import "checking"
 import "common"
 import "gen"
@@ -259,6 +260,8 @@ fn compiled(o, runtime, as_native) {
   # A mistake can only be shown with its line in what runs here, or in a page.
   with_text = o.todo != "build" or is_page(o)
   front = reader.new_reader(common.asked(o), common.system_language(), with_text)
+  # What comes through a pipe can be read only once.
+  front.given[o.file] = text
   return gen.compile(o.file, runtime, as_native, false, front)
 }
 
@@ -299,6 +302,23 @@ let NATIVE = not ends_with(own_path(), ".wasm")
 fn run(program, name, arguments, o) {
   approve(program.needs, o)
   run_program(program.bytes, name, arguments)
+}
+
+# Runs a file. When nothing has changed since the last time, it is not compiled
+# again.
+fn run_file(o, runtime) {
+  arguments = o.files[2..len(o.files)]
+  kept = cache.find(o, runtime)
+  if kept != nil {
+    languages.read_in(kept.speaks)
+    approve(kept.needs, o)
+    run_kept(kept.path, kept.hash, o.file, arguments)
+  }
+  deep_calls()
+  watch_files()
+  program = compiled(o, runtime, NATIVE)
+  cache.keep(program, o, runtime)
+  run(program, o.file, arguments, o)
 }
 
 # Runs a text that is in no file. With `answers` it shows its value.
@@ -457,6 +477,9 @@ common.speak_to_user(o)
 if o.mistake != nil {
   wrong(o.mistake[1], o.mistake[2])
 }
+if o.session or o.todo != "run" {
+  deep_calls()
+}
 if o.session {
   input = session.compiled(o, runtime_folder(o.runtime), NATIVE)
   run(input.program, input.name, [], o)
@@ -504,5 +527,5 @@ if o.todo == "build" {
 } else if o.todo == "eval" {
   run_text(CODE, join(o.files, " "), true, o, runtime)
 } else {
-  run(compiled(o, runtime, NATIVE), o.file, o.files[2..len(o.files)], o)
+  run_file(o, runtime)
 }

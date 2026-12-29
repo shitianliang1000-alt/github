@@ -39,10 +39,10 @@
 // line, and the > at the end. ⟨200b⟩ is the character with this number
 // (tests/characters.mjs).
 
-import { execFile, spawn } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import {
-  closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync,
-  rmSync, statSync, symlinkSync, writeFileSync,
+  chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync,
+  realpathSync, rmSync, statSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, join, parse, resolve } from "node:path";
@@ -66,6 +66,7 @@ const start = program.endsWith(".wasm")
 
 const env = {
   ...process.env, LANG: "C", LC_ALL: "C", TZ: "UTC", LANG_TEST: "a value of the environment",
+  LANG_CACHE: "off",
 };
 for (const name of ["LANG_MESSAGES", "KOTOBA_LANG", "FORCE_COLOR", "NO_COLOR"]) delete env[name];
 
@@ -282,8 +283,92 @@ async function fullDisk() {
   return ended === 1 && said === want ? "" : `it ended with ${ended}, and said: ${said}`;
 }
 
+// A program that has not changed since the last time is not compiled again,
+// and nobody can tell from what it does (compiler/cache.lang). Returns what is
+// wrong, or nothing.
+function programsAreKept() {
+  const folder = mkdtempSync(join(realpathSync.native(tmpdir()), "lang-command-"));
+  const kept = join(folder, "kept");
+  const save = (name, text) => writeFileSync(join(folder, name), text);
+  const names = () => (existsSync(kept) ? readdirSync(kept).sort() : []);
+  // The file that is written last for a program is another one afterwards.
+  const made = () => names().filter((name) => name.endsWith(".files"))
+    .map((name) => `${name} ${statSync(join(kept, name), { bigint: true }).ino}`).join();
+  const wrong = [];
+  const run = (what, words, want, compiles, more = {}) => {
+    const before = made();
+    const [first, ...rest] = [...start, ...words];
+    const { stdout, stderr, status } = spawnSync(first, rest, {
+      cwd: folder, encoding: "utf8", env: { ...env, LANG_CACHE: "kept", ...more },
+    });
+    const got = `${stdout}${stderr}${status || ""}`;
+    if (got !== want) wrong.push(`${what}: it said ${JSON.stringify(got)}`);
+    if ((made() !== before) !== compiles) wrong.push(`${what}: ${compiles ? "not compiled" : "compiled"} again`);
+  };
+  save("shop.lang", "let PRICE = 100\n");
+  save("a.lang", 'import "shop"\nprint(shop.PRICE)\nprint(args())\n');
+  run("the first time", ["a.lang"], "100\n[]\n", true);
+  run("the second time", ["a.lang"], "100\n[]\n", false);
+  run("with words for the program", ["a.lang", "b", "c"], '100\n["b", "c"]\n', false);
+  save("shop.lang", "let PRICE = 120\n");
+  run("another price in the file that it imports", ["a.lang"], "120\n[]\n", true);
+  run("the same again", ["a.lang"], "120\n[]\n", false);
+  run("messages in another language", ["--lang", "ja", "a.lang"], "120\n[]\n", true);
+  run("off", ["a.lang"], "120\n[]\n", false, { LANG_CACHE: "off" });
+  for (const name of names()) if (name.endsWith(".program")) save(`kept/${name}`, "damaged");
+  run("a kept program that is damaged", ["a.lang"], "120\n[]\n", true);
+
+  // It asks for its permissions every time, in the language of the program.
+  save("b.lang", '必要 ファイル.読む "."\n表示(ファイル読込("b.txt"))\n');
+  save("b.txt", "7");
+  const asks = `このプログラムは次の権限を求めています:\n  • ファイルの読み取り: .  (${folder.replaceAll("\\", "/")})\n`
+    + "許可する場合は --allow を付けて実行してください。\n3";
+  run("a program with permissions", ["b.lang"], asks, true);
+  run("its permissions the second time", ["b.lang"], asks, false);
+  run("when they are given", ["--allow", "b.lang"], "7\n", false);
+
+  // Mistakes and warnings come every time.
+  save("c.lang", "print(1 +\n");
+  save("d.c", '#include <stdio.h>\nint main(void) { printf("%d\\n", 1.5 > 1); return 0; }\n#warning here\n');
+  const once = (words) => spawnSync(start[0], [...start.slice(1), ...words], { cwd: folder, encoding: "utf8", env });
+  for (const name of ["c.lang", "d.c"]) {
+    const { stdout, stderr, status } = once([name]);
+    if (stderr === "") wrong.push(`${name}: nothing was said about it`);
+    run(`${name}, the first time`, [name], `${stdout}${stderr}${status || ""}`, false);
+    run(`${name}, the second time`, [name], `${stdout}${stderr}${status || ""}`, false);
+  }
+
+  // A file that was missing, and is there now.
+  save("e.py", "try:\n    import tax\n    print(tax.rate)\nexcept ImportError:\n    print('none')\n");
+  run("Python", ["e.py"], "none\n", true);
+  run("Python again", ["e.py"], "none\n", false);
+  save("tax.py", "rate = 10\n");
+  run("Python with a new module", ["e.py"], "10\n", true);
+
+  // When there are too many, all go, but nothing that belongs to somebody else.
+  for (let i = 1; i <= 1001; i++) save(`kept/${i}.program`, "");
+  save("kept/notes.txt", "mine");
+  save("f.lang", "print(1)\n");
+  run("many programs", ["f.lang"], "1\n", true);
+  if (names().length !== 3 || !names().includes("notes.txt")) wrong.push(`then there are ${names().length} files`);
+
+  if (process.platform !== "win32") {
+    // What comes through a pipe can be read only once.
+    for (const n of [1, 2]) {
+      const line = `echo 'print(${n})' | ${start.map((w) => `'${w}'`).join(" ")} /dev/stdin`;
+      const got = spawnSync("sh", ["-c", line], { cwd: folder, encoding: "utf8", env: { ...env, LANG_CACHE: "kept" } });
+      if (got.stdout !== `${n}\n`) wrong.push(`a program from a pipe: ${got.stdout}${got.stderr}`);
+    }
+    // Others could put programs there.
+    chmodSync(kept, 0o777);
+    run("a folder for everybody", ["a.lang"], "120\n[]\n", false);
+  }
+  rmSync(folder, { recursive: true, force: true });
+  return wrong.join("\n  ");
+}
+
 if (topics.length === 0 && !options.write) {
-  const cases = { "output that nobody reads": closedPipe };
+  const cases = { "output that nobody reads": closedPipe, "programs that are kept": programsAreKept };
   if (existsSync("/dev/full")) cases["output to a full disk"] = fullDisk;
   for (const [name, works] of Object.entries(cases)) {
     const wrong = await works();

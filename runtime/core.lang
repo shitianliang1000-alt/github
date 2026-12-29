@@ -427,6 +427,11 @@ fn out_flush() {
 # The disk is full, or something like that. A program whose output is lost
 # must not end as if all was well.
 fn out_lost(error) {
+  if error == -104 {
+    # Nobody reads it any more, and part of it was never read. That is no
+    # mistake: the program ends as it does when a pipe is closed (SIGPIPE).
+    host_exit(128 + 13)
+  }
   LINE = 0
   show_error(said("file"), say1(said("could not write the output: \{}"), os_text(error)), 0, 0)
   out_flush()
@@ -4973,6 +4978,38 @@ fn fail_file(path, error, use) {
 }
 
 # The bytes of a file, in new memory; BYTES says how many.
+# While the lang command compiles, the files that it looks for: a list of
+# names, each followed by what it has found (see watch_files in command.lang).
+var WATCHED = 0
+
+fn watch(path, found) {
+  if WATCHED != 0 {
+    lpush(WATCHED, path)
+    lpush(WATCHED, found)
+  }
+}
+
+# A number for n bytes: when one of them changes, so does the number.
+fn hash_bytes(p, n) {
+  h = n
+  while n >= 8 {
+    h = hash_on(h, load(p))
+    p += 8
+    n -= 8
+  }
+  last = 0
+  for i in 0..<n {
+    last = shift_left(last, 8) + load8(p + i)
+  }
+  return bit_and(hash_on(h, last), 1152921504606846975)
+}
+
+fn hash_on(h, x) {
+  x *= 7809847782465536322
+  x = bit_xor(x, shift_right(x, 47)) * 5545529020109919103
+  return bit_xor(h, x) * 7046029254386353131 + 1442695040888963407
+}
+
 fn read_file(path, name) {
   want_text(path, 1, name)
   p = utf8_encode(path)
@@ -4985,6 +5022,9 @@ fn read_file(path, name) {
   got = host_file_read(p, n, buf, size)
   if got < 0 {
     fail_file(path, got, 1)
+  }
+  if WATCHED != 0 {
+    watch(path, small(hash_bytes(buf, got)))
   }
   BYTES = got
   return buf
@@ -5039,6 +5079,7 @@ fn b_file_exists(path) {
   if found < 0 {
     fail_file(path, found, 1)
   }
+  watch(path, truth(found > 0))
   return truth(found > 0)
 }
 

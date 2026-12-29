@@ -34,7 +34,7 @@ fn check_all(o, runtime) {
       # Its mistakes end the command.
       scripts.compile(file, text, o.language, runtime, false)
     } else {
-      look_at(file, o, found)
+      look_at(file, text, o, found)
     }
   }
   common.speak_like(found.languages, o)
@@ -53,8 +53,9 @@ fn check_all(o, runtime) {
   return 0
 }
 
-fn look_at(file, o, found) {
+fn look_at(file, text, o, found) {
   front = reader.new_reader(common.asked(o), common.system_language(), true)
+  front.given[file] = text
   front.found = found
   try {
     gen.look_over(file, front)

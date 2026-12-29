@@ -2,9 +2,9 @@
 
 [日本語](spec.ja.md) · [Guide](guide.en.md) · [Functions and keywords](reference.md) · [Compatibility](compatibility.en.md)
 
-This page says exactly what a Lang program means. To learn Lang, start with the [guide](guide.en.md), which goes step by step. This page is for looking up details, and for people who work on Lang itself: the new compiler, which is written in Lang, has to do what is described here.
+This page says exactly what a Lang program means. To learn Lang, start with the [guide](guide.en.md), which goes step by step. This page is for looking up details, and for people who work on Lang itself.
 
-The examples are tests. For every change, each of them is run with the `lang` command and with the new compiler, and has to print what is shown below it. [What compiled programs cannot do yet](#what-compiled-programs-cannot-do-yet) is listed at the end; examples that use it are run with the `lang` command only.
+The examples are tests. For every change, each of them is run as an executable file and as WebAssembly, and has to print what is shown below it both times.
 
 An **error** in this page stops the program with a message, unless the program [catches](#errors) it.
 
@@ -24,7 +24,7 @@ An **error** in this page stops the program with a message, unless the program [
 - [Permissions](#permissions)
 - [Tests](#tests)
 - [Limits](#limits)
-- [What compiled programs cannot do yet](#what-compiled-programs-cannot-do-yet)
+- [What depends on the computer](#what-depends-on-the-computer)
 
 ## The text of a program
 
@@ -1110,10 +1110,6 @@ When there is no memory left, the program ends at once with an error of the kind
 
 Programs written in [Python and C](scripts.en.md) have rules of their own.
 
-## What compiled programs cannot do yet
+## What depends on the computer
 
-The [compiler that is written in Lang](../bootstrap/README.md) does everything on this page.
-
-It can also do what the `lang` command cannot do yet: [blocks after calls](#blocks-after-calls), functions that [keep the variables of a round](#loops), [windows](windows.en.md), and [matrices and vectors](matrices.en.md) with the operator `@`.
-
-How deep calls can go depends on the computer.
+How deep calls can go, and how much memory a program can have.

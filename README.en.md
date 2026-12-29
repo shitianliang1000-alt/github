@@ -27,7 +27,7 @@ Lang is a new programming language made for **everyone**, not only for programme
 - **Real units.** Watts times hours is energy; kilometres over hours is speed. Adding `5 km + 3 kg` is an error, not a number.
 - **Safe to run.** A program declares at the top which files it reads or writes, and it can do nothing else. `lang explain` tells you what a program does before you run it. There is no network access at all.
 
-The `lang` command is written in Lang itself. Its compiler compiles itself, and turns programs into WebAssembly or into executable files for Linux ([more](bootstrap/README.md)). At first Lang was written in Rust. That version is still here, to check that both give the same results.
+The `lang` command is written in Lang itself. Its compiler compiles itself, and turns programs into WebAssembly or into executable files for Linux ([more](bootstrap/README.md)).
 
 ## First steps
 
@@ -38,7 +38,7 @@ The `lang` command is written in Lang itself. Its compiler compiles itself, and 
 
 ## Speed
 
-These are programs in Lang that the new compiler made into executable files, and the same programs in Python (start to finish; Linux, four processors of an Intel Xeon at 2.3 GHz, Python 3.13).
+These are programs in Lang that the compiler made into executable files, and the same programs in Python (start to finish; Linux, four processors of an Intel Xeon at 2.3 GHz, Python 3.13).
 
 | program | what it does | Lang | Python | |
 |---|---|---:|---:|---:|
@@ -62,7 +62,7 @@ Calculations with matrices, the kind that AI needs, are compared with NumPy (2.5
 
 Single operations are closer, and NumPy is faster at some of them ([in detail](docs/matrices.en.md#how-fast-it-is)). Compiling takes 0.05 to 0.1 s per program on top of that. Reproduce: `node bench/run.mjs build/stage3.wasm` (it also checks that the output matches the Python versions).
 
-The `lang` command carries out a program step by step. That is slower than this, and for programs with many loops slower than Python too. Once the new compiler does everything the `lang` command does, it will replace it.
+`lang FILE` compiles a program in the same way and then runs it. It keeps what it has made, so you wait for the compiler only the first time, and after a change ([more](docs/guide.en.md#the-second-time-starts-at-once)).
 
 ## Why a new language, and why now
 

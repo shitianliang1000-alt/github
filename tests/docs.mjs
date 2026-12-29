@@ -47,7 +47,7 @@ const program = resolve(command);
 const start = program.endsWith(".wasm")
   ? [process.execPath, join(root, "host/run.mjs"), "--allow", program]
   : [program];
-const env = { ...process.env, LANG: "C", LC_ALL: "C", NO_COLOR: "1" };
+const env = { ...process.env, LANG: "C", LC_ALL: "C", NO_COLOR: "1", LANG_CACHE: "off" };
 delete env.LANG_MESSAGES;
 
 let passed = 0;

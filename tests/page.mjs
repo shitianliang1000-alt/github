@@ -28,7 +28,7 @@ if (!module) {
 // Starts a program that serves its own page. BROWSER keeps it from opening
 // one itself.
 async function serve(command, args, cwd = work) {
-  const program = spawn(command, args, { cwd, env: { ...process.env, BROWSER: "true", LC_ALL: "en" } });
+  const program = spawn(command, args, { cwd, env: { ...process.env, BROWSER: "true", LC_ALL: "en", LANG_CACHE: "off" } });
   let said = "";
   const ended = new Promise((done) => program.on("exit", (code) => done(code)));
   const url = await new Promise((done, fail) => {

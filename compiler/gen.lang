@@ -6342,6 +6342,12 @@ fn assemble(c, start) {
   deep = "false"
   if may_nest(c) {
     deep = "true"
+    for fr in c.funcs {
+      if fr.name == "command.b_deep_calls" {
+        # The lang command: it says when it comes to that.
+        deep = "\"later\""
+      }
+    }
   }
   notes = "\"deep\": " + deep + ", \"needs\": " + permissions.as_json(c.needs)
   wasm.append(sec, wasm.utf8("\{" + notes + "\}"))

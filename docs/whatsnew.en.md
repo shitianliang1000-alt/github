@@ -14,7 +14,7 @@ This is the first version. Until it is released, this section can still change.
 - Numbers are exact. Units and money are part of a number.
 - A program declares which files it touches, and can touch nothing else.
 - One `lang` command for Linux, macOS and Windows that needs nothing else, a playground in the browser, and an extension for VS Code.
-- For the curious: a new compiler that is written in Lang and compiles itself. It is not finished yet.
+- For the curious: Lang is written in Lang, and its compiler compiles itself.
 
 ### The language
 
@@ -33,7 +33,7 @@ The [specification](spec.en.md) says exactly what a program means, and the page 
 
 ### The tools
 
-- **`lang`** runs and tests programs, finds mistakes without running them, explains what a program does, translates it, and mends it. Messages show the place and say what to write instead. Without a file it runs one line at a time.
+- **`lang`** runs and tests programs, finds mistakes without running them, explains what a program does, translates it, and mends it. Messages show the place and say what to write instead. Without a file it runs one line at a time. A program that has not changed [starts at once](guide.en.md#the-second-time-starts-at-once).
 - **Installing** [takes one line](../README.en.md#getting-started). Nothing else is needed.
 - **[The playground](../web/README.md)** is one HTML file that works inside the browser alone. The result changes while you write, and programs with windows run too. You can put a window together from drawings of its parts. It suggests words, mends mistakes, and finds out by itself which language a program is in. Nothing you write is sent anywhere.
 - **[The extension for VS Code](../editors/vscode/README.md)** colors programs, lists the parts and words to choose from, suggests words and says what they do, underlines mistakes and mends them, and runs, tests and translates programs. A program with windows opens them beside it, and they change as you change the program. It works without the `lang` command, too.
@@ -49,14 +49,13 @@ The `lang` command, the compiler inside it and everything that programs need whi
 - They [give back the memory](spec.en.md#memory) that they no longer need while they run, so a window can stay open for days. When there is none left, the program says so in its language, with the line.
 - Its programs can have [windows](windows.en.md), made in a few lines: fields, buttons, tables, charts, [photos and drawings](windows.en.md#pictures). They have the [standard design of the device](windows.en.md#the-look-of-each-device) that they are opened on: iPhone, Mac, Windows, Android or Linux, by day and on a dark screen. A program can choose its [colors](windows.en.md#colors), or [a design of its own](windows.en.md#design): colors by their code, fonts, sizes, corners, shadows and spaces. `lang build split.lang split.html` makes one page of it, to give to others.
 - For these, [a block can follow a call](spec.en.md#blocks-after-calls): `button "Add" { … }`. It works with functions of your own, too.
-- Only its programs have [matrices and vectors](matrices.en.md), for statistics and AI. The same page compares them with NumPy.
+- [Matrices and vectors](matrices.en.md) are there for statistics and AI. The same page compares them with NumPy.
 - It runs [programs written in Python and C](scripts.en.md) too, just like that: `lang prices.py`, `lang mean.c`. Errors come in the words of that language, and neither Python nor a C compiler is needed.
 
 It cannot do everything yet: it makes executables for Linux only, for one ([what is still missing](../bootstrap/README.md#what-the-compiler-does-not-do-yet)).
 
 ### Good to know
 
-- Because the `lang` command runs line by line, programs with many loops take longer than in Python. They will become fast when the new compiler replaces it.
 - This is a version for trying things out. Before 1.0.0, a meaning can still change; this page will say so.
 
 ### If you know Lang as Kotoba

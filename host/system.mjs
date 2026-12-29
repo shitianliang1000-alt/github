@@ -43,11 +43,14 @@ export function withPath(name, todo) {
 //   write    gets what the program writes (nothing: it goes to the screen)
 //   start    runs a module, for call 1005
 //   again    runs this program again, for call 1009
+//   deeper   called when the lang command needs a large stack from now on, for
+//            call 1017
 //   shell    runs a command of the shell, for call 1010
 //   lead     follows the links in a path, for call 1006
 //   folder   where names of files without a folder are looked for
 export function nodeSystem({
-  write = null, start = null, again = null, shell = null, lead = null, folder = null,
+  write = null, start = null, again = null, deeper = null, shell = null, lead = null,
+  folder = null,
 } = {}) {
   // Where names of files without a folder are looked for. The program can
   // change it; a thread of Node.js cannot change that of the process.
@@ -357,6 +360,10 @@ export function nodeSystem({
       // Asked for this, Node.js also gets the terminals of Windows ready. In a
       // thread of its own it does not know.
       return (n === 1 ? process.stdout : process.stderr).hasColors?.() ?? true ? 1 : 0;
+    },
+    1017() {
+      deeper?.();
+      return 0;
     },
     // Where a folder leads, for the question whether a program may run.
     1006(call) {

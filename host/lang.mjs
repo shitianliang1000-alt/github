@@ -43,7 +43,8 @@ function placesIn(stack) {
 
 // What the compiler says about a program:
 //   deep   whether it may call functions many levels deep, so that it needs a
-//          large stack
+//          large stack. The lang command has "later" there: it says so itself
+//          when it comes to that (call 1017)
 //   needs  what it declares: ["files.read", folder], ["files.write", folder]
 //          and ["env"]. Programs written in Python and C cannot declare
 //          anything: they have ["everything"].
