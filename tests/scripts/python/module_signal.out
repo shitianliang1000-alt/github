@@ -1,0 +1,34 @@
+0 default_int_handler
+0
+True
+signal 15 SIGTERM
+after
+signal 15 SIGTERM
+after
+ignored <Handlers.SIG_IGN: 1>
+interrupt KeyboardInterrupt()
+finally
+interrupt KeyboardInterrupt()
+finally
+interrupt
+signal 2 SIGINT
+interrupt
+late 10
+ValueError signal number out of range
+OSError [Errno 22] Invalid argument
+TypeError 'str' object cannot be interpreted as an integer
+TypeError signal handler must be signal.SIG_IGN, signal.SIG_DFL, or a callable object
+TypeError signal handler must be signal.SIG_IGN, signal.SIG_DFL, or a callable object
+ValueError signal number out of range
+Interrupt
+Terminated
+None
+5
+ValueError 99 is not a valid Signals
+1
+0
+[<Signals.SIGHUP: 1>, <Signals.SIGINT: 2>, <Signals.SIGQUIT: 3>] 62 0 <Handlers.SIG_IGN: 1> 65
+17 SIGCHLD SIGIO 64 [<Signals.SIGHUP: 1>, <Signals.SIGINT: 2>, <Signals.SIGQUIT: 3>]
+2 True 1 15 3
+None
+end

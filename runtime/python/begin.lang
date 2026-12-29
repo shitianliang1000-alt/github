@@ -2,6 +2,7 @@
 # How a program written in Python starts and ends.
 
 import "../core"
+import "../linux"
 import "arith"
 import "calls"
 import "dicts"
@@ -10,6 +11,7 @@ import "files"
 import "kinds"
 import "ops"
 import "show"
+import "signals"
 import "texts"
 import "trace"
 import "types"
@@ -17,12 +19,15 @@ import "types"
 # What the program wants to be called at the end, or 0: a list of tuples
 # (function, arguments, dict with names).
 var AT_END = 0
+# Whether somebody has pressed Ctrl+C, and nothing has dealt with it.
+var INTERRUPTED = 0
 
 fn begin() {
   core.rt_start()
   errors.begin()
   types.begin()
   files.begin()
+  signals.begin()
 }
 
 # Runs the code of the main file, whose place in the table this is.
@@ -45,6 +50,7 @@ fn code_after(e) {
   }
   report(e)
   if errors.is_a(e, kinds.KEYBOARD_INTERRUPT) {
+    INTERRUPTED = 1
     return 130
   }
   return 1
@@ -110,5 +116,12 @@ fn end_quickly(code) {
     code = 120
   }
   core.out_flush()
+  if NATIVE == 1 {
+    if INTERRUPTED == 1 {
+      # The shell wants to know that it was that.
+      linux.set_answer(2, 0)
+      system(62, system(39), 2)
+    }
+  }
   host_exit(code)
 }

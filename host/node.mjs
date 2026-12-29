@@ -2,13 +2,13 @@
 // and what else they ask the system for (system.mjs).
 
 import {
-  appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync,
-  realpathSync, rmSync, statSync, writeFileSync, writeSync,
+  appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync,
+  readFileSync, readlinkSync, realpathSync, rmSync, statSync, writeFileSync, writeSync,
 } from "node:fs";
-import { constants } from "node:os";
+import { constants, tmpdir } from "node:os";
 import { basename, dirname, join, parse, resolve, sep } from "node:path";
 import { isInside, notes, open } from "./lang.mjs";
-import { nodeSystem, withPath } from "./system.mjs";
+import { SIGNALS, nodeSystem, withPath } from "./system.mjs";
 
 // Shows bytes on the screen (1) or among the errors (2).
 export function show(fd, data) {
@@ -21,6 +21,8 @@ export function show(fd, data) {
     }
   }
 }
+
+const numberOf = (signal) => Number(Object.keys(SIGNALS).find((n) => SIGNALS[n] === signal) ?? 64);
 
 // Where a whole path really leads: with the links on the way followed, also
 // when its last parts are not there yet.
@@ -177,8 +179,47 @@ export function openWithNode(module, {
     if (status === null && !signal) return null;
     return { status, signal: constants.signals[signal] ?? 0, output: stdout };
   };
+  // Runs another program, and keeps what it writes where `ways` says so (see
+  // call 1020 in system.mjs).
+  const run = ([file, ...words], { cwd, env, input, ways, shell: line, timeout }) => {
+    const { spawnSync } = process.getBuiltinModule("node:child_process");
+    const [reads, writes, complains] = ways;
+    const place = (way, i) => (way === 0 ? i : way === 1 ? "pipe" : way === 2 ? "ignore" : way - 3);
+    // One pipe for both would need two ends; a file has them.
+    let both = null;
+    const stdio = [place(reads, 0), place(writes, 1), place(complains === -1 ? writes : complains, 2)];
+    if (complains === -1) {
+      if (writes === 0) stdio[2] = 1;
+      if (writes === 1) {
+        both = join(mkdtempSync(join(tmpdir(), "lang-")), "written");
+        stdio[1] = openSync(both, "w+");
+        stdio[2] = stdio[1];
+      }
+    }
+    try {
+      const told = spawnSync(file, words, {
+        cwd, env, stdio, maxBuffer: 2 ** 31 - 1, shell: line, windowsHide: true,
+        ...(reads === 1 ? { input } : {}), ...(timeout > 0 ? { timeout, killSignal: "SIGKILL" } : {}),
+      });
+      const late = told.error?.code === "ETIMEDOUT";
+      // A program that ends before it has read everything is no error.
+      if (told.error && (!told.pid || told.error.code === "ENOBUFS")) return { error: told.error.code };
+      const nothing = new Uint8Array(0);
+      return {
+        // Node.js does not name every signal.
+        status: told.status ?? 0, late,
+        signal: told.status === null ? numberOf(told.signal) : 0,
+        kept: [both ? readFileSync(both) : told.stdout ?? nothing, told.stderr ?? nothing],
+      };
+    } finally {
+      if (both) {
+        closeSync(stdio[1]);
+        rmSync(dirname(both), { recursive: true });
+      }
+    }
+  };
   world.system = nodeSystem({
-    write, start, again, deeper, shell, folder, lead: (path) => whereIs(path, folder),
+    write, start, again, deeper, shell, run, folder, lead: (path) => whereIs(path, folder),
   });
   return opened({ module, name, args });
 }

@@ -170,6 +170,18 @@ let MODULES = {
     text_of: "m_tracing.text_of o exception",
     stack_text: "m_tracing.stack_text n"
   },
+  _signals: {
+    beside: "m_processes.beside n", set: "m_interrupts.set e n f",
+    timer: "m_interrupts.timer e which first again",
+    time_left: "m_interrupts.time_left o which", pause: "m_interrupts.pause n"
+  },
+  _processes: {
+    beside: "m_processes.beside n", pipe: "m_processes.pipe n",
+    start: "m_processes.start e paths words names folder ends session",
+    wait: "m_processes.wait e child block",
+    ready: "m_processes.ready e read write limit",
+    run: "m_processes.run e words names folder input ways shell limit"
+  },
   _binary: {
     from_float: "m_binary.from_float e x size",
     to_float: "m_binary.to_float o data"
@@ -229,12 +241,14 @@ let FIRST = {
 # that is not the one with its name, and the modules that others need.
 let FILES = [
   "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making",
-  "regex", "system", "hashes", "tracing", "binary"
+  "regex", "system", "hashes", "tracing", "binary", "processes",
+  "interrupts"
 ]
 let USES = {
   _lang: ["making"], _regex: ["regex"], _string: ["string"], _os: ["system"],
   _digests: ["digests", "hashes"], _traces: ["tracing"],
-  _binary: ["math", "binary"],
+  _binary: ["math", "binary"], _processes: ["system", "processes"],
+  _signals: ["system", "processes", "interrupts"],
   sys: ["records", "sys"], time: ["records", "strptime", "time"],
   random: ["digests", "random"]
 }

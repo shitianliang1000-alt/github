@@ -27,6 +27,7 @@ import "lists"
 import "loops"
 import "ops"
 import "show"
+import "signals"
 import "texts"
 import "types"
 
@@ -514,6 +515,7 @@ fn fill(f) {
   }
   n = system(0, load(f + 16), real(first + left), room - left)
   while n == -4 {
+    signals.look()
     n = system(0, load(f + 16), real(first + left), room - left)
   }
   if n < 0 {
@@ -734,8 +736,11 @@ fn read_all(f) {
       }
     } else {
       n = system(0, load(f + 16), real(load(f + 72)), left)
-      if n < 0 and n != -4 {
-        fail(n, kinds.MISSING)
+      if n < 0 {
+        if n != -4 {
+          fail(n, kinds.MISSING)
+        }
+        signals.look()
       }
       if n == 0 {
         break
@@ -956,6 +961,7 @@ fn put_now(f, p, n) {
     k = system(1, load(f + 16), real(p), n)
     if k < 0 {
       if k == -4 {
+        signals.look()
         continue
       }
       store(f + 88, 0)

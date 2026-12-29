@@ -314,6 +314,11 @@ fn give_back(place) {
 # How often there was no memory: the second time is when there is not even
 # enough to say it.
 var OUT_OF_MEMORY = 0
+# For programs written in Python: up to where in memory the functions that run
+# may have their records (0 when somebody has to look at SIGNALS first), and
+# the signals that came from outside, one bit for each.
+var ROOM_FOR_CALLS = 0
+var SIGNALS = 0
 
 # Ends the program. No `catch` gets this: everything that the program has is
 # in use, so it could do nothing about it.
@@ -428,8 +433,8 @@ fn out_flush() {
 # The disk is full, or something like that. A program whose output is lost
 # must not end as if all was well.
 fn out_lost(error) {
-  if error == -104 {
-    # Nobody reads it any more, and part of it was never read. That is no
+  if error == -104 or error == -32 {
+    # Nobody reads it any more, or part of it was never read. That is no
     # mistake: the program ends as it does when a pipe is closed (SIGPIPE).
     host_exit(128 + 13)
   }

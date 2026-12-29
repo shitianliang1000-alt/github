@@ -1,6 +1,7 @@
 """Weeks, months and years as lists, as texts and as HTML."""
 
 import datetime
+from _names import KindOfNumbers as _KindOfNumbers, Number as _NumberWithName
 
 __all__ = ["IllegalMonthError", "IllegalWeekdayError", "setfirstweekday",
            "firstweekday", "isleap", "leapdays", "weekday", "monthrange",
@@ -38,83 +39,18 @@ _MONTHS = ("January February March April May June July August September "
 _DAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()
 
 
-class _KindOfNumbers(type):
-    """What Day and Month share with the classes of the module enum."""
-
-    def __init__(cls, name, bases, members):
-        cls._all = made = []
-        for i, name in enumerate(members.get("_names", ()),
-                                 members.get("_first")):
-            x = int.__new__(cls, i)
-            x.name = x._name_ = name.upper()
-            x._value_ = i
-            type.__setattr__(cls, x.name, x)
-            made.append(x)
-
-    def __call__(cls, value):
-        for x in cls._all:
-            if x == value:
-                return x
-        raise ValueError(repr(value) + " is not a valid " + cls.__name__)
-
-    def __iter__(cls):
-        return iter(cls._all)
-
-    def __reversed__(cls):
-        return reversed(cls._all)
-
-    def __len__(cls):
-        return len(cls._all)
-
-    def __contains__(cls, value):
-        return value in cls._all
-
-    def __getitem__(cls, name):
-        for x in cls._all:
-            if x.name == name:
-                return x
-        raise KeyError(name)
-
-    def __repr__(cls):
-        return "<enum " + repr(cls.__name__) + ">"
-
-    @property
-    def __members__(cls):
-        return {x.name: x for x in cls._all}
-
-
-class _Number(int):
-    """A number that shows its name."""
-
-    _first = 0
-
+class _Number(_NumberWithName):
     def __repr__(self):
         return "calendar." + self.name
 
-    def __str__(self):
-        return str(int(self))
-
-    @property
-    def value(self):
-        return int(self)
-
-    def __reduce__(self):
-        return type(self), (int(self),)
-
-    def __copy__(self):
-        return self
-
-    def __deepcopy__(self, memo):
-        return self
-
 
 class Month(_Number, metaclass=_KindOfNumbers):
-    _names = _MONTHS
+    _names = [x.upper() for x in _MONTHS]
     _first = 1
 
 
 class Day(_Number, metaclass=_KindOfNumbers):
-    _names = _DAYS
+    _names = [x.upper() for x in _DAYS]
     _first = 0
 
 

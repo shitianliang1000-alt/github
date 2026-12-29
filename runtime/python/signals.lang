@@ -1,0 +1,72 @@
+# raw
+# Signals of the system, such as Ctrl+C. One may come at any moment:
+# linux.fault notes it, and the program looks at it when it calls a function,
+# when it begins another round of a loop, and when it waits for something.
+# Where a program does not run on Linux itself, a signal does what it usually
+# does: Ctrl+C ends the program.
+
+import "../core"
+import "../linux"
+import "calls"
+import "errors"
+import "kinds"
+
+# What the program wants for each signal: a function that is called, USUAL for
+# what usually happens, NOTHING, or 0 when it has not said anything.
+var ANSWERS = 0
+let USUAL = 1
+let NOTHING = 3
+
+fn begin() {
+  if NATIVE == 1 {
+    # A program that was started with & does not listen to Ctrl+C.
+    if linux.answer_to(2) == 0 {
+      linux.listen(2)
+    }
+  }
+}
+
+# The place with what is called for signal n (1 to 64).
+fn place_of(n) {
+  if ANSWERS == 0 {
+    ANSWERS = core.alloc(8 * 65)
+    mem_fill(ANSWERS, 0, 8 * 65)
+  }
+  return ANSWERS + 8 * n
+}
+
+# Does what has to be done about the signals that have come.
+fn look() {
+  if NATIVE == 1 {
+    came = linux.take_signals(errors.room_for(errors.DEPTH))
+    n = 1
+    while came != 0 and n <= 64 {
+      bit = shift_left(1, bit_and(n, 63))
+      if bit_and(came, bit) != 0 {
+        came -= bit
+        if came != 0 {
+          # The next chance for the others comes soon.
+          core.SIGNALS = bit_or(core.SIGNALS, came)
+          core.ROOM_FOR_CALLS = 0
+        }
+        answer(n)
+        return 0
+      }
+      n += 1
+    }
+  }
+  return 0
+}
+
+# Whether something has been done about it.
+fn answer(n) {
+  f = load(place_of(n))
+  if f > 7 {
+    calls.call2(f, core.small(n), kinds.NONE)
+    return 1
+  }
+  if f == 0 and n == 2 {
+    errors.raise(errors.make(kinds.KEYBOARD_INTERRUPT, errors.tuple(0)))
+  }
+  return bit_and(shift_right(f, 1), 1)
+}

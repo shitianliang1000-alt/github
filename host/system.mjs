@@ -41,17 +41,33 @@ export function withPath(name, todo) {
   }
 }
 
+// The names of the signals by the numbers that they have on Linux, which
+// programs in Lang use everywhere.
+export const SIGNALS = Object.fromEntries(("HUP INT QUIT ILL TRAP ABRT BUS FPE KILL USR1 SEGV USR2 "
+  + "PIPE ALRM TERM STKFLT CHLD CONT STOP TSTP TTIN TTOU URG XCPU XFSZ VTALRM PROF WINCH IO PWR SYS")
+  .split(" ").map((name, i) => [i + 1, `SIG${name}`]));
+
+// The variables of an environment, from texts like NAME=value.
+function variables(texts) {
+  const env = {};
+  for (const text of texts) {
+    env[text.slice(0, text.indexOf("="))] = text.slice(text.indexOf("=") + 1);
+  }
+  return env;
+}
+
 //   write    gets what the program writes (nothing: it goes to the screen)
 //   start    runs a module, for call 1005
 //   again    runs this program again, for call 1009
 //   deeper   called when the lang command needs a large stack from now on, for
 //            call 1017
 //   shell    runs a command of the shell, for calls 1004 and 1010
+//   run      runs another program, for call 1020
 //   lead     follows the links in a path, for call 1006
 //   folder   where names of files without a folder are looked for
 export function nodeSystem({
-  write = null, start = null, again = null, deeper = null, shell = null, lead = null,
-  folder = null,
+  write = null, start = null, again = null, deeper = null, shell = null, run = null,
+  lead = null, folder = null,
 } = {}) {
   // Where names of files without a folder are looked for. The program can
   // change it; a thread of Node.js cannot change that of the process.
@@ -71,6 +87,16 @@ export function nodeSystem({
   const slashes = (name) => name.replaceAll(path.sep, "/");
   // What the last command of the shell wrote.
   let written = new Uint8Array(0);
+  // What the last program of call 1020 wrote: its output and its errors.
+  let kept = [];
+  const words = (call, at) => {
+    const found = [];
+    for (; ; at += 8) {
+      const [name] = new BigInt64Array(call.bytes(at, 8).slice().buffer);
+      if (name === 0n) return found;
+      found.push(call.text(Number(name)));
+    }
+  };
   // What the inputs of the interactive mode hand on (runtime/slots.lang).
   const slots = new Map();
   // The files that the program has open. The first three are always there.
@@ -79,6 +105,19 @@ export function nodeSystem({
     const f = open.get(n);
     if (!f) throw Object.assign(new Error("not open"), { code: "EBADF" });
     return f;
+  };
+  // Writes to a file where the program is in it.
+  const append = (f, data) => {
+    const n = fs.writeSync(f.fd, data, 0, data.length, f.end ? null : f.at);
+    if (f.at !== null) f.at = f.end ? fs.fstatSync(f.fd).size : f.at + n;
+    return n;
+  };
+  // What is left of a file from there.
+  const restOf = (f) => {
+    const data = new Uint8Array(Math.max(fs.fstatSync(f.fd).size - f.at, 0));
+    const n = data.length ? fs.readSync(f.fd, data, 0, data.length, f.at) : 0;
+    f.at += n;
+    return data.subarray(0, n);
   };
   // What stat() says, as Linux puts it in memory.
   const exactly = { bigint: true };
@@ -141,9 +180,7 @@ export function nodeSystem({
         write(f.fd, data);
         return data.length;
       }
-      const n = fs.writeSync(f.fd, data, 0, data.length, f.end ? null : f.at);
-      if (f.at !== null) f.at = f.end ? fs.fstatSync(f.fd).size : f.at + n;
-      return n;
+      return append(f, data);
     },
     // open
     2(call) {
@@ -232,7 +269,8 @@ export function nodeSystem({
     39: () => process.pid,
     // kill
     62(call) {
-      process.kill(call.number(0), call.number(1));
+      const n = call.number(1);
+      process.kill(call.number(0), n in SIGNALS && SIGNALS[n] in os.constants.signals ? SIGNALS[n] : n);
       return 0;
     },
     // uname: five names of 65 bytes each
@@ -392,13 +430,7 @@ export function nodeSystem({
     1004(call) {
       if (!shell) return -38;
       if (call.number(0) === 0) return 1;
-      const env = {};
-      for (let at = call.number(1); ; at += 8) {
-        const [name] = new BigInt64Array(call.bytes(at, 8).slice().buffer);
-        if (name === 0n) break;
-        const text = call.text(Number(name));
-        env[text.slice(0, text.indexOf("="))] = text.slice(text.indexOf("=") + 1);
-      }
+      const env = variables(words(call, call.number(1)));
       const told = shell(call.text(call.number(0)), { cwd: here, env });
       return told ? told.signal || told.status << 8 : -1;
     },
@@ -419,6 +451,54 @@ export function nodeSystem({
     },
     1011(call) {
       call.put(call.number(0), written);
+      return 0;
+    },
+    // Runs another program from its start to its end, as
+    // runtime/python/modules/processes.lang asks: at the address are its
+    // words, its variables, its folder, what it gets to read and how much that
+    // is, the ways of its input, its output and its errors, whether it is a
+    // line for the shell of Windows, and how long it may take. After them come
+    // the results: what wait() says about it, how much it wrote, and whether
+    // the time was over. Call 1021 has what it wrote.
+    1020(call) {
+      if (!run) return -38;
+      const at = call.number(0);
+      const asked = [...new BigInt64Array(call.bytes(at, 80).slice().buffer)].map(Number);
+      const ways = asked.slice(5, 8);
+      let input = call.bytes(asked[3], asked[4]).slice();
+      // This program knows where it is in its files, the system does not. So
+      // the other one gets what comes from there, and what it writes is put
+      // there afterwards.
+      const files = ways.map((way, i) => {
+        if (way < 3) return null;
+        const f = file(way - 3);
+        ways[i] = f.at === null ? 3 + f.fd : 1;
+        return f.at === null ? null : f;
+      });
+      if (files[0]) input = restOf(files[0]);
+      if (files[2] && files[2] === files[1]) {
+        ways[2] = -1;
+        files[2] = null;
+      }
+      const told = run(words(call, asked[0]), {
+        cwd: asked[2] ? path.resolve(here, call.text(asked[2])) : here,
+        env: variables(words(call, asked[1])), input, ways,
+        shell: asked[8] === 1, timeout: asked[9],
+      });
+      if (told.error) return -(ERRORS[told.error] ?? 5);
+      kept = told.kept.map((data, i) => {
+        const f = files[i + 1];
+        if (!f) return data;
+        for (let done = 0; done < data.length;) done += append(f, data.subarray(done));
+        return new Uint8Array(0);
+      });
+      const status = told.signal || told.status * 256;
+      const results = [status, kept[0].length, kept[1].length, told.late ? 1 : 0];
+      call.put(at + 80, new Uint8Array(new BigInt64Array(results.map(BigInt)).buffer));
+      return 0;
+    },
+    1021(call) {
+      call.put(call.number(1), kept[call.number(0)]);
       return 0;
     },
     // The slots of runtime/slots.lang: puts bytes in one, tells how many there

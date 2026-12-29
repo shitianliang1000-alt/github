@@ -39,6 +39,9 @@
 // block that starts with "$ lang name.py" and has what comes out. And
 // command.txt is about how the command itself is used.
 //
+// A file that starts with "not as a module" in a comment needs what only an
+// executable has: signals of the system.
+//
 // A file that starts with "only lang" in a comment is about something that
 // Python and gcc do in another way. With --write, results that are missing
 // are filled in with what the command says, to be read through before they
@@ -72,6 +75,7 @@ function wholePrograms(language, end) {
       name: `${language}/${f}`, topic: basename(f, end), language, file, out,
       input: existsSync(out.replace(/out$/, "in")) ? out.replace(/out$/, "in") : null,
       want: existsSync(out) ? readFileSync(out, "utf8") : null,
+      noModule: /^# not as a module\b/.test(readFileSync(file, "utf8")),
     };
   });
 }
@@ -251,7 +255,7 @@ function execute(command, args, folder, input) {
     const child = execFile(command, args, { cwd: folder, env, timeout: 60000, maxBuffer: 1e8 }, (e, out, err) => {
       if (e && typeof e.code !== "number") {
         // A signal has ended it, as the shell says it.
-        done({ out, err, code: { SIGSEGV: 139, SIGFPE: 136, SIGABRT: 134 }[e.signal] ?? String(e) });
+        done({ out, err, code: { SIGINT: 130, SIGSEGV: 139, SIGFPE: 136, SIGABRT: 134 }[e.signal] ?? String(e) });
       } else {
         done({ out, err, code: e ? e.code : 0 });
       }
@@ -447,6 +451,7 @@ async function main() {
   }
   const only = options.with === "gcc" ? "c" : options.with ? "python" : null;
   const tests = collect().filter((t) => (!only || (t.language === only && !t.onlyLang))
+    && !(t.noModule && options.command?.endsWith(".wasm"))
     && (names.length === 0 || names.some((n) => [t.language, t.topic, t.kind].includes(n))));
   if (tests.length === 0) throw new Error("there is no such test");
   const runner = runnerFor(options);

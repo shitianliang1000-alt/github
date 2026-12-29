@@ -737,6 +737,48 @@ def _shell(command):
     return _os.shell(command, [k + "=" + v for k, v in _variables.items()])
 
 
+class _wrap_close:
+    # What popen gives: the output or the input of another program.
+    def __init__(self, stream, process):
+        self._stream = stream
+        self._process = process
+
+    def close(self):
+        self._stream.close()
+        code = self._process.wait()
+        if code == 0:
+            return None
+        return code if name == "nt" else code << 8
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+    def __iter__(self):
+        return iter(self._stream)
+
+
+def popen(cmd, mode="r", buffering=-1):
+    if not isinstance(cmd, str):
+        raise TypeError("invalid cmd type (%s, expected string)" % type(cmd))
+    if mode not in ("r", "w"):
+        raise ValueError("invalid mode %r" % mode)
+    if buffering == 0 or buffering is None:
+        raise ValueError("popen() does not support unbuffered streams")
+    from subprocess import PIPE, Popen
+    if mode == "r":
+        process = Popen(cmd, shell=True, text=True, stdout=PIPE,
+                        bufsize=buffering)
+        return _wrap_close(process.stdout, process)
+    process = Popen(cmd, shell=True, text=True, stdin=PIPE, bufsize=buffering)
+    return _wrap_close(process.stdin, process)
+
+
 def waitstatus_to_exitcode(status):
     if status & 127:
         return -(status & 127)

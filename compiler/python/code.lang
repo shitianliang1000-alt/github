@@ -41,7 +41,7 @@ let RUNTIME = [
   "arith", "begin", "bytes", "calls", "classes", "codecs", "contexts",
   "dicts", "errors", "fields", "files", "format", "functions", "generics",
   "imports", "kinds", "letters", "lists", "loops", "methods", "ops", "patterns", "sets",
-  "show", "strings", "suggest", "texts", "trace", "types"
+  "show", "signals", "strings", "suggest", "texts", "trace", "types"
 ]
 # Operators and the functions that do them.
 let OPERATORS = {
@@ -978,7 +978,7 @@ fn enter_frame(f, info) {
   gen.i64c(f, 8)
   gen.op(f, wasm.ADD)
   gen.local_tee(f, f.fp)
-  gen.global_get(f, gen.global(f.c, "py.errors.LIMIT"))
+  gen.global_get(f, gen.global(f.c, "core.ROOM_FOR_CALLS"))
   gen.op(f, wasm.GE_U)
   gen.open(f, "if", wasm.IF, wasm.NOTHING)
   if f.c.native {
@@ -3145,6 +3145,26 @@ fn keep_iterator(f, e) {
   return it
 }
 
+# At the start of each round of a loop: somebody may have pressed Ctrl+C.
+# Functions look for it when they are called (enter_frame).
+fn look_for_signals(f, e) {
+  if not f.c.native {
+    return nil
+  }
+  gen.global_get(f, gen.global(f.c, "core.ROOM_FOR_CALLS"))
+  gen.op(f, wasm.EQZ)
+  gen.open(f, "if", wasm.IF, wasm.NOTHING)
+  gen.op(f, native.RARE)
+  now = f.now
+  note(f, e)
+  rt(f, "signals.look")
+  op(f, wasm.DROP)
+  gen.close(f)
+  if f.now != now {
+    f.now = 0
+  }
+}
+
 fn comp_loop(f, e, i, it, r) {
   part = e.fors[i]
   out = label(f, "break")
@@ -3155,6 +3175,7 @@ fn comp_loop(f, e, i, it, r) {
   # A generator that goes on is at its yield in the innermost loop.
   pending = f.pending
   here = guard(f, pending)
+  look_for_signals(f, part.iter)
   next_item(f, part.iter, it, out, part.target)
   for c in part.ifs {
     condition(f, c)
@@ -3508,6 +3529,9 @@ fn while_loop(f, s) {
   gen.open(f, again, wasm.LOOP, wasm.NOTHING)
   b = gen.loop_start(f)
   pending = f.pending
+  here = guard(f, pending)
+  look_for_signals(f, s.c)
+  end_guard(f, here)
   if has(s, "pre") {
     body(f, s.pre)
   }
@@ -3567,6 +3591,7 @@ fn for_loop(f, s) {
   gen.open(f, again, wasm.LOOP, wasm.NOTHING)
   b = gen.loop_start(f)
   here = guard(f, pending)
+  look_for_signals(f, s.iter)
   if numbers == nil {
     next_item(f, s.iter, it, over, s.target)
   } else {

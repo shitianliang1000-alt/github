@@ -3755,6 +3755,9 @@ fn start_code(out, calls, c, start) {
   x64.move(out, x64.ARG_1 + 1, x64.RDI)
   x64.move(out, x64.ARG_1 + 2, x64.RDX)
   call_from(out, calls, c.named[c.on_fault])
+  # When it returns, the system lets the program go on where it was: call 15,
+  # with what it has put on the stack.
+  wasm.append(out, [0x48, 0x83, 0xC4, 0x08, 0xB8, 15, 0, 0, 0, 0x0F, 0x05])
   x64.never(out)
 }
 

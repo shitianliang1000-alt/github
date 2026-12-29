@@ -13,6 +13,7 @@ import "../files"
 import "../kinds"
 import "../lists"
 import "../ops"
+import "../signals"
 import "../texts"
 import "../types"
 
@@ -110,7 +111,19 @@ fn act_two(who, n, name, other) {
 # Call n for up to three numbers; the first one can be that of an open file.
 fn act_number(n, a, b, c) {
   core.out_flush()
+  if NATIVE == 0 {
+    if n == core.small(62) and b != core.small(0) {
+      # The host cannot call the program while that runs.
+      if number(a) == system(39) and signals.answer(number(b)) == 1 {
+        return core.small(0)
+      }
+    }
+  }
   r = system(core.untag(n), number(a), number(b), number(c))
+  if core.ROOM_FOR_CALLS == 0 {
+    # It has sent itself a signal.
+    signals.look()
+  }
   if r < 0 {
     files.fail(r, kinds.MISSING)
   }

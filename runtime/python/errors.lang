@@ -22,6 +22,7 @@ import "calls"
 import "dicts"
 import "kinds"
 import "show"
+import "signals"
 import "texts"
 import "types"
 
@@ -30,11 +31,10 @@ let RECORD_SIZE = 80
 let USUAL_DEPTH = 1000
 let MOST_DEPTH = 1000000
 
-# The record of the function that runs, and the end of those that may be
-# used.
+# The record of the function that runs. The end of those that may be used is
+# core.ROOM_FOR_CALLS.
 var FRAMES = 0
 var FRAME = 0
-var LIMIT = 0
 var DEPTH = 0
 # The exception that an except or finally block is dealing with, or 0.
 var HANDLING = 0
@@ -52,12 +52,22 @@ fn allow(n) {
     n = MOST_DEPTH
   }
   DEPTH = n
-  LIMIT = FRAMES + 8 * n + 16
+  core.ROOM_FOR_CALLS = room_for(n)
 }
 
-# A function was called too deeply. There is a little more room for the
-# functions that deal with it.
+fn room_for(n) {
+  return FRAMES + 8 * n + 16
+}
+
+# A function was called too deeply, or a signal has come. There is a little
+# more room for the functions that deal with it.
 fn too_deep() {
+  if NATIVE == 1 {
+    if core.ROOM_FOR_CALLS == 0 {
+      signals.look()
+      return 0
+    }
+  }
   FRAME -= 8
   fail(kinds.RECURSION_ERROR, "maximum recursion depth exceeded")
 }
