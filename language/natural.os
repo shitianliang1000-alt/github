@@ -27,10 +27,19 @@ for about in words.FUNCTIONS {
   }
 }
 
+# Names from spreadsheets or other languages whose meaning differs from the
+# lowercase function in Lang: LOG(100) is base 10 in Excel, not natural log;
+# INDEX(xs, i) is xs[i], not index_of; VALUE("123") parses text, not strips a
+# unit; ROWS(t) counts rows, not the UI layout function row.
+let DO_NOT_GUESS = ["LOG", "INDEX", "VALUE", "ROWS"]
+
 # What a word that is not a name stands for: {own, name}, one of the
 # program's names or a built-in function by its English name. nil if it is
 # nothing Osumium knows.
 fn resolve(word, own) {
+  if word in DO_NOT_GUESS {
+    return nil
+  }
   found = get(OTHERS, word)
   if found != nil {
     return {own: false, name: found}

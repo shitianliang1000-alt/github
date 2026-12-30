@@ -360,6 +360,38 @@ fn other_call(c, node, name) {
   if name == "INDEX" and n == 2 {
     return whole(node, code(c, node.args[1]) + "[" + code(c, node.args[2]) + "]")
   }
+  if name in ["ln", "LN"] and n == 1 {
+    return whole(node, languages.named("log") + "(" + code(c, node.args[1]) + ")")
+  }
+  if name in ["log10", "LOG10"] and n == 1 {
+    return whole(node, languages.named("log") + "(" + code(c, node.args[1]) + ", 10)")
+  }
+  if name in ["log2", "LOG2"] and n == 1 {
+    return whole(node, languages.named("log") + "(" + code(c, node.args[1]) + ", 2)")
+  }
+  if name == "LOG" and n == 2 {
+    return whole(node, languages.named("log") + "(" + code(c, node.args[1]) + ", " + code(c, node.args[2]) + ")")
+  }
+  if name == "LOG" and n == 1 {
+    x = code(c, node.args[1])
+    log = languages.named("log")
+    return {
+      text: log + "(" + x + ", 10)", start: node.start, end: node.end, message: nil, sure: false,
+      hint: messages.say("\{\} is the natural logarithm; for base 10 (as in Excel's LOG), write \{\}",
+        [log + "(" + x + ")", log + "(" + x + ", 10)"])
+    }
+  }
+  if name == "ATAN2" and n == 2 {
+    x = code(c, node.args[1])
+    y = code(c, node.args[2])
+    atan2 = languages.named("atan2")
+    fixed = atan2 + "(" + y + ", " + x + ")"
+    return {
+      text: fixed, start: node.start, end: node.end, message: nil, sure: true,
+      hint: messages.say("\{\} takes y first, the reverse of Excel's ATAN2(x, y): write \{\}",
+        [atan2 + "(y, x)", fixed])
+    }
+  }
   return nil
 }
 
@@ -415,6 +447,17 @@ fn other_method(c, node) {
   if node.a.k == "name" and node.a.name == "Array" and node.name == "from" and len(node.args) == 1 and
       c.is_free("Array") {
     return a_list(c, node, node.args)
+  }
+  if node.a.k == "name" and node.a.name in habits.NUMBERS and c.is_free(node.a.name) and len(node.args) == 1 {
+    if node.name == "log10" {
+      return whole(node, languages.named("log") + "(" + code(c, node.args[1]) + ", 10)")
+    }
+    if node.name == "log2" {
+      return whole(node, languages.named("log") + "(" + code(c, node.args[1]) + ", 2)")
+    }
+    if node.name == "ln" {
+      return whole(node, languages.named("log") + "(" + code(c, node.args[1]) + ")")
+    }
   }
   return nil
 }

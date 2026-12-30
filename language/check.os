@@ -917,12 +917,18 @@ fn check_elsewhere(c, node) {
   if found.message == nil {
     kind = "name"
   }
+  hint = get(found, "hint")
+  if hint == nil {
+    hint = habits.written_so(get(found, "shown", found.text))
+  }
   if found.sure {
-    problem = add_problem(c, "error", kind, message, habits.written_so(get(found, "shown", found.text)),
-      found.start, found.end)
+    problem = add_problem(c, "error", kind, message, hint, found.start, found.end)
     problem.fixes = [{start: found.start, end: found.end, text: found.text}] + get(found, "more", [])
   } else {
-    add_problem(c, "error", kind, message, habits.written_so(found.text), found.start, found.end)
+    problem = add_problem(c, "error", kind, message, hint, found.start, found.end)
+  }
+  if node.k == "method" and node.a.k == "name" and node.a.name in habits.NUMBERS {
+    c.reported["name:" + node.a.name] = {problem: problem, text: nil}
   }
   if has(found, "answers") {
     c.answered[str(found.answers)] = true

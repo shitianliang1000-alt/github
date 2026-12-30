@@ -98,6 +98,8 @@ let EXAMPLES = [
   ["join([\"a\", \"b\"], \", \")", "TEXTJOIN"], ["\"\{a\}\{b\}\"", "CONCATENATE CONCAT"],
   ["\"abc\"[1..2]", "LEFT RIGHT MID"], ["index_of(text, \"a\")", "FIND SEARCH"],
   ["x > 0 and x < 10", "AND"], ["x < 0 or x > 10", "OR"], ["not (x > 3)", "NOT"], ["7 mod 3", "MOD"],
+  ["log(x)", "ln LN"], ["log(x, 10)", "log10 LOG10 LOG"], ["log(x, 2)", "log2 LOG2"],
+  ["atan2(y, x)", "ATAN2"],
   ["x / total -> %", "割合 比率 構成比 百分率 占比 비율 porcentaje pourcentage percentage"],
   ["for x in xs \{ total += x; print(total) \}", "cumsum accumulate 累計 累積 累计 누계"],
   ["filter(rows, row => contains(row.item, \"tea\"))", "検索 検索する 查找 搜索 검색 search lookup"],

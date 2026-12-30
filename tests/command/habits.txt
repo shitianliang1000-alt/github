@@ -277,3 +277,45 @@ $ osumium fix sum.os --write
 ✓ saved sum.os
 $ osumium sum.os
 5 6
+
+=== logarithms and ATAN2 are guided instead of silently changed
++++ math.lang
+print(ln(10))
+print(log10(100), log2(8))
+print(LOG10(100), math.log10(100), Math.log10(100))
+print(ATAN2(1, 0))
+$ lang eval "LOG(100)"
+error[name]: 'LOG' is never defined
+  --> <eval>:1:1
+  |
+1 | LOG(100)
+  | ^^^^^^^^
+  = hint: log(100) is the natural logarithm; for base 10 (as in Excel's LOG), write log(100, 10)
+not run: 1 problem found.
+exit 1
+$ lang fix math.lang --write
+--- math.lang
++++ math.lang
+@@ -1,4 +1,4 @@
+-print(ln(10))
+-print(log10(100), log2(8))
+-print(LOG10(100), math.log10(100), Math.log10(100))
+-print(ATAN2(1, 0))
++print(log(10))
++print(log(100, 10), log(8, 2))
++print(log(100, 10), log(100, 10), log(100, 10))
++print(atan2(0, 1))
+  line 1: 'ln(10)' → 'log(10)'
+  line 2: 'log10(100)' → 'log(100, 10)'
+  line 2: 'log2(8)' → 'log(8, 2)'
+  line 3: 'LOG10(100)' → 'log(100, 10)'
+  line 3: 'math.log10(100)' → 'log(100, 10)'
+  line 3: 'Math.log10(100)' → 'log(100, 10)'
+  line 4: 'ATAN2(1, 0)' → 'atan2(0, 1)'
+✓ saved math.lang
+$ lang math.lang
+2.30258509299
+2 3
+2 2 2
+0
+
