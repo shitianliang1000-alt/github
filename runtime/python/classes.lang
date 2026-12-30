@@ -1274,7 +1274,15 @@ fn is_instance(v, t) {
         return true
       }
     }
-    return types.is_part_of(own, t)
+    if types.is_part_of(own, t) {
+      return true
+    }
+    if types.kind(v) == kinds.INSTANCE {
+      if types.find(own, "__class__") != kinds.MISSING {
+        return says_so(v, own, t)
+      }
+    }
+    return false
   }
   if k == kinds.TUPLE {
     for i in 0..<load32(t + 4) {
@@ -1307,6 +1315,31 @@ fn is_instance(v, t) {
     }
   }
   errors.type_error("isinstance() arg 2 must be a type, a tuple of types, or a union")
+}
+
+# Whether an object whose class has its own `__class__` calls itself one of
+# type t, as mocks do.
+fn says_so(v, own, t) {
+  frame = errors.FRAME
+  handling = errors.HANDLING
+  c = kinds.MISSING
+  try {
+    c = types.get_or(v, "__class__")
+  } catch e {
+    if not errors.is_a(e, kinds.ATTRIBUTE_ERROR) {
+      throw e
+    }
+    errors.back_to(frame, handling)
+  }
+  if c == own or not types.is_type(c) {
+    return false
+  }
+  if load(t + 40) != types.at(kinds.TYPE_TYPE) {
+    if functions.is_like(c, t) {
+      return true
+    }
+  }
+  return types.is_part_of(c, t)
 }
 
 fn b_issubclass(c, t) {

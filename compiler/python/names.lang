@@ -53,6 +53,9 @@ fn resolve(s, tree, known) {
     # The names of attributes that the program changes (but not those of
     # self), and those it reads.
     sets: {}, reads: {}, futures: {}, stars: [],
+    # {e, name} for e.name = … and setattr(e, "name", …): changes.lang asks
+    # whether e is a module. The name is nil when it is not written there.
+    changes: [],
     # The names that some := gives a value, and those that nothing does.
     walrus: {}, unknown: {}
   }
@@ -488,6 +491,7 @@ fn delete(w, t) {
     expr(w, t.e)
     t.name = mangled(w, t.name)
     w.sets[t.name] = true
+    push(w.changes, {e: t.e, name: t.name})
   } else {
     expr(w, t)
   }
@@ -518,6 +522,7 @@ fn target(w, t) {
     t.name = mangled(w, t.name)
     if t.e.k != "name" or t.e.id != "self" {
       w.sets[t.name] = true
+      push(w.changes, {e: t.e, name: t.name})
     } else {
       home = w.scope
       while home != nil and home.k != "class" {
@@ -804,7 +809,10 @@ fn call(w, e) {
         w.reads[e.args[2].v] = true
       } else if f.id == "setattr" or f.id == "delattr" {
         w.sets[e.args[2].v] = true
+        push(w.changes, {e: e.args[1], name: e.args[2].v})
       }
+    } else if (f.id == "setattr" or f.id == "delattr") and not (e.args[1].k == "name" and e.args[1].id == "self") {
+      push(w.changes, {e: e.args[1], name: nil})
     }
   }
   seen = {}

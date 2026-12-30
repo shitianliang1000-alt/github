@@ -1,0 +1,69 @@
+asked for missing asked for y asked for z asked for y asked for y True
+'B' object has no attribute 'missing' missing True
+usual False
+second k second j
+nothing: k
+1
+E d
+class des
+True False True <class 'int'> <class '__main__.Like'>
+False True True <class 'str'> <class '__main__.Like'>
+False True True <class '__main__.A'> <class '__main__.Like'>
+False False True <class '__main__.Like'> <class '__main__.Like'>
+False True
+False True
+True False
+True False True
+True
+property '__class__' of 'Like' object has no setter
+matched str
+True <class 'int'> <class '__main__.F'>
+iter
+len
+iter
+len
+iter
+iter
+len
+iter
+len
+iter
+iter
+iter
+len
+iter
+iter
+iter
+iter
+[1, 2] (1, 2) {1, 2} [1, 2] [1, 2] 3 2 b'\x01\x02' bytearray(b'\x01\x02') {1: None, 2: None} frozenset({1, 2}) 1,2
+iter
+len
+iter
+len
+iter
+[0, 1, 2, 2, 1, 2]
+iter
+1 2
+iter
+1 [2]
+iter
+iter
+iter
+iter
+iter
+iter
+len
+iter
+iter
+['1', '2'] [(1, 1), (2, 2)] [(0, 1), (1, 2)] True (1, 2) {1: 1, 2: 2}
+eq 1
+eq 2
+eq 1
+eq 2
+eq 1
+eq 1
+True False True False
+ne
+ne
+ne
+True True

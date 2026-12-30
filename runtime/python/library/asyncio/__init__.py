@@ -768,12 +768,13 @@ class Task(Future):
         self._loop.call_soon(self._go_on, RuntimeError(problem), context=self._context)
 
     def _wake(self, future):
+        problem = None
         try:
             future.result()
         except BaseException as error:
-            self._go_on(error)
-        else:
-            self._go_on()
+            problem = error
+        # Nothing is being dealt with when the coroutine goes on.
+        self._go_on(problem)
 
     _wake.__qualname__ = "Task.task_wakeup"
 

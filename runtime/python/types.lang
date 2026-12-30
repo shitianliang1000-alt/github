@@ -664,14 +664,11 @@ fn get_or(o, name) {
     if bit_and(load32(t + 4), GETS) != 0 {
       return get_by_method(o, name, t)
     }
-    v = usual_get(o, name, t)
-    if v == kinds.MISSING {
-      f = find(t, "__getattr__")
-      if f != kinds.MISSING {
-        return calls.call2(f, o, name)
-      }
+    f = find(t, "__getattr__")
+    if f != kinds.MISSING {
+      return get_or_ask(o, name, t, f)
     }
-    return v
+    return usual_get(o, name, t)
   }
   if k == kinds.TYPE {
     return get_of_type(o, name)
@@ -710,15 +707,34 @@ fn get_or(o, name) {
     if name == "__class__" {
       return t
     }
-    if name == "__doc__" {
-      return doc_of(t)
-    }
     if k == kinds.BOUND {
       return get_or(load(o + 8), name)
+    }
+    if name == "__doc__" {
+      return doc_of(t)
     }
     return d
   }
   return bind(d, o, t)
+}
+
+# f is the __getattr__ of the class: it is also asked when a property raises
+# an AttributeError.
+fn get_or_ask(o, name, t, f) {
+  frame = errors.FRAME
+  handling = errors.HANDLING
+  try {
+    v = usual_get(o, name, t)
+    if v != kinds.MISSING {
+      return v
+    }
+  } catch e {
+    if not errors.is_a(e, kinds.ATTRIBUTE_ERROR) {
+      throw e
+    }
+    errors.back_to(frame, handling)
+  }
+  return calls.call2(f, o, name)
 }
 
 fn doc_of(t) {

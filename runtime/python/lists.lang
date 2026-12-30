@@ -129,6 +129,13 @@ fn to_list(v) {
 
 fn add_all(l, v) {
   it = loops.iter(v)
+  if types.kind(v) == kinds.INSTANCE {
+    ask_length(v)
+  }
+  add_rest(l, it)
+}
+
+fn add_rest(l, it) {
   while true {
     x = loops.next(it)
     if x == kinds.MISSING {
@@ -136,6 +143,35 @@ fn add_all(l, v) {
     }
     core.lpush(l, x)
   }
+}
+
+# The same as to_list where Python does not ask for the length.
+fn taken(v) {
+  if types.kind(v) != kinds.INSTANCE {
+    return to_list(v)
+  }
+  l = core.list_new(8)
+  add_rest(l, loops.iter(v))
+  return l
+}
+
+# Python asks an object of the program for its length before it takes what is
+# in it, which is seen when its __len__ writes something or fails.
+fn ask_length(v) {
+  if types.special(v, "__len__") == kinds.MISSING {
+    return 0
+  }
+  frame = errors.FRAME
+  handling = errors.HANDLING
+  try {
+    ops.length(v)
+  } catch e {
+    if not errors.is_a(e, kinds.TYPE_ERROR) {
+      throw e
+    }
+    errors.back_to(frame, handling)
+  }
+  return 0
 }
 
 # [*v]
@@ -236,7 +272,7 @@ fn set_part(l, s, v) {
     }
     errors.type_error("must assign iterable to extended slice")
   }
-  x = to_list(v)
+  x = taken(v)
   n = load32(x + 4)
   ops.cut(s, load32(l + 4))
   from = ops.FROM

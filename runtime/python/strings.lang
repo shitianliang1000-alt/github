@@ -450,7 +450,7 @@ fn s_join(t, v) {
     if not loops.can_go_through(v) {
       errors.type_error("can only join an iterable")
     }
-    l = lists.to_list(v)
+    l = lists.taken(v)
     p = load(l + 16)
   }
   n = load32(l + 4)

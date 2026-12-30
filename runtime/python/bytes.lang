@@ -216,7 +216,12 @@ fn made(kind, v, encoding, how, name) {
   if not loops.can_go_through(x) {
     errors.fail3(kinds.TYPE_ERROR, "cannot convert '", types.name_of(v), join_words("' object to ", name))
   }
-  l = lists.to_list(x)
+  l = 0
+  if kind == kinds.BYTES {
+    l = lists.to_list(x)
+  } else {
+    l = lists.taken(x)
+  }
   n = load32(l + 4)
   b = new(kind, n)
   for i in 0..<n {
@@ -784,7 +789,7 @@ fn m_join(b, v) {
   if not loops.can_go_through(v) {
     errors.type_error("can only join an iterable")
   }
-  l = lists.to_list(v)
+  l = lists.taken(v)
   n = load32(l + 4)
   size = 0
   for i in 0..<n {

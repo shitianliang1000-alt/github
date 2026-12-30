@@ -32,7 +32,11 @@ class ABCMeta(type):
         return subclass
 
     def __instancecheck__(cls, instance):
-        return cls.__subclasscheck__(type(instance))
+        kind = instance.__class__
+        if cls.__subclasscheck__(kind):
+            return True
+        own = type(instance)
+        return own is not kind and cls.__subclasscheck__(own)
 
     def __subclasscheck__(cls, subclass):
         if not isinstance(subclass, type):

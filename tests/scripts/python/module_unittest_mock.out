@@ -1,0 +1,207 @@
+→ <Mock id='…'>
+→ <Mock name='mock.a' id='…'>
+→ <Mock name='mock.a.b.c' id='…'>
+→ <Mock name='mock()' id='…'>
+→ <Mock name='mock().x' id='…'>
+→ <Mock name='mock.a.b().c()' id='…'>
+→ <Mock name='nice' id='…'>
+→ <Mock name='nice.x.y' id='…'>
+→ <Mock name='nice()' id='…'>
+→ <MagicMock id='…'>
+→ <MagicMock spec='int' id='…'>
+→ <Mock spec_set='dict' id='…'>
+→ <MagicMock name='hello' spec='str' id='…'>
+3 True 1 call(1, 2, a=3) [call(1, 2, a=3)]
+[call(1, 2, a=3), call('x')] [call(1, 2, a=3), call('x')]
+True True True ('x',) {} ('x',) {}
+! AssertionError: expected call not found.
+Expected: mock(1)
+  Actual: mock('x')
+→ None
+! AssertionError: Expected 'mock' to have been called once. Called 2 times.
+Calls: [call(1, 2, a=3), call('x')].
+! AssertionError: Expected 'mock' to be called once. Called 2 times.
+Calls: [call(1, 2, a=3), call('x')].
+! AssertionError: Expected 'mock' to not have been called. Called 2 times.
+Calls: [call(1, 2, a=3), call('x')].
+→ None
+! AssertionError: mock(1, 2) call not found
+→ None
+! AssertionError: Calls not found.
+Expected: [call('x'), call(1, 2, a=3)]
+  Actual: [call(1, 2, a=3), call('x')]
+→ None
+! AssertionError: 'mock' does not contain all of (call(5),) in its call list, found [call(1, 2, a=3)] instead
+! AssertionError: Expected 'greeting' to have been called.
+! AssertionError: expected call not found.
+Expected: greeting(1, b=2)
+  Actual: not called.
+! AssertionError: Expected 'greeting' to have been called once. Called 0 times.
+! AssertionError: Expected 'greeting' to be called once. Called 0 times.
+! AssertionError: greeting() call not found
+→ None
+! AttributeError: 'assert_foo' is not a valid assertion. Use a spec for the mock if 'assert_foo' is meant to be an attribute.
+! AttributeError: 'asert_called' is not a valid assertion. Use a spec for the mock if 'asert_called' is meant to be an attribute.
+! AttributeError: 'called_with' is not a valid assertion. Use a spec for the mock if 'called_with' is meant to be an attribute.
+! AttributeError: 'called_once' is not a valid assertion. Use a spec for the mock if 'called_once' is meant to be an attribute.
+→ 1
+→ 2
+! KeyError: 'three'
+! StopIteration: 
+! ValueError: no
+! ValueError: 
+→ 8
+→ usual
+→ usual
+[call.connect('host', port=5),
+ call.connect().cursor(),
+ call.connect().cursor().execute('select'),
+ call.close()]
+[call.connect('host', port=5), call.close()]
+[call('host', port=5), call().cursor(), call().cursor().execute('select')]
+True
+True
+call.a.b().c(x=2) call()(2) a a.b call a().b
+call(1, a=2) True True True True True False
+→ 7
+! KeyError: 'k'
+→ 5
+→ 3
+! KeyError: 
+[call.method()] False 3
+1 two
+! AttributeError: x
+False True
+→ <Mock spec='Thing' id='…'>
+→ <Mock name='mock.go' id='…'>
+! AttributeError: Mock object has no attribute 'nothing'
+→ True
+→ <Mock name='mock()' id='…'>
+→ <Mock name='mock.size' id='…'>
+5
+! AttributeError: Mock object has no attribute 'nothing'
+! AssertionError: expected call not found.
+Expected: go(speed=5)
+  Actual: go(5)
+→ None
+→ <Mock name='mock.a' id='…'>
+! AttributeError: Mock object has no attribute 'c'
+→ <Mock name='mock.go' id='…'>
+→ True
+→ <class '__main__.Thing'>
+→ Mock
+→ <Mock name='mock()' id='…'>
+sentinel.thing True False True
+True True True False <ANY>
+True True
+True True
+0 True 1 1.0 1j [] False True False True True
+→ <MagicMock name='mock.__getitem__()' id='…'>
+→ <MagicMock name='mock.__getitem__().__getitem__()' id='…'>
+→ <MagicMock name='mock.__add__()' id='…'>
+→ <MagicMock name='mock.__radd__()' id='…'>
+→ <MagicMock name='mock.__neg__()' id='…'>
+! TypeError: '<' not supported between instances of 'MagicMock' and 'int'
+→ <MagicMock name='mock.__floordiv__()' id='…'>
+→ <MagicMock name='mock.__round__()' id='…'>
+→ <MagicMock name='mock.__abs__()' id='…'>
+→ <MagicMock name='mock.__divmod__()' id='…'>
+→ <MagicMock name='mock.__enter__()' id='…'>
+[call.__len__(),
+ call.__bool__(),
+ call.__int__(),
+ call.__float__(),
+ call.__complex__(),
+ call.__iter__(),
+ call.__len__(),
+ call.__contains__(5),
+ call.__eq__(<MagicMock id='…'>),
+ call.__eq__(5),
+ call.__ne__(5),
+ call.__hash__(),
+ call.__hash__(),
+ call.__getitem__(1),
+ call.__getitem__().__str__(),
+ call.__getitem__('a'),
+ call.__getitem__().__getitem__('b'),
+ call.__getitem__().__getitem__().__str__(),
+ call.__add__(1),
+ call.__add__().__str__(),
+ call.__radd__(1),
+ call.__radd__().__str__(),
+ call.__neg__(),
+ call.__neg__().__str__(),
+ call.__lt__(1),
+ call.__floordiv__(2),
+ call.__floordiv__().__str__(),
+ call.__round__(),
+ call.__round__().__str__(),
+ call.__abs__(),
+ call.__abs__().__str__(),
+ call.__divmod__(2),
+ call.__divmod__().__str__(),
+ call.__enter__(),
+ call.__enter__().__str__(),
+ call.__exit__(None, None, None),
+ call.__setitem__(1, 2),
+ call.__delitem__(1)]
+7 8 [1, 2, 3] [1, 2, 3] True shown shown
+inside
+12
+got call('q')
+! AttributeError: __len__
+! TypeError: object of type 'Mock' has no len()
+! TypeError: 'MagicMock' object is not subscriptable
+→ 0
+! TypeError: 'NonCallableMagicMock' object is not callable
+! TypeError: 'NonCallableMock' object is not callable
+S True
+! AttributeError: Attempting to set unsupported magic method '__getattr__'.
+8
+[call(), call(9)]
+→ <MagicMock name='mock()' id='…'>
+! TypeError: missing a required argument: 'speed'
+! TypeError: too many positional arguments
+5 5 plain None 2 [call(1, 2), call(1, b=2)]
+! TypeError: missing a required argument: 'b'
+! TypeError: got an unexpected keyword argument 'd'
+→ None
+! AssertionError: expected call not found.
+Expected: mock(1, 3)
+  Actual: mock(1, b=2)
+! AssertionError: Expected 'mock' to have been called once. Called 2 times.
+Calls: [call(1, 2), call(1, b=2)].
+! AttributeError: 'function' object has no attribute 'nothing'
+→ <NonCallableMagicMock name='mock()' spec='Thing' id='…'>
+! TypeError: missing a required argument: 'a'
+→ <MagicMock name='mock().go()' id='…'>
+! TypeError: missing a required argument: 'speed'
+! TypeError: too many positional arguments
+→ <MagicMock name='mock.make()' id='…'>
+! TypeError: missing a required argument: 'n'
+→ <MagicMock name='mock.help()' id='…'>
+! AttributeError: Mock object has no attribute 'none'
+→ <NonCallableMagicMock name='mock.size' spec='int' id='…'>
+! TypeError: 'NonCallableMagicMock' object is not callable
+→ True
+→ <NonCallableMagicMock spec='Thing' id='…'>
+→ <MagicMock name='mock.go()' id='…'>
+! TypeError: missing a required argument: 'speed'
+! TypeError: 'NonCallableMagicMock' object is not callable
+→ 5
+! AttributeError: mock.d
+! AttributeError: mock.a.c
+→ <Mock name='mock.c()' id='…'>
+! AttributeError: mock.c.x
+! AttributeError: mock.return_value
+'one\ntwo\nthree'
+['one\n', 'two\n', 'three']
+'one\n' ['two\n', 'three']
+['call().__enter__()', "call().write('text')", "call().write('more')", 'call().__exit__(None, None, None)', 'call().close()', 'call()']
+9 call(9, 8)
+4
+3 call(1, 2)
+[call.child(5), call.child(6)]
+[] []
+['assert_any_call', 'assert_called', 'assert_called_once', 'assert_called_once_with', 'assert_called_with', 'assert_has_calls', 'assert_not_called', 'attach_mock', 'call_args', 'call_args_list', 'call_count', 'called', 'configure_mock', 'method_calls', 'mock_add_spec', 'mock_calls', 'reset_mock', 'return_value', 'side_effect']
+['assert_any_call', 'assert_called', 'assert_called_once', 'assert_called_once_with', 'assert_called_with', 'assert_has_calls', 'assert_not_called', 'attach_mock', 'call_args', 'call_args_list', 'call_count', 'called', 'configure_mock', 'method_calls', 'mock_add_spec', 'mock_calls', 'q', 'r', 'reset_mock', 'return_value', 'side_effect']

@@ -27,6 +27,7 @@ import "../gen"
 import "../native"
 import "../permissions"
 import "../wasm"
+import "changes"
 import "data"
 import "encodings"
 import "library"
@@ -85,6 +86,8 @@ fn new_state(units, own, runtime_dir, as_native) {
     # Whether variables of files may change in ways that nobody sees, and
     # the names of attributes that the program changes.
     dynamic: false, sets: {},
+    # Those of modules that other files or tests change (changes.lang).
+    changed: {},
     # Whether the program has functions with `async`.
     waits: any(units, u => get(u.s, "has_async", false)),
     # The names of attributes that it reads.
@@ -172,8 +175,15 @@ fn try_runtime(runtime_dir, as_native, left_out) {
 # p is what program.read_program gives.
 fn compile(p, runtime_dir, as_native) {
   units = p.units
-  g = new_state(units, own_modules(units), runtime_dir, as_native)
+  own = own_modules(units)
+  if not ("builtins" in own) and any(keys(p.changed.names), x => has(p.known, x)) {
+    push(own, "builtins")
+  }
+  g = new_state(units, own, runtime_dir, as_native)
   g.mods = p.mods
+  g.changed = p.changed.names
+  g.sets += p.changed.names
+  g.dynamic = p.changed.everything
   g.texts = p.texts
   g.whole = p.whole
   encodings.write(g, p, runtime_dir)
@@ -181,9 +191,12 @@ fn compile(p, runtime_dir, as_native) {
   for u in units {
     look_for_changes(g, u)
   }
-  if has(g.reads, "modules") and has(g.reads, "__dict__") {
-    # sys.modules[name].__dict__ has the variables of a file.
-    g.dynamic = true
+  for u in units {
+    if has(u.w.reads, "modules") and has(u.w.reads, "__dict__") and u.name != "unittest.mock" {
+      # sys.modules[name].__dict__ has the variables of a file. (What the
+      # tests of the program change is known: changes.lang.)
+      g.dynamic = true
+    }
   }
   for u in units {
     prepare_unit(g, u)
@@ -191,12 +204,15 @@ fn compile(p, runtime_dir, as_native) {
   for m in values(g.own) {
     prepare_own(g, m)
   }
+  if len(keys(g.changed)) > 0 and has(g.own, "builtins") {
+    data.set_global(g, "py.errors.BUILTINS", g.own["builtins"].dict)
+  }
   for u in units {
     look_for_sure(g, u)
   }
   if has(g.own, "sys") and has(g.reads, "modules") {
     # sys.modules has the program itself too.
-    main = {k: "unit", unit: units[1], name: "__main__", path: units[1].path}
+    main = p.main
     gen.data_put(c, module_object(g, main) + 40, 2, 8)
   }
   start = gen.add_function(c, "(start)", 0, g.module, {k: "start", unit: units[1]})
@@ -262,6 +278,11 @@ fn look_for_changes(g, u) {
       if x.name in ["globals", "locals", "vars", "exec", "eval"] {
         if x.n.v.k == "builtin" {
           g.dynamic = true
+        }
+      } else if has(g.changed, x.name) {
+        # Another file, or a test, may put something else there.
+        if x.n.v.k in ["builtin", "unknown"] and not (x.name in changes.FIXED) {
+          x.n.v = {k: "unknown", name: x.name, changes: true}
         }
       }
     }
@@ -1184,7 +1205,7 @@ fn load_name(f, e) {
   }
   if v.k == "unknown" {
     note(f, e)
-    if f.g.dynamic {
+    if f.g.dynamic or get(v, "changes", false) {
       gen.i64c(f, f.u.dict)
       gen.i64c(f, data.text(f.g, v.name))
       gen.call_rt(f, "py.errors.other_name")
@@ -4743,7 +4764,7 @@ fn prepare_own(g, m) {
   }
   items = [{name: "__name__", value: data.text(g, modules.shown(m.name))}]
   for name in modules.names_in(m.name) {
-    if has(g.reads, name) or has(m.wanted, name) {
+    if has(g.reads, name) or has(m.wanted, name) or has(g.changed, name) {
       push(items, {name: name, value: item_value(g, m, name)})
     }
   }

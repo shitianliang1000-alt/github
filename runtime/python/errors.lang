@@ -367,10 +367,17 @@ fn no_name(name) {
   raise(e)
 }
 
+# The dict of the module builtins, when the program may put other things into
+# it (the compiler sets this).
+var BUILTINS = 0
+
 # A name that no statement of the file gives a value, where other code may
-# have put it into the dict of the file.
+# have put it into the dict of the file or into that of the built-in names.
 fn other_name(dict, name) {
   v = dicts.get_name(dict, name)
+  if v == kinds.MISSING and BUILTINS != 0 {
+    v = dicts.get_name(BUILTINS, name)
+  }
   if v == kinds.MISSING {
     no_name(name)
   }

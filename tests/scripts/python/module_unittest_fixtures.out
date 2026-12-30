@@ -1,0 +1,594 @@
+said
+['setUpModule', 'A up', 'up', 't1', 'down', 'c2', 'c1', 'up', 't2', 'down', 'c2', 'c1', 'up', 't3', 'down', 'c2', 'c1', 'up', 't4', 'down', 'c2', 'c1', 'A down', 'A cleanup', 'runTest', 'tearDownModule']
+----
+.FEsEEFEEEE.Esss.sxuFEsFFFFto err
+Fs.EE
+======================================================================
+ERROR: test_3 (__main__.A.test_3)
+First line.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 23, in test_3
+    log.append("t3"); raise KeyError("three")
+                      ^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'three'
+
+======================================================================
+ERROR: setUpClass (__main__.B)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 27, in setUpClass
+    def setUpClass(cls): raise RuntimeError("no class")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: no class
+
+======================================================================
+ERROR: test_c (__main__.C.test_c)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 30, in setUp
+    def setUp(self): raise ValueError("no setup")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: no setup
+
+======================================================================
+ERROR: test_d (__main__.D.test_d)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 34, in tearDown
+    def tearDown(self): raise ValueError("no teardown")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: no teardown
+
+======================================================================
+ERROR: test_e (__main__.D.test_e)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 34, in tearDown
+    def tearDown(self): raise ValueError("no teardown")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: no teardown
+
+======================================================================
+ERROR: test_e (__main__.D.test_e)
+----------------------------------------------------------------------
+ValueError: invalid literal for int() with base 10: 'y'
+
+======================================================================
+ERROR: test_e (__main__.D.test_e)
+----------------------------------------------------------------------
+ValueError: invalid literal for int() with base 10: 'x'
+
+======================================================================
+ERROR: tearDownClass (__main__.E)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 39, in tearDownClass
+    def tearDownClass(cls): raise OSError(2, "gone", "f")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] gone: 'f'
+
+======================================================================
+ERROR: test_f (__main__.G.test_f) [part] (i=2, name='n2')
+subtests
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 63, in test_f
+    if i == 2: raise KeyError(i)
+               ^^^^^^^^^^^^^^^^^
+KeyError: 2
+
+======================================================================
+ERROR: test_chain (__main__.J.test_chain)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 79, in test_chain
+    try: int("x")
+         ~~~^^^^^
+ValueError: invalid literal for int() with base 10: 'x'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 80, in test_chain
+    except ValueError as e: raise RuntimeError("chained") from e
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: chained
+
+======================================================================
+ERROR: test_ctx (__main__.J.test_ctx)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 82, in test_ctx
+    try: int("x")
+         ~~~^^^^^
+ValueError: invalid literal for int() with base 10: 'x'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 83, in test_ctx
+    except ValueError: [][1]
+                       ~~^^^
+IndexError: list index out of range
+
+======================================================================
+FAIL: test_2 (__main__.A.test_2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 18, in test_2
+    def test_2(self): log.append("t2"); self.fail("two")
+                                        ~~~~~~~~~^^^^^^^
+AssertionError: two
+
+======================================================================
+FAIL: test_d (__main__.D.test_d)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 35, in test_d
+    def test_d(self): self.assertTrue(False)
+                      ~~~~~~~~~~~~~~~^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_f (__main__.G.test_f) [part] (i=1, name='n1')
+subtests
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 62, in test_f
+    if i == 1: self.fail("one")
+               ~~~~~~~~~^^^^^^^
+AssertionError: one
+
+======================================================================
+FAIL: test_f (__main__.G.test_f) (inner=True, i=4, name='n4')
+subtests
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 65, in test_f
+    with self.subTest(inner=True): self.assertNotEqual(i, 4)
+                                   ~~~~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: 4 == 4
+
+======================================================================
+FAIL: test_g (__main__.G.test_g) (<subtest>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 67, in test_g
+    with self.subTest(): self.fail("nothing named")
+                         ~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: nothing named
+
+======================================================================
+FAIL: test_g (__main__.G.test_g) [only text]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 68, in test_g
+    with self.subTest("only text"): self.fail()
+                                    ~~~~~~~~~^^
+AssertionError: None
+
+======================================================================
+FAIL: test_g (__main__.G.test_g)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 69, in test_g
+    self.fail("at the end")
+    ~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: at the end
+
+======================================================================
+FAIL: test_i (__main__.G.test_i)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 70, in test_i
+    def test_i(self): print("said"); print("to err", file=sys.stderr); self.assertEqual("a", "b")
+                                                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 'a' != 'b'
+- a
++ b
+
+
+======================================================================
+UNEXPECTED SUCCESS: test_e (__main__.G.test_e)
+----------------------------------------------------------------------
+Ran 21 tests
+
+FAILED (failures=8, errors=11, skipped=7, expected failures=1, unexpected successes=1)
+
+said
+['module cleanup', 'setUpModule', 'A up', 'up', 't1', 'down', 'c2', 'c1', 'up', 't2', 'down', 'c2', 'c1', 'up', 't3', 'down', 'c2', 'c1', 'up', 't4', 'down', 'c2', 'c1', 'A down', 'A cleanup', 'runTest', 'tearDownModule']
+---- -v
+test_1 (__main__.A.test_1) ... ok
+test_2 (__main__.A.test_2) ... FAIL
+test_3 (__main__.A.test_3)
+First line. ... ERROR
+test_4 (__main__.A.test_4) ... skipped 'four'
+setUpClass (__main__.B) ... ERROR
+test_c (__main__.C.test_c) ... ERROR
+test_d (__main__.D.test_d) ... FAIL
+test_d (__main__.D.test_d) ... ERROR
+test_e (__main__.D.test_e) ... ERROR
+test_e (__main__.D.test_e) ... ERROR
+test_e (__main__.D.test_e) ... ERROR
+test_e (__main__.E.test_e) ... ok
+tearDownClass (__main__.E) ... ERROR
+test_f (__main__.F.test_f) ... skipped 'whole class'
+test_g (__main__.F.test_g) ... skipped 'whole class'
+test_a (__main__.G.test_a) ... skipped 'py3'
+test_b (__main__.G.test_b) ... ok
+test_c (__main__.G.test_c) ... skipped ''
+test_d (__main__.G.test_d) ... expected failure
+test_e (__main__.G.test_e) ... unexpected success
+test_f (__main__.G.test_f)
+subtests ... 
+  test_f (__main__.G.test_f) [part] (i=1, name='n1')
+subtests ... FAIL
+  test_f (__main__.G.test_f) [part] (i=2, name='n2')
+subtests ... ERROR
+  test_f (__main__.G.test_f) [part] (i=3, name='n3')
+subtests ... skipped 'three'
+  test_f (__main__.G.test_f) (inner=True, i=4, name='n4')
+subtests ... FAIL
+test_g (__main__.G.test_g) ... 
+  test_g (__main__.G.test_g) (<subtest>) ... FAIL
+  test_g (__main__.G.test_g) [only text] ... FAIL
+test_g (__main__.G.test_g) ... FAIL
+test_i (__main__.G.test_i) ... to err
+FAIL
+setUpClass (__main__.H) ... skipped 'class skipped'
+runTest (__main__.I.runTest) ... ok
+test_chain (__main__.J.test_chain) ... ERROR
+test_ctx (__main__.J.test_ctx) ... ERROR
+
+======================================================================
+ERROR: test_3 (__main__.A.test_3)
+First line.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 23, in test_3
+    log.append("t3"); raise KeyError("three")
+                      ^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'three'
+
+======================================================================
+ERROR: setUpClass (__main__.B)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 27, in setUpClass
+    def setUpClass(cls): raise RuntimeError("no class")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: no class
+
+======================================================================
+ERROR: test_c (__main__.C.test_c)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 30, in setUp
+    def setUp(self): raise ValueError("no setup")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: no setup
+
+======================================================================
+ERROR: test_d (__main__.D.test_d)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 34, in tearDown
+    def tearDown(self): raise ValueError("no teardown")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: no teardown
+
+======================================================================
+ERROR: test_e (__main__.D.test_e)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 34, in tearDown
+    def tearDown(self): raise ValueError("no teardown")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: no teardown
+
+======================================================================
+ERROR: test_e (__main__.D.test_e)
+----------------------------------------------------------------------
+ValueError: invalid literal for int() with base 10: 'y'
+
+======================================================================
+ERROR: test_e (__main__.D.test_e)
+----------------------------------------------------------------------
+ValueError: invalid literal for int() with base 10: 'x'
+
+======================================================================
+ERROR: tearDownClass (__main__.E)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 39, in tearDownClass
+    def tearDownClass(cls): raise OSError(2, "gone", "f")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] gone: 'f'
+
+======================================================================
+ERROR: test_f (__main__.G.test_f) [part] (i=2, name='n2')
+subtests
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 63, in test_f
+    if i == 2: raise KeyError(i)
+               ^^^^^^^^^^^^^^^^^
+KeyError: 2
+
+======================================================================
+ERROR: test_chain (__main__.J.test_chain)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 79, in test_chain
+    try: int("x")
+         ~~~^^^^^
+ValueError: invalid literal for int() with base 10: 'x'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 80, in test_chain
+    except ValueError as e: raise RuntimeError("chained") from e
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: chained
+
+======================================================================
+ERROR: test_ctx (__main__.J.test_ctx)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 82, in test_ctx
+    try: int("x")
+         ~~~^^^^^
+ValueError: invalid literal for int() with base 10: 'x'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 83, in test_ctx
+    except ValueError: [][1]
+                       ~~^^^
+IndexError: list index out of range
+
+======================================================================
+FAIL: test_2 (__main__.A.test_2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 18, in test_2
+    def test_2(self): log.append("t2"); self.fail("two")
+                                        ~~~~~~~~~^^^^^^^
+AssertionError: two
+
+======================================================================
+FAIL: test_d (__main__.D.test_d)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 35, in test_d
+    def test_d(self): self.assertTrue(False)
+                      ~~~~~~~~~~~~~~~^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_f (__main__.G.test_f) [part] (i=1, name='n1')
+subtests
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 62, in test_f
+    if i == 1: self.fail("one")
+               ~~~~~~~~~^^^^^^^
+AssertionError: one
+
+======================================================================
+FAIL: test_f (__main__.G.test_f) (inner=True, i=4, name='n4')
+subtests
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 65, in test_f
+    with self.subTest(inner=True): self.assertNotEqual(i, 4)
+                                   ~~~~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: 4 == 4
+
+======================================================================
+FAIL: test_g (__main__.G.test_g) (<subtest>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 67, in test_g
+    with self.subTest(): self.fail("nothing named")
+                         ~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: nothing named
+
+======================================================================
+FAIL: test_g (__main__.G.test_g) [only text]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 68, in test_g
+    with self.subTest("only text"): self.fail()
+                                    ~~~~~~~~~^^
+AssertionError: None
+
+======================================================================
+FAIL: test_g (__main__.G.test_g)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 69, in test_g
+    self.fail("at the end")
+    ~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: at the end
+
+======================================================================
+FAIL: test_i (__main__.G.test_i)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 70, in test_i
+    def test_i(self): print("said"); print("to err", file=sys.stderr); self.assertEqual("a", "b")
+                                                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 'a' != 'b'
+- a
++ b
+
+
+======================================================================
+UNEXPECTED SUCCESS: test_e (__main__.G.test_e)
+----------------------------------------------------------------------
+Ran 21 tests
+
+FAILED (failures=8, errors=11, skipped=7, expected failures=1, unexpected successes=1)
+
+
+Stdout:
+said
+---- -b G
+s.sxuFEsFFFFF
+Stderr:
+to err
+
+======================================================================
+ERROR: test_f (__main__.G.test_f) [part] (i=2, name='n2')
+subtests
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 63, in test_f
+    if i == 2: raise KeyError(i)
+               ^^^^^^^^^^^^^^^^^
+KeyError: 2
+
+======================================================================
+FAIL: test_f (__main__.G.test_f) [part] (i=1, name='n1')
+subtests
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 62, in test_f
+    if i == 1: self.fail("one")
+               ~~~~~~~~~^^^^^^^
+AssertionError: one
+
+======================================================================
+FAIL: test_f (__main__.G.test_f) (inner=True, i=4, name='n4')
+subtests
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 65, in test_f
+    with self.subTest(inner=True): self.assertNotEqual(i, 4)
+                                   ~~~~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: 4 == 4
+
+======================================================================
+FAIL: test_g (__main__.G.test_g) (<subtest>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 67, in test_g
+    with self.subTest(): self.fail("nothing named")
+                         ~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: nothing named
+
+======================================================================
+FAIL: test_g (__main__.G.test_g) [only text]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 68, in test_g
+    with self.subTest("only text"): self.fail()
+                                    ~~~~~~~~~^^
+AssertionError: None
+
+======================================================================
+FAIL: test_g (__main__.G.test_g)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 69, in test_g
+    self.fail("at the end")
+    ~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: at the end
+
+======================================================================
+FAIL: test_i (__main__.G.test_i)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 70, in test_i
+    def test_i(self): print("said"); print("to err", file=sys.stderr); self.assertEqual("a", "b")
+                                                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 'a' != 'b'
+- a
++ b
+
+
+Stdout:
+said
+
+Stderr:
+to err
+
+======================================================================
+UNEXPECTED SUCCESS: test_e (__main__.G.test_e)
+----------------------------------------------------------------------
+Ran 8 tests
+
+FAILED (failures=6, errors=1, skipped=3, expected failures=1, unexpected successes=1)
+
+['module cleanup', 'setUpModule', 'tearDownModule']
+---- -f D
+FE
+======================================================================
+ERROR: test_d (__main__.D.test_d)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 34, in tearDown
+    def tearDown(self): raise ValueError("no teardown")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: no teardown
+
+======================================================================
+FAIL: test_d (__main__.D.test_d)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 35, in test_d
+    def test_d(self): self.assertTrue(False)
+                      ~~~~~~~~~~~~~~~^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 1 test
+
+FAILED (failures=1, errors=1)
+
+['module cleanup', 'setUpModule', 'runTest', 'tearDownModule']
+---- -k chain -k ctx
+.EE
+======================================================================
+ERROR: test_chain (__main__.J.test_chain)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 79, in test_chain
+    try: int("x")
+         ~~~^^^^^
+ValueError: invalid literal for int() with base 10: 'x'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 80, in test_chain
+    except ValueError as e: raise RuntimeError("chained") from e
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: chained
+
+======================================================================
+ERROR: test_ctx (__main__.J.test_ctx)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 82, in test_ctx
+    try: int("x")
+         ~~~^^^^^
+ValueError: invalid literal for int() with base 10: 'x'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "module_unittest_fixtures.py", line 83, in test_ctx
+    except ValueError: [][1]
+                       ~~^^^
+IndexError: list index out of range
+
+----------------------------------------------------------------------
+Ran 3 tests
+
+FAILED (errors=2)
+

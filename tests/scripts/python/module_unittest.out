@@ -1,0 +1,365 @@
+----
+ExFF..sFFF.
+======================================================================
+ERROR: test_error (__main__.TestAdd.test_error)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 25, in test_error
+    add(1, "2")
+    ~~~^^^^^^^^
+  File "module_unittest.py", line 8, in add
+    return a + b
+           ~~^~~
+TypeError: unsupported operand type(s) for +: 'int' and 'str'
+
+======================================================================
+FAIL: test_list (__main__.TestAdd.test_list)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 35, in test_list
+    self.assertEqual([1, 2, 3], [1, 2, 4])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [1, 2, 3] != [1, 2, 4]
+
+First differing element 2:
+3
+4
+
+- [1, 2, 3]
+?        ^
+
++ [1, 2, 4]
+?        ^
+
+
+======================================================================
+FAIL: test_message (__main__.TestAdd.test_message)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 22, in test_message
+    self.assertEqual(add(1, 2), 4, "the sum")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 3 != 4 : the sum
+
+======================================================================
+FAIL: test_sub (__main__.TestAdd.test_sub) (i=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 40, in test_sub
+    self.assertNotEqual(i % 2, 1)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 1 == 1
+
+======================================================================
+FAIL: test_sub (__main__.TestAdd.test_sub) (i=3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 40, in test_sub
+    self.assertNotEqual(i % 2, 1)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 1 == 1
+
+======================================================================
+FAIL: test_wrong (__main__.TestAdd.test_wrong)
+Adds two numbers.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 19, in test_wrong
+    self.assertEqual(add(1, 2), 4)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 3 != 4
+
+----------------------------------------------------------------------
+Ran 10 tests
+
+FAILED (failures=5, errors=1, skipped=1, expected failures=1)
+
+---- -v
+test_error (__main__.TestAdd.test_error) ... ERROR
+test_expected (__main__.TestAdd.test_expected) ... expected failure
+test_list (__main__.TestAdd.test_list) ... FAIL
+test_message (__main__.TestAdd.test_message) ... FAIL
+test_ok (__main__.TestAdd.test_ok) ... ok
+test_raises (__main__.TestAdd.test_raises) ... ok
+test_skipped (__main__.TestAdd.test_skipped) ... skipped 'not now'
+test_sub (__main__.TestAdd.test_sub) ... 
+  test_sub (__main__.TestAdd.test_sub) (i=1) ... FAIL
+  test_sub (__main__.TestAdd.test_sub) (i=3) ... FAIL
+test_wrong (__main__.TestAdd.test_wrong)
+Adds two numbers. ... FAIL
+test_x (__main__.TestB.test_x) ... ok
+
+======================================================================
+ERROR: test_error (__main__.TestAdd.test_error)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 25, in test_error
+    add(1, "2")
+    ~~~^^^^^^^^
+  File "module_unittest.py", line 8, in add
+    return a + b
+           ~~^~~
+TypeError: unsupported operand type(s) for +: 'int' and 'str'
+
+======================================================================
+FAIL: test_list (__main__.TestAdd.test_list)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 35, in test_list
+    self.assertEqual([1, 2, 3], [1, 2, 4])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [1, 2, 3] != [1, 2, 4]
+
+First differing element 2:
+3
+4
+
+- [1, 2, 3]
+?        ^
+
++ [1, 2, 4]
+?        ^
+
+
+======================================================================
+FAIL: test_message (__main__.TestAdd.test_message)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 22, in test_message
+    self.assertEqual(add(1, 2), 4, "the sum")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 3 != 4 : the sum
+
+======================================================================
+FAIL: test_sub (__main__.TestAdd.test_sub) (i=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 40, in test_sub
+    self.assertNotEqual(i % 2, 1)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 1 == 1
+
+======================================================================
+FAIL: test_sub (__main__.TestAdd.test_sub) (i=3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 40, in test_sub
+    self.assertNotEqual(i % 2, 1)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 1 == 1
+
+======================================================================
+FAIL: test_wrong (__main__.TestAdd.test_wrong)
+Adds two numbers.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 19, in test_wrong
+    self.assertEqual(add(1, 2), 4)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 3 != 4
+
+----------------------------------------------------------------------
+Ran 10 tests
+
+FAILED (failures=5, errors=1, skipped=1, expected failures=1)
+
+---- -q
+======================================================================
+ERROR: test_error (__main__.TestAdd.test_error)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 25, in test_error
+    add(1, "2")
+    ~~~^^^^^^^^
+  File "module_unittest.py", line 8, in add
+    return a + b
+           ~~^~~
+TypeError: unsupported operand type(s) for +: 'int' and 'str'
+
+======================================================================
+FAIL: test_list (__main__.TestAdd.test_list)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 35, in test_list
+    self.assertEqual([1, 2, 3], [1, 2, 4])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [1, 2, 3] != [1, 2, 4]
+
+First differing element 2:
+3
+4
+
+- [1, 2, 3]
+?        ^
+
++ [1, 2, 4]
+?        ^
+
+
+======================================================================
+FAIL: test_message (__main__.TestAdd.test_message)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 22, in test_message
+    self.assertEqual(add(1, 2), 4, "the sum")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 3 != 4 : the sum
+
+======================================================================
+FAIL: test_sub (__main__.TestAdd.test_sub) (i=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 40, in test_sub
+    self.assertNotEqual(i % 2, 1)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 1 == 1
+
+======================================================================
+FAIL: test_sub (__main__.TestAdd.test_sub) (i=3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 40, in test_sub
+    self.assertNotEqual(i % 2, 1)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 1 == 1
+
+======================================================================
+FAIL: test_wrong (__main__.TestAdd.test_wrong)
+Adds two numbers.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 19, in test_wrong
+    self.assertEqual(add(1, 2), 4)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 3 != 4
+
+----------------------------------------------------------------------
+Ran 10 tests
+
+FAILED (failures=5, errors=1, skipped=1, expected failures=1)
+
+---- -f
+E
+======================================================================
+ERROR: test_error (__main__.TestAdd.test_error)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 25, in test_error
+    add(1, "2")
+    ~~~^^^^^^^^
+  File "module_unittest.py", line 8, in add
+    return a + b
+           ~~^~~
+TypeError: unsupported operand type(s) for +: 'int' and 'str'
+
+----------------------------------------------------------------------
+Ran 1 test
+
+FAILED (errors=1)
+
+---- -k ok -k list -v
+test_list (__main__.TestAdd.test_list) ... FAIL
+test_ok (__main__.TestAdd.test_ok) ... ok
+
+======================================================================
+FAIL: test_list (__main__.TestAdd.test_list)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 35, in test_list
+    self.assertEqual([1, 2, 3], [1, 2, 4])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [1, 2, 3] != [1, 2, 4]
+
+First differing element 2:
+3
+4
+
+- [1, 2, 3]
+?        ^
+
++ [1, 2, 4]
+?        ^
+
+
+----------------------------------------------------------------------
+Ran 2 tests
+
+FAILED (failures=1)
+
+---- TestAdd.test_wrong TestB
+F
+======================================================================
+FAIL: test_wrong (__main__.TestAdd.test_wrong)
+Adds two numbers.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest.py", line 19, in test_wrong
+    self.assertEqual(add(1, 2), 4)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 3 != 4
+
+----------------------------------------------------------------------
+Ran 1 test
+
+FAILED (failures=1)
+
+---- TestAdd.nothing Nowhere
+EE
+======================================================================
+ERROR: nothing (unittest.loader._FailedTest.nothing)
+----------------------------------------------------------------------
+AttributeError: type object 'TestAdd' has no attribute 'nothing'
+
+======================================================================
+ERROR: Nowhere (unittest.loader._FailedTest.Nowhere)
+----------------------------------------------------------------------
+AttributeError: module '__main__' has no attribute 'Nowhere'
+
+----------------------------------------------------------------------
+Ran 2 tests
+
+FAILED (errors=2)
+
+usage: tests.py [-h] [-v] [-q] [--locals] [--durations N] [-f] [-c] [-b]
+                [-k TESTNAMEPATTERNS]
+                [tests ...]
+
+positional arguments:
+  tests                a list of any number of test modules, classes and test
+                       methods.
+
+options:
+  -h, --help           show this help message and exit
+  -v, --verbose        Verbose output
+  -q, --quiet          Quiet output
+  --locals             Show local variables in tracebacks
+  --durations N        Show the N slowest test cases (N=0 for all)
+  -f, --failfast       Stop on first fail or error
+  -c, --catch          Catch Ctrl-C and display results so far
+  -b, --buffer         Buffer stdout and stderr during tests
+  -k TESTNAMEPATTERNS  Only run tests which match the given substring
+
+Examples:
+  tests.py                           - run default set of tests
+  tests.py MyTestSuite               - run suite 'MyTestSuite'
+  tests.py MyTestCase.testSomething  - run MyTestCase.testSomething
+  tests.py MyTestCase                - run all 'test*' test methods
+                                       in MyTestCase
+
+exit 0
+---- --help
+
+exit 2
+---- -z
+usage: tests.py [-h] [-v] [-q] [--locals] [--durations N] [-f] [-c] [-b]
+                [-k TESTNAMEPATTERNS]
+                [tests ...]
+tests.py: error: unrecognized arguments: -z
+
+---- -b TestAdd.test_ok
+.
+----------------------------------------------------------------------
+Ran 1 test
+
+OK
+

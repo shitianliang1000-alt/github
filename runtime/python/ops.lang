@@ -758,35 +758,44 @@ fn turned(op) {
 fn compare_by_methods(op, a, b) {
   s = types.of(a)
   t = types.of(b)
-  f = own_method(s, compare_name(op))
-  g = own_method(t, compare_name(turned(op)))
-  other_first = s != t and g != kinds.MISSING and types.is_part_of(t, s)
+  other_first = s != t and types.is_part_of(t, s)
   if other_first {
-    r = call_own1(g, b, a)
+    r = answer(turned(op), t, b, a)
     if r != types.NOT_IMPLEMENTED {
       return r
     }
   }
-  if f != kinds.MISSING {
-    r = call_own1(f, a, b)
+  r = answer(op, s, a, b)
+  if r != types.NOT_IMPLEMENTED {
+    return r
+  }
+  if not other_first {
+    r = answer(turned(op), t, b, a)
     if r != types.NOT_IMPLEMENTED {
       return r
-    }
-  }
-  if g != kinds.MISSING and not other_first {
-    r = call_own1(g, b, a)
-    if r != types.NOT_IMPLEMENTED {
-      return r
-    }
-  }
-  if op == NE {
-    # The opposite of ==, if there is a method for that.
-    r = compare_by_methods(EQ, a, b)
-    if r != kinds.MISSING {
-      return core.truth(not truth(r))
     }
   }
   return kinds.MISSING
+}
+
+# What the method of a, whose type is t, says to a op b. A class without
+# its own __ne__ gives the opposite of what its __eq__ says.
+fn answer(op, t, a, b) {
+  f = own_method(t, compare_name(op))
+  if f != kinds.MISSING {
+    return call_own1(f, a, b)
+  }
+  if op == NE {
+    f = own_method(t, "__eq__")
+    if f != kinds.MISSING {
+      r = call_own1(f, a, b)
+      if r == types.NOT_IMPLEMENTED {
+        return r
+      }
+      return core.truth(not truth(r))
+    }
+  }
+  return types.NOT_IMPLEMENTED
 }
 
 fn fail_order(op, a, b) {

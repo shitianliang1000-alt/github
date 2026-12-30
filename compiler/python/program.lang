@@ -17,6 +17,7 @@
 # and `sub` of its names is the module a.b for "from a import b" when there is
 # one.
 
+import "changes"
 import "encodings"
 import "library"
 import "messages"
@@ -49,7 +50,17 @@ fn read_program(s, text, at, windows) {
     # written where it is used.
     encodings: {}, known_encodings: nil, open_encoding: false
   }
-  read_unit(p, {name: "__main__", k: "unit", unit: nil, package: "", folder: nil}, s, text)
+  p.main = {name: "__main__", k: "unit", unit: nil, path: s.path, package: "", folder: nil}
+  read_unit(p, p.main, s, text)
+  for u in p.units {
+    if not u.library {
+      for x in changes.wanted_by(p, u.patches) {
+        if is_library(x.m) and x.m.unit != nil {
+          want(p, x.m.unit, x.name)
+        }
+      }
+    }
+  }
   choose_methods(p)
   if p.open_encoding and asks_outside(p) {
     encodings.take_all(p)
@@ -61,6 +72,7 @@ fn read_program(s, text, at, windows) {
       u.w = names.resolve(u.s, u.tree, p.known)
     }
   }
+  p.changed = changes.made_by(p)
   return p
 }
 
@@ -107,6 +119,7 @@ fn read_unit(p, m, s, text) {
       from_statement(p, u, x)
     }
   }
+  u.patches = changes.texts_of(u)
   look_at(p, u, u.tree.body, {})
   u.w = names.resolve(s, u.tree, p.known)
   pop(p.open)
@@ -287,6 +300,11 @@ fn names_given(m) {
 }
 
 fn find_module(p, u, name) {
+  if name == "__main__" {
+    p.mods[name] = p.main
+    u.needs[name] = p.main.unit
+    return p.main
+  }
   if has(modules.SHOWN, name) and not has(p.mods, name) {
     # Another name for a module of the library.
     other = modules.SHOWN[name]

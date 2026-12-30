@@ -809,7 +809,7 @@ fn unpack_rest(v, n, m) {
   if not can_go_through(v) {
     errors.fail_for("cannot unpack non-iterable ", v, " object")
   }
-  l = lists.to_list(v)
+  l = lists.taken(v)
   k = load32(l + 4)
   if k < n + m {
     fail_too_few(n + m, k, "at least ")
