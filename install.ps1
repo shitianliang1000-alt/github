@@ -1,6 +1,6 @@
 # Install Osumium on Windows. In PowerShell:
 #
-#     irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex
+#     irm https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/install.ps1 | iex
 #
 # This downloads the ready-made osumium.exe for this computer from the
 # latest release on GitHub, checks it against its SHA-256 checksum, puts it
@@ -30,7 +30,7 @@ function Install-Osumium {
     $ErrorActionPreference = 'Stop'
     # The progress bar makes downloads very slow in Windows PowerShell.
     $ProgressPreference = 'SilentlyContinue'
-    $repo = 'shitianliang1000-alt/github'
+    $repo = 'shitianliang1000-alt/osumium'
 
     # BEGIN MESSAGES: made from install.sh by  node tests/install.mjs --write
     $text = @{

@@ -20,7 +20,7 @@ SetCompressorDictSize 32
 !include MUI2.nsh
 !include FileFunc.nsh
 
-!define ABOUT "https://github.com/shitianliang1000-alt/github"
+!define ABOUT "https://github.com/shitianliang1000-alt/osumium"
 !define ENTRY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Osumium"
 
 Name "Osumium"

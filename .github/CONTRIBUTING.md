@@ -8,7 +8,7 @@ Osumium をよくしようと思ってくださって、ありがとうござい
 
 ### まちがいを知らせる、提案する
 
-[Issues](https://github.com/shitianliang1000-alt/github/issues) に書いてください。日本語・English・中文・한국어・Español・Français・Português のどれでもかまいません。同じ内容がもう出ていないかを、先に検索してもらえると助かります。
+[Issues](https://github.com/shitianliang1000-alt/osumium/issues) に書いてください。日本語・English・中文・한국어・Español・Français・Português のどれでもかまいません。同じ内容がもう出ていないかを、先に検索してもらえると助かります。
 
 - **まちがい** — 動かしたプログラム、出たもの、出てほしかったものがあれば、すぐ調べられます。
 - **安全にかかわるまちがい**（宣言していないファイルに触れるなど）— Issues には書かず、[SECURITY.md](SECURITY.md) の方法で知らせてください。
@@ -71,7 +71,7 @@ Thank you for wanting to make Osumium better. There is something to do for peopl
 
 ### Report a mistake, or suggest something
 
-Open an [issue](https://github.com/shitianliang1000-alt/github/issues), in English or any other of Osumium's seven languages. Please search first whether it is already there.
+Open an [issue](https://github.com/shitianliang1000-alt/osumium/issues), in English or any other of Osumium's seven languages. Please search first whether it is already there.
 
 - **A mistake**: the program you ran, what came out, and what you expected.
 - **A mistake that touches safety**, such as a program reaching files it did not declare: do not open an issue; see [SECURITY.md](SECURITY.md).

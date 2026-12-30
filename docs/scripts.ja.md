@@ -121,7 +121,7 @@ osumium check mean.c               # まちがいを調べるだけ
 | 約束しないもの | 速さ、使うメモリ、`id()` の値、文字列の集合の並び順、`math` の最後の 1 桁 | 速さ、使うメモリ、アドレス、値を入れていない変数の中身 |
 
 まだできないものを、黙って飛ばしたり、違う結果で動かしたりはしません。もしそうなったら、
-Osumium のまちがいです。[教えてください](https://github.com/shitianliang1000-alt/github/issues)。
+Osumium のまちがいです。[教えてください](https://github.com/shitianliang1000-alt/osumium/issues)。
 
 [互換性の約束](compatibility.ja.md)に入るのは、`.os` のプログラムだけです。Python と C の
 プログラムの動きは、手本に近づけるために、どのバージョンでも変わることがあります。

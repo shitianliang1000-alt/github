@@ -47,7 +47,7 @@ Options, to be written before FILE:
       shows the version of Osumium
 
 Exit codes: 1 a mistake or a failed test, 2 used the wrong way, 3 not allowed
-The guide: https://github.com/shitianliang1000-alt/github/blob/main/docs/guide.en.md
+The guide: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/guide.en.md
 $ osumium --lang ja help
 Osumium 0.1.0
 
@@ -96,7 +96,7 @@ Osumium 0.1.0
       Osumium のバージョンを表示します
 
 終了コード: 1 まちがいやテストの失敗、2 使い方のまちがい、3 許可されなかった
-ガイド: https://github.com/shitianliang1000-alt/github/blob/main/docs/guide.ja.md
+ガイド: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/guide.ja.md
 
 === one command
 $ osumium help check

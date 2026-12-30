@@ -7,7 +7,7 @@ import { ask, LANGUAGES, reader, say } from "./engine.js";
 import { canUseFiles, provideInside, runInside, testInside } from "./inside.js";
 import { nameOf, node, stopRun } from "./work.js";
 
-const HOME = "https://github.com/shitianliang1000-alt/github/blob/main";
+const HOME = "https://github.com/shitianliang1000-alt/osumium/blob/main";
 const NAMES = ["English", "日本語", "中文", "한국어", "Español", "Français", "Português"];
 
 // ----------------------------------------------------- the osumium command

@@ -48,7 +48,7 @@ let OPTIONS = [
 let STAND_INS = [
   "FILE", "FILES", "OUTPUT", "ARGUMENTS", "CODE", "LANGUAGE", "FOLDER", "NAME"
 ]
-let GUIDE = "https://github.com/shitianliang1000-alt/github/blob/main/docs/guide."
+let GUIDE = "https://github.com/shitianliang1000-alt/osumium/blob/main/docs/guide."
 # How wide the text is, as far as it can be broken, and the signs that no line
 # begins or ends with.
 let COLUMNS = 78

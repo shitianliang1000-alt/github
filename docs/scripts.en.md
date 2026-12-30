@@ -126,7 +126,7 @@ The files that `build` makes need nothing else.
 
 What is not there yet is never passed over in silence, and nothing runs with
 another result because of it. If that happens, it is a mistake in Osumium:
-[please tell us](https://github.com/shitianliang1000-alt/github/issues).
+[please tell us](https://github.com/shitianliang1000-alt/osumium/issues).
 
 The [compatibility policy](compatibility.en.md) is only about programs in
 `.os` files. What Python and C programs do can change with every version, to

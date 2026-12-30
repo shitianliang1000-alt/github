@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        日本語・English・中文・한국어・Español・Français・Português のどれで書いてもかまいません。安全にかかわるまちがいは、ここに書かずに[この方法](https://github.com/shitianliang1000-alt/github/blob/main/.github/SECURITY.md)で知らせてください。
+        日本語・English・中文・한국어・Español・Français・Português のどれで書いてもかまいません。安全にかかわるまちがいは、ここに書かずに[この方法](https://github.com/shitianliang1000-alt/osumium/blob/main/.github/SECURITY.md)で知らせてください。
 
-        Write in any of these languages. If the mistake touches safety, please do not write it here but [report it this way](https://github.com/shitianliang1000-alt/github/blob/main/.github/SECURITY.md).
+        Write in any of these languages. If the mistake touches safety, please do not write it here but [report it this way](https://github.com/shitianliang1000-alt/osumium/blob/main/.github/SECURITY.md).
   - type: textarea
     id: program
     attributes:

@@ -5,13 +5,13 @@
   "version": "0.1.0",
   "publisher": "shitianliang1000-alt",
   "license": "MIT OR Apache-2.0",
-  "homepage": "https://github.com/shitianliang1000-alt/github",
+  "homepage": "https://github.com/shitianliang1000-alt/osumium",
   "repository": {
     "type": "git",
-    "url": "https://github.com/shitianliang1000-alt/github",
+    "url": "https://github.com/shitianliang1000-alt/osumium",
     "directory": "editors/vscode"
   },
-  "bugs": "https://github.com/shitianliang1000-alt/github/issues",
+  "bugs": "https://github.com/shitianliang1000-alt/osumium/issues",
   "engines": { "vscode": "^1.82.0" },
   "categories": ["Programming Languages", "Linters", "Education"],
   "keywords": [

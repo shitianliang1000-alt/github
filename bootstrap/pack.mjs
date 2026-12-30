@@ -183,7 +183,7 @@ function packDebian() {
   put(thePage(), "usr/share/doc/osumium/playground.html");
   put(join(root, "bootstrap/packages/osumium.desktop"), "usr/share/applications/osumium.desktop");
   put(join(root, "editors/vscode/assets/icon.svg"), "usr/share/icons/hicolor/scalable/apps/osumium.svg");
-  const about = "https://github.com/shitianliang1000-alt/github";
+  const about = "https://github.com/shitianliang1000-alt/osumium";
   const people = "The Osumium contributors <shitianliang1000-alt@users.noreply.github.com>";
   const mit = readFileSync(join(root, "LICENSE-MIT"), "utf8").trim();
   put(Buffer.from(`Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/

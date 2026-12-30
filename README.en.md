@@ -79,9 +79,9 @@ There are two ways to install Osumium. Neither needs anything else.
 
 | Computer | Download | How |
 |---|---|---|
-| Windows 10 or 11 (x64) | [osumium-windows-x64.exe](https://github.com/shitianliang1000-alt/github/releases/latest/download/osumium-windows-x64.exe) | Open it and follow the pages |
-| macOS 13.5 or newer (Apple silicon or Intel) | [osumium-macos.dmg](https://github.com/shitianliang1000-alt/github/releases/latest/download/osumium-macos.dmg) | Open it, put Osumium into Applications, and open it there |
-| Debian or Ubuntu (x64) | [osumium-linux-x64.deb](https://github.com/shitianliang1000-alt/github/releases/latest/download/osumium-linux-x64.deb) | `sudo apt install ./osumium-linux-x64.deb` |
+| Windows 10 or 11 (x64) | [osumium-windows-x64.exe](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-windows-x64.exe) | Open it and follow the pages |
+| macOS 13.5 or newer (Apple silicon or Intel) | [osumium-macos.dmg](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-macos.dmg) | Open it, put Osumium into Applications, and open it there |
+| Debian or Ubuntu (x64) | [osumium-linux-x64.deb](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-linux-x64.deb) | `sudo apt install ./osumium-linux-x64.deb` |
 
 “Osumium” opens the [playground](#try-it-in-the-browser), a page in your browser where programs run while you write them. In a terminal there is the `osumium` command. On macOS, Osumium asks whether you want the command too when you open it for the first time.
 
@@ -95,13 +95,13 @@ The files do not carry a developer's signature yet, so Windows and macOS stop wh
 macOS and Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/install.sh | sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/install.ps1 | iex
 ```
 
 This downloads the ready-made osumium for your computer from the latest GitHub release, checks it against its SHA-256 checksum, puts it in `~/.osumium` (on Windows, `%LOCALAPPDATA%\osumium`) and adds it to PATH. It works on Linux and Windows (x64 and ARM64) and on macOS (Apple silicon and Intel), and speaks the language of your computer. For Linux on x64 it is about 2 MB; for the others about 50 MB, because the Node.js that runs it comes along. [install.sh](install.sh) and [install.ps1](install.ps1) are short enough to read before you run them; their first lines also say how to remove Osumium.
@@ -130,7 +130,7 @@ Exit codes: 0 success, 1 an error or a failing test, 2 wrong usage, 3 permission
 
 ### Try it in the browser
 
-The playground in [web/](web/README.md) is a page that works inside your browser alone. Write a program on the left, and the result on the right changes while you write, windows included. When you don't know what you can write, open Parts and choose from the drawings: what you choose goes in where the cursor is. “Let an AI write it…” among the examples copies the text for an AI, and takes its answer. The page suggests words, shows how to mend a mistake, and finds out by itself which of the seven languages a program is in. Programs are sent nowhere. The page speaks all seven languages too: it opens in the visitor's own, with an example written in it. All of it is one HTML file: download [osumium-playground.html](https://github.com/shitianliang1000-alt/github/releases/latest/download/osumium-playground.html) and open it, and it works with nothing installed.
+The playground in [web/](web/README.md) is a page that works inside your browser alone. Write a program on the left, and the result on the right changes while you write, windows included. When you don't know what you can write, open Parts and choose from the drawings: what you choose goes in where the cursor is. “Let an AI write it…” among the examples copies the text for an AI, and takes its answer. The page suggests words, shows how to mend a mistake, and finds out by itself which of the seven languages a program is in. Programs are sent nowhere. The page speaks all seven languages too: it opens in the visitor's own, with an example written in it. All of it is one HTML file: download [osumium-playground.html](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-playground.html) and open it, and it works with nothing installed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/playground-dark.png">

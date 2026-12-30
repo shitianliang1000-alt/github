@@ -50,7 +50,7 @@ code --install-extension osumium.vsix
 
 - 日本語・英語・中国語・韓国語・スペイン語・フランス語・ポルトガル語で書けます。どの言葉かは自動で見分け、訳しても同じ動きをします。
 - 数は正確です。`0.1 + 0.2` は `0.3`、`1500 W * 3 h` は `4.5 kWh`、`1000円 + 10%` は `1100円` になります。
-- ファイルに触れるプログラムは、動かす前に許可を求めます。
+- ファイルに触れるプログラムは、動かす前に許可を求めます。Python と C で書いたプログラムは対象外なので、動かしてよいものだけを動かしてください。
 - まちがいは、場所と直し方を教えます。`osumium fix` で直せるものもあります。
 - 画面のあるプログラムを数行で作れます。見た目は、開いた端末の標準のデザインになります。
 - Python と C で書いた小さなプログラムも、そのまま動きます（[できること、まだできないこと](https://github.com/@REPO@/blob/@TAG@/docs/scripts.ja.md#できることまだできないこと)）。
@@ -59,7 +59,7 @@ code --install-extension osumium.vsix
 
 - You write in Japanese, English, Chinese, Korean, Spanish, French or Portuguese. Osumium finds out which it is, and a translated program does the same.
 - Numbers are exact: `0.1 + 0.2` is `0.3`, `1500 W * 3 h` is `4.5 kWh`, and `$100 + 10%` is `$110`.
-- Programs that touch files ask for permission before they start.
+- Programs that touch files ask for permission before they start. Programs written in Python or C do not, so run only those that you trust.
 - A mistake is shown where it is, with the way to mend it. `osumium fix` can mend many of them.
 - A few lines make a program with a window, in the standard design of the device that it is opened on.
 - Small programs written in Python and C run too ([what works, and what does not yet](https://github.com/@REPO@/blob/@TAG@/docs/scripts.en.md#what-works-and-what-does-not-yet)).

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install Osumium on macOS or Linux:
 #
-#     curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh
+#     curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/install.sh | sh
 #
 # This downloads the ready-made osumium for this computer from the latest
 # release on GitHub, checks it against its SHA-256 checksum, puts it in
@@ -28,7 +28,7 @@
 
 set -eu
 
-repo=shitianliang1000-alt/github
+repo=shitianliang1000-alt/osumium
 
 # The messages, in every language Osumium speaks. install.ps1 has a copy:
 # after changing them, run  node tests/install.mjs --write

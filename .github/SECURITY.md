@@ -8,7 +8,7 @@
 
 Issues には書かないでください。直す前にみんなに知られてしまいます。
 
-このリポジトリの [Security → Report a vulnerability](https://github.com/shitianliang1000-alt/github/security/advisories/new) から知らせてください。書いたことは、開発している人だけが読めます。このボタンが出ないときは、「安全にかかわるまちがいを見つけた」とだけ書いた Issue を立ててください（くわしいことは書かないでください）。ほかの人に見えないやり取りの場所を用意します。
+このリポジトリの [Security → Report a vulnerability](https://github.com/shitianliang1000-alt/osumium/security/advisories/new) から知らせてください。書いたことは、開発している人だけが読めます。このボタンが出ないときは、「安全にかかわるまちがいを見つけた」とだけ書いた Issue を立ててください（くわしいことは書かないでください）。ほかの人に見えないやり取りの場所を用意します。
 
 動かしたプログラムと、`osumium --version` が出すもの、使ったコンピューターの種類があると、早く調べられます。
 
@@ -38,7 +38,7 @@ Osumium は「プログラムは、先頭で宣言して許可されたことし
 
 Please do not open an issue: everyone would know about it before it is mended.
 
-Use [Security → Report a vulnerability](https://github.com/shitianliang1000-alt/github/security/advisories/new) in this repository. Only the people who develop Osumium can read what you write there. If the button is not there, open an issue that says only that you have found a security problem, without any details, and we will make a private place to talk.
+Use [Security → Report a vulnerability](https://github.com/shitianliang1000-alt/osumium/security/advisories/new) in this repository. Only the people who develop Osumium can read what you write there. If the button is not there, open an issue that says only that you have found a security problem, without any details, and we will make a private place to talk.
 
 The program you ran, what `osumium --version` says and the kind of computer help us find it soon.
 

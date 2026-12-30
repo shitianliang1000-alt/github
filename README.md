@@ -79,9 +79,9 @@ $ osumium --allow 家計簿.os
 
 | コンピューター | ダウンロード | 入れかた |
 |---|---|---|
-| Windows 10・11（x64） | [osumium-windows-x64.exe](https://github.com/shitianliang1000-alt/github/releases/latest/download/osumium-windows-x64.exe) | 開いて、画面のとおりに進みます |
-| macOS 13.5 以降（Apple シリコン・Intel） | [osumium-macos.dmg](https://github.com/shitianliang1000-alt/github/releases/latest/download/osumium-macos.dmg) | 開いて、Osumium を Applications に入れ、入れた Osumium を開きます |
-| Debian・Ubuntu（x64） | [osumium-linux-x64.deb](https://github.com/shitianliang1000-alt/github/releases/latest/download/osumium-linux-x64.deb) | `sudo apt install ./osumium-linux-x64.deb` |
+| Windows 10・11（x64） | [osumium-windows-x64.exe](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-windows-x64.exe) | 開いて、画面のとおりに進みます |
+| macOS 13.5 以降（Apple シリコン・Intel） | [osumium-macos.dmg](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-macos.dmg) | 開いて、Osumium を Applications に入れ、入れた Osumium を開きます |
+| Debian・Ubuntu（x64） | [osumium-linux-x64.deb](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-linux-x64.deb) | `sudo apt install ./osumium-linux-x64.deb` |
 
 「Osumium」を開くと、書くそばから動くページ「[プレイグラウンド](#ブラウザで試す)」がブラウザに出ます。ターミナルでは `osumium` コマンドが使えます。macOS では、はじめて開いたときに、コマンドも入れるかどうかを聞きます。
 
@@ -95,13 +95,13 @@ $ osumium --allow 家計簿.os
 macOS・Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/install.sh | sh
 ```
 
 Windows（PowerShell）:
 
 ```powershell
-irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/install.ps1 | iex
 ```
 
 このコンピューター用にできあがっている osumium を GitHub のリリースからダウンロードし、SHA-256 のチェックサムで確かめてから `~/.osumium`（Windows では `%LOCALAPPDATA%\osumium`）に置いて、PATH に加えます。Linux と Windows は x64 と ARM64、macOS は Apple シリコンと Intel のどちらでも使えます。x64 の Linux では 2 MB ほどです。ほかでは、osumium を動かす Node.js も一緒に入るので、50 MB ほどになります。メッセージはコンピューターの言語で出ます。[install.sh](install.sh) と [install.ps1](install.ps1) は短いので、実行する前に中身を読めます。消し方も先頭に書いてあります。
@@ -130,7 +130,7 @@ osumium
 
 ### ブラウザで試す
 
-[web/](web/README.md) のプレイグラウンドは、ブラウザの中だけで動くページです。左にプログラムを書くと、右の結果が書いているそばから変わります。画面のあるプログラムも同じです。何が書けるか分からないときは、「部品」から絵で選べば、カーソルの場所に入ります。「例」の「AI に書いてもらう…」では、AI に渡す文章をコピーして、答えを貼り付けられます。言葉の候補やまちがいの直し方が出て、どの言葉で書いたプログラムかは自動で見分けます。プログラムはどこにも送られません。ページの文も 7 つの言語で表示でき、見る人のブラウザの言語で、その言語で書いた例とともに開きます。全体が 1 つの HTML ファイルなので、[osumium-playground.html](https://github.com/shitianliang1000-alt/github/releases/latest/download/osumium-playground.html) をダウンロードして開くだけで、何も入れずに使えます。
+[web/](web/README.md) のプレイグラウンドは、ブラウザの中だけで動くページです。左にプログラムを書くと、右の結果が書いているそばから変わります。画面のあるプログラムも同じです。何が書けるか分からないときは、「部品」から絵で選べば、カーソルの場所に入ります。「例」の「AI に書いてもらう…」では、AI に渡す文章をコピーして、答えを貼り付けられます。言葉の候補やまちがいの直し方が出て、どの言葉で書いたプログラムかは自動で見分けます。プログラムはどこにも送られません。ページの文も 7 つの言語で表示でき、見る人のブラウザの言語で、その言語で書いた例とともに開きます。全体が 1 つの HTML ファイルなので、[osumium-playground.html](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-playground.html) をダウンロードして開くだけで、何も入れずに使えます。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/playground-ja-dark.png">
