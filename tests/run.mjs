@@ -2,14 +2,14 @@
 // Runs the tests that say what Osumium means.
 //
 //   node tests/run.mjs build/osumium.wasm                programs that this
-//                                                     osumium command makes
-//                                                     modules of
+//                                                        osumium command makes
+//                                                        modules of
 //   node tests/run.mjs --native build/osumium            the same as executables,
-//                                                     with the osumium command
-//                                                     (Linux on x86-64)
+//                                                        with the osumium command
+//                                                        (Linux on x86-64)
 //   node tests/run.mjs --with "python3 bootstrap/osumium0.py" core
-//                                                     any command that runs a
-//                                                     program
+//                                                        any command that runs a
+//                                                        program
 //
 // After that, names of tests to run only those: core, names, arguments …
 // "--collect 7" takes back what a program no longer needs at every seventh

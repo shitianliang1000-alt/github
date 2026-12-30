@@ -207,6 +207,8 @@ jobs:
           # Opened as from the Finder, the app opens the playground.
           perl -e 'alarm 60; exec @ARGV' open -W "$app"
           cmp "$page" dist/osumium-playground.html
+          # Safari has the page open now. The test starts its own.
+          killall Safari || true
           sudo safaridriver --enable
           node tests/browsers.mjs safari "$page" pictures/safari.png
 
@@ -270,6 +272,11 @@ jobs:
           spctl --status || true
           xattr -w com.apple.quarantine '0081;00000000;Safari;' "$app"
           (open "$app" &) ; sleep 8; screencapture -x pictures/gatekeeper.png || true
+          set +x
+          for p in image ask-en ask-ja gatekeeper; do
+            sips -Z 1100 -s format jpeg -s formatOptions 45 "pictures/$p.png" --out "$RUNNER_TEMP/$p.jpg" >/dev/null || continue
+            echo "=====BEGIN $p"; base64 -b 100 -i "$RUNNER_TEMP/$p.jpg"; echo "=====END $p"
+          done
       - name: Pictures of the installer on Windows
         if: runner.os == 'Windows'
         continue-on-error: true
@@ -293,6 +300,20 @@ jobs:
             Start-Sleep 12
             Save-Picture "$l-3"
             Stop-Process -Id $p.Id -Force
+          }
+          # The middle of each picture, small, in the log.
+          $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+          $set = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $set.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), ([long]55)
+          foreach ($file in Get-ChildItem pictures\*-*.png) {
+            $whole = [System.Drawing.Bitmap]::FromFile($file.FullName)
+            $w = [Math]::Min(560, $whole.Width); $h = [Math]::Min(450, $whole.Height)
+            $part = $whole.Clone((New-Object System.Drawing.Rectangle (($whole.Width - $w) / 2), (($whole.Height - $h) / 2), $w, $h), $whole.PixelFormat)
+            $memory = New-Object System.IO.MemoryStream
+            $part.Save($memory, $codec, $set)
+            "=====BEGIN $($file.BaseName)"
+            [Convert]::ToBase64String($memory.ToArray(), 'InsertLineBreaks')
+            "=====END $($file.BaseName)"
           }
       - uses: actions/upload-artifact@v4
         if: always()

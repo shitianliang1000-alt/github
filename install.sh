@@ -14,11 +14,11 @@
 #
 #     OSUMIUM_VERSION=v0.1.0       a given release instead of the latest
 #     OSUMIUM_INSTALL_DIR=DIR      where to put osumium (default: ~/.osumium/bin). What
-#                               it needs goes into lib/osumium beside that folder
+#                                  it needs goes into lib/osumium beside that folder
 #     OSUMIUM_NO_MODIFY_PATH=1     leave the startup files of the shell alone
 #     OSUMIUM_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
 #     OSUMIUM_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test; or
-#                               a folder on this computer
+#                                  a folder on this computer
 #
 # To remove Osumium, delete ~/.osumium, and the line under "# Osumium" in the
 # startup file of your shell.
@@ -189,17 +189,17 @@ pick_language() {
     locale=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
     # A terminal set to another encoding gets English, which it can show.
     case $locale in
-      *.UTF-8* | *.utf8* | *.UTF8* | *.utf-8*) osumium=$locale ;;
+      *.UTF-8* | *.utf8* | *.UTF8* | *.utf-8*) lang=$locale ;;
     esac
   fi
   case $lang in
-    ja*) osumium=ja ;;
-    zh*) osumium=zh ;;
-    ko*) osumium=ko ;;
-    es*) osumium=es ;;
-    fr*) osumium=fr ;;
-    pt*) osumium=pt ;;
-    *) osumium=en ;;
+    ja*) lang=ja ;;
+    zh*) lang=zh ;;
+    ko*) lang=ko ;;
+    es*) lang=es ;;
+    fr*) lang=fr ;;
+    pt*) lang=pt ;;
+    *) lang=en ;;
   esac
 }
 

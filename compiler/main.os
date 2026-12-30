@@ -3,29 +3,29 @@
 #
 #   osumium FILE [arguments]          runs a program: .os, .py or .c
 #   osumium                           runs what is typed, line by line, and shows
-#                                  its value (session.os); what comes from
-#                                  another program or a file is one program
+#                                     its value (session.os); what comes from
+#                                     another program or a file is one program
 #   osumium build FILE [OUTPUT]       makes an executable for Linux on x86-64, a
-#                                  page for browsers when OUTPUT ends in
-#                                  .html, or a WebAssembly module when it ends
-#                                  in .wasm (--with FILES puts files or a
-#                                  folder into the page)
+#                                     page for browsers when OUTPUT ends in
+#                                     .html, or a WebAssembly module when it ends
+#                                     in .wasm (--with FILES puts files or a
+#                                     folder into the page)
 #   osumium check [FILES]             only looks for mistakes: in these files, or
-#                                  in all programs in this folder
+#                                     in all programs in this folder
 #   osumium fix FILE                  mends mistakes and shows what it changed
-#                                  (--write saves it, or -o FILE; --standard
-#                                  also writes natural wording the usual way,
-#                                  and --ai asks the AI of OSUMIUM_AI to mend the
-#                                  rest)
+#                                     (--write saves it, or -o FILE; --standard
+#                                     also writes natural wording the usual way,
+#                                     and --ai asks the AI of OSUMIUM_AI to mend the
+#                                     rest)
 #   osumium test [FILES]              runs the `test` blocks of these files, or of
-#                                  all programs in this folder
+#                                     all programs in this folder
 #   osumium explain FILE              tells what a program would do, without
-#                                  running it
+#                                     running it
 #   osumium eval CODE                 runs a line of code and shows its value
 #   osumium translate FILE --to CODE  writes a .os program in another language:
-#                                  en ja zh ko es fr pt (-o FILE saves it)
+#                                     en ja zh ko es fr pt (-o FILE saves it)
 #   osumium help NAME                 tells about a function, a keyword, a unit or
-#                                  a command, by its name in any language
+#                                     a command, by its name in any language
 #
 # Before the file there may be:
 #

@@ -13,7 +13,7 @@
 #
 #     OSUMIUM_VERSION=v0.1.0       a given release instead of the latest
 #     OSUMIUM_INSTALL_DIR=DIR      where to put osumium.exe. What it needs goes into
-#                               lib\osumium beside that folder
+#                                  lib\osumium beside that folder
 #     OSUMIUM_NO_MODIFY_PATH=1     leave PATH alone
 #     OSUMIUM_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
 #     OSUMIUM_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test

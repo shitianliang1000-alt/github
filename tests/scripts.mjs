@@ -3,10 +3,10 @@
 // what they print, their errors and the number they end with.
 //
 //   node tests/scripts.mjs build/osumium                 the command as an
-//                                                     executable
+//                                                        executable
 //   node tests/scripts.mjs build/osumium.wasm            the same as a module
-//   node tests/scripts.mjs --with python3             Python itself: whether the
-//   node tests/scripts.mjs --with gcc                 tests are right, or gcc
+//   node tests/scripts.mjs --with python3                Python itself: whether the
+//   node tests/scripts.mjs --with gcc                    tests are right, or gcc
 //
 // After that, names of tests to run only those: python, c, values, imports …
 // With "--collect 7", programs in Python take back what they no longer need
