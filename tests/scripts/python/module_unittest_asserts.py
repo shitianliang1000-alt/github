@@ -31,9 +31,9 @@ class T(unittest.TestCase):
                 getattr(self, name)(*args, **named)
                 print(name, "ok")
             except self.failureException as e:
-                print(name, "|", re.sub("0x[0-9a-f]+", "0x…", str(e)))
+                print(name, "|", re.sub("0x[0-9a-f]{5,}", "0x…", str(e)))
             except Exception as e:
-                print(name, "!", type(e).__name__, re.sub("0x[0-9a-f]+", "0x…", str(e)))
+                print(name, "!", type(e).__name__, re.sub("0x[0-9a-f]{5,}", "0x…", str(e)))
     def test_all(self):
         K = {"K": 1}
         a = self.all

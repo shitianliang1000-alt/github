@@ -3,7 +3,7 @@ import re, sys, threading, time
 from threading import *
 
 def shown(x):
-    return re.sub(r"(started|stopped|daemon|owner=)( ?)\d+", r"\1\2N", re.sub(r"0x[0-9a-f]+", "0x…", repr(x)))
+    return re.sub(r"(started|stopped|daemon|owner=)( ?)\d+", r"\1\2N", re.sub(r"0x[0-9a-f]{5,}", "0x…", repr(x)))
 
 def attempt(f, *args, **named):
     try:
