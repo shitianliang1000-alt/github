@@ -215,7 +215,7 @@ def rmtree(path, ignore_errors=False, onerror=None, *, onexc=None,
            dir_fd=None):
     """Removes a folder and everything in it."""
     if dir_fd is not None:
-        raise NotImplementedError("Lang does not have dir_fd")
+        raise NotImplementedError("Osumium does not have dir_fd")
     if ignore_errors:
         def failed(function, name, e):
             pass
@@ -302,7 +302,7 @@ def disk_usage(path):
 
 
 def chown(path, user=None, group=None, *, dir_fd=None, follow_symlinks=True):
-    raise NotImplementedError("Lang does not change the owner of files")
+    raise NotImplementedError("Osumium does not change the owner of files")
 
 
 def which(cmd, mode=os.F_OK | os.X_OK, path=None):
@@ -385,7 +385,7 @@ def make_archive(base_name, format, root_dir=None, base_dir=None, verbose=0,
     if format not in _ARCHIVES:
         raise ValueError("unknown archive format '" + str(format) + "'")
     if format != "zip":
-        raise NotImplementedError("Lang can only make archives of the kind "
+        raise NotImplementedError("Osumium can only make archives of the kind "
                                   "zip")
     import zipfile
     name = os.path.abspath(os.fspath(base_name)) + ".zip"

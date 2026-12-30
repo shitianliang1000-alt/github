@@ -8,14 +8,14 @@ export const LANGUAGES = ["en", "ja", "zh", "ko", "es", "fr", "pt"];
 export const memory = {
   get(key) {
     try {
-      return localStorage.getItem(`lang.${key}`);
+      return localStorage.getItem(`osumium.${key}`);
     } catch {
       return null;
     }
   },
   set(key, value) {
     try {
-      localStorage.setItem(`lang.${key}`, value);
+      localStorage.setItem(`osumium.${key}`, value);
     } catch {
       // Then the next visit begins anew.
     }

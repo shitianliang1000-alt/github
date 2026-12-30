@@ -1,12 +1,12 @@
 {
  "title": {
-  "en": "Lang playground",
-  "ja": "Lang プレイグラウンド",
-  "zh": "试用 Lang",
-  "ko": "Lang 플레이그라운드",
-  "es": "Prueba Lang",
-  "fr": "Essayez Lang",
-  "pt": "Experimente o Lang"
+  "en": "Osumium playground",
+  "ja": "Osumium プレイグラウンド",
+  "zh": "试用 Osumium",
+  "ko": "Osumium 플레이그라운드",
+  "es": "Prueba Osumium",
+  "fr": "Essayez Osumium",
+  "pt": "Experimente o Osumium"
  },
  "about": {
   "en": "A programming language you write in your own words, with exact numbers, that shows what a program will do before it runs",
@@ -90,13 +90,13 @@
   "pt": "Pedir a uma IA"
  },
  "ai1": {
-  "en": "AIs do not know Lang yet. This text teaches it to them: copy it, and paste it into the AI that you use.",
-  "ja": "AI はまだ Lang を知りません。Lang を教える文章をコピーして、いつも使っている AI に貼り付けます。",
-  "zh": "AI 还不认识 Lang。复制这段教它 Lang 的文字，粘贴到你常用的 AI 里。",
-  "ko": "AI는 아직 Lang을 모릅니다. Lang을 가르쳐 주는 글을 복사해서, 평소에 쓰는 AI에 붙여 넣으세요.",
-  "es": "Las IA todavía no conocen Lang. Este texto se lo enseña: cópialo y pégalo en la IA que uses.",
-  "fr": "Les IA ne connaissent pas encore Lang. Ce texte le leur apprend : copiez-le et collez-le dans l'IA que vous utilisez.",
-  "pt": "As IAs ainda não conhecem Lang. Este texto ensina: copie-o e cole-o na IA que você usa."
+  "en": "AIs do not know Osumium yet. This text teaches it to them: copy it, and paste it into the AI that you use.",
+  "ja": "AI はまだ Osumium を知りません。Osumium を教える文章をコピーして、いつも使っている AI に貼り付けます。",
+  "zh": "AI 还不认识 Osumium。复制这段教它 Osumium 的文字，粘贴到你常用的 AI 里。",
+  "ko": "AI는 아직 Osumium을 모릅니다. Osumium을 가르쳐 주는 글을 복사해서, 평소에 쓰는 AI에 붙여 넣으세요.",
+  "es": "Las IA todavía no conocen Osumium. Este texto se lo enseña: cópialo y pégalo en la IA que uses.",
+  "fr": "Les IA ne connaissent pas encore Osumium. Ce texte le leur apprend : copiez-le et collez-le dans l'IA que vous utilisez.",
+  "pt": "As IAs ainda não conhecem Osumium. Este texto ensina: copie-o e cole-o na IA que você usa."
  },
  "aicopy": {
   "en": "Copy the text",
@@ -314,14 +314,14 @@
   "fr": "Enregistrer",
   "pt": "Salvar"
  },
- "save.lang": {
-  "en": "The program (.lang)",
-  "ja": "プログラム（.lang）",
-  "zh": "程序（.lang）",
-  "ko": "프로그램(.lang)",
-  "es": "El programa (.lang)",
-  "fr": "Le programme (.lang)",
-  "pt": "O programa (.lang)"
+ "save.os": {
+  "en": "The program (.os)",
+  "ja": "プログラム（.os）",
+  "zh": "程序（.os）",
+  "ko": "프로그램(.os)",
+  "es": "El programa (.os)",
+  "fr": "Le programme (.os)",
+  "pt": "O programa (.os)"
  },
  "save.html": {
   "en": "An app that any browser opens (.html)",
@@ -459,13 +459,13 @@
   "pt": "O programa o lê aqui, no navegador. Ele não é enviado a lugar nenhum."
  },
  "crash": {
-  "en": "Internal error in Lang (not a problem in your program):",
-  "ja": "Lang の内部エラーです（あなたのプログラムのせいではありません）:",
-  "zh": "Lang 内部出错了（不是你的程序的问题）：",
-  "ko": "Lang 내부 오류입니다(작성한 프로그램의 문제가 아닙니다):",
-  "es": "Error interno de Lang (no es un problema de tu programa):",
-  "fr": "Erreur interne de Lang (ce n'est pas un problème dans votre programme) :",
-  "pt": "Erro interno do Lang (não é um problema no seu programa):"
+  "en": "Internal error in Osumium (not a problem in your program):",
+  "ja": "Osumium の内部エラーです（あなたのプログラムのせいではありません）:",
+  "zh": "Osumium 内部出错了（不是你的程序的问题）：",
+  "ko": "Osumium 내부 오류입니다(작성한 프로그램의 문제가 아닙니다):",
+  "es": "Error interno de Osumium (no es un problema de tu programa):",
+  "fr": "Erreur interne d'Osumium (ce n'est pas un problème dans votre programme) :",
+  "pt": "Erro interno do Osumium (não é um problema no seu programa):"
  },
  "stopped": {
   "en": "Stopped.",
@@ -495,13 +495,13 @@
   "pt": "(nada foi mostrado)"
  },
  "nowasm": {
-  "en": "Lang cannot run here: WebAssembly is not available in this browser or page.",
-  "ja": "このブラウザ（またはこのページの設定）では WebAssembly が使えないため、Lang を動かせません。",
-  "zh": "无法在这里运行 Lang：这个浏览器（或这个页面的设置）不能使用 WebAssembly。",
-  "ko": "이 브라우저(또는 이 페이지의 설정)에서는 WebAssembly를 쓸 수 없어서 Lang을 실행할 수 없습니다.",
-  "es": "Lang no puede funcionar aquí: WebAssembly no está disponible en este navegador o en esta página.",
-  "fr": "Lang ne peut pas fonctionner ici : WebAssembly n'est pas disponible dans ce navigateur ou cette page.",
-  "pt": "O Lang não pode rodar aqui: o WebAssembly não está disponível neste navegador ou nesta página."
+  "en": "Osumium cannot run here: WebAssembly is not available in this browser or page.",
+  "ja": "このブラウザ（またはこのページの設定）では WebAssembly が使えないため、Osumium を動かせません。",
+  "zh": "无法在这里运行 Osumium：这个浏览器（或这个页面的设置）不能使用 WebAssembly。",
+  "ko": "이 브라우저(또는 이 페이지의 설정)에서는 WebAssembly를 쓸 수 없어서 Osumium을 실행할 수 없습니다.",
+  "es": "Osumium no puede funcionar aquí: WebAssembly no está disponible en este navegador o en esta página.",
+  "fr": "Osumium ne peut pas fonctionner ici : WebAssembly n'est pas disponible dans ce navigateur ou cette page.",
+  "pt": "O Osumium não pode rodar aqui: o WebAssembly não está disponível neste navegador ou nesta página."
  },
  "notests": {
   "en": "This program has no tests. They look like this:",
@@ -684,13 +684,13 @@
   "pt": "Use no seu computador"
  },
  "i1p": {
-  "en": "Paste one line into a terminal, and lang is ready. On your computer, programs can read and write your files too, when you allow it.",
-  "ja": "ターミナルに 1 行貼り付けるだけで、lang が使えるようになります。自分のパソコンでは、許可したファイルの読み書きもできます。",
-  "zh": "在终端里粘贴一行命令，就能使用 lang。在自己的电脑上，经你允许后，程序还能读写你的文件。",
-  "ko": "터미널에 한 줄을 붙여 넣으면 lang을 쓸 수 있습니다. 내 컴퓨터에서는 허락하면 프로그램이 내 파일을 읽고 쓸 수도 있습니다.",
-  "es": "Pega una línea en una terminal y lang queda listo. En tu equipo, los programas también pueden leer y escribir tus archivos, si tú lo permites.",
-  "fr": "Collez une ligne dans un terminal, et lang est prêt. Sur votre ordinateur, les programmes peuvent aussi lire et écrire vos fichiers, si vous l'autorisez.",
-  "pt": "Cole uma linha em um terminal e o lang fica pronto. No seu computador, os programas também podem ler e gravar seus arquivos, se você permitir."
+  "en": "Paste one line into a terminal, and osumium is ready. On your computer, programs can read and write your files too, when you allow it.",
+  "ja": "ターミナルに 1 行貼り付けるだけで、osumium が使えるようになります。自分のパソコンでは、許可したファイルの読み書きもできます。",
+  "zh": "在终端里粘贴一行命令，就能使用 osumium。在自己的电脑上，经你允许后，程序还能读写你的文件。",
+  "ko": "터미널에 한 줄을 붙여 넣으면 osumium을 쓸 수 있습니다. 내 컴퓨터에서는 허락하면 프로그램이 내 파일을 읽고 쓸 수도 있습니다.",
+  "es": "Pega una línea en una terminal y osumium queda listo. En tu equipo, los programas también pueden leer y escribir tus archivos, si tú lo permites.",
+  "fr": "Collez une ligne dans un terminal, et osumium est prêt. Sur votre ordinateur, les programmes peuvent aussi lire et écrire vos fichiers, si vous l'autorisez.",
+  "pt": "Cole uma linha em um terminal e o osumium fica pronto. No seu computador, os programas também podem ler e gravar seus arquivos, se você permitir."
  },
  "os.unix": {
   "en": "macOS, Linux",
@@ -729,13 +729,13 @@
   "pt": "O guia (em inglês e japonês), as notas de design e a lista de todas as funções estão no GitHub."
  },
  "foot": {
-  "en": "Lang is open source (MIT or Apache-2.0). This page runs programs inside your browser and sends them nowhere.",
-  "ja": "Lang はオープンソースです（MIT または Apache-2.0）。このページはプログラムをブラウザの中だけで動かし、どこにも送りません。",
-  "zh": "Lang 是开源软件（MIT 或 Apache-2.0）。这个页面只在你的浏览器里运行程序，不会把它发送到任何地方。",
-  "ko": "Lang은 오픈 소스입니다(MIT 또는 Apache-2.0). 이 페이지는 프로그램을 브라우저 안에서만 실행하며, 어디에도 보내지 않습니다.",
-  "es": "Lang es de código abierto (MIT o Apache-2.0). Esta página ejecuta los programas dentro de tu navegador y no los envía a ninguna parte.",
-  "fr": "Lang est un logiciel libre (MIT ou Apache-2.0). Cette page exécute les programmes dans votre navigateur et ne les envoie nulle part.",
-  "pt": "O Lang é de código aberto (MIT ou Apache-2.0). Esta página executa os programas dentro do seu navegador e não os envia para lugar nenhum."
+  "en": "Osumium is open source (MIT or Apache-2.0). This page runs programs inside your browser and sends them nowhere.",
+  "ja": "Osumium はオープンソースです（MIT または Apache-2.0）。このページはプログラムをブラウザの中だけで動かし、どこにも送りません。",
+  "zh": "Osumium 是开源软件（MIT 或 Apache-2.0）。这个页面只在你的浏览器里运行程序，不会把它发送到任何地方。",
+  "ko": "Osumium은 오픈 소스입니다(MIT 또는 Apache-2.0). 이 페이지는 프로그램을 브라우저 안에서만 실행하며, 어디에도 보내지 않습니다.",
+  "es": "Osumium es de código abierto (MIT o Apache-2.0). Esta página ejecuta los programas dentro de tu navegador y no los envía a ninguna parte.",
+  "fr": "Osumium est un logiciel libre (MIT ou Apache-2.0). Cette page exécute les programmes dans votre navigateur et ne les envoie nulle part.",
+  "pt": "O Osumium é de código aberto (MIT ou Apache-2.0). Esta página executa os programas dentro do seu navegador e não os envia para lugar nenhum."
  },
  "w.share": {
   "en": "Split a bill",
@@ -792,13 +792,13 @@
   "pt": "Lista de tarefas"
  },
  "ex.first": {
-  "en": "Lang in one minute",
-  "ja": "1 分でわかる Lang",
-  "zh": "一分钟了解 Lang",
-  "ko": "1분 만에 알아보는 Lang",
-  "es": "Lang en un minuto",
-  "fr": "Lang en une minute",
-  "pt": "Lang em um minuto"
+  "en": "Osumium in one minute",
+  "ja": "1 分でわかる Osumium",
+  "zh": "一分钟了解 Osumium",
+  "ko": "1분 만에 알아보는 Osumium",
+  "es": "Osumium en un minuto",
+  "fr": "Osumium en une minute",
+  "pt": "Osumium em um minuto"
  },
  "ex.bill": {
   "en": "A month of electricity",

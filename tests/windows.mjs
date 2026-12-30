@@ -2,7 +2,7 @@
 // Tests programs with windows, without a browser: what is in a window, and
 // what becomes of it when somebody types or presses something.
 //
-//   node tests/windows.mjs build/lang.wasm [--write] [--collect [7]] [topic…]
+//   node tests/windows.mjs build/osumium.wasm [--write] [--collect [7]] [topic…]
 //
 // tests/windows has the programs, one topic per file. After --- comes the
 // window at the start, and after each line with > what it is then:
@@ -40,7 +40,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inMemory, open, run } from "../host/lang.mjs";
+import { inMemory, open, run } from "../host/osumium.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
@@ -50,7 +50,7 @@ const strict = words.indexOf("--collect");
 const often = strict < 0 ? null : /^\d+$/.test(words[strict + 1] ?? "") ? words.splice(strict + 1, 1)[0] : "7";
 const [compilerFile, ...topics] = words.filter((w) => !w.startsWith("--"));
 if (!compilerFile) {
-  console.error("usage: node tests/windows.mjs build/lang.wasm [--write] [--collect [7]] [topic…]");
+  console.error("usage: node tests/windows.mjs build/osumium.wasm [--write] [--collect [7]] [topic…]");
   process.exit(2);
 }
 const compiler = new WebAssembly.Module(readFileSync(compilerFile));
@@ -68,9 +68,9 @@ if (often) {
     runtime[name] = Buffer.from(before.replace(new RegExp(`^let ${constant} = .*$`, "m"), `let ${constant} = ${value}`));
     if (String(runtime[name]) === before) throw new Error(`${name} has no ${constant}`);
   };
-  set("runtime/core.lang", "ALWAYS", often);
-  set("runtime/heap.lang", "TO_DO_SIZE", 256);
-  set("runtime/heap.lang", "FIRST_COVERED", 65536);
+  set("runtime/core.os", "ALWAYS", often);
+  set("runtime/heap.os", "TO_DO_SIZE", 256);
+  set("runtime/heap.os", "FIRST_COVERED", 65536);
 }
 
 // ------------------------------------------------------------ a window as text
@@ -80,7 +80,7 @@ const marked = (node, text) => `${node.before}${text}${node.after === "" ? "" : 
 // The colors that a part has, as they are by day.
 const dyed = ({ c }) => (c ? ` in ${c.map(([surface]) => surface).join(" ")}` : "");
 
-// How it looks, as the page gets it. What Lang adds to the ground of the
+// How it looks, as the page gets it. What Osumium adds to the ground of the
 // program is there for the browser: tests/page.mjs measures it.
 const ADDED = ["night", "on", "quiet", "sheet", "solid", "under"];
 const styled = ({ d = {} }) => {
@@ -175,10 +175,10 @@ function eventOf(line, answer) {
 const decoder = new TextDecoder();
 
 function build(program) {
-  const files = inMemory({ ...runtime, "main.lang": program });
+  const files = inMemory({ ...runtime, "main.os": program });
   let said = "";
   const code = run(compiler, {
-    args: ["--runtime", "runtime", "build", "main.lang", "main.wasm"], name: "lang", files,
+    args: ["--runtime", "runtime", "build", "main.os", "main.wasm"], name: "osumium", files,
     write: (fd, bytes) => { said += decoder.decode(bytes); },
   });
   if (code !== 0) return { said };
@@ -283,7 +283,7 @@ for (const topic of ["windows.en", "windows.ja", "README.en", "README"]) {
   const isMain = topic.startsWith("README");
   const file = join(root, isMain ? "." : "docs", `${topic}.md`);
   const text = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
-  const programs = text.matchAll(isMain ? /^```lang windows\n(.*?)^```$/gms : /^```lang\n(.*?)^```$/gms);
+  const programs = text.matchAll(isMain ? /^```osumium windows\n(.*?)^```$/gms : /^```osumium\n(.*?)^```$/gms);
   for (const [, program] of programs) {
     const names = [...program.matchAll(/button "(.*?)"|「([^」]*)」ボタン/g)].map((m) => m[1] ?? m[2]);
     const wrong = [[], ...names.map((name) => [`(${name})`])].flatMap((steps) => {
@@ -301,7 +301,7 @@ for (const topic of ["windows.en", "windows.ja", "README.en", "README"]) {
     }
   }
   if (isMain) continue;
-  const table = readFileSync(join(root, "language/windows.lang"), "utf8");
+  const table = readFileSync(join(root, "language/windows.os"), "utf8");
   for (const [, names] of table.matchAll(/^    names: \[(.*)\],$/gm)) {
     const row = `| ${names.split(", ").map((name) => name.replaceAll('"', "`")).join(" | ")} |`;
     if (!text.includes(`\n${row}\n`)) {
@@ -309,7 +309,7 @@ for (const topic of ["windows.en", "windows.ja", "README.en", "README"]) {
       console.log(`FAILED ${topic}: the table of names should have this row:\n${row}`);
     }
   }
-  const tones = readFileSync(join(root, "runtime/tones.lang"), "utf8");
+  const tones = readFileSync(join(root, "runtime/tones.os"), "utf8");
   for (const [, names] of tones.matchAll(/^    \["#\w{6}", "(.*)"\],?$/gm)) {
     const first = names.split(" | ").map((some) => some.split(" ")[0].replaceAll("_", " "));
     const row = `| \`${first.join("` | `")}\` |`;
@@ -318,7 +318,7 @@ for (const topic of ["windows.en", "windows.ja", "README.en", "README"]) {
       console.log(`FAILED ${topic}: the table of colors should have this row:\n${row}`);
     }
   }
-  const designs = readFileSync(join(root, "runtime/designs.lang"), "utf8");
+  const designs = readFileSync(join(root, "runtime/designs.os"), "utf8");
   for (const [, names] of designs.matchAll(/^  \["[a-z ]+", "(.*)"\],?$/gm)) {
     const first = names.split(" | ").map((some) => some.split(" ")[0]);
     const row = `| \`${first.join("` | `")}\` |`;

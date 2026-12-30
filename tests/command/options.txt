@@ -1,136 +1,136 @@
 # How the command is used, and what it says when it is used wrongly.
 
 === options are before the file, and what comes after it is for the program
-+++ words.lang
++++ words.os
 print(args())
-$ lang words.lang one --two -3 "four five"
+$ osumium words.os one --two -3 "four five"
 ["one", "--two", "-3", "four five"]
-$ lang --lang ja words.lang --lang fr
+$ osumium --lang ja words.os --lang fr
 ["--lang", "fr"]
-$ lang run words.lang check
+$ osumium run words.os check
 ["check"]
 
 === permission is given before the file, too
 +++ note.txt
 hello
-+++ read.lang
++++ read.os
 needs files.read "."
 print(read_text("note.txt"), args())
-$ lang --allow read.lang
+$ osumium --allow read.os
 hello
  []
-$ lang read.lang --allow
+$ osumium read.os --allow
 This program asks for permission to:
   • read files: .  (/here)
---allow after the file is for the program; write it before the file: lang --allow read.lang
+--allow after the file is for the program; write it before the file: osumium --allow read.os
 exit 3
-$ lang --lang ja read.lang -y
+$ osumium --lang ja read.os -y
 このプログラムは次の権限を求めています:
   • ファイルの読み取り: .  (/here)
-ファイル名より後の --allow はプログラムに渡されます。ファイル名の前に書いてください: lang --allow read.lang
+ファイル名より後の --allow はプログラムに渡されます。ファイル名の前に書いてください: osumium --allow read.os
 exit 3
 
 === other commands take their options anywhere
-+++ hello.lang
++++ hello.os
 print("hello")
-$ lang check hello.lang --lang=pt
+$ osumium check hello.os --lang=pt
 ✓ nenhum problema encontrado (1 arquivo)
-$ lang --lang pt check hello.lang
+$ osumium --lang pt check hello.os
 ✓ nenhum problema encontrado (1 arquivo)
 
 === a file that is called like a command
 +++ check
 print("I am a file")
-$ lang ./check
+$ osumium ./check
 I am a file
-$ lang run check
+$ osumium run check
 I am a file
 
 === what is missing or not known
-+++ hello.lang
++++ hello.os
 print("hello")
-$ lang eval
-lang: lang eval needs something to calculate, as in: lang eval "1500 W * 3 h -> kWh"
+$ osumium eval
+osumium: osumium eval needs something to calculate, as in: osumium eval "1500 W * 3 h -> kWh"
 exit 2
-$ lang fix
-lang: lang fix needs the name of a file. See lang --help
+$ osumium fix
+osumium: osumium fix needs the name of a file. See osumium --help
 exit 2
-$ lang translate --to
-lang: --to needs something after it
+$ osumium translate --to
+osumium: --to needs something after it
 exit 2
-$ lang --fast hello.lang
-lang: there is no option --fast
+$ osumium --fast hello.os
+osumium: there is no option --fast
 exit 2
-$ lang --lang xx hello.lang
-lang: --lang is one of en ja zh ko es fr pt none
+$ osumium --lang xx hello.os
+osumium: --lang is one of en ja zh ko es fr pt none
 exit 2
-$ lang nothere.lang
-lang: there is no file nothere.lang
+$ osumium nothere.os
+osumium: there is no file nothere.os
 exit 2
-$ lang build hello.lang hello another
-lang: what is another for? See lang --help
+$ osumium build hello.os hello another
+osumium: what is another for? See osumium --help
 exit 2
-$ lang fix hello.lang another.lang
-lang: what is another.lang for? See lang --help
+$ osumium fix hello.os another.os
+osumium: what is another.os for? See osumium --help
 exit 2
 
 === the same in the language of messages
-+++ hello.lang
++++ hello.os
 print("hello")
 +++ add.py
 print(1 + 2)
-$ lang --lang ja eval
-lang: 計算する式がありません。例: lang eval "1500 W * 3 h -> kWh"
+$ osumium --lang ja eval
+osumium: 計算する式がありません。例: osumium eval "1500 W * 3 h -> kWh"
 exit 2
-$ lang --lang ja fix
-lang: lang fix にはファイルの名前が必要です。使い方は lang --help にあります
+$ osumium --lang ja fix
+osumium: osumium fix にはファイルの名前が必要です。使い方は osumium --help にあります
 exit 2
-$ lang --lang zh translate hello.lang --to
-lang: --to 后面还需要写内容
+$ osumium --lang zh translate hello.os --to
+osumium: --to 后面还需要写内容
 exit 2
-$ lang --lang ko --fast hello.lang
-lang: --fast 옵션은 없습니다
+$ osumium --lang ko --fast hello.os
+osumium: --fast 옵션은 없습니다
 exit 2
-$ lang --lang es nothere.lang
-lang: no hay ningún archivo nothere.lang
+$ osumium --lang es nothere.os
+osumium: no hay ningún archivo nothere.os
 exit 2
-$ lang --lang fr explain hello.lang another.lang
-lang: à quoi sert another.lang ? Voir lang --help
+$ osumium --lang fr explain hello.os another.os
+osumium: à quoi sert another.os ? Voir osumium --help
 exit 2
-$ lang --lang pt fix add.py
-lang: lang fix é para programas em Lang, e add.py não é um deles
+$ osumium --lang pt fix add.py
+osumium: osumium fix é para programas em Osumium, e add.py não é um deles
 exit 2
-$ lang --lang ja translate hello.lang --to xx
-lang: --to の後ろには次のどれかを書きます: en ja zh ko es fr pt
+$ osumium --lang ja translate hello.os --to xx
+osumium: --to の後ろには次のどれかを書きます: en ja zh ko es fr pt
 exit 2
-$ lang --lang zh explain .
-lang: . 是文件夹
+$ osumium --lang zh explain .
+osumium: . 是文件夹
 exit 2
 
 === a program prints the same, whatever language its messages are in
-+++ days.lang
++++ days.os
 print(2026-12-29 - 2026-12-01, time("17:45") - time("9:00"))
 print(1/0)
 
-+++ 日数.lang
++++ 日数.os
 表示(2026-12-29 - 2026-12-01, 時刻("17:45") - 時刻("9:00"))
 
-$ lang --lang ja days.lang
+$ osumium --lang ja days.os
 28 days 8.75 h
 エラー[計算]: 0 で割ることはできません
-  --> days.lang:2:7
+  --> days.os:2:7
   |
 2 | print(1/0)
   |       ^^^
 exit 1
 
-$ lang --lang fr 日数.lang
+$ osumium --lang fr 日数.os
 28日 8.75時間
 
-$ LANG_MESSAGES="ko" lang days.lang
+$ OSUMIUM_MESSAGES="ko" osumium days.os
 28 days 8.75 h
 오류[계산]: 0으로 나눌 수 없습니다
-  --> days.lang:2:7
+  --> days.os:2:7
   |
 2 | print(1/0)
   |       ^^^

@@ -230,7 +230,7 @@ export function newRunner(page) {
   };
 }
 
-// Runs the lang command, for what is not a program that runs: its tests, or a
+// Runs the osumium command, for what is not a program that runs: its tests, or a
 // file to take away. Gives {done, wrote} and what it printed as `text`; `made`
 // gets what can stop it.
 export async function runCommand(args, files, made = () => {}) {

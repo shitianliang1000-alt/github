@@ -3,10 +3,10 @@
 [日本語](windows.ja.md)
 
 A few lines make a window with fields and buttons. You write only what there is
-to see. Lang takes care of where things go, and buttons and sliders look
+to see. Osumium takes care of where things go, and buttons and sliders look
 [as they do on the device](#the-look-of-each-device) that the window is opened on.
 
-```lang
+```osumium
 window "Split the bill" {
   bill = input("Bill", $86.50)
   tip = slider("Tip (%)", 0..30, 15)
@@ -30,7 +30,7 @@ This is the window on an iPhone. The results change while somebody is still typi
 ## Running it
 
 ```sh
-lang examples/windows/split_bill.lang
+osumium examples/windows/split_bill.os
 ```
 
 The window opens in your browser. If it does not, put the address from the
@@ -47,15 +47,15 @@ To give a program to somebody, make a file of it:
 
 | Command | What it makes |
 |---|---|
-| `lang build split_bill.lang split.html` | one page. It works by opening it, on phones too, with nothing installed, and does not use the internet |
-| `lang build split_bill.lang split` | an executable (Linux on x86-64) |
+| `osumium build split_bill.os split.html` | one page. It works by opening it, on phones too, with nothing installed, and does not use the internet |
+| `osumium build split_bill.os split` | an executable (Linux on x86-64) |
 
 A page has only the files that it takes with it. [Pictures](#pictures) are in it
 when the program writes their whole names, as in `image("photos/cat.jpg")`. Add
 other files, or a folder, with `--with`:
 
 ```sh
-lang build album.lang album.html --with photos
+osumium build album.os album.html --with photos
 ```
 
 That is a photo album in one file. Whoever gets the page can also take the files
@@ -93,7 +93,7 @@ That decides what goes where:
   the window, it would be 0 again every time.
 - **What must happen once** goes into the block of a button.
 
-```lang
+```osumium
 count = 0
 window "Count" {
   show_big("Count", count)
@@ -125,7 +125,7 @@ or if their device has a comma on its keys for numbers.
 If what somebody types is not a number, the field says so, and the window stays
 as it was until it is corrected. The program never gets a wrong value.
 
-```lang
+```osumium
 window "Trip" {
   distance = input("Distance", 42 km)
   time = input("Time", 3 hours)
@@ -151,7 +151,7 @@ does that for all of them.
 
 A map of maps makes a chart with a color for each:
 
-```lang
+```osumium
 window "Electricity" {
   chart({
     "2025": {spring: $98, summer: $142, autumn: $89, winter: $151},
@@ -178,7 +178,7 @@ Things go below each other, in the order in which you write them.
 
 All of this also works in loops and in `if`. This is a whole list of things to do:
 
-```lang
+```osumium
 tasks = [{name: "Buy milk", done: false}, {name: "Return the book", done: true}]
 
 window "To do" {
@@ -206,7 +206,7 @@ A window has the standard design of the device that it is opened on. The program
 stays the same, and its buttons, sliders and switches have the shape that people
 know from there.
 
-```lang
+```osumium
 window "Print photos" {
   copies = input("Copies", 12)
   size = select("Size", ["4×6", "5×7", "A4"], "5×7")
@@ -243,7 +243,7 @@ Buttons and sliders have the usual color of the device, which mostly is blue. If
 you would like another one, say so in the window. A block after `color` gives the
 color only to what the block shows:
 
-```lang
+```osumium
 window "This month" {
   color("green")
   budget = input("Budget", $600)
@@ -290,7 +290,7 @@ There are 15 names in each language, and `light` and `dark` go with all of them:
 | `light …` | `薄い…` | `浅…` | `연한 …` | `… claro` | `… clair` | `… claro` |
 | `dark …` | `濃い…` | `深…` | `진한 …` | `… oscuro` | `… foncé` | `… escuro` |
 
-Where a color with a name would make words hard to read, Lang makes it a little
+Where a color with a name would make words hard to read, Osumium makes it a little
 darker or lighter. So one name is enough for bright and for dark screens. On a
 dark screen, `"black"` is white. A color written as a code is the same on both.
 
@@ -302,7 +302,7 @@ as soon as you type the quote, and shows each color beside its name.
 How things look is up to you: give what you would like to change its name and a
 value, after what `window`, `button` and the others need anyway.
 
-```lang
+```osumium
 window("Soda Bar", background: ["#e3f7ec", "#c9efdf"], font: "rounded", corners: 26, width: 460) {
   glasses = slider("Melon soda", 1..8, 2, color: "#1f9d6a")
   show_big("Total", glasses * $4.50, size: 52, background: "#d7263d")
@@ -315,7 +315,7 @@ window("Soda Bar", background: ["#e3f7ec", "#c9efdf"], font: "rounded", corners:
 <img src="images/window-design.png" width="420" alt="The window “Soda Bar”: on light green, with round corners, a slider for the number of melon sodas, the total of $9 on red, and a dark green button “Order”">
 
 A color written as a code, such as `"#1f9d6a"`, is always exactly that color. For
-the words on it, Lang takes a color that can be read there; with `text_color` you
+the words on it, Osumium takes a color that can be read there; with `text_color` you
 choose it yourself.
 
 ### Many things at once
@@ -330,7 +330,7 @@ choose it yourself.
 
 What a single `button(…)` says itself comes before all of these.
 
-[The calculator](../examples/windows/calculator.lang) needs nothing more. Its
+[The calculator](../examples/windows/calculator.os) needs nothing more. Its
 body and its display, the size and the corners of its keys, four in each line,
 and their shadows take about ten lines of the program.
 
@@ -406,7 +406,7 @@ These names, too, work in every language:
 `image` shows a photo or a drawing from a file. The program says at its top which
 folder it reads, as with every file:
 
-```lang
+```osumium
 needs files.read "photos"
 
 window "Holidays" {
@@ -441,7 +441,7 @@ large.
 - When the file has been changed, the new picture is there the next time that
   something happens in the window.
 
-[examples/windows/album.lang](../examples/windows/album.lang) shows all photos in
+[examples/windows/album.os](../examples/windows/album.os) shows all photos in
 a folder.
 
 ### Drawings
@@ -450,7 +450,7 @@ A text that begins with `<svg` is a drawing, and needs no file. It is written in
 [SVG](https://developer.mozilla.org/docs/Web/SVG), and the program can put in what
 it has calculated:
 
-```lang
+```osumium
 window "Saving" {
   color("green")
   goal = input("Goal", $900)
@@ -492,7 +492,7 @@ The block of `button "Add" { … }` runs once each time somebody presses it.
 
 The block of `timer(1 s) { … }` runs each time that much time has passed.
 
-```lang
+```osumium
 left = 180
 running = false
 window "Three minutes" {
@@ -511,7 +511,7 @@ window "Three minutes" {
 ## More than one window
 
 Several windows get tabs at the top. All of them use the variables that are
-written before them. [`examples/windows/budget.lang`](../examples/windows/budget.lang)
+written before them. [`examples/windows/budget.os`](../examples/windows/budget.os)
 reads a file, shows it as charts, and has a second window to add to it.
 
 <picture>

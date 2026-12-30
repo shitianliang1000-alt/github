@@ -43,20 +43,20 @@ for (const [key, words] of Object.entries(text)) {
   }
 }
 const about = read("package.json");
-const usage = readFileSync(join(root, "compiler/usage.lang"), "utf8");
-check("the version is that of Lang", about.version, usage.match(/^let VERSION = "(.*)"$/m)[1]);
+const usage = readFileSync(join(root, "compiler/usage.os"), "utf8");
+check("the version is that of Osumium", about.version, usage.match(/^let VERSION = "(.*)"$/m)[1]);
 new RegExp(...Object.values(read("language-configuration.json").wordPattern));
 
-const temporary = mkdtempSync(join(tmpdir(), "lang-vscode-"));
+const temporary = mkdtempSync(join(tmpdir(), "osumium-vscode-"));
 const module = join(temporary, "grammar.wasm");
-const lang = (...args) => execFileSync(process.execPath, [join(root, "host/run.mjs"), "--allow", ...args], {
+const osumium = (...args) => execFileSync(process.execPath, [join(root, "host/run.mjs"), "--allow", ...args], {
   cwd: root, stdio: "inherit",
 });
-const GRAMMAR = "syntaxes/lang.tmLanguage.json";
+const GRAMMAR = "syntaxes/osumium.tmLanguage.json";
 const grammar = readFileSync(join(here, GRAMMAR), "utf8");
-lang(compiler, "editors/vscode/grammar.lang", module);
-lang(module);
-check(`${GRAMMAR} is what grammar.lang makes`, readFileSync(join(here, GRAMMAR), "utf8"), grammar);
+osumium(compiler, "editors/vscode/grammar.os", module);
+osumium(module);
+check(`${GRAMMAR} is what grammar.os makes`, readFileSync(join(here, GRAMMAR), "utf8"), grammar);
 
 // ------------------------------------------------------------- the editor
 
@@ -126,12 +126,12 @@ const { providers } = editor;
   check("more letters can bring other words", isIncomplete, true);
 }
 {
-  editor.settings["lang.language"] = "es";
-  const [document, place] = write("#!/usr/bin/env lang\nmient‸");
+  editor.settings["osumium.language"] = "es";
+  const [document, place] = write("#!/usr/bin/env osumium\nmient‸");
   const [first] = providers.suggestions.provideCompletionItems(document, place).items;
   check("a word in the language of messages", [first.label.label, first.insertText.value],
     ["mientras", "mientras$0"]);
-  delete editor.settings["lang.language"];
+  delete editor.settings["osumium.language"];
 }
 {
   // The names of colors come up with the quote, and nothing does in other texts.
@@ -192,16 +192,16 @@ const command = async (name, document) => {
   const [document] = write('name = input("Name? ")\n'
     + 'print("Hello, {name}!", random() == random())\n');
   editor.answers = ["Ada"];
-  await command("lang.run", document);
+  await command("osumium.run", document);
   check("the question", editor.shown, ["question: Name?"]);
   check("a program that asks", editor.output, "Name? Ada\nHello, Ada! false\n");
   editor.answers = [undefined];
-  await command("lang.run", document);
+  await command("osumium.run", document);
   check("no answer", editor.output, "Name? \nStopped.\n");
 }
 {
   const [document] = write("print(vector([1, 2]) @ vector([3, 4]))\nprint([1][5])\n");
-  await command("lang.run", document);
+  await command("osumium.run", document);
   check("matrices", editor.output.split("\n").slice(0, 3), [
     "11", "error[index]: position 5 is out of range (there is 1 item)",
     `  --> ${document.uri.path}:2`,
@@ -209,7 +209,7 @@ const command = async (name, document) => {
 }
 {
   const [document] = write("n = vector([1, 2])\nprint(1)\nwhile true { n = n + 1 }\n");
-  const run = command("lang.run", document);
+  const run = command("osumium.run", document);
   while (!editor.stop) await new Promise((later) => setTimeout(later, 50));
   check("output while a program runs", editor.output, "1\n");
   editor.stop();
@@ -219,7 +219,7 @@ const command = async (name, document) => {
 }
 {
   const [document] = write('test "sums" {\n  expect 1 + 1 == 2\n}\ntest "more" {\n  expect 1 + 1 == 3\n}\n');
-  await command("lang.test", document);
+  await command("osumium.test", document);
   const lines = editor.output.trim().split("\n");
   check("tests", [...lines.filter((line) => /[✓✗]/.test(line)), lines.at(-1)].map((line) => line.trim().replace(/ \([\d.]+s\)$/, "")),
     ["✓ sums", "✗ more", "1 passed, 1 failed"]);
@@ -228,29 +228,29 @@ const command = async (name, document) => {
   // A program that starts over would write the first line twice.
   const folder = join(temporary, "list");
   mkdirSync(folder);
-  const document = editor.open(`file:${join(folder, "list.lang")}`, 'needs files.write "."\n'
+  const document = editor.open(`file:${join(folder, "list.os")}`, 'needs files.write "."\n'
     + 'append_text("list.txt", "bread\\n")\nappend_text("list.txt", input("And? ") + "\\n")\n'
     + 'append_text("list.txt", input("And? ") + "\\n")\nprint("Written")\n');
   editor.answers = ["milk", "tea"];
-  await command("lang.run", document);
+  await command("osumium.run", document);
   check("a program that asks and writes", [editor.output, readFileSync(join(folder, "list.txt"), "utf8")],
     ["And? milk\nAnd? tea\nWritten\n", "bread\nmilk\ntea\n"]);
 }
 {
   const [document] = write('needs files.read "data"\nprint(read_text("data/a.txt"))\n');
-  await command("lang.run", document);
+  await command("osumium.run", document);
   check("files need a folder", editor.shown, [`notice: ${text.needsFolder.en}`]);
-  await command("lang.explain", document);
+  await command("osumium.explain", document);
   check("an explanation", editor.shown[0].split(" (2 lines")[0],
     `${document.uri.path} (explanation): This program`);
 }
 {
   const folder = join(temporary, "shop");
   mkdirSync(join(folder, "lib"), { recursive: true });
-  writeFileSync(join(folder, "lib/tools.lang"), 'fn save(x) { write_text("a.txt", x) }\n');
+  writeFileSync(join(folder, "lib/tools.os"), 'fn save(x) { write_text("a.txt", x) }\n');
   const program = 'import "lib/tools"\nimport "lib/missing"\nfn keep(x) { tools.save(x) }\n'
     + 'window "Keep" { button "Now" { keep("1") } }\n';
-  await command("lang.explain", editor.open(`file:${join(folder, "main.lang")}`, program));
+  await command("osumium.explain", editor.open(`file:${join(folder, "main.os")}`, program));
   const lines = editor.shown[0].split("\n");
   check("an explanation with the files that a program imports",
     lines.filter((line) => /•/.test(line)).map((line) => line.trim()),
@@ -259,30 +259,30 @@ const command = async (name, document) => {
 }
 {
   const [document] = write("print(1 +\n");
-  await command("lang.explain", document);
+  await command("osumium.explain", document);
   check("no explanation of a program with a mistake", editor.output, `${document.uri.path}:2:1: `
     + "unexpected end of program (expected a value (number, string, name, …))\n");
 }
 {
-  await editor.commands["lang.teach"]();
+  await editor.commands["osumium.teach"]();
   check("the text for an AI", [editor.copied.split("\n")[0], editor.shown],
-    ["# Writing programs in Lang", [`notice: ${text.taught.en}`]]);
+    ["# Writing programs in Osumium", [`notice: ${text.taught.en}`]]);
 }
 {
   const [document] = write("if 1 < 2 { print(3) }\n");
   editor.answers = ["日本語"];
-  await command("lang.translate", document);
+  await command("osumium.translate", document);
   check("a translation", editor.shown,
     ["choice: Translate to", "Untitled-1: もし 1 < 2 なら { 表示(3) }\n"]);
   editor.language = "ja";
-  await command("lang.fixAll", document);
+  await command("osumium.fixAll", document);
   check("words in the language of the editor", editor.shown, [`notice: ${text.nothingToFix.ja}`]);
   editor.language = "en";
 }
 {
   const [document] = write("print(1\n");
   editor.answers = ["日本語"];
-  await command("lang.translate", document);
+  await command("osumium.translate", document);
   check("no translation of a program with a mistake", editor.output,
     `${document.uri.path}:2:1: unexpected end of program (expected ))\n`);
 }
@@ -300,7 +300,7 @@ const command = async (name, document) => {
   };
   const put = async ({ document }, ...answers) => {
     editor.answers = answers;
-    await command("lang.library", document);
+    await command("osumium.library", document);
     return document.text;
   };
   const chosen = ({ document, selection }) => document.getText(selection);
@@ -318,7 +318,7 @@ const command = async (name, document) => {
   // The next one goes below it. A picture has the name that it has from the
   // program's folder, and the program asks to read the folder that it is in.
   const { file } = editor.vscode.Uri;
-  shop.document.uri = file("/home/ana/shop/shop.lang");
+  shop.document.uri = file("/home/ana/shop/shop.os");
   check("no photo", await put(shop, { take: "Photo" }, undefined), `window "Shop" {\n${button}}\n`);
   await put(shop, { take: "Photo" }, [file("/home/ana/shop/sea.png")]);
   check("a photo", shop.document.text,
@@ -366,7 +366,7 @@ function change(document, program) {
   const first = 'print("begins")\nwindow "Bill" {\n  total = input("Total", 1200)\n'
     + "  people = input(\"People\", 4)\n  show_big(\"Each\", total / people)\n}\n";
   const [document] = write(first);
-  await command("lang.run", document);
+  await command("osumium.run", document);
   const { panel } = editor;
   await until(() => editor.output !== "");
   check("a program with a window", [panel.title, editor.output, panel.pages],
@@ -399,22 +399,22 @@ function change(document, program) {
   mkdirSync(join(folder, "data"), { recursive: true });
   const program = 'needs files.write "data"\nneeds files.read "data"\ncount = 0\nwindow "Notes" {\n'
     + '  button "Add" {\n    count += 1\n    append_text("data/a.txt", "one\\n")\n  }\n  print count\n}\n';
-  const document = editor.open(`file:${join(folder, "notes.lang")}`, program);
-  await command("lang.run", document);
+  const document = editor.open(`file:${join(folder, "notes.os")}`, program);
+  await command("osumium.run", document);
   const real = realpathSync(join(folder, "data"));
   check("the question before a program uses files", editor.shown,
-    [`warning: notes.lang asks for permission to:\nwrite files in ${real}\nread files in ${real}`]);
+    [`warning: notes.os asks for permission to:\nwrite files in ${real}\nread files in ${real}`]);
   check("a button that writes", seen(await editor.panel.ask([{ w: 1, id: "button Add" }])).at(-1), "text: 1");
   check("the file is there", readFileSync(join(folder, "data/a.txt"), "utf8"), "one\n");
   change(document, program.replace("Notes", "More"));
   await new Promise((later) => setTimeout(later, 800));
   check("half a program does not write into files", editor.panel.pushed, []);
-  await command("lang.run", document);
+  await command("osumium.run", document);
   check("allowed once is enough", editor.shown, []);
   check("the windows begin anew", seen(await editor.panel.ask([])), ["More", "Add: ", "text: 0"]);
   editor.panel.dispose();
   const [untitled] = write(program);
-  await command("lang.run", untitled);
+  await command("osumium.run", untitled);
   check("a program without a folder has no files", editor.shown, [`notice: ${text.needsFolder.en}`]);
 }
 {
@@ -425,8 +425,8 @@ function change(document, program) {
   writeFileSync(join(folder, "photos/cat.jpg"), photo);
   const program = 'needs files.read "photos"\nwindow "Pets" {\n  image("photos/cat.jpg")\n'
     + '  n = input("Number", 1)\n  image("<svg><!-- {n} --></svg>")\n}\n';
-  const document = editor.open(`file:${join(folder, "pets.lang")}`, program);
-  await command("lang.run", document);
+  const document = editor.open(`file:${join(folder, "pets.os")}`, program);
+  await command("osumium.run", document);
   const pictures = ({ photos, drawings }) => [Object.entries(photos ?? {})
     .map(([n, url]) => [n, url === `data:image/jpeg;base64,${photo.toString("base64")}`]), drawings];
   check("the pictures of a window", pictures(await editor.panel.ask([])),
@@ -474,22 +474,22 @@ function change(document, program) {
 }
 if (process.platform !== "win32") {
   // An installed command that only knows its version.
-  const path = join(temporary, "lang");
-  writeFileSync(path, '#!/bin/sh\necho "lang 0.1.0"\n');
+  const path = join(temporary, "osumium");
+  writeFileSync(path, '#!/bin/sh\necho "osumium 0.1.0"\n');
   chmodSync(path, 0o755);
-  editor.settings["lang.path"] = path;
-  const document = editor.open("file:/home/ada/sum.lang", "print(input())\n");
-  await command("lang.test", document);
+  editor.settings["osumium.path"] = path;
+  const document = editor.open("file:/home/ada/sum.os", "print(input())\n");
+  await command("osumium.test", document);
   const [{ execution, presentationOptions: { focus } }] = editor.tasks;
   check("the installed command", [execution, focus], [{
-    command: path, args: ["test", "/home/ada/sum.lang"],
+    command: path, args: ["test", "/home/ada/sum.os"],
     options: { cwd: "/home/ada", env: { LC_ALL: "en" } },
   }, true]);
-  editor.settings["lang.path"] = "/no/lang";
-  const other = editor.open("file:/home/ada/two.lang", "print(1 + 1)\n");
-  await command("lang.run", other);
+  editor.settings["osumium.path"] = "/no/osumium";
+  const other = editor.open("file:/home/ada/two.os", "print(1 + 1)\n");
+  await command("osumium.run", other);
   check("no command where the settings say", [editor.shown, editor.output],
-    [["warning: The setting lang.path does not lead to a lang command: /no/lang"], "2\n"]);
+    [["warning: The setting osumium.path does not lead to an osumium command: /no/osumium"], "2\n"]);
 }
 
 context.subscriptions.forEach((s) => s.dispose());

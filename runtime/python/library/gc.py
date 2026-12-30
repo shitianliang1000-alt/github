@@ -1,4 +1,4 @@
-"""Memory is given back by Lang itself; there is nothing to look after."""
+"""Memory is given back by Osumium itself; there is nothing to look after."""
 
 DEBUG_STATS = 1
 DEBUG_COLLECTABLE = 2

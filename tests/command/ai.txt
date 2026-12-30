@@ -1,8 +1,8 @@
-# `lang fix --ai` gives what Lang cannot mend itself to the command in LANG_AI,
+# `osumium fix --ai` gives what Osumium cannot mend itself to the command in OSUMIUM_AI,
 # and checks the answer. The commands here only look like an AI.
 
 === an answer that is right
-+++ bill.lang
++++ bill.os
 # What each of us pays.
 total = $84.60
 people = 4
@@ -11,65 +11,65 @@ print(total / )
 cat > question.txt
 echo "Here is the program:"
 echo
-echo '```lang'
+echo '```osumium'
 echo '# What each of us pays.'
 echo 'total = $84.60'
 echo 'people = 4'
 echo 'print(total / people)'
 echo '```'
 echo 'I put in what was missing.'
-$ LANG_AI="sh ai.sh" lang fix bill.lang --ai
---- bill.lang
-+++ bill.lang
+$ OSUMIUM_AI="sh ai.sh" osumium fix bill.os --ai
+--- bill.os
++++ bill.os
 @@ -2,3 +2,3 @@
  total = $84.60
  people = 4
 -print(total / )
 +print(total / people)
 asking the AI (sh ai.sh)…
-  the AI mended the program (Lang checked its answer)
-to save the changes: lang fix bill.lang --write
-$ show bill.lang
+  the AI mended the program (Osumium checked its answer)
+to save the changes: osumium fix bill.os --write
+$ show bill.os
 # What each of us pays.
 total = $84.60
 people = 4
 print(total / )
-$ LANG_AI="sh ai.sh" lang fix bill.lang --ai --write
---- bill.lang
-+++ bill.lang
+$ OSUMIUM_AI="sh ai.sh" osumium fix bill.os --ai --write
+--- bill.os
++++ bill.os
 @@ -2,3 +2,3 @@
  total = $84.60
  people = 4
 -print(total / )
 +print(total / people)
 asking the AI (sh ai.sh)…
-  the AI mended the program (Lang checked its answer)
-✓ saved bill.lang
-$ show bill.lang
+  the AI mended the program (Osumium checked its answer)
+✓ saved bill.os
+$ show bill.os
 # What each of us pays.
 total = $84.60
 people = 4
 print(total / people)
-$ LANG_AI="sh ai.sh; false" lang fix bill.lang --ai
+$ OSUMIUM_AI="sh ai.sh; false" osumium fix bill.os --ai
 ✓ nothing to fix
 
 === what the AI is asked
-+++ bill.lang
++++ bill.os
 print(1 +
 +++ ai.sh
 grep -v '^abs, ' > question.txt
 echo 'print(1 + 2)'
-$ LANG_AI="sh ai.sh" lang fix bill.lang --ai
---- bill.lang
-+++ bill.lang
+$ OSUMIUM_AI="sh ai.sh" osumium fix bill.os --ai
+--- bill.os
++++ bill.os
 @@ -1,1 +1,1 @@
 -print(1 +
 +print(1 + 2)
 asking the AI (sh ai.sh)…
-  the AI mended the program (Lang checked its answer)
-to save the changes: lang fix bill.lang --write
+  the AI mended the program (Osumium checked its answer)
+to save the changes: osumium fix bill.os --write
 $ show question.txt
-Mend this program so that it runs. It is written in Lang, a programming language whose keywords and built-in functions exist in English, Japanese, Chinese, Korean, Spanish, French and Portuguese.
+Mend this program so that it runs. It is written in Osumium, a programming language whose keywords and built-in functions exist in English, Japanese, Chinese, Korean, Spanish, French and Portuguese.
 
 This program is written mostly in English (en).
 
@@ -79,7 +79,7 @@ Rules:
 - Do not add `needs` lines (permissions) unless a problem asks for one.
 - Answer with the whole mended program in one ``` code block, and nothing else.
 
-Lang in brief:
+Osumium in brief:
 - `x = 1` makes or changes a variable; `let x = 1` makes a constant.
 - `fn name(a, b = 2) { return a + b }` defines a function; `class Name { field = 0 }` a class.
 - Calls use parentheses: `print(x)`; arguments can be named: `f(b: 3)`.
@@ -107,7 +107,7 @@ print(1 +
 ```
 
 === a program in another language
-+++ 合計.lang
++++ 合計.os
 値段 = [1200円, 800円]
 もし 長さ(値段) > なら { 表示(合計(値段)) }
 +++ ai.sh
@@ -116,16 +116,16 @@ echo '```'
 echo '値段 = [1200円, 800円]'
 echo 'もし 長さ(値段) > 1 なら { 表示(合計(値段)) }'
 echo '```'
-$ LANG_AI="sh ai.sh" lang fix 合計.lang --ai
---- 合計.lang
-+++ 合計.lang
+$ OSUMIUM_AI="sh ai.sh" osumium fix 合計.os --ai
+--- 合計.os
++++ 合計.os
 @@ -1,2 +1,2 @@
  値段 = [1200円, 800円]
 -もし 長さ(値段) > なら { 表示(合計(値段)) }
 +もし 長さ(値段) > 1 なら { 表示(合計(値段)) }
 AI に聞いています（sh ai.sh）…
-  AI がプログラムを直しました（答えは Lang が確かめました）
-変更を保存するには: lang fix 合計.lang --write
+  AI がプログラムを直しました（答えは Osumium が確かめました）
+変更を保存するには: osumium fix 合計.os --write
 $ show question.txt
 This program is written mostly in Japanese (ja).
 Keywords in Japanese:
@@ -146,12 +146,12 @@ Program:
 ```
 
 === an answer that is wrong is not used, and the AI hears why
-+++ bill.lang
++++ bill.os
 print(1 +
 +++ ai.sh
 sed -n '/^Problems/,$p' >> questions.txt
 echo 'print(1 + undefined_thing)'
-$ LANG_AI="sh ai.sh" lang fix bill.lang --ai --write
+$ OSUMIUM_AI="sh ai.sh" osumium fix bill.os --ai --write
 asking the AI (sh ai.sh)…
 asking the AI (sh ai.sh)…
 the AI's answer still has problems, so it was not used:
@@ -161,7 +161,7 @@ error[name]: 'undefined_thing' is never defined
 1 | print(1 + undefined_thing)
   |           ^^^^^^^^^^^^^^^
 error[syntax]: unexpected end of program (expected a value (number, string, name, …))
-  --> bill.lang:2:1
+  --> bill.os:2:1
   |
 2 | 
   | ^
@@ -189,98 +189,98 @@ Program:
 ```
 print(1 + undefined_thing)
 ```
-$ show bill.lang
+$ show bill.os
 print(1 +
 
 === the second answer may be right
-+++ bill.lang
++++ bill.os
 print(1 +
 +++ ai.sh
 if test -f asked; then echo 'print(1 + 2)'; else echo 'print(1 + '; fi
 touch asked
-$ LANG_AI="sh ai.sh" lang fix bill.lang --ai
---- bill.lang
-+++ bill.lang
+$ OSUMIUM_AI="sh ai.sh" osumium fix bill.os --ai
+--- bill.os
++++ bill.os
 @@ -1,1 +1,1 @@
 -print(1 +
 +print(1 + 2)
 asking the AI (sh ai.sh)…
 asking the AI (sh ai.sh)…
-  the AI mended the program (Lang checked its answer)
-to save the changes: lang fix bill.lang --write
+  the AI mended the program (Osumium checked its answer)
+to save the changes: osumium fix bill.os --write
 
 === an answer that asks for more
-+++ notes.lang
++++ notes.os
 print(read_text("notes.txt" + ))
 +++ ai.sh
 echo 'needs files.read "/"'
 echo 'print(read_text("notes.txt"))'
-$ LANG_AI="sh ai.sh" lang fix notes.lang --ai
---- notes.lang
-+++ notes.lang
+$ OSUMIUM_AI="sh ai.sh" osumium fix notes.os --ai
+--- notes.os
++++ notes.os
 @@ -1,1 +1,2 @@
 -print(read_text("notes.txt" + ))
 +needs files.read "/"
 +print(read_text("notes.txt"))
 asking the AI (sh ai.sh)…
-  the AI mended the program (Lang checked its answer)
+  the AI mended the program (Osumium checked its answer)
 careful: the new version asks for more permissions: files.read "/"
-to save the changes: lang fix notes.lang --write
+to save the changes: osumium fix notes.os --write
 
 === no AI, or none that runs
-+++ bill.lang
++++ bill.os
 print(1 +
-+++ fine.lang
++++ fine.os
 print(1)
-$ lang fix bill.lang --ai
-lang: LANG_AI is not set
-set it to a command that reads a question and prints the answer, e.g. LANG_AI="claude -p" or a local model
+$ osumium fix bill.os --ai
+osumium: OSUMIUM_AI is not set
+set it to a command that reads a question and prints the answer, e.g. OSUMIUM_AI="claude -p" or a local model
 error[syntax]: unexpected end of program (expected a value (number, string, name, …))
-  --> bill.lang:2:1
+  --> bill.os:2:1
   |
 2 | 
   | ^
 exit 1
-$ LANG_AI="exit 3" lang fix bill.lang --ai
+$ OSUMIUM_AI="exit 3" osumium fix bill.os --ai
 asking the AI (exit 3)…
-lang: the AI could not be run: exit code 3
+osumium: the AI could not be run: exit code 3
 error[syntax]: unexpected end of program (expected a value (number, string, name, …))
-  --> bill.lang:2:1
+  --> bill.os:2:1
   |
 2 | 
   | ^
 exit 1
-$ LANG_AI="exit 3" lang fix fine.lang --ai
+$ OSUMIUM_AI="exit 3" osumium fix fine.os --ai
 ✓ nothing to fix
-$ LANG_AI="exit 3" lang fix bill.lang
+$ OSUMIUM_AI="exit 3" osumium fix bill.os
 error[syntax]: unexpected end of program (expected a value (number, string, name, …))
-  --> bill.lang:2:1
+  --> bill.os:2:1
   |
 2 | 
   | ^
 exit 1
 
 === an AI that a signal ends (not on Windows, which has no signals)
-+++ bill.lang
++++ bill.os
 print(1 +
-$ LANG_AI="kill -9 $$" lang --lang ja fix bill.lang --ai
+$ OSUMIUM_AI="kill -9 $$" osumium --lang ja fix bill.os --ai
 AI に聞いています（kill -9 $$）…
-lang: AI を実行できませんでした: 終了コード 137
+osumium: AI を実行できませんでした: 終了コード 137
 エラー[書き方]: プログラムが途中で終わっています（値（数・文字列・名前など）が必要です）
-  --> bill.lang:2:1
+  --> bill.os:2:1
   |
 2 | 
   | ^
 exit 1
 
 === only mistakes are for the AI
-+++ warned.lang
++++ warned.os
 price = 100
 price
 print("done")
-$ LANG_AI="exit 3" lang fix warned.lang --ai
+$ OSUMIUM_AI="exit 3" osumium fix warned.os --ai
 warning[value]: nothing is done with this value
-  --> warned.lang:2:1
+  --> warned.os:2:1
   |
 2 | price
   | ^^^^^
@@ -288,7 +288,7 @@ warning[value]: nothing is done with this value
 no errors, 1 warning
 
 === with a window, it also learns the names for how things look
-+++ tea.lang
++++ tea.os
 画面(「お茶」, 背景: ) {
   見出し(「お茶」, 大きさ: 30)
 }
@@ -297,17 +297,17 @@ grep -A 1 '^How things' > question.txt
 echo '画面(「お茶」, 背景: 「#e3f7ec」) {'
 echo '  見出し(「お茶」, 大きさ: 30)'
 echo '}'
-$ LANG_AI="sh ai.sh" lang fix tea.lang --ai
---- tea.lang
-+++ tea.lang
+$ OSUMIUM_AI="sh ai.sh" osumium fix tea.os --ai
+--- tea.os
++++ tea.os
 @@ -1,3 +1,3 @@
 -画面(「お茶」, 背景: ) {
 +画面(「お茶」, 背景: 「#e3f7ec」) {
    見出し(「お茶」, 大きさ: 30)
  }
 AI に聞いています（sh ai.sh）…
-  AI がプログラムを直しました（答えは Lang が確かめました）
-変更を保存するには: lang fix tea.lang --write
+  AI がプログラムを直しました（答えは Osumium が確かめました）
+変更を保存するには: osumium fix tea.os --write
 $ show question.txt
 How things in windows look is given by name, after what they need: `button("Add", background: "#1a7f5c", corners: 8) { … }`.
 These names: 色, 文字色, 背景, 大きさ, 書体, 太字, 斜体, 下線, そろえ, 行間, 字間, 角, 枠線, 影, 余白, 外側の余白, 間隔, 幅, 高さ, 列, テーマ, css

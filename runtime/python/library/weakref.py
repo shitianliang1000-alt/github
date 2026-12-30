@@ -1,5 +1,5 @@
-"""References that do not keep an object alive. Lang gives memory back when
-it needs some, so with Lang these references keep it."""
+"""References that do not keep an object alive. Osumium gives memory back when
+it needs some, so with Osumium these references keep it."""
 
 from types import GenericAlias as _GenericAlias
 

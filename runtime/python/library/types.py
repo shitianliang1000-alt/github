@@ -11,7 +11,7 @@ __all__ = ["AsyncGeneratorType", "BuiltinFunctionType", "BuiltinMethodType",
            "UnionType", "WrapperDescriptorType", "coroutine", "get_original_bases",
            "new_class", "prepare_class", "resolve_bases"]
 
-from _lang import (AsyncGeneratorType, BuiltinFunctionType, CellType,
+from _osumium import (AsyncGeneratorType, BuiltinFunctionType, CellType,
                    CodeType, CoroutineType, EllipsisType, FrameType,
                    FunctionType, GeneratorType, GenericAlias,
                    MethodDescriptorType, MethodType, ModuleType, NoneType,

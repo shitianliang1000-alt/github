@@ -1,6 +1,6 @@
 {
-  "name": "lang",
-  "displayName": "Lang",
+  "name": "osumium",
+  "displayName": "Osumium",
   "description": "%description%",
   "version": "0.1.0",
   "publisher": "shitianliang1000-alt",
@@ -15,11 +15,11 @@
   "engines": { "vscode": "^1.82.0" },
   "categories": ["Programming Languages", "Linters", "Education"],
   "keywords": [
-    "lang", "日本語", "japanese", "multilingual", "beginner", "education", "units", "日本語プログラミング",
+    "osumium", "日本語", "japanese", "multilingual", "beginner", "education", "units", "日本語プログラミング",
     "中文编程", "한국어"
   ],
   "icon": "icon.png",
-  "galleryBanner": { "color": "#1b3b8a", "theme": "dark" },
+  "galleryBanner": { "color": "#101820", "theme": "dark" },
   "main": "./extension.js",
   "browser": "./extension.js",
   "activationEvents": [],
@@ -28,57 +28,57 @@
     "untrustedWorkspaces": {
       "supported": "limited",
       "description": "%trust%",
-      "restrictedConfigurations": ["lang.path"]
+      "restrictedConfigurations": ["osumium.path"]
     }
   },
   "contributes": {
     "languages": [
       {
-        "id": "lang",
-        "aliases": ["Lang", "lang"],
-        "extensions": [".lang"],
-        "firstLine": "^#!.*\\blang\\b",
+        "id": "osumium",
+        "aliases": ["Osumium", "osumium"],
+        "extensions": [".os"],
+        "firstLine": "^#!.*\\bosumium\\b",
         "configuration": "./language-configuration.json",
         "icon": { "light": "./file.svg", "dark": "./file.svg" }
       }
     ],
     "grammars": [
       {
-        "language": "lang",
-        "scopeName": "source.lang",
-        "path": "./syntaxes/lang.tmLanguage.json",
-        "embeddedLanguages": { "meta.embedded.line.lang": "lang" }
+        "language": "osumium",
+        "scopeName": "source.osumium",
+        "path": "./syntaxes/osumium.tmLanguage.json",
+        "embeddedLanguages": { "meta.embedded.line.osumium": "osumium" }
       },
       {
-        "scopeName": "markdown.lang.codeblock",
+        "scopeName": "markdown.osumium.codeblock",
         "path": "./syntaxes/markdown.json",
         "injectTo": ["text.html.markdown"],
-        "embeddedLanguages": { "meta.embedded.block.lang": "lang" }
+        "embeddedLanguages": { "meta.embedded.block.osumium": "osumium" }
       }
     ],
     "semanticTokenTypes": [
       { "id": "unit", "superType": "keyword", "description": "km, 円" },
       { "id": "constant", "superType": "variable", "description": "true, pi" },
       { "id": "particle", "superType": "keyword", "description": "を, 를" },
-      { "id": "wrong", "description": "a character that Lang does not read" }
+      { "id": "wrong", "description": "a character that Osumium does not read" }
     ],
     "semanticTokenScopes": [
       {
-        "language": "lang",
+        "language": "osumium",
         "scopes": {
-          "function": ["entity.name.function.lang"],
-          "function.defaultLibrary": ["support.function.builtin.lang"],
-          "class": ["entity.name.type.class.lang"],
-          "namespace": ["entity.name.namespace.lang"],
-          "unit": ["keyword.other.unit.lang"],
-          "constant": ["constant.language.lang"],
-          "particle": ["keyword.control.lang"],
-          "wrong": ["invalid.illegal.lang"]
+          "function": ["entity.name.function.osumium"],
+          "function.defaultLibrary": ["support.function.builtin.osumium"],
+          "class": ["entity.name.type.class.osumium"],
+          "namespace": ["entity.name.namespace.osumium"],
+          "unit": ["keyword.other.unit.osumium"],
+          "constant": ["constant.language.osumium"],
+          "particle": ["keyword.control.osumium"],
+          "wrong": ["invalid.illegal.osumium"]
         }
       }
     ],
     "configurationDefaults": {
-      "[lang]": {
+      "[osumium]": {
         "editor.tabSize": 2,
         "editor.insertSpaces": true,
         "editor.semanticHighlighting.enabled": true,
@@ -90,9 +90,9 @@
       }
     },
     "configuration": {
-      "title": "Lang",
+      "title": "Osumium",
       "properties": {
-        "lang.language": {
+        "osumium.language": {
           "type": "string",
           "enum": ["auto", "en", "ja", "zh", "ko", "es", "fr", "pt"],
           "enumDescriptions": [
@@ -101,7 +101,7 @@
           "default": "auto",
           "description": "%setting.language%"
         },
-        "lang.path": {
+        "osumium.path": {
           "type": "string",
           "default": "",
           "scope": "machine-overridable",
@@ -110,37 +110,37 @@
       }
     },
     "commands": [
-      { "command": "lang.run", "title": "%run%", "category": "Lang", "icon": "$(play)" },
-      { "command": "lang.test", "title": "%test%", "category": "Lang", "icon": "$(beaker)" },
-      { "command": "lang.explain", "title": "%explain%", "category": "Lang", "icon": "$(info)" },
-      { "command": "lang.translate", "title": "%translate%", "category": "Lang", "icon": "$(globe)" },
-      { "command": "lang.fixAll", "title": "%fixAll%", "category": "Lang", "icon": "$(wand)" },
-      { "command": "lang.library", "title": "%library%", "category": "Lang", "icon": "$(library)" },
-      { "command": "lang.newFile", "title": "%newFile%", "category": "Lang" },
-      { "command": "lang.teach", "title": "%teach%", "category": "Lang" }
+      { "command": "osumium.run", "title": "%run%", "category": "Osumium", "icon": "$(play)" },
+      { "command": "osumium.test", "title": "%test%", "category": "Osumium", "icon": "$(beaker)" },
+      { "command": "osumium.explain", "title": "%explain%", "category": "Osumium", "icon": "$(info)" },
+      { "command": "osumium.translate", "title": "%translate%", "category": "Osumium", "icon": "$(globe)" },
+      { "command": "osumium.fixAll", "title": "%fixAll%", "category": "Osumium", "icon": "$(wand)" },
+      { "command": "osumium.library", "title": "%library%", "category": "Osumium", "icon": "$(library)" },
+      { "command": "osumium.newFile", "title": "%newFile%", "category": "Osumium" },
+      { "command": "osumium.teach", "title": "%teach%", "category": "Osumium" }
     ],
     "keybindings": [
-      { "command": "lang.run", "key": "F5", "when": "editorLangId == lang && !inDebugMode" },
-      { "command": "lang.run", "key": "ctrl+F5", "when": "editorLangId == lang && !inDebugMode" }
+      { "command": "osumium.run", "key": "F5", "when": "editorLangId == osumium && !inDebugMode" },
+      { "command": "osumium.run", "key": "ctrl+F5", "when": "editorLangId == osumium && !inDebugMode" }
     ],
     "menus": {
       "editor/title/run": [
-        { "command": "lang.run", "when": "resourceLangId == lang", "group": "1_run@1" },
-        { "command": "lang.test", "when": "resourceLangId == lang", "group": "1_run@2" },
-        { "command": "lang.explain", "when": "resourceLangId == lang", "group": "2_more@1" },
-        { "command": "lang.translate", "when": "resourceLangId == lang", "group": "2_more@2" },
-        { "command": "lang.fixAll", "when": "resourceLangId == lang", "group": "2_more@3" }
+        { "command": "osumium.run", "when": "resourceLangId == osumium", "group": "1_run@1" },
+        { "command": "osumium.test", "when": "resourceLangId == osumium", "group": "1_run@2" },
+        { "command": "osumium.explain", "when": "resourceLangId == osumium", "group": "2_more@1" },
+        { "command": "osumium.translate", "when": "resourceLangId == osumium", "group": "2_more@2" },
+        { "command": "osumium.fixAll", "when": "resourceLangId == osumium", "group": "2_more@3" }
       ],
-      "editor/title": [{ "command": "lang.library", "when": "resourceLangId == lang", "group": "navigation" }],
-      "editor/context": [{ "command": "lang.library", "when": "editorLangId == lang", "group": "1_modification" }],
-      "file/newFile": [{ "command": "lang.newFile", "group": "file" }],
+      "editor/title": [{ "command": "osumium.library", "when": "resourceLangId == osumium", "group": "navigation" }],
+      "editor/context": [{ "command": "osumium.library", "when": "editorLangId == osumium", "group": "1_modification" }],
+      "file/newFile": [{ "command": "osumium.newFile", "group": "file" }],
       "commandPalette": [
-        { "command": "lang.run", "when": "editorLangId == lang" },
-        { "command": "lang.test", "when": "editorLangId == lang" },
-        { "command": "lang.explain", "when": "editorLangId == lang" },
-        { "command": "lang.translate", "when": "editorLangId == lang" },
-        { "command": "lang.fixAll", "when": "editorLangId == lang" },
-        { "command": "lang.library", "when": "editorLangId == lang" }
+        { "command": "osumium.run", "when": "editorLangId == osumium" },
+        { "command": "osumium.test", "when": "editorLangId == osumium" },
+        { "command": "osumium.explain", "when": "editorLangId == osumium" },
+        { "command": "osumium.translate", "when": "editorLangId == osumium" },
+        { "command": "osumium.fixAll", "when": "editorLangId == osumium" },
+        { "command": "osumium.library", "when": "editorLangId == osumium" }
       ]
     }
   }

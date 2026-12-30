@@ -1,5 +1,5 @@
 name: まちがいの報告 / Bug report
-description: Lang が思ったとおりに動かない / Lang does not do what you expected
+description: Osumium が思ったとおりに動かない / Osumium does not do what you expected
 labels: ["bug"]
 body:
   - type: markdown
@@ -35,7 +35,7 @@ body:
     attributes:
       label: 動かしかた / How you ran it
       options:
-        - lang コマンド / the lang command
+        - osumium コマンド / the osumium command
         - ブラウザのプレイグラウンド / the playground in the browser
         - VS Code の拡張機能 / the VS Code extension
         - そのほか / something else
@@ -45,5 +45,5 @@ body:
     id: version
     attributes:
       label: バージョンとコンピューター / Version and computer
-      description: "`lang --version` が出すものと、Windows・macOS・Linux のどれか / what `lang --version` says, and Windows, macOS or Linux"
-      placeholder: lang 0.1.0, Windows 11
+      description: "`osumium --version` が出すものと、Windows・macOS・Linux のどれか / what `osumium --version` says, and Windows, macOS or Linux"
+      placeholder: osumium 0.1.0, Windows 11

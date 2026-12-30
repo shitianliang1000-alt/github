@@ -144,7 +144,7 @@ class _Blake(_Hash):
         if len(key) > size:
             raise ValueError("maximum key length is " + str(size) + " bytes")
         if last_node:
-            raise NotImplementedError("Lang does not have last_node yet")
+            raise NotImplementedError("Osumium does not have last_node yet")
         half = self.SALT_SIZE
         place = 8 if size == 64 else 6
         parameters = (bytes([digest_size, len(key), fanout, depth]) +

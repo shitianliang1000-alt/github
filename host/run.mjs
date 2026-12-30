@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs a WebAssembly module made by the Lang compiler (compiler/main.lang).
+// Runs a WebAssembly module made by the Osumium compiler (compiler/main.os).
 //
 //   node host/run.mjs [--allow] program.wasm [what the program gets from args()]
 //
@@ -10,16 +10,16 @@
 // other files. If it needs any, this shows them, and runs the program only
 // with --allow.
 //
-// The lang command is such a module itself (build/lang.wasm), and runs
-// programs written in Lang, Python and C. It has to read the program, wherever
+// The osumium command is such a module itself (build/osumium.wasm), and runs
+// programs written in Osumium, Python and C. It has to read the program, wherever
 // that is, and then asks for what the program needs:
 //
-//   node host/run.mjs --allow build/lang.wasm program.py [arguments]
+//   node host/run.mjs --allow build/osumium.wasm program.py [arguments]
 
 import { readFileSync } from "node:fs";
 import { isatty } from "node:tty";
 import { isMainThread, Worker, workerData } from "node:worker_threads";
-import { notes } from "./lang.mjs";
+import { notes } from "./osumium.mjs";
 import { NeedsRoom, openWithNode, visible, whereIs } from "./node.mjs";
 
 // Room for calls inside calls, for programs that may need much of it.

@@ -1,7 +1,7 @@
 # 単位 / Units
 
-<!-- language/make_units.lang が runtime/units.lang から作ります。直接編集せず、`lang language/make_units.lang` で作り直してください。 -->
-<!-- Written by language/make_units.lang from runtime/units.lang: do not edit by hand; run `lang language/make_units.lang`. -->
+<!-- language/make_units.os が runtime/units.os から作ります。直接編集せず、`osumium language/make_units.os` で作り直してください。 -->
+<!-- Written by language/make_units.os from runtime/units.os: do not edit by hand; run `osumium language/make_units.os`. -->
 
 数のすぐ後に書ける単位の一覧です。どの名前も、どの言語のプログラムでも使えて、同じ意味になります。ここに無い言葉は、そのプログラムだけの単位になります（`3 りんご`）。規則は[仕様](spec.ja.md#単位)にあります。
 
@@ -228,7 +228,7 @@ A temperature is a point on its scale: `20 °C + 5 °C` is 25 °C, and one of an
 
 通貨どうしは換算しません（為替レートは変わるからです）。レートを知っているプログラムは `$5 * 150円/$` のように書けます。
 
-Lang converts no currencies, because rates change. A program that has a rate can write `$5 * 150円/$`.
+Osumium converts no currencies, because rates change. A program that has a rate can write `$5 * 150円/$`.
 
 ## 数を表す言葉 / Words for numbers
 

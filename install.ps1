@@ -1,24 +1,24 @@
-# Install Lang on Windows. In PowerShell:
+# Install Osumium on Windows. In PowerShell:
 #
 #     irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex
 #
-# This downloads the ready-made lang.exe for this computer from the
+# This downloads the ready-made osumium.exe for this computer from the
 # latest release on GitHub, checks it against its SHA-256 checksum, puts it
-# in %LOCALAPPDATA%\lang and adds the folder bin in there to your PATH.
-# Nothing else is needed. (lang.exe is a Node.js that runs the module in
-# lib\lang.)
+# in %LOCALAPPDATA%\osumium and adds the folder bin in there to your PATH.
+# Nothing else is needed. (osumium.exe is a Node.js that runs the module in
+# lib\osumium.)
 #
 # Settings, all optional, as environment variables ($env:NAME = 'value'
 # before the line above):
 #
-#     LANG_VERSION=v0.1.0       a given release instead of the latest
-#     LANG_INSTALL_DIR=DIR      where to put lang.exe. What it needs goes into
-#                               lib\lang beside that folder
-#     LANG_NO_MODIFY_PATH=1     leave PATH alone
-#     LANG_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
-#     LANG_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test
+#     OSUMIUM_VERSION=v0.1.0       a given release instead of the latest
+#     OSUMIUM_INSTALL_DIR=DIR      where to put osumium.exe. What it needs goes into
+#                               lib\osumium beside that folder
+#     OSUMIUM_NO_MODIFY_PATH=1     leave PATH alone
+#     OSUMIUM_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
+#     OSUMIUM_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test
 #
-# To remove Lang, delete %LOCALAPPDATA%\lang, and take its bin out of PATH
+# To remove Osumium, delete %LOCALAPPDATA%\osumium, and take its bin out of PATH
 # in "Edit environment variables for your account".
 #
 # This file is plain ASCII, so that every PowerShell reads it the same way:
@@ -26,7 +26,7 @@
 # runs inside a function, so that the settings of the PowerShell it runs in
 # stay as they were, and a download cut short runs nothing.
 
-function Install-Lang {
+function Install-Osumium {
     $ErrorActionPreference = 'Stop'
     # The progress bar makes downloads very slow in Windows PowerShell.
     $ProgressPreference = 'SilentlyContinue'
@@ -34,27 +34,27 @@ function Install-Lang {
 
     # BEGIN MESSAGES: made from install.sh by  node tests/install.mjs --write
     $text = @{
-        'downloading.en' = 'Downloading Lang for {0}\u2026'
-        'downloading.ja' = '{0} \u7528\u306e Lang \u3092\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9\u3057\u3066\u3044\u307e\u3059\u2026'
-        'downloading.zh' = '\u6b63\u5728\u4e0b\u8f7d\u9002\u7528\u4e8e {0} \u7684 Lang\u2026'
-        'downloading.ko' = '{0}\uc6a9 Lang\uc744 \ub0b4\ub824\ubc1b\ub294 \uc911\uc785\ub2c8\ub2e4\u2026'
-        'downloading.es' = 'Descargando Lang para {0}\u2026'
-        'downloading.fr' = 'T\u00e9l\u00e9chargement de Lang pour {0}\u2026'
-        'downloading.pt' = 'Baixando o Lang para {0}\u2026'
-        'no_build.en' = 'There is no ready-made Lang for this computer ({0}) yet.'
-        'no_build.ja' = '\u3053\u306e\u30b3\u30f3\u30d4\u30e5\u30fc\u30bf\u30fc\uff08{0}\uff09\u5411\u3051\u306e Lang \u306f\u3001\u307e\u3060\u7528\u610f\u3055\u308c\u3066\u3044\u307e\u305b\u3093\u3002'
-        'no_build.zh' = '\u8fd8\u6ca1\u6709\u9002\u7528\u4e8e\u8fd9\u53f0\u7535\u8111\uff08{0}\uff09\u7684 Lang\u3002'
-        'no_build.ko' = '\uc774 \ucef4\ud4e8\ud130({0})\uc6a9 Lang\uc740 \uc544\uc9c1 \uc900\ube44\ub418\uc5b4 \uc788\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.'
-        'no_build.es' = 'Todav\u00eda no hay un Lang listo para esta computadora ({0}).'
-        'no_build.fr' = 'Il n\u2019existe pas encore de Lang pr\u00eat pour cet ordinateur ({0}).'
-        'no_build.pt' = 'Ainda n\u00e3o h\u00e1 um Lang pronto para este computador ({0}).'
-        'needs_node.en' = 'Lang runs on it with Node.js 22 or newer. Install that first, then run this again: {0}'
+        'downloading.en' = 'Downloading Osumium for {0}\u2026'
+        'downloading.ja' = '{0} \u7528\u306e Osumium \u3092\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9\u3057\u3066\u3044\u307e\u3059\u2026'
+        'downloading.zh' = '\u6b63\u5728\u4e0b\u8f7d\u9002\u7528\u4e8e {0} \u7684 Osumium\u2026'
+        'downloading.ko' = '{0}\uc6a9 Osumium\uc744 \ub0b4\ub824\ubc1b\ub294 \uc911\uc785\ub2c8\ub2e4\u2026'
+        'downloading.es' = 'Descargando Osumium para {0}\u2026'
+        'downloading.fr' = 'T\u00e9l\u00e9chargement d\u2019Osumium pour {0}\u2026'
+        'downloading.pt' = 'Baixando o Osumium para {0}\u2026'
+        'no_build.en' = 'There is no ready-made Osumium for this computer ({0}) yet.'
+        'no_build.ja' = '\u3053\u306e\u30b3\u30f3\u30d4\u30e5\u30fc\u30bf\u30fc\uff08{0}\uff09\u5411\u3051\u306e Osumium \u306f\u3001\u307e\u3060\u7528\u610f\u3055\u308c\u3066\u3044\u307e\u305b\u3093\u3002'
+        'no_build.zh' = '\u8fd8\u6ca1\u6709\u9002\u7528\u4e8e\u8fd9\u53f0\u7535\u8111\uff08{0}\uff09\u7684 Osumium\u3002'
+        'no_build.ko' = '\uc774 \ucef4\ud4e8\ud130({0})\uc6a9 Osumium\uc740 \uc544\uc9c1 \uc900\ube44\ub418\uc5b4 \uc788\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.'
+        'no_build.es' = 'Todav\u00eda no hay un Osumium listo para esta computadora ({0}).'
+        'no_build.fr' = 'Il n\u2019existe pas encore d\u2019Osumium pr\u00eat pour cet ordinateur ({0}).'
+        'no_build.pt' = 'Ainda n\u00e3o h\u00e1 um Osumium pronto para este computador ({0}).'
+        'needs_node.en' = 'Osumium runs on it with Node.js 22 or newer. Install that first, then run this again: {0}'
         'needs_node.ja' = 'Node.js 22 \u4ee5\u964d\u304c\u3042\u308c\u3070\u4f7f\u3048\u307e\u3059\u3002\u5148\u306b\u5165\u308c\u3066\u304b\u3089\u3001\u3082\u3046\u4e00\u5ea6\u5b9f\u884c\u3057\u3066\u304f\u3060\u3055\u3044: {0}'
-        'needs_node.zh' = '\u6709 Node.js 22 \u6216\u66f4\u9ad8\u7248\u672c\u5c31\u80fd\u4f7f\u7528 Lang\u3002\u8bf7\u5148\u5b89\u88c5\u5b83\uff0c\u7136\u540e\u518d\u8fd0\u884c\u4e00\u6b21\uff1a{0}'
+        'needs_node.zh' = '\u6709 Node.js 22 \u6216\u66f4\u9ad8\u7248\u672c\u5c31\u80fd\u4f7f\u7528 Osumium\u3002\u8bf7\u5148\u5b89\u88c5\u5b83\uff0c\u7136\u540e\u518d\u8fd0\u884c\u4e00\u6b21\uff1a{0}'
         'needs_node.ko' = 'Node.js 22 \uc774\uc0c1\uc774 \uc788\uc73c\uba74 \uc4f8 \uc218 \uc788\uc2b5\ub2c8\ub2e4. \uba3c\uc800 \uc124\uce58\ud55c \ub2e4\uc74c \ub2e4\uc2dc \uc2e4\ud589\ud558\uc138\uc694: {0}'
-        'needs_node.es' = 'Lang funciona en ella con Node.js 22 o posterior. Inst\u00e1lalo primero y vuelve a ejecutar esto: {0}'
-        'needs_node.fr' = 'Lang y fonctionne avec Node.js 22 ou plus r\u00e9cent. Installez-le d\u2019abord, puis relancez ceci : {0}'
-        'needs_node.pt' = 'O Lang funciona nele com o Node.js 22 ou mais recente. Instale-o primeiro e execute isto de novo: {0}'
+        'needs_node.es' = 'Osumium funciona en ella con Node.js 22 o posterior. Inst\u00e1lalo primero y vuelve a ejecutar esto: {0}'
+        'needs_node.fr' = 'Osumium y fonctionne avec Node.js 22 ou plus r\u00e9cent. Installez-le d\u2019abord, puis relancez ceci : {0}'
+        'needs_node.pt' = 'O Osumium funciona nele com o Node.js 22 ou mais recente. Instale-o primeiro e execute isto de novo: {0}'
         'use_powershell.en' = 'On Windows, run this in PowerShell instead:'
         'use_powershell.ja' = 'Windows \u3067\u306f\u3001\u4ee3\u308f\u308a\u306b PowerShell \u3067\u6b21\u3092\u5b9f\u884c\u3057\u3066\u304f\u3060\u3055\u3044:'
         'use_powershell.zh' = '\u5728 Windows \u4e0a\uff0c\u8bf7\u6539\u4e3a\u5728 PowerShell \u4e2d\u8fd0\u884c\uff1a'
@@ -118,27 +118,27 @@ function Install-Lang {
         'path_added.es' = 'Se agreg\u00f3 {0} a tu PATH.'
         'path_added.fr' = '{0} a \u00e9t\u00e9 ajout\u00e9 \u00e0 votre PATH.'
         'path_added.pt' = '{0} foi adicionado ao seu PATH.'
-        'new_terminal.en' = 'Open a new terminal to use lang.'
-        'new_terminal.ja' = '\u65b0\u3057\u3044\u30bf\u30fc\u30df\u30ca\u30eb\u3092\u958b\u304f\u3068 lang \u304c\u4f7f\u3048\u307e\u3059\u3002'
-        'new_terminal.zh' = '\u6253\u5f00\u65b0\u7684\u7ec8\u7aef\u5373\u53ef\u4f7f\u7528 lang\u3002'
-        'new_terminal.ko' = '\uc0c8 \ud130\ubbf8\ub110\uc744 \uc5f4\uba74 lang\uc744 \uc4f8 \uc218 \uc788\uc2b5\ub2c8\ub2e4.'
-        'new_terminal.es' = 'Abre una terminal nueva para usar lang.'
-        'new_terminal.fr' = 'Ouvrez un nouveau terminal pour utiliser lang.'
-        'new_terminal.pt' = 'Abra um novo terminal para usar o lang.'
-        'add_line.en' = 'To use lang, add this line to the startup file of your shell:'
-        'add_line.ja' = 'lang \u3092\u4f7f\u3046\u306b\u306f\u3001\u30b7\u30a7\u30eb\u306e\u8a2d\u5b9a\u30d5\u30a1\u30a4\u30eb\u306b\u6b21\u306e\u884c\u3092\u52a0\u3048\u3066\u304f\u3060\u3055\u3044:'
-        'add_line.zh' = '\u8981\u4f7f\u7528 lang\uff0c\u8bf7\u628a\u4e0b\u9762\u8fd9\u4e00\u884c\u52a0\u5165 shell \u7684\u542f\u52a8\u6587\u4ef6\uff1a'
-        'add_line.ko' = 'lang\uc744 \uc4f0\ub824\uba74 \uc178 \uc2dc\uc791 \ud30c\uc77c\uc5d0 \ub2e4\uc74c \uc904\uc744 \ucd94\uac00\ud558\uc138\uc694:'
-        'add_line.es' = 'Para usar lang, agrega esta l\u00ednea al archivo de inicio de tu shell:'
-        'add_line.fr' = 'Pour utiliser lang, ajoutez cette ligne au fichier de d\u00e9marrage de votre shell :'
-        'add_line.pt' = 'Para usar o lang, adicione esta linha ao arquivo de inicializa\u00e7\u00e3o do seu shell:'
-        'add_dir.en' = 'To use lang, add {0} to your PATH.'
-        'add_dir.ja' = 'lang \u3092\u4f7f\u3046\u306b\u306f\u3001{0} \u3092 PATH \u306b\u52a0\u3048\u3066\u304f\u3060\u3055\u3044\u3002'
-        'add_dir.zh' = '\u8981\u4f7f\u7528 lang\uff0c\u8bf7\u5c06 {0} \u52a0\u5165 PATH\u3002'
-        'add_dir.ko' = 'lang\uc744 \uc4f0\ub824\uba74 {0}\uc744(\ub97c) PATH\uc5d0 \ucd94\uac00\ud558\uc138\uc694.'
-        'add_dir.es' = 'Para usar lang, agrega {0} a tu PATH.'
-        'add_dir.fr' = 'Pour utiliser lang, ajoutez {0} \u00e0 votre PATH.'
-        'add_dir.pt' = 'Para usar o lang, adicione {0} ao seu PATH.'
+        'new_terminal.en' = 'Open a new terminal to use osumium.'
+        'new_terminal.ja' = '\u65b0\u3057\u3044\u30bf\u30fc\u30df\u30ca\u30eb\u3092\u958b\u304f\u3068 osumium \u304c\u4f7f\u3048\u307e\u3059\u3002'
+        'new_terminal.zh' = '\u6253\u5f00\u65b0\u7684\u7ec8\u7aef\u5373\u53ef\u4f7f\u7528 osumium\u3002'
+        'new_terminal.ko' = '\uc0c8 \ud130\ubbf8\ub110\uc744 \uc5f4\uba74 osumium\uc744 \uc4f8 \uc218 \uc788\uc2b5\ub2c8\ub2e4.'
+        'new_terminal.es' = 'Abre una terminal nueva para usar osumium.'
+        'new_terminal.fr' = 'Ouvrez un nouveau terminal pour utiliser osumium.'
+        'new_terminal.pt' = 'Abra um novo terminal para usar o osumium.'
+        'add_line.en' = 'To use osumium, add this line to the startup file of your shell:'
+        'add_line.ja' = 'osumium \u3092\u4f7f\u3046\u306b\u306f\u3001\u30b7\u30a7\u30eb\u306e\u8a2d\u5b9a\u30d5\u30a1\u30a4\u30eb\u306b\u6b21\u306e\u884c\u3092\u52a0\u3048\u3066\u304f\u3060\u3055\u3044:'
+        'add_line.zh' = '\u8981\u4f7f\u7528 osumium\uff0c\u8bf7\u628a\u4e0b\u9762\u8fd9\u4e00\u884c\u52a0\u5165 shell \u7684\u542f\u52a8\u6587\u4ef6\uff1a'
+        'add_line.ko' = 'osumium\uc744 \uc4f0\ub824\uba74 \uc178 \uc2dc\uc791 \ud30c\uc77c\uc5d0 \ub2e4\uc74c \uc904\uc744 \ucd94\uac00\ud558\uc138\uc694:'
+        'add_line.es' = 'Para usar osumium, agrega esta l\u00ednea al archivo de inicio de tu shell:'
+        'add_line.fr' = 'Pour utiliser osumium, ajoutez cette ligne au fichier de d\u00e9marrage de votre shell :'
+        'add_line.pt' = 'Para usar o osumium, adicione esta linha ao arquivo de inicializa\u00e7\u00e3o do seu shell:'
+        'add_dir.en' = 'To use osumium, add {0} to your PATH.'
+        'add_dir.ja' = 'osumium \u3092\u4f7f\u3046\u306b\u306f\u3001{0} \u3092 PATH \u306b\u52a0\u3048\u3066\u304f\u3060\u3055\u3044\u3002'
+        'add_dir.zh' = '\u8981\u4f7f\u7528 osumium\uff0c\u8bf7\u5c06 {0} \u52a0\u5165 PATH\u3002'
+        'add_dir.ko' = 'osumium\uc744 \uc4f0\ub824\uba74 {0}\uc744(\ub97c) PATH\uc5d0 \ucd94\uac00\ud558\uc138\uc694.'
+        'add_dir.es' = 'Para usar osumium, agrega {0} a tu PATH.'
+        'add_dir.fr' = 'Pour utiliser osumium, ajoutez {0} \u00e0 votre PATH.'
+        'add_dir.pt' = 'Para usar o osumium, adicione {0} ao seu PATH.'
         'try.en' = 'Try it:'
         'try.ja' = '\u8a66\u3057\u3066\u307f\u307e\u3057\u3087\u3046:'
         'try.zh' = '\u8bd5\u4e00\u8bd5\uff1a'
@@ -149,7 +149,7 @@ function Install-Lang {
     }
     # END MESSAGES
 
-    $lang = "$env:LANG_MESSAGES"
+    $lang = "$env:OSUMIUM_MESSAGES"
     if (-not $lang) { $lang = [Globalization.CultureInfo]::CurrentUICulture.Name }
     $lang = $lang.ToLowerInvariant()
     if ($lang.Length -gt 2) { $lang = $lang.Substring(0, 2) }
@@ -173,8 +173,8 @@ function Install-Lang {
         return $false
     }
 
-    $version = if ($env:LANG_VERSION) { $env:LANG_VERSION } else { 'latest' }
-    $base = $env:LANG_DOWNLOAD_BASE
+    $version = if ($env:OSUMIUM_VERSION) { $env:OSUMIUM_VERSION } else { 'latest' }
+    $base = $env:OSUMIUM_DOWNLOAD_BASE
     if (-not $base) {
         if ($version -eq 'latest') {
             $base = "https://github.com/$repo/releases/latest/download"
@@ -182,11 +182,11 @@ function Install-Lang {
             $base = "https://github.com/$repo/releases/download/$version"
         }
     }
-    $dir = $env:LANG_INSTALL_DIR
-    if (-not $dir) { $dir = Join-Path (Join-Path $env:LOCALAPPDATA 'lang') 'bin' }
+    $dir = $env:OSUMIUM_INSTALL_DIR
+    if (-not $dir) { $dir = Join-Path (Join-Path $env:LOCALAPPDATA 'osumium') 'bin' }
     $dir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($dir)
-    $name = "lang-$target"
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('lang-' + [Guid]::NewGuid())
+    $name = "osumium-$target"
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('osumium-' + [Guid]::NewGuid())
     New-Item -ItemType Directory -Path $tmp | Out-Null
     try {
         Say 'downloading' @($target)
@@ -211,24 +211,24 @@ function Install-Lang {
         Expand-Archive -Path $zip -DestinationPath $tmp -Force
         $new = Join-Path $tmp $name
         $lib = Join-Path (Split-Path -Parent $dir) 'lib'
-        $files = Join-Path $lib 'lang'
+        $files = Join-Path $lib 'osumium'
         if ((Test-Path $files) -and -not (Test-Path (Join-Path $files 'runtime'))) {
             Say 'in_the_way' @($files)
             return $false
         }
         New-Item -ItemType Directory -Force -Path $dir, $lib | Out-Null
-        # A lang.exe that is running can be renamed, but not replaced.
-        $exe = Join-Path $dir 'lang.exe'
+        # An osumium.exe that is running can be renamed, but not replaced.
+        $exe = Join-Path $dir 'osumium.exe'
         Remove-Item -Force -Path "$exe.old" -ErrorAction SilentlyContinue
         if (Test-Path $exe) { Move-Item -Force -Path $exe -Destination "$exe.old" }
         if (Test-Path $files) { Remove-Item -Recurse -Force -Path $files }
-        Copy-Item -Recurse -Path (Join-Path (Join-Path $new 'lib') 'lang') -Destination $files
-        Copy-Item -Path (Join-Path (Join-Path $new 'bin') 'lang.exe') -Destination $exe
+        Copy-Item -Recurse -Path (Join-Path (Join-Path $new 'lib') 'osumium') -Destination $files
+        Copy-Item -Path (Join-Path (Join-Path $new 'bin') 'osumium.exe') -Destination $exe
         Remove-Item -Force -Path "$exe.old" -ErrorAction SilentlyContinue
         $installed = "$(& $exe --version)"
         Say 'installed' @($installed, $dir)
 
-        if ($env:LANG_NO_MODIFY_PATH) {
+        if ($env:OSUMIUM_NO_MODIFY_PATH) {
             Say 'add_dir' @($dir)
         } else {
             $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -238,12 +238,12 @@ function Install-Lang {
                 Say 'path_added' @($dir)
                 Say 'new_terminal'
             }
-            # This window can use lang at once too.
+            # This window can use osumium at once too.
             if (@("$env:Path" -split ';') -notcontains $dir) { $env:Path = "$env:Path;$dir" }
         }
         Write-Host ''
         Say 'try'
-        Write-Host '    lang eval "1500 W * 3 h -> kWh"'
+        Write-Host '    osumium eval "1500 W * 3 h -> kWh"'
         return $true
     } finally {
         Remove-Item -Recurse -Force -Path $tmp -ErrorAction SilentlyContinue
@@ -251,9 +251,9 @@ function Install-Lang {
 }
 
 try {
-    $installedLang = (Install-Lang | Select-Object -Last 1) -eq $true
+    $installedOsumium = (Install-Osumium | Select-Object -Last 1) -eq $true
 } finally {
-    Remove-Item -Path Function:Install-Lang -ErrorAction SilentlyContinue
+    Remove-Item -Path Function:Install-Osumium -ErrorAction SilentlyContinue
 }
 # Run as a file (not through iex), tell the caller when it did not work.
-if (-not $installedLang -and $PSCommandPath) { exit 1 }
+if (-not $installedOsumium -and $PSCommandPath) { exit 1 }

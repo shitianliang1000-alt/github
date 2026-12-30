@@ -712,7 +712,7 @@ def _lambda(node, scope):
         inner.own[x.arg] = True
     _assigned(node.body, inner.own)
     if type(node.body) in (Yield, YieldFrom):
-        raise NotImplementedError("Lang has no yield in expressions for eval yet")
+        raise NotImplementedError("Osumium has no yield in expressions for eval yet")
     body = _make(node.body, inner)
     names = tuple([x.arg for x in all])
     shape = (
@@ -755,7 +755,7 @@ def _comprehension(node, scope):
         x = node.generators[i]
         if x.is_async:
             if is_generator:
-                raise NotImplementedError("async for is not supported by Lang yet")
+                raise NotImplementedError("async for is not supported by Osumium yet")
             _wrong(node, scope, "asynchronous comprehension outside of an asynchronous function")
         items = None if i == 0 else _make_iter(x, inner)
         targets = []
@@ -864,14 +864,14 @@ def _yield(node, scope):
         _wrong(node, scope, "'yield' inside " + kinds[type(scope.node)])
     if scope.kind == 0:
         _wrong(node, scope, what + " outside function")
-    raise NotImplementedError("Lang has no yield in expressions for eval yet")
+    raise NotImplementedError("Osumium has no yield in expressions for eval yet")
 
 
 def _await(node, scope):
     if scope.kind == 3:
         _wrong(scope.node, scope, "asynchronous comprehension outside of an asynchronous function")
     if scope.kind == 2:
-        raise NotImplementedError("await is not supported by Lang yet")
+        raise NotImplementedError("await is not supported by Osumium yet")
     if scope.kind == 0:
         _wrong(node, scope, "'await' outside function")
     _wrong(node, scope, "'await' outside async function")
@@ -899,7 +899,7 @@ _ASK_HERE = ("globals", "locals", "vars", "dir", "eval", "exec")
 
 def _only_called(name):
     def f(*args, **kwargs):
-        raise NotImplementedError(name + "() has to be called by its name in Lang")
+        raise NotImplementedError(name + "() has to be called by its name in Osumium")
     f.__name__ = f.__qualname__ = name
     return f
 
@@ -907,7 +907,7 @@ def _only_called(name):
 def _import(name, globals=None, locals=None, fromlist=(), level=0):
     # A program is read before it runs, with all that it imports.
     if name not in sys.modules:
-        raise NotImplementedError("Lang takes in only the modules that the program itself imports, not " + repr(name))
+        raise NotImplementedError("Osumium takes in only the modules that the program itself imports, not " + repr(name))
     return sys.modules[name if fromlist else name.split(".")[0]]
 
 
@@ -1065,11 +1065,11 @@ def exec_in(here, names, /, *args, **named):
 
 
 def eval_here(*args, **named):
-    raise NotImplementedError("eval() has to be called by its name in Lang")
+    raise NotImplementedError("eval() has to be called by its name in Osumium")
 
 
 def exec_here(*args, **named):
-    raise NotImplementedError("exec() has to be called by its name in Lang")
+    raise NotImplementedError("exec() has to be called by its name in Osumium")
 
 
 def eval_for(here):

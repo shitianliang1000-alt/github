@@ -2,8 +2,8 @@
 // Runs programs that make far more than fits into the memory they may have,
 // and looks how much they had in the end:
 //
-//   node tests/memory.mjs build/lang          as executables (Linux)
-//   node tests/memory.mjs build/lang.wasm     as WebAssembly
+//   node tests/memory.mjs build/osumium          as executables (Linux)
+//   node tests/memory.mjs build/osumium.wasm     as WebAssembly
 //
 // After that, names of files in tests/memory to run only those. With --write
 // it fills in what the programs show and how much memory they had, to be read
@@ -126,12 +126,12 @@ async function execute(program, folder, most, name) {
 
 let failed = 0;
 let passed = 0;
-const folder = mkdtempSync(join(tmpdir(), "lang-memory-"));
+const folder = mkdtempSync(join(tmpdir(), "osumium-memory-"));
 const files = readdirSync(join(here, "memory")).filter((f) => f.endsWith(".txt"));
 for (const file of files.filter((f) => topics.length === 0 || topics.includes(basename(f, ".txt")))) {
   const path = join(here, "memory", file);
   for (const { name, limit, most, program, wanted } of testsOf(path)) {
-    const { text, used } = await execute(program, folder, most ? limit : 0, file === "python.txt" ? "main.py" : "main.lang");
+    const { text, used } = await execute(program, folder, most ? limit : 0, file === "python.txt" ? "main.py" : "main.os");
     const got = text.trimEnd();
     const right = got === wanted && used <= limit;
     console.log(`${right ? "ok  " : "FAIL"} ${name}: ${used.toFixed(0)} of ${limit} MB`);

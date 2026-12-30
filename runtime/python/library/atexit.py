@@ -1,9 +1,9 @@
 """Functions that are called when the program ends."""
 
-import _lang
+import _osumium
 
 _functions = []
-_lang.at_end(_functions)
+_osumium.at_end(_functions)
 
 
 def register(func, /, *args, **kwargs):

@@ -1,7 +1,7 @@
 """Texts and bytes in different encodings."""
 
 import io as _io
-from _lang import real_name as _real_name
+from _osumium import real_name as _real_name
 
 BOM_UTF8 = b"\xef\xbb\xbf"
 BOM_UTF16_LE = BOM_LE = b"\xff\xfe"
@@ -204,4 +204,4 @@ class IncrementalDecoder:
 def getincrementaldecoder(encoding):
     if lookup(encoding).name == "utf-8":
         return IncrementalDecoder
-    raise NotImplementedError("Lang decodes only utf-8 piece by piece yet")
+    raise NotImplementedError("Osumium decodes only utf-8 piece by piece yet")

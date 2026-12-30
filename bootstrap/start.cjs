@@ -1,15 +1,15 @@
-// Runs the lang command where it is a module (lang.wasm), with the words that
+// Runs the osumium command where it is a module (osumium.wasm), with the words that
 // were typed after its name. bootstrap/pack.mjs puts this, the module and the
-// host beside each other, in lib/lang of an archive. bin/lang starts it.
+// host beside each other, in lib/osumium of an archive. bin/osumium starts it.
 
 const { existsSync } = require("node:fs");
 const { join } = require("node:path");
 
 const words = process.argv.slice(2);
-let command = join(__dirname, "lang.wasm");
+let command = join(__dirname, "osumium.wasm");
 
 if (process.platform === "win32") {
-  // Lang has / between the folders of a path. Windows understands that as
+  // Osumium has / between the folders of a path. Windows understands that as
   // well, so the names of files change, but not what a program gets after its
   // own name.
   const slashes = (path) => path.replaceAll("\\", "/");

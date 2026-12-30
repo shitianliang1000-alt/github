@@ -21,7 +21,7 @@ const pill = (x, y, width, height, inside) => box("tint", x, y, width, height, h
 const across = (x, y, to) => path(`M${x} ${y}H${to}M${x + 4} ${y - 4}L${x} ${y}l4 4M${to - 4} ${y - 4}l4 4-4 4`);
 const upright = (x, y, to) => path(`M${x} ${y}V${to}M${x - 4} ${y + 4}L${x} ${y}l4 4M${x - 4} ${to - 4}l4 4 4-4`);
 
-// By the names in language/parts.lang. `text` is what the program would say,
+// By the names in language/parts.os. `text` is what the program would say,
 // and `letter` one of the reader's.
 const PICTURES = {
   "part:window": () => box("sheet", 16, 7, 64, 42, 7) + line(24, 15, 28, "strong", 5) + line(24, 25, 46) + pill(24, 34, 22, 9, ""),

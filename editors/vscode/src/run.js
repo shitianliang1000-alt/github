@@ -1,4 +1,4 @@
-// Runs, tests, explains and translates programs. An installed `lang` command
+// Runs, tests, explains and translates programs. An installed `osumium` command
 // runs them in a terminal. Without one the extension runs them itself, and it
 // always does so with programs that have windows (see inside.js).
 
@@ -10,24 +10,24 @@ import { nameOf, node, stopRun } from "./work.js";
 const HOME = "https://github.com/shitianliang1000-alt/github/blob/main";
 const NAMES = ["English", "日本語", "中文", "한국어", "Español", "Français", "Português"];
 
-// ----------------------------------------------------- the lang command
+// ----------------------------------------------------- the osumium command
 
-// The installed lang command: the one of the settings, one that the system
+// The installed osumium command: the one of the settings, one that the system
 // finds, or the one where install.sh and install.ps1 put it. null if none.
 async function findCommand() {
   const processes = node("child_process");
   if (!processes) return null;
   const { env } = process;
-  const chosen = vscode.workspace.getConfiguration("lang").get("path");
+  const chosen = vscode.workspace.getConfiguration("osumium").get("path");
   const places = chosen ? [chosen] : [
-    "lang",
-    env.LOCALAPPDATA ? `${env.LOCALAPPDATA}\\lang\\bin\\lang.exe` : `${env.HOME}/.lang/bin/lang`,
+    "osumium",
+    env.LOCALAPPDATA ? `${env.LOCALAPPDATA}\\osumium\\bin\\osumium.exe` : `${env.HOME}/.osumium/bin/osumium`,
   ];
   for (const place of places) {
     const said = await new Promise((found) => {
       processes.execFile(place, ["--version"], { timeout: 5000 }, (e, out) => found(e ? "" : out));
     });
-    if (/^lang \d/i.test(said)) return place;
+    if (/^osumium \d/i.test(said)) return place;
   }
   if (chosen) vscode.window.showWarningMessage(say("badPath", chosen));
   return null;
@@ -40,7 +40,7 @@ async function runInTerminal(command, args, document, asks) {
   // Where it looks for files.
   const cwd = vscode.Uri.joinPath(document.uri, "..").fsPath;
   const task = new vscode.Task(
-    { type: "process" }, folder ?? vscode.TaskScope.Workspace, "Lang", "Lang",
+    { type: "process" }, folder ?? vscode.TaskScope.Workspace, "Osumium", "Osumium",
     // Messages come in the reader's language where the program does not
     // show that it is written in another one.
     new vscode.ProcessExecution(command, [...args, document.uri.fsPath], {
@@ -89,7 +89,7 @@ function runOrTest(name) {
 let output = null;
 
 // What a program does, in words, as a page beside it.
-const EXPLANATION = "lang-explanation";
+const EXPLANATION = "osumium-explanation";
 const explanations = new Map();
 const explained = new vscode.EventEmitter();
 
@@ -147,13 +147,13 @@ async function translate(document) {
   if (problem) {
     showProblem(document, problem);
   } else if (text !== undefined) {
-    const made = await vscode.workspace.openTextDocument({ language: "lang", content: text });
+    const made = await vscode.workspace.openTextDocument({ language: "osumium", content: text });
     await vscode.window.showTextDocument(made, vscode.ViewColumn.Beside);
   }
 }
 
 export function provideRuns(context) {
-  output = vscode.window.createOutputChannel("Lang");
+  output = vscode.window.createOutputChannel("Osumium");
   context.subscriptions.push(
     output,
     { dispose: stopRun },

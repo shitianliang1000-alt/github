@@ -4,7 +4,7 @@
 
 ## 日本語
 
-Lang は、だれもが使えることを目指しています。ここに来るだれもが、安心して質問し、まちがえ、手伝える場所にします。
+Osumium は、だれもが使えることを目指しています。ここに来るだれもが、安心して質問し、まちがえ、手伝える場所にします。
 
 **大切にすること**
 
@@ -20,7 +20,7 @@ Lang は、だれもが使えることを目指しています。ここに来る
 - 性的な言葉や画像を出す。
 - ほかの人の個人情報を、本人の許しなく書く。
 
-これは、Issue、プルリクエスト、そのほか Lang に関する場所のすべてに当てはまります。
+これは、Issue、プルリクエスト、そのほか Osumium に関する場所のすべてに当てはまります。
 
 **困ったことがあったら**
 
@@ -28,7 +28,7 @@ GitHub の投稿の「…」→「Report content」で知らせられます。�
 
 ## English
 
-Lang is meant for everyone. So this should be a place where anyone who comes can ask, make mistakes and help without fear.
+Osumium is meant for everyone. So this should be a place where anyone who comes can ask, make mistakes and help without fear.
 
 **What we care about**
 
@@ -44,8 +44,8 @@ Lang is meant for everyone. So this should be a place where anyone who comes can
 - Sexual language or images.
 - Publishing someone's personal details without their permission.
 
-This holds in issues, in pull requests and everywhere else that is about Lang.
+This holds in issues, in pull requests and everywhere else that is about Osumium.
 
 **If something happens**
 
-Every post on GitHub has "…" → "Report content". To tell the people who develop Lang in private, use the way described in [SECURITY.md](SECURITY.md). We do not tell others who reported something. We remove posts that break these rules, and people who keep breaking them may have to leave.
+Every post on GitHub has "…" → "Report content". To tell the people who develop Osumium in private, use the way described in [SECURITY.md](SECURITY.md). We do not tell others who reported something. We remove posts that break these rules, and people who keep breaking them may have to leave.

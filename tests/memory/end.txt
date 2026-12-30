@@ -21,9 +21,9 @@ try {
 ---
 start
 error[memory]: the program ran out of memory
-  --> main.lang:5
+  --> main.os:5
   = hint: is there a list or a text that grows without end?
-  = in function: collect_all (called at main.lang:11)
+  = in function: collect_all (called at main.os:11)
 === at most 60 MB: a text that doubles, in Japanese
 # lang: ja
 文 = 「あいうえお」
@@ -33,7 +33,7 @@ error[memory]: the program ran out of memory
 表示(長さ(文))
 ---
 エラー[メモリ]: メモリが足りなくなりました
-  --> main.lang:4
+  --> main.os:4
   = ヒント: 終わりなく大きくなるリストや文字列はありませんか？
 === at most 60 MB: enough for what is needed, but not for all that is made
 total = 0

@@ -1,5 +1,5 @@
-// The page of a program that runs on the same computer, as `lang app.lang`
-// does it (see ../server.lang). What comes before this is window.js.
+// The page of a program that runs on the same computer, as `osumium app.os`
+// does it (see ../server.os). What comes before this is window.js.
 
 const page = start({
   title: document.title,

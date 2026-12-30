@@ -1,4 +1,4 @@
-A program with everything mended that Lang knows how to mend. See
+A program with everything mended that Osumium knows how to mend. See
 tests/language.mjs for the format.
 
 === a misspelled name

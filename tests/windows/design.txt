@@ -223,7 +223,7 @@ ventana("Menú", fondo: "#fff7ed", fuente: "con serifa", tema: "claro") {
 window { heading("Menu", sise: 34) }
 ---
 error[name]: heading has nothing that is called 'sise'
-  --> main.lang:1:26
+  --> main.os:1:26
   |
 1 | window { heading("Menu", sise: 34) }
   |                          ^^^^
@@ -234,7 +234,7 @@ not run: 1 problem found.
 window { heading("Menu", columns: 2) }
 ---
 error[name]: heading has nothing that is called 'columns'
-  --> main.lang:1:26
+  --> main.os:1:26
   |
 1 | window { heading("Menu", columns: 2) }
   |                          ^^^^^^^
@@ -252,7 +252,7 @@ window { design(gap: 4, size: 12) { row { } ; print "a" } }
 window { heading("Menu", size: "big") }
 ---
 error[type]: 'size' must be a number (got string)
-  --> main.lang:1:32
+  --> main.os:1:32
   |
 1 | window { heading("Menu", size: "big") }
   |                                ^^^^^
@@ -270,7 +270,7 @@ window { heading("Menu", size: sizes[1]) }
 window { heading("Menu", align: "middel") }
 ---
 error[name]: 'align' cannot be 'middel'
-  --> main.lang:1:33
+  --> main.os:1:33
   |
 1 | window { heading("Menu", align: "middel") }
   |                                 ^^^^^^^^
@@ -290,7 +290,7 @@ window { heading("Menu", align: place) }
 window { card(background: "#12345") { } }
 ---
 error[name]: there is no color '#12345'
-  --> main.lang:1:27
+  --> main.os:1:27
   |
 1 | window { card(background: "#12345") { } }
   |                           ^^^^^^^^

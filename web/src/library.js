@@ -1,7 +1,7 @@
 // The library: parts for windows, what a design can change, and the words of
-// Lang. It opens below the program, as the emoji do on a phone, and what
+// Osumium. It opens below the program, as the emoji do on a phone, and what
 // somebody presses goes into the program, where the cursor is. What there is
-// comes from language/parts.lang, and where it goes from language/placing.lang.
+// comes from language/parts.os, and where it goes from language/placing.os.
 
 import { ask } from "./engine.js";
 import { everything, found } from "./finding.js";

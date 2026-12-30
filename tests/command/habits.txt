@@ -1,8 +1,8 @@
-# Programs of people who know other languages: `lang fix` makes Lang of what is
+# Programs of people who know other languages: `osumium fix` makes Osumium of what is
 # only written in another way, and the result does what they meant.
 
 === a small program written like Python
-+++ report.lang
++++ report.os
 import math
 
 def average(numbers):
@@ -26,17 +26,17 @@ print(", ".join(best))
 for i in range(3, 0, -1):
     print(i)
 print(math.floor(7.9), 7 // 2, "even" if 4 % 2 == 0 else "odd")
-$ lang report.lang
-error[syntax]: // is not used in Lang
-   --> report.lang:23:26
+$ osumium report.os
+error[syntax]: // is not used in Osumium
+   --> report.os:23:26
    |
 23 | print(math.floor(7.9), 7 // 2, "even" if 4 % 2 == 0 else "odd")
    |                          ^^
-  = hint: in Lang this is written: floor(7 / 2)
+  = hint: in Osumium this is written: floor(7 / 2)
 exit 1
-$ lang fix report.lang --write
---- report.lang
-+++ report.lang
+$ osumium fix report.os --write
+--- report.os
++++ report.os
 @@ -1,23 +1,29 @@
 -import math
  
@@ -116,8 +116,8 @@ $ lang fix report.lang --write
   line 29: '7 // 2' → 'floor(7 / 2)'
   line 29: '"even" if 4 % 2 == 0 else "odd"' → 'if 4 % 2 == 0 then "even" else "odd"'
   line 29: '%' → 'mod'
-✓ saved report.lang
-$ lang report.lang
+✓ saved report.os
+$ osumium report.os
 Ann: 81.0 (good)
 Ben: no scores
 Cho: 67.5
@@ -128,7 +128,7 @@ Ann, Cho
 7 3 even
 
 === a small program written like JavaScript
-+++ cart.lang
++++ cart.os
 // What is in the basket
 const items = [
   {name: "tea", price: 480, count: 2},
@@ -148,9 +148,9 @@ if (total === 3110 && items.length !== 0) {
   console.log("Total: " + (total + tax(total)));
 }
 console.log(total > 3000 ? "free delivery" : "delivery 500");
-$ lang fix cart.lang --write
---- cart.lang
-+++ cart.lang
+$ osumium fix cart.os --write
+--- cart.os
++++ cart.os
 @@ -1,19 +1,19 @@
 -// What is in the basket
 -const items = [
@@ -194,15 +194,15 @@ $ lang fix cart.lang --write
   line 17: 'console.log' → 'print'
   line 19: 'console.log' → 'print'
   line 19: 'total > 3000 ? "free delivery" : "delivery 500"' → 'if total > 3000 then "free delivery" else "delivery 500"'
-✓ saved cart.lang
-$ lang cart.lang
+✓ saved cart.os
+$ osumium cart.os
 1. tea
 2. rice
 Total: 3358
 free delivery
 
-=== and in Japanese, with words that Lang has under another name
-+++ 家計.lang
+=== and in Japanese, with words that Osumium has under another name
++++ 家計.os
 記録 = [{"費目": "食費", "金額": 3200}, {"費目": "交通費", "金額": 840}, {"費目": "食費", "金額": 4150}]
 費目別 = 記録.グループ化(行 => 行.費目, 行一覧 => 合計(行一覧, 行 => 行.金額))
 for 費目, 金額 in 費目別.items():
@@ -212,9 +212,9 @@ for 費目, 金額 in 費目別.items():
     表示("大きな買い物が", 長さ(多い), "回")
 それ以外なら:
     表示(無し)
-$ lang fix 家計.lang --write
---- 家計.lang
-+++ 家計.lang
+$ osumium fix 家計.os --write
+--- 家計.os
++++ 家計.os
 @@ -1,9 +1,12 @@
  記録 = [{"費目": "食費", "金額": 3200}, {"費目": "交通費", "金額": 840}, {"費目": "食費", "金額": 4150}]
  費目別 = 記録.グループ化(行 => 行.費目, 行一覧 => 合計(行一覧, 行 => 行.金額))
@@ -243,30 +243,30 @@ $ lang fix 家計.lang --write
   10 行目: 「それ以外なら」→「でなければ」
   10 行目: 「:」→「{」
   12 行目: 「}」を追加
-✓ 家計.lang に保存しました
-$ lang 家計.lang
+✓ 家計.os に保存しました
+$ osumium 家計.os
 食費: 7350円
 交通費: 840円
 大きな買い物が 2 回
 
 === a mistake is still a mistake
-+++ sum.lang
++++ sum.os
 let x = 5
 let y = x
 y = y + 1
 print(x, y)
-$ lang sum.lang
+$ osumium sum.os
 error[name]: 'y' is a constant (let) and cannot be changed
-  --> sum.lang:3:1
+  --> sum.os:3:1
   |
 3 | y = y + 1
   | ^
   = hint: declare it with var y = … to allow changes
 not run: 1 problem found.
 exit 1
-$ lang fix sum.lang --write
---- sum.lang
-+++ sum.lang
+$ osumium fix sum.os --write
+--- sum.os
++++ sum.os
 @@ -1,4 +1,4 @@
  let x = 5
 -let y = x
@@ -274,6 +274,6 @@ $ lang fix sum.lang --write
  y = y + 1
  print(x, y)
   line 2: 'let' → 'var'
-✓ saved sum.lang
-$ lang sum.lang
+✓ saved sum.os
+$ osumium sum.os
 5 6

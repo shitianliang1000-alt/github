@@ -311,7 +311,7 @@ export async function startPage() {
     const part = (name) => tools.runtime[`runtime/page/${name}`];
     const words = {
       policy: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:",
-      title: "Lang", style: part("devices.css") + part("window.css"), program: "",
+      title: "Osumium", style: part("devices.css") + part("window.css"), program: "",
       script: `const chosen = ${JSON.stringify(device.value)};
 ${part("window.js").replace(/^export /gm, "")}
 ${tools.runtime["frame.js"]}`,
@@ -557,9 +557,9 @@ ${tools.runtime["frame.js"]}`,
     try {
       data = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     } catch {
-      // A picture, or a text in another encoding, which Lang can read as well.
+      // A picture, or a text in another encoding, which Osumium can read as well.
     }
-    if (file.name.endsWith(".lang") && typeof data === "string" && !/\bimport\b/.test(work.program)) {
+    if (/\.(os|lang|ktb)$/.test(file.name) && typeof data === "string" && !/\bimport\b/.test(work.program)) {
       open({ name: file.name, program: data, files: work.files, example: null });
       return file.name;
     }
@@ -605,7 +605,7 @@ ${tools.runtime["frame.js"]}`,
       return;
     }
     // An empty one, and what can be put into it.
-    open({ name: "app.lang", program: "", files: {}, example: null }, "code");
+    open({ name: "app.os", program: "", files: {}, example: null }, "code");
     library.open(true, false);
     editor.focus();
   });
@@ -618,7 +618,7 @@ ${tools.runtime["frame.js"]}`,
     }
   });
 
-  // The text that teaches an AI Lang is there to be copied, and the answer of
+  // The text that teaches an AI Osumium is there to be copied, and the answer of
   // the AI becomes the program.
   function askAnAI() {
     find("teach").textContent = say("aicopy");
@@ -643,7 +643,7 @@ ${tools.runtime["frame.js"]}`,
     if (!inputType?.startsWith("insertFrom") && !answer.includes("\n")) return;
     find("ai").close();
     open({
-      name: "app.lang", program: ask("program", answer) ?? answer, files: work.example ? {} : work.files, example: null,
+      name: "app.os", program: ask("program", answer) ?? answer, files: work.example ? {} : work.files, example: null,
     }, "code");
     editor.check();
   });
@@ -671,13 +671,13 @@ ${tools.runtime["frame.js"]}`,
     const { bottom, right } = find("save").getBoundingClientRect();
     saving.style.inset = `${bottom + 6}px ${Math.max(document.documentElement.clientWidth - right, 0)}px auto auto`;
   });
-  find("save.lang").addEventListener("click", () => {
+  find("save.os").addEventListener("click", () => {
     saving.hidePopover();
     handOver(work.name, work.program);
   });
   find("save.html").addEventListener("click", async () => {
     saving.hidePopover();
-    const made = work.name.replace(/\.lang$/, "") + ".html";
+    const made = work.name.replace(/\.os$/, "") + ".html";
     const files = Object.keys(work.files);
     const { wrote, text, failed } = await runCommand(
       ["build", work.name, made, ...(files.length > 0 ? ["--with", ...files] : [])],
@@ -723,7 +723,7 @@ ${tools.runtime["frame.js"]}`,
         make("button.small", {
           type: "button",
           onclick() {
-            open({ name: "app.lang", program: code, files: {}, example: null }, "result");
+            open({ name: "app.os", program: code, files: {}, example: null }, "result");
             scrollTo({ top: 0, behavior: "smooth" });
           },
         }, say("try")));

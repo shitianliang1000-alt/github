@@ -5,7 +5,7 @@
 import * as vscode from "vscode";
 import { ask, rangeOf, say } from "./engine.js";
 
-export const LANG = { language: "lang" };
+export const OSUMIUM = { language: "osumium" };
 
 // The kinds of words that only the engine knows; the grammar has colored the
 // others already.
@@ -44,16 +44,16 @@ const DELAY = 300;
 
 // Looks for problems when a document opens and shortly after it changes.
 function watchProblems(context) {
-  const shown = vscode.languages.createDiagnosticCollection("lang");
+  const shown = vscode.languages.createDiagnosticCollection("osumium");
   const waiting = new Map();
   const look = (document) => {
-    if (document.languageId !== "lang" || document.uri.scheme === "git") return;
+    if (document.languageId !== "osumium" || document.uri.scheme === "git") return;
     shown.set(document.uri, (ask("problems", document) ?? []).map((p) => {
       const text = p.hint === null ? p.message : `${p.message}\n${p.hint}`;
       const level = p.level === "warning"
         ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error;
       const problem = new vscode.Diagnostic(rangeOf(document, p), text, level);
-      problem.source = "Lang";
+      problem.source = "Osumium";
       problem.code = p.kind;
       return problem;
     }));
@@ -78,13 +78,13 @@ function watchProblems(context) {
       shown.delete(document.uri);
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("lang.language")) lookAtAll();
+      if (e.affectsConfiguration("osumium.language")) lookAtAll();
     }),
   );
   lookAtAll();
 }
 
-const FIX_ALL = vscode.CodeActionKind.SourceFixAll.append("lang");
+const FIX_ALL = vscode.CodeActionKind.SourceFixAll.append("osumium");
 
 // The change that mends everything, or null. Only what differs is replaced,
 // so that the cursor stays where it is.
@@ -234,7 +234,7 @@ const help = {
     const lines = answer.text.split("\n");
     const text = new vscode.MarkdownString();
     // How a function is called, and what it does.
-    if (lines.length > 1) text.appendCodeblock(lines.shift(), "lang");
+    if (lines.length > 1) text.appendCodeblock(lines.shift(), "osumium");
     const escaped = lines.map((line) => line.trim().replace(/[!-/:-@[-`{-~]/g, "\\$&"));
     text.appendMarkdown(escaped.join("\n\n"));
     return new vscode.Hover(text, rangeOf(document, answer));
@@ -292,16 +292,16 @@ const outline = {
 export function provideHelp(context) {
   const { languages } = vscode;
   context.subscriptions.push(
-    languages.registerDocumentSemanticTokensProvider(LANG, colors, legend),
-    languages.registerCodeActionsProvider(LANG, fixes, {
+    languages.registerDocumentSemanticTokensProvider(OSUMIUM, colors, legend),
+    languages.registerCodeActionsProvider(OSUMIUM, fixes, {
       providedCodeActionKinds: [vscode.CodeActionKind.QuickFix, FIX_ALL],
     }),
-    languages.registerCompletionItemProvider(LANG, suggestions, ".", ...QUOTES),
-    languages.registerColorProvider(LANG, swatches),
-    languages.registerHoverProvider(LANG, help),
-    languages.registerSignatureHelpProvider(LANG, parameters, "(", ",", "（"),
-    languages.registerDefinitionProvider(LANG, definitions),
-    languages.registerDocumentSymbolProvider(LANG, outline),
+    languages.registerCompletionItemProvider(OSUMIUM, suggestions, ".", ...QUOTES),
+    languages.registerColorProvider(OSUMIUM, swatches),
+    languages.registerHoverProvider(OSUMIUM, help),
+    languages.registerSignatureHelpProvider(OSUMIUM, parameters, "(", ",", "（"),
+    languages.registerDefinitionProvider(OSUMIUM, definitions),
+    languages.registerDocumentSymbolProvider(OSUMIUM, outline),
   );
   watchProblems(context);
 }

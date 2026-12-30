@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 const LONG = 10_000;
 // A folder for the files of the tests, which `end` removes.
-export const work = mkdtempSync(join(tmpdir(), "lang-page-"));
+export const work = mkdtempSync(join(tmpdir(), "osumium-page-"));
 export const pause = (ms) => new Promise((done) => { setTimeout(done, ms).unref(); });
 
 const found = [
@@ -361,7 +361,7 @@ export async function fits(page) {
     const wide = await page.get("document.documentElement.scrollWidth");
     if (wide > width) throw new Error(`the page is ${wide} wide on a screen of ${width}`);
   }
-  if ((await page.text()).includes(".lang:")) throw new Error(`there is a mistake:\n${await page.text()}`);
+  if ((await page.text()).includes(".os:")) throw new Error(`there is a mistake:\n${await page.text()}`);
   const { nodes } = await page.tell("Accessibility.getFullAXTree");
   for (const node of nodes.filter((n) => !n.ignored)) {
     const role = node.role?.value;

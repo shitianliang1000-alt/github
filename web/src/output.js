@@ -27,7 +27,7 @@ export function newOutput(onPlace) {
       size += some.length;
       return;
     }
-    const parts = some.split(/([^\s:()'"「」]+\.lang:\d+(?::\d+)?)/);
+    const parts = some.split(/([^\s:()'"「」]+\.os:\d+(?::\d+)?)/);
     for (const [i, part] of parts.entries()) {
       if (part === "") continue;
       if (i % 2 === 1) {

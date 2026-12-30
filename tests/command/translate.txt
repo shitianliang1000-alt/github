@@ -1,7 +1,7 @@
-# lang translate writes a program in another language. What it means stays.
+# osumium translate writes a program in another language. What it means stays.
 
 === into Japanese
-+++ a.lang
++++ a.os
 # total of the shopping
 needs files.read "./data"
 prices = [120, 80]
@@ -9,7 +9,7 @@ if sum(prices) > 100 {
   print("over: {sum(prices)}")
 }
 for p in prices { print(p) }
-$ lang translate a.lang --to ja
+$ osumium translate a.os --to ja
 # total of the shopping
 必要 ファイル.読む "./data"
 prices = [120, 80]
@@ -18,45 +18,45 @@ prices = [120, 80]
 }
 それぞれ p を prices から { 表示(p) }
 === into Spanish, where a name may be a keyword
-+++ a.lang
++++ a.os
 si = 3
 while si > 0 {
   print(si)
   si -= 1
 }
-$ lang translate a.lang --to es
+$ osumium translate a.os --to es
 `si` = 3
 mientras `si` > 0 {
   imprimir(`si`)
   `si` -= 1
 }
 === from Japanese word order, into a file
-+++ a.lang
++++ a.os
 点 = 80
 点 >= 60 なら {
   "合格"を表示する
 }
 3回 繰り返す { 表示(点) }
-$ lang translate a.lang --to en -o b.lang
-$ show b.lang
+$ osumium translate a.os --to en -o b.os
+$ show b.os
 点 = 80
 if 点 >= 60 {
   print("合格")
 }
 repeat 3 { print(点) }
-$ lang --allow b.lang
+$ osumium --allow b.os
 合格
 80
 80
 80
 === what an imported file has keeps its name
-+++ tools.lang
++++ tools.os
 fn show(x) {
   return x
 }
-+++ a.lang
++++ a.os
 import "tools"
 print(tools.show(1))
-$ lang translate a.lang --to ja
+$ osumium translate a.os --to ja
 読み込む "tools"
 表示(tools.show(1))

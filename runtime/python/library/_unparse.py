@@ -42,7 +42,7 @@ def _text(node, place):
     write = _WRITERS.get(type(node))
     if write is None:
         raise NotImplementedError(
-            "Lang writes only expressions as text, not statements yet: " + type(node).__name__)
+            "Osumium writes only expressions as text, not statements yet: " + type(node).__name__)
     text, strength = write(node)
     if strength < place:
         return "(" + text + ")"

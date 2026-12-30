@@ -144,7 +144,7 @@ const tests = {
     await page.key("Enter");
     await resultShows(page, "Your name? Ada\nHello, Ada!\n");
     await resultShows(page, "division by zero");
-    await page.press("button", "split_bill.lang:3");
+    await page.press("button", "split_bill.os:3");
     same(await page.get("(({ value, selectionStart }) => value.slice(0, selectionStart).split('\\n').length)(document.activeElement)"),
       3, "the line of the cursor");
     // What was typed is typed again for the program as it is now.
@@ -176,7 +176,7 @@ const tests = {
 
   async "tests of a program"() {
     const page = await open();
-    await page.choose(TEXT.ex.en, "hello.lang");
+    await page.choose(TEXT.ex.en, "hello.os");
     await resultShows(page, "Hello");
     await page.press("button", "Test");
     await resultShows(page, "passed, 0 failed");
@@ -188,7 +188,7 @@ const tests = {
 
   async "a program has its files beside it"() {
     const page = await open();
-    await page.choose(TEXT.ex.en, "budget.lang");
+    await page.choose(TEXT.ex.en, "budget.os");
     await resultShows(page, "合計");
     await page.press("button", "data/家計簿.csv");
     const rows = await page.get("document.querySelector('.code:not([hidden]) textarea').value");
@@ -220,7 +220,7 @@ const tests = {
       objectId: result.objectId, files: [join(root, "examples/windows/photos/lake.jpg")],
     });
     await page.shows("lake.jpg");
-    await page.press("button", "split_bill.lang");
+    await page.press("button", "split_bill.os");
     await write(page, 'needs files.read "."\nwindow "Trip" {\n  image("lake.jpg", "The lake")\n}\n');
     const frame = await page.inside("Trip");
     await frame.until("document.querySelector('img')?.naturalWidth > 100", "the picture");
@@ -247,8 +247,8 @@ const tests = {
     mkdirSync(saved);
     const page = await open({ saved });
     await page.inside("Each person");
-    const files = ["split_bill.lang", "split_bill.html"].map((name) => join(saved, name));
-    for (const [i, name] of ["save.lang", "save.html"].entries()) {
+    const files = ["split_bill.os", "split_bill.html"].map((name) => join(saved, name));
+    for (const [i, name] of ["save.os", "save.html"].entries()) {
       await page.press("button", "Save");
       await page.press("button", TEXT[name].en);
       for (let left = 200; left > 0 && !existsSync(files[i]); left -= 1) await pause(20);
@@ -261,15 +261,15 @@ const tests = {
     await Promise.all([page.close(), other.close()]);
   },
 
-  async "an AI can be taught Lang, and its answer becomes the program"() {
+  async "an AI can be taught Osumium, and its answer becomes the program"() {
     const page = await open({ before: "navigator.clipboard.writeText = async (text) => { window.copied = text; };" });
     await page.choose(TEXT.ex.en, "ai");
     await page.shows(TEXT.ai3.en);
     await page.press("button", TEXT.aicopy.en);
-    await page.until("window.copied?.startsWith('# Writing programs in Lang')");
+    await page.until("window.copied?.startsWith('# Writing programs in Osumium')");
     await page.until("window.copied.includes('table(sorted(totals, amount => amount, \"desc\"))')");
     const lines = ['needs files.read "./data"', 'rows = read_csv("./data/sales.csv")', 'print("sum:", sum(rows.price))'];
-    await page.paste("textbox", TEXT.answerofai.en, ["Here it is:", "", "```csv", "item,price", "```", "", "```lang", ...lines,
+    await page.paste("textbox", TEXT.answerofai.en, ["Here it is:", "", "```csv", "item,price", "```", "", "```osumium", ...lines,
       "```", "", "Good luck!", ""].join("\n"));
     await page.until("!document.querySelector('#ai').open");
     same(await program(page), `${lines.join("\n")}\n`, "the program");
@@ -287,7 +287,7 @@ const tests = {
     await give("#file", "sales.csv", "item,price\ntea,4\nrice,9\n");
     await resultShows(page, "sum: 13");
     same(await page.get("[...document.querySelectorAll('.tab')].map((one) => one.textContent)"),
-      ["app.lang", "data/sales.csv"], "the files");
+      ["app.os", "data/sales.csv"], "the files");
     quiet(page);
     await page.close();
   },
@@ -473,7 +473,7 @@ window "My window" {
   },
 };
 
-// The page in each language: its first program, what it says about Lang, and
+// The page in each language: its first program, what it says about Osumium, and
 // whether everything can be read and has room.
 for (const language of LANGUAGES) {
   tests[`the page in ${language}`] = async () => {

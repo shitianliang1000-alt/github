@@ -1,5 +1,5 @@
 """The history of what was typed. The keys themselves are those of the
-terminal: Lang does not edit lines yet."""
+terminal: Osumium does not edit lines yet."""
 
 _lines = []
 _most = -1

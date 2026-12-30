@@ -1,7 +1,7 @@
 """Numbers with as many decimal digits as one wants, for money and the like:
 0.1 is exactly 0.1. After the General Decimal Arithmetic Specification."""
 
-import _lang
+import _osumium
 import _specs
 
 __all__ = [
@@ -2614,7 +2614,7 @@ def _swap(context):
     return old
 
 
-_lang.each_thread(_swap, _first_context)
+_osumium.each_thread(_swap, _first_context)
 
 
 def __getattr__(name):

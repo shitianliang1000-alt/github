@@ -612,7 +612,7 @@ def get_annotations(obj, *, globals=None, locals=None, eval_str=False):
         raise TypeError(f"{obj!r} is not a module, class, or callable.")
     if eval_str and any(isinstance(x, str) for x in (found or {}).values()):
         raise NotImplementedError(
-            "eval_str=True is not supported by Lang yet")
+            "eval_str=True is not supported by Osumium yet")
     return dict(found or {})
 
 

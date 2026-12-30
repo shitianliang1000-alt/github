@@ -1,26 +1,26 @@
 #!/bin/sh
-# Install Lang on macOS or Linux:
+# Install Osumium on macOS or Linux:
 #
 #     curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh
 #
-# This downloads the ready-made lang for this computer from the latest
+# This downloads the ready-made osumium for this computer from the latest
 # release on GitHub, checks it against its SHA-256 checksum, puts it in
-# ~/.lang and adds ~/.lang/bin to PATH. Nothing else is needed. (On Linux
-# with an x86-64 processor lang is one small executable file. For other
+# ~/.osumium and adds ~/.osumium/bin to PATH. Nothing else is needed. (On Linux
+# with an x86-64 processor osumium is one small executable file. For other
 # computers it is a module, and the Node.js that runs it is in the download.)
 #
 # Settings, all optional, as environment variables (write them before sh,
-# as in `curl … | LANG_MESSAGES=ja sh`):
+# as in `curl … | OSUMIUM_MESSAGES=ja sh`):
 #
-#     LANG_VERSION=v0.1.0       a given release instead of the latest
-#     LANG_INSTALL_DIR=DIR      where to put lang (default: ~/.lang/bin). What
-#                               it needs goes into lib/lang beside that folder
-#     LANG_NO_MODIFY_PATH=1     leave the startup files of the shell alone
-#     LANG_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
-#     LANG_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test; or
+#     OSUMIUM_VERSION=v0.1.0       a given release instead of the latest
+#     OSUMIUM_INSTALL_DIR=DIR      where to put osumium (default: ~/.osumium/bin). What
+#                               it needs goes into lib/osumium beside that folder
+#     OSUMIUM_NO_MODIFY_PATH=1     leave the startup files of the shell alone
+#     OSUMIUM_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
+#     OSUMIUM_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test; or
 #                               a folder on this computer
 #
-# To remove Lang, delete ~/.lang, and the line under "# Lang" in the
+# To remove Osumium, delete ~/.osumium, and the line under "# Osumium" in the
 # startup file of your shell.
 #
 # Everything is in functions that run from the last line, so a download
@@ -30,35 +30,35 @@ set -eu
 
 repo=shitianliang1000-alt/github
 
-# The messages, in every language Lang speaks. install.ps1 has a copy:
+# The messages, in every language Osumium speaks. install.ps1 has a copy:
 # after changing them, run  node tests/install.mjs --write
 # (French writes its apostrophe as ’, which is meant.)
 # shellcheck disable=SC1112
 text() {
   case $1.$lang in
-    downloading.en) t='Downloading Lang for %s…' ;;
-    downloading.ja) t='%s 用の Lang をダウンロードしています…' ;;
-    downloading.zh) t='正在下载适用于 %s 的 Lang…' ;;
-    downloading.ko) t='%s용 Lang을 내려받는 중입니다…' ;;
-    downloading.es) t='Descargando Lang para %s…' ;;
-    downloading.fr) t='Téléchargement de Lang pour %s…' ;;
-    downloading.pt) t='Baixando o Lang para %s…' ;;
+    downloading.en) t='Downloading Osumium for %s…' ;;
+    downloading.ja) t='%s 用の Osumium をダウンロードしています…' ;;
+    downloading.zh) t='正在下载适用于 %s 的 Osumium…' ;;
+    downloading.ko) t='%s용 Osumium을 내려받는 중입니다…' ;;
+    downloading.es) t='Descargando Osumium para %s…' ;;
+    downloading.fr) t='Téléchargement d’Osumium pour %s…' ;;
+    downloading.pt) t='Baixando o Osumium para %s…' ;;
 
-    no_build.en) t='There is no ready-made Lang for this computer (%s) yet.' ;;
-    no_build.ja) t='このコンピューター（%s）向けの Lang は、まだ用意されていません。' ;;
-    no_build.zh) t='还没有适用于这台电脑（%s）的 Lang。' ;;
-    no_build.ko) t='이 컴퓨터(%s)용 Lang은 아직 준비되어 있지 않습니다.' ;;
-    no_build.es) t='Todavía no hay un Lang listo para esta computadora (%s).' ;;
-    no_build.fr) t='Il n’existe pas encore de Lang prêt pour cet ordinateur (%s).' ;;
-    no_build.pt) t='Ainda não há um Lang pronto para este computador (%s).' ;;
+    no_build.en) t='There is no ready-made Osumium for this computer (%s) yet.' ;;
+    no_build.ja) t='このコンピューター（%s）向けの Osumium は、まだ用意されていません。' ;;
+    no_build.zh) t='还没有适用于这台电脑（%s）的 Osumium。' ;;
+    no_build.ko) t='이 컴퓨터(%s)용 Osumium은 아직 준비되어 있지 않습니다.' ;;
+    no_build.es) t='Todavía no hay un Osumium listo para esta computadora (%s).' ;;
+    no_build.fr) t='Il n’existe pas encore d’Osumium prêt pour cet ordinateur (%s).' ;;
+    no_build.pt) t='Ainda não há um Osumium pronto para este computador (%s).' ;;
 
-    needs_node.en) t='Lang runs on it with Node.js 22 or newer. Install that first, then run this again: %s' ;;
+    needs_node.en) t='Osumium runs on it with Node.js 22 or newer. Install that first, then run this again: %s' ;;
     needs_node.ja) t='Node.js 22 以降があれば使えます。先に入れてから、もう一度実行してください: %s' ;;
-    needs_node.zh) t='有 Node.js 22 或更高版本就能使用 Lang。请先安装它，然后再运行一次：%s' ;;
+    needs_node.zh) t='有 Node.js 22 或更高版本就能使用 Osumium。请先安装它，然后再运行一次：%s' ;;
     needs_node.ko) t='Node.js 22 이상이 있으면 쓸 수 있습니다. 먼저 설치한 다음 다시 실행하세요: %s' ;;
-    needs_node.es) t='Lang funciona en ella con Node.js 22 o posterior. Instálalo primero y vuelve a ejecutar esto: %s' ;;
-    needs_node.fr) t='Lang y fonctionne avec Node.js 22 ou plus récent. Installez-le d’abord, puis relancez ceci : %s' ;;
-    needs_node.pt) t='O Lang funciona nele com o Node.js 22 ou mais recente. Instale-o primeiro e execute isto de novo: %s' ;;
+    needs_node.es) t='Osumium funciona en ella con Node.js 22 o posterior. Instálalo primero y vuelve a ejecutar esto: %s' ;;
+    needs_node.fr) t='Osumium y fonctionne avec Node.js 22 ou plus récent. Installez-le d’abord, puis relancez ceci : %s' ;;
+    needs_node.pt) t='O Osumium funciona nele com o Node.js 22 ou mais recente. Instale-o primeiro e execute isto de novo: %s' ;;
 
     use_powershell.en) t='On Windows, run this in PowerShell instead:' ;;
     use_powershell.ja) t='Windows では、代わりに PowerShell で次を実行してください:' ;;
@@ -132,29 +132,29 @@ text() {
     path_added.fr) t='%s a été ajouté à votre PATH.' ;;
     path_added.pt) t='%s foi adicionado ao seu PATH.' ;;
 
-    new_terminal.en) t='Open a new terminal to use lang.' ;;
-    new_terminal.ja) t='新しいターミナルを開くと lang が使えます。' ;;
-    new_terminal.zh) t='打开新的终端即可使用 lang。' ;;
-    new_terminal.ko) t='새 터미널을 열면 lang을 쓸 수 있습니다.' ;;
-    new_terminal.es) t='Abre una terminal nueva para usar lang.' ;;
-    new_terminal.fr) t='Ouvrez un nouveau terminal pour utiliser lang.' ;;
-    new_terminal.pt) t='Abra um novo terminal para usar o lang.' ;;
+    new_terminal.en) t='Open a new terminal to use osumium.' ;;
+    new_terminal.ja) t='新しいターミナルを開くと osumium が使えます。' ;;
+    new_terminal.zh) t='打开新的终端即可使用 osumium。' ;;
+    new_terminal.ko) t='새 터미널을 열면 osumium을 쓸 수 있습니다.' ;;
+    new_terminal.es) t='Abre una terminal nueva para usar osumium.' ;;
+    new_terminal.fr) t='Ouvrez un nouveau terminal pour utiliser osumium.' ;;
+    new_terminal.pt) t='Abra um novo terminal para usar o osumium.' ;;
 
-    add_line.en) t='To use lang, add this line to the startup file of your shell:' ;;
-    add_line.ja) t='lang を使うには、シェルの設定ファイルに次の行を加えてください:' ;;
-    add_line.zh) t='要使用 lang，请把下面这一行加入 shell 的启动文件：' ;;
-    add_line.ko) t='lang을 쓰려면 셸 시작 파일에 다음 줄을 추가하세요:' ;;
-    add_line.es) t='Para usar lang, agrega esta línea al archivo de inicio de tu shell:' ;;
-    add_line.fr) t='Pour utiliser lang, ajoutez cette ligne au fichier de démarrage de votre shell :' ;;
-    add_line.pt) t='Para usar o lang, adicione esta linha ao arquivo de inicialização do seu shell:' ;;
+    add_line.en) t='To use osumium, add this line to the startup file of your shell:' ;;
+    add_line.ja) t='osumium を使うには、シェルの設定ファイルに次の行を加えてください:' ;;
+    add_line.zh) t='要使用 osumium，请把下面这一行加入 shell 的启动文件：' ;;
+    add_line.ko) t='osumium을 쓰려면 셸 시작 파일에 다음 줄을 추가하세요:' ;;
+    add_line.es) t='Para usar osumium, agrega esta línea al archivo de inicio de tu shell:' ;;
+    add_line.fr) t='Pour utiliser osumium, ajoutez cette ligne au fichier de démarrage de votre shell :' ;;
+    add_line.pt) t='Para usar o osumium, adicione esta linha ao arquivo de inicialização do seu shell:' ;;
 
-    add_dir.en) t='To use lang, add %s to your PATH.' ;;
-    add_dir.ja) t='lang を使うには、%s を PATH に加えてください。' ;;
-    add_dir.zh) t='要使用 lang，请将 %s 加入 PATH。' ;;
-    add_dir.ko) t='lang을 쓰려면 %s을(를) PATH에 추가하세요.' ;;
-    add_dir.es) t='Para usar lang, agrega %s a tu PATH.' ;;
-    add_dir.fr) t='Pour utiliser lang, ajoutez %s à votre PATH.' ;;
-    add_dir.pt) t='Para usar o lang, adicione %s ao seu PATH.' ;;
+    add_dir.en) t='To use osumium, add %s to your PATH.' ;;
+    add_dir.ja) t='osumium を使うには、%s を PATH に加えてください。' ;;
+    add_dir.zh) t='要使用 osumium，请将 %s 加入 PATH。' ;;
+    add_dir.ko) t='osumium을 쓰려면 %s을(를) PATH에 추가하세요.' ;;
+    add_dir.es) t='Para usar osumium, agrega %s a tu PATH.' ;;
+    add_dir.fr) t='Pour utiliser osumium, ajoutez %s à votre PATH.' ;;
+    add_dir.pt) t='Para usar o osumium, adicione %s ao seu PATH.' ;;
 
     try.en) t='Try it:' ;;
     try.ja) t='試してみましょう:' ;;
@@ -182,24 +182,24 @@ fail() {
   exit 1
 }
 
-# The language of the messages: LANG_MESSAGES, or the one the terminal uses.
+# The language of the messages: OSUMIUM_MESSAGES, or the one the terminal uses.
 pick_language() {
-  lang=${LANG_MESSAGES:-}
+  lang=${OSUMIUM_MESSAGES:-}
   if [ -z "$lang" ]; then
     locale=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
     # A terminal set to another encoding gets English, which it can show.
     case $locale in
-      *.UTF-8* | *.utf8* | *.UTF8* | *.utf-8*) lang=$locale ;;
+      *.UTF-8* | *.utf8* | *.UTF8* | *.utf-8*) osumium=$locale ;;
     esac
   fi
   case $lang in
-    ja*) lang=ja ;;
-    zh*) lang=zh ;;
-    ko*) lang=ko ;;
-    es*) lang=es ;;
-    fr*) lang=fr ;;
-    pt*) lang=pt ;;
-    *) lang=en ;;
+    ja*) osumium=ja ;;
+    zh*) osumium=zh ;;
+    ko*) osumium=ko ;;
+    es*) osumium=es ;;
+    fr*) osumium=fr ;;
+    pt*) osumium=pt ;;
+    *) osumium=en ;;
   esac
 }
 
@@ -226,7 +226,7 @@ pick_target() {
       ;;
     Darwin)
       # A shell under Rosetta says x86_64 on a Mac with Apple silicon,
-      # where the native lang is the better one.
+      # where the native osumium is the better one.
       if [ "$arch" = x64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
         arch=arm64
       fi
@@ -291,7 +291,7 @@ sha256() {
   esac | cut -d ' ' -f 1
 }
 
-# Put the folder of lang on PATH, in the startup file of the shell.
+# Put the folder of osumium on PATH, in the startup file of the shell.
 add_to_path() {
   case :${PATH:-}: in
     *:"$dir":*) return ;;
@@ -302,7 +302,7 @@ add_to_path() {
     "$HOME"/*) shown=\$HOME${dir#"$HOME"} ;;
   esac
   line="export PATH=\"$shown:\$PATH\""
-  if [ -n "${LANG_NO_MODIFY_PATH:-}" ]; then
+  if [ -n "${OSUMIUM_NO_MODIFY_PATH:-}" ]; then
     say add_line
     echo "    $line"
     return
@@ -330,7 +330,7 @@ add_to_path() {
   esac
   if ! grep -qsF "$shown" "$rc" && ! grep -qsF "$dir" "$rc"; then
     mkdir -p "$(dirname "$rc")"
-    printf '\n# Lang\n%s\n' "$line" >>"$rc"
+    printf '\n# Osumium\n%s\n' "$line" >>"$rc"
     say path_added_to_file "$dir" "$rc"
   fi
   say new_terminal
@@ -341,18 +341,18 @@ main() {
   pick_target
   pick_tools
 
-  version=${LANG_VERSION:-latest}
-  if [ -n "${LANG_DOWNLOAD_BASE:-}" ]; then
-    base=$LANG_DOWNLOAD_BASE
+  version=${OSUMIUM_VERSION:-latest}
+  if [ -n "${OSUMIUM_DOWNLOAD_BASE:-}" ]; then
+    base=$OSUMIUM_DOWNLOAD_BASE
   elif [ "$version" = latest ]; then
     base=https://github.com/$repo/releases/latest/download
   else
     base=https://github.com/$repo/releases/download/$version
   fi
-  dir=${LANG_INSTALL_DIR:-$HOME/.lang/bin}
-  name=lang-$target
+  dir=${OSUMIUM_INSTALL_DIR:-$HOME/.osumium/bin}
+  name=osumium-$target
 
-  tmp=$(mktemp -d 2>/dev/null || mktemp -d -t lang)
+  tmp=$(mktemp -d 2>/dev/null || mktemp -d -t osumium)
   trap 'rm -rf "$tmp"' EXIT
   trap 'exit 1' HUP INT TERM
 
@@ -367,25 +367,25 @@ main() {
   tar -xzf "$tmp/$name.tar.gz" -C "$tmp"
   mkdir -p "$dir"
   lib=$(cd -P "$dir/.." && pwd)/lib
-  if [ -e "$lib/lang" ] && [ ! -d "$lib/lang/runtime" ]; then
-    fail in_the_way "$lib/lang"
+  if [ -e "$lib/osumium" ] && [ ! -d "$lib/osumium/runtime" ]; then
+    fail in_the_way "$lib/osumium"
   fi
   mkdir -p "$lib"
-  # Copy, then rename, so that a lang already running is never half written.
-  rm -rf "$lib/lang.new" "$lib/lang.old"
-  cp -R "$tmp/$name/lib/lang" "$lib/lang.new"
-  [ ! -e "$lib/lang" ] || mv "$lib/lang" "$lib/lang.old"
-  mv "$lib/lang.new" "$lib/lang"
-  rm -rf "$lib/lang.old"
-  cp "$tmp/$name/bin/lang" "$dir/lang.new"
-  chmod 755 "$dir/lang.new"
-  mv -f "$dir/lang.new" "$dir/lang"
-  installed=$("$dir/lang" --version 2>/dev/null || echo lang)
+  # Copy, then rename, so that an osumium already running is never half written.
+  rm -rf "$lib/osumium.new" "$lib/osumium.old"
+  cp -R "$tmp/$name/lib/osumium" "$lib/osumium.new"
+  [ ! -e "$lib/osumium" ] || mv "$lib/osumium" "$lib/osumium.old"
+  mv "$lib/osumium.new" "$lib/osumium"
+  rm -rf "$lib/osumium.old"
+  cp "$tmp/$name/bin/osumium" "$dir/osumium.new"
+  chmod 755 "$dir/osumium.new"
+  mv -f "$dir/osumium.new" "$dir/osumium"
+  installed=$("$dir/osumium" --version 2>/dev/null || echo osumium)
   say installed "$installed" "$dir"
   add_to_path
   echo
   say try
-  echo '    lang eval "1500 W * 3 h -> kWh"'
+  echo '    osumium eval "1500 W * 3 h -> kWh"'
 }
 
 main "$@"

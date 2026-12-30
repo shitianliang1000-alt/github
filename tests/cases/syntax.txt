@@ -158,7 +158,7 @@ error[syntax]: unexpected '=' (expected a value (number, string, name, …))
 === // is not an operator
 print(7 // 2)
 ---
-error[syntax]: // is not used in Lang
+error[syntax]: // is not used in Osumium
   line 1
 === { in a text was meant as a character
 print("{" + "}")

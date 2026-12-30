@@ -7,7 +7,7 @@ asks that future to queue it again. The calls are made in the order in which
 they were queued, as in Python: programs show the same lines in the same
 order."""
 
-import _lang
+import _osumium
 import _threads
 import heapq
 import time as _time
@@ -133,7 +133,7 @@ def _swap(values):
     return old
 
 
-_lang.each_thread(_swap, lambda: (None, None, True, None))
+_osumium.each_thread(_swap, lambda: (None, None, True, None))
 
 
 class AbstractEventLoop:
@@ -416,7 +416,7 @@ def get_event_loop():
         warnings.warn("There is no current event loop", DeprecationWarning, stacklevel=2)
         set_event_loop(EventLoop())
     if _usual is None:
-        raise RuntimeError(f"There is no current event loop in thread {_lang.thread()[1]!r}.")
+        raise RuntimeError(f"There is no current event loop in thread {_osumium.thread()[1]!r}.")
     return _usual
 
 
@@ -1957,11 +1957,11 @@ class LifoQueue(Queue):
         return self._queue.pop()
 
 
-# ------------------------------------------------------------ what Lang lacks
+# ------------------------------------------------------------ what Osumium lacks
 
 async def open_connection(host=None, port=None, **kwds):
-    raise NotImplementedError("Lang has no network yet")
+    raise NotImplementedError("Osumium has no network yet")
 
 
 async def start_server(client_connected_cb, host=None, port=None, **kwds):
-    raise NotImplementedError("Lang has no network yet")
+    raise NotImplementedError("Osumium has no network yet")

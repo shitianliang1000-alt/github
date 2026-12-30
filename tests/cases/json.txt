@@ -1,6 +1,6 @@
 # JSON: what it reads and writes, and what it says about text that is none.
 
-=== what JSON has and Lang does not
+=== what JSON has and Osumium does not
 print(json_parse("[true, false, null, \"\\u3042\\ud83d\\ude00\", \"a\\/b\\n\\t\\\\\"]"))
 print(json_parse(" \{ \"a\" : \{ \"b\" : [ ] \} , \"c\" : \{ \} \} "))
 print(json_parse("-0"), json_parse("-0.0"), json_parse("1E3"), json_parse("1.5e-3"), json_parse("123456789012345678901234567890"))

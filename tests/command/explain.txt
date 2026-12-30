@@ -1,7 +1,7 @@
-# `lang explain` tells what a program would do, from its text alone.
+# `osumium explain` tells what a program would do, from its text alone.
 
 === what a program asks for, and what it does
-+++ sales.lang
++++ sales.os
 needs files.read "./data"
 needs files.write "./out"
 sales = read_csv("data/sales.csv")
@@ -9,8 +9,8 @@ total = sum(sales, row => row.price)
 print("total {total}, that is {total -> $}")
 write_text("out/total.txt", str(total))
 test "a sum" { expect 1.5 h + 30 min == 2 h }
-$ lang explain sales.lang
-sales.lang (7 lines, written in English)
+$ osumium explain sales.os
+sales.os (7 lines, written in English)
 
 ■ Permissions (needs)
   • read files: ./data  (/here/data)
@@ -20,15 +20,15 @@ sales.lang (7 lines, written in English)
   • reads files
   • writes files
   • prints to the screen
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Units used
   $  h  min
 
 ■ Tests
-  1 (run with: lang test sales.lang)
-$ lang --lang ja explain sales.lang
-sales.lang（7 行、書かれている言語: English）
+  1 (run with: osumium test sales.os)
+$ osumium --lang ja explain sales.os
+sales.os（7 行、書かれている言語: English）
 
 ■ 権限（needs）
   • ファイルの読み取り: ./data  (/here/data)
@@ -38,15 +38,15 @@ sales.lang（7 行、書かれている言語: English）
   • ファイルを読む
   • ファイルに書き込む
   • 画面に表示する
-  ネットワーク: 使えません（Lang にはネットワーク機能がありません）
+  ネットワーク: 使えません（Osumium にはネットワーク機能がありません）
 
 ■ 使っている単位
   $  h  min
 
 ■ テスト
-  1 件（lang test sales.lang で実行）
-$ lang 説明 sales.lang --lang es
-sales.lang (7 líneas, escrito en: English)
+  1 件（osumium test sales.os で実行）
+$ osumium 説明 sales.os --lang es
+sales.os (7 líneas, escrito en: English)
 
 ■ Permisos (needs)
   • leer archivos: ./data  (/here/data)
@@ -56,24 +56,24 @@ sales.lang (7 líneas, escrito en: English)
   • lee archivos
   • escribe archivos
   • muestra texto en pantalla
-  red: nunca (Lang no tiene acceso a la red)
+  red: nunca (Osumium no tiene acceso a la red)
 
 ■ Unidades usadas
   $  h  min
 
 ■ Pruebas
-  1 (ejecútalas con: lang test sales.lang)
+  1 (ejecútalas con: osumium test sales.os)
 
 === every kind of effect
-+++ all.lang
++++ all.os
 needs env
 print(env("HOME"))
 name = input("Your name? ")
 print(random_int(1, 6), now())
 if name == "" { exit(1) }
 window "Hello" { print name }
-$ lang explain all.lang
-all.lang (6 lines, written in English)
+$ osumium explain all.os
+all.os (6 lines, written in English)
 
 ■ Permissions (needs)
   • read environment variables
@@ -86,13 +86,13 @@ all.lang (6 lines, written in English)
   • uses randomness
   • uses the clock
   • may stop the program
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Tests
-  0 (run with: lang test all.lang)
+  0 (run with: osumium test all.os)
 
 === what functions do to variables that are not their own
-+++ functions.lang
++++ functions.os
 rate = 10%
 total = 0
 names = []
@@ -132,15 +132,15 @@ main = Stack()
 fn put_main(x) { main.put(x) }
 fn main_size() => main.size()
 for x in [1, 2] { last = x }
-$ lang explain functions.lang
-functions.lang (39 lines, written in English)
+$ osumium explain functions.os
+functions.os (39 lines, written in English)
 
 ■ Permissions (needs)
   none — it cannot touch files or environment variables.
 
 ■ When run
   it only computes; it does nothing outside.
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Functions
   • tax(x) — pure: same input, same result
@@ -180,10 +180,10 @@ functions.lang (39 lines, written in English)
   %
 
 ■ Tests
-  0 (run with: lang test functions.lang)
+  0 (run with: osumium test functions.os)
 
 === what imported files do is part of it
-+++ main.lang
++++ main.os
 import "lib/tools"
 import "lib/shop" as shops
 import "missing"
@@ -193,18 +193,18 @@ fn so_far() => tools.saved
 account = shops.Account("Ann")
 fn pay_in() { account.deposit(5) }
 fn other() => missing.value
-+++ lib/tools.lang
++++ lib/tools.os
 saved = 0
 fn save(x) { saved += 1; append_text("log.txt", str(x)) }
-+++ lib/shop.lang
++++ lib/shop.os
 import "tools"
 print("the shop is open")
 class Account {
   name = ""
   fn deposit(n) { tools.save(n) }
 }
-$ lang explain main.lang
-main.lang (9 lines, written in English)
+$ osumium explain main.os
+main.os (9 lines, written in English)
 
 ■ Permissions (needs)
   none — it cannot touch files or environment variables.
@@ -212,7 +212,7 @@ main.lang (9 lines, written in English)
 ■ When run
   • prints to the screen
   • uses missing, and what that does is not known here
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Functions
   • keep(x) — writes files, changes the outer variable tools.saved
@@ -221,7 +221,7 @@ main.lang (9 lines, written in English)
   • other() — uses missing, and what that does is not known here
 
 ■ Tests
-  0 (run with: lang test main.lang)
+  0 (run with: osumium test main.os)
 
 ■ Imports
   • lib/tools
@@ -229,113 +229,113 @@ main.lang (9 lines, written in English)
   • missing (cannot be read here)
 
 === files that import each other
-+++ one.lang
++++ one.os
 import "two"
 fn a() => two.b()
-+++ two.lang
++++ two.os
 import "one"
 fn b() { print("b") }
-$ lang explain one.lang
-one.lang (2 lines, written in English)
+$ osumium explain one.os
+one.os (2 lines, written in English)
 
 ■ Permissions (needs)
   none — it cannot touch files or environment variables.
 
 ■ When run
   it only computes; it does nothing outside.
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Functions
   • a() — prints to the screen
 
 ■ Tests
-  0 (run with: lang test one.lang)
+  0 (run with: osumium test one.os)
 
 ■ Imports
   • two
 
 === the smallest programs
-+++ empty.lang
-+++ one.lang
++++ empty.os
++++ one.os
 x = 1
-+++ es.lang
++++ es.os
 # lang: es
 x = 1
-$ lang explain empty.lang
-empty.lang (0 lines, written in English)
+$ osumium explain empty.os
+empty.os (0 lines, written in English)
 
 ■ Permissions (needs)
   none — it cannot touch files or environment variables.
 
 ■ When run
   it only computes; it does nothing outside.
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Tests
-  0 (run with: lang test empty.lang)
-$ lang explain one.lang
-one.lang (1 line, written in English)
+  0 (run with: osumium test empty.os)
+$ osumium explain one.os
+one.os (1 line, written in English)
 
 ■ Permissions (needs)
   none — it cannot touch files or environment variables.
 
 ■ When run
   it only computes; it does nothing outside.
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Tests
-  0 (run with: lang test one.lang)
-$ lang explain es.lang
-es.lang (2 líneas, escrito en: Español)
+  0 (run with: osumium test one.os)
+$ osumium explain es.os
+es.os (2 líneas, escrito en: Español)
 
 ■ Permisos (necesita)
   ninguno — no puede tocar archivos ni variables de entorno.
 
 ■ Al ejecutarse
   solo calcula; no hace nada fuera del programa.
-  red: nunca (Lang no tiene acceso a la red)
+  red: nunca (Osumium no tiene acceso a la red)
 
 ■ Pruebas
-  0 (ejecútalas con: lang test es.lang)
+  0 (ejecútalas con: osumium test es.os)
 
 === mistakes, and other files
-+++ names.lang
++++ names.os
 print(totl)
 total = 1
-+++ syntax.lang
++++ syntax.os
 print(1 +
 +++ add.py
 print(1 + 2)
-$ lang explain names.lang
-names.lang (2 lines, written in English)
+$ osumium explain names.os
+names.os (2 lines, written in English)
 
 ■ Permissions (needs)
   none — it cannot touch files or environment variables.
 
 ■ When run
   • prints to the screen
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Tests
-  0 (run with: lang test names.lang)
+  0 (run with: osumium test names.os)
 
-⚠ 1 problem and no warnings (see: lang check names.lang)
-$ lang explain syntax.lang
+⚠ 1 problem and no warnings (see: osumium check names.os)
+$ osumium explain syntax.os
 error[syntax]: unexpected end of program (expected a value (number, string, name, …))
-  --> syntax.lang:2:1
+  --> syntax.os:2:1
   |
 2 | 
   | ^
 exit 1
-$ lang explain add.py
-lang: lang explain is for programs in Lang, and add.py is none
+$ osumium explain add.py
+osumium: osumium explain is for programs in Osumium, and add.py is none
 exit 2
-$ lang explain nothere.lang
-lang: there is no file nothere.lang
+$ osumium explain nothere.os
+osumium: there is no file nothere.os
 exit 2
-$ lang explain
-lang: lang explain needs the name of a file. See lang --help
+$ osumium explain
+osumium: osumium explain needs the name of a file. See osumium --help
 exit 2
-$ lang explain names.lang syntax.lang
-lang: what is syntax.lang for? See lang --help
+$ osumium explain names.os syntax.os
+osumium: what is syntax.os for? See osumium --help
 exit 2

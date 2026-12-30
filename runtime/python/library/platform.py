@@ -134,7 +134,7 @@ def platform(aliased=False, terse=False):
 def libc_ver(executable=None, lib="", version="", chunksize=16384):
     if sys.platform != "linux":
         return lib, version
-    # Programs of Lang do not need one; this is the one of the system.
+    # Programs of Osumium do not need one; this is the one of the system.
     for folder in ("/lib/x86_64-linux-gnu", "/lib/aarch64-linux-gnu",
                    "/lib64", "/usr/lib"):
         try:
@@ -225,4 +225,4 @@ def python_build():
 
 
 def python_compiler():
-    return "Lang"
+    return "Osumium"

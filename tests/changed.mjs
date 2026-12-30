@@ -11,7 +11,7 @@ const runtime = join(dirname(dirname(fileURLToPath(import.meta.url))), "runtime"
 // The folder of a copy in which constants have other values: a list of
 // [file, constant, value].
 export function runtimeWith(changes) {
-  const copy = mkdtempSync(join(tmpdir(), "lang-runtime-"));
+  const copy = mkdtempSync(join(tmpdir(), "osumium-runtime-"));
   cpSync(runtime, copy, { recursive: true });
   for (const [name, constant, value] of changes) {
     const file = join(copy, name);
@@ -24,12 +24,12 @@ export function runtimeWith(changes) {
 }
 
 // The changes with which memory is taken back at every `often`-th thing that
-// a program makes (runtime/heap.lang), with little room for what is still to
+// a program makes (runtime/heap.os), with little room for what is still to
 // be looked at. The last two are the same for modules, whose map is small at
 // first.
 export const collecting = (often) => [
-  ["core.lang", "ALWAYS", often],
-  ["linux.lang", "TO_DO_SIZE", "256"],
-  ["heap.lang", "TO_DO_SIZE", "256"],
-  ["heap.lang", "FIRST_COVERED", "65536"],
+  ["core.os", "ALWAYS", often],
+  ["linux.os", "TO_DO_SIZE", "256"],
+  ["heap.os", "TO_DO_SIZE", "256"],
+  ["heap.os", "FIRST_COVERED", "65536"],
 ];

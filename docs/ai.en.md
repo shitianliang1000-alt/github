@@ -1,29 +1,29 @@
-# Let an AI write programs in Lang
+# Let an AI write programs in Osumium
 
 [日本語](ai.ja.md) · [Guide](guide.en.md)
 
-Today's AIs do not know Lang yet. So give them the [text below](#the-text-for-the-ai) with what you ask for: it teaches an AI how programs in Lang are written.
+Today's AIs do not know Osumium yet. So give them the [text below](#the-text-for-the-ai) with what you ask for: it teaches an AI how programs in Osumium are written.
 
 Ask the AI for a program, not for the answer. Your own computer does the calculation with that program, so the AI does not need to see your accounts or bank statements.
 
 ## How to ask
 
-1. Copy all of the [text below](#the-text-for-the-ai) and paste it into the AI's box. `lang help ai` prints the same text.
+1. Copy all of the [text below](#the-text-for-the-ai) and paste it into the AI's box. `osumium help ai` prints the same text.
 2. Below it, write what you want in plain words, and send it. For a CSV file, show the line with the names of the columns and two or three rows that you made up.
-3. Paste the program that comes back into a file, such as `expenses.lang`. It may have sentences around it: `lang fix expenses.lang --write` keeps only the program.
+3. Paste the program that comes back into a file, such as `expenses.os`. It may have sentences around it: `osumium fix expenses.os --write` keeps only the program.
 4. Read it, [check it](#what-to-look-at-before-you-run-it), and run it.
 
-In the playground, “Let an AI write it…” among the examples copies the text, and you paste the answer there. Only the program stays, and a button lets you choose the CSV file that it reads. In VS Code, the command “Lang: Copy the Text That Teaches an AI Lang” copies the same text.
+In the playground, “Let an AI write it…” among the examples copies the text, and you paste the answer there. Only the program stays, and a button lets you choose the CSV file that it reads. In VS Code, the command “Osumium: Copy the Text That Teaches an AI Osumium” copies the same text.
 
-If there is an error, paste the message into the AI's box as it is, and let it correct the program. `lang fix` mends small mistakes, such as a misspelled name or a missing bracket.
+If there is an error, paste the message into the AI's box as it is, and let it correct the program. `osumium fix` mends small mistakes, such as a misspelled name or a missing bracket.
 
 ### An AI that works in your folder
 
 An AI that writes files and runs commands by itself (a coding agent) needs no pasting. Write this into the file that it reads first, such as `AGENTS.md` or `CLAUDE.md`:
 
 ```text
-Programs here are written in Lang (files named *.lang).
-Run `lang help ai` before you write one, and `lang check FILE` after that.
+Programs here are written in Osumium (files named *.os).
+Run `osumium help ai` before you write one, and `osumium check FILE` after that.
 ```
 
 ## An example
@@ -49,7 +49,7 @@ date,shop,category,amount
 2026-12-05,Supermarket,food,$41.15
 ```
 
-```lang file=expenses.lang
+```osumium file=expenses.os
 # Adds up the expenses of each month and each category
 needs files.read "./data"
 
@@ -62,7 +62,7 @@ for month, its_rows in group(rows, row => row.date.year_month) {
 ```
 
 ```text
-$ lang --allow expenses.lang
+$ osumium --allow expenses.os
 2026-11: $32.80
 food  $32.80
 2026-12: $49.55
@@ -72,36 +72,36 @@ food    $41.15
 
 ## What to look at before you run it
 
-- **The `needs` lines.** The folders in them are the only ones that the program can read or write. `lang explain expenses.lang` says in words what it can do.
+- **The `needs` lines.** The folders in them are the only ones that the program can read or write. `osumium explain expenses.os` says in words what it can do.
 - **The numbers at the top.** Where the AI wrote a price or a tax rate that it believes to know, put in the one that you looked up.
 - **The totals.** The parts have to add up to the whole. If in doubt, add `print(sum(rows.amount))` and compare.
-- **The limits.** Mistakes like to hide where a number does not divide evenly, where there is nothing to add up, and at the end of a month. Ask for `test "…" { check … }` blocks, and `lang test expenses.lang` runs them ([tests](guide.en.md#tests)).
-- **`lang check expenses.lang`** finds mistakes that show without running the program. `lang expenses.lang` looks for them too before it starts.
+- **The limits.** Mistakes like to hide where a number does not divide evenly, where there is nothing to add up, and at the end of a month. Ask for `test "…" { check … }` blocks, and `osumium test expenses.os` runs them ([tests](guide.en.md#tests)).
+- **`osumium check expenses.os`** finds mistakes that show without running the program. `osumium expenses.os` looks for them too before it starts.
 
-Lang stops and says so when units do not fit, or when there is text where a number should be. It cannot know that the AI misunderstood you. Try the program with a small example that you can work out by hand.
+Osumium stops and says so when units do not fit, or when there is text where a number should be. It cannot know that the AI misunderstood you. Try the program with a small example that you can work out by hand.
 
 ## The text for the AI
 
-This one is for programs written in English. `lang --lang es help ai` prints the one for Spanish (or `ja`, `zh`, `ko`, `fr`, `pt`). The text is in English in all of them; its programs and words are in that language.
+This one is for programs written in English. `osumium --lang es help ai` prints the one for Spanish (or `ja`, `zh`, `ko`, `fr`, `pt`). The text is in English in all of them; its programs and words are in that language.
 
 The sign at the top right copies all of it.
 
 ````text
-# Writing programs in Lang
+# Writing programs in Osumium
 
-Lang is a small programming language for calculations with money, units and dates, for CSV files, and for small windows. It is neither Python nor JavaScript, and you have probably never seen it: use only what this page shows. The person who asks you will read the program, check it and run it on their own computer, often without being a programmer.
+Osumium is a small programming language for calculations with money, units and dates, for CSV files, and for small windows. It is neither Python nor JavaScript, and you have probably never seen it: use only what this page shows. The person who asks you will read the program, check it and run it on their own computer, often without being a programmer.
 
 In the examples, `# →` tells what a line prints. Do not write that in your programs.
 
 ## Your answer
 
-- Give the whole program in one ```lang block, with a few sentences around it at most.
-- Write names, texts, comments and your sentences in the language of the person. The words of Lang are the ones in the examples on this page.
+- Give the whole program in one ```osumium block, with a few sentences around it at most.
+- Write names, texts, comments and your sentences in the language of the person. The words of Osumium are the ones in the examples on this page.
 - Begin with a comment that says what the program does. Then come the `needs` lines (only for files), then the numbers that somebody may want to change, then the calculation, then what the program shows.
 - Do one step in each line, and give its result a name that says what it is.
 - Do not invent prices, rates or taxes. Put such a number at the top with the comment `# please check`, and say so below the program.
 - There are no packages, and no program can reach the network. Use no function that is not on this page.
-- When the person sends you an error message of Lang, correct the program and give the whole of it again.
+- When the person sends you an error message of Osumium, correct the program and give the whole of it again.
 
 ## Adding up a CSV file
 
@@ -114,7 +114,7 @@ date,item,category,amount
 2026-12-05,Rice,food,$24
 ```
 
-```lang
+```osumium
 # What was spent in each category, the largest amount first
 needs files.read "./data"
 
@@ -140,7 +140,7 @@ Together: $66
 
 ## Numbers, units and money
 
-```lang
+```osumium
 heater = 1500 W
 duration = 4 h
 price = $0.30/kWh
@@ -159,7 +159,7 @@ print(100 km / (1 h + 15 min), 5 km / 500 m)  # → 80 km/h 10
 
 ## Dates and times of day
 
-```lang
+```osumium
 start = 2026-12-29
 print(start + 90 days, start + 1 month, start.weekday)  # → 2027-03-29 2027-01-29 Tuesday
 print(2027-04-01 - start, start < 2027-04-01)  # → 93 days true
@@ -173,7 +173,7 @@ print(worked, worked * $20/h)  # → 7.75 h $155
 
 ## Texts
 
-```lang
+```osumium
 name = "Ann"
 print("Hello, {name}! 2 * 3 = {2 * 3}")  # → Hello, Ann! 2 * 3 = 6
 print(upper("abc"), len("abc"), split("a,b", ","))  # → ABC 3 ["a", "b"]
@@ -185,7 +185,7 @@ print(num("12") + 1, "12" + "1")  # → 13 121
 
 ## Lists and maps
 
-```lang
+```osumium
 numbers = [30, 10, 20]
 print(numbers[1], numbers[-1], numbers[2..3], len(numbers))  # → 30 20 [10, 20] 3
 push(numbers, 40)
@@ -205,7 +205,7 @@ print(keys(prices), sum(prices))  # → ["tea", "rice", "milk"] $14
 
 ## Conditions and loops
 
-```lang
+```osumium
 prices = {tea: $3, rice: $9}
 for name, price in prices {
     if price > $5 {
@@ -240,7 +240,7 @@ rice expensive
 
 ## Functions, errors and tests
 
-```lang
+```osumium
 # Postage by weight
 fn postage(weight) {
     if weight <= 100 g { return $2 }
@@ -268,7 +268,7 @@ test "at the limits" {
 
 Make a window when the person wants to type or choose something, and only then.
 
-```lang
+```osumium
 window "Split the bill" {
     bill = input("Bill", $96)
     people = slider("People", 1..12, 4)
@@ -281,7 +281,7 @@ window "Split the bill" {
 
 The block runs again whenever something changes, so the calculation is written once. What has to be remembered stands before the window, and what happens at a press stands in the block of a button:
 
-```lang
+```osumium
 tasks = []
 window "To do" {
     task = input("Next task")
@@ -298,9 +298,9 @@ window "To do" {
 - The first value of `input` says what the field takes: a number, money, a date or a text. Other fields are `slider("People", 1..12, 4)`, `select("Size", ["S", "M", "L"])` and `checkbox("With a tip of 10%")`.
 - Things are shown with `print(…)`, `show_big("Each", $24)`, `heading("Bill")`, `table(rows)`, `chart({tea: 12, rice: 30})`, `line_chart(…)` and `image("photo.jpg")`. `row { … }` puts things side by side, `card "Bill" { … }` into a frame, and `color "green"` sets the main colour.
 
-## What is written differently in Lang
+## What is written differently in Osumium
 
-| Other languages | Lang |
+| Other languages | Osumium |
 |---|---|
 | `def f(x):`, `function f(x) {` | `fn f(x) {` |
 | `for i in range(1, 4):`, `for (let i = 1; i <= 3; i++) {` | `for i in 1..3 {` |

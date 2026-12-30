@@ -3,9 +3,9 @@
 //   node web/build.mjs [folder of the compiler]
 //
 // `sh bootstrap/build.sh` makes the compiler; the default folder is build.
-// tests/playground.mjs tries the page out in a browser. Beside it are the lang
+// tests/playground.mjs tries the page out in a browser. Beside it are the osumium
 // command and its files for other pages, as docs/javascript.en.md shows:
-// lang.wasm and runtime.json.
+// osumium.wasm and runtime.json.
 
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,7 +16,7 @@ import { bundle, root } from "./tools.mjs";
 
 const here = join(root, "web");
 const dist = join(here, "dist");
-const [compiler, command] = ["stage3.wasm", "lang.wasm"]
+const [compiler, command] = ["stage3.wasm", "osumium.wasm"]
   .map((name) => resolve(process.argv[2] ?? join(root, "build"), name));
 for (const file of [compiler, command]) {
   if (!existsSync(file)) {
@@ -28,17 +28,17 @@ mkdirSync(dist, { recursive: true });
 const read = (name) => readFileSync(join(root, name), "utf8");
 const text = JSON.parse(read("web/text.json"));
 
-// ------------------------------------------------- what is written in Lang
+// ------------------------------------------------- what is written in Osumium
 
 // What answers the editor's questions.
 const language = join(dist, "language.wasm");
 execFileSync(process.execPath, [
-  join(root, "host/run.mjs"), "--allow", compiler, "language/main.lang", language,
+  join(root, "host/run.mjs"), "--allow", compiler, "language/main.os", language,
 ], { cwd: root, stdio: "inherit" });
 
-// The files that the lang command needs for programs, and for pages with
+// The files that the osumium command needs for programs, and for pages with
 // windows.
-const files = { "runtime/../host/lang.mjs": read("host/lang.mjs") };
+const files = { "runtime/../host/osumium.mjs": read("host/osumium.mjs") };
 for (const folder of ["runtime", "runtime/page"]) {
   for (const { name } of readdirSync(join(root, folder), { withFileTypes: true }).filter((f) => f.isFile())) {
     files[`${folder}/${name}`] = read(`${folder}/${name}`);
@@ -46,14 +46,14 @@ for (const folder of ["runtime", "runtime/page"]) {
 }
 
 writeFileSync(join(dist, "runtime.json"), JSON.stringify(files));
-copyFileSync(command, join(dist, "lang.wasm"));
+copyFileSync(command, join(dist, "osumium.wasm"));
 
 // ------------------------------------------------------------ the examples
 
 const programs = {};
 for (const { group, name, title, for: readers, files: names = [] } of EXAMPLES) {
   const folder = join("examples", name, "..");
-  const isText = (file) => /\.(csv|svg|txt|lang)$/.test(file);
+  const isText = (file) => /\.(csv|svg|txt|os)$/.test(file);
   programs[name] = {
     program: read(join("examples", name)), title: text[title], group, for: readers,
     files: Object.fromEntries(names.filter(isText).map((file) => [file, read(join(folder, file))])),

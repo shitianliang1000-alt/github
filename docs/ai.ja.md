@@ -1,29 +1,29 @@
-# AI に Lang のプログラムを書いてもらう
+# AI に Osumium のプログラムを書いてもらう
 
 [English](ai.en.md) ・ [ガイド](guide.ja.md)
 
-いまの AI は、Lang という言語をまだ知りません。そこで、頼むときに[下の文章](#ai-に渡す文章)をいっしょに渡します。Lang の書き方を、AI に教えるための文章です。
+いまの AI は、Osumium という言語をまだ知りません。そこで、頼むときに[下の文章](#ai-に渡す文章)をいっしょに渡します。Osumium の書き方を、AI に教えるための文章です。
 
 AI に頼むのは、答えではなくプログラムです。計算はそのプログラムを使って自分のコンピューターでするので、家計簿や明細を AI に渡す必要はありません。
 
 ## 頼みかた
 
-1. [下の文章](#ai-に渡す文章)を全部コピーして、AI の入力欄に貼り付けます。`lang help ai` でも同じ文章が出ます。
+1. [下の文章](#ai-に渡す文章)を全部コピーして、AI の入力欄に貼り付けます。`osumium help ai` でも同じ文章が出ます。
 2. そのあとに、ほしいものをふつうの言葉で書いて、送ります。CSV ファイルを使うときは、見出しの行と、作りものの 2〜3 行を見せます。
-3. 返ってきたプログラムを、`家計簿.lang` のような名前のファイルに貼り付けて保存します。説明の文章が混ざっていても、`lang fix 家計簿.lang --write` がプログラムだけを残します。
+3. 返ってきたプログラムを、`家計簿.os` のような名前のファイルに貼り付けて保存します。説明の文章が混ざっていても、`osumium fix 家計簿.os --write` がプログラムだけを残します。
 4. 読んで、[確かめて](#動かす前に見るところ)、動かします。
 
-プレイグラウンドなら、「例」の「AI に書いてもらう…」で文章をコピーして、答えをそこに貼り付けます。プログラムだけが残り、読む CSV ファイルは、出てきたボタンで選べます。VS Code では、コマンドパレットの「Lang: AI に Lang を教える文章をコピー」で同じ文章をコピーできます。
+プレイグラウンドなら、「例」の「AI に書いてもらう…」で文章をコピーして、答えをそこに貼り付けます。プログラムだけが残り、読む CSV ファイルは、出てきたボタンで選べます。VS Code では、コマンドパレットの「Osumium: AI に Osumium を教える文章をコピー」で同じ文章をコピーできます。
 
-エラーになったら、出てきたメッセージをそのまま AI に貼り付けて、直してもらいます。名前の書きまちがいや、足りないかっこのような小さなまちがいは、`lang fix` で直せます。
+エラーになったら、出てきたメッセージをそのまま AI に貼り付けて、直してもらいます。名前の書きまちがいや、足りないかっこのような小さなまちがいは、`osumium fix` で直せます。
 
 ### フォルダの中で働く AI なら
 
 自分でファイルを書いてコマンドを動かす AI（コーディングエージェント）には、文章を貼り付けなくてもかまいません。その AI が最初に読む `AGENTS.md` や `CLAUDE.md` に、こう書いておきます。
 
 ```text
-Programs here are written in Lang (files named *.lang).
-Run `lang help ai` before you write one, and `lang check FILE` after that.
+Programs here are written in Osumium (files named *.os).
+Run `osumium help ai` before you write one, and `osumium check FILE` after that.
 ```
 
 ## 例
@@ -49,7 +49,7 @@ Run `lang help ai` before you write one, and `lang check FILE` after that.
 2026-12-05,スーパー,食費,"4,115円"
 ```
 
-```lang file=家計簿.lang
+```osumium file=家計簿.os
 # 家計簿を、月ごと・費目ごとに合計する
 必要 ファイル.読む "./data"
 
@@ -62,7 +62,7 @@ Run `lang help ai` before you write one, and `lang check FILE` after that.
 ```
 
 ```text
-$ lang --allow 家計簿.lang
+$ osumium --allow 家計簿.os
 2026-11の合計: 3280円
 食費  3,280円
 2026-12の合計: 4955円
@@ -72,36 +72,36 @@ $ lang --allow 家計簿.lang
 
 ## 動かす前に見るところ
 
-- **`必要` の行。** プログラムが読み書きできるのは、ここにあるフォルダだけです。`lang explain 家計簿.lang` は、できることを言葉で説明します。
+- **`必要` の行。** プログラムが読み書きできるのは、ここにあるフォルダだけです。`osumium explain 家計簿.os` は、できることを言葉で説明します。
 - **初めに書いてある数。** 単価や税率などの、AI が知っているつもりで書いた数があれば、自分で調べた数に直します。
 - **合計。** 分けたものを足すと、全部の合計になるはずです。気になったら `表示(合計(明細.金額))` を足して、比べます。
-- **境目。** 割り切れないとき、1 件もないとき、月の終わりは、まちがいが隠れやすいところです。`テスト "…" { 確認 … }` を書いてもらえば、`lang test 家計簿.lang` で確かめられます（[テスト](guide.ja.md#テスト)）。
-- **`lang check 家計簿.lang`。** 動かさなくても分かるまちがいを探します。`lang 家計簿.lang` も、動かす前に同じことを調べます。
+- **境目。** 割り切れないとき、1 件もないとき、月の終わりは、まちがいが隠れやすいところです。`テスト "…" { 確認 … }` を書いてもらえば、`osumium test 家計簿.os` で確かめられます（[テスト](guide.ja.md#テスト)）。
+- **`osumium check 家計簿.os`。** 動かさなくても分かるまちがいを探します。`osumium 家計簿.os` も、動かす前に同じことを調べます。
 
-単位の合わない計算や、数のはずのところに文字があるときは、Lang が止まって知らせます。けれども、AI が頼みを取りちがえたことまでは分かりません。結果がおかしくないか、手で計算できる小さな例で見てください。
+単位の合わない計算や、数のはずのところに文字があるときは、Osumium が止まって知らせます。けれども、AI が頼みを取りちがえたことまでは分かりません。結果がおかしくないか、手で計算できる小さな例で見てください。
 
 ## AI に渡す文章
 
-日本語で書くプログラムのための文章です。ほかの言葉のものは、`lang --lang en help ai` で出ます（`en`、`zh`、`ko`、`es`、`fr`、`pt`）。文章そのものは、どれも英語です。その中のプログラムと言葉が、その言語で書いてあります。
+日本語で書くプログラムのための文章です。ほかの言葉のものは、`osumium --lang en help ai` で出ます（`en`、`zh`、`ko`、`es`、`fr`、`pt`）。文章そのものは、どれも英語です。その中のプログラムと言葉が、その言語で書いてあります。
 
 右上のしるしを押すと、全部コピーできます。
 
 ````text
-# Writing programs in Lang
+# Writing programs in Osumium
 
-Lang is a small programming language for calculations with money, units and dates, for CSV files, and for small windows. It is neither Python nor JavaScript, and you have probably never seen it: use only what this page shows. The person who asks you will read the program, check it and run it on their own computer, often without being a programmer.
+Osumium is a small programming language for calculations with money, units and dates, for CSV files, and for small windows. It is neither Python nor JavaScript, and you have probably never seen it: use only what this page shows. The person who asks you will read the program, check it and run it on their own computer, often without being a programmer.
 
 In the examples, `# →` tells what a line prints. Do not write that in your programs.
 
 ## Your answer
 
-- Give the whole program in one ```lang block, with a few sentences around it at most.
-- Write names, texts, comments and your sentences in the language of the person. The words of Lang are the ones in the examples on this page.
+- Give the whole program in one ```osumium block, with a few sentences around it at most.
+- Write names, texts, comments and your sentences in the language of the person. The words of Osumium are the ones in the examples on this page.
 - Begin with a comment that says what the program does. Then come the `必要` lines (only for files), then the numbers that somebody may want to change, then the calculation, then what the program shows.
 - Do one step in each line, and give its result a name that says what it is.
 - Do not invent prices, rates or taxes. Put such a number at the top with the comment `# 確かめてください`, and say so below the program.
 - There are no packages, and no program can reach the network. Use no function that is not on this page.
-- When the person sends you an error message of Lang, correct the program and give the whole of it again.
+- When the person sends you an error message of Osumium, correct the program and give the whole of it again.
 
 ## Adding up a CSV file
 
@@ -114,7 +114,7 @@ In the examples, `# →` tells what a line prints. Do not write that in your pro
 2026-12-05,米,食費,2400円
 ```
 
-```lang
+```osumium
 # 費目ごとの支出を、多い順に表にする
 必要 ファイル.読む "./data"
 
@@ -140,7 +140,7 @@ It shows:
 
 ## Numbers, units and money
 
-```lang
+```osumium
 ヒーター = 1500 W
 使う時間 = 4時間
 単価 = 30円/kWh
@@ -159,7 +159,7 @@ It shows:
 
 ## Dates and times of day
 
-```lang
+```osumium
 開始日 = 2026-12-29
 表示(開始日 + 90日, 開始日 + 1か月, 開始日.曜日)  # → 2027-03-29 2027-01-29 火
 表示(2027-04-01 - 開始日, 開始日 < 2027-04-01)  # → 93日 true
@@ -173,7 +173,7 @@ It shows:
 
 ## Texts
 
-```lang
+```osumium
 名前 = "花子"
 表示("こんにちは, {名前}! 2 * 3 = {2 * 3}")  # → こんにちは, 花子! 2 * 3 = 6
 表示(大文字("abc"), 長さ("abc"), 分割("a,b", ","))  # → ABC 3 ["a", "b"]
@@ -185,7 +185,7 @@ It shows:
 
 ## Lists and maps
 
-```lang
+```osumium
 数 = [30, 10, 20]
 表示(数[1], 数[-1], 数[2..3], 長さ(数))  # → 30 20 [10, 20] 3
 追加(数, 40)
@@ -205,7 +205,7 @@ It shows:
 
 ## Conditions and loops
 
-```lang
+```osumium
 値段 = {お茶: 300円, 米: 900円}
 それぞれ 名前, 単価 を 値段 から {
     もし 単価 > 500円 なら {
@@ -240,7 +240,7 @@ It shows:
 
 ## Functions, errors and tests
 
-```lang
+```osumium
 # 重さで決まる送料
 関数 送料(重さ) {
     もし 重さ <= 100 g なら { 200円 を 返す }
@@ -268,7 +268,7 @@ It shows:
 
 Make a window when the person wants to type or choose something, and only then.
 
-```lang
+```osumium
 画面 "割り勘" {
     会計 = 入力("会計", 9600円)
     人数 = スライダー("人数", 1..12, 4)
@@ -281,7 +281,7 @@ Make a window when the person wants to type or choose something, and only then.
 
 The block runs again whenever something changes, so the calculation is written once. What has to be remembered stands before the window, and what happens at a press stands in the block of a button:
 
-```lang
+```osumium
 一覧 = []
 画面 "やること" {
     用事 = 入力("次の用事")
@@ -298,9 +298,9 @@ The block runs again whenever something changes, so the calculation is written o
 - The first value of `入力` says what the field takes: a number, money, a date or a text. Other fields are `スライダー("人数", 1..12, 4)`, `選択("サイズ", ["S", "M", "L"])` and `チェック("サービス料 10%")`.
 - Things are shown with `表示(…)`, `大きく表示("ひとり", 2400円)`, `見出し("会計")`, `表(記録)`, `グラフ({お茶: 12, 米: 30})`, `折れ線グラフ(…)` and `画像("photo.jpg")`. `横並び { … }` puts things side by side, `カード "会計" { … }` into a frame, and `色 "緑"` sets the main colour.
 
-## What is written differently in Lang
+## What is written differently in Osumium
 
-| Other languages | Lang |
+| Other languages | Osumium |
 |---|---|
 | `def f(x):`, `function f(x) {` | `関数 f(x) {` |
 | `for i in range(1, 4):`, `for (let i = 1; i <= 3; i++) {` | `それぞれ i を 1..3 から {` |

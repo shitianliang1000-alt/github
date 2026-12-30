@@ -137,7 +137,7 @@ class TestLoader:
 
     def discover(self, start_dir, pattern="test*.py", top_level_dir=None):
         raise NotImplementedError(
-            "Lang takes in only the modules that the program itself imports, "
+            "Osumium takes in only the modules that the program itself imports, "
             "so it cannot look for files with tests")
 
 

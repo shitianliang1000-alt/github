@@ -282,7 +282,7 @@ class Popen:
                         (group, "group"), (extra_groups, "extra_groups"),
                         (pass_fds or None, "pass_fds")):
             if x is not None:
-                raise NotImplementedError(f"Lang does not have {name} of "
+                raise NotImplementedError(f"Osumium does not have {name} of "
                                           "Popen yet")
         self.args = args
         self.stdin = self.stdout = self.stderr = None

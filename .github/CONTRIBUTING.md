@@ -1,10 +1,10 @@
-# Lang に参加する / Contributing to Lang
+# Osumium に参加する / Contributing to Osumium
 
 [日本語](#日本語) · [English](#english)
 
 ## 日本語
 
-Lang をよくしようと思ってくださって、ありがとうございます。プログラムを書かない人にもできることがあります。
+Osumium をよくしようと思ってくださって、ありがとうございます。プログラムを書かない人にもできることがあります。
 
 ### まちがいを知らせる、提案する
 
@@ -21,7 +21,7 @@ Lang をよくしようと思ってくださって、ありがとうございま
 | 直すもの | ファイル |
 |---|---|
 | キーワードと関数の名前 | [docs/reference.md](../docs/reference.md) の表 |
-| 単位 | [runtime/units.lang](../runtime/units.lang) |
+| 単位 | [runtime/units.os](../runtime/units.os) |
 | メッセージ | [language/messages.txt](../language/messages.txt) |
 | プレイグラウンドの文 | [web/text.json](../web/text.json) |
 | VS Code 拡張機能の文 | [editors/vscode/text.json](../editors/vscode/text.json) |
@@ -29,9 +29,9 @@ Lang をよくしようと思ってくださって、ありがとうございま
 キーワード・関数・単位・メッセージを直したら、ここから作られるファイルも作り直します。
 
 ```bash
-build/lang --allow language/make_words.lang
-build/lang --allow language/make_units.lang
-build/lang --allow editors/vscode/grammar.lang
+build/osumium --allow language/make_words.os
+build/osumium --allow language/make_units.os
+build/osumium --allow editors/vscode/grammar.os
 ```
 
 どの文も 7 つの言語でそろえます。分からない言語は、その文だけ英語のままにして、プルリクエストにそう書いてください。
@@ -40,12 +40,12 @@ build/lang --allow editors/vscode/grammar.lang
 
 大きな変更は、先に Issue で相談してください。書いたものがむだになりません。
 
-1. 変更したところのテストを足します。[tests/cases](../tests/cases) と [tests/calls](../tests/calls) が「Lang ではこう動く」を決めています。`lang` コマンドが画面に出すもの（質問、エラーの場所やヒントまで）は [tests/command](../tests/command) が決めています。
+1. 変更したところのテストを足します。[tests/cases](../tests/cases) と [tests/calls](../tests/calls) が「Osumium ではこう動く」を決めています。`osumium` コマンドが画面に出すもの（質問、エラーの場所やヒントまで）は [tests/command](../tests/command) が決めています。
 2. 関係するものを確かめます。
 
    | 変えたところ | 確かめる方法 |
    |---|---|
-   | `compiler/` `runtime/` `language/`（Lang で書かれた部分） | `sh bootstrap/build.sh`（Python 3 と Node.js 22 で約 1 分） |
+   | `compiler/` `runtime/` `language/`（Osumium で書かれた部分） | `sh bootstrap/build.sh`（Python 3 と Node.js 22 で約 1 分） |
    | `web/`（プレイグラウンド） | `sh bootstrap/build.sh` のあとで、`node web/build.mjs` と `node tests/playground.mjs`（Chrome か Chromium が要ります） |
    | `editors/vscode/` | `node editors/vscode/build.mjs`、`node editors/vscode/test.mjs` |
 
@@ -56,22 +56,22 @@ build/lang --allow editors/vscode/grammar.lang
 
 ### 考え方
 
-- **Lang で書きます。** `lang` コマンドも、コンパイラも、プログラムが動くときに使うものも Lang で書いてあります。しくみは [bootstrap/README.ja.md](../bootstrap/README.ja.md) にあります。
+- **Osumium で書きます。** `osumium` コマンドも、コンパイラも、プログラムが動くときに使うものも Osumium で書いてあります。しくみは [bootstrap/README.ja.md](../bootstrap/README.ja.md) にあります。
 - **動いているプログラムを壊しません。** 意味を変えるときの決まりは [docs/compatibility.ja.md](../docs/compatibility.ja.md) にあります。
 - **読む人のために書きます。** 名前は略さず、メッセージはふだんの言葉で、直し方まで書きます。
 - **ほかのライブラリは使いません。** 入れるものが少ないほど、だれでも使えて、安心できます。
 
 ### ライセンス
 
-送ってくださったものは、Lang と同じ [MIT](../LICENSE-MIT) と [Apache-2.0](../LICENSE-APACHE) の両方で公開されます。だれに対しても思いやりを持って接してください（[行動のきまり](CODE_OF_CONDUCT.md)）。
+送ってくださったものは、Osumium と同じ [MIT](../LICENSE-MIT) と [Apache-2.0](../LICENSE-APACHE) の両方で公開されます。だれに対しても思いやりを持って接してください（[行動のきまり](CODE_OF_CONDUCT.md)）。
 
 ## English
 
-Thank you for wanting to make Lang better. There is something to do for people who do not program, too.
+Thank you for wanting to make Osumium better. There is something to do for people who do not program, too.
 
 ### Report a mistake, or suggest something
 
-Open an [issue](https://github.com/shitianliang1000-alt/github/issues), in English or any other of Lang's seven languages. Please search first whether it is already there.
+Open an [issue](https://github.com/shitianliang1000-alt/github/issues), in English or any other of Osumium's seven languages. Please search first whether it is already there.
 
 - **A mistake**: the program you ran, what came out, and what you expected.
 - **A mistake that touches safety**, such as a program reaching files it did not declare: do not open an issue; see [SECURITY.md](SECURITY.md).
@@ -84,7 +84,7 @@ Making a keyword or a message sound right in your language is a good first contr
 | what | file |
 |---|---|
 | keywords and the names of functions | the tables in [docs/reference.md](../docs/reference.md) |
-| units | [runtime/units.lang](../runtime/units.lang) |
+| units | [runtime/units.os](../runtime/units.os) |
 | messages | [language/messages.txt](../language/messages.txt) |
 | the playground's own text | [web/text.json](../web/text.json) |
 | the VS Code extension's own text | [editors/vscode/text.json](../editors/vscode/text.json) |
@@ -92,9 +92,9 @@ Making a keyword or a message sound right in your language is a good first contr
 After changing keywords, functions, units or messages, make the files that come from them again:
 
 ```bash
-build/lang --allow language/make_words.lang
-build/lang --allow language/make_units.lang
-build/lang --allow editors/vscode/grammar.lang
+build/osumium --allow language/make_words.os
+build/osumium --allow language/make_units.os
+build/osumium --allow editors/vscode/grammar.os
 ```
 
 Every text comes in all seven languages. If you do not know one of them, leave the English there and say so in the pull request.
@@ -103,27 +103,27 @@ Every text comes in all seven languages. If you do not know one of them, leave t
 
 For anything large, open an issue first, so that no work is lost.
 
-1. Add tests for what you change. [tests/cases](../tests/cases) and [tests/calls](../tests/calls) say what Lang means. What the `lang` command shows, down to its questions and the places and hints of errors, is in [tests/command](../tests/command).
+1. Add tests for what you change. [tests/cases](../tests/cases) and [tests/calls](../tests/calls) say what Osumium means. What the `osumium` command shows, down to its questions and the places and hints of errors, is in [tests/command](../tests/command).
 2. Check the parts you touched.
 
    | what you changed | how to check it |
    |---|---|
-   | `compiler/`, `runtime/`, `language/` (written in Lang) | `sh bootstrap/build.sh` (about a minute, with Python 3 and Node.js 22) |
+   | `compiler/`, `runtime/`, `language/` (written in Osumium) | `sh bootstrap/build.sh` (about a minute, with Python 3 and Node.js 22) |
    | `web/` (the playground) | after `sh bootstrap/build.sh`: `node web/build.mjs` and `node tests/playground.mjs` (they need Chrome or Chromium) |
    | `editors/vscode/` | `node editors/vscode/build.mjs`, `node editors/vscode/test.mjs` |
 
-3. If people who use Lang will notice the change, add a line to [What's new](../docs/whatsnew.en.md), in English and Japanese.
+3. If people who use Osumium will notice the change, add a line to [What's new](../docs/whatsnew.en.md), in English and Japanese.
 4. Open a pull request. GitHub Actions checks the same on Linux, macOS and Windows.
 
-Few people look after Lang, so an answer can take a while.
+Few people look after Osumium, so an answer can take a while.
 
 ### How we decide
 
-- **We write it in Lang.** The `lang` command, the compiler and what programs need while they run are written in Lang. [bootstrap/README.md](../bootstrap/README.md) explains how this works.
+- **We write it in Osumium.** The `osumium` command, the compiler and what programs need while they run are written in Osumium. [bootstrap/README.md](../bootstrap/README.md) explains how this works.
 - **Programs that work keep working.** [docs/compatibility.en.md](../docs/compatibility.en.md) says when a meaning may change.
 - **We write for the reader.** Names are not shortened, and a message uses everyday words and says what to do.
-- **No other libraries.** The less there is to install, the more people can use Lang and trust it.
+- **No other libraries.** The less there is to install, the more people can use Osumium and trust it.
 
 ### License
 
-What you send is published under both [MIT](../LICENSE-MIT) and [Apache-2.0](../LICENSE-APACHE), like the rest of Lang. Please be kind to everyone here: see the [code of conduct](CODE_OF_CONDUCT.md).
+What you send is published under both [MIT](../LICENSE-MIT) and [Apache-2.0](../LICENSE-APACHE), like the rest of Osumium. Please be kind to everyone here: see the [code of conduct](CODE_OF_CONDUCT.md).

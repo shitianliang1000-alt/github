@@ -1,14 +1,14 @@
-# The part of Lang that reads programs
+# The part of Osumium that reads programs
 
 [日本語](README.md)
 
 This folder reads programs in all seven languages and answers what an editor
-asks about them while someone types. It is written in Lang and compiled with
+asks about them while someone types. It is written in Osumium and compiled with
 the compiler in [`compiler/`](../compiler), to WebAssembly for editors or to
 an executable. The [VS Code extension](../editors/vscode) uses it.
 
 ```sh
-node host/run.mjs --allow build/stage3.wasm language/main.lang build/language.wasm
+node host/run.mjs --allow build/stage3.wasm language/main.os build/language.wasm
 node host/run.mjs build/language.wasm problems en 0 'prnt("hello")'
 ```
 
@@ -25,7 +25,7 @@ counts the characters of a string.
 | Question | Answer |
 |---|---|
 | `colors` | what each part of the program is, for its color |
-| `problems` | what is wrong, with the change that mends it when Lang knows one |
+| `problems` | what is wrong, with the change that mends it when Osumium knows one |
 | `mend` | the program with all those changes made |
 | `complete` | the words that can be written at the cursor, best first |
 | `help` | what the word at the cursor is |
@@ -35,26 +35,26 @@ counts the characters of a string.
 | `needs` | what the program needs to run: input, permissions, other files, the compiler |
 | `explain` | what the program does, in words |
 
-[`editor.lang`](editor.lang) describes the answers in detail. Programs do not
+[`editor.os`](editor.os) describes the answers in detail. Programs do not
 have to be finished or right for any of these.
 
 ## The files
 
 | File | What it does |
 |---|---|
-| [`words.lang`](words.lang) | keywords, names of functions and messages in seven languages (written by [`make_words.lang`](make_words.lang)) |
-| [`matrices.lang`](matrices.lang) | the functions for matrices, which only compiled programs have |
-| [`languages.lang`](languages.lang) [`detect.lang`](detect.lang) | which languages a program is written in |
-| [`letters.lang`](letters.lang) [`lexer.lang`](lexer.lang) | from characters to words and signs |
-| [`natural.lang`](natural.lang) | other words for functions, endings of verbs, particles |
-| [`../runtime/units.lang`](../runtime/units.lang) | units and number words ([`make_units.lang`](make_units.lang) writes [the page that lists them](../docs/units.md)) |
-| [`parser.lang`](parser.lang) [`tree.lang`](tree.lang) | from words to the tree of a program |
-| [`rewrite.lang`](rewrite.lang) | `lang translate`: a program in another language |
-| [`meaning.lang`](meaning.lang) | what a program means, to check that translating keeps it |
-| [`check.lang`](check.lang) [`permissions.lang`](permissions.lang) [`spelling.lang`](spelling.lang) [`mend.lang`](mend.lang) | problems, and mending them |
-| [`explain.lang`](explain.lang) [`effects.lang`](effects.lang) [`unseen.lang`](unseen.lang) | `lang explain`: what a program and its functions do, before it runs |
-| [`draft.lang`](draft.lang) [`colors.lang`](colors.lang) [`complete.lang`](complete.lang) [`outlines.lang`](outlines.lang) [`help.lang`](help.lang) [`signature.lang`](signature.lang) [`symbols.lang`](symbols.lang) [`running.lang`](running.lang) | programs that are still being written |
-| [`editor.lang`](editor.lang) [`main.lang`](main.lang) | the questions of an editor |
+| [`words.os`](words.os) | keywords, names of functions and messages in seven languages (written by [`make_words.os`](make_words.os)) |
+| [`matrices.os`](matrices.os) | the functions for matrices, which only compiled programs have |
+| [`languages.os`](languages.os) [`detect.os`](detect.os) | which languages a program is written in |
+| [`letters.os`](letters.os) [`lexer.os`](lexer.os) | from characters to words and signs |
+| [`natural.os`](natural.os) | other words for functions, endings of verbs, particles |
+| [`../runtime/units.os`](../runtime/units.os) | units and number words ([`make_units.os`](make_units.os) writes [the page that lists them](../docs/units.md)) |
+| [`parser.os`](parser.os) [`tree.os`](tree.os) | from words to the tree of a program |
+| [`rewrite.os`](rewrite.os) | `osumium translate`: a program in another language |
+| [`meaning.os`](meaning.os) | what a program means, to check that translating keeps it |
+| [`check.os`](check.os) [`permissions.os`](permissions.os) [`spelling.os`](spelling.os) [`mend.os`](mend.os) | problems, and mending them |
+| [`explain.os`](explain.os) [`effects.os`](effects.os) [`unseen.os`](unseen.os) | `osumium explain`: what a program and its functions do, before it runs |
+| [`draft.os`](draft.os) [`colors.os`](colors.os) [`complete.os`](complete.os) [`outlines.os`](outlines.os) [`help.os`](help.os) [`signature.os`](signature.os) [`symbols.os`](symbols.os) [`running.os`](running.os) | programs that are still being written |
+| [`editor.os`](editor.os) [`main.os`](main.os) | the questions of an editor |
 
 The compiler still has a reader of its own, for English keywords only. This
 one is meant to take its place.

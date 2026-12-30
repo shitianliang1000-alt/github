@@ -1,7 +1,7 @@
-// What the page has inside: the lang command and the part of Lang that answers
-// editors (language/), both written in Lang, and the files that they need.
+// What the page has inside: the osumium command and the part of Osumium that answers
+// editors (language/), both written in Osumium, and the files that they need.
 
-import { inMemory, run } from "../../host/lang.mjs";
+import { inMemory, run } from "../../host/osumium.mjs";
 import { readerNow } from "./words.js";
 
 const decoder = new TextDecoder();
@@ -16,7 +16,7 @@ async function unpacked(id) {
 
 let language = null;
 
-// What a worker needs to run the lang command: see host/worker.mjs.
+// What a worker needs to run the osumium command: see host/worker.mjs.
 export const tools = { command: null, runtime: null };
 
 export async function loadLanguage() {
@@ -29,7 +29,7 @@ export async function loadTools() {
   tools.command = await WebAssembly.compile(command);
 }
 
-// The answer to a question of language/editor.lang about a program, for the
+// The answer to a question of language/editor.os about a program, for the
 // place of the cursor when the question needs one. null if there is none.
 export function ask(question, program, place = 0, ...more) {
   if (!language) return null;

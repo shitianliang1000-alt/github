@@ -14,7 +14,7 @@ for the format.
   2倍にします
 '倍' は 2 行目で定義されています
 
-=== a function of Lang, for a reader of Japanese
+=== a function of Osumium, for a reader of Japanese
 ? help ja
 表‸示(1)
 ---
@@ -25,7 +25,7 @@ for the format.
   名前: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
   ほかの言い方: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
 
-=== a function of Lang, for a reader of English
+=== a function of Osumium, for a reader of English
 ? help en
 pri‸nt(1)
 ---
@@ -110,7 +110,7 @@ x = (‸1 + 2)
 
 === an imported file
 ? help en
-import "tools.lang"
+import "tools.os"
 print(too‸ls.twice(2))
 ---
 2:7-2:12

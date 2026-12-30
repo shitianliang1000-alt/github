@@ -1,4 +1,4 @@
-# only lang: what Python has and Lang does not have yet. Nothing of it is
+# only osumium: what Python has and Osumium does not have yet. Nothing of it is
 # passed over in silence.
 === a module of Python
 print("before")
@@ -9,7 +9,7 @@ before
 Traceback (most recent call last):
   File "case.py", line 2, in <module>
     import sqlite3
-ModuleNotFoundError: No module named 'sqlite3' (Lang does not have this module of Python yet)
+ModuleNotFoundError: No module named 'sqlite3' (Osumium does not have this module of Python yet)
 --- exit 1
 === a program that can do without it
 try:
@@ -24,7 +24,7 @@ import xml.etree.ElementTree
 Traceback (most recent call last):
   File "case.py", line 1, in <module>
     import xml.etree.ElementTree
-ModuleNotFoundError: No module named 'xml' (Lang does not have this module of Python yet)
+ModuleNotFoundError: No module named 'xml' (Osumium does not have this module of Python yet)
 === a package that pip would bring
 import numpy
 ---
@@ -46,7 +46,7 @@ Traceback (most recent call last):
     try:
     ...<2 lines>...
         pass
-NotImplementedError: except* is not supported by Lang yet
+NotImplementedError: except* is not supported by Osumium yet
 --- exit 1
 === exec
 exec("x = 1")
@@ -55,7 +55,7 @@ Traceback (most recent call last):
   File "case.py", line 1, in <module>
     exec("x = 1")
     ~~~~^^^^^^^^^
-NotImplementedError: Lang reads only expressions while a program runs, not statements yet: '='
+NotImplementedError: Osumium reads only expressions while a program runs, not statements yet: '='
 === an encoding whose name the program does not write
 for number in (932, 1252, 65001):
     print("é".encode("cp" + str(number), "replace"))
@@ -64,7 +64,7 @@ Traceback (most recent call last):
   File "case.py", line 2, in <module>
     print("é".encode("cp" + str(number), "replace"))
           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-LookupError: unknown encoding: cp932 (Lang takes in only the encodings whose names the program writes)
+LookupError: unknown encoding: cp932 (Osumium takes in only the encodings whose names the program writes)
 === an encoding whose name comes from the command line
 import sys
 number = len(sys.argv) + 931

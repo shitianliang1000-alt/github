@@ -1,6 +1,6 @@
 """Notes about what a program does, with their importance and time."""
 
-import _lang
+import _osumium
 import os
 import sys
 import time
@@ -98,7 +98,7 @@ class LogRecord:
         self.created = now / 1000000000
         self.msecs = now % 1000000000 // 1000000 + 0.0
         self.relativeCreated = (now - _startTime) / 1000000
-        self.thread, self.threadName = _lang.thread() if logThreads else (None, None)
+        self.thread, self.threadName = _osumium.thread() if logThreads else (None, None)
         self.processName = "MainProcess" if logMultiprocessing else None
         self.process = os.getpid() if logProcesses else None
         self.taskName = None
@@ -485,18 +485,18 @@ class _Lock:
     """While a handler writes, no other thread goes on."""
 
     def acquire(self, *args):
-        _lang.hold()
+        _osumium.hold()
         return True
 
     def release(self):
-        _lang.let_go()
+        _osumium.let_go()
 
     def __enter__(self):
-        _lang.hold()
+        _osumium.hold()
         return True
 
     def __exit__(self, *args):
-        _lang.let_go()
+        _osumium.let_go()
 
 
 class Handler(Filterer):

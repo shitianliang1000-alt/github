@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   self-host:
-    name: Lang builds itself (Python, then WebAssembly)
+    name: Osumium builds itself (Python, then WebAssembly)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,8 +26,8 @@ jobs:
       - name: The installers
         run: node tests/install.mjs
       - name: Programs with windows, in a browser
-        run: node tests/page.mjs build/lang.wasm build/lang
-      - name: The benchmarks print the same in Lang, in Python and in NumPy
+        run: node tests/page.mjs build/osumium.wasm build/osumium
+      - name: The benchmarks print the same in Osumium, in Python and in NumPy
         run: |
           python -m pip install --quiet numpy
           PYTHON=python node bench/run.mjs build/stage3.wasm
@@ -42,20 +42,20 @@ jobs:
           node editors/vscode/build.mjs
           node editors/vscode/test.mjs
           cd editors/vscode/dist
-          npx --yes @vscode/vsce@4.1.1 package --no-dependencies -o "$GITHUB_WORKSPACE/lang.vsix"
+          npx --yes @vscode/vsce@4.1.1 package --no-dependencies -o "$GITHUB_WORKSPACE/osumium.vsix"
       - uses: actions/upload-artifact@v4
         with:
-          name: lang.vsix
-          path: lang.vsix
+          name: osumium.vsix
+          path: osumium.vsix
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: lang.wasm
-          path: build/lang.wasm
+          name: osumium.wasm
+          path: build/osumium.wasm
           if-no-files-found: error
 
   elsewhere:
-    name: The lang command on ${{ matrix.os }}
+    name: The osumium command on ${{ matrix.os }}
     needs: self-host
     runs-on: ${{ matrix.os }}
     strategy:
@@ -69,7 +69,7 @@ jobs:
           node-version: "22"
       - uses: actions/download-artifact@v4
         with:
-          name: lang.wasm
+          name: osumium.wasm
           path: build
-      - name: What the lang command shows
-        run: node tests/command.mjs build/lang.wasm
+      - name: What the osumium command shows
+        run: node tests/command.mjs build/osumium.wasm

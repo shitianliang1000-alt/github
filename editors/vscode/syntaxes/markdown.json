@@ -1,12 +1,12 @@
 {
-  "comment": "Colors programs in Markdown texts: ```lang … ```",
-  "scopeName": "markdown.lang.codeblock",
+  "comment": "Colors programs in Markdown texts: ```osumium … ```",
+  "scopeName": "markdown.osumium.codeblock",
   "injectionSelector": "L:text.html.markdown",
-  "patterns": [{ "include": "#lang" }],
+  "patterns": [{ "include": "#osumium" }],
   "repository": {
-    "lang": {
+    "osumium": {
       "name": "markup.fenced_code.block.markdown",
-      "begin": "(^|\\G)(\\s*)(`{3,}|~{3,})\\s*(?i:(lang)(?=[\\s:,{}]|$)([^`]*)$)",
+      "begin": "(^|\\G)(\\s*)(`{3,}|~{3,})\\s*(?i:(osumium)(?=[\\s:,{}]|$)([^`]*)$)",
       "end": "(^|\\G)(\\2|\\s{0,3})(\\3)\\s*$",
       "beginCaptures": {
         "3": { "name": "punctuation.definition.markdown" },
@@ -18,8 +18,8 @@
         {
           "begin": "(^|\\G)(\\s*)(.*)",
           "while": "(^|\\G)(?!\\s*([`~]{3,})\\s*$)",
-          "contentName": "meta.embedded.block.lang",
-          "patterns": [{ "include": "source.lang" }]
+          "contentName": "meta.embedded.block.osumium",
+          "patterns": [{ "include": "source.osumium" }]
         }
       ]
     }

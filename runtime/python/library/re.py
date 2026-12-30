@@ -1,7 +1,7 @@
 """Regular expressions: patterns of texts and bytes.
 
 _Reader reads a pattern into a tree, _Maker makes code from it, and
-../modules/regex.lang goes through a text with this code."""
+../modules/regex.os goes through a text with this code."""
 
 import _regex
 from types import GenericAlias, MappingProxyType
@@ -372,7 +372,7 @@ class _Reader:
                 if not self.take("{"):
                     self.fail("missing {")
                 name = self.until("}", "character name")
-                self.fail("Lang does not know characters by their names yet: "
+                self.fail("Osumium does not know characters by their names yet: "
                           f"{name!r}", len(name) + 4)
             return None
         text = this + self.digits("0123456789abcdefABCDEF", size)
@@ -647,7 +647,7 @@ _WORDS = _DIGITS | _LARGE | _SMALL | 1 << 95
 _FIRST = (1 << 128) - 1
 
 
-# The instruction for a set: see is_in in ../modules/regex.lang.
+# The instruction for a set: see is_in in ../modules/regex.os.
 def _set_code(others, items, case):
     bits = 0
     ranges = []

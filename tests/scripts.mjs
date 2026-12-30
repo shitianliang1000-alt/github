@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Runs programs written in Python and C with the lang command, and compares
+// Runs programs written in Python and C with the osumium command, and compares
 // what they print, their errors and the number they end with.
 //
-//   node tests/scripts.mjs build/lang                 the command as an
+//   node tests/scripts.mjs build/osumium                 the command as an
 //                                                     executable
-//   node tests/scripts.mjs build/lang.wasm            the same as a module
+//   node tests/scripts.mjs build/osumium.wasm            the same as a module
 //   node tests/scripts.mjs --with python3             Python itself: whether the
 //   node tests/scripts.mjs --with gcc                 tests are right, or gcc
 //
 // After that, names of tests to run only those: python, c, values, imports …
 // With "--collect 7", programs in Python take back what they no longer need
-// at every seventh thing that they make (runtime/heap.lang). With "--turns 3",
+// at every seventh thing that they make (runtime/heap.os). With "--turns 3",
 // another thread goes on at every third place where that can happen, instead
 // of every 5 milliseconds.
 //
@@ -40,7 +40,7 @@
 //   int("a") → ValueError: invalid literal for int() with base 10: 'a'
 //
 // The examples of docs/scripts.*.md are tests too: a program, and after it a
-// block that starts with "$ lang name.py" and has what comes out. And
+// block that starts with "$ osumium name.py" and has what comes out. And
 // command.txt is about how the command itself is used.
 //
 // A file that starts with "not as a module" in a comment needs what only an
@@ -48,7 +48,7 @@
 // can run as a module only where Node.js lets a module wait for something
 // (version 25 and newer).
 //
-// A file that starts with "only lang" in a comment is about something that
+// A file that starts with "only osumium" in a comment is about something that
 // Python and gcc do in another way. With --write, results that are missing
 // are filled in with what the command says, to be read through before they
 // are kept; it should be Python or gcc then.
@@ -97,8 +97,8 @@ function textFiles(language, kind) {
   }));
 }
 
-function onlyLang(lines) {
-  return /^(#|\/\/) (needs threads, )?only lang\b/.test(lines[0]);
+function onlyOsumium(lines) {
+  return /^(#|\/\/) (needs threads, )?only osumium\b/.test(lines[0]);
 }
 
 function casesOf(source, end) {
@@ -110,7 +110,7 @@ function casesOf(source, end) {
       t = {
         name: `${source.language}/cases/${source.topic}: ${line.slice(4)}`, topic: source.topic,
         language: source.language, program: `case${end}`, text: "", files: {}, want: null, source,
-        line: i + 1, onlyLang: onlyLang(source.lines),
+        line: i + 1, onlyOsumium: onlyOsumium(source.lines),
       };
       tests.push(t);
       part = "text";
@@ -167,7 +167,7 @@ function valuesOf(source) {
   });
   return [{
     name: `python/values/${source.topic}`, topic: source.topic, language: "python", program: "values.py",
-    text: `${program.join("\n")}\n`, source, items, onlyLang: onlyLang(source.lines),
+    text: `${program.join("\n")}\n`, source, items, onlyOsumium: onlyOsumium(source.lines),
   }];
 }
 
@@ -181,11 +181,11 @@ function examples() {
     blocks.forEach(([, language, program], i) => {
       if (language !== "python" && language !== "c") return;
       const [, kind, shown] = blocks[i + 1] ?? [];
-      const first = shown?.match(/^\$ lang (.*)\n/);
+      const first = shown?.match(/^\$ osumium (.*)\n/);
       if (kind !== "text" || !first) throw new Error(`${page}: an example has no result`);
       const words = first[1].split(" ");
       tests.push({
-        name: `docs/${page}: ${first[1]}`, topic: "docs", language, onlyLang: true, page: true,
+        name: `docs/${page}: ${first[1]}`, topic: "docs", language, onlyOsumium: true, page: true,
         program: words.pop(), text: program, options: words, want: shown.slice(first[0].length),
       });
     });
@@ -202,7 +202,7 @@ function commandLines() {
   let file = null;
   for (const line of lines) {
     if (line.startsWith("=== ")) {
-      t = { name: `command: ${line.slice(4)}`, topic: "command", language: "lang", files: {}, calls: [] };
+      t = { name: `command: ${line.slice(4)}`, topic: "command", language: "osumium", files: {}, calls: [] };
       tests.push(t);
       file = null;
     } else if (!t) {
@@ -210,9 +210,9 @@ function commandLines() {
     } else if (line.startsWith("+++ ")) {
       file = line.slice(4);
       t.files[file] = "";
-    } else if (line.startsWith("$ lang ")) {
+    } else if (line.startsWith("$ osumium ")) {
       file = null;
-      t.calls.push({ words: line.slice(7).split(" ").map((w) => w.replaceAll('"', "")), want: "" });
+      t.calls.push({ words: line.slice("$ osumium ".length).split(" ").map((w) => w.replaceAll('"', "")), want: "" });
     } else if (file) {
       t.files[file] += `${line}\n`;
     } else {
@@ -223,7 +223,7 @@ function commandLines() {
     // The empty line before the next test.
     const last = test.calls.at(-1);
     last.want = last.want.replace(/\n\n$/, "\n").replace(/^\n$/, "");
-    test.want = test.calls.map((c) => `$ lang ${c.words.join(" ")}\n${c.want}`).join("");
+    test.want = test.calls.map((c) => `$ osumium ${c.words.join(" ")}\n${c.want}`).join("");
   }
   return tests;
 }
@@ -254,7 +254,7 @@ function shown(out, err, code, folder) {
 }
 
 const env = {
-  ...process.env, LANG: "C", LC_ALL: "C", TZ: "UTC", LANG_CACHE: "off",
+  ...process.env, LANG: "C", LC_ALL: "C", TZ: "UTC", OSUMIUM_CACHE: "off",
   PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1",
 };
 
@@ -355,7 +355,7 @@ if (!isMainThread) {
 }
 
 async function runTest(test, runner) {
-  const folder = mkdtempSync(join(tmpdir(), "lang-script-"));
+  const folder = mkdtempSync(join(tmpdir(), "osumium-script-"));
   try {
     for (const [name, text] of Object.entries(test.files ?? {})) {
       mkdirSync(dirname(join(folder, name)), { recursive: true });
@@ -367,7 +367,7 @@ async function runTest(test, runner) {
       for (const { words } of test.calls) {
         const { out, err, code } = await execute(first, [...rest, "--runtime", runner.runtime, ...words], folder);
         const text = (out + err).replaceAll(`${folder}/`, "");
-        test.got += `$ lang ${words.join(" ")}\n${text}${code ? `exit ${code}\n` : ""}`;
+        test.got += `$ osumium ${words.join(" ")}\n${text}${code ? `exit ${code}\n` : ""}`;
       }
       return;
     }
@@ -453,7 +453,7 @@ async function main() {
     if (w === "--with") options.with = words.shift();
     else if (w === "--write") options.write = true;
     else if (w === "--turns") {
-      changes.push(["python/signals.lang", "OFTEN", /^\d+$/.test(words[0] ?? "") ? words.shift() : "3"]);
+      changes.push(["python/signals.os", "OFTEN", /^\d+$/.test(words[0] ?? "") ? words.shift() : "3"]);
     } else if (w === "--collect") {
       changes.push(...collecting(/^\d+$/.test(words[0] ?? "") ? words.shift() : "7"));
     }
@@ -461,13 +461,13 @@ async function main() {
     else names.push(w);
   }
   if (!options.command && !options.with) {
-    console.error("usage: node tests/scripts.mjs build/lang [names]\n"
+    console.error("usage: node tests/scripts.mjs build/osumium [names]\n"
       + "       node tests/scripts.mjs --with python3 [names]");
     process.exit(2);
   }
   if (changes.length) options.runtime = runtimeWith(changes);
   const only = options.with === "gcc" ? "c" : options.with ? "python" : null;
-  const tests = collect().filter((t) => (!only || (t.language === only && !t.onlyLang))
+  const tests = collect().filter((t) => (!only || (t.language === only && !t.onlyOsumium))
     && !((t.noModule || (t.threads && !WebAssembly.Suspending)) && options.command?.endsWith(".wasm"))
     && (names.length === 0 || names.some((n) => [t.language, t.topic, t.kind].includes(n))));
   if (tests.length === 0) throw new Error("there is no such test");

@@ -1,19 +1,19 @@
-// The lang command inside a web page or a program for Node.js. It is given the
+// The osumium command inside a web page or a program for Node.js. It is given the
 // text of a program and runs it, tests it, explains it or translates it, all
 // in memory.
 //
-//   import { langCommand } from "./command.mjs";
-//   const lang = langCommand(module, runtime);
+//   import { osumiumCommand } from "./command.mjs";
+//   const osumium = osumiumCommand(module, runtime);
 //   const { code, output, files } =
-//     lang(["hello.lang"], { files: { "hello.lang": "print(0.1 + 0.2)" } });
+//     osumium(["hello.os"], { files: { "hello.os": "print(0.1 + 0.2)" } });
 //
 // `module` is the command as a WebAssembly.Module, and `runtime` has the files
-// that it puts into programs, by name. web/build.mjs makes both: lang.wasm and
+// that it puts into programs, by name. web/build.mjs makes both: osumium.wasm and
 // runtime.json in web/dist/.
 
-import { inMemory, open, pageSystem } from "./lang.mjs";
+import { inMemory, open, pageSystem } from "./osumium.mjs";
 
-// Files in memory, as in lang.mjs. What is written there is in `wrote` too.
+// Files in memory, as in osumium.mjs. What is written there is in `wrote` too.
 export function noting(contents, wrote) {
   const files = inMemory(contents);
   const noted = (todo) => (name, data) => {
@@ -32,13 +32,13 @@ export function runCommand(module, args, { files, start, language, colors = fals
   const again = (given) => open(module, { ...world, args: given }).code;
   const world = {
     // By its name the command knows that it is a module, and makes such.
-    name: "lang.wasm", write, byLine: true, files,
+    name: "osumium.wasm", write, byLine: true, files,
     system: pageSystem({ variables: { LC_ALL: language }, colors, start, again }),
   };
   return again(["--runtime", "runtime", ...args]);
 }
 
-// What it returns is called with what stands after `lang` on a command line,
+// What it returns is called with what stands after `osumium` on a command line,
 // and with any of these:
 //   files     the files in its folder, by name: texts, or bytes
 //   input     the lines that input() gets, one after the other
@@ -48,7 +48,7 @@ export function runCommand(module, args, { files, start, language, colors = fals
 //             once
 // It returns the number that the command ends with as `code`, all that it
 // showed as `output`, and in `files` those that were written, as bytes.
-export function langCommand(module, runtime) {
+export function osumiumCommand(module, runtime) {
   return (args, { files = {}, input = [], language = "en", colors = false, write = () => {} } = {}) => {
     const decoder = new TextDecoder();
     const wrote = {};

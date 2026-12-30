@@ -13,7 +13,7 @@ print("こんにちは")
 ---
 en
 
-=== the names of the program do not count, also when Lang has them in a language
+=== the names of the program do not count, also when Osumium has them in a language
 ? language ja
 単位 = 10
 print(ceil(25 / 単位) * 単位)

@@ -1,7 +1,7 @@
 """Threads: functions that run beside each other. One goes on while another
-one waits, and each has its turn. ../modules/threads.lang does that."""
+one waits, and each has its turn. ../modules/threads.os does that."""
 
-import _lang
+import _osumium
 import _threads
 from _threads import me as get_ident
 from time import monotonic_ns as _now
@@ -851,7 +851,7 @@ class _local:
 local = _local
 
 
-# ------------------------------------------------------------ what Lang has no use for
+# ------------------------------------------------------------ what Osumium has no use for
 
 _trace = [None, None]
 

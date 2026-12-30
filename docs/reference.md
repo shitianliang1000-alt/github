@@ -1,7 +1,7 @@
-# Lang リファレンス / Reference
+# Osumium リファレンス / Reference
 
-<!-- ここにある言葉は Lang の言葉そのものです。直したら `lang --allow language/make_words.lang` で language/words.lang を作り直してください。 -->
-<!-- The words here are the words of Lang: after changing them, run `lang --allow language/make_words.lang`, which writes language/words.lang. -->
+<!-- ここにある言葉は Osumium の言葉そのものです。直したら `osumium --allow language/make_words.os` で language/words.os を作り直してください。 -->
+<!-- The words here are the words of Osumium: after changing them, run `osumium --allow language/make_words.os`, which writes language/words.os. -->
 
 英語のキーワードと関数名は、どの言語で書いたプログラムでも使えます。ほかの6つの言語の言葉は、プログラムに出てくる言葉から自動で有効になります。1行目に `# lang: es` のように書いて、言語を決めておくこともできます。
 
@@ -58,11 +58,11 @@ Japanese follows Japanese word order: `もし 点 >= 60 なら { … }`, `x * 2 
 
 ## 組み込み関数 / Built-in functions
 
-🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `必要 ファイル.読む "./data"`、英語では `needs files.read "./data"`）。宣言のない使い方は、実行する前に `lang check` が見つけます。
+🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `必要 ファイル.読む "./data"`、英語では `needs files.read "./data"`）。宣言のない使い方は、実行する前に `osumium check` が見つけます。
 
-Functions marked 🔒 can only be used when the program declares the permission at the top (e.g. `needs files.read "./data"`); `lang check` finds any use that lacks one before the program runs.
+Functions marked 🔒 can only be used when the program declares the permission at the top (e.g. `needs files.read "./data"`); `osumium check` finds any use that lacks one before the program runs.
 
-`lang help 関数名` でも同じ説明を読めます（どの言語の名前でも）。/ `lang help NAME` shows the same text, for a name in any language.
+`osumium help 関数名` でも同じ説明を読めます（どの言語の名前でも）。/ `osumium help NAME` shows the same text, for a name in any language.
 
 ### 表示と入力 / Output and input
 
@@ -73,7 +73,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `input(prompt?)` | キーボードから1行読みます（入力が終わっていれば nil） | reads one line from the keyboard (nil when the input has ended) | `name = input("Name? ")` |  |
 | `exit(code?)` | プログラムを終えます（終了コードは省略すると 0） | stops the program (exit code 0 unless given) | `exit(1)` |  |
 | `sleep(time)` | 指定した時間だけ待ちます（単位のない数は秒） | waits for a while (a plain number means seconds) | `sleep(500 ms)` |  |
-| `args()` | コマンドラインでファイル名のあとに書いた言葉（lang run 合計.lang 3 4 なら ["3", "4"]） | the words written after the file name on the command line (lang run sum.lang 3 4 gives ["3", "4"]) | `args()` |  |
+| `args()` | コマンドラインでファイル名のあとに書いた言葉（osumium run 合計.os 3 4 なら ["3", "4"]） | the words written after the file name on the command line (osumium run sum.os 3 4 gives ["3", "4"]) | `args()` |  |
 | `error(value)` | エラーを起こします。try … catch で受け取れます | raises an error, which try … catch can handle | `error("the file is empty")` |  |
 
 ### 種類と変換 / Kinds and conversion
@@ -155,7 +155,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `all(list, f?)` | すべて真か | whether every item (or f(item)) is true | `all([1, 2, 3], x => x > 0)` | `true` |
 | `first(list, n?)` | 最初の要素（n を渡すと最初の n 個。辞書なら、最初の n 組の辞書） | the first item (or the first n; of a map, a map with its first n) | `first([5, 6, 7])` | `5` |
 | `last(list, n?)` | 最後の要素（n を渡すと最後の n 個。辞書なら、最後の n 組の辞書） | the last item (or the last n; of a map, a map with its last n) | `last([5, 6, 7], 2)` | `[6, 7]` |
-| `contains(x, value)` | 含んでいるか（リスト・文字列・辞書のキー） | whether x contains value (lists, text, map keys) | `contains("Lang", "an")` | `true` |
+| `contains(x, value)` | 含んでいるか（リスト・文字列・辞書のキー） | whether x contains value (lists, text, map keys) | `contains("Osumium", "mi")` | `true` |
 | `index_of(x, value)` | 何番目にあるか（1 から数えます。なければ nil） | the position of value, counting from 1 (nil if absent) | `index_of(["a", "b", "c"], "b")` | `2` |
 | `unique(list)` | 重複を取り除きます（順番はそのまま） | drops repeated items, keeping the order | `unique([1, 2, 2, 3, 1])` | `[1, 2, 3]` |
 | `group(list, f, g?)` | f の値が同じ要素をまとめて、f の値をキーとする辞書にします。g を渡すと、まとめたリストの代わりに g(リスト) を入れます | puts the items with the same f(item) together: a map from what f gives to the list of these items. With g, it has g(list) in place of each list | `group(["apple", "kiwi", "pear"], s => len(s))` | `{"5": ["apple"], "4": ["kiwi", "pear"]}` |
@@ -188,7 +188,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `split_lines(text)` | 行ごとに分けます | splits into lines | `split_lines("a\nb")` | `["a", "b"]` |
 | `join(list, sep?)` | つなげて1つの文字列にします | joins the items into one text | `join(["a", "b", "c"], "-")` | `"a-b-c"` |
 | `replace(text, old, new)` | old をすべて new に置き換えます | replaces every old with new | `replace("2026/12/14", "/", "-")` | `"2026-12-14"` |
-| `starts_with(text, start)` | start で始まるか | whether text starts with start | `starts_with("report.lang", "report")` | `true` |
+| `starts_with(text, start)` | start で始まるか | whether text starts with start | `starts_with("report.os", "report")` | `true` |
 | `ends_with(text, end)` | end で終わるか | whether text ends with end | `ends_with("photo.jpg", ".png")` | `false` |
 | `chars(text)` | 1文字ずつのリスト | the list of characters | `chars("あいう")` | `["あ", "い", "う"]` |
 | `code_point(char)` | 文字の番号（Unicode のコードポイント） | the number of a character (its Unicode code point) | `code_point("A")` | `65` |
@@ -352,9 +352,9 @@ Functions marked 🔒 can only be used when the program declares the permission 
 
 ## ほかの言い方 / Other words
 
-関数を呼ぶときは、上の名前のほかに次の言い方も使えます（自分で同じ名前を定義していなければ）。動詞の形（`表示する`、`表示して`、`見せて`、`출력하세요`、`imprime`）も、`「こんにちは」を表示する` のような助詞を使った文も読めます。いつもの書き方に直した版は `lang fix ファイル --standard` で見られます。
+関数を呼ぶときは、上の名前のほかに次の言い方も使えます（自分で同じ名前を定義していなければ）。動詞の形（`表示する`、`表示して`、`見せて`、`출력하세요`、`imprime`）も、`「こんにちは」を表示する` のような助詞を使った文も読めます。いつもの書き方に直した版は `osumium fix ファイル --standard` で見られます。
 
-When calling a function, these words work too (unless the program defines the same name). Verb forms (`表示する`, `表示して`, `출력하세요`, `imprime`) and sentences with particles (`「こんにちは」を表示する`) are read as well. `lang fix FILE --standard` shows the program written the usual way.
+When calling a function, these words work too (unless the program defines the same name). Verb forms (`表示する`, `表示して`, `출력하세요`, `imprime`) and sentences with particles (`「こんにちは」を表示する`) are read as well. `osumium fix FILE --standard` shows the program written the usual way.
 
 | 関数 / Function | ほかの言い方 / Other words |
 |---|---|

@@ -1,6 +1,6 @@
-// The page that shows the windows of a Lang program. It knows nothing about
+// The page that shows the windows of an Osumium program. It knows nothing about
 // the program: it sends what somebody did, gets the windows as they are then
-// (see answer in ../windows.lang), and changes what is different on the page.
+// (see answer in ../windows.os), and changes what is different on the page.
 //
 //   answer  takes a list of events and gives the windows, or a promise of
 //           them; null when the program can no longer be asked
@@ -96,7 +96,7 @@ export function start({ answer, title = "", isNight = () => byNight.matches, dev
       lacks: ["color", "font-family"].filter((name) => said(name) === undefined),
       title: /<title\b[^>]*>([^<]*)</.exec(text)?.[1].trim(),
       whole: text.replace(/^\s*<\?xml.*?\?>/s, "").trim().replace(tag, () => open)
-        // Lang writes a third as 0.333333333333…
+        // Osumium writes a third as 0.333333333333…
         .replace(/<[^>]+>/g, (one) => one.replace(/(\d)…/g, "$1")),
     };
   }
@@ -141,7 +141,7 @@ export function start({ answer, title = "", isNight = () => byNight.matches, dev
 
   // Gives a part of the page a color of its own. The program's colors come as
   // eight of each: a surface, what is written on it, and two inks, by day and
-  // by night (../tones.lang). Then which of the others is much like it, and
+  // by night (../tones.os). Then which of the others is much like it, and
   // whether it is a code.
   function paint(part, colors) {
     if (!part.colors && !colors) return;
@@ -176,7 +176,7 @@ export function start({ answer, title = "", isNight = () => byNight.matches, dev
   const borderOf = (border) =>
     `${long(rimOf(border))} solid ${border[1] ?? "color-mix(in srgb, var(--ink) 30%, transparent)"}`;
 
-  // Says how a part looks: what the program says about it (../looks.lang).
+  // Says how a part looks: what the program says about it (../looks.os).
   // What it says no more is taken back.
   function design(part, { k: kind, d }) {
     if (!d && !part.design) return;
@@ -1013,7 +1013,7 @@ export function start({ answer, title = "", isNight = () => byNight.matches, dev
     const [low, high] = [scale[0], scale.at(-1)];
     const scaled = new Intl.NumberFormat(words.language, high >= 10000 || low <= -10000
       ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 3 });
-    // The decimals and thousands look as in ../fields.lang.
+    // The decimals and thousands look as in ../fields.os.
     const digits = (v) => scaled.formatToParts(v).map(({ type, value }) =>
       (type === "decimal" ? "." : type !== "group" ? value : /es|fr|pt/.test(words.language) ? "\u00a0" : ",")).join("");
     const space = node.series.some((one) => one.texts.some((text) => text?.endsWith(` ${node.after}`)));

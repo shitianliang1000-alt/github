@@ -60,7 +60,7 @@ def _function(code, name):
     if code.strip() in ("", "pass"):
         return None
     raise NotImplementedError(
-        "Lang compiles a program before it runs, so timeit takes functions "
+        "Osumium compiles a program before it runs, so timeit takes functions "
         "and no code in texts: timeit.timeit(lambda: f(x))")
 
 

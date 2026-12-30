@@ -8,7 +8,7 @@ import {
 import { constants, tmpdir } from "node:os";
 import { basename, dirname, join, parse, resolve, sep } from "node:path";
 import { setFlagsFromString } from "node:v8";
-import { hasThreads, isInside, notes, open } from "./lang.mjs";
+import { hasThreads, isInside, notes, open } from "./osumium.mjs";
 import { SIGNALS, nodeSystem, withPath } from "./system.mjs";
 
 // Shows bytes on the screen (1) or among the errors (2).
@@ -129,7 +129,7 @@ class Next {
 // to be started anew, in one that has.
 export class NeedsRoom extends Next {}
 
-// When nobody reads what a program writes any more (`lang a.lang | head`), it
+// When nobody reads what a program writes any more (`osumium a.os | head`), it
 // ends as if the system had ended it: with the number that the shell has for
 // the signal SIGPIPE.
 const isClosed = (e) => e.code === "EPIPE" || e.code === "ECONNRESET";
@@ -139,8 +139,8 @@ const stacks = (megabytes) => {
   setFlagsFromString(`--wasm-stack-switching-stack-size=${1024 * megabytes}`);
 };
 
-// Runs a module, and returns what `open` in lang.mjs does. A program that it
-// makes and starts (the lang command does) runs here too, in its place, and is
+// Runs a module, and returns what `open` in osumium.mjs does. A program that it
+// makes and starts (the osumium command does) runs here too, in its place, and is
 // the one that this returns.
 //   name     where the module's file is
 //   folder   where names of files without a folder are looked for (the folder
@@ -149,7 +149,7 @@ const stacks = (megabytes) => {
 export function openWithNode(module, {
   args = [], name = "", write = show, byLine = false, folder, flat = false,
 } = {}) {
-  // Programs in Lang get paths with /, on Windows too.
+  // Programs in Osumium get paths with /, on Windows too.
   name = name.replaceAll(sep, "/");
   const world = { write, byLine, files: disk(folder), stacks };
   const opened = (program) => {
@@ -206,7 +206,7 @@ export function openWithNode(module, {
     if (complains === -1) {
       if (writes === 0) stdio[2] = 1;
       if (writes === 1) {
-        both = join(mkdtempSync(join(tmpdir(), "lang-")), "written");
+        both = join(mkdtempSync(join(tmpdir(), "osumium-")), "written");
         stdio[1] = openSync(both, "w+");
         stdio[2] = stdio[1];
       }

@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>Lang</string>
+	<string>Osumium</string>
 	<key>CFBundleIconFile</key>
-	<string>Lang</string>
+	<string>Osumium</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.shitianliang1000-alt.lang</string>
+	<string>io.github.shitianliang1000-alt.os</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Lang</string>
+	<string>Osumium</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -35,6 +35,6 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>The Lang contributors, MIT or Apache-2.0</string>
+	<string>The Osumium contributors, MIT or Apache-2.0</string>
 </dict>
 </plist>

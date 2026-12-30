@@ -2,9 +2,9 @@
 // Tests programs with windows in a real browser: what somebody sees, types
 // and presses there, for each way to run such a program.
 //
-//   node tests/page.mjs build/lang.wasm [build/lang] [--pictures FOLDER] [--only WORDS]
+//   node tests/page.mjs build/osumium.wasm [build/osumium] [--pictures FOLDER] [--only WORDS]
 //
-// build/lang is the command as an executable, where there is one. The browser
+// build/osumium is the command as an executable, where there is one. The browser
 // is Chrome or Chromium: the one in the variable CHROME, or one that is
 // installed. With --pictures, the pictures of the documents are made again.
 
@@ -21,7 +21,7 @@ const at = words.indexOf("--pictures");
 const pictures = at < 0 ? null : resolve(words.splice(at, 2)[1]);
 const [module, native] = words.map((w) => resolve(w));
 if (!module) {
-  console.error("usage: node tests/page.mjs build/lang.wasm [build/lang] [--pictures FOLDER]");
+  console.error("usage: node tests/page.mjs build/osumium.wasm [build/osumium] [--pictures FOLDER]");
   process.exit(2);
 }
 // -------------------------------------------------------------- the programs
@@ -29,7 +29,7 @@ if (!module) {
 // Starts a program that serves its own page. BROWSER keeps it from opening
 // one itself.
 async function serve(command, args, cwd = work, env = {}) {
-  const program = spawn(command, args, { cwd, env: { ...process.env, BROWSER: "true", LC_ALL: "en", LANG_CACHE: "off", ...env } });
+  const program = spawn(command, args, { cwd, env: { ...process.env, BROWSER: "true", LC_ALL: "en", OSUMIUM_CACHE: "off", ...env } });
   let said = "";
   const ended = new Promise((done) => program.on("exit", (code) => done(code)));
   const url = await new Promise((done, fail) => {
@@ -55,7 +55,7 @@ const command = (...args) => [process.execPath, [join(root, "host/run.mjs"), "--
 
 const ways = {
   "as one page": async (file) => {
-    const page = join(work, `${basename(file, ".lang")}.html`);
+    const page = join(work, `${basename(file, ".os")}.html`);
     await run(["build", file, page]);
     return { url: pathToFileURL(page).href };
   },
@@ -67,7 +67,7 @@ if (native) {
 
 // ----------------------------------------------------------------- the tests
 
-writeFileSync(join(work, "party.lang"), `
+writeFileSync(join(work, "party.os"), `
 guests = []
 ticks = 0
 prices = [1200円, 1500円, 1800円]
@@ -98,7 +98,7 @@ for (const [way, start] of Object.entries(ways)) {
   let program;
   let page;
   await test(`${way}: the window opens`, async () => {
-    program = await start("party.lang");
+    program = await start("party.os");
     page = await Page.open(program.url);
     await page.shows("Each 3,200円");
     same(await page.get("document.documentElement.lang"), "en", "the language");
@@ -165,10 +165,10 @@ for (const [way, start] of Object.entries(ways)) {
 
   await test(`${way}: a mistake is shown in the window until it is gone`, async () => {
     await page.type("textbox", "Menu number", "9");
-    await page.shows("party.lang:21");
+    await page.shows("party.os:21");
     await page.type("textbox", "Menu number", "2");
     await page.shows("It costs 1500円.");
-    if ((await page.text()).includes("party.lang")) throw new Error("the mistake is still there");
+    if ((await page.text()).includes("party.os")) throw new Error("the mistake is still there");
   });
 
   if (program.ended) {
@@ -215,7 +215,7 @@ await test("BROWSER names the browser that opens the window", async () => {
   for (const way of ["with Node.js", "as an executable"].filter((one) => ways[one])) {
     for (const [BROWSER, first] of [[browser, ""], ["surf", ""], ["surf --private", "--private "]]) {
       rmSync(`${browser}.txt`, { force: true });
-      const program = await ways[way]("party.lang", work, { BROWSER, PATH });
+      const program = await ways[way]("party.os", work, { BROWSER, PATH });
       for (let i = 0; i < 100 && !existsSync(`${browser}.txt`); i += 1) await pause(50);
       same(readFileSync(`${browser}.txt`, "utf8"), `${first}${program.url}\n`, `${way}, BROWSER=${BROWSER}`);
       program.stop();
@@ -234,7 +234,7 @@ await test("the browser on Windows", async () => {
 });
 
 await test("a program ends when its page is closed", async () => {
-  const program = await (ways["as an executable"] ?? ways["with Node.js"])("party.lang");
+  const program = await (ways["as an executable"] ?? ways["with Node.js"])("party.os");
   const page = await Page.open(program.url);
   await page.close();
   same(await program.ended, 0, "its number");
@@ -243,7 +243,7 @@ await test("a program ends when its page is closed", async () => {
 // -------------------------------------------------------------- the pictures
 
 cpSync(join(root, "examples/windows/photos"), join(work, "photos"), { recursive: true });
-writeFileSync(join(work, "pictures.lang"), `
+writeFileSync(join(work, "pictures.os"), `
 needs files.read "photos"
 window "Pictures" {
   image("photos/lake.jpg", "A lake")
@@ -263,7 +263,7 @@ const shownIn = (page) => page.get(`Array.from(document.images)
   .map((one) => [one.alt, one.naturalWidth, Math.round(one.getBoundingClientRect().width)])`);
 for (const [way, start] of Object.entries(ways)) {
   await test(`${way}: pictures`, async () => {
-    const program = await start("pictures.lang");
+    const program = await start("pictures.os");
     const page = await Page.open(program.url);
     await page.shows("This picture cannot be shown.");
     await page.until("Array.from(document.images).filter((one) => one.naturalWidth > 0).length === 7", "the pictures");
@@ -306,13 +306,13 @@ for (const [way, start] of Object.entries(ways)) {
 }
 
 await test("a comma stands before the decimals where people write 3,20", async () => {
-  writeFileSync(join(work, "weight.lang"), `window "Fruit" {
+  writeFileSync(join(work, "weight.os"), `window "Fruit" {
   weight = input("Weight", 2.5 kg)
   boxes = input("Boxes", 3)
   show("Together", weight * boxes)
 }
 `);
-  const program = await ways["with Node.js"]("weight.lang");
+  const program = await ways["with Node.js"]("weight.os");
   const here = await Page.open(program.url);
   await here.shows("Together 7.5 kg");
   await here.type("textbox", "Weight", "3,20");
@@ -333,11 +333,11 @@ await test("a comma stands before the decimals where people write 3,20", async (
 });
 
 await test("the scale of a chart has the same signs as its numbers", async () => {
-  writeFileSync(join(work, "gastos.lang"), `ventana "Gastos" {
+  writeFileSync(join(work, "gastos.os"), `ventana "Gastos" {
   gráfico_de_líneas(\{ene: 10100 €, feb: 11600 €, mar: 10850.5 €\})
 }
 `);
-  const program = await ways["with Node.js"]("gastos.lang");
+  const program = await ways["with Node.js"]("gastos.os");
   const page = await Page.open(program.url);
   await page.until("document.querySelectorAll('.plot text').length > 5", "the chart");
   const signs = await page.get("[...document.querySelectorAll('.plot text')].map((one) => one.textContent).join('|')");
@@ -347,8 +347,8 @@ await test("the scale of a chart has the same signs as its numbers", async () =>
 });
 
 await test("a page takes files with it", async () => {
-  cpSync(join(root, "examples/windows/album.lang"), join(work, "album.lang"));
-  await run(["build", "album.lang", "album.html", "--with", "photos"]);
+  cpSync(join(root, "examples/windows/album.os"), join(work, "album.os"));
+  await run(["build", "album.os", "album.html", "--with", "photos"]);
   const page = await Page.open(pathToFileURL(join(work, "album.html")).href, { width: 360 });
   await page.until("document.images.length === 5 && Array.from(document.images).every((one) => one.naturalWidth > 0)", "the pictures");
   same(await page.get("Array.from(document.querySelectorAll('option'), (one) => one.textContent)"),
@@ -357,8 +357,8 @@ await test("a page takes files with it", async () => {
 });
 
 await test("a page that would save something says that it cannot", async () => {
-  writeFileSync(join(work, "notes.lang"), 'needs files.write "."\nwindow { button "Save" { write_text("a.txt", "x") } }\n');
-  const page = await Page.open((await ways["as one page"]("notes.lang")).url);
+  writeFileSync(join(work, "notes.os"), 'needs files.write "."\nwindow { button "Save" { write_text("a.txt", "x") } }\n');
+  const page = await Page.open((await ways["as one page"]("notes.os")).url);
   await page.press("button", "Save");
   await page.shows("file 'a.txt': nothing can be saved here");
   await page.close();
@@ -368,7 +368,7 @@ await test("a page that would save something says that it cannot", async () => {
 
 const HUES = ["red", "orange", "yellow", "lime", "green", "teal", "sky blue", "blue", "navy", "purple",
   "pink", "brown", "gray", "black", "white", "light green", "dark red"];
-writeFileSync(join(work, "hues.lang"), `
+writeFileSync(join(work, "hues.os"), `
 window "None" { print "The window has its own color."; button "Go" { }; button "Stop" { } }
 for name in ${JSON.stringify(HUES)} {
   window name {
@@ -388,7 +388,7 @@ for name in ${JSON.stringify(HUES)} {
 }
 `);
 await test("every color can be read by day and by night", async () => {
-  const program = await ways["as one page"]("hues.lang");
+  const program = await ways["as one page"]("hues.os");
   const page = await Page.open(program.url);
   await readableEverywhere(page, ["None", ...HUES]);
   same(page.troubles, [], "messages of the browser");
@@ -434,7 +434,7 @@ await test("a browser says which device it is on", async () => {
 });
 
 // Every part that windows have, each with something to see.
-writeFileSync(join(work, "parts.lang"), `
+writeFileSync(join(work, "parts.os"), `
 left = ["Milk", "Bread"]
 window "Parts" {
   next = input("What to buy")
@@ -457,7 +457,7 @@ window "Parts" {
 window "Other" { print "Nothing yet." }
 `);
 await test("windows look like the programs of the device they are on", async () => {
-  const program = await ways["as one page"]("parts.lang");
+  const program = await ways["as one page"]("parts.os");
   const seen = new Set();
   for (const [name, { letters, button }] of Object.entries(DEVICES)) {
     const page = await Page.open(program.url, { width: 420, device: name });
@@ -496,7 +496,7 @@ await test("windows look like the programs of the device they are on", async () 
 
 // ---------------------------------------------------------------- designs
 
-writeFileSync(join(work, "own.lang"), `
+writeFileSync(join(work, "own.os"), `
 window("Own", background: "#24504b", font: "mono", width: 500, padding: 40) {
   design(button, corners: 0, height: 62)
   heading("Menu", size: 34, text_color: "#ffe8a3", align: "right", letter_spacing: 2)
@@ -514,7 +514,7 @@ window("Keys", columns: 4, gap: 10, width: 336) {
 }
 `);
 await test("a design is what the program says, by day and by night", async () => {
-  const program = await ways["as one page"]("own.lang");
+  const program = await ways["as one page"]("own.os");
   // Where the letters are as large as in the numbers of a program: 16.
   const page = await Page.open(program.url, { width: 700, device: "android" });
   // The things with these words: one of their styles, or that of a part around them.
@@ -561,7 +561,7 @@ await test("a design is what the program says, by day and by night", async () =>
 
 const GROUNDS = ["#000000", "#24504b", "#1f3b73", "#777777", "#8a2be2", "#d7263d", "#ff7a59", "#ffd400",
   "#c8d8b8", "#f6efe3", "#ffffff"];
-writeFileSync(join(work, "grounds.lang"), `
+writeFileSync(join(work, "grounds.os"), `
 for code in ${JSON.stringify(GROUNDS)} {
   window(code, background: code) {
     heading "Heading"
@@ -588,7 +588,7 @@ window("Buttons") {
 }
 `);
 await test("words can be read on every ground", async () => {
-  const program = await ways["as one page"]("grounds.lang");
+  const program = await ways["as one page"]("grounds.os");
   const page = await Page.open(program.url);
   await readableEverywhere(page, [...GROUNDS, "Buttons"]);
   same(page.troubles, [], "messages of the browser");
@@ -601,7 +601,7 @@ await test("words can be read on every ground", async () => {
 const examples = join(work, "examples");
 cpSync(join(root, "examples/windows"), examples, { recursive: true });
 const start = ways["as an executable"] ?? ways["with Node.js"];
-for (const file of readdirSync(examples).filter((f) => f.endsWith(".lang")).sort()) {
+for (const file of readdirSync(examples).filter((f) => f.endsWith(".os")).sort()) {
   await test(`examples/windows/${file}`, async () => {
     const program = await start(file, examples);
     const page = await Page.open(program.url, { width: 360 });
@@ -627,10 +627,10 @@ function ofDocument(name) {
   const [file, title] = name.split(": ");
   if (!title) return undefined;
   const text = readFileSync(join(root, file), "utf8");
-  const program = Array.from(text.matchAll(/^```lang\n(.*?)^```$/gms), ([, one]) => one)
+  const program = Array.from(text.matchAll(/^```osumium\n(.*?)^```$/gms), ([, one]) => one)
     .find((one) => one.includes(title));
-  writeFileSync(join(examples, "document.lang"), program);
-  return "document.lang";
+  writeFileSync(join(examples, "document.os"), program);
+  return "document.os";
 }
 
 // The letters of these systems are not free, or not here. These are much alike,
@@ -655,14 +655,14 @@ async function pictureOf(url, file, { device, width, ending, dark }) {
 
 if (pictures) {
   mkdirSync(pictures, { recursive: true });
-  for (const [name, file, end] of [["share", "share_ja.lang"], ["split", "split_bill.lang"],
-    ["budget-ja", "budget_ja.lang", "記録"], ["budget", "budget.lang", "Records"],
+  for (const [name, file, end] of [["share", "share_ja.os"], ["split", "split_bill.os"],
+    ["budget-ja", "budget_ja.os", "記録"], ["budget", "budget.os", "Records"],
     ["color", "docs/windows.en.md: This month"], ["color-ja", "docs/windows.ja.md: 今月の予算"],
     ["pictures.jpg", "docs/windows.en.md: Holidays"], ["pictures-ja.jpg", "docs/windows.ja.md: 旅行の記録"],
     ["drawing", "docs/windows.en.md: Saving"], ["drawing-ja", "docs/windows.ja.md: 貯金"],
-    ["pancakes", "pancakes.lang"], ["pancakes-ja", "pancakes_ja.lang"],
+    ["pancakes", "pancakes.os"], ["pancakes-ja", "pancakes_ja.os"],
     ["design", "docs/windows.en.md: Soda Bar"], ["design-ja", "docs/windows.ja.md: 喫茶 みどり"],
-    ["calculator", "calculator.lang"], ["calculator-ja", "calculator_ja.lang"]]) {
+    ["calculator", "calculator.os"], ["calculator-ja", "calculator_ja.os"]]) {
     const program = await start(ofDocument(file) ?? file, examples);
     // These say themselves how they look, by day and by night.
     const same = /^(design|calculator)/.test(name);

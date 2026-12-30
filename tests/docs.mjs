@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// Runs what the documents show with the lang command, and compares it with
+// Runs what the documents show with the osumium command, and compares it with
 // what they say.
 //
-//   node tests/docs.mjs build/lang            (or build/lang.wasm)
+//   node tests/docs.mjs build/osumium            (or build/osumium.wasm)
 //
-// In the READMEs and the guides, the blocks marked lang are programs:
+// In the READMEs and the guides, the blocks marked osumium are programs:
 //
 // - a block marked text right after one holds what running it prints or, with
-//   "$ lang …" lines, what these commands print;
-// - without one, or marked no-run, the program must pass `lang check`.
+//   "$ osumium …" lines, what these commands print;
+// - without one, or marked no-run, the program must pass `osumium check`.
 //
-// "file=NAME" names the file that a block is saved as (example.lang if not
+// "file=NAME" names the file that a block is saved as (example.os if not
 // given). Other blocks have it too, a CSV file for example, and then the
-// programs can read them. "$ lang …" lines in a block of their own are run
+// programs can read them. "$ osumium …" lines in a block of their own are run
 // where they stand, with the files shown so far, and a block marked
 // "from=NAME" is what the programs so far have written into this file. The
 // folder is /home/you/project there. "windows" marks programs with windows, which
@@ -20,10 +20,10 @@
 //
 // docs/reference.md has an example for nearly every function, and what it
 // gives. All are run in each of the seven languages. docs/units.md says what
-// every unit is worth, and tests/units.lang checks that. The programs in
+// every unit is worth, and tests/units.os checks that. The programs in
 // examples/ print what the files beside them say.
 //
-// `lang help ai` prints a text that teaches an AI to write Lang. Its programs
+// `osumium help ai` prints a text that teaches an AI to write Osumium. Its programs
 // are run in each of the seven languages, too.
 //
 // The examples of the other documents are in tests/run.mjs, tests/windows.mjs,
@@ -50,8 +50,8 @@ const program = resolve(command);
 const start = program.endsWith(".wasm")
   ? [process.execPath, join(root, "host/run.mjs"), "--allow", program]
   : [program];
-const env = { ...process.env, LANG: "C", LC_ALL: "C", NO_COLOR: "1", LANG_CACHE: "off" };
-delete env.LANG_MESSAGES;
+const env = { ...process.env, LANG: "C", LC_ALL: "C", NO_COLOR: "1", OSUMIUM_CACHE: "off" };
+delete env.OSUMIUM_MESSAGES;
 
 let passed = 0;
 let failed = 0;
@@ -69,7 +69,7 @@ function compare(place, want, got) {
 
 // Runs the command. What it prints and what it says about mistakes go to one
 // file, so that they come in the order in which a terminal shows them.
-function lang(folder, args) {
+function osumium(folder, args) {
   const shown = join(dirname(folder), "shown.txt");
   const file = openSync(shown, "w");
   const [first, ...rest] = [...start, ...args];
@@ -83,7 +83,7 @@ function lang(folder, args) {
 }
 
 async function inFolder(work) {
-  const temporary = mkdtempSync(join(tmpdir(), "lang-docs-"));
+  const temporary = mkdtempSync(join(tmpdir(), "osumium-docs-"));
   const folder = join(realpathSync(temporary), "project");
   mkdirSync(folder);
   try {
@@ -130,13 +130,13 @@ function blocksOf(markdown) {
 // How long the tests took: (0.05s), （0.05 秒）.
 const withoutTimes = (text) => text.replace(/\d+\.\d\d(?= ?(s|秒)[)）]$)/gm, "0.00");
 
-// The commands of a block, each with what it prints. Without a "$ lang" line
+// The commands of a block, each with what it prints. Without a "$ osumium" line
 // the block is what running the file prints.
 function commandsOf(lines, file) {
-  if (!lines[0].startsWith("$ lang")) return [{ args: [file], text: lines }];
+  if (!lines[0].startsWith("$ osumium")) return [{ args: [file], text: lines }];
   const commands = [];
   for (const line of lines) {
-    const shown = /^\$ lang\s*(.*)$/.exec(line);
+    const shown = /^\$ osumium\s*(.*)$/.exec(line);
     if (shown) commands.push({ args: shown[1].split(/\s+/).filter(Boolean), text: [] });
     else commands.at(-1).text.push(line);
   }
@@ -148,8 +148,8 @@ async function documentWorks(name) {
   await inFolder(async (folder) => {
     const run = async (block, file) => {
       for (const { args, text } of commandsOf(block.lines, file)) {
-        const got = (await lang(folder, args)).text.replaceAll(folder, "/home/you/project");
-        compare(`${name}:${block.line}: lang ${args.join(" ")}`, withoutTimes(text.join("\n")), withoutTimes(got));
+        const got = (await osumium(folder, args)).text.replaceAll(folder, "/home/you/project");
+        compare(`${name}:${block.line}: osumium ${args.join(" ")}`, withoutTimes(text.join("\n")), withoutTimes(got));
       }
     };
     for (const [i, block] of blocks.entries()) {
@@ -160,24 +160,24 @@ async function documentWorks(name) {
         writeFileSync(join(folder, as), `${lines.join("\n")}\n`);
       };
       if (block.done) continue;
-      if (words[0] === "lang") {
+      if (words[0] === "osumium") {
         if (words.includes("windows")) continue;
-        const saved = file ?? "example.lang";
+        const saved = file ?? "example.os";
         save(saved);
         const next = blocks[i + 1];
         if (next?.follows && next.words.join() === "text" && !words.includes("no-run")) {
           next.done = true;
           await run(next, saved);
         } else {
-          const { code, text } = await lang(folder, ["check", saved]);
-          compare(`${place}: lang check ${saved}`, "0", code === 0 ? "0" : text);
+          const { code, text } = await osumium(folder, ["check", saved]);
+          compare(`${place}: osumium check ${saved}`, "0", code === 0 ? "0" : text);
         }
       } else if (file) {
         save(file);
       } else if (from) {
         const have = readFileSync(join(folder, from), "utf8").replace(/^\ufeff/, "").replaceAll("\r\n", "\n");
         compare(`${place}: what is in ${from}`, lines.join("\n"), have);
-      } else if (words[0] === "text" && lines[0]?.startsWith("$ lang")) {
+      } else if (words[0] === "text" && lines[0]?.startsWith("$ osumium")) {
         await run(block);
       }
     }
@@ -214,17 +214,17 @@ async function referenceWorks(name) {
   });
   for (const e of wanted) lines.push(`example_${examples.indexOf(e)}()`);
   await inFolder(async (folder) => {
-    writeFileSync(join(folder, "all.lang"), `${lines.join("\n")}\n`);
-    const { code, text } = await lang(folder, ["check", "all.lang"]);
-    compare(`${name}: lang check`, "0", code === 0 ? "0" : text);
+    writeFileSync(join(folder, "all.os"), `${lines.join("\n")}\n`);
+    const { code, text } = await osumium(folder, ["check", "all.os"]);
+    compare(`${name}: osumium check`, "0", code === 0 ? "0" : text);
     for (const to of LANGUAGES) {
-      let file = "all.lang";
+      let file = "all.os";
       if (to !== "en") {
-        const translated = await lang(folder, ["translate", file, "--to", to]);
-        file = `${to}.lang`;
+        const translated = await osumium(folder, ["translate", file, "--to", to]);
+        file = `${to}.os`;
         writeFileSync(join(folder, file), translated.text);
       }
-      const got = (await lang(folder, ["--allow", file])).text.split("\n");
+      const got = (await osumium(folder, ["--allow", file])).text.split("\n");
       wanted.forEach(({ example, result }, i) => {
         const shows = example.split("; ").at(-1).startsWith("print");
         const line = got[i] ?? "";
@@ -235,46 +235,46 @@ async function referenceWorks(name) {
 }
 
 // A program in examples/ prints what the file beside it says, its tests pass,
-// and `lang check` finds nothing in it.
+// and `osumium check` finds nothing in it.
 async function exampleWorks(file) {
   await inFolder(async (folder) => {
     cpSync(join(root, "examples"), folder, { recursive: true });
-    const want = readFileSync(join(folder, file.replace(/lang$/, "out")), "utf8");
-    compare(`examples/${file}`, want, (await lang(folder, ["--allow", file])).text);
+    const want = readFileSync(join(folder, file.replace(/os$/, "out")), "utf8");
+    compare(`examples/${file}`, want, (await osumium(folder, ["--allow", file])).text);
     for (const words of [["--allow", "test"], ["check"]]) {
-      const { code, text } = await lang(folder, [...words, file]);
-      compare(`examples/${file}: lang ${words.at(-1)}`, "0", code === 0 ? "0" : text);
+      const { code, text } = await osumium(folder, [...words, file]);
+      compare(`examples/${file}: osumium ${words.at(-1)}`, "0", code === 0 ? "0" : text);
     }
   });
 }
 
 // The text for an AI, in a language: each program prints what the comments
 // "# → …" in it say, or what the block after it shows. Those with a window
-// pass `lang check`.
+// pass `osumium check`.
 async function lessonWorks(language) {
   await inFolder(async (folder) => {
-    const { text } = await lang(folder, ["--lang", language, "help", "ai"]);
+    const { text } = await osumium(folder, ["--lang", language, "help", "ai"]);
     const lines = text.split("\n");
     const blocks = blocksOf(text);
     let section = "";
     for (const [i, block] of blocks.entries()) {
       section = lines.slice(0, block.line).findLast((line) => line.startsWith("## ")) ?? section;
-      const place = `lang help ai in ${language}, line ${block.line}`;
+      const place = `osumium help ai in ${language}, line ${block.line}`;
       if (block.words[0] === "csv") {
         const [, file] = /`([^`]+\.csv)`/.exec(lines[block.line - 3]);
         mkdirSync(dirname(join(folder, file)), { recursive: true });
         writeFileSync(join(folder, file), `${block.lines.join("\n")}\n`);
-      } else if (block.words[0] === "lang") {
-        writeFileSync(join(folder, "example.lang"), `${block.lines.join("\n")}\n`);
-        const { code, text: problems } = await lang(folder, ["check", "example.lang"]);
-        compare(`${place}: lang check`, "0", code === 0 ? "0" : problems);
+      } else if (block.words[0] === "osumium") {
+        writeFileSync(join(folder, "example.os"), `${block.lines.join("\n")}\n`);
+        const { code, text: problems } = await osumium(folder, ["check", "example.os"]);
+        compare(`${place}: osumium check`, "0", code === 0 ? "0" : problems);
         if (section === "## Windows") continue;
         const said = block.lines.flatMap((line) => /# → (.*)$/.exec(line)?.[1] ?? []);
         const want = said.length > 0 ? said : blocks[i + 1].lines;
-        compare(place, want.join("\n"), (await lang(folder, ["--allow", "example.lang"])).text);
+        compare(place, want.join("\n"), (await osumium(folder, ["--allow", "example.os"])).text);
         if (/^(test|テスト|测试|테스트|prueba|teste) /m.test(block.lines.join("\n"))) {
-          const tests = await lang(folder, ["test", "example.lang"]);
-          compare(`${place}: lang test`, "0", tests.code === 0 ? "0" : tests.text);
+          const tests = await osumium(folder, ["test", "example.os"]);
+          compare(`${place}: osumium test`, "0", tests.code === 0 ? "0" : tests.text);
         }
       }
     }
@@ -283,7 +283,7 @@ async function lessonWorks(language) {
     const reference = readFileSync(join(root, "docs/reference.md"), "utf8");
     for (const { name } of examplesOf(reference)) {
       const [, english] = /^(\w+)/.exec(name.replace(/^`+/, ""));
-      compare(`lang help ai has ${english}`, "yes", new RegExp(`\`${english}[(\`]`).test(text) ? "yes" : "no");
+      compare(`osumium help ai has ${english}`, "yes", new RegExp(`\`${english}[(\`]`).test(text) ? "yes" : "no");
     }
   });
 }
@@ -292,8 +292,8 @@ async function lessonWorks(language) {
 async function unitsWork() {
   await inFolder(async (folder) => {
     cpSync(join(root, "docs"), join(folder, "docs"), { recursive: true });
-    cpSync(join(root, "tests/units.lang"), join(folder, "units.lang"));
-    const { code, text } = await lang(folder, ["--allow", "units.lang"]);
+    cpSync(join(root, "tests/units.os"), join(folder, "units.os"));
+    const { code, text } = await osumium(folder, ["--allow", "units.os"]);
     compare("docs/units.md", "0", code === 0 ? "0" : text);
   });
 }
@@ -302,7 +302,7 @@ await Promise.all([
   ...["README.md", "README.en.md", "docs/guide.ja.md", "docs/guide.en.md", "docs/ai.ja.md", "docs/ai.en.md"]
     .map(documentWorks),
   referenceWorks("docs/reference.md"),
-  ...readdirSync(join(root, "examples")).filter((file) => file.endsWith(".lang")).map(exampleWorks),
+  ...readdirSync(join(root, "examples")).filter((file) => file.endsWith(".os")).map(exampleWorks),
   unitsWork(),
   ...LANGUAGES.map(lessonWorks),
 ]);

@@ -201,11 +201,11 @@ def digit(chr, default=_NONE, /):
 
 
 def name(chr, default=None, /):
-    raise NotImplementedError("Lang does not know the names of characters")
+    raise NotImplementedError("Osumium does not know the names of characters")
 
 
 def lookup(name, /):
-    raise NotImplementedError("Lang does not know the names of characters")
+    raise NotImplementedError("Osumium does not know the names of characters")
 
 
 # The syllables of Hangul are put together by a rule.

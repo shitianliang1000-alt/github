@@ -1,8 +1,8 @@
 name: Release
 
-# Builds lang with itself and packs it for every kind of computer
+# Builds osumium with itself and packs it for every kind of computer
 # (bootstrap/pack.mjs): archives, which install.sh and install.ps1 fetch, and
-# files that install Lang when they are opened: .exe, .dmg and .deb. All of
+# files that install Osumium when they are opened: .exe, .dmg and .deb. All of
 # them are then installed on such a computer, the way the README says, and the
 # playground that comes with them is tried in the browser that people have
 # there. It also builds the VS Code extension. On a tag such as v0.1.0 it then
@@ -38,7 +38,7 @@ jobs:
         with:
           # The version in bootstrap/pack.mjs, which goes into the archives.
           node-version: "26.15.1"
-      - name: Build lang with itself, and test it
+      - name: Build osumium with itself, and test it
         run: sh bootstrap/build.sh build
       - name: Build the playground
         run: node web/build.mjs
@@ -52,13 +52,13 @@ jobs:
           node editors/vscode/build.mjs
           node editors/vscode/test.mjs
           cd editors/vscode/dist
-          npx --yes @vscode/vsce@4.1.1 package --no-dependencies -o "$GITHUB_WORKSPACE/dist/lang.vsix"
+          npx --yes @vscode/vsce@4.1.1 package --no-dependencies -o "$GITHUB_WORKSPACE/dist/osumium.vsix"
           cd "$GITHUB_WORKSPACE/dist"
-          sha256sum lang.vsix >lang.vsix.sha256
+          sha256sum osumium.vsix >osumium.vsix.sha256
           cat *.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: lang
+          name: osumium
           path: dist/
           if-no-files-found: error
 
@@ -77,7 +77,7 @@ jobs:
           node-version: "22"
       - uses: actions/download-artifact@v4
         with:
-          name: lang
+          name: osumium
           path: dist
       - name: Install with install.sh
         if: runner.os != 'Windows'
@@ -89,27 +89,27 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl -fs -o /dev/null --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/install.sh || { cat server.log; exit 1; }
-          export LANG_DOWNLOAD_BASE=http://127.0.0.1:8765
+          export OSUMIUM_DOWNLOAD_BASE=http://127.0.0.1:8765
 
           # As the README says, for someone who uses bash.
           curl -fsSL http://127.0.0.1:8765/install.sh | SHELL=/bin/bash sh
-          test "$("$HOME/.lang/bin/lang" eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
+          test "$("$HOME/.osumium/bin/osumium" eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
           # A new terminal finds it: on Linux an interactive bash, which
           # reads .bashrc; on macOS a login bash.
           if [ "$RUNNER_OS" = macOS ]; then
-            bash -lc 'lang --version'
+            bash -lc 'osumium --version'
           else
-            bash -ic 'lang --version'
+            bash -ic 'osumium --version'
           fi
 
           # And for someone who uses zsh, as on every new Mac.
           if command -v zsh >/dev/null; then
             curl -fsSL http://127.0.0.1:8765/install.sh | SHELL=/bin/zsh sh
-            zsh -ic 'lang --version'
+            zsh -ic 'osumium --version'
           fi
 
           # What it shows is the same on every computer.
-          node tests/command.mjs "$HOME/.lang/bin/lang"
+          node tests/command.mjs "$HOME/.osumium/bin/osumium"
       - name: Install with install.ps1
         if: runner.os == 'Windows'
         shell: pwsh
@@ -120,46 +120,46 @@ jobs:
           try {
             curl.exe -fs -o NUL --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/install.ps1
             if ($LASTEXITCODE) { Get-Content server.err; throw 'The server did not start' }
-            $env:LANG_DOWNLOAD_BASE = 'http://127.0.0.1:8765'
+            $env:OSUMIUM_DOWNLOAD_BASE = 'http://127.0.0.1:8765'
 
             # As the README says, in PowerShell 7.
             pwsh -NoProfile -Command 'irm http://127.0.0.1:8765/install.ps1 | iex'
-            $exe = Join-Path $env:LOCALAPPDATA 'lang\bin\lang.exe'
+            $exe = Join-Path $env:LOCALAPPDATA 'osumium\bin\osumium.exe'
             $out = & $exe eval '1500 W * 3 h -> kWh'
-            if ($out -ne '4.5 kWh') { throw "lang said: $out" }
+            if ($out -ne '4.5 kWh') { throw "osumium said: $out" }
             # New terminals find it.
             $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
             if (($userPath -split ';') -notcontains (Split-Path $exe)) { throw "It is not in PATH: $userPath" }
 
             # In Windows PowerShell 5.1, which every Windows has, the same way
             # and as a file, with the messages in Japanese.
-            $env:LANG_NO_MODIFY_PATH = '1'
-            $env:LANG_MESSAGES = 'ja'
+            $env:OSUMIUM_NO_MODIFY_PATH = '1'
+            $env:OSUMIUM_MESSAGES = 'ja'
             foreach ($way in 'iex', 'file') {
-              $env:LANG_INSTALL_DIR = Join-Path $env:RUNNER_TEMP "lang-$way"
+              $env:OSUMIUM_INSTALL_DIR = Join-Path $env:RUNNER_TEMP "osumium-$way"
               if ($way -eq 'iex') {
                 powershell -NoProfile -Command 'irm http://127.0.0.1:8765/install.ps1 | iex'
               } else {
                 powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
               }
               if ($LASTEXITCODE) { throw "Windows PowerShell ($way) stopped with $LASTEXITCODE" }
-              $out = & (Join-Path $env:LANG_INSTALL_DIR 'lang.exe') eval '1500 W * 3 h -> kWh'
-              if ($out -ne '4.5 kWh') { throw "lang said: $out" }
+              $out = & (Join-Path $env:OSUMIUM_INSTALL_DIR 'osumium.exe') eval '1500 W * 3 h -> kWh'
+              if ($out -ne '4.5 kWh') { throw "osumium said: $out" }
             }
 
             # A download that does not match its checksum is not installed.
             New-Item -ItemType Directory -Path dist/bad | Out-Null
-            Copy-Item dist/lang-windows-x64.zip dist/bad/
-            Set-Content -Path dist/bad/lang-windows-x64.zip.sha256 -Value ('0' * 64)
-            $env:LANG_DOWNLOAD_BASE = 'http://127.0.0.1:8765/bad'
-            $env:LANG_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'lang-bad'
-            $env:LANG_MESSAGES = 'en'
+            Copy-Item dist/osumium-windows-x64.zip dist/bad/
+            Set-Content -Path dist/bad/osumium-windows-x64.zip.sha256 -Value ('0' * 64)
+            $env:OSUMIUM_DOWNLOAD_BASE = 'http://127.0.0.1:8765/bad'
+            $env:OSUMIUM_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'osumium-bad'
+            $env:OSUMIUM_MESSAGES = 'en'
             pwsh -NoProfile -File install.ps1
             if ($LASTEXITCODE -ne 1) { throw "It should stop with 1, not $LASTEXITCODE" }
-            if (Test-Path $env:LANG_INSTALL_DIR) { throw 'It installed a download that did not match its checksum' }
+            if (Test-Path $env:OSUMIUM_INSTALL_DIR) { throw 'It installed a download that did not match its checksum' }
 
             # What it shows is the same on every computer.
-            Remove-Item Env:LANG_MESSAGES
+            Remove-Item Env:OSUMIUM_MESSAGES
             node tests/command.mjs $exe
             if ($LASTEXITCODE) { throw 'The tests of the command line failed' }
           } finally {
@@ -169,44 +169,44 @@ jobs:
       - name: Install the package for Debian and Ubuntu
         if: matrix.os == 'ubuntu-latest'
         run: |
-          sudo apt-get install -y ./dist/lang-linux-x64.deb
-          test "$(command -v lang)" = /usr/bin/lang
-          test "$(lang eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
-          dpkg --verify lang
-          # "Lang" among the applications opens the playground.
-          page=$(sed -n 's/^Exec=xdg-open //p' /usr/share/applications/lang.desktop)
-          cmp "$page" dist/lang-playground.html
+          sudo apt-get install -y ./dist/osumium-linux-x64.deb
+          test "$(command -v osumium)" = /usr/bin/osumium
+          test "$(osumium eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
+          dpkg --verify osumium
+          # "Osumium" among the applications opens the playground.
+          page=$(sed -n 's/^Exec=xdg-open //p' /usr/share/applications/osumium.desktop)
+          cmp "$page" dist/osumium-playground.html
           node tests/browsers.mjs firefox "$page" pictures/firefox.png
-          sudo apt-get remove -y lang
-          test ! -e /usr/bin/lang
-          test ! -e /usr/lib/lang
+          sudo apt-get remove -y osumium
+          test ! -e /usr/bin/osumium
+          test ! -e /usr/lib/osumium
 
       - name: Make the disk image for macOS, and install from it
         if: runner.os == 'macOS'
         run: |
           sh bootstrap/packages/macos/pack.sh dist
           image=$RUNNER_TEMP/image
-          app=$HOME/Applications/Lang.app
-          page="$HOME/Library/Application Support/Lang/playground.html"
+          app=$HOME/Applications/Osumium.app
+          page="$HOME/Library/Application Support/Osumium/playground.html"
           mkdir -p "$HOME/Applications"
-          hdiutil attach -nobrowse -mountpoint "$image" dist/lang-macos.dmg
+          hdiutil attach -nobrowse -mountpoint "$image" dist/osumium-macos.dmg
           test "$(readlink "$image/Applications")" = /Applications
-          cp -R "$image/Lang.app" "$app"
+          cp -R "$image/Osumium.app" "$app"
           hdiutil detach "$image"
           codesign --verify --strict "$app"
 
           # The command, out of the app.
-          rm -rf "$HOME/.lang"
-          SHELL=/bin/zsh "$app/Contents/MacOS/Lang" --install
-          test "$("$HOME/.lang/bin/lang" eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
+          rm -rf "$HOME/.osumium"
+          SHELL=/bin/zsh "$app/Contents/MacOS/Osumium" --install
+          test "$("$HOME/.osumium/bin/osumium" eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
           # Its archive for Intel; here Rosetta runs it.
-          tar -xzf dist/lang-macos-x64.tar.gz -C "$RUNNER_TEMP"
-          file "$RUNNER_TEMP/lang-macos-x64/lib/lang/node" | grep x86_64
-          test "$("$RUNNER_TEMP/lang-macos-x64/bin/lang" eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
+          tar -xzf dist/osumium-macos-x64.tar.gz -C "$RUNNER_TEMP"
+          file "$RUNNER_TEMP/osumium-macos-x64/lib/osumium/node" | grep x86_64
+          test "$("$RUNNER_TEMP/osumium-macos-x64/bin/osumium" eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
 
           # Opened as from the Finder, the app opens the playground.
           perl -e 'alarm 60; exec @ARGV' open -W "$app"
-          cmp "$page" dist/lang-playground.html
+          cmp "$page" dist/osumium-playground.html
           sudo safaridriver --enable
           node tests/browsers.mjs safari "$page" pictures/safari.png
 
@@ -214,38 +214,38 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $lang = Join-Path $env:LOCALAPPDATA 'lang'
-          $exe = Join-Path $lang 'bin\lang.exe'
-          $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Lang'
-          $link = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Lang.lnk'
+          $osumium = Join-Path $env:LOCALAPPDATA 'osumium'
+          $exe = Join-Path $osumium 'bin\osumium.exe'
+          $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Osumium'
+          $link = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Osumium.lnk'
           function Get-UserPath { (Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames') }
 
           # Someone with a long PATH, and names of variables in it.
-          Remove-Item -Recurse -Force $lang
+          Remove-Item -Recurse -Force $osumium
           $long = '%USERPROFILE%\AppData\Local\Microsoft\WindowsApps;' + ((1..60 | ForEach-Object { "C:\Tools\of somebody\number $_\bin" }) -join ';')
           Set-ItemProperty HKCU:\Environment -Name Path -Value $long -Type ExpandString
 
-          Start-Process -Wait -FilePath dist\lang-windows-x64.exe -ArgumentList '/S'
+          Start-Process -Wait -FilePath dist\osumium-windows-x64.exe -ArgumentList '/S'
           $out = & $exe eval '1500 W * 3 h -> kWh'
-          if ($out -ne '4.5 kWh') { throw "lang said: $out" }
-          if ((Get-UserPath) -ne "$long;$lang\bin") { throw "PATH is: $(Get-UserPath)" }
+          if ($out -ne '4.5 kWh') { throw "osumium said: $out" }
+          if ((Get-UserPath) -ne "$long;$osumium\bin") { throw "PATH is: $(Get-UserPath)" }
           $about = Get-ItemProperty $entry
           "$($about.DisplayName) $($about.DisplayVersion), $($about.EstimatedSize) KB"
-          # "Lang" in the Start menu opens the playground.
+          # "Osumium" in the Start menu opens the playground.
           $page = (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath
-          if ((Get-FileHash $page).Hash -ne (Get-FileHash dist\lang-playground.html).Hash) { throw "It opens $page" }
+          if ((Get-FileHash $page).Hash -ne (Get-FileHash dist\osumium-playground.html).Hash) { throw "It opens $page" }
           node tests/browsers.mjs edge $page pictures/edge.png
           if ($LASTEXITCODE) { throw 'The playground does not work in Edge' }
 
           # Once more, over the one that is there.
-          Start-Process -Wait -FilePath dist\lang-windows-x64.exe -ArgumentList '/S'
-          if ((Get-UserPath) -ne "$long;$lang\bin") { throw "PATH is: $(Get-UserPath)" }
+          Start-Process -Wait -FilePath dist\osumium-windows-x64.exe -ArgumentList '/S'
+          if ((Get-UserPath) -ne "$long;$osumium\bin") { throw "PATH is: $(Get-UserPath)" }
 
           # Everything goes away again. (The uninstaller works on after its
           # first program has ended.)
-          Start-Process -Wait -FilePath (Join-Path $lang 'uninstall.exe') -ArgumentList '/S'
-          for ($i = 0; $i -lt 60 -and (Test-Path $lang); $i++) { Start-Sleep 1 }
-          foreach ($left in $lang, $link, $entry) { if (Test-Path $left) { throw "$left is still there" } }
+          Start-Process -Wait -FilePath (Join-Path $osumium 'uninstall.exe') -ArgumentList '/S'
+          for ($i = 0; $i -lt 60 -and (Test-Path $osumium); $i++) { Start-Sleep 1 }
+          foreach ($left in $osumium, $link, $entry) { if (Test-Path $left) { throw "$left is still there" } }
           if ((Get-UserPath) -ne $long) { throw "PATH is: $(Get-UserPath)" }
 
       - name: Pictures of the windows on macOS
@@ -255,17 +255,17 @@ jobs:
           set -x
           mkdir -p pictures
           spctl --status || true
-          app=$HOME/Applications/Lang.app
+          app=$HOME/Applications/Osumium.app
           spctl --assess --type execute -vv "$app" || true
-          hdiutil attach dist/lang-macos.dmg
-          open /Volumes/Lang; sleep 5; screencapture -x pictures/image.png || true
+          hdiutil attach dist/osumium-macos.dmg
+          open /Volumes/Osumium; sleep 5; screencapture -x pictures/image.png || true
           for l in en ja; do
             defaults write -g AppleLanguages -array $l
-            rm -rf "$HOME/.lang" "$HOME/Library/Application Support/Lang/asked"
-            ("$app/Contents/MacOS/Lang" &) ; sleep 6; screencapture -x pictures/ask-$l.png || true
+            rm -rf "$HOME/.osumium" "$HOME/Library/Application Support/Osumium/asked"
+            ("$app/Contents/MacOS/Osumium" &) ; sleep 6; screencapture -x pictures/ask-$l.png || true
             pkill osascript || true; sleep 1
           done
-          echo done >"$HOME/Library/Application Support/Lang/asked"
+          echo done >"$HOME/Library/Application Support/Osumium/asked"
           sudo spctl --global-enable || true
           spctl --status || true
           xattr -w com.apple.quarantine '0081;00000000;Safari;' "$app"
@@ -284,7 +284,7 @@ jobs:
             $bmp.Save((Join-Path $PWD "pictures\$name.png"))
           }
           foreach ($l in 1033, 1041, 2052, 1042, 1034, 1036, 1046) {
-            $p = Start-Process -PassThru -FilePath dist\lang-windows-x64.exe -ArgumentList "/LANG=$l"
+            $p = Start-Process -PassThru -FilePath dist\osumium-windows-x64.exe -ArgumentList "/LANG=$l"
             Start-Sleep 4
             (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null
             Save-Picture "$l-1"
@@ -303,8 +303,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: runner.os == 'macOS'
         with:
-          name: lang-macos
-          path: dist/lang-macos.dmg*
+          name: osumium-macos
+          path: dist/osumium-macos.dmg*
           if-no-files-found: error
 
   publish:
@@ -316,20 +316,20 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the tag is the version of lang
+      - name: Check that the tag is the version of osumium
         run: |
-          version=$(sed -n 's/^let VERSION = "\(.*\)"$/\1/p' compiler/usage.lang)
+          version=$(sed -n 's/^let VERSION = "\(.*\)"$/\1/p' compiler/usage.os)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME, but compiler/usage.lang has version $version."
+            echo "::error::The tag is $GITHUB_REF_NAME, but compiler/usage.os has version $version."
             exit 1
           fi
       - uses: actions/download-artifact@v4
         with:
-          name: lang
+          name: osumium
           path: dist
       - uses: actions/download-artifact@v4
         with:
-          name: lang-macos
+          name: osumium-macos
           path: dist
       - name: Publish
         env:
@@ -337,4 +337,4 @@ jobs:
         run: |
           cp install.sh install.ps1 dist/
           sed "s|@TAG@|$GITHUB_REF_NAME|g; s|@REPO@|$GITHUB_REPOSITORY|g" bootstrap/packages/release.md >notes.md
-          gh release create "$GITHUB_REF_NAME" dist/* --title "Lang $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Osumium $GITHUB_REF_NAME" --notes-file notes.md --verify-tag

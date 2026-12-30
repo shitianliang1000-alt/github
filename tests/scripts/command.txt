@@ -1,45 +1,45 @@
-# How the lang command itself is used. After the files of a test (+++ name)
-# come lines that start with "$ lang", and what each of them shows.
+# How the osumium command itself is used. After the files of a test (+++ name)
+# come lines that start with "$ osumium", and what each of them shows.
 
 === a program with arguments
 +++ words.py
 import sys
 print(sys.argv[1:], len(sys.argv))
 sys.exit(5)
-$ lang words.py one "--lang" ja
+$ osumium words.py one "--lang" ja
 ['one', '--lang', 'ja'] 4
 exit 5
-$ lang run words.py
+$ osumium run words.py
 [] 1
 exit 5
 
-=== the same in C, and in Lang
+=== the same in C, and in Osumium
 +++ words.c
 #include <stdio.h>
 int main(int argc, char **argv) {
   for (int i = 0; i < argc; i++) puts(argv[i]);
   return argc;
 }
-+++ words.lang
++++ words.os
 print(args())
-$ lang words.c 日本 x
+$ osumium words.c 日本 x
 words.c
 日本
 x
 exit 3
-$ lang words.lang 日本 x
+$ osumium words.os 日本 x
 ["日本", "x"]
 
 === an executable, or a module
 +++ hello.c
 #include <stdio.h>
 int main(void) { puts("hello"); return 0; }
-$ lang build hello.c
-$ lang build hello.c hello.wasm
-$ lang check hello.c
+$ osumium build hello.c
+$ osumium build hello.c hello.wasm
+$ osumium check hello.c
 ✓ no problems found (1 file)
-$ lang build hello.c a b
-lang: what is b for? See lang --help
+$ osumium build hello.c a b
+osumium: what is b for? See osumium --help
 exit 2
 
 === only looking for mistakes
@@ -49,9 +49,9 @@ print("this does not run")
 print("this does not run either")
 if True
     pass
-$ lang check stop.py
+$ osumium check stop.py
 ✓ no problems found (1 file)
-$ lang check --lang none wrong.py
+$ osumium check --lang none wrong.py
   File "wrong.py", line 2
     if True
            ^
@@ -62,22 +62,22 @@ exit 1
 +++ tool
 #!/usr/bin/env python3
 print("a tool", 7 // 2)
-$ lang tool
+$ osumium tool
 a tool 3
 
 === names that are not there
 +++ folder/x.py
-$ lang nothing.py
-lang: there is no file nothing.py
+$ osumium nothing.py
+osumium: there is no file nothing.py
 exit 2
-$ lang folder
-lang: folder is a folder
+$ osumium folder
+osumium: folder is a folder
 exit 2
-$ lang --lang xx folder/x.py
-lang: --lang is one of en ja zh ko es fr pt none
+$ osumium --lang xx folder/x.py
+osumium: --lang is one of en ja zh ko es fr pt none
 exit 2
-$ lang --nothing folder/x.py
-lang: there is no option --nothing
+$ osumium --nothing folder/x.py
+osumium: there is no option --nothing
 exit 2
 
 === files next to the program
@@ -95,9 +95,9 @@ def shown(n): return f"{n:,} yen"
 int main(void) { printf("%d\n", TEA); return 0; }
 +++ shop/price.h
 #define TEA 150
-$ lang shop/main.py
+$ osumium shop/main.py
 150 yen
-$ lang shop/main.c
+$ osumium shop/main.c
 150
 
 === the language of explanations
@@ -107,7 +107,7 @@ int main(void) { return x; } // 合計
 int main(void) { return x; } // 计算
 +++ korean.c
 int main(void) { return x; } // 합계
-$ lang check comment.c
+$ osumium check comment.c
 comment.c: In function 'main':
 comment.c:1:25: error: 'x' undeclared (first use in this function)
     1 | int main(void) { return x; } // 合計
@@ -115,7 +115,7 @@ comment.c:1:25: error: 'x' undeclared (first use in this function)
       = 説明: 「x」という名前の変数は、まだ宣言されていません。つづりを確かめるか、使う前に「int x;」のように宣言してください
 comment.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
 exit 1
-$ lang check chinese.c
+$ osumium check chinese.c
 chinese.c: In function 'main':
 chinese.c:1:25: error: 'x' undeclared (first use in this function)
     1 | int main(void) { return x; } // 计算
@@ -123,7 +123,7 @@ chinese.c:1:25: error: 'x' undeclared (first use in this function)
       = 说明: 名字 'x' 还没有声明。请检查拼写，或者在使用之前先声明，例如 int x;
 chinese.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
 exit 1
-$ lang check korean.c
+$ osumium check korean.c
 korean.c: In function 'main':
 korean.c:1:25: error: 'x' undeclared (first use in this function)
     1 | int main(void) { return x; } // 합계
@@ -131,7 +131,7 @@ korean.c:1:25: error: 'x' undeclared (first use in this function)
       = 설명: 'x'라는 이름의 변수가 선언되지 않았습니다. 철자를 확인하거나, 쓰기 전에 int x; 처럼 선언하세요
 korean.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
 exit 1
-$ lang check --lang fr comment.c
+$ osumium check --lang fr comment.c
 comment.c: In function 'main':
 comment.c:1:25: error: 'x' undeclared (first use in this function)
     1 | int main(void) { return x; } // 合計
@@ -156,7 +156,7 @@ int main(void) {
   printf("%d %d\n", status >> 8, status & 127);
   return 0;
 }
-$ lang shell.c
+$ osumium shell.c
 before
 hi
 3 0

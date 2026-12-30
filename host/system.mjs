@@ -1,6 +1,6 @@
 // What programs ask the system for, with Node.js: the calls of Linux that the
 // runtime uses, with the same numbers. An executable asks Linux itself. Most
-// are only for programs written in C and Python (see `ask` in lang.mjs).
+// are only for programs written in C and Python (see `ask` in osumium.mjs).
 //
 // Each function gets `call`: number(i) is what the program gave as its i-th
 // argument, bytes(ptr, n) and put(ptr, bytes) read and write its memory, and
@@ -12,7 +12,7 @@ import * as path from "node:path";
 import * as crypto from "node:crypto";
 import * as os from "node:os";
 import { isatty } from "node:tty";
-import { ERRORS, localSeconds, startingCalls } from "./lang.mjs";
+import { ERRORS, localSeconds, startingCalls } from "./osumium.mjs";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -42,7 +42,7 @@ export function withPath(name, todo) {
 }
 
 // The names of the signals by the numbers that they have on Linux, which
-// programs in Lang use everywhere.
+// programs in Osumium use everywhere.
 export const SIGNALS = Object.fromEntries(("HUP INT QUIT ILL TRAP ABRT BUS FPE KILL USR1 SEGV USR2 "
   + "PIPE ALRM TERM STKFLT CHLD CONT STOP TSTP TTIN TTOU URG XCPU XFSZ VTALRM PROF WINCH IO PWR SYS")
   .split(" ").map((name, i) => [i + 1, `SIG${name}`]));
@@ -59,7 +59,7 @@ function variables(texts) {
 //   write    gets what the program writes (nothing: it goes to the screen)
 //   start    runs a module, for call 1005
 //   again    runs this program again, for call 1009
-//   deeper   called when the lang command needs a large stack from now on, for
+//   deeper   called when the osumium command needs a large stack from now on, for
 //            call 1017
 //   shell    runs a command of the shell, for calls 1004 and 1010
 //   run      runs another program, for call 1020
@@ -83,7 +83,7 @@ export function nodeSystem({
     return path.resolve(here, name) + (/[/\\]$/.test(name) ? path.sep : "");
   };
   const opened = (name, how, mode) => withPath(name, (at) => fs.openSync(at, how, mode));
-  // Programs in Lang get paths with /, on Windows too.
+  // Programs in Osumium get paths with /, on Windows too.
   const slashes = (name) => name.replaceAll(path.sep, "/");
   // What the last command of the shell wrote.
   let written = new Uint8Array(0);
@@ -97,7 +97,7 @@ export function nodeSystem({
       found.push(call.text(Number(name)));
     }
   };
-  // What the inputs of the interactive mode hand on (runtime/slots.lang).
+  // What the inputs of the interactive mode hand on (runtime/slots.os).
   const slots = new Map();
   // The files that the program has open. The first three are always there.
   const open = new Map([0, 1, 2].map((fd) => [fd, { fd, at: null }]));
@@ -454,7 +454,7 @@ export function nodeSystem({
       return 0;
     },
     // Runs another program from its start to its end, as
-    // runtime/python/modules/processes.lang asks: at the address are its
+    // runtime/python/modules/processes.os asks: at the address are its
     // words, its variables, its folder, what it gets to read and how much that
     // is, the ways of its input, its output and its errors, whether it is a
     // line for the shell of Windows, and how long it may take. After them come
@@ -501,7 +501,7 @@ export function nodeSystem({
       call.put(call.number(1), kept[call.number(0)]);
       return 0;
     },
-    // The slots of runtime/slots.lang: puts bytes in one, tells how many there
+    // The slots of runtime/slots.os: puts bytes in one, tells how many there
     // are in one, copies them, and swaps two.
     1012(call) {
       slots.set(call.number(0), call.bytes(call.number(1), call.number(2)).slice());

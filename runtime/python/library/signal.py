@@ -163,7 +163,7 @@ def _in_seconds(pair):
 
 
 def _no_clocks():
-    raise NotImplementedError("Lang does not have clocks that send signals on "
+    raise NotImplementedError("Osumium does not have clocks that send signals on "
                               "this system yet")
 
 
@@ -189,6 +189,6 @@ def alarm(seconds, /):
 
 def pause():
     if not _signals.beside():
-        raise NotImplementedError("Lang cannot wait for signals on this "
+        raise NotImplementedError("Osumium cannot wait for signals on this "
                                   "system yet")
     _signals.pause()

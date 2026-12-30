@@ -24,11 +24,11 @@ async function fixAll(document) {
 }
 
 async function newFile() {
-  const made = await vscode.workspace.openTextDocument({ language: "lang", content: say("first") });
+  const made = await vscode.workspace.openTextDocument({ language: "osumium", content: say("first") });
   await vscode.window.showTextDocument(made);
 }
 
-// Copies the text that teaches an AI how programs in Lang are written.
+// Copies the text that teaches an AI how programs in Osumium are written.
 async function teach() {
   await vscode.env.clipboard.writeText(ask("lesson", { getText: () => "" }));
   vscode.window.showInformationMessage(say("taught"));
@@ -39,13 +39,13 @@ export async function activate(context) {
   provideHelp(context);
   const commands = { ...provideRuns(context), fixAll, library };
   for (const [name, start] of Object.entries(commands)) {
-    context.subscriptions.push(vscode.commands.registerCommand(`lang.${name}`, async (uri) => {
+    context.subscriptions.push(vscode.commands.registerCommand(`osumium.${name}`, async (uri) => {
       const document = await documentFor(uri);
       if (document) await start(document);
     }));
   }
   context.subscriptions.push(
-    vscode.commands.registerCommand("lang.newFile", newFile),
-    vscode.commands.registerCommand("lang.teach", teach),
+    vscode.commands.registerCommand("osumium.newFile", newFile),
+    vscode.commands.registerCommand("osumium.teach", teach),
   );
 }

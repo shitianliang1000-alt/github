@@ -1,4 +1,4 @@
-# Puts a folder into the PATH of the person who installs Lang, or takes it out
+# Puts a folder into the PATH of the person who installs Osumium, or takes it out
 # again. windows.nsi runs it: what an installer can do by itself ends after
 # 1024 characters, and PATH is often longer.
 #

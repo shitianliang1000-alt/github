@@ -362,7 +362,7 @@ class QueueHandler(logging.Handler):
 class _NeedsNetwork(logging.Handler):
     def __init__(self, *args, **kwargs):
         raise NotImplementedError(f"{type(self).__name__} needs the network, "
-                                  "which programs in Lang do not have")
+                                  "which programs in Osumium do not have")
 
 
 class SocketHandler(_NeedsNetwork):

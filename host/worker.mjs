@@ -9,7 +9,7 @@
 //       program   its text
 //       files     what else is there: the texts or bytes of files, by name; or
 //       folder    where the program is on this computer (only with Node.js)
-//       command   the lang command as a module, and `runtime` the files that it
+//       command   the osumium command as a module, and `runtime` the files that it
 //                 needs, by name
 //       reader    the language of messages, where the program has none itself
 //   {start: true, colors}
@@ -20,9 +20,9 @@
 //     the line. Answers like {start}.
 //   {events}
 //     says what somebody did in the windows. Answers {windows}. Both this and
-//     {opened} have what runtime/windows.lang tells.
+//     {opened} have what runtime/windows.os tells.
 //   {run: arguments, files, folder, command, runtime, reader, colors}
-//     runs the lang command itself, and the programs that it starts. Answers
+//     runs the osumium command itself, and the programs that it starts. Answers
 //     {done}.
 //
 // {wrote} in an answer has the files that were written since the last one, for
@@ -31,7 +31,7 @@
 // in here.
 
 import { noting, runCommand as command } from "./command.mjs";
-import { CLOCK, inMemory, notes, open, pageSystem } from "./lang.mjs";
+import { CLOCK, inMemory, notes, open, pageSystem } from "./osumium.mjs";
 
 const MADE = "program.wasm";
 
@@ -108,7 +108,7 @@ export function serve(port, node = null) {
     };
   }
 
-  // Runs the lang command. What it starts runs here too, in its place.
+  // Runs the osumium command. What it starts runs here too, in its place.
   function runCommand(args, contents, { folder, files = {}, command: module, reader, colors = false }) {
     const write = (_, bytes) => print(bytes);
     return command(module, args, {

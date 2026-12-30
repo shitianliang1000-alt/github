@@ -1,5 +1,5 @@
-/* The standard headers for C programs that Lang runs. The functions are
-   written in Lang: see the files in runtime/c. */
+/* The standard headers for C programs that Osumium runs. The functions are
+   written in Osumium: see the files in runtime/c. */
 #pragma once
 
 typedef unsigned long size_t;

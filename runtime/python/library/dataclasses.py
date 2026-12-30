@@ -3,7 +3,7 @@ types that they list."""
 
 import copy as _copy
 import sys
-from _lang import data_init, values_of
+from _osumium import data_init, values_of
 from types import GenericAlias, MappingProxyType
 
 __all__ = ["dataclass", "field", "Field", "FrozenInstanceError", "InitVar",

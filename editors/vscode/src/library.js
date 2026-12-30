@@ -1,7 +1,7 @@
 // The library: the parts for windows, what a design can change, and the words
-// of Lang, as a list to choose from. What somebody chooses goes into the
-// program, where the cursor is. What there is comes from language/parts.lang,
-// and where it goes from language/placing.lang.
+// of Osumium, as a list to choose from. What somebody chooses goes into the
+// program, where the cursor is. What there is comes from language/parts.os,
+// and where it goes from language/placing.os.
 
 import * as vscode from "vscode";
 import { found } from "../../../web/src/finding.js";

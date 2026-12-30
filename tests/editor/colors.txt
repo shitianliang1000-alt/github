@@ -82,7 +82,7 @@ text "hello
 keyword if
 number 1
 
-=== signs Lang does not have are marked, and reading goes on
+=== signs Osumium does not have are marked, and reading goes on
 ? colors en
 x = 7 // 2
 y = 3 & 4 # and
@@ -122,14 +122,14 @@ built-in imprimir
 
 === imported files, and the product of matrices
 ? colors en
-import "lib/tax.lang"
-import "shops.lang" as shops
+import "lib/tax.os"
+import "shops.os" as shops
 print(tax.of(shops.sales @ vector([1, 2])))
 ---
 keyword import
-text "lib/tax.lang"
+text "lib/tax.os"
 keyword import
-text "shops.lang"
+text "shops.os"
 keyword as
 module shops
 built-in print

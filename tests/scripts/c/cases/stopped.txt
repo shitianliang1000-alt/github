@@ -1,4 +1,4 @@
-// only lang: gcc's programs say nothing here, or go on with wrong values.
+// only osumium: gcc's programs say nothing here, or go on with wrong values.
 === division by zero
 #include <stdio.h>
 int half(int n, int d) {

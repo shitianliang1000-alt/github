@@ -26,7 +26,7 @@ print(read_text("data/a.txt"))
 
 === the line that asks for a permission goes after the first lines
 ? problems es
-#!/usr/bin/env lang
+#!/usr/bin/env osumium
 # lang: es
 imprimir(leer_archivo("notas/a.txt"))
 ---
@@ -216,13 +216,13 @@ fn f() {
 print(f(), 2 box)
 ---
 
-=== a unit that Lang knows in other letters
+=== a unit that Osumium knows in other letters
 ? problems en
 print(5 KM, 3 Kg -> g)
 ---
-1:7-1:11 warning unit: 'KM' is not a unit that Lang knows
+1:7-1:11 warning unit: 'KM' is not a unit that Osumium knows
   did you mean 'km'?
-1:13-1:17 warning unit: 'Kg' is not a unit that Lang knows
+1:13-1:17 warning unit: 'Kg' is not a unit that Osumium knows
   did you mean 'kg'?
 
 === 100% of a number
@@ -259,7 +259,7 @@ print($-5)
 print(`hello there`)
 ---
 1:7-1:8 error syntax: unexpected character '`'
-  in Lang this is written: "hello there"
+  in Osumium this is written: "hello there"
   1:7-1:20 becomes "\"hello there\""
 
 === a keyword as a name, and how to write it

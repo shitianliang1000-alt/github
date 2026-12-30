@@ -3,23 +3,23 @@
 # how to write it instead.
 
 === a number has no comma in it
-+++ 買い物.lang
++++ 買い物.os
 合計 = 1,500円 + 980円
 表示(合計)
-+++ shopping.lang
++++ shopping.os
 price = 1,500
 print(max(1,234.50, 99))
-$ lang 買い物.lang
+$ osumium 買い物.os
 エラー[書き方]: 数の中にカンマは書けません
-  --> 買い物.lang:1:6
+  --> 買い物.os:1:6
   |
 1 | 合計 = 1,500円 + 980円
   |        ^^^^^
   = ヒント: 1 つの数なら 1500 と書き、2 つの値ならカンマのあとに空白を入れます
 exit 1
-$ lang shopping.lang
+$ osumium shopping.os
 error[syntax]: a number has no comma in it
-  --> shopping.lang:1:9
+  --> shopping.os:1:9
   |
 1 | price = 1,500
   |         ^^^^^
@@ -27,43 +27,43 @@ error[syntax]: a number has no comma in it
 exit 1
 
 === a time of day and an address are no amounts
-+++ 予定.lang
++++ 予定.os
 開始 = 9時15分
 表示(17時30分 - 開始)
 住所 = 1丁目2番地
-+++ hours.lang
++++ hours.os
 print(1時間30分 + 45分)
-$ lang 予定.lang
+$ osumium 予定.os
 エラー[書き方]: 「9時15分」は数として読めません
-  --> 予定.lang:1:6
+  --> 予定.os:1:6
   |
 1 | 開始 = 9時15分
   |        ^^^^^^^
   = ヒント: 時刻は 時刻("9時15分") と書いてください
 exit 1
-$ lang hours.lang
+$ osumium hours.os
 2.25時間
 
 === a percentage comes after what it is of
-+++ tax.lang
++++ tax.os
 price = 1000円
 print(price + 10%, price * 10%, price * 110%)
 print(10% + price)
-+++ 税.lang
++++ 税.os
 値段 = 1000円
 表示(10% + 値段)
-$ lang tax.lang
+$ osumium tax.os
 1100円 100円 1100円
 error[unit]: units do not match: 10% (plain number) and 1000円 (money (JPY)) cannot be added
-  --> tax.lang:3:7
+  --> tax.os:3:7
   |
 3 | print(10% + price)
   |       ^^^^^^^^^^^
   = hint: the percentage comes after the amount: 1000円 + 10%
 exit 1
-$ lang 税.lang
+$ osumium 税.os
 エラー[単位]: 単位が合いません: 10%（単位なしの数）と 1000円（お金 (JPY)）は足せません
-  --> 税.lang:2:4
+  --> 税.os:2:4
   |
 2 | 表示(10% + 値段)
   |      ^^^^^^^^^^
@@ -71,24 +71,24 @@ $ lang 税.lang
 exit 1
 
 === 100% of a number is the number itself
-+++ share.lang
++++ share.os
 part = 3 / 4
 print(part * 100%)
 print(part -> %)
-$ lang share.lang
+$ osumium share.os
 0.75
 75%
-$ lang check share.lang
+$ osumium check share.os
 warning[unit]: 100% of a number is the number itself
-  --> share.lang:2:7
+  --> share.os:2:7
   |
 2 | print(part * 100%)
   |       ^^^^^^^^^^^
   = hint: to show it as a percentage, write part -> %
 no errors, 1 warning
-$ lang --lang ja check share.lang
+$ osumium --lang ja check share.os
 警告[単位]: 100% を掛けても、数は変わりません
-  --> share.lang:2:7
+  --> share.os:2:7
   |
 2 | print(part * 100%)
   |       ^^^^^^^^^^^
@@ -96,23 +96,23 @@ $ lang --lang ja check share.lang
 エラーなし、警告 1 件
 
 === two currencies need an exchange rate
-+++ travel.lang
++++ travel.os
 print($5 * 150円/$)
 print($5 + 1000円)
-+++ compare.lang
++++ compare.os
 print($5 > 100円)
-$ lang travel.lang
+$ osumium travel.os
 750円
 error[unit]: units do not match: $5 (money (USD)) and 1000円 (money (JPY)) cannot be added
-  --> travel.lang:2:7
+  --> travel.os:2:7
   |
 2 | print($5 + 1000円)
   |       ^^^^^^^^^^^
   = hint: different currencies: multiply by an exchange rate (e.g. $5 * 150円/$)
 exit 1
-$ lang compare.lang
+$ osumium compare.os
 error[unit]: cannot compare $5 (money (USD)) with 100円 (money (JPY))
-  --> compare.lang:1:7
+  --> compare.os:1:7
   |
 1 | print($5 > 100円)
   |       ^^^^^^^^^^
@@ -120,52 +120,52 @@ error[unit]: cannot compare $5 (money (USD)) with 100円 (money (JPY))
 exit 1
 
 === an amount of money and a plain number
-+++ add.lang
++++ add.os
 print(1000円 + 500)
-+++ equal.lang
++++ equal.os
 price = 1000円
 if price == 1000 {
   print("that is it")
 }
-+++ zero.lang
++++ zero.os
 price = 0円
 print(price == 0, 0 + 500円)
-$ lang add.lang
+$ osumium add.os
 error[unit]: a quantity (1000円) and a plain number cannot be added
-  --> add.lang:1:7
+  --> add.os:1:7
   |
 1 | print(1000円 + 500)
   |       ^^^^^^^^^^^^
   = hint: give the number a unit too (e.g. 500円)
 exit 1
-$ lang equal.lang
+$ osumium equal.os
 error[unit]: cannot compare a quantity with a plain number: 1000円 and 1000
-  --> equal.lang:2:4
+  --> equal.os:2:4
   |
 2 | if price == 1000 {
   |    ^^^^^^^^^^^^^
   = hint: give the number a unit too (e.g. 1000円)
 exit 1
-$ lang zero.lang
+$ osumium zero.os
 true 500円
 
 === temperatures on two scales
-+++ weather.lang
++++ weather.os
 print(20°C < 70°F)
 print(20°C - 50°F)
-$ lang weather.lang
+$ osumium weather.os
 true
 error[unit]: 20°C and 50°F are on different temperature scales
-  --> weather.lang:2:7
+  --> weather.os:2:7
   |
 2 | print(20°C - 50°F)
   |       ^^^^^^^^^^^
   = hint: convert one of them first: (50°F -> °C)
 exit 1
-$ lang --lang ja weather.lang
+$ osumium --lang ja weather.os
 true
 エラー[単位]: 20°C と 50°F は温度の目盛りが違います
-  --> weather.lang:2:7
+  --> weather.os:2:7
   |
 2 | print(20°C - 50°F)
   |       ^^^^^^^^^^^
@@ -173,126 +173,126 @@ true
 exit 1
 
 === units that are spelled in another way
-+++ run.lang
++++ run.os
 print(5 KM + 3 km)
-+++ length.lang
++++ length.os
 print(3 metrs + 1 m)
-+++ inches.lang
++++ inches.os
 print(5 cm -> in)
-+++ apples.lang
++++ apples.os
 print(5 apples + 3 oranges)
-$ lang run.lang
+$ osumium run.os
 error[unit]: units do not match: 5 KM (KM) and 3 km (length) cannot be added
-  --> run.lang:1:7
+  --> run.os:1:7
   |
 1 | print(5 KM + 3 km)
   |       ^^^^^^^^^^^
   = hint: did you mean 'km'?
 exit 1
-$ lang check run.lang
-warning[unit]: 'KM' is not a unit that Lang knows
-  --> run.lang:1:7
+$ osumium check run.os
+warning[unit]: 'KM' is not a unit that Osumium knows
+  --> run.os:1:7
   |
 1 | print(5 KM + 3 km)
   |       ^^^^
   = hint: did you mean 'km'?
 no errors, 1 warning
-$ lang length.lang
+$ osumium length.os
 error[unit]: units do not match: 3 metrs (metrs) and 1 m (length) cannot be added
-  --> length.lang:1:7
+  --> length.os:1:7
   |
 1 | print(3 metrs + 1 m)
   |       ^^^^^^^^^^^^^
   = hint: did you mean 'metre'?
 exit 1
-$ lang inches.lang
+$ osumium inches.os
 error[syntax]: unexpected 'in' (expected a unit)
-  --> inches.lang:1:15
+  --> inches.os:1:15
   |
 1 | print(5 cm -> in)
   |               ^^
   = hint: for inches write inch
 exit 1
-$ lang apples.lang
+$ osumium apples.os
 error[unit]: units do not match: 5 apples (apples) and 3 oranges (oranges) cannot be added
-  --> apples.lang:1:7
+  --> apples.os:1:7
   |
 1 | print(5 apples + 3 oranges)
   |       ^^^^^^^^^^^^^^^^^^^^
-  = hint: 'apples' is not a unit that Lang knows, so it goes only with itself
+  = hint: 'apples' is not a unit that Osumium knows, so it goes only with itself
 exit 1
 
 === a variable is no unit
-+++ 割り勘.lang
++++ 割り勘.os
 人数 = 4
 表示(1000円/人数)
-+++ double.lang
++++ double.os
 x = 21
 print(2x)
-+++ speed.lang
++++ speed.os
 h = 2
 print(60 km/h)
-+++ fruit.lang
++++ fruit.os
 apples = 5 apples
 print(apples + 3 apples)
-$ lang 割り勘.lang
+$ osumium 割り勘.os
 エラー[単位]: 「人数」はこのプログラムの変数なので、単位にはできません
-  --> 割り勘.lang:2:4
+  --> 割り勘.os:2:4
   |
 2 | 表示(1000円/人数)
   |      ^^^^^^^^^^^
   = ヒント: 変数で計算するには 1000円 / 人数 と書きます
 1 件の問題があるため実行しませんでした。
 exit 1
-$ lang double.lang
+$ osumium double.os
 error[unit]: 'x' is a variable of this program, so it cannot be a unit
-  --> double.lang:2:7
+  --> double.os:2:7
   |
 2 | print(2x)
   |       ^^
   = hint: to calculate with the variable, write 2 * x
 not run: 1 problem found.
 exit 1
-$ lang speed.lang
+$ osumium speed.os
 60 km/h
-$ lang check speed.lang
+$ osumium check speed.os
 warning[unit]: 'h' is the unit here, not the variable
-  --> speed.lang:2:7
+  --> speed.os:2:7
   |
 2 | print(60 km/h)
   |       ^^^^^^^
   = hint: to calculate with the variable, write 60 km / h
 no errors, 1 warning
-$ lang fruit.lang
+$ osumium fruit.os
 8 apples
 
 === what could be read in two ways
-+++ half.lang
++++ half.os
 print(1/2 h)
-+++ area.lang
++++ area.os
 print(3 m² ^ 2)
-+++ power.lang
++++ power.os
 n = 2
 print(3 m ^ n)
-$ lang half.lang
+$ osumium half.os
 error[syntax]: '1/2 h' can be read in two ways
-  --> half.lang:1:7
+  --> half.os:1:7
   |
 1 | print(1/2 h)
   |       ^^^^^
   = hint: write 1 h / 2 or 1 / (2 h)
 exit 1
-$ lang area.lang
+$ osumium area.os
 error[syntax]: '3 m² ^ 2' can be read in two ways
-  --> area.lang:1:7
+  --> area.os:1:7
   |
 1 | print(3 m² ^ 2)
   |       ^^^^^^^^
   = hint: did you mean '(3 m²) ^ 2'?
 exit 1
-$ lang power.lang
+$ osumium power.os
 error[syntax]: '3 m ^ n' can be read in two ways
-  --> power.lang:2:7
+  --> power.os:2:7
   |
 2 | print(3 m ^ n)
   |       ^^^^^^^
@@ -300,23 +300,23 @@ error[syntax]: '3 m ^ n' can be read in two ways
 exit 1
 
 === the minus and the money sign
-+++ minus.lang
++++ minus.os
 print(-$5 + $20, num("$-5"))
 print($-5)
-+++ sign.lang
++++ sign.os
 x = 5
 print($x)
-$ lang minus.lang
+$ osumium minus.os
 error[syntax]: unexpected '-' (expected a number)
-  --> minus.lang:2:8
+  --> minus.os:2:8
   |
 2 | print($-5)
   |        ^
   = hint: did you mean '-$5'?
 exit 1
-$ lang sign.lang
+$ osumium sign.os
 error[syntax]: unexpected 'x' (expected a number)
-  --> sign.lang:2:8
+  --> sign.os:2:8
   |
 2 | print($x)
   |        ^
@@ -329,19 +329,19 @@ name,price,count
 apple,120,3
 grapes,,1
 pear,98,2
-+++ sum.lang
++++ sum.os
 needs files.read "."
 print(sum(read_csv("prices.csv"), row => row.price))
-+++ product.lang
++++ product.os
 needs files.read "."
 for row in read_csv("prices.csv") {
   print(row.name, row.price * row.count)
 }
-+++ 合計.lang
++++ 合計.os
 必要 ファイル.読む "."
 商品 = CSV読込("prices.csv")
 表示(合計(商品, 品 => 品.price))
-+++ checked.lang
++++ checked.os
 needs files.read "."
 for row in read_csv("prices.csv") {
   if row.price != nil {
@@ -350,55 +350,55 @@ for row in read_csv("prices.csv") {
     print(row.name, "has no price")
   }
 }
-+++ text.lang
++++ text.os
 print("120" * 2)
 print("120" - 20)
-+++ 文字.lang
++++ 文字.os
 値段 = ["120円", "80円"]
 表示(合計(値段, x => 数値(x)))
 表示(合計(値段))
-$ lang --allow sum.lang
+$ osumium --allow sum.os
 error[type]: sum needs numbers, but one of the values is nil
-  --> sum.lang:2:7
+  --> sum.os:2:7
   |
 2 | print(sum(read_csv("prices.csv"), row => row.price))
   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = hint: nil means that there is no value, as in an empty cell of a table; check with x != nil first
 exit 1
-$ lang --allow product.lang
+$ osumium --allow product.os
 apple 360
 error[type]: nil and number cannot be multiplied
-  --> product.lang:3:19
+  --> product.os:3:19
   |
 3 |   print(row.name, row.price * row.count)
   |                   ^^^^^^^^^^^^^^^^^^^^^
   = hint: nil means that there is no value, as in an empty cell of a table; check with x != nil first
 exit 1
-$ lang --allow 合計.lang
+$ osumium --allow 合計.os
 エラー[型]: 合計 は数を計算しますが、値の中に nil があります
-  --> 合計.lang:3:4
+  --> 合計.os:3:4
   |
 3 | 表示(合計(商品, 品 => 品.price))
   |      ^^^^^^^^^^^^^^^^^^^^^^^^^^
   = ヒント: nil は「値がない」という意味です（表の空のセルなど）。先に x != 無 で確かめます
 exit 1
-$ lang --allow checked.lang
+$ osumium --allow checked.os
 apple 360
 grapes has no price
 pear 196
-$ lang text.lang
+$ osumium text.os
 120120
 error[type]: string and number cannot be subtracted
-  --> text.lang:2:7
+  --> text.os:2:7
   |
 2 | print("120" - 20)
   |       ^^^^^^^^^^
   = hint: "120" is text; num("120") makes a number of it
 exit 1
-$ lang 文字.lang
+$ osumium 文字.os
 200円
 エラー[型]: 合計 は数を計算しますが、値の中に "120円" があります
-  --> 文字.lang:3:4
+  --> 文字.os:3:4
   |
 3 | 表示(合計(値段))
   |      ^^^^^^^^^^
@@ -413,31 +413,31 @@ grapes,1,280
 +++ prices.tsv
 name	price
 apple	120	3
-+++ read.lang
++++ read.os
 needs files.read "."
 print(read_csv("prices.csv"))
-+++ tabs.lang
++++ tabs.os
 needs files.read "."
 print(read_csv("prices.tsv"))
-$ lang --allow read.lang
+$ osumium --allow read.os
 error[file]: line 3 of 'prices.csv' has 3 cells, but there are only 2 columns
-  --> read.lang:2:7
+  --> read.os:2:7
   |
 2 | print(read_csv("prices.csv"))
   |       ^^^^^^^^^^^^^^^^^^^^^^
   = hint: a cell that has a comma in it needs quotes: "1,500"
 exit 1
-$ lang --lang ja --allow read.lang
+$ osumium --lang ja --allow read.os
 エラー[ファイル]: 「prices.csv」の 3 行目にはセルが 3 個ありますが、列は 2 個しかありません
-  --> read.lang:2:7
+  --> read.os:2:7
   |
 2 | print(read_csv("prices.csv"))
   |       ^^^^^^^^^^^^^^^^^^^^^^
   = ヒント: カンマを含むセルは引用符で囲みます: "1,500"
 exit 1
-$ lang --allow tabs.lang
+$ osumium --allow tabs.os
 error[file]: line 2 of 'prices.tsv' has 3 cells, but there are only 2 columns
-  --> tabs.lang:2:7
+  --> tabs.os:2:7
   |
 2 | print(read_csv("prices.tsv"))
   |       ^^^^^^^^^^^^^^^^^^^^^^

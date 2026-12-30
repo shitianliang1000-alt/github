@@ -1,5 +1,5 @@
-How people write who know Python, JavaScript or C: what Lang says, and what
-`lang fix` makes of it. See tests/language.mjs for the format.
+How people write who know Python, JavaScript or C: what Osumium says, and what
+`osumium fix` makes of it. See tests/language.mjs for the format.
 
 === words for nil, true and false
 ? mend en
@@ -85,7 +85,7 @@ try { x = num("a") } catch (e) { print(e) }
 1 changes
 try { x = num("a") } catch e { print(e) }
 
-=== range leaves out its end, and Lang does not
+=== range leaves out its end, and Osumium does not
 ? mend en
 for i in range(3) { print(i) }
 for i in range(1, 11) { print(i) }
@@ -202,14 +202,14 @@ print("x is {x}")
 print("%.2f" % 3.14159)
 ---
 1:14-1:15 error syntax: % means percent here
-  in Lang this is written: format(x, 2)
+  in Osumium this is written: format(x, 2)
 
 === a text with places for values
 ? problems en
 print("{:.2f}".format(3.14159))
 ---
 1:9-1:10 error syntax: unexpected ':' (expected a value (number, string, name, …))
-  in Lang this is written: format(x, 2)
+  in Osumium this is written: format(x, 2)
 
 === comments
 ? mend en
@@ -277,7 +277,7 @@ if x > 3 then
 end
 ---
 2:14-3:1 error syntax: unexpected end of line (expected {)
-  in Lang this is written: if x > 3 then { … }
+  in Osumium this is written: if x > 3 then { … }
   2:14-2:14 becomes " {"
   4:1-4:4 becomes "}"
 
@@ -312,7 +312,7 @@ print(0..4)
 squares = {n: n * n for n in [1, 2]}
 ---
 1:21-1:24 error syntax: unexpected 'for' (expected })
-  in Lang this is written: for x in xs { m[x] = x * 2 }
+  in Osumium this is written: for x in xs { m[x] = x * 2 }
 
 === a part of a list
 ? mend en
@@ -349,7 +349,7 @@ print(sorted(xs, x => -x), sorted(xs, "desc"))
 print("a", end="")
 ---
 1:15-1:16 error syntax: unexpected '=' (expected ))
-  in Lang this is written: print(join(xs, " "))
+  in Osumium this is written: print(join(xs, " "))
 
 === a text that joins a list
 ? mend en
@@ -434,7 +434,7 @@ class Dog {
 }
 ---
 2:15-2:19 error syntax: 'self' is a keyword and cannot be used as a name
-  in Lang this is written: class Dog { name … }
+  in Osumium this is written: class Dog { name … }
   2:3-2:47 becomes "name"
 
 === and its methods
@@ -459,14 +459,14 @@ print(Dog("Pochi").bark())
 switch 3 { case 1: print("a") }
 ---
 1:18-1:19 error syntax: unexpected ':' (expected end of line)
-  in Lang this is written: match x { 1 => print("one"); else => print("many") }
+  in Osumium this is written: match x { 1 => print("one"); else => print("many") }
 
 === enumerate
 ? problems en
 for i, x in enumerate(["a", "b"]) { print(i, x) }
 ---
 1:13-1:34 error name: 'enumerate' is never defined
-  in Lang this is written: for i, x in ["a", "b"] { … }
+  in Osumium this is written: for i, x in ["a", "b"] { … }
   1:13-1:34 becomes "[\"a\", \"b\"]"
   1:43-1:44 becomes "i - 1"
 
@@ -476,14 +476,14 @@ row = {n: 1}
 print(row?.n)
 ---
 2:10-2:11 error syntax: unexpected character '?'
-  in Lang this is written: get(x, "name")
+  in Osumium this is written: get(x, "name")
 
 === printf
 ? problems en
 printf("%d", 3)
 ---
 1:1-1:7 error name: 'printf' is never defined
-  in Lang this is written: print("x = {x}")
+  in Osumium this is written: print("x = {x}")
 
 === a function that is not there
 ? problems en
@@ -491,16 +491,16 @@ x = 2.5
 print(x.toFixed(2), [1].forEach(print))
 ---
 2:7-2:16 error name: there is no function named 'toFixed'
-  in Lang this is written: format(x, 2)
+  in Osumium this is written: format(x, 2)
 2:21-2:32 error name: there is no function named 'forEach'
-  in Lang this is written: for x in xs { print(x) }
+  in Osumium this is written: for x in xs { print(x) }
 
-=== a method that Lang does not have
+=== a method that Osumium does not have
 ? problems en
 "a".zfill(3)
 ---
 1:1-1:10 error name: there is no function named 'zfill'
-  in Lang this is written: format(num("a"), "000")
+  in Osumium this is written: format(num("a"), "000")
   1:1-1:13 becomes "format(num(\"a\"), \"000\")"
 
 === if after then
@@ -508,7 +508,7 @@ print(x.toFixed(2), [1].forEach(print))
 if 2 > 1 then if 3 > 1 then print(1) else print(2)
 ---
 1:15-1:17 error syntax: unexpected 'if' (expected {)
-  in Lang this is written: if 2 > 1 then { … }
+  in Osumium this is written: if 2 > 1 then { … }
 
 === a colon in Japanese
 ? mend ja
@@ -552,7 +552,7 @@ for 値段 in [100, 250]:
 print(f"合計: {合計額:.0f}円")
 ---
 2:21-2:22 error 書き方: ここに「:」は書けません（{が必要です）
-  Lang ではこう書きます: for 値段 in [100, 250] { … }
+  Osumium ではこう書きます: for 値段 in [100, 250] { … }
   2:21-2:22 becomes " {"
   3:14-3:14 becomes "\n}"
 
@@ -564,7 +564,7 @@ print(f"合計: {合計額:.0f}円")
     总数 += i
 ---
 3:19-3:20 error 语法: 这里不能写“:”（需要 {）
-  在 Lang 中这样写：对于 i 在 range(1, 4) { … }
+  在 Osumium 中这样写：对于 i 在 range(1, 4) { … }
   3:19-3:20 becomes " {"
   4:12-4:12 becomes "\n}"
 
@@ -575,7 +575,7 @@ print(f"合計: {合計額:.0f}円")
 출력("합격" if 점수 >= 60 else "불합격")
 ---
 3:9-3:11 error 문법: 예상하지 못한 'if' () 필요)
-  Lang에서는 이렇게 씁니다: if 점수 >= 60 then "합격" else "불합격"
+  Osumium에서는 이렇게 씁니다: if 점수 >= 60 then "합격" else "불합격"
   3:4-3:31 becomes "if 점수 >= 60 then \"합격\" else \"불합격\""
 
 === in Spanish
@@ -586,7 +586,7 @@ mostrar([n.upper() for n in nombres])
 mostrar(nombres[0:1])
 ---
 3:20-3:23 error sintaxis: «for» inesperado (se esperaba ])
-  en Lang se escribe así: map(nombres, n => n.upper())
+  en Osumium se escribe así: map(nombres, n => n.upper())
   3:9-3:37 becomes "map(nombres, n => n.upper())"
 
 === in French
@@ -597,7 +597,7 @@ x++
 afficher(x === 4)
 ---
 3:4-4:1 error syntaxe: fin de ligne inattendue (il fallait une valeur (nombre, texte, nom…))
-  en Lang, cela s'écrit ainsi : x += 1
+  en Osumium, cela s'écrit ainsi : x += 1
   3:2-3:4 becomes " += 1"
 
 === in Portuguese
@@ -607,7 +607,7 @@ const taxa = 10
 mostrar(taxa, None)
 ---
 2:12-2:13 error sintaxe: “=” inesperado (esperava-se o fim da linha)
-  em Lang isto se escreve assim: taxa = 10
+  em Osumium isto se escreve assim: taxa = 10
   2:1-2:7 becomes ""
 
 === a class with its fields set in a function
@@ -667,7 +667,7 @@ class Box {
 }
 ---
 2:14-2:15 error syntax: unexpected '(' (expected end of line)
-  in Lang this is written: class Dog { name; fn greet() { print("{self.name}: Woof!") } }
+  in Osumium this is written: class Dog { name; fn greet() { print("{self.name}: Woof!") } }
 
 === if __name__ == "__main__"
 ? mend en
@@ -801,7 +801,7 @@ x = 1
 do { x += 1 } while (x < 3)
 ---
 2:15-2:20 error syntax: unexpected 'while' (expected end of line)
-  in Lang this is written: while true { x += 1; if x > 3 { break } }
+  in Osumium this is written: while true { x += 1; if x > 3 { break } }
 
 === unless
 ? problems en
@@ -809,7 +809,7 @@ x = 1
 unless x > 3 { print(x) }
 ---
 2:1-2:7 error name: 'unless' is never defined
-  in Lang this is written: if not (x > 3) { print(x) }
+  in Osumium this is written: if not (x > 3) { print(x) }
 
 === a comment after a number
 ? mend en
@@ -820,7 +820,7 @@ y = 10 // 5
 x = 10 # 5 items
 y = floor(10 / 5)
 
-=== a module that Lang does not have
+=== a module that Osumium does not have
 ? problems en
 print(os.getcwd())
 ---
@@ -846,13 +846,13 @@ name = "Tea"; price = 1234.5; share = 0.256
 print("{align(name, 10, "left")}{align(format(price, 2), 12, "right")}")
 print("{format(7, "000")}|{format(share -> %, 1)}|{format(price, 0)}|{align(name, 9, "center")}|{align(42, 6, "right")}")
 
-=== and those that Lang cannot write
+=== and those that Osumium cannot write
 ? problems en
 name = "Tea"
 print(f"{name:*^20}")
 ---
 2:8-2:21 error syntax: unexpected '"{name:*^20}"' (expected ))
-  in Lang this is written: "{name:*^20}"
+  in Osumium this is written: "{name:*^20}"
   2:7-2:8 becomes ""
 
 === methods that fill a text up
@@ -949,7 +949,7 @@ for name, price in pairs {
 }
 ---
 2:1-2:25 warning value: 'name' is the number 1, 2, 3, … here, and 'price' the whole item, such as ["tea", 3]
-  in Lang this is written: for row in pairs { name = row[1]; price = row[2]; … }
+  in Osumium this is written: for row in pairs { name = row[1]; price = row[2]; … }
   2:1-2:27 becomes "for row in pairs {\n    name = row[1]; price = row[2]"
 
 === nothing to say where the second name is used as the list that it is
@@ -1004,7 +1004,7 @@ print(sorted(xs, "desc"), sorted(xs, x => -x), round(3.14159, 2))
 表示(半角(住所))
 ---
 2:4-2:6 error 名前: 「半角」という名前はどこにも定義されていません
-  Lang ではこう書きます: 正規化(text)
+  Osumium ではこう書きます: 正規化(text)
 
 === the largest first in other languages
 ? mend es
@@ -1032,7 +1032,7 @@ write_csv("b.csv", df, ",")
 write_csv("c.csv", df, ",")
 print(read_csv("d.csv"))
 
-=== what Lang cannot be told about a file
+=== what Osumium cannot be told about a file
 ? problems en
 needs files.read "."
 needs files.write "."
@@ -1153,14 +1153,14 @@ out = []
 out = out + rows
 write_csv("b.csv", out)
 
-=== files whose way of Python Lang has not
+=== files whose way of Python Osumium has not
 ? problems en
 with open("a.csv") as f:
     for row in csv.reader(f):
         print(row[0])
 ---
 1:20-1:22 error syntax: unexpected 'as' (expected end of line)
-  in Lang this is written: rows = read_csv("a.csv")
+  in Osumium this is written: rows = read_csv("a.csv")
 
 === and two more
 ? problems en
@@ -1168,7 +1168,7 @@ with open("a.txt") as f:
     first = f.readline()
 ---
 1:20-1:22 error syntax: unexpected 'as' (expected end of line)
-  in Lang this is written: text = read_text("a.txt")
+  in Osumium this is written: text = read_text("a.txt")
 
 === and one that writes
 ? problems en
@@ -1176,7 +1176,7 @@ with open("a.bin", "wb") as f:
     f.write(data)
 ---
 1:26-1:28 error syntax: unexpected 'as' (expected end of line)
-  in Lang this is written: text = read_text("notes.txt")
+  in Osumium this is written: text = read_text("notes.txt")
 
 === a comma before the decimals, by replacing the point
 ? mend en
@@ -1197,7 +1197,7 @@ total = 1234.5
 imprimir(formatar(total, 2).replace(".", ","))
 ---
 2:10-2:46 error valor: 1,234.50 já tem vírgulas entre os milhares, e isto daria 1,234,50
-  em Lang isto se escreve assim: formatar(total, 2, ",")
+  em Osumium isto se escreve assim: formatar(total, 2, ",")
   2:10-2:46 becomes "formatar(total, 2, \",\")"
 
 === a table the way pandas works with it
@@ -1264,7 +1264,7 @@ needs files.read "."
 data = read_json("a.json")
 ---
 2:8-2:17 error name: 'read_json' is never defined
-  in Lang this is written: json_parse(read_text("data.json"))
+  in Osumium this is written: json_parse(read_text("data.json"))
 1:1-1:21 warning permission: the declared permission 'files.read' is never used
 
 === a program of Python counts from 0: its positions, and the numbers of a loop
@@ -1322,7 +1322,7 @@ for i in 1..xs.length {
 }
 print(xs.map((x, i) => x * (i - 1)), xs[1]);
 
-=== the positions of one list, in a program that is written in Lang
+=== the positions of one list, in a program that is written in Osumium
 ? problems en
 row = ["tea", 300]
 print(row[0], row[1])
@@ -1442,13 +1442,13 @@ xs = xs.push(3)
 zs = sort(xs)
 ---
 2:9-2:13 error type: 'sort' gives no value, so nothing can be calculated with it
-  in Lang this is written: sorted
+  in Osumium this is written: sorted
   2:9-2:13 becomes "sorted"
 3:1-3:16 error type: 'push' gives no value, so nothing can be calculated with it
-  in Lang this is written: xs.push(3)
+  in Osumium this is written: xs.push(3)
   3:1-3:16 becomes "xs.push(3)"
 4:6-4:10 error type: 'sort' gives no value, so nothing can be calculated with it
-  in Lang this is written: sorted
+  in Osumium this is written: sorted
   4:6-4:10 becomes "sorted"
 
 === the function comes last
@@ -1475,9 +1475,9 @@ rows = [{shop: "A", price: 3}]
 print(SUMIF(rows, "A", rows), VLOOKUP("A", rows, 2))
 ---
 2:7-2:12 error name: 'SUMIF' is never defined
-  in Lang this is written: sum(filter(rows, row => row.shop == "A").price)
+  in Osumium this is written: sum(filter(rows, row => row.shop == "A").price)
 2:31-2:38 error name: 'VLOOKUP' is never defined
-  in Lang this is written: first(filter(rows, row => row.item == "tea")).price
+  in Osumium this is written: first(filter(rows, row => row.item == "tea")).price
 
 === in Japanese
 ? problems ja
@@ -1486,18 +1486,18 @@ print(SUMIF(rows, "A", rows), VLOOKUP("A", rows, 2))
 表示(月末())
 ---
 2:1-2:3 error 名前: 「集計」という名前はどこにも定義されていません
-  Lang ではこう書きます: グループ分け(rows, row => row.shop, rows => 合計(rows.price))
+  Osumium ではこう書きます: グループ分け(rows, row => row.shop, rows => 合計(rows.price))
 3:4-3:6 error 名前: 「月末」という名前はどこにも定義されていません
-  Lang ではこう書きます: 日付(day.year, day.month, 1) + 1 month - 1 day
+  Osumium ではこう書きます: 日付(day.year, day.month, 1) + 1 month - 1 day
 
 === a program cannot reach the network
 ? problems en
 page = fetch("https://example.com")
 ---
 1:8-1:13 error name: 'fetch' is never defined
-  a program in Lang cannot reach the network: save the data in a file, and read that
+  a program in Osumium cannot reach the network: save the data in a file, and read that
 
-=== a word that Lang does not have is no slip in one that it has
+=== a word that Osumium does not have is no slip in one that it has
 ? problems en
 print(hash(3), next(4), object(5))
 ---

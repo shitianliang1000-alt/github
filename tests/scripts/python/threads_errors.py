@@ -1,4 +1,4 @@
-# needs threads, only lang: an error in a thread, without the lines of the
+# needs threads, only osumium: an error in a thread, without the lines of the
 # modules that Python shows between
 import threading
 from concurrent.futures import ThreadPoolExecutor

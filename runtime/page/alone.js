@@ -1,5 +1,5 @@
-// Runs a program that is in the page itself, as `lang build app.lang app.html`
-// makes it. What comes before this is ../../host/lang.mjs and window.js.
+// Runs a program that is in the page itself, as `osumium build app.os app.html`
+// makes it. What comes before this is ../../host/osumium.mjs and window.js.
 
 const about = document.getElementById("program");
 const unpacked = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));

@@ -2,12 +2,12 @@
 
 [English](scripts.en.md)
 
-`lang` コマンドは、Lang のプログラムだけでなく、Python（`.py`）と C（`.c`）で書いたプログラムも
+`osumium` コマンドは、Osumium のプログラムだけでなく、Python（`.py`）と C（`.c`）で書いたプログラムも
 そのまま動かします。Python も C のコンパイラも入れておく必要はありません。
 
 ```sh
-lang prices.py
-lang mean.c
+osumium prices.py
+osumium mean.c
 ```
 
 まちがいがあったときは、**その言語のことば**でエラーを出します。Python のプログラムなら
@@ -15,7 +15,7 @@ Python の、C のプログラムなら gcc の形です。C では、その下�
 プログラムに書いてある文字から言葉を選び、`--lang ja` のように指定することもできます
 （`en` `ja` `zh` `ko` `es` `fr` `pt`、いらないときは `none`）。
 
-VS Code の拡張機能とブラウザのプレイグラウンドが動かすのは、まだ Lang だけです。
+VS Code の拡張機能とブラウザのプレイグラウンドが動かすのは、まだ Osumium だけです。
 
 ## Python のエラー
 
@@ -30,7 +30,7 @@ print(total(["りんご", "ぶどう"]))
 ```
 
 ```text
-$ lang prices.py
+$ osumium prices.py
 200
 Traceback (most recent call last):
   File "/home/hanako/prices.py", line 7, in <module>
@@ -62,7 +62,7 @@ int main(void) {
 ```
 
 ```text
-$ lang apples.c
+$ osumium apples.c
 apples.c: In function 'main':
 apples.c:5:5: error: expected ',' or ';' before 'printf'
     5 |     printf("りんごは %d 個\n", apples);
@@ -71,7 +71,7 @@ apples.c:5:5: error: expected ',' or ';' before 'printf'
 ```
 
 動かしてから分かるまちがいは、C では何も言わずに止まったり、おかしな値のまま進んだりします。
-Lang は場所を教えます。
+Osumium は場所を教えます。
 
 ```c
 #include <stdio.h>
@@ -88,7 +88,7 @@ int main(void) {
 ```
 
 ```text
-$ lang --lang ja mean.c
+$ osumium --lang ja mean.c
 75
 mean.c:4:16: runtime error: division by zero
     4 |     return sum / count;
@@ -102,9 +102,9 @@ mean.c:4:16: runtime error: division by zero
 ## 実行ファイルやモジュールにする
 
 ```sh
-lang build mean.c mean          # x86-64 の Linux で動く実行ファイル
-lang build mean.c mean.wasm     # WebAssembly のモジュール
-lang check mean.c               # まちがいを調べるだけ
+osumium build mean.c mean          # x86-64 の Linux で動く実行ファイル
+osumium build mean.c mean.wasm     # WebAssembly のモジュール
+osumium check mean.c               # まちがいを調べるだけ
 ```
 
 `build` で作ったファイルには、ほかに何もいりません。
@@ -117,15 +117,15 @@ lang check mean.c               # まちがいを調べるだけ
 | 正しく書いたプログラムの出力と、終わりの番号 | 手本と同じ | 手本と同じ |
 | 動かす前に見つかるまちがい | 文も場所も手本と同じ | 文と場所は手本と同じで、下に説明が付く。警告は、よくあるものだけ |
 | 動かしているときのまちがい | 例外の文も、たどった場所も手本と同じ | C では決まっていないので、手本とは違う。0 での割り算、大きさの分かる配列の外、2 回の `free` などは、場所を教えて止まる。見つけられないものもある |
-| まだできないもの | そこに来たときにエラー。`NotImplementedError` か `AttributeError` か、「Lang does not have this module of Python yet」の付いた `ModuleNotFoundError` | 動かす前に、「not supported by Lang yet」か「Lang does not have …」のエラー |
+| まだできないもの | そこに来たときにエラー。`NotImplementedError` か `AttributeError` か、「Osumium does not have this module of Python yet」の付いた `ModuleNotFoundError` | 動かす前に、「not supported by Osumium yet」か「Osumium does not have …」のエラー |
 | 約束しないもの | 速さ、使うメモリ、`id()` の値、文字列の集合の並び順、`math` の最後の 1 桁 | 速さ、使うメモリ、アドレス、値を入れていない変数の中身 |
 
 まだできないものを、黙って飛ばしたり、違う結果で動かしたりはしません。もしそうなったら、
-Lang のまちがいです。[教えてください](https://github.com/shitianliang1000-alt/github/issues)。
+Osumium のまちがいです。[教えてください](https://github.com/shitianliang1000-alt/github/issues)。
 
-[互換性の約束](compatibility.ja.md)に入るのは、`.lang` のプログラムだけです。Python と C の
+[互換性の約束](compatibility.ja.md)に入るのは、`.os` のプログラムだけです。Python と C の
 プログラムの動きは、手本に近づけるために、どのバージョンでも変わることがあります。
-[権限](spec.ja.md#権限)も、`.lang` のプログラムだけのものです。
+[権限](spec.ja.md#権限)も、`.os` のプログラムだけのものです。
 
 ## できること、まだできないこと
 
@@ -169,7 +169,7 @@ Lang のまちがいです。[教えてください](https://github.com/shitianl
   動かしてよいプログラムだけを動かしてください。
 - `math` の計算は、最後の1桁が python3 と違うことがあります。
 - Python と同じく、スレッドは一度に 1 つずつ動きます。macOS・Windows・ARM64 では Node.js が
-  スクリプトを動かすので、スレッドには Node.js 25 以降が要ります。ダウンロードした Lang には
+  スクリプトを動かすので、スレッドには Node.js 25 以降が要ります。ダウンロードした Osumium には
   入っています。
 - `asyncio` でネットワークは使えません。
 - `__del__` は呼ばれません。使わなくなったジェネレータも閉じないので、その中の `finally` は
@@ -188,9 +188,9 @@ Lang のまちがいです。[教えてください](https://github.com/shitianl
 python3 と比べました。
 
 ```sh
-node tests/scripts.mjs build/lang
-node tests/scripts.mjs build/lang.wasm
+node tests/scripts.mjs build/osumium
+node tests/scripts.mjs build/osumium.wasm
 ```
 
-Python と C を読む部分も、動かすのに必要な部品も、すべて Lang で書いてあります
+Python と C を読む部分も、動かすのに必要な部品も、すべて Osumium で書いてあります
 （[中身](../bootstrap/README.ja.md#中身)）。

@@ -1,8 +1,8 @@
-# The Lang language
+# The Osumium language
 
 [日本語](spec.ja.md) · [Guide](guide.en.md) · [Functions and keywords](reference.md) · [Compatibility](compatibility.en.md)
 
-This page says exactly what a Lang program means. To learn Lang, start with the [guide](guide.en.md), which goes step by step. This page is for looking up details, and for people who work on Lang itself.
+This page says exactly what an Osumium program means. To learn Osumium, start with the [guide](guide.en.md), which goes step by step. This page is for looking up details, and for people who work on Osumium itself.
 
 The examples are tests. For every change, each of them is run as an executable file and as WebAssembly, and has to print what is shown below it both times.
 
@@ -28,7 +28,7 @@ An **error** in this page stops the program with a message, unless the program [
 
 ## The text of a program
 
-A program is a text file whose name ends in `.lang`. It is written in UTF-8; UTF-16 with a byte order mark and Shift_JIS are recognized too.
+A program is a text file whose name ends in `.os`. It is written in UTF-8; UTF-16 with a byte order mark and Shift_JIS are recognized too.
 
 ### Lines and comments
 
@@ -43,7 +43,7 @@ A line that starts with `+` or `-` is a statement of its own; put the sign at th
 
 `#` starts a comment, which ends with the line.
 
-```lang
+```osumium
 total = 1 +
   2
 smallest = [3, 1, 2]
@@ -93,12 +93,12 @@ This page uses the English words. Everything it says is true for the others as w
 Characters can look the same on the screen and still be different ones for a computer. For names, these are the rules:
 
 - **The same letter makes the same name, however it is written.** `é` can be one character, or an `e` and an accent; `が` and the syllables of hangul can be written in parts as well. All of these are one name.
-- **Another letter makes another name, even if it looks the same.** The Latin `a` and the Cyrillic `а` are two letters, and so are `カ` and `力`. When a name that is not defined looks just like another one, the error says which letter is different. `lang check` and the editors warn about two names that look the same, and a program does not run when it gives a function or a variable a name that only looks like that of a built-in function with more than two letters.
-- **Characters that nobody sees are errors.** That goes for a space without a width in the code, which `lang fix` takes away. Characters that turn the direction of the letters could make a program look like another one, so they are errors in comments and texts too. A text that needs one has its number: `\u{202e}`.
+- **Another letter makes another name, even if it looks the same.** The Latin `a` and the Cyrillic `а` are two letters, and so are `カ` and `力`. When a name that is not defined looks just like another one, the error says which letter is different. `osumium check` and the editors warn about two names that look the same, and a program does not run when it gives a function or a variable a name that only looks like that of a built-in function with more than two letters.
+- **Characters that nobody sees are errors.** That goes for a space without a width in the code, which `osumium fix` takes away. Characters that turn the direction of the letters could make a program look like another one, so they are errors in comments and texts too. A text that needs one has its number: `\u{202e}`.
 
 Texts are compared and counted as they are written. An `é` of two characters is not equal to one of a single character, and an emoji may be made of several:
 
-```lang
+```osumium
 print("é" == "e\u{301}", len("e\u{301}"), len("👨‍👩‍👧"))
 ```
 
@@ -132,7 +132,7 @@ A text stands between `"…"`, `'…'`, `“…”`, `‘…’`, `「…」` or
 
 A `\` before anything else is just a `\`. Where the two quotation marks differ, texts can hold pairs of them: `「「a」と「b」」`.
 
-```lang
+```osumium
 name = "Hana"
 print("{name} is {2 * 6} and has {["a cat", 1]}, in braces: {{ }}")
 print('\u{3042}\\n', "one\ntwo")
@@ -238,7 +238,7 @@ A text is a row of Unicode characters, and its length and positions count those.
 
 Lists, maps and objects can change. Giving one to another name, or to a function, does not copy it: both then mean the same one. All other values never change.
 
-```lang
+```osumium
 xs = [1, 2]
 ys = xs
 push(ys, 3)
@@ -264,7 +264,7 @@ A number is either exact, a whole number or a fraction of any size, or approxima
 - An approximate result that is too large is `∞` for `+ - *`, and an error for `/` and `^`.
 - `approx(x)` makes a number approximate. `exact(x)` gives the exact number with the shortest decimal that stands for the approximate one.
 
-```lang
+```osumium
 print(0.1 + 0.2 == 0.3, 1 / 3 * 3 == 1, 2 ^ 100)
 print((3 ^ 2000 + 1) / 3 ^ 2000 == 1, (3 ^ 2200 + 1) / 3 ^ 2200 == 1)
 print(sqrt(16) / 3 * 3 == 4, sqrt(2) ^ 2 == 2, round(sqrt(2) ^ 2, 9) == 2)
@@ -284,7 +284,7 @@ Nothing is rounded on its own. `round(x)` gives the nearest whole number, and `r
 
 A quantity is rounded in its own unit, and a percentage in percent.
 
-```lang
+```osumium
 print(round(2.5), round(-2.5), round(2.4), round(1.005, 2), round(1250, -2))
 print(floor(-2.5), ceil(-2.5), floor(2.999, 2), round(1 / 3, 2) * 3)
 ```
@@ -306,7 +306,7 @@ print(floor(-2.5), ceil(-2.5), floor(2.999, 2), round(1 / 3, 2) * 3)
 - **An object**: what its method `str` gives, if it has one. Without one, and inside a list, `Name(field: value, …)`.
 - **A function or a class**: its name between `<` and `>`. The words around the name depend on the language of the messages.
 
-```lang
+```osumium
 print(1 / 8, 2 / 3, 1 / 3000000, -7 / 3)
 print(sqrt(2), sqrt(2) * 10 ^ 15, approx(1 / 4))
 print(["a\nb", nil, 1..3, {x: 1, "x y": 2}])
@@ -340,7 +340,7 @@ The other rules:
 
 `<`, `<=`, `>`, `>=`, `sort`, `min` and `max` compare numbers, quantities of the same kind, and percentages with numbers; anything with a unit can be compared with 0. Of two dates the earlier one is smaller. Texts are compared character by character, by the numbers of the characters. `false` is smaller than `true`. Lists are compared item by item, and when one is the start of the other, the shorter one is smaller. Everything else is an error.
 
-```lang
+```osumium
 print({a: 1, b: 2} == {b: 2, a: 1}, 1..3 == [1, 2, 3], "a" == 1, nil == false)
 print("Z" < "a", [1, 2] < [1, 3], [1] < [1, 0], sorted(["b", "a", "C"]))
 print(1 < "2")
@@ -350,7 +350,7 @@ print(1 < "2")
 true true false false
 true true true ["C", "a", "b"]
 error[type]: cannot order a number and a string
-  --> example.lang:3
+  --> example.os:3
 ```
 
 ## Names
@@ -364,7 +364,7 @@ A name gets a value by `=`, `let`, `var`, `for`, `fn`, `class`, `import`, `catch
 - The names of built-in functions, and `pi`, are used when there is no variable of that name. So a program can use them for itself. A call always means a function: after `total = sum(xs)` or even `sum = sum(xs)`, `sum(ys)` still adds up, because the variable is only a number.
 - A name that gets no value anywhere in the file is an error before the program starts. Reading one that has no value yet is an error when it happens.
 
-```lang
+```osumium
 count = 0
 fn add(n) {
   count += n
@@ -379,7 +379,7 @@ print(count)
 5
 ```
 
-```lang
+```osumium
 let limit = 10
 print(limit)
 limit = 20
@@ -387,22 +387,22 @@ limit = 20
 
 ```text
 error[name]: 'limit' is a constant (let) and cannot be changed
-  --> example.lang:3
+  --> example.os:3
 ```
 
-```lang
+```osumium
 print("start")
 print(cuont)
 ```
 
 ```text
 error[name]: 'cuont' is never defined
-  --> example.lang:2
+  --> example.os:2
 ```
 
 A function keeps the variables around it, not their values at that time:
 
-```lang
+```osumium
 fn counter() {
   n = 0
   () => { n += 1; n }
@@ -447,7 +447,7 @@ The parts of an expression are worked out from left to right, each once. These a
 
 Anything else is an error: dividing by 0, a result that is not defined (`sqrt(-1)`), other kinds of values. For quantities and percentages see [Units](#units).
 
-```lang
+```osumium
 print(7 / 2, -7 mod 3, 7 mod -3, 2 ^ -1, 8 ^ (1 / 3), (-8) ^ (1 / 3))
 print("n = " + 5, "ab" * 2, [1] + [2, 3], [0] * 3, {a: 1, b: 1} + {b: 2})
 print(1 / 0)
@@ -457,7 +457,7 @@ print(1 / 0)
 3.5 2 -2 0.5 2 -2
 n = 5 abab [1, 2, 3] [0, 0, 0] {a: 1, b: 2}
 error[math]: division by zero
-  --> example.lang:3
+  --> example.os:3
 ```
 
 ### Conditions
@@ -468,7 +468,7 @@ A condition is `true` or `false`; `nil` counts as `false`. Any other value is an
 
 `x not in xs` is `not (x in xs)`. `x in xs` is true when a list has an item equal to `x`, a map has the key `x`, a text contains the text `x`, or `x` is a whole number of the range. A quantity and a range cannot be compared, which is an error.
 
-```lang
+```osumium
 age = 15
 print(13 <= age < 20, age in 1..12, "ab" in "cabin", "a" in {a: nil})
 print(nil or age > 10, not nil)
@@ -479,7 +479,7 @@ if age { print("?") }
 true false true true
 true true
 error[type]: a condition must be true or false, but got 15 (number)
-  --> example.lang:4
+  --> example.os:4
 ```
 
 ### Ranges
@@ -494,7 +494,7 @@ A list of maps has a column of every key: `rows["price"]` is the list of all pri
 
 A position that does not exist is an error, and so is a key that is not there; `get(m, key, default)` gives a default instead. Characters of a text can be read, not changed.
 
-```lang
+```osumium
 xs = [10, 20, 30, 40]
 print(xs[1], xs[-1], xs[2..3], xs[-2..-1], xs[3..9], xs[4..2])
 print("hello"[2..3], (5..9)[2])
@@ -509,7 +509,7 @@ print(xs[i])
 el 6
 [10, "new", 30, 40]
 error[index]: positions start at 1 (there is no [0])
-  --> example.lang:7
+  --> example.os:7
 ```
 
 Where a program says `xs[0]`, this is found before it starts.
@@ -526,7 +526,7 @@ In an empty list every column is empty, so that `sum(rows.price)` is 0. Columns 
 
 In the same way `x.name(a, b)` calls what is in the map or object, or is `name(x, a, b)`.
 
-```lang
+```osumium
 p = {name: "Hana", greet: other => "Hi, {other}!"}
 print(p.name, p.greet("Ken"), p.len)
 rows = [{item: "Tea", price: $3}, {item: "Cake", price: $4.50}]
@@ -556,7 +556,7 @@ Values are compared as with `<` and `==`: a quantity and a pattern without a uni
 
 `else` or `_` fits everything, and comes last.
 
-```lang
+```osumium
 fn even(n) => n mod 2 == 0
 fn kind(x) => match x {
   0 => "nothing"
@@ -588,16 +588,16 @@ What would run with another meaning than its writer had in mind is an error befo
 
 For `1,500` and `007` see [numbers](#numbers), for `100円 == 100` and `"5" == 5` [equal values](#equal-values), for `1/2 h` [writing units](#writing-them).
 
-What may be meant as it is written does not stop the program. `lang check` and the editors warn about it:
+What may be meant as it is written does not stop the program. `osumium check` and the editors warn about it:
 
 - `[3 -1]` holds one value, a difference, and not two.
 - `1.250 €` is 1.25 €, as a point always stands before the decimals. Many countries write 1250 € like that. Where such an amount is compared or rounded, there is no warning.
 - `a + b` for two texts that somebody typed, and `a * 3`: `5` and `3` make `53`, not `8`.
 - A variable with the name of a function of the program or of an imported file. From then on the name stands for the value.
-- `for name, price in [("tea", 3), …]`. In Python this takes the pairs apart; in Lang the first name counts.
+- `for name, price in [("tea", 3), …]`. In Python this takes the pairs apart; in Osumium the first name counts.
 - A value that nobody uses, such as a line with nothing but `x == 2`, or one that starts with `+`.
 
-```lang
+```osumium
 print(2026 / 2 / 1)
 people = input("How many people? ")
 print($120 / people)
@@ -605,12 +605,12 @@ print($120 / people)
 
 ```text
 error[type]: 'people' is a text: 'input' gives what somebody types as a text
-  --> example.lang:3
+  --> example.os:3
 ```
 
 ## Units
 
-A quantity is a number with a unit. The [reference](reference.md) and `lang help` say which functions work with them; [a page of its own](units.md) lists the units that Lang knows, with their names in seven languages: length, area, volume, mass, time, speed, temperature, energy, power, pressure, frequency, electricity, angles, data and money.
+A quantity is a number with a unit. The [reference](reference.md) and `osumium help` say which functions work with them; [a page of its own](units.md) lists the units that Osumium knows, with their names in seven languages: length, area, volume, mass, time, speed, temperature, energy, power, pressure, frequency, electricity, angles, data and money.
 
 The name of a unit means the same in every program, whatever its language. That is why words that differ between languages are no units: `libra` and `livre` (a weight or money), `once` (an ounce or eleven), `mil` (a thousand or a million).
 
@@ -633,13 +633,13 @@ The name of a unit means the same in every program, whatever its language. That 
 | `a ^ n` | for a whole `n` |
 | `a -> unit` | the same amount in another unit of the same kind |
 
-Some units are two others in one word, and Lang knows it when they are multiplied or divided: `60 mph * 2 h` is `120 mi`, `100 W * 3 h` is `300 Wh`, `1 kWh / 100 W` is `10 h`, `1500 W / 100 V` is `15 A` and `5 GB / 100 Mbps` is `400 s`.
+Some units are two others in one word, and Osumium knows it when they are multiplied or divided: `60 mph * 2 h` is `120 mi`, `100 W * 3 h` is `300 Wh`, `1 kWh / 100 W` is `10 h`, `1500 W / 100 V` is `15 A` and `5 GB / 100 Mbps` is `400 s`.
 
 A plain number does not go with a quantity, and neither do quantities of different kinds: adding, comparing or converting them is an error. Only 0 is the same in every unit. It can be added to any quantity, compared with it and converted, so that a sum can begin with `0`.
 
-Converting is exact. A quantity is shown with a space before a unit that starts with a Latin or Greek letter, and without one otherwise. The names of units that Lang knows change with the number, by the rules of their language: `1 day`, `2 days`, `1.5 days`, but `1.5 jour`. Below the line of a fraction there is always one of them: `10 kWh/day`.
+Converting is exact. A quantity is shown with a space before a unit that starts with a Latin or Greek letter, and without one otherwise. The names of units that Osumium knows change with the number, by the rules of their language: `1 day`, `2 days`, `1.5 days`, but `1.5 jour`. Below the line of a fraction there is always one of them: `10 kWh/day`.
 
-```lang
+```osumium
 print(5 km + 300 m, 90 km / 2 h, 3 m * 4 m, 10 m / 2 m, 1.5 h -> min)
 print(1時間30分 + 45分, 60 km/h * 20 min, 3万円 + 5000円, 3 m ^ 2, (3 m) ^ 2)
 print(3 apples + 2 apples, 12 dozen, 0 + 300円, 0 -> km)
@@ -651,10 +651,10 @@ print(5 km + 1 kg)
 2.25時間 20 km 3.5万円 3 m² 9 m²
 5 apples 144 300円 0 km
 error[unit]: units do not match: 5 km (length) and 1 kg (mass) cannot be added
-  --> example.lang:4
+  --> example.os:4
 ```
 
-```lang
+```osumium
 people = 4
 print(1000円 / people)
 print(1000円/people)
@@ -662,7 +662,7 @@ print(1000円/people)
 
 ```text
 error[unit]: 'people' is a variable of this program, so it cannot be a unit
-  --> example.lang:3
+  --> example.os:3
 ```
 
 ### Percentages
@@ -680,7 +680,7 @@ error[unit]: 'people' is a variable of this program, so it cannot be a unit
 - The percentage comes after the amount: `10% + 1000円` is an error.
 - Each percentage is of what stands before it. `1000円 + 10% - 10%` takes 10 percent off 1100円, and `1000円 + 8% + 2%` is not `1000円 + (8% + 2%)`.
 
-```lang
+```osumium
 print(1000円 + 10%, 1000円 - 10%, 1000円 * 10%, 1000 + 1000 * 10%)
 print(1000円 + 10% - 10%, 1000円 + 8% + 2%, 1000円 + (8% + 2%))
 print(10% + 5%, 50% * 10%, 10% * 3, 10% == 0.1, 45 / 60 -> %)
@@ -692,7 +692,7 @@ print(10% + 1000円)
 990円 1101.6円 1100円
 15% 5% 0.3 true 75%
 error[unit]: units do not match: 10% (plain number) and 1000円 (money (JPY)) cannot be added
-  --> example.lang:4
+  --> example.os:4
 ```
 
 ### Temperatures
@@ -704,7 +704,7 @@ A temperature is a point on its scale: °C, °F or K. `->` gives the same point 
 - `avg` takes all values on the scale of the first one.
 - In a unit with `/` or `*`, degrees are differences: `10 °C/h -> °F/h` is `18°F/h`.
 
-```lang
+```osumium
 print(20 °C -> °F, 20 °C + 5 °C, 30 °C - 20 °C, 20 °C < 70 °F)
 print((30 °C -> °F) - (20 °C -> °F), avg([20 °C, 68 °F]), 10 °C/h -> °F/h)
 print(20 °C + 9 °F)
@@ -714,16 +714,16 @@ print(20 °C + 9 °F)
 68°F 25°C 10°C true
 18°F 20°C 18°F/h
 error[unit]: 20°C and 9°F are on different temperature scales
-  --> example.lang:3
+  --> example.os:3
 ```
 
 ### Money
 
-Each currency is a unit of its own kind. Lang knows no exchange rates; a program that has one can write `$5 * 150円/$`. The sign of a currency can stand before the number or after it, and an amount is shown the way it was written: `$5`, `¥1000`, `5 €`, `0.30 €/kWh`. Both mean the same, and a sum is shown like its first amount: `5 € + €2` is `7 €`. `¥` is always the yen, and `元` the yuan.
+Each currency is a unit of its own kind. Osumium knows no exchange rates; a program that has one can write `$5 * 150円/$`. The sign of a currency can stand before the number or after it, and an amount is shown the way it was written: `$5`, `¥1000`, `5 €`, `0.30 €/kWh`. Both mean the same, and a sum is shown like its first amount: `5 € + €2` is `7 €`. `¥` is always the yen, and `元` the yuan.
 
 **Nothing is rounded on its own.** 8 percent of 98円 are 7.84円, and a third of 1000円 is exactly a third. A program says itself where it [rounds](#rounding), since that decides who pays: tax for each article or for the sum, and who gets the yen that is left over.
 
-```lang
+```osumium
 price = 98円
 print(price * 8%, price + 8%, floor(price + 8%))
 print("three times:", floor(price + 8%) * 3, "or for all together:", floor(price * 3 + 8%))
@@ -741,7 +741,7 @@ three times: 315円 or for all together: 317円
 each 3333円, and 1円 is left
 333.333333333333…円 true 750円
 error[unit]: units do not match: $5 (money (USD)) and 1000円 (money (JPY)) cannot be added
-  --> example.lang:9
+  --> example.os:9
 ```
 
 Amounts with one decimal place are shown with a second one: `$5.50`. Yen, won, dong and Chilean pesos have no cents, so theirs stay as they are.
@@ -755,7 +755,7 @@ Amounts with one decimal place are shown with a second one: `$5.50`. Yen, won, d
 
 ## Dates
 
-A date is a day of the calendar, without a time of day. Lang uses the present (Gregorian) calendar for all years from 1 to 9999.
+A date is a day of the calendar, without a time of day. Osumium uses the present (Gregorian) calendar for all years from 1 to 9999.
 
 ### Writing and reading them
 
@@ -783,7 +783,7 @@ A plain number cannot be added to a date, because it could mean days or months. 
 
 `a..b` holds every day from `a` to `b`. With it a loop goes through the days, `in` asks whether a day is among them, and `match` finds the time in which a day lies.
 
-```lang
+```osumium
 due = 2026-01-31
 print(due + 1 month, due - 2 weeks, due.weekday, format(due, "d/m/yyyy"))
 print(2026-12-29 - due, years_between(1985-04-12, 2026-12-29))
@@ -799,7 +799,7 @@ print(date("29/12/2026", "d/m/y") == 2026-12-29, date("5/6/2026"))
 2027-01-01 false
 2027-01-02 false
 error[type]: cannot read '5/6/2026' as a date
-  --> example.lang:5
+  --> example.os:5
 ```
 
 ### Times of day
@@ -808,7 +808,7 @@ A time of day is the time since midnight, a quantity in hours. `time(text)` read
 
 `now()` gives a map with the date and the time of day: `now().hour`.
 
-```lang
+```osumium
 worked = time("17:45") - time("9:00") - 45 min
 print(worked, format(worked, "h:mm"), worked * $20/h)
 ```
@@ -819,7 +819,7 @@ print(worked, format(worked, "h:mm"), worked * $20/h)
 
 ## Numbers in texts and files
 
-`num(text)` reads a number the way people write it: with full-width digits, spaces around it, commas between groups of three digits (`1,234,567.89`), units and signs of currencies that Lang knows (`5 km`, `-$5.50`, `$0.17/kWh`), and in several parts (`1時間30分`). For everything else it is an error, also for `1,23`, which is 1.23 in some countries and a slip in others. `num(text, ",")` reads the numbers of those countries. They have a comma before the decimals, and points or spaces between groups of three digits: `1.234,56 €`, `1 234,5 km`.
+`num(text)` reads a number the way people write it: with full-width digits, spaces around it, commas between groups of three digits (`1,234,567.89`), units and signs of currencies that Osumium knows (`5 km`, `-$5.50`, `$0.17/kWh`), and in several parts (`1時間30分`). For everything else it is an error, also for `1,23`, which is 1.23 in some countries and a slip in others. `num(text, ",")` reads the numbers of those countries. They have a comma before the decimals, and points or spaces between groups of three digits: `1.234,56 €`, `1 234,5 km`.
 
 `read_csv(path)` reads a table whose cells are separated by commas, semicolons or tabs, whichever its first line has. That line has the names of the columns, and every other one becomes a map.
 
@@ -849,7 +849,7 @@ When no other number of the file shows how `1.250` or `1,250` is meant, or when 
 
 `sum` and `avg` take numbers and quantities only. A text or `nil` among the values is an error, so that nobody misses it.
 
-```lang
+```osumium
 needs files.read "."
 needs files.write "."
 write_text("shopping.csv", "code,item,price\n007,apple,120円\n012,grapes,\"1,280円\"\n013,pear,\n")
@@ -865,10 +865,10 @@ print(sum(rows, r => r.price))
 {code: "013", item: "pear", price: nil}
 1400円
 error[type]: sum needs numbers, but one of the values is nil
-  --> example.lang:7
+  --> example.os:7
 ```
 
-```lang
+```osumium
 needs files.read "."
 needs files.write "."
 write_text("costs.csv", "what;price\nrent;1.250 €\nbread;3,20 €\n")
@@ -882,7 +882,7 @@ print(read_csv("costs.csv"))
 [{what: "rent", price: 1250 €}, {what: "bread", price: 3.20 €}]
 [{what: "rent", price: 1250 €}, {what: "bread", price: 3 €}]
 error[file]: '1.250 €' in line 2 can be 1250 € or 1.25 €
-  --> example.lang:7
+  --> example.os:7
 ```
 
 ## Statements
@@ -897,7 +897,7 @@ error[file]: '1.250 €' in line 2 can be 1250 € or 1.25 €
 
 `if condition { … } else { … }` runs one of its blocks. It is a value as well: that of the last statement in the block that ran.
 
-```lang
+```osumium
 age = 10
 price = if age < 12 { 500 } else { 1000 }
 name = if age < 6 then "small child" else if age < 18 then "child" else "adult"
@@ -918,7 +918,7 @@ if age < 6 then print("free") else print("{price} yen")
 
 `break` ends the innermost loop, and `continue` goes on with its next round. The variables of a `for` are ordinary variables, and have their last value after the loop.
 
-```lang
+```osumium
 for i, letter in "ab" { print(i, letter) }
 for name, price in {tea: 300, cake: 450} { print(name, price) }
 xs = [1, 2]
@@ -946,7 +946,7 @@ cake 450
 
 A function that is made in a round of a loop keeps the variables of that round as they are when it ends: those of the `for`, those that the round gives a value before it does anything else with them, and those that are only in the loop. While the round runs, both have the same variable. What was there before the loop and is only added to stays one variable for all.
 
-```lang
+```osumium
 total = 0
 show = []
 for name, price in {tea: 300, cake: 450} {
@@ -973,7 +973,7 @@ cake: 450 750
 - Built-in functions take their arguments in order only. After these, the functions for windows take [how something should look](windows.en.md#design) by name: `button("Add", corners: 0) { … }`.
 - `x => x + 1`, `(a, b) => a + b` and `fn(a, b) { … }` are functions without a name. Functions are values like any others.
 
-```lang
+```osumium
 fn price(amount, count = 1, off = amount * count >= 1000) {
   total = amount * count
   if off { total - 100 } else { total }
@@ -985,12 +985,12 @@ print(price(1, 2, 3, 4))
 ```text
 300 1100 200 50
 error[type]: price(amount, count = 1, off = amount * count >= 1000) takes 1 to 3 arguments (4 given)
-  --> example.lang:6
+  --> example.os:6
 ```
 
 A function that is given to a built-in function gets only as many arguments as it takes. `map` and `filter` give the item and its position; `reduce` gives the result so far and the item; `sort`, `sorted`, `min`, `max`, `sum`, `avg`, `count`, `any` and `all` give the item. When the first argument is a map, each of them gives the value and its key. A class or a built-in function gets the item only. `sort` and `sorted` keep the order of items that are equal.
 
-```lang
+```osumium
 print(map(["a", "b"], (x, i) => "{i}{x}"), filter({a: 1, b: 2}, (v, k) => k == "b"))
 print(sorted(["pear", "fig", "kiwi"], len), max([3, -5], abs), reduce(1..5, (a, b) => a * b))
 ```
@@ -1002,7 +1002,7 @@ print(sorted(["pear", "fig", "kiwi"], len), max([3, -5], abs), reduce(1..5, (a, 
 
 `map`, `filter`, `sorted`, `first(…, n)` and `last(…, n)` make a new map of a map, and `sum`, `avg`, `median`, `min`, `max`, `count`, `any` and `all` use its values. Without a function, `sorted` puts a map in the order of its keys.
 
-```lang
+```osumium
 prices = {tea: $3, rice: $9, milk: $2}
 print(sorted(prices), sorted(prices, price => price, "desc"))
 print(first(sorted(prices, price => price), 1), sum(prices), median(prices))
@@ -1021,7 +1021,7 @@ What each built-in function does is in the [reference](reference.md).
 
 A call that is a statement can have a block after it, in the same line. The block is a function without parameters, and the call gets it as its next argument in order. A name with only a block after it is called with it.
 
-```lang
+```osumium
 fn boxed(title, body) {
   print("+-- {title}")
   body()
@@ -1058,7 +1058,7 @@ print(price, count)
 
 In a method, `self` is the object. The class `Child(Parent)` has the fields and methods of the parent first. `Parent` is the name of a class, of this file or of another one (`shapes.Square`). What the child defines again replaces the parent's: a field keeps its place and gets the new default. `Parent.method(self, …)`, with the name of the class, calls the parent's method.
 
-```lang
+```osumium
 class Account {
   owner
   balance = 0
@@ -1085,13 +1085,13 @@ Account(owner: "Ann", balance: 55) Bob: 110 Savings
 
 ## Errors
 
-`throw value` stops what is going on; the value can be anything. `error(value)` does the same as a function. Mistakes that Lang finds while a program runs are thrown in the same way.
+`throw value` stops what is going on; the value can be anything. `error(value)` does the same as a function. Mistakes that Osumium finds while a program runs are thrown in the same way.
 
-`try { … } catch e { … }` runs the second block when the first one is stopped, with the value in `e`; for a mistake that Lang found, that is its message as a text. `finally { … }` runs in the end in any case. If it is left by `return`, `break`, `continue` or an error, that counts, and not what was before.
+`try { … } catch e { … }` runs the second block when the first one is stopped, with the value in `e`; for a mistake that Osumium found, that is its message as a text. `finally { … }` runs in the end in any case. If it is left by `return`, `break`, `continue` or an error, that counts, and not what was before.
 
 `exit(code)` ends the program and cannot be caught, but `finally` blocks still run.
 
-```lang
+```osumium
 fn read(text) {
   try {
     return num(text)
@@ -1111,22 +1111,22 @@ not a number: 'x' is not a number
 read x
 5 nil
 error[thrown]: {code: 7}
-  --> example.lang:11
+  --> example.os:11
 ```
 
 An error that nobody catches ends the program. It is shown with its kind, the place, a hint if there is one, and the functions that were running, with where each was called. The kinds are `syntax`, `name`, `type`, `unit`, `math`, `index`, `permission`, `file`, `test`, `thrown` and `limit`. Messages are in the language of the program or of its reader, and are not part of this specification.
 
 These are found before the program starts: anything that does not follow the grammar, names that never get a value, and functions that need a permission the program does not declare. Then nothing of it runs.
 
-The `lang` command ends with 0 when all went well, 1 after an error or a failed test, 2 when it was called in a wrong way, and 3 when a permission was not given. `exit(code)` chooses the number.
+The `osumium` command ends with 0 when all went well, 1 after an error or a failed test, 2 when it was called in a wrong way, and 3 when a permission was not given. `exit(code)` chooses the number.
 
 ## Everyday wording
 
-These forms are other ways to write what is described above. They mean exactly that, and `lang fix --standard` rewrites them.
+These forms are other ways to write what is described above. They mean exactly that, and `osumium fix --standard` rewrites them.
 
 **A call without parentheses**, as a statement of its own: `print "total:", x`. The first value starts with a number, a text or a word: `print -5` is a subtraction, and `print [1]` looks for a position.
 
-**Other words for a function.** When a program calls a function that it does not define and that has none of the built-in names, Lang looks for it among the [other words](reference.md#ほかの言い方--other-words) (`show` for `print`), then among the forms of verbs (`表示する`, `출력하세요`, `imprime`, or `挨拶する` for a function `挨拶` of the program).
+**Other words for a function.** When a program calls a function that it does not define and that has none of the built-in names, Osumium looks for it among the [other words](reference.md#ほかの言い方--other-words) (`show` for `print`), then among the forms of verbs (`表示する`, `출력하세요`, `imprime`, or `挨拶する` for a function `挨拶` of the program).
 
 **The order of Japanese.**
 
@@ -1145,7 +1145,7 @@ These forms are other ways to write what is described above. They mean exactly t
 
 A name that the program defines always comes first, before all of this.
 
-```lang
+```osumium
 fruit = ["apple"]
 add fruit, "orange"
 show "I have", fruit.length, "kinds of fruit"
@@ -1157,7 +1157,7 @@ I have 2 kinds of fruit
 
 ## Translating
 
-A program can use the words of any of the seven languages, and mix them. That changes nothing about what it means: `もし`, `si` and `if` are the same keyword, and `表示`, `imprimir` and `print` the same function. `lang translate` writes a program in the words of another language. The translation has the same syntax tree. So it calculates and prints the same, and stops at the same mistakes.
+A program can use the words of any of the seven languages, and mix them. That changes nothing about what it means: `もし`, `si` and `if` are the same keyword, and `表示`, `imprimir` and `print` the same function. `osumium translate` writes a program in the words of another language. The translation has the same syntax tree. So it calculates and prints the same, and stops at the same mistakes.
 
 Keywords, names of built-in functions and names of permissions are translated, and [everyday wording](#everyday-wording) becomes the usual wording of the other language. Names that the program defines, texts, comments, units and the layout stay as they are. Wherever a new word could mean something else, the translation avoids that:
 
@@ -1168,7 +1168,7 @@ Keywords, names of built-in functions and names of permissions are translated, a
 
 Below is the Spanish translation of `si = 3` and `if si > 2 { print(si) }`.
 
-```lang
+```osumium
 `si` = 3
 si `si` > 2 { imprimir(`si`) }
 ```
@@ -1177,16 +1177,16 @@ si `si` > 2 { imprimir(`si`) }
 3
 ```
 
-Values look the same in every language: `nil`, `true`, and the names that `type(x)` gives. Only where Lang itself chooses a unit, it is one of the program's language: the days between two [dates](#dates) are `28 days` in an English program and `28日` in its Japanese translation, which is the same amount. And in tables and windows, the [sign between the thousands](#how-values-are-shown) goes by the reader. Messages are for people, so their language is that of the program or its reader. This includes the text that `catch e` gives for a mistake which Lang found. A program can show that text but should not compare it.
+Values look the same in every language: `nil`, `true`, and the names that `type(x)` gives. Only where Osumium itself chooses a unit, it is one of the program's language: the days between two [dates](#dates) are `28 days` in an English program and `28日` in its Japanese translation, which is the same amount. And in tables and windows, the [sign between the thousands](#how-values-are-shown) goes by the reader. Messages are for people, so their language is that of the program or its reader. This includes the text that `catch e` gives for a mistake which Osumium found. A program can show that text but should not compare it.
 
 ## Programs of several files
 
-`import "tools.lang"` runs another file and gives the name `tools` to a map with everything that has a value at its end: variables, functions, classes. `import "tools.lang" as t` chooses the name. The ending `.lang` can be left out. The file is looked for from the folder of the file that imports it.
+`import "tools.os"` runs another file and gives the name `tools` to a map with everything that has a value at its end: variables, functions, classes. `import "tools.os" as t` chooses the name. The ending `.os` can be left out. The file is looked for from the folder of the file that imports it.
 
 - A file runs once, when a program first comes to an `import` of it. Every `import` of it gives the same map.
 - The map holds the values that the names had at the end of the file. If a function of the file changes a variable later, the map does not follow.
 - Files that import each other in a circle are an error.
-- Only `.lang` files can be imported, and no permission is needed for them. An imported file has the permissions of the program that is run; its own `needs` lines do not count.
+- Only `.os` files can be imported, and no permission is needed for them. An imported file has the permissions of the program that is run; its own `needs` lines do not count.
 
 ## Permissions
 
@@ -1198,35 +1198,35 @@ A program can calculate, print, read the keyboard, know the time and its argumen
 | `needs files.write "folder"` | writing there. Folders are made when they are needed |
 | `needs env` | reading environment variables |
 
-Without a folder, the current one is meant. Folders and the names of files are looked for from the folder in which the `lang` command is called.
+Without a folder, the current one is meant. Folders and the names of files are looked for from the folder in which the `osumium` command is called.
 
-- `lang` asks before it runs a program with such lines. It shows each folder as the program writes it, and in parentheses the place where it really is. Characters that cannot be seen are shown as codes, such as `\u{202e}`. `--allow` says yes to everything. When Lang cannot ask, or the answer is no, the program does not run.
-- When a program uses a file, Lang first finds out which place is meant: it takes `.` and `..` out of the path as it is written, and then follows symbolic links, also those that lead to something that is not there yet. If that place is not in an allowed folder, it is an error of the kind `permission`, in whatever way the function was called. This goes for `file_exists` too: a program cannot find out what there is elsewhere.
+- `osumium` asks before it runs a program with such lines. It shows each folder as the program writes it, and in parentheses the place where it really is. Characters that cannot be seen are shown as codes, such as `\u{202e}`. `--allow` says yes to everything. When Osumium cannot ask, or the answer is no, the program does not run.
+- When a program uses a file, Osumium first finds out which place is meant: it takes `.` and `..` out of the path as it is written, and then follows symbolic links, also those that lead to something that is not there yet. If that place is not in an allowed folder, it is an error of the kind `permission`, in whatever way the function was called. This goes for `file_exists` too: a program cannot find out what there is elsewhere.
 - The permissions are those of the program that is run, and not of a function or a file. A function such as `read_text` can be put in a variable or a list, or handed to another function or an imported file: that changes nothing about the folders it can use. Each call is compared with what the program declares.
 - A function that needs a permission needs it wherever it is named. A program with nothing but `read = read_text` is an error before it starts. When a function of an imported file does what the program has not declared, that is an error when it happens.
 - The allowed folders are followed in the same way. If one is a link, the place that it leads to is allowed; it is the one in parentheses.
 - There are no functions for the network, for starting other programs, or for reaching anything outside in another way.
 
-Permissions do not limit how long a program runs or how much memory it takes. A program that may write to a folder can also replace the files in it. Lang looks where a path leads when it opens the file: it does not protect against another program that exchanges folders at that very moment, and a hard link is a file like any other.
+Permissions do not limit how long a program runs or how much memory it takes. A program that may write to a folder can also replace the files in it. Osumium looks where a path leads when it opens the file: it does not protect against another program that exchanges folders at that very moment, and a hard link is a file like any other.
 
 ### Who keeps a program to its permissions
 
-| how it runs | who sees to it | does Lang ask first? |
+| how it runs | who sees to it | does Osumium ask first? |
 |---|---|---|
-| the `lang` command | the command | yes |
-| the `lang` command made with the [compiler written in Lang](../bootstrap/README.md) | the running program, which has in it what was declared | yes |
-| an executable from `lang build` | the same | no: whoever builds it has said yes |
-| a WebAssembly module, with `node host/run.mjs` | `host/lang.mjs`, by what the module says was declared | yes |
+| the `osumium` command | the command | yes |
+| the `osumium` command made with the [compiler written in Osumium](../bootstrap/README.md) | the running program, which has in it what was declared | yes |
+| an executable from `osumium build` | the same | no: whoever builds it has said yes |
+| a WebAssembly module, with `node host/run.mjs` | `host/osumium.mjs`, by what the module says was declared | yes |
 | a module in [your own JavaScript](javascript.en.md) | the same; besides, it gets only the files that you hand to it | no |
-| the [playground](../web/README.md) | `host/lang.mjs`; its files are only those in the page | no, but a program that writes files waits until you press Run |
-| Run in VS Code | the extension, with `host/lang.mjs` | yes, when there are `needs` lines |
+| the [playground](../web/README.md) | `host/osumium.mjs`; its files are only those in the page | no, but a program that writes files waits until you press Run |
+| Run in VS Code | the extension, with `host/osumium.mjs` | yes, when there are `needs` lines |
 | programs written in [Python and C](scripts.en.md) | **nobody**: as with python3 and gcc, they can do all that you can | no |
 
-An executable or a module says itself what its program declared. One that you get from somebody else is therefore like any other program from somebody else. Ask for the `.lang` file and run that.
+An executable or a module says itself what its program declared. One that you get from somebody else is therefore like any other program from somebody else. Ask for the `.os` file and run that.
 
 ## Tests
 
-`test "name" { … }` runs only with `lang test`, after the rest of the file. It sees the variables of the file; its own do not leave it.
+`test "name" { … }` runs only with `osumium test`, after the rest of the file. It sees the variables of the file; its own do not leave it.
 
 - What the file and its tests write is shown only for a test that fails.
 - A mistake in one test does not stop the others: not even `exit(…)`, which is a mistake there, or calls that are nested too deeply.
@@ -1235,7 +1235,7 @@ An executable or a module says itself what its program declared. One that you ge
 
 `expect condition` is an error of the kind `test` when the condition is not true. For a comparison it shows both sides. It can stand anywhere in a program.
 
-```lang
+```osumium
 fn half(n) => n / 2
 test "halves" {
   expect half(10) == 5
@@ -1247,7 +1247,7 @@ expect half(3) == 1
 error[test]: expectation failed: half(3) == 1
     left:  1.5
     right: 1
-  --> example.lang:5
+  --> example.os:5
 ```
 
 ## Limits
@@ -1259,18 +1259,18 @@ error[test]: expectation failed: half(3) == 1
 | the digits of a number written with an exponent | 20,000 |
 | a repeated text or list | 100,000,000 bytes or items |
 | `steps(…)` | 50,000,000 numbers |
-| the memory of an executable, also with `lang FILE` | as much as the computer has, or as the system allows it |
+| the memory of an executable, also with `osumium FILE` | as much as the computer has, or as the system allows it |
 | the memory of a WebAssembly module | 4 GB, or as much as the browser allows |
 
 Beyond them, the error is of the kind `limit`, `math` or [`memory`](#memory). The playground also stops a program that it runs while you write, when it has not ended after 5 seconds. The limits are not part of [what stays the same](compatibility.en.md): another version can have others.
 
 ### Memory
 
-A program does not have to give memory back. Lang takes back what belongs to values that the program can no longer reach. A value can be reached when it is in a variable, or in a list, a map, an object or a function that can be reached. Everything else is taken back, also values that only know each other in a circle. When that happens is not said, and a program cannot notice it.
+A program does not have to give memory back. Osumium takes back what belongs to values that the program can no longer reach. A value can be reached when it is in a variable, or in a list, a map, an object or a function that can be reached. Everything else is taken back, also values that only know each other in a circle. When that happens is not said, and a program cannot notice it.
 
 So how long a program runs does not matter, nor how long its window is open. The memory that it needs depends on what it keeps: a list that gets one more item every second does grow.
 
-When there is no memory left, the program ends at once with an error of the kind `memory` and the exit code 1. `catch` does not get this error, and `finally` does not run after it. If the whole computer has no memory left, the system may end the program before Lang can say anything.
+When there is no memory left, the program ends at once with an error of the kind `memory` and the exit code 1. `catch` does not get this error, and `finally` does not run after it. If the whole computer has no memory left, the system may end the program before Osumium can say anything.
 
 Programs written in [Python and C](scripts.en.md) have rules of their own.
 

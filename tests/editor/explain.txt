@@ -16,7 +16,7 @@ This program (5 lines, written in English)
 
 ■ When run
   • prints to the screen
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Functions
   • add(x) — changes the outer variable total
@@ -43,7 +43,7 @@ This program (5 lines, written in English)
   • ファイルを読む
   • 画面に表示する
   • 画面（ウィンドウ）を開く
-  ネットワーク: 使えません（Lang にはネットワーク機能がありません）
+  ネットワーク: 使えません（Osumium にはネットワーク機能がありません）
 
 ■ テスト
   0
@@ -51,7 +51,7 @@ This program (5 lines, written in English)
 === files whose texts would tell more
 ? explain en
 import "tools"
-import "lib/shop.lang" as shop
+import "lib/shop.os" as shop
 fn pay(x) => tools.save(x)
 ---
 This program (3 lines, written in English)
@@ -61,7 +61,7 @@ This program (3 lines, written in English)
 
 ■ When run
   • uses tools, shop, and what that does is not known here
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Functions
   • pay(x) — uses tools, and what that does is not known here
@@ -71,12 +71,12 @@ This program (3 lines, written in English)
 
 ■ Imports
   • tools (cannot be read here)
-  • lib/shop.lang (cannot be read here)
-missing: tools.lang
-missing: lib/shop.lang
+  • lib/shop.os (cannot be read here)
+missing: tools.os
+missing: lib/shop.os
 
 === a text of such a file is given
-? explain en tools.lang fn⎵save(x)⎵{⎵write_text("a",⎵x)⎵}
+? explain en tools.os fn⎵save(x)⎵{⎵write_text("a",⎵x)⎵}
 import "tools"
 fn pay(x) => tools.save(x)
 ---
@@ -87,7 +87,7 @@ This program (2 lines, written in English)
 
 ■ When run
   it only computes; it does nothing outside.
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Functions
   • pay(x) — writes files
@@ -118,7 +118,7 @@ This program (2 lines, written in English)
 ■ When run
   • reads files
   • prints to the screen
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Tests
   0

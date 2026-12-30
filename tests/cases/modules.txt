@@ -3,7 +3,7 @@
 === the names of another file
 import "m"
 print(m.x, m.f(5), m.f(b: 1, a: 3))
-+++ m.lang
++++ m.os
 x = 1
 fn f(a, b = 2) {
   return [a, b, x]
@@ -16,7 +16,7 @@ m runs
 import "m"
 m.setx(9)
 print(m.x, m.getx())
-+++ m.lang
++++ m.os
 x = 1
 fn setx(v) {
   x = v
@@ -30,7 +30,7 @@ fn getx() {
 import "m"
 k = m
 print(k.x, type(m), keys(m))
-+++ m.lang
++++ m.os
 x = 1
 fn f() {
 }
@@ -42,7 +42,7 @@ import "m" as a
 import "m" as b
 a.x = 5
 print(b.x)
-+++ m.lang
++++ m.os
 print("runs once")
 x = 1
 ---
@@ -52,14 +52,14 @@ runs once
 import "m" as q
 import "m"
 print(q.x, m.x)
-+++ m.lang
++++ m.os
 x = 1
 ---
 1 1
 === a name without a value is not there
 import "m"
 print(m.hidden)
-+++ m.lang
++++ m.os
 if false {
   hidden = 2
 }
@@ -69,7 +69,7 @@ error[name]: the map has no key 'hidden'
 === calling a function that the file does not have
 import "m"
 m.nothing(1)
-+++ m.lang
++++ m.os
 x = 1
 ---
 error[name]: there is no function named 'nothing'
@@ -81,7 +81,7 @@ fn g() {
 }
 print("start")
 print(g(), g())
-+++ m.lang
++++ m.os
 print("m runs")
 x = 1
 ---
@@ -91,7 +91,7 @@ m runs
 === a name used before its import
 print(m.x)
 import "m"
-+++ m.lang
++++ m.os
 x = 1
 ---
 error[name]: 'm' is not defined
@@ -100,19 +100,19 @@ error[name]: 'm' is not defined
 import "m"
 m = 5
 print(m)
-+++ m.lang
++++ m.os
 x = 1
 ---
 5
 === files that import each other
 print("start")
 import "a"
-+++ a.lang
++++ a.os
 import "b"
 fn fa() {
   return 1
 }
-+++ b.lang
++++ b.os
 import "a"
 fn fb() {
   return 2
@@ -120,14 +120,14 @@ fn fb() {
 ---
 start
 error[name]: circular import (a)
-  line 1 of b.lang
+  line 1 of b.os
 === an error in another file
 import "m"
 m.f(nil)
-+++ m.lang
++++ m.os
 fn f(x) {
   return x + 1
 }
 ---
 error[type]: nil and number cannot be added
-  line 2 of m.lang
+  line 2 of m.os

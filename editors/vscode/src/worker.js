@@ -1,7 +1,7 @@
 // Runs programs for the extension (see host/worker.mjs): in a thread of
 // Node.js, or in a web worker where the editor is a web page.
 
-import { inMemory } from "../../../host/lang.mjs";
+import { inMemory } from "../../../host/osumium.mjs";
 import { disk, visible, whereIs } from "../../../host/node.mjs";
 import { nodeSystem } from "../../../host/system.mjs";
 import { serve } from "../../../host/worker.mjs";

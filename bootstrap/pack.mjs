@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Puts together what people download to use Lang: an archive for each kind of
+// Puts together what people download to use Osumium: an archive for each kind of
 // computer, and files that install it when they are opened, each with its
 // SHA-256 checksum beside it. install.sh and install.ps1 fetch the archive
 // that they need, check it and put it in place.
@@ -9,33 +9,33 @@
 //   node bootstrap/pack.mjs dist                    all of them
 //   node bootstrap/pack.mjs dist linux-x64 any      or only these
 //
-//   --from FOLDER   where build.sh has put lang and lang.wasm (build)
+//   --from FOLDER   where build.sh has put osumium and osumium.wasm (build)
 //   --page FILE     the playground (web/dist/index.html)
 //
-// An archive has the command in bin/, and what it needs in lib/lang/:
+// An archive has the command in bin/, and what it needs in lib/osumium/:
 //
-//   linux-x64       bin/lang is an executable file that the compiler has made
+//   linux-x64       bin/osumium is an executable file that the compiler has made
 //   linux-arm64, macos-arm64, macos-x64
-//                   bin/lang runs the module lang.wasm with the Node.js that is
+//                   bin/osumium runs the module osumium.wasm with the Node.js that is
 //                   in the archive too, so that nobody has to install anything
 //   windows-x64, windows-arm64
-//                   bin/lang.exe is Node.js with a few lines inside that run
+//                   bin/osumium.exe is Node.js with a few lines inside that run
 //                   the module
-//   any             bin/lang runs the module with the Node.js of the computer
+//   any             bin/osumium runs the module with the Node.js of the computer
 //
 // To open and install (packages/), with the playground as an application:
 //
-//   page            lang-playground.html, the page alone: it works in every
+//   page            osumium-playground.html, the page alone: it works in every
 //                   browser, with nothing installed
-//   deb             lang-linux-x64.deb, for Debian, Ubuntu and their like
-//   exe             lang-windows-x64.exe; needs makensis (the package nsis)
+//   deb             osumium-linux-x64.deb, for Debian, Ubuntu and their like
+//   exe             osumium-windows-x64.exe; needs makensis (the package nsis)
 //
 // The disk image for macOS can only be made on a Mac, out of two archives and
 // the page: packages/macos/pack.sh.
 //
 // This runs on Linux. Node.js comes from nodejs.org: its version and the
 // checksums of its files are below. For new ones look into SHASUMS256.txt
-// there. To make lang.exe, this has to run with the same version.
+// there. To make osumium.exe, this has to run with the same version.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -60,9 +60,9 @@ const SYSTEMS = {
 const PACKAGES = { page: packPage, deb: packDebian, exe: packWindows };
 const TARGETS = ["linux-x64", ...Object.keys(SYSTEMS), "any", ...Object.keys(PACKAGES)];
 
-// bin/lang where the command is a module. It may be called by way of a link.
+// bin/osumium where the command is a module. It may be called by way of a link.
 const LAUNCHER = `#!/bin/sh
-# The lang command: a module that Node.js runs. Both are in lib/lang.
+# The osumium command: a module that Node.js runs. Both are in lib/osumium.
 file=$0
 while [ -L "$file" ]; do
   to=$(readlink "$file")
@@ -71,23 +71,23 @@ while [ -L "$file" ]; do
     *) file=$(dirname "$file")/$to ;;
   esac
 done
-lib=$(dirname "$file")/../lib/lang
+lib=$(dirname "$file")/../lib/osumium
 node=$lib/node
 [ -x "$node" ] || node=node
 exec "$node" "$lib/start.cjs" "$@"
 `;
 
-// What is inside lang.exe.
+// What is inside osumium.exe.
 const INSIDE = `const { realpathSync } = require("node:fs");
 const { createRequire } = require("node:module");
 const { dirname, join } = require("node:path");
 
-const lang = realpathSync(process.execPath);
-createRequire(lang)(join(dirname(lang), "..", "lib", "lang", "start.cjs"));
+const osumium = realpathSync(process.execPath);
+createRequire(osumium)(join(dirname(osumium), "..", "lib", "osumium", "start.cjs"));
 `;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const version = /^let VERSION = "(.*)"$/m.exec(readFileSync(join(root, "compiler/usage.lang"), "utf8"))[1];
+const version = /^let VERSION = "(.*)"$/m.exec(readFileSync(join(root, "compiler/usage.os"), "utf8"))[1];
 const words = process.argv.slice(2);
 const option = (name, usual) => {
   const at = words.indexOf(name);
@@ -102,7 +102,7 @@ if (!out || unknown.length > 0) {
   process.exit(2);
 }
 
-const work = mkdtempSync(join(tmpdir(), "lang-pack-"));
+const work = mkdtempSync(join(tmpdir(), "osumium-pack-"));
 try {
   mkdirSync(out, { recursive: true });
   for (const target of wanted.length > 0 ? wanted : TARGETS) (PACKAGES[target] ?? pack)(target);
@@ -112,7 +112,7 @@ try {
 
 // An archive.
 function pack(target) {
-  const name = `lang-${target}`;
+  const name = `osumium-${target}`;
   fill(target, join(work, name));
   const file = target.startsWith("windows") ? `${name}.zip` : `${name}.tar.gz`;
   const archive = resolve(out, file);
@@ -127,27 +127,27 @@ function pack(target) {
 }
 
 // Puts the command for a kind of computer, and what it needs, into bin/ and
-// lib/lang/ of a folder.
+// lib/osumium/ of a folder.
 function fill(target, folder) {
   if (existsSync(folder)) return;
   const bin = join(folder, "bin");
-  const lib = join(folder, "lib/lang");
+  const lib = join(folder, "lib/osumium");
   mkdirSync(bin, { recursive: true });
   for (const part of ["runtime", "host", "LICENSE-MIT", "LICENSE-APACHE"]) {
     cpSync(join(root, part), join(lib, part), { recursive: true });
   }
   if (target === "linux-x64") {
-    cpSync(join(built, "lang"), join(bin, "lang"));
+    cpSync(join(built, "osumium"), join(bin, "osumium"));
   } else {
-    cpSync(join(built, "lang.wasm"), join(lib, "lang.wasm"));
+    cpSync(join(built, "osumium.wasm"), join(lib, "osumium.wasm"));
     cpSync(join(root, "bootstrap/start.cjs"), join(lib, "start.cjs"));
     const node = target === "any" ? null : fetchNode(target);
     if (node) renameSync(join(node, "LICENSE"), join(lib, "LICENSE-NODE"));
     if (target.startsWith("windows")) {
-      putInside(join(node, "node.exe"), join(bin, "lang.exe"));
+      putInside(join(node, "node.exe"), join(bin, "osumium.exe"));
     } else {
       if (node) renameSync(join(node, "bin/node"), join(lib, "node"));
-      writeFileSync(join(bin, "lang"), LAUNCHER, { mode: 0o755 });
+      writeFileSync(join(bin, "osumium"), LAUNCHER, { mode: 0o755 });
     }
   }
 }
@@ -160,8 +160,8 @@ function finish(file) {
 }
 
 function packPage() {
-  copyFileSync(thePage(), resolve(out, "lang-playground.html"));
-  finish("lang-playground.html");
+  copyFileSync(thePage(), resolve(out, "osumium-playground.html"));
+  finish("osumium-playground.html");
 }
 
 function thePage() {
@@ -169,7 +169,7 @@ function thePage() {
   return page;
 }
 
-// The command is /usr/bin/lang, and what it needs is in /usr/lib/lang. The
+// The command is /usr/bin/osumium, and what it needs is in /usr/lib/osumium. The
 // page is with the documents, because that is a place outside of a person's
 // own folder that a browser from the Snap Store may read.
 function packDebian() {
@@ -180,18 +180,18 @@ function packDebian() {
     if (typeof from === "string") copyFileSync(from, join(folder, to));
     else writeFileSync(join(folder, to), from);
   };
-  put(thePage(), "usr/share/doc/lang/playground.html");
-  put(join(root, "bootstrap/packages/lang.desktop"), "usr/share/applications/lang.desktop");
-  put(join(root, "editors/vscode/assets/icon.svg"), "usr/share/icons/hicolor/scalable/apps/lang.svg");
+  put(thePage(), "usr/share/doc/osumium/playground.html");
+  put(join(root, "bootstrap/packages/osumium.desktop"), "usr/share/applications/osumium.desktop");
+  put(join(root, "editors/vscode/assets/icon.svg"), "usr/share/icons/hicolor/scalable/apps/osumium.svg");
   const about = "https://github.com/shitianliang1000-alt/github";
-  const people = "The Lang contributors <shitianliang1000-alt@users.noreply.github.com>";
+  const people = "The Osumium contributors <shitianliang1000-alt@users.noreply.github.com>";
   const mit = readFileSync(join(root, "LICENSE-MIT"), "utf8").trim();
   put(Buffer.from(`Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: Lang
+Upstream-Name: Osumium
 Source: ${about}
 
 Files: *
-Copyright: The Lang contributors
+Copyright: The Osumium contributors
 License: MIT or Apache-2.0
 
 License: MIT
@@ -200,15 +200,15 @@ ${mit.split("\n").map((line) => ` ${line.trim() || "."}`).join("\n")}
 License: Apache-2.0
  On Debian systems, the full text of this license is in
  /usr/share/common-licenses/Apache-2.0.
-`), "usr/share/doc/lang/copyright");
+`), "usr/share/doc/osumium/copyright");
   const day = execFileSync("date", ["-R", "-u"], { encoding: "utf8", env: { ...process.env, LC_ALL: "C" } }).trim();
-  put(gzipSync(`lang (${version}) stable; urgency=medium
+  put(gzipSync(`osumium (${version}) stable; urgency=medium
 
   * What is new is in docs/whatsnew.en.md of this version:
     ${about}
 
  -- ${people}  ${day}
-`, { level: 9 }), "usr/share/doc/lang/changelog.gz");
+`, { level: 9 }), "usr/share/doc/osumium/changelog.gz");
 
   // Everybody may read all of it, and only the command is a program.
   let size = 0;
@@ -220,7 +220,7 @@ License: Apache-2.0
       if (statSync(join(folder, path)).isDirectory()) {
         walk(path);
       } else {
-        chmodSync(join(folder, path), path === "usr/bin/lang" ? 0o755 : 0o644);
+        chmodSync(join(folder, path), path === "usr/bin/osumium" ? 0o755 : 0o644);
         size += Math.ceil(bytes / 1024);
         sums.push(`${createHash("md5").update(readFileSync(join(folder, path))).digest("hex")}  ${path}\n`);
       }
@@ -230,7 +230,7 @@ License: Apache-2.0
   walk("usr");
   chmodSync(folder, 0o755);
   put(Buffer.from(sums.join("")), "DEBIAN/md5sums");
-  put(Buffer.from(`Package: lang
+  put(Buffer.from(`Package: osumium
 Version: ${version}
 Architecture: amd64
 Maintainer: ${people}
@@ -240,31 +240,31 @@ Section: interpreters
 Priority: optional
 Homepage: ${about}
 Description: programming language that everyone can read
- Programs in Lang are written in one's own words, in Japanese, English,
+ Programs in Osumium are written in one's own words, in Japanese, English,
  Chinese, Korean, Spanish, French or Portuguese, and compute with money,
  units, dates and CSV files. A program says which files it needs, and gets
  only those that are allowed.
  .
- The package has the command lang, which also runs scripts written in Python
+ The package has the command osumium, which also runs scripts written in Python
  and C, and a page for the browser in which programs run while they are
  written.
 `), "DEBIAN/control");
   chmodSync(join(folder, "DEBIAN"), 0o755);
-  const file = "lang-linux-x64.deb";
+  const file = "osumium-linux-x64.deb";
   // xz, which the dpkg of every Debian in use can read.
   execFileSync("dpkg-deb", ["--root-owner-group", "-Zxz", "--build", folder, resolve(out, file)], { stdio: ["ignore", "ignore", "inherit"] });
   finish(file);
 }
 
 function packWindows() {
-  const folder = join(work, "lang-windows-x64");
+  const folder = join(work, "osumium-windows-x64");
   fill("windows-x64", folder);
-  const icon = join(work, "lang.ico");
+  const icon = join(work, "osumium.ico");
   const side = join(work, "side.bmp");
   writeFileSync(icon, ico());
   // Twice as large as it is shown at first, for screens with small points.
   writeFileSync(side, bmp(2 * 164, 2 * 314));
-  const file = "lang-windows-x64.exe";
+  const file = "osumium-windows-x64.exe";
   execFileSync("makensis", [
     "-V2", "-WX", `-DVERSION=${version}`, `-DOUT=${resolve(out, file)}`, `-DFROM=${folder}`, `-DPAGE=${thePage()}`,
     `-DICON=${icon}`, `-DSIDE=${side}`, join(root, "bootstrap/packages/windows.nsi"),
@@ -297,7 +297,7 @@ function fetchNode(target) {
 // https://nodejs.org/api/single-executable-applications.html
 function putInside(node, output) {
   if (process.versions.node !== NODE) {
-    throw new Error(`lang.exe can only be made with Node.js ${NODE}, and this is ${process.versions.node}`);
+    throw new Error(`osumium.exe can only be made with Node.js ${NODE}, and this is ${process.versions.node}`);
   }
   const main = join(work, "inside.cjs");
   const settings = join(work, "inside.json");

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Times single operations with matrices and vectors, in Lang and in NumPy:
+// Times single operations with matrices and vectors, in Osumium and in NumPy:
 //
 //   node bench/parts.mjs build/stage3.wasm [products] [vectors]
 //
@@ -10,7 +10,7 @@
 //   vector, for vectors of three lengths.
 //
 // This needs Linux and an x86-64 processor for the executables, and Python
-// with NumPy. A time for Lang is the difference between two runs of a whole
+// with NumPy. A time for Osumium is the difference between two runs of a whole
 // program that only differ in how often they do it, so the start is not
 // counted. NumPy is timed inside of Python, without its start.
 
@@ -24,7 +24,7 @@ const RUNS = 4;
 const SIZES = [32, 64, 100, 200, 500, 1000, 2000];
 const LENGTHS = [1000, 30000, 1000000];
 
-// Name, the same in Lang and in NumPy. x and y are vectors.
+// Name, the same in Osumium and in NumPy. x and y are vectors.
 const OPERATIONS = [
   ["x + y", "x + y", "x + y"],
   ["2.5 * x + y", "2.5 * x + y", "2.5 * x + y"],
@@ -61,13 +61,13 @@ if (process.platform !== "linux" || process.arch !== "x64") {
 }
 const wanted = (name) => only.length === 0 || only.includes(name);
 
-const folder = mkdtempSync(join(tmpdir(), "lang-bench-"));
-const oneThread = { ...process.env, LANG_THREADS: "1", OPENBLAS_NUM_THREADS: "1", OMP_NUM_THREADS: "1" };
+const folder = mkdtempSync(join(tmpdir(), "osumium-bench-"));
+const oneThread = { ...process.env, OSUMIUM_THREADS: "1", OPENBLAS_NUM_THREADS: "1", OMP_NUM_THREADS: "1" };
 
-const lang = join(folder, "lang");
+const osumium = join(folder, "osumium");
 const compile = (code, name) => {
-  writeFileSync(join(folder, `${name}.lang`), code);
-  execFileSync(lang, [join(folder, `${name}.lang`), join(folder, name), ...runtime]);
+  writeFileSync(join(folder, `${name}.os`), code);
+  execFileSync(osumium, [join(folder, `${name}.os`), join(folder, name), ...runtime]);
   return join(folder, name);
 };
 
@@ -106,7 +106,7 @@ const row = (cells, first = 22) => (
   console.log(cells.map((c, i) => (i ? String(c).padStart(10) : c.padEnd(first))).join("")));
 
 try {
-  execFileSync(process.execPath, [host, "--allow", compilerFile, join(here, "../compiler/core.lang"), lang, ...runtime]);
+  execFileSync(process.execPath, [host, "--allow", compilerFile, join(here, "../compiler/core.os"), osumium, ...runtime]);
 
   if (wanted("products")) {
     console.log("a @ b, n × n matrices: billions of additions and multiplications a second");
@@ -130,7 +130,7 @@ print(sum(c))
           numpySeconds(`a = np.random.rand(${n}, ${n})\nb = np.random.rand(${n}, ${n})`, "a @ b", times, env),
         ].map((s) => (work / s / 1e9).toFixed(0));
       });
-      row([`Lang, ${threads}`, ...speeds.map((s) => s[0])]);
+      row([`Osumium, ${threads}`, ...speeds.map((s) => s[0])]);
       row([`NumPy, ${threads}`, ...speeds.map((s) => s[1])]);
     }
     console.log();
@@ -139,7 +139,7 @@ print(sum(c))
   if (wanted("vectors")) {
     console.log("Vectors: nanoseconds for each number");
     row(["numbers", ...LENGTHS.flatMap((n) => [n, ""])]);
-    row(["", ...LENGTHS.flatMap(() => ["Lang", "NumPy"])]);
+    row(["", ...LENGTHS.flatMap(() => ["Osumium", "NumPy"])]);
     for (const [name, code, line] of OPERATIONS) {
       const program = compile(`
 let n = num(args()[1])

@@ -1,7 +1,7 @@
 # In which functions an error happened, and where each of them was called.
 
 === the functions that led to an error, the innermost first
-+++ bill.lang
++++ bill.os
 fn share(total, people) {
   total / people
 }
@@ -12,36 +12,36 @@ fn show(names, total) {
 
 show(["Ann", "Bob"], $30)
 show([], $30)
-$ lang bill.lang
+$ osumium bill.os
 each pays $15
 error[math]: division by zero
-  --> bill.lang:2:3
+  --> bill.os:2:3
   |
 2 |   total / people
   |   ^^^^^^^^^^^^^^
-  = in function: share (called at bill.lang:6)
-  = in function: show (called at bill.lang:10)
+  = in function: share (called at bill.os:6)
+  = in function: show (called at bill.os:10)
 exit 1
 
 === a function that calls itself is shown once, with how many times
-+++ down.lang
++++ down.os
 fn down(n) {
   if n == 0 { return 1 / n }
   down(n - 1)
 }
 down(20)
-$ lang down.lang
+$ osumium down.os
 error[math]: division by zero
-  --> down.lang:2:22
+  --> down.os:2:22
   |
 2 |   if n == 0 { return 1 / n }
   |                      ^^^^^
-  = in function: down (called at down.lang:3) ×20
-  = in function: down (called at down.lang:5)
+  = in function: down (called at down.os:3) ×20
+  = in function: down (called at down.os:5)
 exit 1
 
 === of many different calls, the first eight
-+++ stairs.lang
++++ stairs.os
 fn a() { 1 / 0 }
 fn b() { a() }
 fn c() { b() }
@@ -57,56 +57,56 @@ wanted = args()[1]
 if wanted == "8" { h() }
 if wanted == "9" { i() }
 k()
-$ lang stairs.lang 8
+$ osumium stairs.os 8
 error[math]: division by zero
-  --> stairs.lang:1:10
+  --> stairs.os:1:10
   |
 1 | fn a() { 1 / 0 }
   |          ^^^^^
-  = in function: a (called at stairs.lang:2)
-  = in function: b (called at stairs.lang:3)
-  = in function: c (called at stairs.lang:4)
-  = in function: d (called at stairs.lang:5)
-  = in function: e (called at stairs.lang:6)
-  = in function: f (called at stairs.lang:7)
-  = in function: g (called at stairs.lang:8)
-  = in function: h (called at stairs.lang:13)
+  = in function: a (called at stairs.os:2)
+  = in function: b (called at stairs.os:3)
+  = in function: c (called at stairs.os:4)
+  = in function: d (called at stairs.os:5)
+  = in function: e (called at stairs.os:6)
+  = in function: f (called at stairs.os:7)
+  = in function: g (called at stairs.os:8)
+  = in function: h (called at stairs.os:13)
 exit 1
-$ lang stairs.lang 9
+$ osumium stairs.os 9
 error[math]: division by zero
-  --> stairs.lang:1:10
+  --> stairs.os:1:10
   |
 1 | fn a() { 1 / 0 }
   |          ^^^^^
-  = in function: a (called at stairs.lang:2)
-  = in function: b (called at stairs.lang:3)
-  = in function: c (called at stairs.lang:4)
-  = in function: d (called at stairs.lang:5)
-  = in function: e (called at stairs.lang:6)
-  = in function: f (called at stairs.lang:7)
-  = in function: g (called at stairs.lang:8)
-  = in function: h (called at stairs.lang:9)
+  = in function: a (called at stairs.os:2)
+  = in function: b (called at stairs.os:3)
+  = in function: c (called at stairs.os:4)
+  = in function: d (called at stairs.os:5)
+  = in function: e (called at stairs.os:6)
+  = in function: f (called at stairs.os:7)
+  = in function: g (called at stairs.os:8)
+  = in function: h (called at stairs.os:9)
   = … 1 more call
 exit 1
-$ lang stairs.lang 11
+$ osumium stairs.os 11
 error[math]: division by zero
-  --> stairs.lang:1:10
+  --> stairs.os:1:10
   |
 1 | fn a() { 1 / 0 }
   |          ^^^^^
-  = in function: a (called at stairs.lang:2)
-  = in function: b (called at stairs.lang:3)
-  = in function: c (called at stairs.lang:4)
-  = in function: d (called at stairs.lang:5)
-  = in function: e (called at stairs.lang:6)
-  = in function: f (called at stairs.lang:7)
-  = in function: g (called at stairs.lang:8)
-  = in function: h (called at stairs.lang:9)
+  = in function: a (called at stairs.os:2)
+  = in function: b (called at stairs.os:3)
+  = in function: c (called at stairs.os:4)
+  = in function: d (called at stairs.os:5)
+  = in function: e (called at stairs.os:6)
+  = in function: f (called at stairs.os:7)
+  = in function: g (called at stairs.os:8)
+  = in function: h (called at stairs.os:9)
   = … 3 more calls
 exit 1
 
 === functions that call each other, more often than is noted
-+++ steps.lang
++++ steps.os
 fn left(n) {
   right(n + 1) + 1
 }
@@ -117,25 +117,25 @@ fn right(n) {
 }
 
 left(1)
-$ lang steps.lang
+$ osumium steps.os
 error[thrown]: too far
-  --> steps.lang:6:17
+  --> steps.os:6:17
   |
 6 |   if n > 3000 { error("too far") }
   |                 ^^^^^^^^^^^^^^^^
-  = in function: right (called at steps.lang:2)
-  = in function: left (called at steps.lang:7)
-  = in function: right (called at steps.lang:2)
-  = in function: left (called at steps.lang:7)
-  = in function: right (called at steps.lang:2)
-  = in function: left (called at steps.lang:7)
-  = in function: right (called at steps.lang:2)
-  = in function: left (called at steps.lang:7)
+  = in function: right (called at steps.os:2)
+  = in function: left (called at steps.os:7)
+  = in function: right (called at steps.os:2)
+  = in function: left (called at steps.os:7)
+  = in function: right (called at steps.os:2)
+  = in function: left (called at steps.os:7)
+  = in function: right (called at steps.os:2)
+  = in function: left (called at steps.os:7)
   = … 992+ more calls
 exit 1
 
 === methods, functions without a name, and what a built-in function calls
-+++ shop.lang
++++ shop.os
 class Shop {
   prices
 
@@ -161,35 +161,35 @@ if wanted == "map" {
   half = halves.of
   half(1)
 }
-$ lang shop.lang method
+$ osumium shop.os method
 error[math]: division by zero
-  --> shop.lang:9:5
+  --> shop.os:9:5
   |
 9 |     money / price
   |     ^^^^^^^^^^^^^
-  = in function: Shop.fits (called at shop.lang:5)
-  = in function: anonymous function (called at shop.lang:5)
-  = in function: Shop.cheapest (called at shop.lang:15)
+  = in function: Shop.fits (called at shop.os:5)
+  = in function: anonymous function (called at shop.os:5)
+  = in function: Shop.cheapest (called at shop.os:15)
 exit 1
-$ lang shop.lang sort
+$ osumium shop.os sort
 error[math]: division by zero
-   --> shop.lang:16:46
+   --> shop.os:16:46
    |
 16 | if wanted == "sort" { sorted([3, 1, 0], x => 1 / x) }
    |                                              ^^^^^
-  = in function: anonymous function (called at shop.lang:16)
+  = in function: anonymous function (called at shop.os:16)
 exit 1
-$ lang shop.lang map
+$ osumium shop.os map
 error[math]: division by zero
-   --> shop.lang:19:5
+   --> shop.os:19:5
    |
 19 |     x / 0
    |     ^^^^^
-  = in function: anonymous function (called at shop.lang:24)
+  = in function: anonymous function (called at shop.os:24)
 exit 1
 
 === a text method that print calls: the line does not start before it is done
-+++ card.lang
++++ card.os
 class Card {
   name, points = 0
 
@@ -204,19 +204,19 @@ fn hello(card) {
 
 hello(Card("Ann", 5))
 hello(Card("Bob"))
-$ lang card.lang
+$ osumium card.os
 hello, Ann: 20%
 error[math]: division by zero
-  --> card.lang:5:20
+  --> card.os:5:20
   |
 5 |     "{self.name}: {100 / self.points}%"
   |                    ^^^^^^^^^^^^^^^^^
-  = in function: Card.str (called at card.lang:10)
-  = in function: hello (called at card.lang:14)
+  = in function: Card.str (called at card.os:10)
+  = in function: hello (called at card.os:14)
 exit 1
 
 === making an object, and the values that its fields start with
-+++ box.lang
++++ box.os
 fn colour(n) { ["red", "blue"][n] }
 
 class Box {
@@ -230,37 +230,37 @@ made = 2
 box = Box(5)
 made = 3
 box.wider()
-$ lang box.lang
+$ osumium box.os
 error[index]: position 3 is out of range (there are 2 items)
-  --> box.lang:1:16
+  --> box.os:1:16
   |
 1 | fn colour(n) { ["red", "blue"][n] }
   |                ^^^^^^^^^^^^^^^^^^
-  = in function: colour (called at box.lang:5)
-  = in function: Box (called at box.lang:7)
-  = in function: Box.wider (called at box.lang:13)
+  = in function: colour (called at box.os:5)
+  = in function: Box (called at box.os:7)
+  = in function: Box.wider (called at box.os:13)
 exit 1
 
 === the value of a parameter that is left out
-+++ greet.lang
++++ greet.os
 fn greet(name, times = 1 / 0) {
   print(name)
 }
 
 greet("Ann", 1)
 greet("Bob")
-$ lang greet.lang
+$ osumium greet.os
 Ann
 error[math]: division by zero
-  --> greet.lang:1:24
+  --> greet.os:1:24
   |
 1 | fn greet(name, times = 1 / 0) {
   |                        ^^^^^
-  = in function: greet (called at greet.lang:6)
+  = in function: greet (called at greet.os:6)
 exit 1
 
 === errors of the program itself, and one that is thrown again
-+++ check.lang
++++ check.os
 fn check(age) {
   if age < 0 { error("nobody is {age} years old") }
   age
@@ -277,19 +277,19 @@ fn careful(age) {
 
 print(check(3))
 careful(-1)
-$ lang check.lang
+$ osumium check.os
 3
 careful: nobody is -1 years old
 error[thrown]: no age
-   --> check.lang:11:5
+   --> check.os:11:5
    |
 11 |     error("no age")
    |     ^^^^^^^^^^^^^^^
-  = in function: careful (called at check.lang:16)
+  = in function: careful (called at check.os:16)
 exit 1
 
 === after an error that was caught, the next one tells everything again
-+++ again.lang
++++ again.os
 fn half(x) { 10 / x }
 
 fn first() {
@@ -318,21 +318,21 @@ fn last() {
 first()
 print(second())
 last()
-$ lang again.lang
+$ osumium again.os
 1 division by zero
 2
 tidied up
 error[math]: division by zero
-  --> again.lang:1:14
+  --> again.os:1:14
   |
 1 | fn half(x) { 10 / x }
   |              ^^^^^^
-  = in function: half (called at again.lang:20)
-  = in function: last (called at again.lang:28)
+  = in function: half (called at again.os:20)
+  = in function: last (called at again.os:28)
 exit 1
 
 === functions of other files
-+++ main.lang
++++ main.os
 import "tools/money" as money
 
 fn pay(amount) {
@@ -340,44 +340,44 @@ fn pay(amount) {
 }
 
 pay(10)
-+++ tools/money.lang
++++ tools/money.os
 import "numbers" as n
 
 fn split(amount, people) {
   n.divide(amount, people)
 }
-+++ tools/numbers.lang
++++ tools/numbers.os
 fn divide(a, b) {
   a / b
 }
-$ lang main.lang
+$ osumium main.os
 error[math]: division by zero
-  --> tools/numbers.lang:2:3
+  --> tools/numbers.os:2:3
   |
 2 |   a / b
   |   ^^^^^
-  = in function: divide (called at tools/money.lang:4)
-  = in function: split (called at main.lang:4)
-  = in function: pay (called at main.lang:7)
+  = in function: divide (called at tools/money.os:4)
+  = in function: split (called at main.os:4)
+  = in function: pay (called at main.os:7)
 exit 1
 
 === an error while an imported file starts
-+++ main.lang
++++ main.os
 import "early"
-+++ early.lang
++++ early.os
 fn ready(x) { 1 / x }
 ready(0)
-$ lang main.lang
+$ osumium main.os
 error[math]: division by zero
-  --> early.lang:1:15
+  --> early.os:1:15
   |
 1 | fn ready(x) { 1 / x }
   |               ^^^^^
-  = in function: ready (called at early.lang:2)
+  = in function: ready (called at early.os:2)
 exit 1
 
 === tests show them too
-+++ share.lang
++++ share.os
 fn share(total, people) {
   total / people
 }
@@ -389,32 +389,32 @@ fn check(people) {
 test "two" { check(2) }
 test "nobody" { check(0) }
 test "four" { check(4) }
-$ lang test share.lang
-share.lang
+$ osumium test share.os
+share.os
   ✓ two
   ✗ nobody
     error[math]: division by zero
-      --> share.lang:2:3
+      --> share.os:2:3
       |
     2 |   total / people
       |   ^^^^^^^^^^^^^^
-      = in function: share (called at share.lang:6)
-      = in function: check (called at share.lang:10)
+      = in function: share (called at share.os:6)
+      = in function: check (called at share.os:10)
   ✗ four
     error[test]: expectation failed: share(10, people) == 5
         left:  2.5
         right: 5
-      --> share.lang:6:3
+      --> share.os:6:3
       |
     6 |   expect share(10, people) == 5
       |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-      = in function: check (called at share.lang:11)
+      = in function: check (called at share.os:11)
 
 1 passed, 2 failed (0.00s)
 exit 1
 
 === in the words of the reader
-+++ 割り勘.lang
++++ 割り勘.os
 関数 一人分(合計, 人数) {
   合計 / 人数
 }
@@ -425,57 +425,57 @@ exit 1
 }
 
 [2, 0].map(人数 => 一人分(3000円, 人数))
-$ LANG_MESSAGES=ja lang 割り勘.lang
+$ OSUMIUM_MESSAGES=ja osumium 割り勘.os
 エラー[計算]: 0 で割ることはできません
-  --> 割り勘.lang:2:3
+  --> 割り勘.os:2:3
   |
 2 |   合計 / 人数
   |   ^^^^^^^^^^^
-  = 関数の中: 一人分 (呼び出し 割り勘.lang:10)
-  = 関数の中: 無名関数 (呼び出し 割り勘.lang:10)
+  = 関数の中: 一人分 (呼び出し 割り勘.os:10)
+  = 関数の中: 無名関数 (呼び出し 割り勘.os:10)
 exit 1
-$ LANG_MESSAGES=zh lang 割り勘.lang
+$ OSUMIUM_MESSAGES=zh osumium 割り勘.os
 错误[计算]: 不能除以 0
-  --> 割り勘.lang:2:3
+  --> 割り勘.os:2:3
   |
 2 |   合計 / 人数
   |   ^^^^^^^^^^^
-  = 在函数中: 一人分 (调用位置 割り勘.lang:10)
-  = 在函数中: 匿名函数 (调用位置 割り勘.lang:10)
+  = 在函数中: 一人分 (调用位置 割り勘.os:10)
+  = 在函数中: 匿名函数 (调用位置 割り勘.os:10)
 exit 1
-$ LANG_MESSAGES=ko lang 割り勘.lang
+$ OSUMIUM_MESSAGES=ko osumium 割り勘.os
 오류[계산]: 0으로 나눌 수 없습니다
-  --> 割り勘.lang:2:3
+  --> 割り勘.os:2:3
   |
 2 |   合計 / 人数
   |   ^^^^^^^^^^^
-  = 함수 안: 一人分 (호출 위치 割り勘.lang:10)
-  = 함수 안: 이름 없는 함수 (호출 위치 割り勘.lang:10)
+  = 함수 안: 一人分 (호출 위치 割り勘.os:10)
+  = 함수 안: 이름 없는 함수 (호출 위치 割り勘.os:10)
 exit 1
-$ LANG_MESSAGES=es lang 割り勘.lang
+$ OSUMIUM_MESSAGES=es osumium 割り勘.os
 error[cálculo]: división entre cero
-  --> 割り勘.lang:2:3
+  --> 割り勘.os:2:3
   |
 2 |   合計 / 人数
   |   ^^^^^^^^^^^
-  = en la función: 一人分 (llamada en 割り勘.lang:10)
-  = en la función: función anónima (llamada en 割り勘.lang:10)
+  = en la función: 一人分 (llamada en 割り勘.os:10)
+  = en la función: función anónima (llamada en 割り勘.os:10)
 exit 1
-$ LANG_MESSAGES=fr lang 割り勘.lang
+$ OSUMIUM_MESSAGES=fr osumium 割り勘.os
 erreur[calcul]: division par zéro
-  --> 割り勘.lang:2:3
+  --> 割り勘.os:2:3
   |
 2 |   合計 / 人数
   |   ^^^^^^^^^^^
-  = dans la fonction: 一人分 (appelée depuis 割り勘.lang:10)
-  = dans la fonction: fonction anonyme (appelée depuis 割り勘.lang:10)
+  = dans la fonction: 一人分 (appelée depuis 割り勘.os:10)
+  = dans la fonction: fonction anonyme (appelée depuis 割り勘.os:10)
 exit 1
-$ LANG_MESSAGES=pt lang 割り勘.lang
+$ OSUMIUM_MESSAGES=pt osumium 割り勘.os
 erro[cálculo]: divisão por zero
-  --> 割り勘.lang:2:3
+  --> 割り勘.os:2:3
   |
 2 |   合計 / 人数
   |   ^^^^^^^^^^^
-  = na função: 一人分 (chamada em 割り勘.lang:10)
-  = na função: função anônima (chamada em 割り勘.lang:10)
+  = na função: 一人分 (chamada em 割り勘.os:10)
+  = na função: função anônima (chamada em 割り勘.os:10)
 exit 1

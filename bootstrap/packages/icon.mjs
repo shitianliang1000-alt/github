@@ -1,70 +1,72 @@
-// The icon of Lang (editors/vscode/assets/icon.svg) in the forms that Windows
-// and macOS want: an L between 「 and 」. It is all rectangles, so it is drawn
-// here, in every size, without any tool:
+// The icon of Osumium (editors/vscode/assets/icon.svg) in the forms that
+// Windows and macOS want. It is a heptagon in seven parts with a ball in the
+// middle, so it is drawn here, in every size, without any tool:
 //
 //   ico()                .ico with 16 to 256 points
 //   icns()               .icns with 16 to 1024 points
+//   png(size)            .png; node bootstrap/packages/icon.mjs writes the one
+//                        of the extension for VS Code
 //   bmp(width, height)   the picture beside the installer's text
 
+import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 
-const BLUE = [27, 59, 138], ORANGE = [255, 122, 77], WHITE = [255, 255, 255];
+// All of it in a square of 512 points, whose middle is 0, 0.
+const color = (code) => [1, 3, 5].map((at) => parseInt(code.slice(at, at + 2), 16));
+const GROUND = color("#101820"), BALL = color("#eaf3fb"), LIGHT = color("#ffffff");
+const PARTS = ["#d7e6f2", "#b9d0e4", "#9db8d2", "#7f9fbf", "#6587ab", "#4d6f95", "#37567c"].map(color);
+const ROUND = 112;
+// Half of a part, as an angle, and how far its outer edge is from the middle.
+const HALF = Math.PI / 7;
+const EDGE = 214 * Math.cos(HALF);
 
-// In a square of 128 points: a color, and its rectangles (left, top, right,
-// bottom).
-const PARTS = [
-  [ORANGE, [17, 19, 27, 66], [17, 19, 50, 29], [101, 62, 111, 109], [78, 99, 111, 109]],
-  [WHITE, [43.5, 38, 56.5, 96.5], [43.5, 83.5, 82, 96.5]],
-];
-const ROUND = 28;
-
-// How much of the points x … x + 1, y … y + 1 a rectangle covers.
-function covered(x, y, left, top, right, bottom) {
-  const wide = Math.min(x + 1, right) - Math.max(x, left);
-  const high = Math.min(y + 1, bottom) - Math.max(y, top);
-  return wide > 0 && high > 0 ? wide * high : 0;
+// The color of a place. The gaps between the parts are `gap` wide.
+function colorAt(x, y, gap) {
+  if (Math.hypot(x + 19, y + 19) < 17.5) return LIGHT;
+  const far = Math.hypot(x, y);
+  if (far < 52.5) return BALL;
+  // The parts begin at the top and go round with the clock.
+  const angle = (Math.atan2(x, -y) + 14 * HALF) % (14 * HALF);
+  const part = Math.floor(angle / (2 * HALF));
+  const off = angle - (2 * part + 1) * HALF;
+  const isGround = far < 52.5 + gap / 2 || far * Math.cos(off) > EDGE
+    || far * Math.sin(HALF - Math.abs(off)) < gap / 2;
+  return isGround ? GROUND : PARTS[part];
 }
 
-// The same for the square with round corners: looked at in 8 × 8 places where
-// a corner is near.
-function inside(x, y, left, size, round) {
-  const far = left + size;
-  const near = (at) => at + 1 > left && at < far;
-  if (!near(x) || !near(y)) return 0;
-  let count = 0;
-  for (let i = 0; i < 64; i++) {
-    const at = [x + (i % 8 + 0.5) / 8, y + ((i >> 3) + 0.5) / 8];
-    if (at.some((v) => v < left || v > far)) continue;
-    const [a, b] = at.map((v) => Math.max(left + round - v, v - (far - round), 0));
-    if (a * a + b * b <= round * round) count += 1;
-  }
-  return count / 64;
-}
+const isInside = (x, y) =>
+  Math.hypot(Math.max(Math.abs(x) - 256 + ROUND, 0), Math.max(Math.abs(y) - 256 + ROUND, 0)) <= ROUND
+  && Math.abs(x) <= 256 && Math.abs(y) <= 256;
 
 // The picture as red, green, blue, alpha. The icon is `size` points wide and
-// begins at left, top; `ground` is the color around it, or none.
-function draw(width, height, left, top, size, ground = null) {
+// begins at left, top; around it is nothing, or all is `filled`. A point has
+// the color of several places in it. Where the icon is small, its gaps are
+// wider, so that they can still be seen.
+function draw(width, height, left, top, size, filled = false) {
   const points = Buffer.alloc(4 * width * height);
-  const scale = size / 128;
+  const gap = Math.max(12, 460 / size);
+  const places = size < 100 ? 8 : 4;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const shape = ground ? 1 : inside(x - left, y - top, 0, size, ROUND * scale);
-      if (shape === 0) continue;
-      const color = [...BLUE];
-      for (const [paint, ...rectangles] of PARTS) {
-        const part = Math.max(...rectangles.map((edges) =>
-          covered(x - left, y - top, ...edges.map((v) => v * scale))));
-        for (let i = 0; i < 3; i++) color[i] += (paint[i] - color[i]) * part;
+      const sum = [0, 0, 0];
+      let count = 0;
+      for (let i = 0; i < places * places; i++) {
+        const u = (x - left + (i % places + 0.5) / places) * 512 / size - 256;
+        const v = (y - top + (Math.floor(i / places) + 0.5) / places) * 512 / size - 256;
+        if (!filled && !isInside(u, v)) continue;
+        colorAt(u, v, gap).forEach((part, k) => { sum[k] += part; });
+        count += 1;
       }
-      const at = 4 * (y * width + x);
-      for (let i = 0; i < 3; i++) points[at + i] = Math.round(color[i]);
-      points[at + 3] = Math.round(255 * shape);
+      if (count === 0) continue;
+      points.set([...sum.map((part) => Math.round(part / count)), Math.round(255 * count / places ** 2)],
+        4 * (y * width + x));
     }
   }
   return points;
 }
 
-function png(size, icon = size) {
+export function png(size, icon = size) {
   const left = (size - icon) / 2;
   const points = draw(size, size, left, left, icon);
   const lines = [];
@@ -141,7 +143,7 @@ export function icns() {
 
 export function bmp(width, height) {
   const icon = Math.round(width * 0.62);
-  const points = draw(width, height, (width - icon) / 2, height * 0.16, icon, BLUE);
+  const points = draw(width, height, (width - icon) / 2, height * 0.16, icon, true);
   const line = Math.ceil(3 * width / 4) * 4;
   const file = Buffer.alloc(54 + line * height);
   file.write("BM", "latin1");
@@ -160,4 +162,8 @@ export function bmp(width, height) {
     }
   }
   return file;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(new URL("../../editors/vscode/assets/icon.png", import.meta.url), png(256));
 }

@@ -1,30 +1,30 @@
 # What somebody types while a program runs.
 
 === a question, and its answer
-+++ ask.lang
++++ ask.os
 name = input("What is your name? ")
 print("Hello, " + name + "!")
 +++ answers.txt
 Hana
-$ lang ask.lang < answers.txt
+$ osumium ask.os < answers.txt
 What is your name? Hello, Hana!
 
 === an answer is a text
-+++ 年齢.lang
++++ 年齢.os
 年齢 = 入力("何歳ですか？ ")
 表示(年齢, "は", 長さ(年齢), "文字です")
-+++ next.lang
++++ next.os
 age = num(input("How old are you? "))
 print("Next year you will be", age + 1)
 +++ answers.txt
 41
-$ lang 年齢.lang < answers.txt
+$ osumium 年齢.os < answers.txt
 何歳ですか？ 41 は 2 文字です
-$ lang next.lang < answers.txt
+$ osumium next.os < answers.txt
 How old are you? Next year you will be 42
 
 === line by line, until there is nothing more
-+++ add.lang
++++ add.os
 total = 0
 line = input()
 while line != nil {
@@ -37,15 +37,15 @@ print(total)
  35
 
 0.5
-$ lang add.lang < numbers.txt
+$ osumium add.os < numbers.txt
 1235.5
-$ lang add.lang
+$ osumium add.os
 0
 
 === a question may be any value
-+++ ask.lang
++++ ask.os
 print(input(5))
 +++ answers.txt
 five
-$ lang ask.lang < answers.txt
+$ osumium ask.os < answers.txt
 5five

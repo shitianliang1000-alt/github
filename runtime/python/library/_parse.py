@@ -2,7 +2,7 @@
 of the module ast. eval, compile and ast.parse use it. Statements other than
 expressions are not read yet.
 
-It is what compiler/python/source.lang and parser.lang do before a program
+It is what compiler/python/source.os and parser.os do before a program
 starts, once more in Python: the same rules, and the same order in which
 they look for mistakes."""
 
@@ -989,7 +989,7 @@ class _Parser:
 
     def no_statement(self, what):
         raise NotImplementedError(
-            "Lang reads only expressions while a program runs, not statements yet: " + repr(what))
+            "Osumium reads only expressions while a program runs, not statements yet: " + repr(what))
 
     def explain(self, rule):
         """Finds out what is wrong with what does not fit."""
@@ -2213,7 +2213,7 @@ class _Parser:
                         i = i + 1 if end >= 0 else n
                     self.cannot_decode(place, text, first, i, "malformed \\N character escape")
                     return ""
-                raise NotImplementedError("Lang does not know characters by their names yet: use \\u and their number")
+                raise NotImplementedError("Osumium does not know characters by their names yet: use \\u and their number")
             else:
                 if ch:
                     self.x.notes.append((t.line, "invalid escape sequence '\\" + ch + "'"))

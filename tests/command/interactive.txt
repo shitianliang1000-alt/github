@@ -1,8 +1,8 @@
-# The interactive mode: `lang -i`, and `lang` alone in a terminal. Every input
+# The interactive mode: `osumium -i`, and `osumium` alone in a terminal. Every input
 # is a program of its own, which goes on with the values of those before it.
 
 === what is typed runs at once and shows its value
-$ lang -i
+$ osumium -i
 > 1 + 1
 2
 > x = 5
@@ -33,7 +33,7 @@ true
 "six"
 
 === what is not finished goes on in the next line
-$ lang -i
+$ osumium -i
 > fn total(prices) {
 …   sum(prices)
 … }
@@ -73,7 +73,7 @@ error[syntax]: a { inside a string is never closed with }
   = hint: to write a literal {, use \{ or {{
 
 === after a mistake it goes on
-$ lang -i
+$ osumium -i
 > x = 5
 > x = 7; 1 / 0
 error[math]: division by zero
@@ -140,7 +140,7 @@ caught: division by zero
 7
 
 === names can get another meaning
-$ lang -i
+$ osumium -i
 > let a = 1
 > a = 2
 error[name]: 'a' is a constant (let) and cannot be changed
@@ -170,7 +170,7 @@ error[name]: 'a' is a constant (let) and cannot be changed
 4
 
 === a function can use what is defined later
-$ lang -i
+$ osumium -i
 > fn area(r) { PI2 * r * r }
 > area(2)
 error[name]: 'PI2' is not defined
@@ -192,7 +192,7 @@ error[name]: 'PI2' is not defined
 208
 
 === functions keep their variables
-$ lang -i
+$ osumium -i
 > fn counter() { n = 0; () => { n += 1; n } }
 > c = counter()
 > c()
@@ -216,7 +216,7 @@ $ lang -i
 [<fn>, <builtin print>, <fn>]
 
 === classes and objects
-$ lang -i
+$ osumium -i
 > class Point {
 …   x
 …   y = 0
@@ -254,7 +254,7 @@ Point(name: "new")
 true
 
 === values of all kinds are still there
-$ lang -i
+$ osumium -i
 > big = 2 ** 200
 > third = 1 / 3
 > root = sqrt(2)
@@ -287,7 +287,7 @@ error[unit]: units do not match: 1980円 (money (JPY)) and 1 km (length) cannot 
   | ^^^^^^^^^^^^
 
 === a value that two variables have is one value
-$ lang -i
+$ osumium -i
 > xs = [1, 2]
 > ys = xs
 > push(ys, 3)
@@ -307,7 +307,7 @@ $ lang -i
 [1, 2, 3, 4]
 
 === imported files start once
-+++ shop.lang
++++ shop.os
 print("the shop opens")
 let TAX = 10%
 sold = []
@@ -319,12 +319,12 @@ fn mistake() {
   nil + 1
 }
 class Bag { things = [] }
-+++ broken.lang
++++ broken.os
 print("this one breaks")
 x = 1 / 0
-+++ wrong.lang
++++ wrong.os
 x = = 1
-$ lang -i
+$ osumium -i
 > import "shop"
 the shop opens
 > shop.sell(100)
@@ -341,7 +341,7 @@ the shop opens
 Bag(things: [1])
 > shop.mistake()
 error[type]: nil and number cannot be added
-  --> shop.lang:9:3
+  --> shop.os:9:3
   |
 9 |   nil + 1
   |   ^^^^^^^
@@ -350,18 +350,18 @@ error[type]: nil and number cannot be added
 > import "broken"
 this one breaks
 error[math]: division by zero
-  --> broken.lang:2:5
+  --> broken.os:2:5
   |
 2 | x = 1 / 0
   |     ^^^^^
 > import "wrong"
 error[syntax]: unexpected '=' (expected a value (number, string, name, …))
-  --> wrong.lang:1:5
+  --> wrong.os:1:5
   |
 1 | x = = 1
   |     ^
 > import "nothere"
-error[file]: cannot import 'nothere.lang': No such file or directory
+error[file]: cannot import 'nothere.os': No such file or directory
   --> <input>:1:1
   |
 1 | import "nothere"
@@ -373,7 +373,7 @@ error[file]: cannot import 'nothere.lang': No such file or directory
 === permissions
 +++ note.txt
 hello
-$ lang -i
+$ osumium -i
 > read_text("note.txt")
 error[permission]: using read_text requires declaring a permission (read files)
   --> <input>:1:1
@@ -392,7 +392,7 @@ error[permission]: using read_text requires declaring a permission (read files)
 1 | read_text("note.txt")
   | ^^^^^^^^^
   = hint: ask for it first: needs files.read "."
-$ lang --allow -i
+$ osumium --allow -i
 > needs files.read "."
 > read_text("note.txt")
 "hello\n"
@@ -417,7 +417,7 @@ input() + input()
 1
 2
 [name, args()]
-$ lang -i < typed.txt
+$ osumium -i < typed.txt
 > name = input("name? ")
 name? > name
 "Ann"
@@ -427,13 +427,13 @@ name? > name
 ["Ann", []]
 
 === exit ends it
-$ lang -i
+$ osumium -i
 > x = 3
 > exit(x)
 exit 3
 
 === it has no windows
-$ lang -i
+$ osumium -i
 > window "A" { text "B" }
 error: the interactive mode has no windows: write the program in a file and run that
   --> <input>:1:1
@@ -444,7 +444,7 @@ error: the interactive mode has no windows: write the program in a file and run 
 2
 
 === commands
-$ lang -i
+$ osumium -i
 > :help
 What you type runs at once and shows its value. For example:
   0.1 + 0.2               → 0.3 (decimals are exact)
@@ -457,7 +457,7 @@ What you type runs at once and shows its value. For example:
 Commands:
   :help           this help
   :help NAME      tells about a function, a keyword or a unit
-  :units          shows the units that Lang knows
+  :units          shows the units that Osumium knows
   :lang LANGUAGE  the language of messages and keywords: en ja zh ko es fr pt
   :reset          forgets all variables
   :quit           leaves; Ctrl+D does so, too
@@ -474,7 +474,7 @@ sorted(list, f?, order?)
 
 km: a unit of length
 > :units
-Units are written right after a number, and -> converts them. Lang knows:
+Units are written right after a number, and -> converts them. Osumium knows:
   length       m km cm mm μm nm ft yd mi nmi meter kilometer centimeter
                millimeter micrometer nanometer inch foot yard mile
   area         ha hectare acre
@@ -509,7 +509,7 @@ error[name]: 'x' is not defined
 > :quit
 
 === every language
-$ lang -i
+$ osumium -i
 > 合計 = 0
 > それぞれ 値 を [1, 2, 3] から { 合計 += 値 }
 > 合計
@@ -588,7 +588,7 @@ error[math]: division by zero
 usage: :lang ja, en, zh, ko, es, fr or pt
 > :lang xx
 usage: :lang ja, en, zh, ko, es, fr or pt
-$ lang --lang ja -i
+$ osumium --lang ja -i
 > 1 / 0
 エラー[計算]: 0 で割ることはできません
   --> <入力>:1:1
@@ -613,7 +613,7 @@ $ lang --lang ja -i
   :quit       終了します（Ctrl+D でも終わります）
   Ctrl+C      実行中の入力を止めます
 > :q
-$ lang -i
+$ osumium -i
 > :ヘルプ 並べ替えた
 並べ替えた(list, f?, order?)
   並べ替えた新しいリスト。辞書なら、キーの順か、f(値, キー) の順に並べ替えた新しい辞書
@@ -650,9 +650,9 @@ print(x)
 +++ mistake.txt
 print(1)
 prnt(2)
-$ lang < program.txt
+$ osumium < program.txt
 5
-$ lang < mistake.txt
+$ osumium < mistake.txt
 error[name]: 'prnt' is never defined
   --> <stdin>:2:1
   |

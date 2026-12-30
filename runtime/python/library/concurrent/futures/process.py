@@ -1,4 +1,4 @@
-"""In Python, programs that take one call after the other. In Lang these are
+"""In Python, programs that take one call after the other. In Osumium these are
 threads of the same program: they get copies of the arguments, as another
 program would, but see the same variables."""
 

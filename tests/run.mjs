@@ -1,19 +1,19 @@
 #!/usr/bin/env node
-// Runs the tests that say what Lang means.
+// Runs the tests that say what Osumium means.
 //
-//   node tests/run.mjs build/lang.wasm                programs that this
-//                                                     lang command makes
+//   node tests/run.mjs build/osumium.wasm                programs that this
+//                                                     osumium command makes
 //                                                     modules of
-//   node tests/run.mjs --native build/lang            the same as executables,
-//                                                     with the lang command
+//   node tests/run.mjs --native build/osumium            the same as executables,
+//                                                     with the osumium command
 //                                                     (Linux on x86-64)
-//   node tests/run.mjs --with "python3 bootstrap/lang0.py" core
+//   node tests/run.mjs --with "python3 bootstrap/osumium0.py" core
 //                                                     any command that runs a
 //                                                     program
 //
 // After that, names of tests to run only those: core, names, arguments …
 // "--collect 7" takes back what a program no longer needs at every seventh
-// thing that it makes (runtime/heap.lang), or in a module at the next end of
+// thing that it makes (runtime/heap.os), or in a module at the next end of
 // a loop's round. With --native, "--width 0" or "--width 1" runs the programs
 // as on a processor that works on only 2 or 4 numbers at once, and --threads
 // gives work with matrices to several threads whenever it can be divided.
@@ -28,7 +28,7 @@
 //
 // What stands after --- is what the program prints. An error is written as
 // its message, without hints, and the line of the program it is at. A line
-// "+++ name.lang" starts one more file, for the program to import. ⟨200b⟩ is
+// "+++ name.os" starts one more file, for the program to import. ⟨200b⟩ is
 // the character with this number (tests/characters.mjs).
 //
 // tests/calls has expressions and their results, one per line:
@@ -39,11 +39,11 @@
 // faster code for what may run many times.
 //
 // The examples in docs/spec.*.md and docs/matrices.*.md are tests too: a
-// program in a block marked lang, and what it prints in the next block, marked
+// program in a block marked osumium, and what it prints in the next block, marked
 // text.
 //
 // With --write, results that are missing are filled in from this version of
-// Lang, to be read through before they are kept.
+// Osumium, to be read through before they are kept.
 
 import { execFile, execFileSync, spawn } from "node:child_process";
 import {
@@ -57,7 +57,7 @@ import { characters, visible } from "./characters.mjs";
 import {
   isMainThread, parentPort, Worker, workerData,
 } from "node:worker_threads";
-import { inMemory, run } from "../host/lang.mjs";
+import { inMemory, run } from "../host/osumium.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
@@ -65,7 +65,7 @@ const ERROR = /^(error|エラー)(\[|:)/;
 
 // ------------------------------------------------------------ the tests
 
-// A test is {name, line, files: {name: text}, want}; main.lang is the
+// A test is {name, line, files: {name: text}, want}; main.os is the
 // program. want is null when the file does not say yet.
 function readCases(file) {
   const tests = [];
@@ -75,7 +75,7 @@ function readCases(file) {
     if (line.startsWith("=== ")) {
       test = { name: line.slice(4), line: i + 1, files: {}, want: null };
       tests.push(test);
-      part = "main.lang";
+      part = "main.os";
       test.files[part] = "";
     } else if (test && line.startsWith("+++ ")) {
       part = line.slice(4);
@@ -106,8 +106,8 @@ function readCalls(file) {
     tests.push({
       name: code,
       line: i + 1,
-      files: { "main.lang": `print(${code})\n` },
-      inside: { files: { "main.lang": `print((fn() { return ${code} })())\n` } },
+      files: { "main.os": `print(${code})\n` },
+      inside: { files: { "main.os": `print((fn() { return ${code} })())\n` } },
       want: at < 0 ? null : `${line.slice(at + 3)}\n`,
     });
   });
@@ -116,22 +116,22 @@ function readCalls(file) {
 
 function readDocument(file) {
   const text = readFileSync(file, "utf8");
-  const examples = text.matchAll(/^```lang\n(.*?)^```\n\n```text\n(.*?)^```$/gms);
+  const examples = text.matchAll(/^```osumium\n(.*?)^```\n\n```text\n(.*?)^```$/gms);
   return [...examples].map(({ index, 1: program, 2: output }) => ({
     name: program.split("\n")[0],
     line: text.slice(0, index).split("\n").length,
-    files: { "main.lang": program },
+    files: { "main.os": program },
     want: output.replace(/^ {2}--> .*:(\d+)$/gm, "  line $1"),
   }));
 }
 
 function readCore() {
   const dir = join(here, "core");
-  return readdirSync(dir).filter((f) => f.endsWith(".lang")).sort().map((f) => ({
+  return readdirSync(dir).filter((f) => f.endsWith(".os")).sort().map((f) => ({
     name: f,
     line: 1,
-    files: { "main.lang": readFileSync(join(dir, f), "utf8") },
-    want: readFileSync(join(dir, f.replace(/lang$/, "out")), "utf8"),
+    files: { "main.os": readFileSync(join(dir, f), "utf8") },
+    want: readFileSync(join(dir, f.replace(/os$/, "out")), "utf8"),
   }));
 }
 
@@ -177,7 +177,7 @@ function shown(out, err, code) {
     }
     const at = /^\s*--> (?:.*[/\\])?([^/\\]*?):(\d+)(?::\d+)?$/.exec(lines[next]);
     if (at) {
-      const file = at[1] === "main.lang" ? "" : ` of ${at[1]}`;
+      const file = at[1] === "main.os" ? "" : ` of ${at[1]}`;
       text += `  line ${at[2]}${file}\n`;
     }
   });
@@ -187,14 +187,14 @@ function shown(out, err, code) {
 
 const decoder = new TextDecoder();
 // What to tell the command so that it makes a module.
-const BUILD = ["build", "main.lang", "main.wasm", "--runtime", "runtime"];
+const BUILD = ["build", "main.os", "main.wasm", "--runtime", "runtime"];
 const compilers = new Map();
 const runtimes = new Map();
 
 // The files of the runtime, for a compiler that has its files in memory.
 function runtimeFiles(folder) {
   if (!runtimes.has(folder)) {
-    const names = readdirSync(folder).filter((name) => name.endsWith(".lang"));
+    const names = readdirSync(folder).filter((name) => name.endsWith(".os"));
     runtimes.set(folder, Object.fromEntries(names.map((name) =>
       [`runtime/${name}`, readFileSync(join(folder, name))])));
   }
@@ -227,12 +227,12 @@ function compileAndRun({ compiler: compilerFile, runtime }, sources) {
 // up to the first that fails. The last one is the program; the compiler
 // before it prints nothing but messages.
 async function runCommands(commands, { files }) {
-  const work = mkdtempSync(join(tmpdir(), "lang-test-"));
+  const work = mkdtempSync(join(tmpdir(), "osumium-test-"));
   for (const [name, text] of Object.entries(files)) {
     writeFileSync(join(work, name), text);
   }
   const env = { ...process.env, LANG: "C", LC_ALL: "C", NO_COLOR: "1" };
-  delete env.LANG_MESSAGES;
+  delete env.OSUMIUM_MESSAGES;
   let text = "";
   for (const [i, [command, ...args]] of commands.entries()) {
     const { e, out, err } = await new Promise((done) => {
@@ -259,7 +259,7 @@ function together(tests) {
   if (good.length < 2) return [];
   const all = good.flatMap((t) => [t, t.inside]);
   return [{
-    files: { "main.lang": all.map((t) => t.files["main.lang"]).join("") },
+    files: { "main.os": all.map((t) => t.files["main.os"]).join("") },
     set got(text) {
       const lines = text.split("\n");
       if (lines.length !== all.length + 1) return;
@@ -278,8 +278,8 @@ async function runAll(tests, options) {
     // The command runs from another folder, so its files need full names.
     const full = (part) => (/[/\\]/.test(part) ? resolve(part) : part);
     const commands = options.native
-      ? [[full(options.native), "build", "main.lang", "main", "--runtime", options.runtime], ["./main"]]
-      : [[...options.command.split(" ").map(full), "main.lang"]];
+      ? [[full(options.native), "build", "main.os", "main", "--runtime", options.runtime], ["./main"]]
+      : [[...options.command.split(" ").map(full), "main.os"]];
     await Promise.all(Array.from({ length: many }, async () => {
       while (next < tests.length) {
         const test = tests[next++];
@@ -321,7 +321,7 @@ const LINES = "print(1)\nprint(2)\nn = 0\nwhile WATCHED { n += 1 }\n";
 async function checkLines(options) {
   if (options.compiler) {
     const written = (byLine) => {
-      const files = inMemory({ ...runtimeFiles(options.runtime), "main.lang": LINES.replace("WATCHED", "false") });
+      const files = inMemory({ ...runtimeFiles(options.runtime), "main.os": LINES.replace("WATCHED", "false") });
       const command = new WebAssembly.Module(readFileSync(options.compiler));
       run(command, { args: BUILD, write() {}, files });
       const pieces = [];
@@ -333,10 +333,10 @@ async function checkLines(options) {
     return got === '["1\\n","2\\n"] ["1\\n2\\n"]' ? "" : got;
   }
   // `script` gives the program a terminal.
-  const work = mkdtempSync(join(tmpdir(), "lang-test-"));
+  const work = mkdtempSync(join(tmpdir(), "osumium-test-"));
   const program = join(work, "main");
-  writeFileSync(`${program}.lang`, LINES.replace("WATCHED", "true"));
-  execFileSync(resolve(options.native), ["build", `${program}.lang`, program, "--runtime", options.runtime]);
+  writeFileSync(`${program}.os`, LINES.replace("WATCHED", "true"));
+  execFileSync(resolve(options.native), ["build", `${program}.os`, program, "--runtime", options.runtime]);
   const terminal = spawn("script", ["-qec", program, "/dev/null"], { stdio: ["ignore", "pipe", "ignore"] });
   const got = await new Promise((done, fail) => {
     let text = "";
@@ -380,18 +380,18 @@ async function main() {
     const arg = args.shift();
     if (arg === "--with") options.command = args.shift();
     else if (arg === "--native") options.native = args.shift();
-    else if (arg === "--width") changes.push(["linux.lang", "MOST_WIDTH", args.shift()]);
+    else if (arg === "--width") changes.push(["linux.os", "MOST_WIDTH", args.shift()]);
     else if (arg === "--collect") {
       changes.push(...collecting(/^\d+$/.test(args[0] ?? "") ? args.shift() : "7"));
     }
-    else if (arg === "--threads") changes.push(["matrix.lang", "WORTH", 1], ["matrix.lang", "LONG", 1]);
+    else if (arg === "--threads") changes.push(["matrix.os", "WORTH", 1], ["matrix.os", "LONG", 1]);
     else if (arg === "--write") options.write = true;
     else if (arg.endsWith(".wasm")) options.compiler = arg;
     else only.push(arg);
   }
   if (!options.command && !options.native && !options.compiler) {
-    console.error('usage: node tests/run.mjs lang.wasm [topic …]\n'
-      + '       node tests/run.mjs --native lang [topic …]\n'
+    console.error('usage: node tests/run.mjs osumium.wasm [topic …]\n'
+      + '       node tests/run.mjs --native osumium [topic …]\n'
       + '       node tests/run.mjs --with "command" [topic …]');
     process.exit(2);
   }

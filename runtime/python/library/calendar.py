@@ -371,7 +371,7 @@ class HTMLCalendar(Calendar):
 def _only_english(locale):
     if locale is not None and str(locale) not in ("", "C", "POSIX") and \
             not str(locale).startswith("en"):
-        raise NotImplementedError("Lang has the names of months and days "
+        raise NotImplementedError("Osumium has the names of months and days "
                                   "only in English")
 
 

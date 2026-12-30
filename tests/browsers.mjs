@@ -6,7 +6,7 @@
 //
 // tests/playground.mjs tries out all that can be done in the page, but only in
 // Chrome. This one looks at what browsers do differently, with the file itself
-// as somebody opens it who has installed Lang: that the page starts from a
+// as somebody opens it who has installed Osumium: that the page starts from a
 // file, programs run in it, windows open and answer, and the program is still
 // there afterwards. It speaks WebDriver (https://www.w3.org/TR/webdriver2/),
 // which every browser has a small program for: safaridriver, geckodriver,
@@ -144,10 +144,20 @@ try {
     }
     await pause(100);
   }
-  const { sessionId, capabilities } = await ask("POST", "/session", {
-    capabilities: { alwaysMatch: { browserName: browser.name, ...browser.options } },
-  });
-  session = sessionId;
+  // Safari is not always there at once the first time, so it is asked again.
+  let capabilities;
+  for (let left = which === "safari" ? 4 : 0; !session; left--) {
+    try {
+      const started = await ask("POST", "/session", {
+        capabilities: { alwaysMatch: { browserName: browser.name, ...browser.options } },
+      });
+      [session, capabilities] = [started.sessionId, started.capabilities];
+    } catch (e) {
+      if (left === 0) throw e;
+      console.log(`${which} is asked again: ${e.message.slice(0, 200)}`);
+      await pause(5000);
+    }
+  }
   console.log(`${capabilities.browserName} ${capabilities.browserVersion} on ${capabilities.platformName}`);
   for (const [name, check] of Object.entries(checks)) {
     try {

@@ -1,5 +1,5 @@
-// Runs programs inside the extension, with the lang command that is written in
-// Lang. Both the command and the program work in worker.js.
+// Runs programs inside the extension, with the osumium command that is written in
+// Osumium. Both the command and the program work in worker.js.
 //
 // Windows appear in a panel beside the program. Its page is the one that
 // browsers get (runtime/page). It asks {w, id, v} what somebody did, and gets
@@ -57,7 +57,7 @@ async function mayUse(document, needs) {
 const pathOf = (document) =>
   (document.isUntitled ? nameOf(document) : document.uri.fsPath.replaceAll("\\", "/"));
 
-// What a worker needs to know to build a program, or to run the lang command
+// What a worker needs to know to build a program, or to run the osumium command
 // for it.
 async function about(document) {
   command ??= await WebAssembly.compile(await readOwn(context, "compiler.wasm"));
@@ -187,7 +187,7 @@ async function show(document, here, { opened, needs }, out) {
   };
   page ??= new TextDecoder().decode(await readOwn(context, "window.html"));
   if (!panel) {
-    panel = vscode.window.createWebviewPanel("lang.window", "", {
+    panel = vscode.window.createWebviewPanel("osumium.window", "", {
       viewColumn: vscode.ViewColumn.Beside, preserveFocus: true,
     }, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [] });
     panel.iconPath = vscode.Uri.joinPath(context.extensionUri, "file.svg");

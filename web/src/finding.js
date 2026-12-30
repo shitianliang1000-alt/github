@@ -1,4 +1,4 @@
-// What the library has: the answer to `parts` of language/editor.lang, in one
+// What the library has: the answer to `parts` of language/editor.os, in one
 // list, and what of it fits the words that somebody looks for.
 
 // A text as it is compared: ボタン is found by ぼたん, and botón by boton.

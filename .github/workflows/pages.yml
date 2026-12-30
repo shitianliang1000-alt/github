@@ -1,6 +1,6 @@
 name: Playground
 
-# Puts the playground (web/) on GitHub Pages, so that anyone can try Lang in
+# Puts the playground (web/) on GitHub Pages, so that anyone can try Osumium in
 # a browser. It does nothing until someone turns Pages on for the repository
 # (Settings, Pages, Source: "GitHub Actions").
 

@@ -325,11 +325,11 @@ print(map(fs, f => f()))
 ---
 [100, 200, 300]
 === the same in a file that others import
-import "other.lang"
+import "other.os"
 print(map(other.fs, f => f()), other.last, other.look())
 other.last = "new"
 print(other.look(), map(other.fs, f => f()))
-+++ other.lang
++++ other.os
 fs = []
 for x in 1..3 {
   last = x * 10

@@ -6,7 +6,7 @@
 //
 // VS Code can open the folder at once:
 //   code --extensionDevelopmentPath=editors/vscode/dist
-// and this packs it into one file, lang-0.1.0.vsix:
+// and this packs it into one file, osumium-0.1.0.vsix:
 //   cd editors/vscode/dist && npx @vscode/vsce@4.1.1 package --no-dependencies
 
 import { execFileSync } from "node:child_process";
@@ -18,7 +18,7 @@ import { bundle, pageFile, root } from "../../web/tools.mjs";
 
 const here = join(root, "editors/vscode");
 const dist = join(here, "dist");
-const [compiler, command] = ["stage3.wasm", "lang.wasm"]
+const [compiler, command] = ["stage3.wasm", "osumium.wasm"]
   .map((name) => resolve(process.argv[2] ?? join(root, "build"), name));
 for (const file of [compiler, command]) {
   if (!existsSync(file)) {
@@ -30,16 +30,16 @@ for (const file of [compiler, command]) {
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
-// ------------------------------------------------- what is written in Lang
+// ------------------------------------------------- what is written in Osumium
 
-const lang = (...args) => execFileSync(process.execPath, [join(root, "host/run.mjs"), "--allow", ...args], {
+const osumium = (...args) => execFileSync(process.execPath, [join(root, "host/run.mjs"), "--allow", ...args], {
   cwd: root, stdio: "inherit",
 });
-lang(compiler, "language/main.lang", join(dist, "language.wasm"));
-// The lang command, which compiles programs in all seven languages.
+osumium(compiler, "language/main.os", join(dist, "language.wasm"));
+// The osumium command, which compiles programs in all seven languages.
 cpSync(command, join(dist, "compiler.wasm"));
 const runtime = {};
-for (const name of readdirSync(join(root, "runtime")).filter((f) => f.endsWith(".lang"))) {
+for (const name of readdirSync(join(root, "runtime")).filter((f) => f.endsWith(".os"))) {
   runtime[`runtime/${name}`] = readFileSync(join(root, "runtime", name), "utf8");
 }
 writeFileSync(join(dist, "runtime.json"), JSON.stringify(runtime));
@@ -54,10 +54,10 @@ writeFileSync(join(dist, "worker.js"), script("src/worker.js"));
 
 // ------------------------------------------------- the page of the windows
 
-// The page that browsers get (compiler/page.lang).
+// The page that browsers get (compiler/page.os).
 const parts = {
   policy: "default-src 'none'; script-src 'nonce-{{nonce}}'; style-src 'unsafe-inline'; img-src data:",
-  title: "Lang",
+  title: "Osumium",
   style: pageFile("devices.css") + pageFile("window.css") + readFileSync(join(here, "src/page.css"), "utf8"),
   program: "",
   script: `${pageFile("window.js").replace(/^export /gm, "")}\n${readFileSync(join(here, "src/page.js"), "utf8")}`,
@@ -90,7 +90,7 @@ cpSync(join(here, "assets/icon.png"), join(dist, "icon.png"));
 cpSync(join(here, "assets/icon.svg"), join(dist, "file.svg"));
 const licenses = ["LICENSE-MIT", "LICENSE-APACHE"].map((f) => readFileSync(join(root, f), "utf8"));
 writeFileSync(join(dist, "LICENSE.txt"),
-  "Lang may be used under either of these two licenses, whichever you prefer.\n\n"
+  "Osumium may be used under either of these two licenses, whichever you prefer.\n\n"
   + licenses.join(`\n${"-".repeat(78)}\n\n`));
 
 writeFileSync(join(dist, ".vscodeignore"), "# Everything here belongs to the extension.\n");

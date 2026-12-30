@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Tests language/, the part of Lang that reads programs in seven languages
-// and answers the questions of an editor. It is written in Lang.
+// Tests language/, the part of Osumium that reads programs in seven languages
+// and answers the questions of an editor. It is written in Osumium.
 //
 //   node tests/language.mjs build/stage3.wasm
 //
@@ -24,14 +24,14 @@
 //
 // Then the examples and the tests are translated into all seven languages:
 // none may change what it means. After that come checks of the tables:
-// the files that programs of language/ write (words.lang, lesson.lang,
+// the files that programs of language/ write (words.os, lesson.os,
 // docs/units.md, docs/ai.*.md) are what these programs write now, the letters
 // are those of Unicode, and the examples have no problems.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inMemory, run } from "../host/lang.mjs";
+import { inMemory, run } from "../host/osumium.mjs";
 import { characters, visible } from "./characters.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -87,7 +87,7 @@ function compile(main, more) {
   return new WebAssembly.Module(files.contents["out.wasm"]);
 }
 
-const engine = compile("language/main.lang");
+const engine = compile("language/main.os");
 
 function ask(question, language, place, program, ...more) {
   return JSON.parse(start(engine, [question, language, String(place), program, ...more], inMemory()));
@@ -211,13 +211,13 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
 
 {
   // A translation into any of the seven languages means what the program does
-  // (tests/meaning.lang). The programs are the examples and the tests.
+  // (tests/meaning.os). The programs are the examples and the tests.
   const more = {};
   const paths = [];
   const read = (file) => readFileSync(join(root, file), "utf8");
   for (const folder of ["examples", "examples/windows", "tests/core"]) {
     for (const name of readdirSync(join(root, folder)).sort()) {
-      if (name.endsWith(".lang")) paths.push(`${folder}/${name}`);
+      if (name.endsWith(".os")) paths.push(`${folder}/${name}`);
     }
   }
   for (const file of readdirSync(join(root, "tests/cases")).sort()) {
@@ -225,15 +225,15 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
       const body = part.slice(part.indexOf("\n") + 1).split(/^---$/m)[0];
       const [main, ...others] = body.split(/^\+\+\+ /m);
       const at = `cases/${file.replace(".txt", "")}/${n}`;
-      more[`${at}/main.lang`] = main;
+      more[`${at}/main.os`] = main;
       for (const other of others) {
         const end = other.indexOf("\n");
         more[`${at}/${other.slice(0, end).trim()}`] = other.slice(end + 1);
       }
-      paths.push(`${at}/main.lang`);
+      paths.push(`${at}/main.os`);
     });
   }
-  const out = start(compile("tests/meaning.lang"), paths, filesWith(more));
+  const out = start(compile("tests/meaning.os"), paths, filesWith(more));
   const last = out.trimEnd().split("\n").at(-1);
   console.log(last);
   check("translating keeps the meaning", !out.startsWith("FAIL") && !out.includes("\nFAIL"),
@@ -281,7 +281,7 @@ for (const language of LANGUAGES) {
   const unknown = [];
   for (const folder of ["compiler", "language", "runtime"]) {
     for (const name of readdirSync(join(root, folder), { recursive: true })) {
-      if (!name.endsWith(".lang") || (folder === "language" && name === "words.lang")) continue;
+      if (!name.endsWith(".os") || (folder === "language" && name === "words.os")) continue;
       // A long text is written as "…" + "…".
       const code = readFileSync(join(root, folder, name), "utf8").replace(/"\s*\+\n\s*"/g, "");
       for (const [, text] of code.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) texts.add(plain(text));
@@ -297,31 +297,31 @@ for (const language of LANGUAGES) {
   check("every text that is translated is a message", unknown.length === 0, unknown.join("\n"));
 }
 
-for (const [made, maker] of [["language/words.lang", "language/make_words.lang"],
-  ["language/lesson.lang", "language/make_words.lang"], ["docs/units.md", "language/make_units.lang"],
-  ["docs/ai.ja.md", "language/make_ai.lang"], ["docs/ai.en.md", "language/make_ai.lang"]]) {
+for (const [made, maker] of [["language/words.os", "language/make_words.os"],
+  ["language/lesson.os", "language/make_words.os"], ["docs/units.md", "language/make_units.os"],
+  ["docs/ai.ja.md", "language/make_ai.os"], ["docs/ai.en.md", "language/make_ai.os"]]) {
   const files = filesWith();
   start(compile(maker), [], files);
-  check(`${made} is up to date: lang --allow ${maker}`,
+  check(`${made} is up to date: osumium --allow ${maker}`,
     readFileSync(join(root, made)).equals(Buffer.from(files.contents[made] ?? "")));
 }
 
 {
   // The functions for matrices that the compiler has are those of the table,
   // and their examples give what the table says.
-  const table = readFileSync(join(root, "language/matrices.lang"), "utf8");
+  const table = readFileSync(join(root, "language/matrices.os"), "utf8");
   const shows = [...table.matchAll(/example: "(.*)", result: "(.*)"/g)];
-  const files = filesWith({ "all.lang": shows.map((s) => `print(${s[1]})\n`).join("") });
-  start(compiler, ["all.lang", "all.wasm", "--runtime", "runtime"], files);
+  const files = filesWith({ "all.os": shows.map((s) => `print(${s[1]})\n`).join("") });
+  start(compiler, ["all.os", "all.wasm", "--runtime", "runtime"], files);
   const out = start(new WebAssembly.Module(files.contents["all.wasm"]), [], inMemory());
   const want = shows.map((s) => s[2] + "\n").join("");
-  check("the examples of language/matrices.lang", out === want, `got:\n${out}`);
-  const [compiled] = readFileSync(join(root, "compiler/tables.lang"), "utf8")
+  check("the examples of language/matrices.os", out === want, `got:\n${out}`);
+  const [compiled] = readFileSync(join(root, "compiler/tables.os"), "utf8")
     .split("let WITH_MATRICES");
   const have = [...compiled.matchAll(/^ {2}(\w+): \{"\d": "matrix\./gm)]
     .map((m) => m[1]).sort();
   const know = [...table.matchAll(/name: "(\w+)"/g)].map((m) => m[1]).sort();
-  check("language/matrices.lang has the functions of the compiler", `${have}` === `${know}`,
+  check("language/matrices.os has the functions of the compiler", `${have}` === `${know}`,
     `the compiler: ${have}\nthe table: ${know}`);
 }
 
@@ -329,15 +329,15 @@ for (const [made, maker] of [["language/words.lang", "language/make_words.lang"]
   // Node.js may know another version of Unicode: characters that are new
   // there or here do not count. (The file is also imported by a name that
   // starts at the root of the disk here.)
-  const module = compile("letters.lang", {
-    "letters.lang": `import "/lib/letters.lang"
+  const module = compile("letters.os", {
+    "letters.os": `import "/lib/letters.os"
 for n in 0..1114111 {
   if letters.is_letter(n) { print("L", n) }
   if letters.is_number(n) { print("N", n) }
   if letters.is_mark(n) { print("M", n) }
 }
 `,
-    "/lib/letters.lang": readFileSync(join(root, "language/letters.lang")),
+    "/lib/letters.os": readFileSync(join(root, "language/letters.os")),
   });
   const ours = { L: new Set(), N: new Set(), M: new Set() };
   for (const line of start(module, [], inMemory()).trimEnd().split("\n")) {
@@ -383,11 +383,11 @@ for n in 0..1114111 {
       for (const other of marks) written.push(letter + one + other);
     }
   }
-  const module = compile("joined.lang", {
-    "joined.lang": `import "/lib/marks.lang"
+  const module = compile("joined.os", {
+    "joined.os": `import "/lib/marks.os"
 for name in split("${written.join(" ")}", " ") { print(marks.joined(name)) }
 `,
-    "/lib/marks.lang": readFileSync(join(root, "runtime/marks.lang")),
+    "/lib/marks.os": readFileSync(join(root, "runtime/marks.os")),
   });
   const ours = start(module, [], inMemory()).trimEnd().split("\n");
   const wrong = written.filter((name, i) => ours[i] !== name.normalize("NFC"));
@@ -397,7 +397,7 @@ for name in split("${written.join(" ")}", " ") { print(marks.joined(name)) }
 }
 
 for (const folder of ["examples", "examples/windows"]) {
-  for (const file of readdirSync(join(root, folder)).filter((f) => f.endsWith(".lang"))) {
+  for (const file of readdirSync(join(root, folder)).filter((f) => f.endsWith(".os"))) {
     const program = readFileSync(join(root, folder, file), "utf8");
     const found = ask("problems", "en", 0, program);
     check(`${folder}/${file} has no problems`, found.length === 0, JSON.stringify(found));

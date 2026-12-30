@@ -2,10 +2,10 @@
 
 [English](windows.en.md)
 
-入力欄やボタンのある画面を、数行で作れます。書くのは、何を出すかだけです。並べ方は Lang が整え、
+入力欄やボタンのある画面を、数行で作れます。書くのは、何を出すかだけです。並べ方は Osumium が整え、
 ボタンやスライダーは、[画面を開いた端末の標準のデザイン](#端末の標準の見た目)になります。
 
-```lang
+```osumium
 画面 「割り勘」 {
   会計 = 入力(「会計」, 12800円)
   人数 = スライダー(「人数」, 1..20, 4)
@@ -27,7 +27,7 @@ iPhone で開いたところです。会計を打ちかえると、打ってい�
 ## 動かす
 
 ```sh
-lang examples/windows/share_ja.lang
+osumium examples/windows/share_ja.os
 ```
 
 ブラウザーに画面が開きます。開かなければ、ターミナルに出た住所をブラウザーに貼ります。画面を
@@ -43,14 +43,14 @@ lang examples/windows/share_ja.lang
 
 | 書き方 | できるもの |
 |---|---|
-| `lang build share_ja.lang share.html` | 1 つのページ。何も入れていない人も、スマートフォンでも、開くだけで使えます。インターネットにはつながりません |
-| `lang build share_ja.lang share` | 実行ファイル（x86-64 の Linux） |
+| `osumium build share_ja.os share.html` | 1 つのページ。何も入れていない人も、スマートフォンでも、開くだけで使えます。インターネットにはつながりません |
+| `osumium build share_ja.os share` | 実行ファイル（x86-64 の Linux） |
 
 ページのプログラムが使えるのは、ページの中に入れたファイルだけです。`画像("photos/cat.jpg")` のように
 名前をすべて書いた[画像](#画像)は、ひとりでに入ります。ほかのファイルやフォルダーは、`--with` で入れます。
 
 ```sh
-lang build album_ja.lang album.html --with photos
+osumium build album_ja.os album.html --with photos
 ```
 
 これで、写真のアルバムが 1 つのファイルになります。ページをもらった人は中のファイルも取り出せるので、
@@ -84,7 +84,7 @@ lang build album_ja.lang album.html --with photos
 - **覚えておくこと**は、画面の前に書きます。画面の中で `回数 = 0` と書くと、そのたびに 0 に戻ります。
 - **1 回だけすること**は、ボタンのブロックに書きます。
 
-```lang
+```osumium
 回数 = 0
 画面 「数える」 {
   大きく表示(「回数」, 回数)
@@ -116,7 +116,7 @@ lang build album_ja.lang album.html --with photos
 数になっていないものを打つと、欄の下にそう出ます。直すまで、画面は前のままです。プログラムが、
 まちがった値を受け取ることはありません。
 
-```lang
+```osumium
 画面 「旅行」 {
   距離 = 入力(「距離」, 42 km)
   時間 = 入力(「時間」, 3 時間)
@@ -141,7 +141,7 @@ lang build album_ja.lang album.html --with photos
 
 グラフに辞書の辞書を渡すと、色分けして並べます。
 
-```lang
+```osumium
 画面 「電気代」 {
   グラフ({
     "2025年": {春: 9800円, 夏: 14200円, 秋: 8900円, 冬: 15100円},
@@ -168,7 +168,7 @@ lang build album_ja.lang album.html --with photos
 
 くり返しや `もし` の中にも書けます。「やることリスト」は、これだけでできます。
 
-```lang
+```osumium
 やること = [{名前: 「牛乳を買う」, 済み: 偽}, {名前: 「本を返す」, 済み: 真}]
 
 画面 「やること」 {
@@ -195,7 +195,7 @@ lang build album_ja.lang album.html --with photos
 画面は、それを開いた端末の標準のデザインで出ます。プログラムは 1 つのままで、ボタンも、スライダーも、
 スイッチも、見る人が使い慣れた形になります。
 
-```lang
+```osumium
 画面 「写真を印刷」 {
   枚数 = 入力(「枚数」, 12)
   大きさ = 選択(「大きさ」, [「L」, 「2L」, 「A4」], 「2L」)
@@ -230,7 +230,7 @@ lang build album_ja.lang album.html --with photos
 ボタンやスライダーの色は、ふつうは端末の標準の色で、多くは青です。ほかの色にしたいときは、画面の中に
 1 行書きます。`色` のあとにブロックを続けると、その中のものだけに色が付きます。
 
-```lang
+```osumium
 画面 「今月の予算」 {
   色「緑」
   予算 = 入力(「予算」, 60000円)
@@ -277,7 +277,7 @@ lang build album_ja.lang album.html --with photos
 | `light …` | `薄い…` | `浅…` | `연한 …` | `… claro` | `… clair` | `… claro` |
 | `dark …` | `濃い…` | `深…` | `진한 …` | `… oscuro` | `… foncé` | `… escuro` |
 
-名前で書いた色は、文字が読みにくくならないように、Lang が少しだけ濃く、または薄くします。だから、
+名前で書いた色は、文字が読みにくくならないように、Osumium が少しだけ濃く、または薄くします。だから、
 明るい画面用と暗い画面用に 2 色選ぶ必要はありません。暗い画面では、`「黒」` は白になります。番号で
 書いた色は、どちらの画面でもそのままの色です。
 
@@ -289,7 +289,7 @@ lang build album_ja.lang album.html --with photos
 見た目は、項目の名前と値を書いて、自由に変えられます。`画面` や `ボタン` などに、ふつうの値のあとに
 続けて書きます。
 
-```lang
+```osumium
 画面(「喫茶 みどり」, 背景: [「#e3f7ec」, 「#c9efdf」], 書体: 「丸ゴシック」, 角: 26, 幅: 460) {
   杯 = スライダー(「メロンソーダ」, 1..8, 2, 色: 「#1f9d6a」)
   大きく表示(「お会計」, 杯 * 620円, 大きさ: 52, 背景: 「#d7263d」)
@@ -302,7 +302,7 @@ lang build album_ja.lang album.html --with photos
 <img src="images/window-design-ja.png" width="420" alt="「喫茶 みどり」の画面。薄い緑の地に、丸い角で、メロンソーダの数を選ぶつまみ、赤い地のお会計 1,240円、濃い緑の「注文する」ボタンが並んでいる">
 
 `「#1f9d6a」` のように番号で書いた色は、いつもそのままの色になります。その上にのる文字の色は、読める
-ものを Lang が選びます。自分で決めたいときは `文字色` を書きます。
+ものを Osumium が選びます。自分で決めたいときは `文字色` を書きます。
 
 ### まとめて決める
 
@@ -316,7 +316,7 @@ lang build album_ja.lang album.html --with photos
 
 1 つだけ変えたいものには、その `ボタン(…)` などに書きます。まとめて決めたものより優先されます。
 
-[電卓の例](../examples/windows/calculator_ja.lang)は、これだけでできています。本体と表示部の色、
+[電卓の例](../examples/windows/calculator_ja.os)は、これだけでできています。本体と表示部の色、
 4 つずつ並ぶボタンの大きさや丸み、影まで、プログラムの 10 行ほどで決めています。
 
 <img src="images/window-calculator-ja.png" width="336" alt="電卓の画面。深い緑の本体に、薄い緑の表示部、白い数字のボタンが 4 つずつ並び、いちばん下に朱色の「=」がある">
@@ -388,7 +388,7 @@ lang build album_ja.lang album.html --with photos
 `画像` は、ファイルの写真や図を見せます。ファイルを読むので、いつものように、どのフォルダーを読むのかを
 先頭に書きます。
 
-```lang
+```osumium
 必要 ファイル.読む "photos"
 
 画面 「旅行の記録」 {
@@ -420,7 +420,7 @@ lang build album_ja.lang album.html --with photos
 - `カード` のいちばん上に置いた写真は、カードの端まで広がります。
 - ファイルを別の画像に替えると、次に画面で何かが起きたときに、新しい画像になります。
 
-フォルダーの写真をすべて見せるプログラムは、[examples/windows/album_ja.lang](../examples/windows/album_ja.lang) に
+フォルダーの写真をすべて見せるプログラムは、[examples/windows/album_ja.os](../examples/windows/album_ja.os) に
 あります。
 
 ### 図をかく
@@ -428,7 +428,7 @@ lang build album_ja.lang album.html --with photos
 `<svg` で始まる文字列は、図になります。ファイルは要りません。
 [SVG](https://developer.mozilla.org/ja/docs/Web/SVG) という書き方で、計算した数も入れられます。
 
-```lang
+```osumium
 画面 「貯金」 {
   色「緑」
   目標 = 入力(「目標」, 90000円)
@@ -467,7 +467,7 @@ lang build album_ja.lang album.html --with photos
 
 `タイマー(1 秒) { … }` のブロックは、その時間がたつたびに動きます。
 
-```lang
+```osumium
 残り = 180
 進む = 偽
 画面 「3分タイマー」 {
@@ -487,7 +487,7 @@ lang build album_ja.lang album.html --with photos
 
 `画面` を続けて書くと、上のタブで切りかえられます。画面の前に書いた変数は、どの画面からも使えます。
 ファイルを読んでグラフにし、別の画面で書き足す例が
-[`examples/windows/budget_ja.lang`](../examples/windows/budget_ja.lang) にあります。
+[`examples/windows/budget_ja.os`](../examples/windows/budget_ja.os) にあります。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/window-budget-ja-dark.png">

@@ -1,4 +1,4 @@
-# Lang's messages, in every language programs can be written in.
+# Osumium's messages, in every language programs can be written in.
 #
 # Each message is a block of lines: "en:" first, then ja zh ko es fr pt,
 # in that order. The English text is also how the code names the message,
@@ -159,13 +159,13 @@ pt: mais {} chamada
 
 # ── Reading the words of a program ───────────────────────────────
 
-en: // is not used in Lang
+en: // is not used in Osumium
 ja: // は使えません
-zh: Lang 不使用 //
-ko: Lang에서는 // 기호를 쓰지 않습니다
-es: Lang no usa //
-fr: Lang n'utilise pas //
-pt: o Lang não usa //
+zh: Osumium 不使用 //
+ko: Osumium에서는 // 기호를 쓰지 않습니다
+es: Osumium no usa //
+fr: Osumium n'utilise pas //
+pt: o Osumium não usa //
 
 en: comments start with #; for whole-number division write {}(a / b)
 ja: コメントは # で書きます。切り捨ての割り算は {}(a / b) です
@@ -659,13 +659,13 @@ es: si viene de un archivo importado, escribe {}.{}
 fr: s'il vient d'un fichier importé, écrivez {}.{}
 pt: se vem de um arquivo importado, escreva {}.{}
 
-en: in Lang this is written: {}
-ja: Lang ではこう書きます: {}
-zh: 在 Lang 中这样写：{}
-ko: Lang에서는 이렇게 씁니다: {}
-es: en Lang se escribe así: {}
-fr: en Lang, cela s'écrit ainsi : {}
-pt: em Lang isto se escreve assim: {}
+en: in Osumium this is written: {}
+ja: Osumium ではこう書きます: {}
+zh: 在 Osumium 中这样写：{}
+ko: Osumium에서는 이렇게 씁니다: {}
+es: en Osumium se escribe así: {}
+fr: en Osumium, cela s'écrit ainsi : {}
+pt: em Osumium isto se escreve assim: {}
 
 en: {} makes a number of a text; {} leaves out what comes after the point
 ja: {} は文字列を数にし、{} は小数点より下を切り捨てます
@@ -683,13 +683,13 @@ es: quita «{}»
 fr: enlevez « {} »
 pt: tire “{}”
 
-en: the functions of Lang are always there, so leave this line out
-ja: Lang の関数はいつでも使えるので、この行はいりません
-zh: Lang 的函数随时可用，请去掉这一行
-ko: Lang의 함수는 언제나 쓸 수 있으니 이 줄은 지우세요
-es: las funciones de Lang siempre están ahí, así que quita esta línea
-fr: les fonctions de Lang sont toujours là : enlevez cette ligne
-pt: as funções de Lang estão sempre disponíveis, por isso tire esta linha
+en: the functions of Osumium are always there, so leave this line out
+ja: Osumium の関数はいつでも使えるので、この行はいりません
+zh: Osumium 的函数随时可用，请去掉这一行
+ko: Osumium의 함수는 언제나 쓸 수 있으니 이 줄은 지우세요
+es: las funciones de Osumium siempre están ahí, así que quita esta línea
+fr: les fonctions d'Osumium sont toujours là : enlevez cette ligne
+pt: as funções de Osumium estão sempre disponíveis, por isso tire esta linha
 
 en: positions start at 1, and the last one belongs to it: {}
 ja: 位置は 1 から数え、終わりの位置も入ります: {}
@@ -715,13 +715,13 @@ es: las posiciones empiezan en 1, así que este no es el último
 fr: les positions commencent à 1, ce n'est donc pas le dernier
 pt: as posições começam em 1, então este não é o último
 
-en: Lang needs no types: leave '{}' out
-ja: Lang では型を書きません。「{}」を消してください
-zh: Lang 不需要写类型：请去掉“{}”
-ko: Lang에서는 타입을 쓰지 않습니다. '{}'를 지우세요
-es: Lang no necesita tipos: quita «{}»
-fr: Lang n'a pas besoin de types : enlevez « {} »
-pt: Lang não precisa de tipos: tire “{}”
+en: Osumium needs no types: leave '{}' out
+ja: Osumium では型を書きません。「{}」を消してください
+zh: Osumium 不需要写类型：请去掉“{}”
+ko: Osumium에서는 타입을 쓰지 않습니다. '{}'를 지우세요
+es: Osumium no necesita tipos: quita «{}»
+fr: Osumium n'a pas besoin de types : enlevez « {} »
+pt: Osumium não precisa de tipos: tire “{}”
 
 en: did you mean '{}'?
 ja: もしかして: {}
@@ -835,13 +835,13 @@ es: puede detener el programa
 fr: peut arrêter le programme
 pt: pode encerrar o programa
 
-en: '{}' is not a unit that Lang knows
-ja: 「{}」は Lang が知っている単位ではありません
-zh: “{}”不是 Lang 认识的单位
-ko: '{}' 단위는 Lang이 모르는 단위입니다
-es: «{}» no es una unidad que Lang conozca
-fr: « {} » n'est pas une unité que Lang connaît
-pt: “{}” não é uma unidade que o Lang conheça
+en: '{}' is not a unit that Osumium knows
+ja: 「{}」は Osumium が知っている単位ではありません
+zh: “{}”不是 Osumium 认识的单位
+ko: '{}' 단위는 Osumium이 모르는 단위입니다
+es: «{}» no es una unidad que Osumium conozca
+fr: « {} » n'est pas une unité qu'Osumium connaît
+pt: “{}” não é uma unidade que o Osumium conheça
 
 en: '{}' is a variable of this program, so it cannot be a unit
 ja: 「{}」はこのプログラムの変数なので、単位にはできません
@@ -989,13 +989,13 @@ es: no se puede asignar a esto
 fr: impossible d'affecter une valeur ici
 pt: não é possível atribuir a isto
 
-en: only .lang files can be imported ({})
-ja: 読み込めるのは .lang ファイルだけです（{}）
-zh: 只能导入 .lang 文件（{}）
-ko: .lang 파일만 가져올 수 있습니다 ({})
-es: solo se pueden importar archivos .lang ({})
-fr: seuls les fichiers .lang peuvent être importés ({})
-pt: só arquivos .lang podem ser importados ({})
+en: only .os files can be imported ({})
+ja: 読み込めるのは .os ファイルだけです（{}）
+zh: 只能导入 .os 文件（{}）
+ko: .os 파일만 가져올 수 있습니다 ({})
+es: solo se pueden importar archivos .os ({})
+fr: seuls les fichiers .os peuvent être importés ({})
+pt: só arquivos .os podem ser importados ({})
 
 en: read data files with {} and friends after declaring {}
 ja: データファイルは {1} を宣言して {0} などで読みます
@@ -1263,13 +1263,13 @@ es: convierte antes una de ellas: ({})
 fr: convertissez d'abord l'une des deux : ({})
 pt: converta uma delas antes: ({})
 
-en: '{}' is not a unit that Lang knows, so it goes only with itself
-ja: 「{}」は Lang が知っている単位ではないので、同じ単位どうしでしか計算できません
-zh: “{}”不是 Lang 认识的单位，所以只能和相同的单位一起计算
-ko: '{}' 단위는 Lang이 모르는 단위여서 같은 단위끼리만 계산할 수 있습니다
-es: «{}» no es una unidad que Lang conozca, así que solo se calcula con ella misma
-fr: « {} » n'est pas une unité que Lang connaît, elle ne se calcule donc qu'avec elle-même
-pt: “{}” não é uma unidade que o Lang conheça, por isso só se calcula com ela mesma
+en: '{}' is not a unit that Osumium knows, so it goes only with itself
+ja: 「{}」は Osumium が知っている単位ではないので、同じ単位どうしでしか計算できません
+zh: “{}”不是 Osumium 认识的单位，所以只能和相同的单位一起计算
+ko: '{}' 단위는 Osumium이 모르는 단위여서 같은 단위끼리만 계산할 수 있습니다
+es: «{}» no es una unidad que Osumium conozca, así que solo se calcula con ella misma
+fr: « {} » n'est pas une unité qu'Osumium connaît, elle ne se calcule donc qu'avec elle-même
+pt: “{}” não é uma unidade que o Osumium conheça, por isso só se calcula com ela mesma
 
 en: give the number a unit too (e.g. {})
 ja: 数にも単位をつけます（例: {}）
@@ -1537,13 +1537,13 @@ es: el archivo «{}» no se puede leer como texto
 fr: le fichier « {} » ne peut pas être lu comme du texte
 pt: o arquivo “{}” não pode ser lido como texto
 
-en: Lang reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8
+en: Osumium reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8
 ja: 読めるのは UTF-8・Shift_JIS・UTF-16 のテキストです。Excel なら「CSV UTF-8」で保存し直します
-zh: Lang 能读取 UTF-8、Shift_JIS 和 UTF-16 文本；在 Excel 中请另存为“CSV UTF-8”
-ko: Lang은 UTF-8, Shift_JIS, UTF-16 텍스트를 읽습니다. Excel에서는 'CSV UTF-8' 형식으로 다시 저장하세요
-es: Lang lee texto en UTF-8, Shift_JIS y UTF-16; en Excel, vuelve a guardarlo como «CSV UTF-8»
-fr: Lang lit le texte en UTF-8, Shift_JIS et UTF-16 ; dans Excel, enregistrez-le à nouveau en « CSV UTF-8 »
-pt: o Lang lê texto em UTF-8, Shift_JIS e UTF-16; no Excel, salve de novo como “CSV UTF-8”
+zh: Osumium 能读取 UTF-8、Shift_JIS 和 UTF-16 文本；在 Excel 中请另存为“CSV UTF-8”
+ko: Osumium은 UTF-8, Shift_JIS, UTF-16 텍스트를 읽습니다. Excel에서는 'CSV UTF-8' 형식으로 다시 저장하세요
+es: Osumium lee texto en UTF-8, Shift_JIS y UTF-16; en Excel, vuelve a guardarlo como «CSV UTF-8»
+fr: Osumium lit le texte en UTF-8, Shift_JIS et UTF-16 ; dans Excel, enregistrez-le à nouveau en « CSV UTF-8 »
+pt: o Osumium lê texto em UTF-8, Shift_JIS e UTF-16; no Excel, salve de novo como “CSV UTF-8”
 
 en: a string
 ja: 文字列
@@ -2353,7 +2353,7 @@ es: solo se permiten las carpetas {}; para usar otra, añade {} "carpeta"
 fr: seuls les dossiers {} sont autorisés ; pour en utiliser un autre, ajoutez {} "dossier"
 pt: só as pastas {} são permitidas; para usar outra, adicione {} "pasta"
 
-# ── lang explain ─────────────────────────────────────────────────
+# ── osumium explain ─────────────────────────────────────────────────
 
 en: This program
 ja: このプログラム
@@ -2491,13 +2491,13 @@ es: solo calcula; no hace nada fuera del programa.
 fr: il ne fait que calculer ; rien à l'extérieur.
 pt: só calcula; não faz nada fora do programa.
 
-en: network: never (Lang has no network access)
-ja: ネットワーク: 使えません（Lang にはネットワーク機能がありません）
-zh: 网络：不能使用（Lang 没有网络功能）
-ko: 네트워크: 사용할 수 없음 (Lang에는 네트워크 기능이 없습니다)
-es: red: nunca (Lang no tiene acceso a la red)
-fr: réseau : jamais (Lang n'a pas accès au réseau)
-pt: rede: nunca (o Lang não tem acesso à rede)
+en: network: never (Osumium has no network access)
+ja: ネットワーク: 使えません（Osumium にはネットワーク機能がありません）
+zh: 网络：不能使用（Osumium 没有网络功能）
+ko: 네트워크: 사용할 수 없음 (Osumium에는 네트워크 기능이 없습니다)
+es: red: nunca (Osumium no tiene acceso a la red)
+fr: réseau : jamais (Osumium n'a pas accès au réseau)
+pt: rede: nunca (o Osumium não tem acesso à rede)
 
 en: Functions
 ja: 関数
@@ -2539,13 +2539,13 @@ es: Pruebas
 fr: Tests
 pt: Testes
 
-en: {} (run with: lang test {})
-ja: {} 件（lang test {} で実行）
-zh: {} 个（用 lang test {} 运行）
-ko: {}개 (실행: lang test {})
-es: {} (ejecútalas con: lang test {})
-fr: {} (à lancer avec : lang test {})
-pt: {} (execute com: lang test {})
+en: {} (run with: osumium test {})
+ja: {} 件（osumium test {} で実行）
+zh: {} 个（用 osumium test {} 运行）
+ko: {}개 (실행: osumium test {})
+es: {} (ejecútalas con: osumium test {})
+fr: {} (à lancer avec : osumium test {})
+pt: {} (execute com: osumium test {})
 
 en: Imports
 ja: 読み込むファイル
@@ -2555,13 +2555,13 @@ es: Archivos importados
 fr: Fichiers importés
 pt: Arquivos importados
 
-en: {} and {} (see: lang check {})
-ja: {}、{}（lang check {} で確認）
-zh: {}、{}（用 lang check {} 查看）
-ko: {}, {} (확인: lang check {})
-es: {} y {} (compruébalo con: lang check {})
-fr: {} et {} (voir : lang check {})
-pt: {} e {} (veja: lang check {})
+en: {} and {} (see: osumium check {})
+ja: {}、{}（osumium check {} で確認）
+zh: {}、{}（用 osumium check {} 查看）
+ko: {}, {} (확인: osumium check {})
+es: {} y {} (compruébalo con: osumium check {})
+fr: {} et {} (voir : osumium check {})
+pt: {} e {} (veja: osumium check {})
 
 en: {} and {}
 ja: {}、{}
@@ -2571,7 +2571,7 @@ es: {} y {}
 fr: {} et {}
 pt: {} e {}
 
-# ── The lang command ─────────────────────────────────────────────
+# ── The osumium command ─────────────────────────────────────────────
 
 en: This program asks for permission to:
 ja: このプログラムは次の権限を求めています:
@@ -2991,7 +2991,7 @@ es: hay dos partículas seguidas
 fr: deux particules se suivent
 pt: há duas partículas seguidas
 
-# ── lang fix ─────────────────────────────────────────────────────
+# ── osumium fix ─────────────────────────────────────────────────────
 
 en: line {}: added '{}'
 ja: {} 行目: 「{}」を追加
@@ -3025,21 +3025,21 @@ es: se reescribió la forma natural de la manera habitual
 fr: la formulation naturelle a été réécrite de la manière habituelle
 pt: a forma natural foi reescrita do jeito habitual
 
-en: LANG_AI is not set
-ja: LANG_AI が設定されていません
-zh: 没有设置 LANG_AI
-ko: LANG_AI가 설정되어 있지 않습니다
-es: LANG_AI no está definida
-fr: LANG_AI n'est pas définie
-pt: LANG_AI não está definida
+en: OSUMIUM_AI is not set
+ja: OSUMIUM_AI が設定されていません
+zh: 没有设置 OSUMIUM_AI
+ko: OSUMIUM_AI가 설정되어 있지 않습니다
+es: OSUMIUM_AI no está definida
+fr: OSUMIUM_AI n'est pas définie
+pt: OSUMIUM_AI não está definida
 
-en: set it to a command that reads a question and prints the answer, e.g. LANG_AI="claude -p" or a local model
-ja: 質問を読んで答えを出力するコマンドを設定してください（例: LANG_AI="claude -p"、または手元で動くモデル）
-zh: 请把它设为一个读入问题并输出答案的命令，例如 LANG_AI="claude -p" 或本地模型
-ko: 질문을 읽고 답을 출력하는 명령으로 설정하십시오. 예: LANG_AI="claude -p" 또는 로컬 모델
-es: ponle un comando que lea una pregunta e imprima la respuesta, p. ej. LANG_AI="claude -p" o un modelo local
-fr: donnez-lui une commande qui lit une question et affiche la réponse, par ex. LANG_AI="claude -p" ou un modèle local
-pt: defina-a como um comando que lê uma pergunta e imprime a resposta, por ex. LANG_AI="claude -p" ou um modelo local
+en: set it to a command that reads a question and prints the answer, e.g. OSUMIUM_AI="claude -p" or a local model
+ja: 質問を読んで答えを出力するコマンドを設定してください（例: OSUMIUM_AI="claude -p"、または手元で動くモデル）
+zh: 请把它设为一个读入问题并输出答案的命令，例如 OSUMIUM_AI="claude -p" 或本地模型
+ko: 질문을 읽고 답을 출력하는 명령으로 설정하십시오. 예: OSUMIUM_AI="claude -p" 또는 로컬 모델
+es: ponle un comando que lea una pregunta e imprima la respuesta, p. ej. OSUMIUM_AI="claude -p" o un modelo local
+fr: donnez-lui une commande qui lit une question et affiche la réponse, par ex. OSUMIUM_AI="claude -p" ou un modèle local
+pt: defina-a como um comando que lê uma pergunta e imprime a resposta, por ex. OSUMIUM_AI="claude -p" ou um modelo local
 
 en: ✓ nothing to fix
 ja: ✓ 直すところはありません
@@ -3049,13 +3049,13 @@ es: ✓ no hay nada que corregir
 fr: ✓ rien à corriger
 pt: ✓ nada para corrigir
 
-en: natural wording in this program runs as it is; to write it the usual way: lang fix {} --standard
-ja: このプログラムの自然な書き方はそのまま動きます。いつもの書き方にするには: lang fix {} --standard
-zh: 这个程序里的自然写法可以直接运行；要改成常规写法：lang fix {} --standard
-ko: 이 프로그램의 자연스러운 표현은 그대로 실행됩니다. 일반적인 형태로 바꾸려면: lang fix {} --standard
-es: la forma natural de este programa funciona tal cual; para escribirla de la manera habitual: lang fix {} --standard
-fr: la formulation naturelle de ce programme fonctionne telle quelle ; pour l'écrire de la manière habituelle : lang fix {} --standard
-pt: a forma natural deste programa funciona como está; para escrevê-la do jeito habitual: lang fix {} --standard
+en: natural wording in this program runs as it is; to write it the usual way: osumium fix {} --standard
+ja: このプログラムの自然な書き方はそのまま動きます。いつもの書き方にするには: osumium fix {} --standard
+zh: 这个程序里的自然写法可以直接运行；要改成常规写法：osumium fix {} --standard
+ko: 이 프로그램의 자연스러운 표현은 그대로 실행됩니다. 일반적인 형태로 바꾸려면: osumium fix {} --standard
+es: la forma natural de este programa funciona tal cual; para escribirla de la manera habitual: osumium fix {} --standard
+fr: la formulation naturelle de ce programme fonctionne telle quelle ; pour l'écrire de la manière habituelle : osumium fix {} --standard
+pt: a forma natural deste programa funciona como está; para escrevê-la do jeito habitual: osumium fix {} --standard
 
 en: careful: the new version asks for more permissions: {}
 ja: 注意: 新しい版は元より多くの権限を求めています: {}
@@ -3073,13 +3073,13 @@ es: ✓ guardado en {}
 fr: ✓ enregistré dans {}
 pt: ✓ salvo em {}
 
-en: to save the changes: lang fix {} --write
-ja: 変更を保存するには: lang fix {} --write
-zh: 要保存修改：lang fix {} --write
-ko: 변경 내용을 저장하려면: lang fix {} --write
-es: para guardar los cambios: lang fix {} --write
-fr: pour enregistrer les modifications : lang fix {} --write
-pt: para salvar as alterações: lang fix {} --write
+en: to save the changes: osumium fix {} --write
+ja: 変更を保存するには: osumium fix {} --write
+zh: 要保存修改：osumium fix {} --write
+ko: 변경 내용을 저장하려면: osumium fix {} --write
+es: para guardar los cambios: osumium fix {} --write
+fr: pour enregistrer les modifications : osumium fix {} --write
+pt: para salvar as alterações: osumium fix {} --write
 
 en: asking the AI ({})…
 ja: AI に聞いています（{}）…
@@ -3097,13 +3097,13 @@ es: no se pudo ejecutar la IA: {}
 fr: impossible d'exécuter l'IA : {}
 pt: não foi possível executar a IA: {}
 
-en: the AI mended the program (Lang checked its answer)
-ja: AI がプログラムを直しました（答えは Lang が確かめました）
-zh: AI 修改了程序（Lang 已检查它的答案）
-ko: AI가 프로그램을 고쳤습니다(답은 Lang이 확인했습니다)
-es: la IA corrigió el programa (Lang comprobó su respuesta)
-fr: l'IA a corrigé le programme (Lang a vérifié sa réponse)
-pt: a IA corrigiu o programa (o Lang verificou a resposta)
+en: the AI mended the program (Osumium checked its answer)
+ja: AI がプログラムを直しました（答えは Osumium が確かめました）
+zh: AI 修改了程序（Osumium 已检查它的答案）
+ko: AI가 프로그램을 고쳤습니다(답은 Osumium이 확인했습니다)
+es: la IA corrigió el programa (Osumium comprobó su respuesta)
+fr: l'IA a corrigé le programme (Osumium a vérifié sa réponse)
+pt: a IA corrigiu o programa (o Osumium verificou a resposta)
 
 en: the AI's answer still has problems, so it was not used:
 ja: AI の答えにはまだ問題があるため、使いませんでした:
@@ -3197,7 +3197,7 @@ es: una lista de números del 0 al 255
 fr: une liste de nombres de 0 à 255
 pt: uma lista de números de 0 a 255
 
-# ── Matrices (runtime/matrix.lang) ──────────────────────────────
+# ── Matrices (runtime/matrix.os) ──────────────────────────────
 
 en: vector
 ja: ベクトル
@@ -3319,7 +3319,7 @@ es: con @, la izquierda debe tener tantas columnas como filas la derecha ({} y {
 fr: avec @, la gauche doit avoir autant de colonnes que la droite a de lignes ({} et {})
 pt: com @, a esquerda deve ter tantas colunas quantas linhas tem a direita ({} e {})
 
-# ── Classes (compiler/classes.lang) ─────────────────────────────
+# ── Classes (compiler/classes.os) ─────────────────────────────
 
 en: the parent of a class has to be the name of a class
 ja: 親クラスには、クラスの名前を書きます
@@ -3337,7 +3337,7 @@ es: una clase no puede venir de sí misma ({})
 fr: une classe ne peut pas venir d'elle-même ({})
 pt: uma classe não pode vir de si mesma ({})
 
-# ── Windows (runtime/windows.lang, runtime/fields.lang) ─────────
+# ── Windows (runtime/windows.os, runtime/fields.os) ─────────
 
 en: window
 ja: 画面
@@ -3701,7 +3701,7 @@ es: elige otro nombre para el valor
 fr: choisissez un autre nom pour la valeur
 pt: escolha outro nome para o valor
 
-# ── Limits (runtime/core.lang) ─────────────────────────────────
+# ── Limits (runtime/core.os) ─────────────────────────────────
 
 en: function calls nested too deeply
 ja: 関数の呼び出しが深くなりすぎました
@@ -3743,7 +3743,7 @@ es: las pruebas siguientes no se ejecutaron
 fr: les tests suivants n'ont pas été exécutés
 pt: os testes seguintes não foram executados
 
-# ── What a program would do (language/explain.lang) ─────────────
+# ── What a program would do (language/explain.os) ─────────────
 
 en: shows windows
 ja: 画面（ウィンドウ）を開く
@@ -3801,17 +3801,17 @@ es: usa {}, y aquí no se sabe qué hace
 fr: utilise {}, sans qu'on sache ici ce que cela fait
 pt: usa {}, e aqui não se sabe o que faz
 
-# ── The lang command (compiler/main.lang) ───────────────────────
+# ── The osumium command (compiler/main.os) ───────────────────────
 
-en: --allow after the file is for the program; write it before the file: lang --allow {}
-ja: ファイル名より後の --allow はプログラムに渡されます。ファイル名の前に書いてください: lang --allow {}
-zh: 文件名后面的 --allow 会传给程序，请写在文件名前面: lang --allow {}
-ko: 파일 이름 뒤의 --allow는 프로그램에 전달됩니다. 파일 이름 앞에 쓰세요: lang --allow {}
-es: --allow después del archivo es para el programa; escríbelo antes del archivo: lang --allow {}
-fr: --allow après le fichier est pour le programme ; écrivez-le avant le fichier : lang --allow {}
-pt: --allow depois do arquivo é para o programa; escreva-o antes do arquivo: lang --allow {}
+en: --allow after the file is for the program; write it before the file: osumium --allow {}
+ja: ファイル名より後の --allow はプログラムに渡されます。ファイル名の前に書いてください: osumium --allow {}
+zh: 文件名后面的 --allow 会传给程序，请写在文件名前面: osumium --allow {}
+ko: 파일 이름 뒤의 --allow는 프로그램에 전달됩니다. 파일 이름 앞에 쓰세요: osumium --allow {}
+es: --allow después del archivo es para el programa; escríbelo antes del archivo: osumium --allow {}
+fr: --allow après le fichier est pour le programme ; écrivez-le avant le fichier : osumium --allow {}
+pt: --allow depois do arquivo é para o programa; escreva-o antes do arquivo: osumium --allow {}
 
-# ── The lang command (compiler/usage.lang, main.lang, common.lang) ─
+# ── The osumium command (compiler/usage.os, main.os, common.os) ─
 
 en: FILE
 ja: ファイル
@@ -3877,13 +3877,13 @@ es: NOMBRE
 fr: NOM
 pt: NOME
 
-en: runs a program: .lang, .py or .c
-ja: プログラムを動かします（.lang、.py、.c）
-zh: 运行程序（.lang、.py、.c）
-ko: 프로그램을 실행합니다 (.lang, .py, .c)
-es: ejecuta un programa: .lang, .py o .c
-fr: exécute un programme : .lang, .py ou .c
-pt: executa um programa: .lang, .py ou .c
+en: runs a program: .os, .py or .c
+ja: プログラムを動かします（.os、.py、.c）
+zh: 运行程序（.os、.py、.c）
+ko: 프로그램을 실행합니다 (.os, .py, .c)
+es: ejecuta un programa: .os, .py o .c
+fr: exécute un programme : .os, .py ou .c
+pt: executa um programa: .os, .py ou .c
 
 en: makes an executable; a page for browsers if {} ends in .html (--with puts files or a folder into the page), a module if it ends in .wasm
 ja: それだけで動くファイルを作ります。{}の名前が .html で終わればブラウザ用のページ（--with のファイルやフォルダーも中に入れます）、.wasm で終わればモジュールになります
@@ -3901,13 +3901,13 @@ es: busca errores sin ejecutar nada, en estos archivos o en todos los programas 
 fr: cherche les erreurs sans rien exécuter, dans ces fichiers ou dans tous les programmes de ce dossier
 pt: procura erros sem executar nada, nestes arquivos ou em todos os programas desta pasta
 
-en: mends mistakes and shows what changes: --write saves it, -o writes it to another file, --standard also writes natural wording the usual way, --ai asks an AI to mend the rest (the command in LANG_AI)
-ja: まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファイルに書きます。--standard は、自然な書き方もいつもの書き方に直します。--ai は、残りを AI に直させます（LANG_AI のコマンドを使います）
-zh: 改正错误并显示改动：--write 保存，-o 写到另一个文件，--standard 还会把自然的说法改成通常的写法，--ai 让 AI 改正其余的错误（使用 LANG_AI 中的命令）
-ko: 잘못을 고치고 바뀌는 곳을 보여 줍니다. --write는 저장하고, -o는 다른 파일에 씁니다. --standard는 자연스러운 표현도 보통 쓰는 방식으로 바꿉니다. --ai는 나머지를 AI에게 고치게 합니다 (LANG_AI의 명령을 씁니다)
-es: corrige los errores y muestra lo que cambia: --write lo guarda, -o lo escribe en otro archivo, --standard pasa además las frases naturales a la forma habitual, --ai pide a una IA que corrija el resto (el comando de LANG_AI)
-fr: corrige les erreurs et montre ce qui change : --write l'enregistre, -o l'écrit dans un autre fichier, --standard écrit aussi les tournures naturelles de la façon habituelle, --ai demande à une IA de corriger le reste (la commande de LANG_AI)
-pt: corrige os erros e mostra o que muda: --write salva, -o grava em outro arquivo, --standard também escreve as frases naturais do modo habitual, --ai pede a uma IA que corrija o resto (o comando em LANG_AI)
+en: mends mistakes and shows what changes: --write saves it, -o writes it to another file, --standard also writes natural wording the usual way, --ai asks an AI to mend the rest (the command in OSUMIUM_AI)
+ja: まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファイルに書きます。--standard は、自然な書き方もいつもの書き方に直します。--ai は、残りを AI に直させます（OSUMIUM_AI のコマンドを使います）
+zh: 改正错误并显示改动：--write 保存，-o 写到另一个文件，--standard 还会把自然的说法改成通常的写法，--ai 让 AI 改正其余的错误（使用 OSUMIUM_AI 中的命令）
+ko: 잘못을 고치고 바뀌는 곳을 보여 줍니다. --write는 저장하고, -o는 다른 파일에 씁니다. --standard는 자연스러운 표현도 보통 쓰는 방식으로 바꿉니다. --ai는 나머지를 AI에게 고치게 합니다 (OSUMIUM_AI의 명령을 씁니다)
+es: corrige los errores y muestra lo que cambia: --write lo guarda, -o lo escribe en otro archivo, --standard pasa además las frases naturales a la forma habitual, --ai pide a una IA que corrija el resto (el comando de OSUMIUM_AI)
+fr: corrige les erreurs et montre ce qui change : --write l'enregistre, -o l'écrit dans un autre fichier, --standard écrit aussi les tournures naturelles de la façon habituelle, --ai demande à une IA de corriger le reste (la commande de OSUMIUM_AI)
+pt: corrige os erros e mostra o que muda: --write salva, -o grava em outro arquivo, --standard também escreve as frases naturais do modo habitual, --ai pede a uma IA que corrija o resto (o comando em OSUMIUM_AI)
 
 en: runs the tests of these files, or of all programs in this folder
 ja: ファイルの中のテストを動かします。ファイルを書かなければ、このフォルダのすべてのプログラムのテストを動かします
@@ -3925,13 +3925,13 @@ es: explica lo que haría un programa, antes de ejecutarlo
 fr: explique ce que ferait un programme, avant de l'exécuter
 pt: explica o que um programa faria, antes de executá-lo
 
-en: calculates, as in: lang eval {}
-ja: 計算します。例: lang eval {}
-zh: 计算，例如：lang eval {}
-ko: 계산합니다. 예: lang eval {}
-es: calcula, por ejemplo: lang eval {}
-fr: calcule, par exemple : lang eval {}
-pt: calcula, por exemplo: lang eval {}
+en: calculates, as in: osumium eval {}
+ja: 計算します。例: osumium eval {}
+zh: 计算，例如：osumium eval {}
+ko: 계산합니다. 예: osumium eval {}
+es: calcula, por ejemplo: osumium eval {}
+fr: calcule, par exemple : osumium eval {}
+pt: calcula, por exemplo: osumium eval {}
 
 en: writes a program in another language: {}
 ja: プログラムを別の言語に書き換えます（{}）
@@ -3941,13 +3941,13 @@ es: escribe un programa en otro idioma: {}
 fr: écrit un programme dans une autre langue : {}
 pt: escreve um programa em outro idioma: {}
 
-en: tells about a function, a keyword, a unit or a command, by its name in any language; lang help ai prints a text that teaches an AI to write programs in Lang
-ja: 関数・キーワード・単位・コマンドの説明を見せます（どの言語の名前でも調べられます）。lang help ai は、AI に Lang の書き方を教える文章を出します
-zh: 说明函数、关键字、单位或命令（可以用任何一种语言的名称）。lang help ai 输出一篇教 AI 编写 Lang 程序的说明
-ko: 함수, 키워드, 단위, 명령을 설명합니다(어느 언어의 이름으로든 찾을 수 있습니다). lang help ai는 AI에게 Lang 쓰는 법을 알려 주는 글을 출력합니다
-es: explica una función, una palabra clave, una unidad o un comando, por su nombre en cualquier idioma; lang help ai muestra un texto que enseña a una IA a escribir programas en Lang
-fr: explique une fonction, un mot-clé, une unité ou une commande, d'après son nom dans n'importe quelle langue ; lang help ai affiche un texte qui apprend à une IA à écrire des programmes en Lang
-pt: explica uma função, uma palavra-chave, uma unidade ou um comando, pelo nome em qualquer idioma; lang help ai mostra um texto que ensina uma IA a escrever programas em Lang
+en: tells about a function, a keyword, a unit or a command, by its name in any language; osumium help ai prints a text that teaches an AI to write programs in Osumium
+ja: 関数・キーワード・単位・コマンドの説明を見せます（どの言語の名前でも調べられます）。osumium help ai は、AI に Osumium の書き方を教える文章を出します
+zh: 说明函数、关键字、单位或命令（可以用任何一种语言的名称）。osumium help ai 输出一篇教 AI 编写 Osumium 程序的说明
+ko: 함수, 키워드, 단위, 명령을 설명합니다(어느 언어의 이름으로든 찾을 수 있습니다). osumium help ai는 AI에게 Osumium 쓰는 법을 알려 주는 글을 출력합니다
+es: explica una función, una palabra clave, una unidad o un comando, por su nombre en cualquier idioma; osumium help ai muestra un texto que enseña a una IA a escribir programas en Osumium
+fr: explique une fonction, un mot-clé, une unité ou une commande, d'après son nom dans n'importe quelle langue ; osumium help ai affiche un texte qui apprend à une IA à écrire des programmes en Osumium
+pt: explica uma função, uma palavra-chave, uma unidade ou um comando, pelo nome em qualquer idioma; osumium help ai mostra um texto que ensina uma IA a escrever programas em Osumium
 
 en: Options, to be written before {}:
 ja: オプション（{}の前に書きます）:
@@ -3973,21 +3973,21 @@ es: el idioma de los mensajes: {}; none muestra solo lo que dicen Python o gcc
 fr: la langue des messages : {} ; none ne montre que ce que disent Python ou gcc
 pt: o idioma das mensagens: {}; none mostra só o que Python ou gcc dizem
 
-en: where the runtime of Lang is, if not beside the command
-ja: Lang のプログラムが動くのに要る部品（runtime）の場所。コマンドのそばにあれば、書かなくてかまいません
-zh: Lang 运行时（runtime）所在的文件夹；就在命令旁边时不必写
-ko: Lang 런타임(runtime)이 있는 폴더. 명령 옆에 있으면 쓰지 않아도 됩니다
-es: dónde está el runtime de Lang, si no está junto al comando
-fr: où se trouve le runtime de Lang, s'il n'est pas à côté de la commande
-pt: onde está o runtime do Lang, se não estiver junto do comando
+en: where the runtime of Osumium is, if not beside the command
+ja: Osumium のプログラムが動くのに要る部品（runtime）の場所。コマンドのそばにあれば、書かなくてかまいません
+zh: Osumium 运行时（runtime）所在的文件夹；就在命令旁边时不必写
+ko: Osumium 런타임(runtime)이 있는 폴더. 명령 옆에 있으면 쓰지 않아도 됩니다
+es: dónde está el runtime de Osumium, si no está junto al comando
+fr: où se trouve le runtime d'Osumium, s'il n'est pas à côté de la commande
+pt: onde está o runtime do Osumium, se não estiver junto do comando
 
-en: shows the version of Lang
-ja: Lang のバージョンを表示します
-zh: 显示 Lang 的版本
-ko: Lang의 버전을 보여 줍니다
-es: muestra la versión de Lang
-fr: affiche la version de Lang
-pt: mostra a versão do Lang
+en: shows the version of Osumium
+ja: Osumium のバージョンを表示します
+zh: 显示 Osumium 的版本
+ko: Osumium의 버전을 보여 줍니다
+es: muestra la versión de Osumium
+fr: affiche la version d'Osumium
+pt: mostra a versão do Osumium
 
 en: Exit codes: 1 a mistake or a failed test, 2 used the wrong way, 3 not allowed
 ja: 終了コード: 1 まちがいやテストの失敗、2 使い方のまちがい、3 許可されなかった
@@ -4037,45 +4037,45 @@ es: {} es uno de estos: {}
 fr: {} est l'un de ceux-ci : {}
 pt: {} é um destes: {}
 
-en: lang eval needs something to calculate, as in: lang eval {}
-ja: 計算する式がありません。例: lang eval {}
-zh: 没有要计算的内容，例如：lang eval {}
-ko: 계산할 식이 없습니다. 예: lang eval {}
-es: lang eval necesita algo que calcular, por ejemplo: lang eval {}
-fr: lang eval a besoin de quelque chose à calculer, par exemple : lang eval {}
-pt: lang eval precisa de algo para calcular, por exemplo: lang eval {}
+en: osumium eval needs something to calculate, as in: osumium eval {}
+ja: 計算する式がありません。例: osumium eval {}
+zh: 没有要计算的内容，例如：osumium eval {}
+ko: 계산할 식이 없습니다. 예: osumium eval {}
+es: osumium eval necesita algo que calcular, por ejemplo: osumium eval {}
+fr: osumium eval a besoin de quelque chose à calculer, par exemple : osumium eval {}
+pt: osumium eval precisa de algo para calcular, por exemplo: osumium eval {}
 
-en: lang {} needs the name of a file. See lang --help
-ja: lang {} にはファイルの名前が必要です。使い方は lang --help にあります
-zh: lang {} 需要文件名。用法见 lang --help
-ko: lang {} 명령에는 파일 이름이 필요합니다. 사용법은 lang --help에 있습니다
-es: lang {} necesita el nombre de un archivo. Consulta lang --help
-fr: lang {} a besoin du nom d'un fichier. Voir lang --help
-pt: lang {} precisa do nome de um arquivo. Veja lang --help
+en: osumium {} needs the name of a file. See osumium --help
+ja: osumium {} にはファイルの名前が必要です。使い方は osumium --help にあります
+zh: osumium {} 需要文件名。用法见 osumium --help
+ko: osumium {} 명령에는 파일 이름이 필요합니다. 사용법은 osumium --help에 있습니다
+es: osumium {} necesita el nombre de un archivo. Consulta osumium --help
+fr: osumium {} a besoin du nom d'un fichier. Voir osumium --help
+pt: osumium {} precisa do nome de um arquivo. Veja osumium --help
 
-en: what is {} for? See lang --help
-ja: {} が何のためか分かりません。使い方は lang --help にあります
-zh: 不明白 {} 的用途。用法见 lang --help
-ko: {}: 무엇을 위한 것인지 알 수 없습니다. 사용법은 lang --help에 있습니다
-es: ¿para qué es {}? Consulta lang --help
-fr: à quoi sert {} ? Voir lang --help
-pt: para que serve {}? Veja lang --help
+en: what is {} for? See osumium --help
+ja: {} が何のためか分かりません。使い方は osumium --help にあります
+zh: 不明白 {} 的用途。用法见 osumium --help
+ko: {}: 무엇을 위한 것인지 알 수 없습니다. 사용법은 osumium --help에 있습니다
+es: ¿para qué es {}? Consulta osumium --help
+fr: à quoi sert {} ? Voir osumium --help
+pt: para que serve {}? Veja osumium --help
 
-en: the runtime of Lang is not next to {}: say where it is with --runtime
-ja: {} のそばに Lang の部品（runtime）がありません。--runtime で場所を教えてください
-zh: {} 旁边没有 Lang 的运行时（runtime）：请用 --runtime 指定它的位置
-ko: {} 옆에 Lang 런타임(runtime)이 없습니다. --runtime으로 위치를 알려 주세요
-es: el runtime de Lang no está junto a {}: indica dónde está con --runtime
-fr: le runtime de Lang n'est pas à côté de {} : indiquez où il est avec --runtime
-pt: o runtime do Lang não está junto de {}: diga onde está com --runtime
+en: the runtime of Osumium is not next to {}: say where it is with --runtime
+ja: {} のそばに Osumium の部品（runtime）がありません。--runtime で場所を教えてください
+zh: {} 旁边没有 Osumium 的运行时（runtime）：请用 --runtime 指定它的位置
+ko: {} 옆에 Osumium 런타임(runtime)이 없습니다. --runtime으로 위치를 알려 주세요
+es: el runtime de Osumium no está junto a {}: indica dónde está con --runtime
+fr: le runtime d'Osumium n'est pas à côté de {} : indiquez où il est avec --runtime
+pt: o runtime do Osumium não está junto de {}: diga onde está com --runtime
 
-en: lang {} is for programs in Lang, and {} is none
-ja: lang {} は Lang のプログラムのためのものです。{} は Lang のプログラムではありません
-zh: lang {} 只用于 Lang 程序，而 {} 不是
-ko: lang {} 명령은 Lang 프로그램을 위한 것입니다. {} 파일은 Lang 프로그램이 아닙니다
-es: lang {} es para programas en Lang, y {} no lo es
-fr: lang {} est pour les programmes en Lang, et {} n'en est pas un
-pt: lang {} é para programas em Lang, e {} não é um deles
+en: osumium {} is for programs in Osumium, and {} is none
+ja: osumium {} は Osumium のプログラムのためのものです。{} は Osumium のプログラムではありません
+zh: osumium {} 只用于 Osumium 程序，而 {} 不是
+ko: osumium {} 명령은 Osumium 프로그램을 위한 것입니다. {} 파일은 Osumium 프로그램이 아닙니다
+es: osumium {} es para programas en Osumium, y {} no lo es
+fr: osumium {} est pour les programmes en Osumium, et {} n'en est pas un
+pt: osumium {} é para programas em Osumium, e {} não é um deles
 
 en: {} is a folder
 ja: {} はフォルダです
@@ -4181,13 +4181,13 @@ es: explica una función, una palabra clave o una unidad
 fr: explique une fonction, un mot-clé ou une unité
 pt: explica uma função, uma palavra-chave ou uma unidade
 
-en: shows the units that Lang knows
+en: shows the units that Osumium knows
 ja: 使える単位の一覧を表示します
 zh: 显示可以使用的单位
 ko: 쓸 수 있는 단위를 보여 줍니다
-es: muestra las unidades que conoce Lang
-fr: montre les unités que Lang connaît
-pt: mostra as unidades que o Lang conhece
+es: muestra las unidades que conoce Osumium
+fr: montre les unités qu'Osumium connaît
+pt: mostra as unidades que o Osumium conhece
 
 en: the language of messages and keywords: {}
 ja: メッセージとキーワードの言語を選びます: {}
@@ -4221,13 +4221,13 @@ es: detiene lo que se está ejecutando
 fr: arrête ce qui est en cours
 pt: interrompe o que está em execução
 
-en: Units are written right after a number, and -> converts them. Lang knows:
+en: Units are written right after a number, and -> converts them. Osumium knows:
 ja: 単位は数のすぐ後に書き、-> で変換します。使える単位:
 zh: 单位紧跟在数字后面，用 -> 换算。可以使用的单位：
 ko: 단위는 숫자 바로 뒤에 쓰고 ->로 바꿉니다. 쓸 수 있는 단위:
-es: Las unidades se escriben justo después de un número, y -> las convierte. Lang conoce:
-fr: Les unités s'écrivent juste après un nombre, et -> les convertit. Lang connaît :
-pt: As unidades são escritas logo depois de um número, e -> as converte. O Lang conhece:
+es: Las unidades se escriben justo después de un número, y -> las convierte. Osumium conoce:
+fr: Les unités s'écrivent juste après un nombre, et -> les convertit. Osumium connaît :
+pt: As unidades são escritas logo depois de um número, e -> as converte. O Osumium conhece:
 
 en: money
 ja: お金
@@ -5175,13 +5175,13 @@ es: la función que recibe {} dice según qué ordenar, para un elemento cada ve
 fr: la fonction donnée à {} dit selon quoi trier, pour un élément à la fois
 pt: a função dada a {} diz por que ordenar, para um item de cada vez
 
-en: a program in Lang cannot reach the network: save the data in a file, and read that
-ja: Lang のプログラムはネットワークにつなげません。データをファイルに保存して、それを読んでください
-zh: Lang 程序不能访问网络：请把数据保存成文件，再读取它
-ko: Lang 프로그램은 네트워크에 연결할 수 없습니다. 데이터를 파일로 저장해서 읽으세요
-es: un programa de Lang no puede acceder a la red: guarda los datos en un archivo y léelo
-fr: un programme Lang ne peut pas accéder au réseau : enregistrez les données dans un fichier, puis lisez-le
-pt: um programa em Lang não pode acessar a rede: salve os dados em um arquivo e leia esse arquivo
+en: a program in Osumium cannot reach the network: save the data in a file, and read that
+ja: Osumium のプログラムはネットワークにつなげません。データをファイルに保存して、それを読んでください
+zh: Osumium 程序不能访问网络：请把数据保存成文件，再读取它
+ko: Osumium 프로그램은 네트워크에 연결할 수 없습니다. 데이터를 파일로 저장해서 읽으세요
+es: un programa de Osumium no puede acceder a la red: guarda los datos en un archivo y léelo
+fr: un programme Osumium ne peut pas accéder au réseau : enregistrez les données dans un fichier, puis lisez-le
+pt: um programa em Osumium não pode acessar a rede: salve os dados em um arquivo e leia esse arquivo
 
 en: cannot take the median of an empty list
 ja: 空のリストの中央値は求められません

@@ -1,8 +1,8 @@
-What `lang build` makes for browsers. That a page works is tested in
+What `osumium build` makes for browsers. That a page works is tested in
 ../page.mjs.
 
 === a page takes the pictures with it that the program names
-+++ pets.lang
++++ pets.os
 needs files.read "photos"
 window "Pets" {
   image("photos/cat.svg")
@@ -16,12 +16,12 @@ window "Pets" {
 <svg></svg>
 +++ secret.svg
 <svg></svg>
-$ lang build pets.lang pets.html
-lang: there is no file photos/dog.svg
+$ osumium build pets.os pets.html
+osumium: there is no file photos/dog.svg
 These files are in the page: photos/cat.svg
 
 === a text is the name of a picture only when it ends like one
-+++ sea.lang
++++ sea.os
 needs files.read "."
 window "Sea" {
   image("sea.svg")
@@ -29,11 +29,11 @@ window "Sea" {
 }
 +++ sea.svg
 <svg></svg>
-$ lang build sea.lang sea.html
+$ osumium build sea.os sea.html
 These files are in the page: sea.svg
 
 === more files and folders for a page, from another folder
-+++ app/album.lang
++++ app/album.os
 needs files.read "photos"
 needs files.read "../shared"
 window "Album" {
@@ -49,24 +49,24 @@ x
 name,price
 +++ other/x.txt
 x
-$ lang build app/album.lang album.html --with app/photos --with=shared/prices.csv
+$ osumium build app/album.os album.html --with app/photos --with=shared/prices.csv
 These files are in the page: photos/cat.svg, photos/summer/sea.svg, ../shared/prices.csv
-$ lang build app/album.lang album.html --with app/photos/cat.svg --with other
-lang: the program does not ask to read other
+$ osumium build app/album.os album.html --with app/photos/cat.svg --with other
+osumium: the program does not ask to read other
 exit 2
-$ lang build app/album.lang album.html --with app/nothing
-lang: there is no file app/nothing
+$ osumium build app/album.os album.html --with app/nothing
+osumium: there is no file app/nothing
 exit 2
-$ lang build app/album.lang album --with app/photos
-lang: --with is only for pages (.html)
+$ osumium build app/album.os album --with app/photos
+osumium: --with is only for pages (.html)
 exit 2
-$ lang --lang ja build app/album.lang album.html --with other/x.txt
-lang: プログラムは other/x.txt を読む許可を求めていません
+$ osumium --lang ja build app/album.os album.html --with other/x.txt
+osumium: プログラムは other/x.txt を読む許可を求めていません
 exit 2
 
 === the output can also come after -o
-+++ hello.lang
++++ hello.os
 print("hello")
-$ lang build hello.lang -o nowhere/hello.wasm
+$ osumium build hello.os -o nowhere/hello.wasm
 $ show hello
 there is no such file

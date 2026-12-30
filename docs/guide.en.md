@@ -1,8 +1,8 @@
-# The Lang guide
+# The Osumium guide
 
-This guide explains how to write Lang, step by step from the start. Every code example in it is run by a test (`tests/docs.mjs`), which checks that it prints exactly what is shown.
+This guide explains how to write Osumium, step by step from the start. Every code example in it is run by a test (`tests/docs.mjs`), which checks that it prints exactly what is shown.
 
-[日本語](guide.ja.md) · [README](../README.en.md) · [Let an AI write it](ai.en.md) · [Functions and keywords](reference.md) · [Why Lang is the way it is](design.en.md)
+[日本語](guide.ja.md) · [README](../README.en.md) · [Let an AI write it](ai.en.md) · [Functions and keywords](reference.md) · [Why Osumium is the way it is](design.en.md)
 
 1. [A first program](#a-first-program)
 2. [Numbers](#numbers)
@@ -23,28 +23,28 @@ This guide explains how to write Lang, step by step from the start. Every code e
 17. [Messages in your language](#messages-in-your-language)
 18. [If you know other programming languages](#if-you-know-other-programming-languages)
 
-The examples here are in English. Every keyword and built-in function also has a name in Japanese, Chinese, Korean, Spanish, French and Portuguese, and `lang translate` turns a program from one language into another.
+The examples here are in English. Every keyword and built-in function also has a name in Japanese, Chinese, Korean, Spanish, French and Portuguese, and `osumium translate` turns a program from one language into another.
 
 ## A first program
 
-A Lang program is a text file whose name ends in `.lang`. Save this line as `hello.lang`:
+An Osumium program is a text file whose name ends in `.os`. Save this line as `hello.os`:
 
-```lang file=hello.lang
+```osumium file=hello.os
 print("Hello, world")
 ```
 
 Then run it from a terminal:
 
 ```text
-$ lang hello.lang
+$ osumium hello.os
 Hello, world
 ```
 
-The README explains [how to install Lang](../README.en.md#getting-started).
+The README explains [how to install Osumium](../README.en.md#getting-started).
 
 ### Trying things line by line
 
-Typing just `lang` starts the interactive mode. What you type runs at once and shows its value:
+Typing just `osumium` starts the interactive mode. What you type runs at once and shows its value:
 
 ```text
 > price = $20
@@ -65,7 +65,7 @@ Commands start with a colon. `:help` lists them, `:help sorted` tells about a fu
 
 Everything from `#` to the end of the line is a note for people (a comment). It does not change what the program does.
 
-```lang
+```osumium
 # A year of pocket money
 allowance = $50   # each month
 print(allowance * 12)
@@ -79,7 +79,7 @@ $600
 
 `name = value` gives a value a name. You can put a different value in the same name later.
 
-```lang
+```osumium
 apple = $1.20
 apple = apple + $0.10
 print(apple)
@@ -89,16 +89,16 @@ print(apple)
 $1.30
 ```
 
-A name given with `let` cannot change. If you try to change it by mistake, Lang tells you:
+A name given with `let` cannot change. If you try to change it by mistake, Osumium tells you:
 
-```lang
+```osumium
 let tax = 10%
 tax = 8%
 ```
 
 ```text
 error[name]: 'tax' is a constant (let) and cannot be changed
-  --> example.lang:2:1
+  --> example.os:2:1
   |
 2 | tax = 8%
   | ^^^
@@ -112,7 +112,7 @@ The `-->` line of an error gives the file, line and column, and `^` marks the pl
 
 `print` shows its values on one line, separated by spaces.
 
-```lang
+```osumium
 print("total:", 3 kg, "and", 200 g)
 ```
 
@@ -124,9 +124,9 @@ total: 3 kg and 200 g
 
 ### Arithmetic is exact
 
-Lang keeps numbers exact. In most programming languages `0.1 + 0.2` is `0.30000000000000004`; in Lang it is `0.3`.
+Osumium keeps numbers exact. In most programming languages `0.1 + 0.2` is `0.30000000000000004`; in Osumium it is `0.3`.
 
-```lang
+```osumium
 print(0.1 + 0.2)
 print(0.1 + 0.2 == 0.3)
 print(1 / 3)
@@ -151,7 +151,7 @@ A number that does not come out even is kept as an exact fraction. It is shown w
 | `^` | power | `2 ^ 10` | `1024` |
 | `mod` | remainder of a division | `7 mod 3` | `1` |
 
-```lang
+```osumium
 print(7 / 2, 2 ^ 10, 7 mod 3)
 print(12 × 3)
 print(2 ^ 100)
@@ -169,7 +169,7 @@ A number has no comma in it: write `1500` or `1_500`. Commas separate values, so
 
 ### Percentages
 
-```lang
+```osumium
 print($19.80 * 20%)
 print($19.80 - 20%)
 print($10 + 10%)
@@ -189,7 +189,7 @@ The percentage comes after the amount. `10% + $100` is an error.
 
 ### Rounding
 
-```lang
+```osumium
 print(round(2.675, 2))
 print(round(-2.5))
 print(floor(1234.5), ceil(1234.5))
@@ -207,9 +207,9 @@ print(format(1234567), format(1234.5, 2), format(7, "000"))
 
 `format(1234.5, 2, ",")` is `1.234,50`, for countries that write a comma before the decimals.
 
-Lang never rounds on its own. The program says where to round, because that can change what people pay. Rounding the tax down for each item is not the same as rounding it down once for the sum:
+Osumium never rounds on its own. The program says where to round, because that can change what people pay. Rounding the tax down for each item is not the same as rounding it down once for the sum:
 
-```lang
+```osumium
 price = $0.98
 print(floor(price + 8%, 2) * 3)
 print(floor(price * 3 + 8%, 2))
@@ -220,13 +220,13 @@ $3.15
 $3.17
 ```
 
-The second number of `round` is the number of decimal places; a negative one rounds to tens, hundreds and so on. A number exactly halfway is rounded away from zero. In Lang `2.675` really is 2.675, so it rounds to `2.68` (languages that use binary floating point often give `2.67`).
+The second number of `round` is the number of decimal places; a negative one rounds to tens, hundreds and so on. A number exactly halfway is rounded away from zero. In Osumium `2.675` really is 2.675, so it rounds to `2.68` (languages that use binary floating point often give `2.67`).
 
 When speed matters more than exactness, such as a calculation repeated millions of times, `approx(x)` switches to ordinary floating point numbers, which are faster but have small errors.
 
 ### More mathematics
 
-```lang
+```osumium
 print(sin(30°), cos(60°), tan(45°))
 print(gcd(12, 18), lcm(4, 6), factorial(10))
 print(log(1024, 2))
@@ -250,7 +250,7 @@ Angles are written with `°`, and the trigonometric functions are exact for angl
 
 Write a unit right after a number. Calculations with units work as written.
 
-```lang
+```osumium
 distance = 42.195 km
 time = 2 h + 30 min
 print(distance / time)
@@ -262,7 +262,7 @@ print(distance / time)
 
 One amount can have several parts, from the largest unit to the smallest:
 
-```lang
+```osumium
 print(1 h 30 min + 45 min)
 print(60 km/h * 1 h 30 min)
 print(5 ft 3 inch -> cm)
@@ -280,7 +280,7 @@ Times of day and dates are not amounts. Write them as text.
 
 `->` or `to` converts to another unit.
 
-```lang
+```osumium
 print(5 km -> m)
 print(100 km/h -> m/s)
 print(1500 W * 3 h)
@@ -298,13 +298,13 @@ print(1500 W * 3 h to kWh)
 
 A calculation whose units do not match stops with an error, so mistakes show up at once.
 
-```lang
+```osumium
 print(3 m + 20)
 ```
 
 ```text
 error[unit]: a quantity (3 m) and a plain number cannot be added
-  --> example.lang:1:7
+  --> example.os:1:7
   |
 1 | print(3 m + 20)
   |       ^^^^^^^^
@@ -315,7 +315,7 @@ error[unit]: a quantity (3 m) and a plain number cannot be added
 
 Currencies such as `$`, `€`, `£` and `円` (yen) work like units. Amounts can be written with `thousand`, `million` and `billion`.
 
-```lang
+```osumium
 print($12.50 * 3)
 print(€10 / 3)
 print($2.5 million * 12)
@@ -329,7 +329,7 @@ $30000000
 
 Different currencies cannot be added as they are: multiply by an exchange rate first.
 
-```lang
+```osumium
 rate = €0.92/$
 print($12 * rate)
 ```
@@ -340,9 +340,9 @@ print($12 * rate)
 
 ### Many kinds of units
 
-Lang knows units of length, weight, time, speed, area, volume, temperature, energy, power, data and more, both metric and US. The [list of units](units.md) has them all, with their names in seven languages. Temperatures convert correctly.
+Osumium knows units of length, weight, time, speed, area, volume, temperature, energy, power, data and more, both metric and US. The [list of units](units.md) has them all, with their names in seven languages. Temperatures convert correctly.
 
-```lang
+```osumium
 print(1 mi -> km)
 print(98.6 °F -> °C)
 print(500 MB * 3 -> GB)
@@ -358,9 +358,9 @@ Type `:units` in the interactive mode to see their signs.
 
 ### Counting things
 
-A word Lang does not know becomes a unit of its own when it follows a number. Apples and oranges do not add up.
+A word Osumium does not know becomes a unit of its own when it follows a number. Apples and oranges do not add up.
 
-```lang
+```osumium
 print(5 apples + 3 apples)
 print(5 apples + 3 oranges)
 ```
@@ -368,16 +368,16 @@ print(5 apples + 3 oranges)
 ```text
 8 apples
 error[unit]: units do not match: 5 apples (apples) and 3 oranges (oranges) cannot be added
-  --> example.lang:2:7
+  --> example.os:2:7
   |
 2 | print(5 apples + 3 oranges)
   |       ^^^^^^^^^^^^^^^^^^^^
-  = hint: 'apples' is not a unit that Lang knows, so it goes only with itself
+  = hint: 'apples' is not a unit that Osumium knows, so it goes only with itself
 ```
 
 ### Taking the unit off
 
-```lang
+```osumium
 distance = 42.195 km
 print(value(distance))
 print(value(distance, "m"))
@@ -394,9 +394,9 @@ km
 
 ## Dates
 
-A date is written with the year first, `2026-12-29`, and Lang calculates with it by the calendar.
+A date is written with the year first, `2026-12-29`, and Osumium calculates with it by the calendar.
 
-```lang
+```osumium
 due = 2026-12-29
 print(due - 2026-12-01)
 print(due + 3 days, due + 1 month, due - 2 weeks)
@@ -418,7 +418,7 @@ print(years_between(1985-04-12, due))
 
 Two dates with `..` between them are all the days from one to the other:
 
-```lang
+```osumium
 for day in 2026-12-31..2027-01-02 {
     print(day, day.weekday)
 }
@@ -434,7 +434,7 @@ for day in 2026-12-31..2027-01-02 {
 
 `time` turns a time of day into hours, and with hours you can calculate:
 
-```lang
+```osumium
 worked = time("17:45") - time("9:00") - 45 min
 print(worked, "are", format(worked, "h:mm"))
 print("pay:", worked * $21.50/h)
@@ -451,7 +451,7 @@ pay: $172
 
 Text (a string) goes in `"…"` or `'…'`; the Japanese quotes `「…」` and `『…』` work as well. An expression in `{` and `}` is replaced by its value.
 
-```lang
+```osumium
 name = "Sakura"
 print("Hello, {name}!")
 print('{name} has {len(name)} letters')
@@ -466,7 +466,7 @@ Sakura has 6 letters
 
 To write a `{` itself, write `\{` or `{{`.
 
-```lang
+```osumium
 print("a set \{1, 2} and {{3}}")
 ```
 
@@ -476,7 +476,7 @@ a set {1, 2} and {3}
 
 ### Functions for text
 
-```lang
+```osumium
 print("ice" + " cream")
 print(split("apple,orange,grape", ","))
 print(join(["a", "b", "c"], "-"))
@@ -506,7 +506,7 @@ Tea        $3.00
 
 A list is values between `[` and `]`. Positions are counted **from 1**.
 
-```lang
+```osumium
 fruits = ["apple", "orange", "grape"]
 print(fruits[1])
 print(fruits[-1])
@@ -526,14 +526,14 @@ grape
 
 `[-1]` is the last item and `[2..3]` the second to the third. There is no `[0]`:
 
-```lang
+```osumium
 fruits = ["apple", "orange"]
 print(fruits[0])
 ```
 
 ```text
 error[index]: positions start at 1 (there is no [0])
-  --> example.lang:2:14
+  --> example.os:2:14
   |
 2 | print(fruits[0])
   |              ^
@@ -545,7 +545,7 @@ not run: 1 problem found.
 
 `1..5` is the numbers 1 to 5, both ends included.
 
-```lang
+```osumium
 print(sum(1..100))
 print(steps(2, 10, 2))
 ```
@@ -557,7 +557,7 @@ print(steps(2, 10, 2))
 
 ### Working on a whole list
 
-```lang
+```osumium
 scores = [72, 45, 90, 60]
 print(sum(scores), avg(scores), max(scores), min(scores))
 print(map(scores, s => s + 5))
@@ -580,7 +580,7 @@ print(sorted(scores, "desc"))
 
 `{name: value, …}` keeps named values together. Read them with `.name` or `["name"]`.
 
-```lang
+```osumium
 prices = {apple: $1.20, orange: $0.80}
 print(prices.apple)
 print(prices["orange"])
@@ -606,7 +606,7 @@ $0
 
 A list of maps works like a table.
 
-```lang
+```osumium
 shopping = [
     {item: "milk", price: $1.98, count: 2},
     {item: "eggs", price: $2.48, count: 1},
@@ -633,7 +633,7 @@ bread  $1.60      3
 
 `group` puts the rows together for which a function gives the same. The result is a map: here from each shop to the rows of that shop.
 
-```lang
+```osumium
 bought = [
     {shop: "Corner store", price: $4.20},
     {shop: "Bakery", price: $3.10},
@@ -653,7 +653,7 @@ Bakery: 1 times, $3.10
 
 With one more function, as in the last line, the map has what this function makes of each list. So the total of each group, with the largest first, is short:
 
-```lang
+```osumium
 bought = [
     {shop: "Corner store", price: $4.20},
     {shop: "Bakery", price: $3.10},
@@ -676,7 +676,7 @@ together: $17.05
 
 ### if
 
-```lang
+```osumium
 temperature = 28 °C
 if temperature >= 30 °C {
     print("hot")
@@ -693,7 +693,7 @@ warm
 
 Compare with `==` (equal), `!=` (not equal), `<`, `<=`, `>` and `>=`, and combine conditions with `and`, `or` and `not`.
 
-```lang
+```osumium
 age = 15
 if age >= 13 and age < 20 { print("a teenager") }
 if not (age >= 18) { print("too young to vote") }
@@ -708,7 +708,7 @@ A condition must be true or false. `if 3 { … }` is an error, which tells you t
 
 An `if` can also choose a value. With `then` and `else`, it fits on one line:
 
-```lang
+```osumium
 age = 10
 price = if age < 12 then $5 else $10
 print(price)
@@ -724,7 +724,7 @@ You are a child.
 
 `match value { … }` picks the first case that fits the value. Write each case on its own line, as `pattern => what to do`.
 
-```lang
+```osumium
 fn clothes(temperature) {
     match temperature {
         ..<15 °C => "a coat"
@@ -758,7 +758,7 @@ day off
 
 `while condition { … }` repeats while the condition is true.
 
-```lang
+```osumium
 left = 3
 while left > 0 {
     print("left:", left)
@@ -776,7 +776,7 @@ left: 1
 
 ### repeat
 
-```lang
+```osumium
 repeat 3 {
     print("good morning")
 }
@@ -792,7 +792,7 @@ good morning
 
 `for name in list { … }` takes the items of a list one at a time.
 
-```lang
+```osumium
 for fruit in ["apple", "orange"] {
     print("I like", fruit)
 }
@@ -805,7 +805,7 @@ I like orange
 
 `continue` skips to the next round and `break` ends the loop.
 
-```lang
+```osumium
 for i in 1..10 {
     if i mod 2 == 0 { continue }
     if i > 7 { break }
@@ -824,7 +824,7 @@ for i in 1..10 {
 
 `fn name(inputs) { … }` gives a calculation a name, so you can use it again.
 
-```lang
+```osumium
 fn with_tax(price) {
     return price * 1.1
 }
@@ -837,7 +837,7 @@ $11
 
 Without `return`, a function gives back the value of its last expression.
 
-```lang
+```osumium
 fn greet(name, title) {
     "Hello, {title} {name}"
 }
@@ -850,7 +850,7 @@ Hello, Ms. Tanaka
 
 Short functions can be written with `=>`. Functions are values: you can name them and pass them to other functions.
 
-```lang
+```osumium
 double = x => x * 2
 print(double(21))
 print(map([1, 2, 3], double))
@@ -863,7 +863,7 @@ print(map([1, 2, 3], double))
 
 Inputs can have a value to use when they are left out, written `name = value`. A call can give an input by its name, as `name: value`; inputs given by name can come in any order.
 
-```lang
+```osumium
 fn greet(name, greeting = "Hello") {
     print("{greeting}, {name}")
 }
@@ -884,7 +884,7 @@ A function can be defined after the place where it is used.
 
 `class Name { … }` puts some values together with the functions that work on them. The names written in a class (its fields) are the values its objects hold; `=` gives a field a value to use when it is left out. Inside the functions of a class (its methods), `self` is the object.
 
-```lang file=account.lang
+```osumium file=account.os
 class Account {
     owner
     balance = $0
@@ -920,7 +920,7 @@ Account(owner: "Bob", balance: $50)
 
 With a class in `( )`, as in `class Savings(Account) { … }`, a class takes on the fields and methods of that class.
 
-```lang
+```osumium
 class Account {
     owner
     balance = $0
@@ -952,7 +952,7 @@ $5
 
 `error(description)` or `throw description` raises an error. With `try { … } catch e { … }` the program carries on after an error; `e` holds the description.
 
-```lang
+```osumium
 fn divide(a, b) {
     if b == 0 { error("cannot divide by 0") }
     a / b
@@ -973,7 +973,7 @@ the program goes on
 
 A `finally { … }` part runs last, whether or not there was an error: use it to tidy up. The `catch` part may be left out; the error then carries on after `finally` has run.
 
-```lang
+```osumium
 try {
     print("calculating")
     error("it did not work")
@@ -992,7 +992,7 @@ tidied up
 
 An error outside `try` stops the program and shows where it happened and why. If that was in a function, the last lines tell how the program got there: the function, where it was called, and the functions around that call.
 
-```lang
+```osumium
 fn share(total, people) {
     total / people
 }
@@ -1008,12 +1008,12 @@ show_share([], $30)
 ```text
 each pays $15
 error[math]: division by zero
-  --> example.lang:2:5
+  --> example.os:2:5
   |
 2 |     total / people
   |     ^^^^^^^^^^^^^^
-  = in function: share (called at example.lang:6)
-  = in function: show_share (called at example.lang:10)
+  = in function: share (called at example.os:6)
+  = in function: show_share (called at example.os:10)
 ```
 
 Nothing is wrong with line 2 here. The last line points to the mistake: line 10 asks for the share of nobody.
@@ -1022,7 +1022,7 @@ Nothing is wrong with line 2 here. The last line points to the mistake: line 10 
 
 Write `expect condition` inside `test "name" { … }` to check that a program does what it should.
 
-```lang file=split.lang
+```osumium file=split.os
 fn split_bill(total, people) {
     ceil(total / people, 2)
 }
@@ -1037,8 +1037,8 @@ test "one person pays it all" {
 ```
 
 ```text
-$ lang test split.lang
-split.lang
+$ osumium test split.os
+split.os
   ✓ three people round up to the cent
   ✓ one person pays it all
 
@@ -1047,7 +1047,7 @@ split.lang
 
 When an expectation fails, both sides of the comparison are shown.
 
-```lang file=split2.lang
+```osumium file=split2.os
 fn split_bill(total, people) {
     ceil(total / people, 2)
 }
@@ -1058,13 +1058,13 @@ test "four people" {
 ```
 
 ```text
-$ lang test split2.lang
-split2.lang
+$ osumium test split2.os
+split2.os
   ✗ four people
     error[test]: expectation failed: split_bill($100, 4) == $24
         left:  $25
         right: $24
-      --> split2.lang:6:5
+      --> split2.os:6:5
       |
     6 |     expect split_bill($100, 4) == $24
       |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -1072,11 +1072,11 @@ split2.lang
 0 passed, 1 failed (0.00s)
 ```
 
-`lang test` without a file name runs the tests of every `.lang` file in the folder. Running a program the usual way (`lang split.lang`) does not run its tests.
+`osumium test` without a file name runs the tests of every `.os` file in the folder. Running a program the usual way (`osumium split.os`) does not run its tests.
 
 ## Files and permissions
 
-Unless it says otherwise, a Lang program cannot touch files or environment variables, and Lang has no network access at all. A program that reads or writes files names the folders it uses at the top.
+Unless it says otherwise, an Osumium program cannot touch files or environment variables, and Osumium has no network access at all. A program that reads or writes files names the folders it uses at the top.
 
 | Write | Allows |
 |---|---|
@@ -1084,7 +1084,7 @@ Unless it says otherwise, a Lang program cannot touch files or environment varia
 | `needs files.write "folder"` | writing files in that folder |
 | `needs env` | reading environment variables |
 
-```lang file=memo.lang
+```osumium file=memo.os
 needs files.write "./out"
 needs files.read "./out"
 
@@ -1095,30 +1095,30 @@ for line in read_lines("./out/memo.txt") {
 }
 ```
 
-When you run a program that asks for permissions in a terminal, Lang shows what it asks for and asks whether to allow it. To allow it without asking, or when nobody is there to answer, add `--allow`. Without either, it does not run.
+When you run a program that asks for permissions in a terminal, Osumium shows what it asks for and asks whether to allow it. To allow it without asking, or when nobody is there to answer, add `--allow`. Without either, it does not run.
 
 ```text
-$ lang memo.lang
+$ osumium memo.os
 This program asks for permission to:
   • write files: ./out  (/home/you/project/out)
   • read files: ./out  (/home/you/project/out)
 To allow this, run again with --allow.
-$ lang --allow memo.lang
+$ osumium --allow memo.os
 - buy milk
 - buy eggs
 ```
 
 A folder to write in is made if it is not there yet. Files outside the allowed folders cannot be read or written, `../` included.
 
-```lang file=peek.lang
+```osumium file=peek.os
 needs files.read "./out"
 print(read_text("../secret.txt"))
 ```
 
 ```text
-$ lang --allow peek.lang
+$ osumium --allow peek.os
 error[permission]: '../secret.txt' is outside the folders where this program may read files
-  --> peek.lang:2:7
+  --> peek.os:2:7
   |
 2 | print(read_text("../secret.txt"))
   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -1138,7 +1138,7 @@ This is how the cells are read:
 - A row with more cells than there are names is an error. Usually it has a number with a comma in it that is not in quotes.
 - `3,20 €` and `1.250,00 €` from countries with decimal commas become numbers too. If a file only has numbers such as `1.250`, nobody can tell whether that is 1250 or 1.25, and it is an error. Then `read_csv("sales.csv", ",")` says that a comma stands before the decimals, and `"."` that a point does.
 
-Files can be in UTF-8, UTF-16 or Shift_JIS (which Excel in Japan and many Japanese banks use); Lang reads them as they are.
+Files can be in UTF-8, UTF-16 or Shift_JIS (which Excel in Japan and many Japanese banks use); Osumium reads them as they are.
 
 ```csv file=data/sales.csv
 date,store,sales
@@ -1147,7 +1147,7 @@ date,store,sales
 2026-12-02,Main St,"$2,200"
 ```
 
-```lang file=sales.lang
+```osumium file=sales.os
 needs files.read "./data"
 needs files.write "./out"
 
@@ -1160,7 +1160,7 @@ write_csv("./out/by_store.csv", map(keys(by_store), store => {store: store, sale
 ```
 
 ```text
-$ lang --allow sales.lang
+$ osumium --allow sales.os
 total: $4680
 Main St  $3,700
 Station    $980
@@ -1178,7 +1178,7 @@ Station,$980
 
 Functions you use often can live in a file of their own and be loaded with `import`. Names in the imported file are written `file.name`.
 
-```lang file=tools.lang
+```osumium file=tools.os
 let tax_rate = 10%
 
 fn with_tax(price) {
@@ -1186,26 +1186,26 @@ fn with_tax(price) {
 }
 ```
 
-```lang file=shop.lang
-import "tools.lang"
+```osumium file=shop.os
+import "tools.os"
 
 print(tools.with_tax($19.80))
 print(tools.tax_rate)
 ```
 
 ```text
-$ lang shop.lang
+$ osumium shop.os
 $21.78
 10%
 ```
 
-`import "tools.lang" as calc` lets you write `calc.with_tax(…)` instead.
+`import "tools.os" as calc` lets you write `calc.with_tax(…)` instead.
 
 ## Translating a program
 
-`lang translate` translates a program into another language. Only the keywords and the names of built-in functions are translated; your own names and text stay as they are, so the translated program does exactly the same thing.
+`osumium translate` translates a program into another language. Only the keywords and the names of built-in functions are translated; your own names and text stay as they are, so the translated program does exactly the same thing.
 
-```lang file=grades.lang
+```osumium file=grades.os
 scores = [72, 45, 90]
 for score in scores {
     if score >= 60 {
@@ -1217,7 +1217,7 @@ for score in scores {
 ```
 
 ```text
-$ lang translate grades.lang --to ja
+$ osumium translate grades.os --to ja
 scores = [72, 45, 90]
 それぞれ score を scores から {
     もし score >= 60 なら {
@@ -1226,7 +1226,7 @@ scores = [72, 45, 90]
         表示(score, "failed")
     }
 }
-$ lang translate grades.lang --to es
+$ osumium translate grades.os --to es
 scores = [72, 45, 90]
 para score en scores {
     si score >= 60 {
@@ -1237,19 +1237,19 @@ para score en scores {
 }
 ```
 
-The languages are Japanese (`ja`), English (`en`), Chinese (`zh`), Korean (`ko`), Spanish (`es`), French (`fr`) and Portuguese (`pt`). Lang finds out from the words of the code which of them a program is in. A first line such as `# lang: es` settles it.
+The languages are Japanese (`ja`), English (`en`), Chinese (`zh`), Korean (`ko`), Spanish (`es`), French (`fr`) and Portuguese (`pt`). Osumium finds out from the words of the code which of them a program is in. A first line such as `# lang: es` settles it.
 
-One program may mix languages: `print` and `表示` are the same function. `lang help print` explains a function and gives its name in all seven languages.
+One program may mix languages: `print` and `表示` are the same function. `osumium help print` explains a function and gives its name in all seven languages.
 
 Sometimes a name of yours is a keyword in the other language. `si` means "if" in Spanish, for example. The translation then writes it in backticks, which say that a name is meant:
 
-```lang file=notes.lang
+```osumium file=notes.os
 si = "the seventh note"
 print(si)
 ```
 
 ```text
-$ lang translate notes.lang --to es
+$ osumium translate notes.os --to es
 `si` = "the seventh note"
 imprimir(`si`)
 ```
@@ -1260,7 +1260,7 @@ You can write backticks yourself, too: `` `test` = 3 `` makes a variable that is
 
 The usual way to call a function is `print(…)`, but you can also write closer to the way you would say it.
 
-```lang file=natural.lang
+```osumium file=natural.os
 show "hello"
 fruit = ["apple"]
 fruit.append("orange")
@@ -1274,7 +1274,7 @@ hello
 ["apple", "orange"]
 ```
 
-- **Other words.** `show`, `display`, `say` and `echo` all mean `print`; `size` and `length` mean `len`; `append` and `add` mean `push`. `lang help print` lists the words that work.
+- **Other words.** `show`, `display`, `say` and `echo` all mean `print`; `size` and `length` mean `len`; `append` and `add` mean `push`. `osumium help print` lists the words that work.
 - **No parentheses.** At the start of a line, `show "hello"` is `show("hello")`, and `print "a", "b"` is `print("a", "b")`.
 - **Your own functions** work the same way: with a function `greet`, you can write `greet "Ann"`.
 
@@ -1282,13 +1282,13 @@ Your own names always come first: if you write a function called `show`, that is
 
 Japanese and Korean programs can call a function in a sentence, with the function last and particles saying what each value is for: `「こんにちは」を表示する` (show "hello"), `果物に「みかん」を追加する` (add "orange" to fruit) and `"안녕"을 출력하세요` all work. The [Japanese guide](guide.ja.md#自然な書き方) has more.
 
-`lang fix --standard` shows the program written the usual way, and with `--write` it rewrites the file that way:
+`osumium fix --standard` shows the program written the usual way, and with `--write` it rewrites the file that way:
 
 ```text
-$ lang fix natural.lang --standard
+$ osumium fix natural.os --standard
   wrote natural wording the usual way
---- natural.lang
-+++ natural.lang
+--- natural.os
++++ natural.os
 @@ -1,5 +1,5 @@
 -show "hello"
 +print("hello")
@@ -1299,16 +1299,16 @@ $ lang fix natural.lang --standard
 +fruit.push("orange")
 +print(len(fruit))
 +print(fruit)
-to save the changes: lang fix natural.lang --write
+to save the changes: osumium fix natural.os --write
 ```
 
-`lang translate` turns everyday words into the usual way of the other language, too.
+`osumium translate` turns everyday words into the usual way of the other language, too.
 
 ## Checking before you run
 
-`lang check` looks for mistakes without running the program: misspelled names, missing permissions and more.
+`osumium check` looks for mistakes without running the program: misspelled names, missing permissions and more.
 
-```lang file=oops.lang
+```osumium file=oops.os
 total = 0
 for x in [1, 2, 3] {
     total += x
@@ -1317,9 +1317,9 @@ print(totl)
 ```
 
 ```text
-$ lang check oops.lang
+$ osumium check oops.os
 error[name]: 'totl' is never defined
-  --> oops.lang:5:7
+  --> oops.os:5:7
   |
 5 | print(totl)
   |       ^^^^
@@ -1327,35 +1327,35 @@ error[name]: 'totl' is never defined
 1 error, no warnings
 ```
 
-`lang fix` mends what it can: misspelled names, missing permissions, a missing space after a keyword, a bracket, comma, quotation mark or `{ }` that somebody forgot, and an answer of an AI that was pasted with its ` ``` ` lines and the sentences around the program. It shows each change and rewrites the file only with `--write`; `-o other.lang` saves the result to another file instead.
+`osumium fix` mends what it can: misspelled names, missing permissions, a missing space after a keyword, a bracket, comma, quotation mark or `{ }` that somebody forgot, and an answer of an AI that was pasted with its ` ``` ` lines and the sentences around the program. It shows each change and rewrites the file only with `--write`; `-o other.os` saves the result to another file instead.
 
 ```text
-$ lang fix oops.lang
+$ osumium fix oops.os
   line 5: 'totl' → 'total'
---- oops.lang
-+++ oops.lang
+--- oops.os
++++ oops.os
 @@ -3,3 +3,3 @@
      total += x
  }
 -print(totl)
 +print(total)
-to save the changes: lang fix oops.lang --write
+to save the changes: osumium fix oops.os --write
 ```
 
-With `--ai`, an AI tries to mend the mistakes that are left. You choose the AI with the environment variable `LANG_AI`: any command that reads a question and prints an answer will do, such as `claude -p` or a model that runs on your own computer.
+With `--ai`, an AI tries to mend the mistakes that are left. You choose the AI with the environment variable `OSUMIUM_AI`: any command that reads a question and prints an answer will do, such as `claude -p` or a model that runs on your own computer.
 
 ```text
-$ export LANG_AI="claude -p"
-$ lang fix oops.lang --ai
+$ export OSUMIUM_AI="claude -p"
+$ osumium fix oops.os --ai
 ```
 
-Lang does not take the AI's word for it. It checks the answer and throws it away if mistakes remain, and it tells you if the answer asks for more permissions than the program did. The program is handed to the `LANG_AI` command, so for a program that should stay private, use a model that runs on your own computer. In Windows PowerShell, write `$env:LANG_AI = "claude -p"`. Lang never uses an AI unless you pass `--ai`.
+Osumium does not take the AI's word for it. It checks the answer and throws it away if mistakes remain, and it tells you if the answer asks for more permissions than the program did. The program is handed to the `OSUMIUM_AI` command, so for a program that should stay private, use a model that runs on your own computer. In Windows PowerShell, write `$env:OSUMIUM_AI = "claude -p"`. Osumium never uses an AI unless you pass `--ai`.
 
-`lang explain` says what a program does: the permissions it asks for, what it does with files and the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you ([how to ask, and what to look at](ai.en.md)).
+`osumium explain` says what a program does: the permissions it asks for, what it does with files and the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you ([how to ask, and what to look at](ai.en.md)).
 
 ```text
-$ lang explain sales.lang
-sales.lang (9 lines, written in English)
+$ osumium explain sales.os
+sales.os (9 lines, written in English)
 
 ■ Permissions (needs)
   • read files: ./data  (/home/you/project/data)
@@ -1365,26 +1365,26 @@ sales.lang (9 lines, written in English)
   • reads files
   • writes files
   • prints to the screen
-  network: never (Lang has no network access)
+  network: never (Osumium has no network access)
 
 ■ Tests
-  0 (run with: lang test sales.lang)
+  0 (run with: osumium test sales.os)
 ```
 
 ## The second time starts at once
 
-`lang FILE` turns the program into a form that the computer can run directly, and then runs it. It keeps what it has made, so the same program starts at once the next time. When you change the program, or a file that it imports, Lang makes it anew by itself. It asks for permissions every time, just as before.
+`osumium FILE` turns the program into a form that the computer can run directly, and then runs it. It keeps what it has made, so the same program starts at once the next time. When you change the program, or a file that it imports, Osumium makes it anew by itself. It asks for permissions every time, just as before.
 
-These files are in `~/.cache/lang`, on Windows in `%LOCALAPPDATA%\lang\cache`. You can delete them whenever you like: Lang makes them again when it needs them. To keep them in another folder, name it in the environment variable `LANG_CACHE`. With `LANG_CACHE=off` nothing is kept.
+These files are in `~/.cache/osumium`, on Windows in `%LOCALAPPDATA%\osumium\cache`. You can delete them whenever you like: Osumium makes them again when it needs them. To keep them in another folder, name it in the environment variable `OSUMIUM_CACHE`. With `OSUMIUM_CACHE=off` nothing is kept.
 
 ## Messages in your language
 
-Error messages, hints and the reports of `lang check`, `test` and `explain` come in all seven languages. Lang picks the language from the program: a program that calls `表示` gets Japanese messages, and one that calls `imprimir` gets Spanish ones. When the words of a program do not decide, its `# lang:` line does, and after that the language of the computer. `--lang` chooses outright, and the environment variable `LANG_MESSAGES` does the same for every program:
+Error messages, hints and the reports of `osumium check`, `test` and `explain` come in all seven languages. Osumium picks the language from the program: a program that calls `表示` gets Japanese messages, and one that calls `imprimir` gets Spanish ones. When the words of a program do not decide, its `# lang:` line does, and after that the language of the computer. `--lang` chooses outright, and the environment variable `OSUMIUM_MESSAGES` does the same for every program:
 
 ```text
-$ lang check --lang es oops.lang
+$ osumium check --lang es oops.os
 error[nombre]: «totl» no está definido en ninguna parte
-  --> oops.lang:5:7
+  --> oops.os:5:7
   |
 5 | print(totl)
   |       ^^^^
@@ -1400,24 +1400,24 @@ Every message is in [language/messages.txt](../language/messages.txt): its Engli
 
 ## If you know other programming languages
 
-Write the way you are used to: Lang knows many habits from Python, JavaScript and C, says what to write instead, and `lang fix` changes it for you.
+Write the way you are used to: Osumium knows many habits from Python, JavaScript and C, says what to write instead, and `osumium fix` changes it for you.
 
-```lang file=habits.lang
+```osumium file=habits.os
 for i in range(1, 4):
     if i % 2 == 0:
         print(f"{i} is even")
 ```
 
 ```text
-$ lang fix habits.lang
+$ osumium fix habits.os
   line 1: 'range(1, 4)' → '1..3'
   line 1: ':' → '{'
   line 2: '%' → 'mod'
   line 2: ':' → '{'
   line 3: removed 'f'
   line 4: added '} }'
---- habits.lang
-+++ habits.lang
+--- habits.os
++++ habits.os
 @@ -1,3 +1,5 @@
 -for i in range(1, 4):
 -    if i % 2 == 0:
@@ -1427,12 +1427,12 @@ $ lang fix habits.lang
 +        print("{i} is even")
 +    }
 +}
-to save the changes: lang fix habits.lang --write
+to save the changes: osumium fix habits.os --write
 ```
 
-Lang differs from many languages in a few ways. Where these are easy to trip over, the error hints point them out.
+Osumium differs from many languages in a few ways. Where these are easy to trip over, the error hints point them out.
 
-- **Positions start at 1.** The first item is `xs[1]` and the last `xs[-1]`; `xs[0]` is an error. When `lang fix` changes a program written like Python, JavaScript or C, it counts its positions anew: `row[0], row[1]` becomes `row[1], row[2]`, and `for i in range(len(xs))` a loop from 1.
+- **Positions start at 1.** The first item is `xs[1]` and the last `xs[-1]`; `xs[0]` is an error. When `osumium fix` changes a program written like Python, JavaScript or C, it counts its positions anew: `row[0], row[1]` becomes `row[1], row[2]`, and `for i in range(len(xs))` a loop from 1.
 - **`%` means percent.** The remainder of a division is `mod`; writing `7 % 3` tells you so.
 - **Comments start with `#`.** `//` is not a comment. Division rounded down is `floor(7 / 2)`.
 - **`7 / 2` is `3.5`.** Dividing whole numbers does not round.
@@ -1441,5 +1441,5 @@ Lang differs from many languages in a few ways. Where these are easy to trip ove
 - **`{` in text starts an expression.** Write a `{` itself as `\{` or `{{`.
 - **Numbers can have units.** Adding a number with a unit to a plain number, as in `3 m + 20`, is an error.
 - **Fields are written in the class.** Inside a method, always write `self.balance`, not a bare `balance`. Objects are made without `new`, and `==` compares what two objects hold, not whether they are the same object.
-- **Files are not opened and closed.** Write the path where you use the file: `read_csv("./data/sales.csv")`, `write_text("./out/result.txt", text)`. Where a program in Python reads or writes a CSV file or a text in `with open(…) as f:`, `lang fix` mends all of it.
+- **Files are not opened and closed.** Write the path where you use the file: `read_csv("./data/sales.csv")`, `write_text("./out/result.txt", text)`. Where a program in Python reads or writes a CSV file or a text in `with open(…) as f:`, `osumium fix` mends all of it.
 - **A program cannot touch everything.** Programs that use files or environment variables declare it at the top, and there is no network access.

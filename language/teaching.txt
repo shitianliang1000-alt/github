@@ -1,18 +1,18 @@
-# Writing programs in Lang
+# Writing programs in Osumium
 
-Lang is a small programming language for calculations with money, units and dates, for CSV files, and for small windows. It is neither Python nor JavaScript, and you have probably never seen it: use only what this page shows. The person who asks you will read the program, check it and run it on their own computer, often without being a programmer.
+Osumium is a small programming language for calculations with money, units and dates, for CSV files, and for small windows. It is neither Python nor JavaScript, and you have probably never seen it: use only what this page shows. The person who asks you will read the program, check it and run it on their own computer, often without being a programmer.
 
 In the examples, `# →` tells what a line prints. Do not write that in your programs.
 
 ## Your answer
 
-- Give the whole program in one ```lang block, with a few sentences around it at most.
-- Write names, texts, comments and your sentences in the language of the person. The words of Lang are the ones in the examples on this page.
+- Give the whole program in one ```osumium block, with a few sentences around it at most.
+- Write names, texts, comments and your sentences in the language of the person. The words of Osumium are the ones in the examples on this page.
 - Begin with a comment that says what the program does. Then come the ⟦needs⟧ lines (only for files), then the numbers that somebody may want to change, then the calculation, then what the program shows.
 - Do one step in each line, and give its result a name that says what it is.
 - Do not invent prices, rates or taxes. Put such a number at the top with the comment `# ‹please check›`, and say so below the program.
 - There are no packages, and no program can reach the network. Use no function that is not on this page.
-- When the person sends you an error message of Lang, correct the program and give the whole of it again.
+- When the person sends you an error message of Osumium, correct the program and give the whole of it again.
 
 ## Adding up a CSV file
 
@@ -25,7 +25,7 @@ In the examples, `# →` tells what a line prints. Do not write that in your pro
 2026-12-05,‹Rice›,‹food›,‹$24›
 ```
 
-```lang file=‹expenses›.lang
+```osumium file=‹expenses›.os
 # ‹What was spent in each category, the largest amount first›
 needs files.read "./data"
 
@@ -51,7 +51,7 @@ It shows:
 
 ## Numbers, units and money
 
-```lang
+```osumium
 ‹heater› = 1500 W
 ‹duration› = ‹4 h›
 ‹price› = ‹$0.30›/kWh
@@ -70,7 +70,7 @@ print(100 km / ‹(1 h + 15 min)›, 5 km / 500 m)  # → ‹80 km/h› 10
 
 ## Dates and times of day
 
-```lang
+```osumium
 ‹start› = 2026-12-29
 print(‹start› + ‹90 days›, ‹start› + ‹1 month›, ‹start›.‹weekday›)  # → 2027-03-29 2027-01-29 ‹Tuesday›
 print(2027-04-01 - ‹start›, ‹start› < 2027-04-01)  # → ‹93 days› true
@@ -84,7 +84,7 @@ print(‹worked›, ‹worked› * ‹$20/h›)  # → ‹7.75 h› ‹$155›
 
 ## Texts
 
-```lang
+```osumium
 ‹name› = "‹Ann›"
 print("‹Hello›, {‹name›}! 2 * 3 = {2 * 3}")  # → ‹Hello›, ‹Ann›! 2 * 3 = 6
 print(upper("abc"), len("abc"), split("a,b", ","))  # → ABC 3 ["a", "b"]
@@ -96,7 +96,7 @@ print(num("12") + 1, "12" + "1")  # → 13 121
 
 ## Lists and maps
 
-```lang
+```osumium
 ‹numbers› = [30, 10, 20]
 print(‹numbers›[1], ‹numbers›[-1], ‹numbers›[2..3], len(‹numbers›))  # → 30 20 [10, 20] 3
 push(‹numbers›, 40)
@@ -116,7 +116,7 @@ print(keys(‹prices›), sum(‹prices›))  # → ‹["tea", "rice", "milk"]�
 
 ## Conditions and loops
 
-```lang
+```osumium
 ‹prices› = {‹tea›: ‹$3›, ‹rice›: ‹$9›}
 for ‹name›, ‹price› in ‹prices› {
     if ‹price› > ‹$5› {
@@ -151,7 +151,7 @@ print(‹total›, ‹word›, ‹answer›)
 
 ## Functions, errors and tests
 
-```lang
+```osumium
 # ‹Postage by weight›
 fn ‹postage›(‹weight›) {
     if ‹weight› <= 100 g { return ‹$2› }
@@ -179,7 +179,7 @@ test "‹at the limits›" {
 
 Make a window when the person wants to type or choose something, and only then.
 
-```lang windows
+```osumium windows
 window "‹Split the bill›" {
     ‹bill› = input("‹Bill›", ‹$96›)
     ‹people› = slider("‹People›", 1..12, 4)
@@ -192,7 +192,7 @@ window "‹Split the bill›" {
 
 The block runs again whenever something changes, so the calculation is written once. What has to be remembered stands before the window, and what happens at a press stands in the block of a button:
 
-```lang windows
+```osumium windows
 ‹tasks› = []
 window "‹To do›" {
     ‹task› = input("‹Next task›")
@@ -209,9 +209,9 @@ window "‹To do›" {
 - The first value of ⟦input⟧ says what the field takes: a number, money, a date or a text. Other fields are ⟦slider("‹People›", 1..12, 4)⟧, ⟦select("‹Size›", ["S", "M", "L"])⟧ and ⟦checkbox("‹With a tip of 10%›")⟧.
 - Things are shown with ⟦print(…)⟧, ⟦show_big("‹Each›", ‹$24›)⟧, ⟦heading("‹Bill›")⟧, ⟦table(‹rows›)⟧, ⟦chart({‹tea›: 12, ‹rice›: 30})⟧, ⟦line_chart(…)⟧ and ⟦image("photo.jpg")⟧. ⟦row { … }⟧ puts things side by side, ⟦card "‹Bill›" { … }⟧ into a frame, and ⟦color "‹green›"⟧ sets the main colour.
 
-## What is written differently in Lang
+## What is written differently in Osumium
 
-| Other languages | Lang |
+| Other languages | Osumium |
 |---|---|
 | `def f(x):`, `function f(x) {` | ⟦fn f(x) {⟧ |
 | `for i in range(1, 4):`, `for (let i = 1; i <= 3; i++) {` | ⟦for i in 1..3 {⟧ |

@@ -82,7 +82,7 @@ class EventEmitter {
 }
 
 class Document {
-  constructor(uri, text, languageId = "lang") {
+  constructor(uri, text, languageId = "osumium") {
     Object.assign(this, { uri, text, languageId, isDirty: false });
     this.isUntitled = uri.scheme === "untitled";
   }

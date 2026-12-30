@@ -3,16 +3,16 @@
 [日本語](matrices.ja.md)
 
 Statistics, pictures, simulations and neural networks do the same thing to
-many numbers at once. Lang has matrices and vectors for that. They are part
+many numbers at once. Osumium has matrices and vectors for that. They are part
 of the language, so there is nothing to install or import.
 
-They work with the `lang` command, in the [playground](../web/README.md) and
+They work with the `osumium` command, in the [playground](../web/README.md) and
 in the [extension for VS Code](../editors/vscode/README.md) just like that. A
 calculation that runs many times can also be compiled once:
 
 ```sh
-lang first.lang                # runs it
-lang build first.lang first    # makes an executable file, for Linux on x86-64
+osumium first.os                # runs it
+osumium build first.os first    # makes an executable file, for Linux on x86-64
 ./first
 ```
 
@@ -21,7 +21,7 @@ lang build first.lang first    # makes an executable file, for Linux on x86-64
 A vector is a row of numbers. A matrix is a table of numbers, given row by
 row.
 
-```lang
+```osumium
 let v = vector([10, 20])
 let m = matrix([[1, 2], [3, 4]])
 print(v * 1.5)
@@ -40,7 +40,7 @@ print(m @ v)
 `+ - * / ^` and `mod` work number by number. `@` is the product of matrices
 that you know from school or university: rows times columns.
 
-Unlike other numbers in Lang, the numbers in a matrix are approximate (64
+Unlike other numbers in Osumium, the numbers in a matrix are approximate (64
 bits each, about 16 digits). Exact fractions would be far too slow here.
 
 ## Making them
@@ -75,7 +75,7 @@ For `@`, the left side needs as many columns as the right side has rows. A
 vector stands for one row on the left and for one column on the right, and
 two vectors give a single number.
 
-```lang
+```osumium
 let sales = matrix([[3, 5, 2], [4, 1, 6]])
 let prices = vector([120, 80, 200])
 print("income of each shop:", sales @ prices)
@@ -91,13 +91,13 @@ share of each product: [[0.3, 0.5, 0.2], [0.363636363636, 0.0909090909091, 0.545
 
 When the sizes do not fit, the program says so:
 
-```lang
+```osumium
 print(zeros(2, 3) @ zeros(2, 3))
 ```
 
 ```text
 error[type]: for @ the left side must have as many columns as the right side has rows (3 and 2)
-  --> first.lang:1
+  --> first.os:1
 ```
 
 ## Functions
@@ -119,7 +119,7 @@ error[type]: for @ the left side must have as many columns as the right side has
 As in lists, positions start at 1. In a loop and in functions such as `map`,
 a matrix is the list of its rows.
 
-```lang
+```osumium
 var m = matrix([[1, 2, 3], [4, 5, 6]])
 print(m[2], m[2][1], column(m, 3))
 m[1][1] = 100
@@ -143,7 +143,7 @@ This program finds the line that fits some points best. It starts with a
 wrong line and goes downhill in small steps. Neural networks learn in the
 same way, only with more numbers.
 
-```lang
+```osumium
 let hours = vector([1, 2, 3, 4, 5, 6])
 let points = vector([52, 57, 66, 70, 74, 83])
 
@@ -165,26 +165,26 @@ after 8 hours: 94
 
 Two larger programs are in [`bench/`](../bench):
 
-- [`neural.lang`](../bench/neural.lang) trains a network with two layers, in
+- [`neural.os`](../bench/neural.os) trains a network with two layers, in
   35 lines.
-- [`attention.lang`](../bench/attention.lang) does the calculation inside a
+- [`attention.os`](../bench/attention.os) does the calculation inside a
   language model: 6 layers of a Transformer.
 
 ## How fast it is
 
 [`bench/run.mjs`](../bench/run.mjs) times whole programs from start to end,
-and checks that they print the same in Lang and in Python. These numbers are
+and checks that they print the same in Osumium and in Python. These numbers are
 milliseconds on a virtual machine with 4 processors (Intel Xeon, 2.3 GHz,
 with AVX-512), with Python 3.13 and NumPy 2.5.3:
 
-| program | what it does | Lang | NumPy | Python alone |
+| program | what it does | Osumium | NumPy | Python alone |
 |---|---|---:|---:|---:|
 | `attention` | reads 20 texts with 6 layers of a Transformer | 309 | 648 | |
 | `neural` | trains a small neural network, 1000 steps | 37 | 130 | 2021 |
 | `vectors` | functions of a million numbers, 20 times | 63 | 410 | 4925 |
 | `product` | 20 products of 1000 × 1000 matrices | 152 | 285 | |
 
-Lang is ahead here for three reasons. Nothing has to be read and carried out
+Osumium is ahead here for three reasons. Nothing has to be read and carried out
 step by step between the calculations, and loading NumPy alone takes 60 ms.
 Long vectors are divided among the processors, which NumPy only does for
 products. And what is only a step of a calculation gives its memory back at
@@ -196,14 +196,14 @@ multiplications are done in a second:
 
 | n | 32 | 64 | 100 | 200 | 500 | 1000 | 2000 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Lang, 1 thread | 70 | 81 | 71 | 80 | 72 | 76 | 77 |
+| Osumium, 1 thread | 70 | 81 | 71 | 80 | 72 | 76 | 77 |
 | NumPy, 1 thread | 35 | 65 | 77 | 61 | 69 | 71 | 77 |
-| Lang, 4 threads | 71 | 81 | 70 | 285 | 184 | 255 | 302 |
+| Osumium, 4 threads | 71 | 81 | 70 | 285 | 184 | 255 | 302 |
 | NumPy, 4 threads | 33 | 65 | 77 | 173 | 249 | 282 | 291 |
 
 And for vectors of three lengths, each number takes this many nanoseconds:
 
-| | Lang, 1000 | NumPy | Lang, 30,000 | NumPy | Lang, 1,000,000 | NumPy |
+| | Osumium, 1000 | NumPy | Osumium, 30,000 | NumPy | Osumium, 1,000,000 | NumPy |
 |---|---:|---:|---:|---:|---:|---:|
 | `x + y` | 0.20 | 0.50 | 0.26 | 0.40 | 0.26 | 0.86 |
 | `x / y` | 0.61 | 0.90 | 0.60 | **0.54** | 0.27 | 0.86 |
@@ -227,11 +227,11 @@ calculations, make an executable.
 
 - Matrices have at most two dimensions, and their numbers always have 64
   bits. Large language models are trained with shorter numbers on graphics
-  processors, which Lang does not use. For that, take PyTorch or JAX.
+  processors, which Osumium does not use. For that, take PyTorch or JAX.
 - There is nothing yet that finds gradients by itself, solves equations or
   inverts a matrix.
 - A program uses as many threads as there are processors when the work is
-  large enough. `LANG_THREADS=1 ./program` keeps it to one. The results are
+  large enough. `OSUMIUM_THREADS=1 ./program` keeps it to one. The results are
   the same with any number of threads.
 - On another kind of processor, and in WebAssembly, the last digits of a
   result can differ, because more or fewer numbers are added at once.

@@ -1,21 +1,21 @@
-# JavaScript から Lang を使う
+# JavaScript から Osumium を使う
 
 [English](javascript.en.md)
 
-ウェブページや Node.js のプログラムから Lang を動かす方法は 2 つあります。
+ウェブページや Node.js のプログラムから Osumium を動かす方法は 2 つあります。
 
 | | プログラムの文字列を渡す | コンパイルしておいたものを動かす |
 |---|---|---|
 | 向いていること | 使う人が書いたプログラムを動かす | 自分で書いた計算を組み込む |
-| できること | `lang` コマンドのすべて（実行、テスト、説明、翻訳、まちがいの直し） | プログラムの実行 |
+| できること | `osumium` コマンドのすべて（実行、テスト、説明、翻訳、まちがいの直し） | プログラムの実行 |
 | 速さ | 先にコンパイルするので、約 0.1 秒かかる | すぐに始まる |
-| 必要なファイル | `command.mjs`、`lang.mjs`、`lang.wasm`（3.2 MB）、`runtime.json`（0.6 MB） | `lang.mjs` と、自分のプログラムの `.wasm`（34 KB から） |
+| 必要なファイル | `command.mjs`、`osumium.mjs`、`osumium.wasm`（3.2 MB）、`runtime.json`（0.6 MB） | `osumium.mjs` と、自分のプログラムの `.wasm`（34 KB から） |
 
-どちらも、Lang からネットワークやファイルには触れません。触れてよいものは、JavaScript の側から渡します。
+どちらも、Osumium からネットワークやファイルには触れません。触れてよいものは、JavaScript の側から渡します。
 
 ## プログラムの文字列を渡す
 
-[プレイグラウンド](../web/README.md)が使っているのと同じしくみで、Lang で書いた `lang` コマンドを丸ごと動かします。
+[プレイグラウンド](../web/README.md)が使っているのと同じしくみで、Osumium で書いた `osumium` コマンドを丸ごと動かします。
 Python 3 と Node.js で作ります。
 
 ```sh
@@ -23,20 +23,20 @@ sh bootstrap/build.sh
 node web/build.mjs
 ```
 
-`web/dist` の `lang.wasm` と `runtime.json`、`host` の [command.mjs](../host/command.mjs) と
-[lang.mjs](../host/lang.mjs) を、自分のプロジェクトにコピーします。
+`web/dist` の `osumium.wasm` と `runtime.json`、`host` の [command.mjs](../host/command.mjs) と
+[osumium.mjs](../host/osumium.mjs) を、自分のプロジェクトにコピーします。
 
 ウェブページでは、こう書きます。
 
 ```js
-import { langCommand } from "./command.mjs";
+import { osumiumCommand } from "./command.mjs";
 
-const module = await WebAssembly.compileStreaming(fetch("lang.wasm"));
+const module = await WebAssembly.compileStreaming(fetch("osumium.wasm"));
 const runtime = await (await fetch("runtime.json")).json();
-const lang = langCommand(module, runtime);
+const osumium = osumiumCommand(module, runtime);
 
-const files = { "計算.lang": "表示(0.1 + 0.2)" };
-const { code, output } = lang(["計算.lang"], { files });
+const files = { "計算.os": "表示(0.1 + 0.2)" };
+const { code, output } = osumium(["計算.os"], { files });
 console.log(output); // 0.3
 ```
 
@@ -45,19 +45,19 @@ Node.js では、`fetch` の代わりにファイルから読みます。
 ```js
 import { readFile } from "node:fs/promises";
 
-const module = await WebAssembly.compile(await readFile("lang.wasm"));
+const module = await WebAssembly.compile(await readFile("osumium.wasm"));
 const runtime = JSON.parse(await readFile("runtime.json", "utf8"));
 ```
 
-リストには、コマンドラインで `lang` のあとに書くものを並べます。
+リストには、コマンドラインで `osumium` のあとに書くものを並べます。
 
 | 呼び方 | すること |
 |---|---|
-| `lang(["計算.lang"], { files })` | 動かす |
-| `lang(["test", "計算.lang"], { files })` | `テスト` を動かす |
-| `lang(["check", "計算.lang"], { files })` | 動かさずに、まちがいを探す |
-| `lang(["explain", "計算.lang"], { files })` | 何をするプログラムかを説明する |
-| `lang(["translate", "計算.lang", "--to", "en"], { files })` | ほかの言語に訳す（`en` `ja` `zh` `ko` `es` `fr` `pt`） |
+| `osumium(["計算.os"], { files })` | 動かす |
+| `osumium(["test", "計算.os"], { files })` | `テスト` を動かす |
+| `osumium(["check", "計算.os"], { files })` | 動かさずに、まちがいを探す |
+| `osumium(["explain", "計算.os"], { files })` | 何をするプログラムかを説明する |
+| `osumium(["translate", "計算.os", "--to", "en"], { files })` | ほかの言語に訳す（`en` `ja` `zh` `ko` `es` `fr` `pt`） |
 
 リストのあとには、次のものを渡せます。どれも省けます。
 
@@ -75,38 +75,38 @@ const runtime = JSON.parse(await readFile("runtime.json", "utf8"));
 動かすプログラムには、次のきまりがあります。
 
 - 使えるのは、渡したファイルのうち、プログラムが `必要` で宣言したフォルダにあるものだけです。宣言のあるプログラムは、
-  `lang(["--allow", "計算.lang"], { files })` のように許可するまで動きません。
+  `osumium(["--allow", "計算.os"], { files })` のように許可するまで動きません。
 - `待つ()` は待ちません。出力は、プログラムが終わったときにまとめて返るからです。
 - プログラムは、終わるまで動き続けます。終わらないかもしれないものは、[下のように](#できることを限る)
   Worker で動かして、外から止めてください。
 
 ## コンパイルしておいたものを動かす
 
-Lang で書いたプログラムを、Lang のコンパイラで WebAssembly のモジュールにします。必要なのは Python 3 だけです。
+Osumium で書いたプログラムを、Osumium のコンパイラで WebAssembly のモジュールにします。必要なのは Python 3 だけです。
 
 ```sh
-python3 bootstrap/lang0.py compiler/core.lang hello.lang hello.wasm
+python3 bootstrap/osumium0.py compiler/core.os hello.os hello.wasm
 ```
 
-（`sh bootstrap/build.sh` で作ったコンパイラなら、もっと速く終わります。[Lang を Lang で作る](../bootstrap/README.ja.md)を見てください。）
+（`sh bootstrap/build.sh` で作ったコンパイラなら、もっと速く終わります。[Osumium を Osumium で作る](../bootstrap/README.ja.md)を見てください。）
 
-たとえば、`hello.lang` がこうだとします。
+たとえば、`hello.os` がこうだとします。
 
-```lang
+```osumium
 needs files.read "."
 needs files.write "."
 
 for name in args() {
   print("Hello, {name}!")
 }
-write_text("out.txt", "written by Lang")
+write_text("out.txt", "written by Osumium")
 print(read_text("in.txt"))
 ```
 
-ウェブページでは、できた `hello.wasm` と [host/lang.mjs](../host/lang.mjs) を使って、こう動かします。
+ウェブページでは、できた `hello.wasm` と [host/osumium.mjs](../host/osumium.mjs) を使って、こう動かします。
 
 ```js
-import { inMemory, run } from "./lang.mjs";
+import { inMemory, run } from "./osumium.mjs";
 
 const module = await WebAssembly.compileStreaming(fetch("hello.wasm"));
 const decoder = new TextDecoder();
@@ -140,9 +140,9 @@ Node.js でも同じです。モジュールだけ、`WebAssembly.compile(await 
 
 モジュールが使えるのは、`run` に渡したものだけです。信用できないプログラムには、見せてよいファイルだけを
 `inMemory` で渡してください。渡したファイルのうち使えるのは、プログラムが `needs` で宣言したフォルダの中のものだけです。
-それ以外は、`lang` コマンドで動かしたときと同じエラーになります。
+それ以外は、`osumium` コマンドで動かしたときと同じエラーになります。
 
-- `notes(module).needs`（`notes` も `lang.mjs` にあります）は、プログラムが宣言した権限です。
+- `notes(module).needs`（`notes` も `osumium.mjs` にあります）は、プログラムが宣言した権限です。
   `[["files.read", "."]]` のような形なので、実行する前に人に見せられます。ただし、これはモジュールを作った人が
   書いたものです。大事なファイルを渡す前に、中身を見てください。
 - `run` は、フォルダと名前を文字として比べます。リンクなどで名前が別の場所を指すことがあるファイルを自分で渡すときは、
@@ -153,7 +153,7 @@ Node.js でも同じです。モジュールだけ、`WebAssembly.compile(await 
 
 ```js
 // worker.js
-import { inMemory, run } from "./lang.mjs";
+import { inMemory, run } from "./osumium.mjs";
 self.onmessage = async ({ data }) => {
   const module = await WebAssembly.compileStreaming(fetch(data.url));
   const decoder = new TextDecoder();
@@ -183,7 +183,7 @@ JavaScript に返るのは、モジュールをだれも持っていなくなっ
 
 ### モジュールが必要とする関数
 
-`lang.mjs` を使わずに、ほかの環境で動かすこともできます。モジュールは `lang` という名前で次の関数を受け取り、
+`osumium.mjs` を使わずに、ほかの環境で動かすこともできます。モジュールは `osumium` という名前で次の関数を受け取り、
 `memory`、始めるための `_start`、スタックがあふれたときに呼ぶ `too_deep` を渡します。`_start` の前に `by_line`
 を呼ぶと、1 行ごとにすぐ出力します。数はどれも 32 ビット、名前や出力は、モジュールのメモリの中の
 UTF-8（場所と長さ）です。
@@ -201,5 +201,5 @@ UTF-8（場所と長さ）です。
 最後の 4 つは、できなかったときに 0 より小さい数を返します。Linux のエラー番号にマイナスを付けたもの（ファイルが
 なければ -2、システムが許さなければ -13）か、プログラムがそのフォルダを宣言していなければ -10000 です。
 宣言していないものを渡さないのは、この関数たちの役目です。プログラムが宣言した権限は、モジュールのカスタムセクション
-`lang` に、`{"deep": false, "needs": [["files.read", "."], ["env"]]}` のような JSON で入っています
+`osumium` に、`{"deep": false, "needs": [["files.read", "."], ["env"]]}` のような JSON で入っています
 （`deep` は、関数を何段も深く呼ぶかもしれないので、大きなスタックが要るという印です）。

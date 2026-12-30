@@ -1,6 +1,6 @@
 // Shows the windows of a program in a browser on the same computer, with
 // Node.js. An executable does that itself, in the same way:
-// ../runtime/server.lang says how the page and the program talk.
+// ../runtime/server.os says how the page and the program talk.
 
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -43,7 +43,7 @@ function openPage(address) {
   spawn(command, args, { detached: true, stdio: "ignore" }).on("error", () => {}).unref();
 }
 
-// Shows the windows of a program (see `open` in lang.mjs) until nobody looks
+// Shows the windows of a program (see `open` in osumium.mjs) until nobody looks
 // at them any more, or until the program ends. Returns the number that it
 // ends with.
 //   tell  gets the line that says where the page is

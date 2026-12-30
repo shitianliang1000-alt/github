@@ -1,11 +1,11 @@
-// Asks language/, the part of Lang that is written for editors, about a
-// program. It is written in Lang and compiled to WebAssembly.
+// Asks language/, the part of Osumium that is written for editors, about a
+// program. It is written in Osumium and compiled to WebAssembly.
 
 import * as vscode from "vscode";
-import { inMemory, run } from "../../../host/lang.mjs";
+import { inMemory, run } from "../../../host/osumium.mjs";
 import TEXT from "../text.json" with { type: "json" };
 
-// The languages of Lang, in the order of its tables.
+// The languages of Osumium, in the order of its tables.
 export const LANGUAGES = ["en", "ja", "zh", "ko", "es", "fr", "pt"];
 
 let engine = null;
@@ -17,19 +17,19 @@ export function readOwn(context, name) {
 }
 
 export async function loadEngine(context) {
-  log = vscode.window.createOutputChannel("Lang (extension)", { log: true });
+  log = vscode.window.createOutputChannel("Osumium (extension)", { log: true });
   context.subscriptions.push(log);
   engine = await WebAssembly.compile(await readOwn(context, "language.wasm"));
 }
 
 // The language of the person reading: that of the settings, or the editor's.
 export function reader() {
-  const chosen = vscode.workspace.getConfiguration("lang").get("language");
+  const chosen = vscode.workspace.getConfiguration("osumium").get("language");
   const language = LANGUAGES.includes(chosen) ? chosen : vscode.env.language.slice(0, 2);
   return LANGUAGES.includes(language) ? language : "en";
 }
 
-// The answer to a question of language/editor.lang about a document, for the
+// The answer to a question of language/editor.os about a document, for the
 // place of the cursor when the question needs one. null if there is none.
 export function ask(question, document, position, ...more) {
   const place = position ? document.offsetAt(position) : 0;

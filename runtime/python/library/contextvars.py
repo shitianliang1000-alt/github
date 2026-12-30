@@ -1,7 +1,7 @@
 """Variables that have another value in each context. A task of asyncio has a
 context of its own, a copy of the one in which it was made."""
 
-import _lang
+import _osumium
 from collections.abc import Mapping
 
 __all__ = ("Context", "ContextVar", "Token", "copy_context")
@@ -67,7 +67,7 @@ def _swap(context):
     return old
 
 
-_lang.each_thread(_swap, Context)
+_osumium.each_thread(_swap, Context)
 
 
 def _check_key(var):

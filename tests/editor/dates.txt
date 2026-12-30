@@ -1,5 +1,5 @@
-Dates and times: what the editor says about those that are not written as Lang
-writes them, and what `lang fix` makes of them. See tests/language.mjs for the
+Dates and times: what the editor says about those that are not written as Osumium
+writes them, and what `osumium fix` makes of them. See tests/language.mjs for the
 format.
 
 === a date in quotes is a text
@@ -213,7 +213,7 @@ d = 2026-12-29
 print(d.year(), d.weekday())
 ---
 2:7-2:13 error name: there is no function named 'year'
-  in Lang this is written: d.year
+  in Osumium this is written: d.year
   2:13-2:15 becomes ""
 2:17-2:26 error name: there is no function named 'weekday'
-  in Lang this is written: d.weekday
+  in Osumium this is written: d.weekday

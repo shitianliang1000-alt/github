@@ -423,7 +423,7 @@ s = shapes.Square(3)
 print(s, s.area(), Cube(2).area(), Cube(2), s.double().side, shapes.unit())
 s.side = 5
 print(match s { shapes.Square => "square", else => "?" }, s)
-+++ shapes.lang
++++ shapes.os
 class Square {
   side = one()
   fn area() => self.side ^ 2

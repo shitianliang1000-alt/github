@@ -2,13 +2,13 @@
 
 [日本語](scripts.ja.md)
 
-The `lang` command runs not only programs written in Lang, but also ones
+The `osumium` command runs not only programs written in Osumium, but also ones
 written in Python (`.py`) and C (`.c`). Neither Python nor a C compiler has
 to be installed.
 
 ```sh
-lang prices.py
-lang mean.c
+osumium prices.py
+osumium mean.c
 ```
 
 When something is wrong, the error comes **in the words of that language**:
@@ -17,7 +17,7 @@ the errors of C there is an explanation. Its language follows the letters
 that the program itself is written with, or `--lang en` says which one
 (`en` `ja` `zh` `ko` `es` `fr` `pt`, or `none` for no explanations).
 
-The VS Code extension and the playground in the browser run only Lang so far.
+The VS Code extension and the playground in the browser run only Osumium so far.
 
 ## Errors in Python
 
@@ -32,7 +32,7 @@ print(total(["apple", "grape"]))
 ```
 
 ```text
-$ lang prices.py
+$ osumium prices.py
 200
 Traceback (most recent call last):
   File "/home/hanako/prices.py", line 7, in <module>
@@ -65,7 +65,7 @@ int main(void) {
 ```
 
 ```text
-$ lang --lang en apples.c
+$ osumium --lang en apples.c
 apples.c: In function 'main':
 apples.c:5:5: error: expected ',' or ';' before 'printf'
     5 |     printf("%d apples\n", apples);
@@ -74,7 +74,7 @@ apples.c:5:5: error: expected ',' or ';' before 'printf'
 ```
 
 What only turns out while it runs makes a program in C stop without a word,
-or go on with a wrong value. Lang says where it is:
+or go on with a wrong value. Osumium says where it is:
 
 ```c
 #include <stdio.h>
@@ -91,7 +91,7 @@ int main(void) {
 ```
 
 ```text
-$ lang --lang en mean.c
+$ osumium --lang en mean.c
 75
 mean.c:4:16: runtime error: division by zero
     4 |     return sum / count;
@@ -106,14 +106,14 @@ other until the stack is full.
 ## Making an executable or a module
 
 ```sh
-lang build mean.c mean          # an executable for Linux on x86-64
-lang build mean.c mean.wasm     # a WebAssembly module
-lang check mean.c               # only look for mistakes
+osumium build mean.c mean          # an executable for Linux on x86-64
+osumium build mean.c mean.wasm     # a WebAssembly module
+osumium check mean.c               # only look for mistakes
 ```
 
 The files that `build` makes need nothing else.
 
-## What Lang promises
+## What Osumium promises
 
 | | Python (`.py`) | C (`.c`) |
 |---|---|---|
@@ -121,17 +121,17 @@ The files that `build` makes need nothing else.
 | What a correct program prints, and the number it ends with | the same as the model | the same as the model |
 | Mistakes that are found before the program starts | the same words at the same place | the same words at the same place, and an explanation below them. Of the warnings only the usual ones |
 | Mistakes while it runs | the same exceptions and tracebacks | C leaves open what happens, so this is not the same: a division by 0, a place outside of an array whose size is known or a second `free` stop the program and are shown. Others may go unnoticed |
-| What is not there yet | an error when the program comes to it: a `NotImplementedError`, an `AttributeError`, or a `ModuleNotFoundError` with "Lang does not have this module of Python yet" | an error before the program starts: "not supported by Lang yet" or "Lang does not have …" |
+| What is not there yet | an error when the program comes to it: a `NotImplementedError`, an `AttributeError`, or a `ModuleNotFoundError` with "Osumium does not have this module of Python yet" | an error before the program starts: "not supported by Osumium yet" or "Osumium does not have …" |
 | What is not promised | speed, memory, the value of `id()`, the order of a set of texts, the last digit of `math` | speed, memory, addresses, what is in a variable that was never set |
 
 What is not there yet is never passed over in silence, and nothing runs with
-another result because of it. If that happens, it is a mistake in Lang:
+another result because of it. If that happens, it is a mistake in Osumium:
 [please tell us](https://github.com/shitianliang1000-alt/github/issues).
 
 The [compatibility policy](compatibility.en.md) is only about programs in
-`.lang` files. What Python and C programs do can change with every version, to
+`.os` files. What Python and C programs do can change with every version, to
 come closer to the model. [Permissions](spec.en.md#permissions) are only for
-`.lang` files, too.
+`.os` files, too.
 
 ## What works, and what does not yet
 
@@ -181,7 +181,7 @@ Some differences are good to know:
   read or written. Run only programs that may do so.
 - The last digit of calculations from `math` can differ from python3's.
 - As in Python, only one thread runs at a time. On macOS, Windows and ARM64,
-  where Node.js runs the script, threads need Node.js 25 or newer; the Lang
+  where Node.js runs the script, threads need Node.js 25 or newer; the Osumium
   that you download has it.
 - `asyncio` has no network.
 - `__del__` is never called, and a generator that nobody uses any more is not
@@ -205,9 +205,9 @@ there yet. Many modules were also compared with python3 on programs, patterns
 and data made at random.
 
 ```sh
-node tests/scripts.mjs build/lang
-node tests/scripts.mjs build/lang.wasm
+node tests/scripts.mjs build/osumium
+node tests/scripts.mjs build/osumium.wasm
 ```
 
 What reads Python and C, and everything that such programs need while they
-run, is written in Lang ([the parts](../bootstrap/README.md#the-parts)).
+run, is written in Osumium ([the parts](../bootstrap/README.md#the-parts)).
