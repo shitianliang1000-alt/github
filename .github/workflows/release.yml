@@ -207,14 +207,11 @@ jobs:
           # Opened as from the Finder, the app opens the playground.
           perl -e 'alarm 60; exec @ARGV' open -W "$app"
           cmp "$page" dist/osumium-playground.html
-          # Safari has the page open now. The test starts its own, which may
-          # not read files, so the page comes from a server on this computer.
+          node tests/browsers.mjs opened "$page"
+          # Safari is open now, and its driver starts one of its own.
           killall Safari || true
           sudo safaridriver --enable
-          python3 -m http.server 8766 --bind 127.0.0.1 --directory "$(dirname "$page")" >/dev/null 2>&1 &
-          trap 'kill $!' EXIT
-          curl -fs -o /dev/null --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8766/playground.html
-          node tests/browsers.mjs safari http://127.0.0.1:8766/playground.html pictures/safari.png
+          node tests/browsers.mjs safari "$page" pictures/safari.png
 
       - name: Install the .exe on Windows
         if: runner.os == 'Windows'
@@ -263,11 +260,20 @@ jobs:
           spctl --status || true
           app=$HOME/Applications/Osumium.app
           page="$HOME/Library/Application Support/Osumium/playground.html"
+          shot() { screencapture -x "pictures/$1.png" || true; }
+          killall UserNotificationCenter || true
           killall Safari || true; sleep 2
-          open "$app"; sleep 15; screencapture -x pictures/app.png || true
-          killall Safari || true; sleep 2
-          cp "$page" "$HOME/Downloads/osumium-playground.html"
-          node tests/browsers.mjs safari "$HOME/Downloads/osumium-playground.html" pictures/downloads.png || true
+          open "$app"; sleep 5; shot app-5; sleep 10; shot app-15
+          perl -e 'alarm 10; exec @ARGV' osascript -e 'tell application "System Events" to keystroke "r" using command down' || true
+          sleep 8; shot app-again
+          printf '<!DOCTYPE html><title>Plain</title><h1>A plain page</h1><p>Some text</p>' >"$HOME/Downloads/plain.html"
+          node -e '
+            const { readFileSync, writeFileSync } = require("fs");
+            const [, page, to] = process.argv, text = readFileSync(page, "utf8");
+            writeFileSync(`${to}/no-style.html`, text.replace(/<style>[^]*?<\/style>/, ""));
+            writeFileSync(`${to}/no-script.html`, text.replace(/<script id="script">[^]*<\/script>/, ""));
+          ' "$page" "$HOME/Downloads"
+          for p in plain no-style no-script; do open "$HOME/Downloads/$p.html"; sleep 8; shot $p; done
           killall Safari || true
           spctl --assess --type execute -vv "$app" || true
           hdiutil attach dist/osumium-macos.dmg
@@ -284,7 +290,8 @@ jobs:
           xattr -w com.apple.quarantine '0081;00000000;Safari;' "$app"
           (open "$app" &) ; sleep 8; screencapture -x pictures/gatekeeper.png || true
           set +x
-          for p in app downloads safari image ask-en ask-ja gatekeeper; do
+          for p in app-5 app-15 app-again plain no-style no-script safari image ask-en ask-ja gatekeeper; do
+            [ -f "pictures/$p.png" ] || continue
             sips -Z 1100 -s format jpeg -s formatOptions 45 "pictures/$p.png" --out "$RUNNER_TEMP/$p.jpg" >/dev/null || continue
             echo "=====BEGIN $p"; base64 -b 100 -i "$RUNNER_TEMP/$p.jpg"; echo "=====END $p"
           done

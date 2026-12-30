@@ -62,25 +62,25 @@ Ele fica na pasta .osumium da sua pasta pessoal. A página para escrever program
     no.pt) t='Agora não' ;;
     done.en) t='The osumium command is installed. It works in every Terminal window that you open from now on:
 
-osumium hello.osumium' ;;
+osumium hello.os' ;;
     done.ja) t='osumium コマンドが入りました。これから開くターミナルのウインドウで使えます。
 
-osumium hello.osumium' ;;
+osumium hello.os' ;;
     done.zh) t='osumium 命令已安装。在之后新打开的终端窗口中可以使用：
 
-osumium hello.osumium' ;;
+osumium hello.os' ;;
     done.ko) t='osumium 명령이 설치되었습니다. 지금부터 여는 터미널 윈도우에서 쓸 수 있습니다.
 
-osumium hello.osumium' ;;
+osumium hello.os' ;;
     done.es) t='El comando osumium está instalado. Funciona en las ventanas de Terminal que abras a partir de ahora:
 
-osumium hello.osumium' ;;
+osumium hello.os' ;;
     done.fr) t='La commande osumium est installée. Elle fonctionne dans les fenêtres du Terminal que vous ouvrirez désormais :
 
-osumium hello.osumium' ;;
+osumium hello.os' ;;
     done.pt) t='O comando osumium está instalado. Ele funciona nas janelas do Terminal que você abrir a partir de agora:
 
-osumium hello.osumium' ;;
+osumium hello.os' ;;
     failed.en) t='The osumium command could not be installed.' ;;
     failed.ja) t='osumium コマンドを入れられませんでした。' ;;
     failed.zh) t='未能安装 osumium 命令。' ;;

@@ -9,7 +9,7 @@
 	<key>CFBundleIconFile</key>
 	<string>Osumium</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.shitianliang1000-alt.os</string>
+	<string>io.github.shitianliang1000-alt.osumium</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>

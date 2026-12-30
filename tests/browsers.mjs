@@ -3,6 +3,7 @@
 // programs run there:
 //
 //   node tests/browsers.mjs safari|firefox|edge|chrome PAGE.html [PICTURE.png]
+//   node tests/browsers.mjs opened PAGE.html
 //
 // tests/playground.mjs tries out all that can be done in the page, but only in
 // Chrome. This one looks at what browsers do differently, with the file itself
@@ -11,16 +12,21 @@
 // there afterwards. It speaks WebDriver (https://www.w3.org/TR/webdriver2/),
 // which every browser has a small program for: safaridriver, geckodriver,
 // msedgedriver, chromedriver. The variable DRIVER can name its place.
+//
+// Safari opens no files when a driver asks it to. So it gets the page from here,
+// over HTTP, and "opened" has the computer open the file, as it does for people:
+// a copy of the page, which tells this test what works in it.
 
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const PORT = 4723;
 const hidden = ["--headless=new", "--window-size=1180,800", "--no-sandbox"];
 const BROWSERS = {
-  safari: { name: "safari", driver: ["safaridriver", "-p", PORT] },
+  safari: { name: "safari", driver: ["safaridriver", "-p", PORT], isServed: true },
   firefox: {
     name: "firefox", driver: [inFolder("GECKOWEBDRIVER", "geckodriver"), "--port", PORT],
     options: { "moz:firefoxOptions": { args: ["-headless", "-width", "1180", "-height", "800"] } },
@@ -40,10 +46,74 @@ function inFolder(variable, name) {
 }
 
 const [which, page, picture] = process.argv.slice(2);
+if (which === "opened" && page) {
+  await opened();
+  process.exit();
+}
 const browser = BROWSERS[which];
 if (!browser || !page) {
-  console.error(`usage: node tests/browsers.mjs ${Object.keys(BROWSERS).join("|")} PAGE.html|http://… [PICTURE.png]`);
+  console.error(`usage: node tests/browsers.mjs ${Object.keys(BROWSERS).join("|")} PAGE.html [PICTURE.png]
+       node tests/browsers.mjs opened PAGE.html`);
   process.exit(2);
+}
+
+// A server on this computer. Gives the address of what it answers with.
+async function serve(answer) {
+  const server = createServer(answer);
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  server.unref();
+  return `http://127.0.0.1:${server.address().port}/`;
+}
+
+async function opened() {
+  // What the page has told, in the order of the steps in it.
+  const steps = ["the page starts from a file", "a program runs in it", "the program is still there when the page is opened again"];
+  let heard;
+  const done = new Promise((end) => {
+    heard = end;
+  });
+  let told = 0;
+  const server = await serve(async (request, response) => {
+    let said = "";
+    for await (const part of request) said += part;
+    response.end();
+    if (said === "ok") console.log(`ok      ${steps[told++]}`);
+    else heard(said);
+    if (told === steps.length) heard("");
+  });
+  const inPage = async (address) => {
+    const tell = (body) => fetch(address, { method: "POST", mode: "no-cors", body });
+    addEventListener("error", (e) => tell(`error: ${e.message}`));
+    addEventListener("unhandledrejection", (e) => tell(`error: ${e.reason}`));
+    const until = async (isSo) => {
+      while (!isSo()) await new Promise((go) => setTimeout(go, 100));
+    };
+    await until(() => document.body.classList.contains("moving"));
+    const field = document.querySelector(".code textarea");
+    if (performance.getEntriesByType("navigation")[0].type === "reload") {
+      await tell(field.value.includes("1500 W") ? "ok" : `the program is now: ${field.value}`);
+      return;
+    }
+    await tell("ok");
+    field.focus();
+    field.value = 'print("{1500 W * 3 h -> kWh}")\n';
+    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await until(() => document.querySelector("#result").innerText.includes("4.5 kWh"));
+    await tell("ok");
+    setTimeout(() => location.reload(), 1000);
+  };
+  const copy = resolve(page).replace(/(\.html)?$/, " (test).html");
+  writeFileSync(copy, readFileSync(page, "utf8")
+    .replace("</body>", () => `<script>(${inPage})(${JSON.stringify(server)})</script>\n</body>`));
+  const [open, ...words] = { darwin: ["open"], win32: ["cmd", "/c", "start", ""] }[process.platform] ?? ["xdg-open"];
+  spawn(open, [...words, copy], { stdio: "ignore" }).on("error", (e) => heard(`${open} does not start: ${e.message}`));
+  const wrong = await Promise.race([done, new Promise((end) => {
+    setTimeout(end, 90000, "nothing more has come from the page");
+  })]);
+  rmSync(copy);
+  if (wrong) console.log(`FAILED  ${steps[told]}\n${wrong}`);
+  console.log(wrong ? "the playground does not work as it was opened" : "the playground works as it was opened");
+  process.exitCode = wrong ? 1 : 0;
 }
 
 const [program, ...words] = browser.driver.map(String);
@@ -93,9 +163,13 @@ async function inWindow(work) {
   await ask("POST", at("/frame"), { id: null });
 }
 
+const address = browser.isServed ? await serve((_, response) => {
+  response.setHeader("Content-Type", "text/html; charset=utf-8").end(readFileSync(page));
+}) : pathToFileURL(resolve(page)).href;
+
 const checks = {
-  async "the page starts from a file"() {
-    await ask("POST", at("/url"), { url: /^https?:/.test(page) ? page : pathToFileURL(resolve(page)).href });
+  async [browser.isServed ? "the page starts" : "the page starts from a file"]() {
+    await ask("POST", at("/url"), { url: address });
     await until("document.body.classList.contains('moving')", "the beginning of the page");
   },
   async "a program runs while it is written"() {
