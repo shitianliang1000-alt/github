@@ -1,0 +1,279 @@
+What a function still needs is there after it has waited for others: these
+programs are for "--collect 1", which takes memory back as often as it can
+happen. `rest` makes things that nobody needs, and then comes back; `boom` does
+the same and does not come back.
+
+=== what changed in try, after catch
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn changed() {
+  x = "one " + str(1)
+  rest(x)
+  try {
+    x = "two " + str(2)
+    error("stop")
+  } catch e {
+    rest("z")
+    print(x, e)
+  }
+}
+changed()
+---
+two 2 stop
+
+=== what only the part after catch needs
+fn boom(x) { for i in 1..3 { y = [i, x] }; error("no {x}") }
+fn maybe(x) { for i in 1..3 { y = [i, x] }; if x > 1 { error("no {x}") }; x }
+fn only(f, n) {
+  x = "only " + str(n)
+  try { f(n) } catch e { print(x, e) }
+}
+fn first(n) {
+  x = "first " + str(n)
+  try { boom(n) } catch e { print(x, e) }
+}
+fn second(n) {
+  x = "second " + str(n)
+  try { maybe(n) } catch e { print(x, e) }
+}
+first(1)
+second(1)
+second(2)
+only(boom, 3)
+only(maybe, 4)
+---
+first 1 no 1
+second 2 no 2
+only 3 no 3
+only 4 no 4
+
+=== a function that catches what another one throws
+fn boom(x) { for i in 1..3 { y = [i, x] }; error("no {x}") }
+fn safe(x) {
+  try { boom(x) } catch e { return "safe" }
+  return "never"
+}
+fn keeps(n) {
+  x = "kept " + str(n)
+  safe(n)
+  print(x)
+}
+keeps(1)
+---
+kept 1
+
+=== a function that sometimes does not come back
+fn boom(x) { for i in 1..3 { y = [i, x] }; error("no {x}") }
+fn check(x) {
+  if x > 2 { boom(x) }
+  for i in 1..3 { y = [i, x] }
+  x
+}
+fn keeps(n) {
+  x = "still " + str(n)
+  check(n)
+  print(x)
+}
+keeps(1)
+try { keeps(3) } catch e { print(e) }
+---
+still 1
+no 3
+
+=== what changes in the rounds of a loop
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn grows(n) {
+  x = "a" + str(0)
+  rest(x)
+  for i in 1..n {
+    rest("b")
+    x = x + str(i)
+  }
+  x
+}
+fn twice(n) {
+  x = "a" + str(0)
+  z = rest(x)
+  for i in 1..n {
+    for j in 1..2 {
+      rest("b")
+      z = x
+      x = "{z}{j}"
+    }
+    z = z + "."
+  }
+  while n > 0 {
+    n -= 1
+    y = rest(x)
+    if n == 2 { continue }
+    if n == 1 { break }
+    x = y + z
+  }
+  [x, z]
+}
+print(grows(5), grows(2), twice(2), twice(4))
+---
+a012345 a012 ["a01212", "a0121."] ["a012121212a01212121.", "a01212121."]
+
+=== stored on one way only
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn one(n) {
+  x = "w" + str(n)
+  if n > 1 { rest(x) }
+  rest("q")
+  if n > 2 { rest("r") } else { x = x + "!" }
+  rest("s")
+  y = match n { 1 => rest("t") + x, 2 => x, else => rest(x) + "." }
+  rest("u")
+  print(x, y)
+}
+one(1)
+one(2)
+one(3)
+---
+w1! tw1!
+w2! w2!
+w3 w3.
+
+=== values that wait while others are worked out
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn name(n) => "n" + str(n)
+print([name(1) + rest("a"), name(2), rest(name(3)) + name(4)], name(5) + rest(name(6)) + rest(name(7)))
+print("{name(1)} {rest(name(2))} {name(3) + rest("{name(4)}{rest(name(5))}")}")
+print({a: name(1), b: rest(name(2)), c: [name(3), rest(name(4))]})
+print(name(1) == rest(name(1)) and name(2) == rest(name(2)), max(rest(1), 2) + rest(3) * rest(4))
+total = 10 ^ 30
+print(total + rest(10 ^ 29) - rest(10 ^ 28) * 2, (1 / 3 + rest(1 / 7)) * 21)
+---
+["n1a", "n2", "n3n4"] n5n6n7
+n1 n2 n3n4n5
+{a: "n1", b: "n2", c: ["n3", "n4"]}
+true 14
+1080000000000000000000000000000 10
+
+=== functions that others call
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+names = map(1..6, i => rest("n" + str(i)))
+print(names, filter(names, n => rest(n) != "n3"), sorted(names, n => rest(-num(n[2]))))
+print(reduce(names, (a, b) => rest(a) + rest(b), "<"), any(names, n => rest(n) == "n6"))
+fn counter(name) {
+  n = 0
+  () => { n += 1; rest(name + str(n)) }
+}
+a = counter("a")
+b = counter("b")
+print(a(), b(), a(), a(), b())
+print(map({x: "1", y: "2"}, (value, key) => rest(key + value)))
+---
+["n1", "n2", "n3", "n4", "n5", "n6"] ["n1", "n2", "n4", "n5", "n6"] ["n6", "n5", "n4", "n3", "n2", "n1"]
+<n1n2n3n4n5n6 true
+a1 b1 a2 a3 b2
+{x: "x1", y: "y2"}
+
+=== objects and the texts that they give
+class Animal {
+  name
+  sounds = []
+  fn says(sound) {
+    for i in 1..3 { y = [i, sound] }
+    push(self.sounds, self.name + ": " + sound)
+    self
+  }
+  fn str() {
+    text = "<" + self.name
+    for sound in self.sounds { text = text + " " + sound }
+    text + ">"
+  }
+}
+fn both(a, b) => [a.says("x").says("y"), b.says("z")]
+pets = both(Animal("Rex"), Animal("Tama"))
+for pet in pets { print("{pet} {len(pet.sounds)}", pet) }
+print(pets)
+---
+<Rex Rex: x Rex: y> 2 <Rex Rex: x Rex: y>
+<Tama Tama: z> 1 <Tama Tama: z>
+[Animal(name: "Rex", sounds: ["Rex: x", "Rex: y"]), Animal(name: "Tama", sounds: ["Tama: z"])]
+
+=== amounts, dates and tables
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn bill(items) {
+  total = 0円
+  for item in items {
+    total += rest(item.price) * rest(item.count)
+  }
+  total + rest(10%)
+}
+print(bill([{price: 120円, count: 3}, {price: 98円, count: 2}]), rest(5 km) + rest(300 m), rest(20 °C) + 10%)
+rows = map(1..4, i => {name: "r" + str(i), price: i * 100円})
+print(sum(map(rows, r => rest(r.price))), sorted(rows, r => -rest(r.price))[1].name)
+---
+611.6円 5.3 km 22°C
+1000円 r4
+
+=== finally, and what comes after it
+fn rest(x) { for i in 1..3 { y = [i, x] }; x }
+fn steps(n) {
+  x = "s" + str(n)
+  out = []
+  for i in 1..3 {
+    try {
+      if i == n { error("at " + str(i)) }
+      push(out, rest(x + str(i)))
+      if i == 2 and n == 4 { return out + ["early"] }
+    } catch e {
+      x = x + "c"
+      push(out, rest(e) + x)
+    } finally {
+      x = x + "f"
+      rest("w")
+    }
+  }
+  out + [x]
+}
+print(steps(1))
+print(steps(3))
+print(steps(4))
+---
+["at 1s1c", "s1cf2", "s1cff3", "s1cfff"]
+["s31", "s3f2", "at 3s3ffc", "s3ffcf"]
+["s41", "s4f2", "early"]
+
+=== a function with many variables that rests in a loop
+fn many(n) {
+  v1 = [n, 1]; v2 = [n, 2]; v3 = [n, 3]; v4 = [n, 4]; v5 = [n, 5]; v6 = [n, 6]
+  v7 = [n, 7]; v8 = [n, 8]; v9 = [n, 9]; v10 = [n, 10]; v11 = [n, 11]; v12 = [n, 12]
+  v13 = [n, 13]; v14 = [n, 14]; v15 = [n, 15]; v16 = [n, 16]; v17 = [n, 17]; v18 = [n, 18]
+  v19 = [n, 19]; v20 = [n, 20]; v21 = [n, 21]; v22 = [n, 22]; v23 = [n, 23]; v24 = [n, 24]
+  v25 = [n, 25]; v26 = [n, 26]; v27 = [n, 27]; v28 = [n, 28]; v29 = [n, 29]; v30 = [n, 30]
+  v31 = [n, 31]; v32 = [n, 32]; v33 = [n, 33]; v34 = [n, 34]; v35 = [n, 35]; v36 = [n, 36]
+  v37 = [n, 37]; v38 = [n, 38]; v39 = [n, 39]; v40 = [n, 40]; v41 = [n, 41]; v42 = [n, 42]
+  v43 = [n, 43]; v44 = [n, 44]; v45 = [n, 45]; v46 = [n, 46]; v47 = [n, 47]; v48 = [n, 48]
+  v49 = [n, 49]; v50 = [n, 50]; v51 = [n, 51]; v52 = [n, 52]; v53 = [n, 53]; v54 = [n, 54]
+  v55 = [n, 55]; v56 = [n, 56]; v57 = [n, 57]; v58 = [n, 58]; v59 = [n, 59]; v60 = [n, 60]
+  v61 = [n, 61]; v62 = [n, 62]; v63 = [n, 63]; v64 = [n, 64]; v65 = [n, 65]; v66 = [n, 66]
+  v67 = [n, 67]; v68 = [n, 68]; v69 = [n, 69]; v70 = [n, 70]; v71 = [n, 71]; v72 = [n, 72]
+  v73 = [n, 73]; v74 = [n, 74]; v75 = [n, 75]; v76 = [n, 76]; v77 = [n, 77]; v78 = [n, 78]
+  v79 = [n, 79]; v80 = [n, 80]; v81 = [n, 81]; v82 = [n, 82]; v83 = [n, 83]; v84 = [n, 84]
+  v85 = [n, 85]; v86 = [n, 86]; v87 = [n, 87]; v88 = [n, 88]; v89 = [n, 89]; v90 = [n, 90]
+  total = 0
+  for i in 1..300 {
+    kept = many_more(i)
+    total += v1[2] + v2[2] + v3[2] + v4[2] + v5[2] + v6[2] + v7[2] + v8[2] + v9[2] + v10[2] + v11[2] + v12[2]
+    total += v13[2] + v14[2] + v15[2] + v16[2] + v17[2] + v18[2] + v19[2] + v20[2] + v21[2] + v22[2] + v23[2] + v24[2]
+    total += v25[2] + v26[2] + v27[2] + v28[2] + v29[2] + v30[2] + v31[2] + v32[2] + v33[2] + v34[2] + v35[2] + v36[2]
+    total += v37[2] + v38[2] + v39[2] + v40[2] + v41[2] + v42[2] + v43[2] + v44[2] + v45[2] + v46[2] + v47[2] + v48[2]
+    total += v49[2] + v50[2] + v51[2] + v52[2] + v53[2] + v54[2] + v55[2] + v56[2] + v57[2] + v58[2] + v59[2] + v60[2]
+    total += v61[2] + v62[2] + v63[2] + v64[2] + v65[2] + v66[2] + v67[2] + v68[2] + v69[2] + v70[2] + v71[2] + v72[2]
+    total += v73[2] + v74[2] + v75[2] + v76[2] + v77[2] + v78[2] + v79[2] + v80[2] + v81[2] + v82[2] + v83[2] + v84[2]
+    total += v85[2] + v86[2] + v87[2] + v88[2] + v89[2] + v90[2]
+    total += len(kept) + v90[1] - v1[1]
+  }
+  return total
+}
+fn many_more(n) {
+  t = []
+  for i in 1..20 { push(t, str(i) + "x") }
+  return t
+}
+print(many(7))
+---
+1234500

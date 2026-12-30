@@ -1,0 +1,71 @@
+'Ann owes coins $5 to Bob.'
+'Ann owes coins $5 to Bob.'
+KeyError 'what'
+'Ann owes ${what}s $5 to $whom.'
+True
+['who', 'what', 'whom']
+$who owes ${what}s $$5 to $whom.
+ValueError Invalid placeholder in string: line 1, col 3
+'a $'
+False
+[]
+ValueError Invalid placeholder in string: line 2, col 3
+'a\nb $ c'
+False
+[]
+ValueError Invalid placeholder in string: line 1, col 1
+'$1'
+False
+[]
+ValueError Invalid placeholder in string: line 1, col 1
+'${'
+False
+[]
+ValueError Invalid placeholder in string: line 1, col 1
+'${a'
+False
+[]
+ValueError Invalid placeholder in string: line 1, col 1
+'${a b}'
+False
+[]
+ValueError Invalid placeholder in string: line 1, col 1
+'$é'
+False
+[]
+'1 2'
+'1 2'
+True
+['_x1', 'Ab']
+ValueError Invalid placeholder in string: line 3, col 2
+'\n\n $'
+False
+[]
+'5 % %c $x'
+'5 5'
+98
+'x y'
+"ab     '10' 5 2.50 {} ab        "
+'1 2'
+ValueError cannot switch from manual field specification to automatic field numbering
+ValueError cannot switch from manual field specification to automatic field numbering
+KeyError 'a'
+IndexError tuple index out of range
+ValueError Unknown conversion specifier x
+"   é   |'\\xe9'"
+ValueError Single '}' encountered in format string
+ValueError Single '{' encountered in format string
+ValueError expected '}' before end of string
+ValueError expected '}' before end of string
+ValueError Empty attribute in format string
+ValueError Only '.' or '[' may follow ']' in format field specifier
+[('a ', 'b', 'c{d}', 'r'), (' {', None, None, None), (' }', None, None, None), (' ', 'e[}]', '', None), (' ', '', '', None), (' ', '', 'x', None)]
+[]
+ValueError unmatched '{' in format spec
+ValueError expected ':' after conversion specifier
+ValueError unmatched '{' in format spec
+['0', 'a', 'b'] 2 ['b']
+'<a> 3 1'
+['x'] 0 []
+'<x>'
+Hello World Foo A-B c 0123456789 !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~ ABCDEFGHIJKLMNOPQRSTUVWXYZ 100

@@ -1,0 +1,66 @@
+// only osumium: what gcc has and Osumium does not have yet. The program does not
+// start then.
+=== a header of C
+#include <stdatomic.h>
+int main(void) { return 0; }
+---
+case.c:1:10: fatal error: Osumium does not have the header 'stdatomic.h' yet
+    1 | #include <stdatomic.h>
+      |          ^~~~~~~~~~~~~
+compilation terminated.
+=== a header of Unix
+#include <pthread.h>
+int main(void) { return 0; }
+---
+case.c:1:10: fatal error: Osumium does not have the header 'pthread.h' yet
+    1 | #include <pthread.h>
+      |          ^~~~~~~~~~~
+compilation terminated.
+=== a header that there is not
+#include <nothing.h>
+int main(void) { return 0; }
+---
+case.c:1:10: fatal error: nothing.h: No such file or directory
+    1 | #include <nothing.h>
+      |          ^~~~~~~~~~~
+compilation terminated.
+=== a function of the library
+#include <setjmp.h>
+jmp_buf place;
+int main(void) { return setjmp(place); }
+---
+case.c:3:25: error: Osumium does not have the function 'setjmp' yet
+    3 | int main(void) { return setjmp(place); }
+      |                         ^~~~~~
+=== asm
+int main(void) { __asm__("nop"); return 0; }
+---
+case.c: In function 'main':
+case.c:1:18: fatal error: asm is not supported by Osumium yet
+    1 | int main(void) { __asm__("nop"); return 0; }
+      |                  ^~~
+compilation terminated.
+=== complex numbers
+int main(void) { double _Complex z = 1; return 0; }
+---
+case.c: In function 'main':
+case.c:1:25: fatal error: _Complex is not supported by Osumium yet
+    1 | int main(void) { double _Complex z = 1; return 0; }
+      |                         ^~~~~~~~
+compilation terminated.
+=== numbers of 128 bits
+int main(void) { __int128 x = 1; return (int)x; }
+---
+case.c: In function 'main':
+case.c:1:18: fatal error: __int128 is not supported by Osumium yet
+    1 | int main(void) { __int128 x = 1; return (int)x; }
+      |                  ^~~~~~~~
+compilation terminated.
+=== a function inside a function
+int main(void) { int f(int x) { return x; } return f(0); }
+---
+case.c: In function 'main':
+case.c:1:22: fatal error: a function inside a function is not supported by Osumium yet
+    1 | int main(void) { int f(int x) { return x; } return f(0); }
+      |                      ^
+compilation terminated.

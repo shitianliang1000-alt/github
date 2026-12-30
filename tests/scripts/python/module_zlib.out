@@ -1,0 +1,88 @@
+0 -1 8 3278637884 True
+0 0 11  True
+0 1 8 1299389632 True
+0 2 8 2565768606 True
+0 3 8 2565768606 True
+0 4 8 2565768606 True
+0 5 8 2565768606 True
+0 6 8 3278637884 True
+0 7 8 3837217663 True
+0 8 8 3837217663 True
+0 9 8 3837217663 True
+1 -1 9 3761219698 True
+1 0 12  True
+1 1 9 1420429650 True
+1 2 9 3635210296 True
+1 3 9 3635210296 True
+1 4 9 3635210296 True
+1 5 9 3635210296 True
+1 6 9 3761219698 True
+1 7 9 266167064 True
+1 8 9 266167064 True
+1 9 9 266167064 True
+23 -1 16 2705219478 True
+23 0 34  True
+23 1 16 1473593966 True
+23 2 16 2378458561 True
+23 3 16 2378458561 True
+23 4 16 2378458561 True
+23 5 16 2378458561 True
+23 6 16 2705219478 True
+23 7 16 1228927001 True
+23 8 16 1228927001 True
+23 9 16 1228927001 True
+1000 -1 17 201194536 True
+1000 0 1011  True
+1000 1 19 760627365 True
+1000 2 19 1325910197 True
+1000 3 19 1325910197 True
+1000 4 17 4276011589 True
+1000 5 17 4276011589 True
+1000 6 17 201194536 True
+1000 7 17 1980916534 True
+1000 8 17 1980916534 True
+1000 9 17 1980916534 True
+2048 -1 296 287844434 True
+2048 0 2059  True
+2048 1 298 4094506243 True
+2048 2 298 2602739621 True
+2048 3 298 2602739621 True
+2048 4 296 3769501976 True
+2048 5 296 3769501976 True
+2048 6 296 287844434 True
+2048 7 296 770654546 True
+2048 8 296 770654546 True
+2048 9 296 770654546 True
+87500 -1 30166 1540941345 True
+87500 0 87516  True
+87500 1 32369 4214732455 True
+87500 2 31120 2062430799 True
+87500 3 30907 1391066563 True
+87500 4 29959 1091380944 True
+87500 5 29842 3730126747 True
+87500 6 30166 1540941345 True
+87500 7 30185 3811377530 True
+87500 8 30204 3218991582 True
+87500 9 30204 3218991582 True
+b'x\x9c\x03\x00\x00\x00\x00\x01' b"x\x9c\xcbH\xcd\xc9\xc9W\xc8@'\x01h\x03\x08\xb1"
+b'KLJNDB\x00' b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\x03KLJNDB\x00\xa3\x8c'\xd3\x0f\x00\x00\x00"
+error Error -5 while decompressing data: incomplete or truncated stream
+error Error -3 while decompressing data: incorrect header check
+error Error -5 while decompressing data: incomplete or truncated stream
+error Error -3 while decompressing data: incorrect data check
+TypeError a bytes-like object is required, not 'str'
+error Bad compression level
+ValueError Invalid initialization option
+error Error -3 while decompressing data: invalid block type
+b'x\x9c\xcaH\xcd\xc9\xc9W(\xcf/\xcaI\x19%GI\xea\x92\x00\x00\x00\x00\xff\xff\xab\x18\x05#\x0e\x00\x00\xa0\x95\xd0\xa4' <class 'zlib.Compress'>
+b'hello worl' 26 False
+b'd world world world world world world world world world world world world world world world world wo' 24
+b'rld world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world world worldxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' b'rest' True b''
+True True
+b'x\xbb\x1a\x0b\x04]\xcb@0\x15\xc0l\x00; \x06\x91' b'hello world hello'
+error Error 2 while decompressing data
+0 31 b'H\xc7KL\x84\x81$8HLJ\x86\xa2Q\xc9Q\xc9Q\xc9Q' True
+1 31 b'H\xc7KL\x84\x81$8HLJ\x86\xa2Q\xc9Q\xc9Q\xc9Q' True
+2 321 b'H\r\x05\xc1\x01\x01\x00\x00\x00\x82\xa0\xad\xd8\xff\x0f\x01\x00UU\xa5' True
+3 209 b'H\r=\xc11\x01\x00\x00\x00\x83\xa0\xacj\xff\x0e\xfb\x06\x9c\x87a' True
+4 31 b'H\rKL\x84\x81$8HLJ\x86\xa2Q\xc9Q\xc9Q\xc9Q' True

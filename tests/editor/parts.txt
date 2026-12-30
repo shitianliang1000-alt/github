@@ -1,0 +1,584 @@
+What there is to choose from, and how it gets into a program: what is selected
+then is in « », and the next part goes to ‸.
+
+=== the library for somebody who reads English
+? parts en en
+---
+Window: Window, Heading, Text, Photo, Card, Side by side
+Fields: Number, Money, Words, Date, Slider, Choice, Checkbox
+Actions: Button, Counter, Growing list, Clear button, Timer
+Results: Large number, Table, Bar chart, Line chart
+Look: Color, Text color, Background, Size, Font, Bold, Italic, Underline, Align, Line height, Letter spacing, Corners, Border, Shadow, Padding, Margin, Gap, Width, Height, Columns, Theme
+Building blocks: if condition { … }, if condition { … } else { … }, for item in items { … }, repeat 3 { … }, while condition { … }, fn name(x) { … }, match x { … }, try { … } catch problem { … }, class Name { … }, test "name" { … }
+Calculation: =, +, -, *, /, ^, mod, %, to
+Window: window, button, row, card, color, design, heading, image, checkbox, slider, select, chart, line_chart, show_big, reset, timer
+Output and input: print, table, input, exit, sleep, args, error
+Kinds and conversion: len, type, str, num, unit, value, approx, exact
+Numbers: abs, round, floor, ceil, sqrt, sin, cos, tan, asin, acos, atan, atan2, degrees, radians, log, exp, gcd, lcm, factorial, hex, bin, oct, bit_and, bit_or, bit_xor, bit_not, shift_left, shift_right, format, random, random_int, choice, shuffle
+Lists: push, pop, insert, remove, sort, sorted, reverse, map, filter, reduce, sum, avg, median, min, max, count, any, all, first, last, contains, index_of, unique, group, copy, union, intersection, difference, zip, steps
+Maps: keys, values, has, get
+Text: upper, lower, align, trim, normalize, split, split_lines, join, replace, starts_with, ends_with, chars, code_point, from_code_point
+Date and time: now, today, date, years_between, months_between, time
+Data formats: json_parse, json_text
+Files: read_text, read_lines, read_csv, read_bytes, write_text, append_text, write_bytes, write_csv, file_exists, list_files, env
+Matrices: vector, matrix, zeros, ones, identity, random_matrix, normal_matrix, reshape, transpose, column, shape, dot, tanh, sigmoid, relu, softmax, row_sums, column_sums, index_of_max
+Conditions and values: ==, !=, <, >, <=, >=, and, or, not, in, true, false, nil, return, break, continue, let, import
+Units, money: ¥ $ € £ CNY ₩ ₹ R$ yen dollar euro yuan won rupee
+Units, length: m km cm mm μm nm ft yd mi nmi meter kilometer centimeter millimeter micrometer nanometer inch foot yard mile
+Units, mass: kg g mg μg t lb oz kilogram gram milligram microgram tonne pound ounce
+Units, time: s ms μs ns min h wk yr second millisecond microsecond nanosecond minute hour day week month year
+Units, volume: m³ cm³ L mL dL kL gal liter milliliter gallon cup tbsp tsp floz
+Units, area: km² m² cm² ha hectare acre
+Units, speed: km/h m/s mph kn knot
+Units, temperature: K °C °F kelvin celsius fahrenheit
+Units, energy: J kJ MJ cal kcal Wh kWh MWh GWh joule calorie
+Units, power: W mW kW MW GW watt kilowatt
+Units, data size: B kB MB GB TB PB KiB MiB GiB TiB kbit Mbit Gbit bit byte
+Units, angle: °
+Colors: red #e5352c, orange #f26a0d, yellow #f8c400, lime #8fc31f, green #1c9c4c, teal #0b8f94, sky blue #56bdf0, blue #0a6cd6, navy #1f3b73, purple #8a46d2, pink #e4407f, brown #94643c, gray #71757f, black #17181c, white #ffffff
+
+=== and for a program in Japanese
+? parts ja ja
+---
+画面: 画面, 見出し, 文章, 写真, カード, 横並び
+入力: 数, 金額, 文字, 日付, スライダー, 選択, チェック
+動き: ボタン, 数えるボタン, 増えるリスト, 消すボタン, タイマー
+結果: 大きな数字, 表, 棒グラフ, 折れ線グラフ
+見た目: 色, 文字色, 背景, 大きさ, 書体, 太字, 斜体, 下線, そろえ, 行間, 字間, 角, 枠線, 影, 余白, 外側の余白, 間隔, 幅, 高さ, 列, テーマ
+組み立て: もし 条件 なら { … }, もし 条件 なら { … } でなければ { … }, それぞれ 要素 を リスト から { … }, 3回 繰り返す { … }, 条件 の間 { … }, 関数 名前(x) { … }, 場合分け x { … }, 試す { … } 失敗したら 問題 { … }, クラス 名前 { … }, テスト 「名前」 { … }
+計算: =, +, -, *, /, ^, 余り, %, 換算
+画面: 画面, ボタン, 横並び, カード, 色, デザイン, 見出し, 画像, チェック, スライダー, 選択, グラフ, 折れ線グラフ, 大きく表示, リセット, タイマー
+表示と入力: 表示, 表, 入力, 終了, 待つ, コマンド引数, エラー
+種類と変換: 長さ, 型, 文字列, 数値, 単位, 値, 近似, 正確
+数: 絶対値, 四捨五入, 切り捨て, 切り上げ, 平方根, sin, cos, tan, asin, acos, atan, atan2, 角度, ラジアン, 対数, exp, 最大公約数, 最小公倍数, 階乗, hex, bin, oct, bit_and, bit_or, bit_xor, bit_not, shift_left, shift_right, 書式, 乱数, 整数乱数, 選ぶ, 混ぜる
+リスト: 追加, 取り出す, 挿入, 削除, 並べ替え, 並べ替えた, 逆順, 変換, 絞り込み, 畳み込み, 合計, 平均, 中央値, 最小, 最大, 数える, どれか, すべて, 最初, 最後, 含む, 位置, 重複なし, グループ分け, 複製, 和集合, 共通部分, 差集合, 組にする, 刻み
+辞書: キー一覧, 値一覧, 持つ, 取得
+文字列: 大文字, 小文字, そろえる, 空白除去, 正規化, 分割, 行分割, 結合, 置換, で始まる, で終わる, 文字一覧, 文字コード, コードの文字
+日付と時刻: 現在時刻, 今日, 日付, 経過年数, 経過月数, 時刻
+データ形式: JSON読込, JSON文字列
+ファイル: ファイル読込, 行読込, CSV読込, バイト読込, ファイル書込, ファイル追記, バイト書込, CSV書込, ファイルがある, ファイル一覧, 環境変数
+行列: vector, matrix, zeros, ones, identity, random_matrix, normal_matrix, reshape, transpose, column, shape, dot, tanh, sigmoid, relu, softmax, row_sums, column_sums, index_of_max
+条件と値: ==, !=, <, >, <=, >=, かつ, または, 否, in, 真, 偽, 無, 返す, 抜ける, 次へ, 定数, 読み込む
+単位, お金: ¥ $ € £ CNY ₩ ₹ R$ 円 ドル ユーロ 元 ウォン ルピー
+単位, 長さ: m km cm mm μm nm ft yd mi nmi メートル キロメートル センチ ミリ マイクロメートル ナノメートル インチ フィート ヤード マイル 海里 尺 寸
+単位, 重さ: kg g mg μg t lb oz キログラム グラム ミリグラム トン オンス
+単位, 時間: s ms μs ns min h wk yr 秒 ミリ秒 分 時間 日 週 か月 年
+単位, 体積: m³ cm³ L mL dL kL gal リットル ミリリットル デシリットル ガロン カップ 大さじ 小さじ 升 合
+単位, 面積: km² m² cm² ha 平米 ヘクタール エーカー 坪 畳
+単位, 速さ: km/h m/s mph kn ノット
+単位, 温度: K °C °F ケルビン 摂氏 華氏
+単位, エネルギー: J kJ MJ cal kcal Wh kWh MWh GWh ジュール カロリー キロカロリー キロワット時
+単位, 電力: W mW kW MW GW ワット キロワット
+単位, データ量: B kB MB GB TB PB KiB MiB GiB TiB kbit Mbit Gbit ビット バイト
+単位, 角度: °
+色: 赤 #e5352c, オレンジ #f26a0d, 黄色 #f8c400, 黄緑 #8fc31f, 緑 #1c9c4c, 青緑 #0b8f94, 水色 #56bdf0, 青 #0a6cd6, 紺 #1f3b73, 紫 #8a46d2, ピンク #e4407f, 茶色 #94643c, 灰色 #71757f, 黒 #17181c, 白 #ffffff
+
+=== an empty program becomes one with a window
+? add en part:button
+---
+window "My window" {
+  button "«Press»" {
+    print "Thank you!"
+  }
+}
+‸
+
+=== in the language of the reader
+? add ja part:counter
+---
+回数 = 0
+
+画面 「新しい画面」 {
+  ボタン 「«数える»」 { 回数 += 1 }
+  大きく表示(「回数」, 回数)
+}
+‸
+
+=== or in that of the program
+? add en part:words
+ventana "Hola" {
+  imprimir "Hola"‸
+}
+---
+ventana "Hola" {
+  imprimir "Hola"
+  nombre = leer("«Nombre»")‸
+}
+
+=== a part goes after the statement at the cursor
+? add ja part:slider
+「割り勘」の画面 {
+  合計 = 入力(「合計」, 12000円)‸
+  大きく表示(「1人分」, 合計 / 4)
+}
+---
+「割り勘」の画面 {
+  合計 = 入力(「合計」, 12000円)
+  人数 = スライダー(「«人数»」, 1..10, 4)‸
+  大きく表示(「1人分」, 合計 / 4)
+}
+
+=== on an empty line it stays there
+? add en part:choice
+window "Shop" {
+  print "Welcome"
+  ‸
+
+  print "Thank you!"
+}
+---
+window "Shop" {
+  print "Welcome"
+  size = select("«Size»", ["S", "M", "L"], "M")‸
+
+  print "Thank you!"
+}
+
+=== names and labels that are there already get a number
+? add en part:number
+quantity = 5
+window "Shop" {
+  print(quantity)‸
+}
+---
+quantity = 5
+window "Shop" {
+  print(quantity)
+  quantity2 = input("«Quantity 2»", 3)‸
+}
+
+=== what must stay is made above the window
+? add en part:timer
+# A clock
+
+start = 3 s  # the first value
+window "Clock" {
+  print start
+}‸
+---
+# A clock
+
+start = 3 s  # the first value
+elapsed = 0 s
+window "Clock" {
+  print start
+  timer(1 s) { elapsed += 1 s }
+  show_big("«Elapsed»", elapsed)‸
+}
+
+=== after the comments at the top when nothing is there
+? add ja part:list
+# 今日すること
+画面 「今日」 {
+}‸
+---
+# 今日すること
+やること = []
+
+画面 「今日」 {
+  新しい = 入力(「«次にすること»」)
+  ボタン 「追加」 {
+    追加(やること, 新しい)
+    リセット(「次にすること」)
+  }
+  それぞれ 項目 を やること から { 表示(項目) }‸
+}
+
+=== a button does something else with its block
+? add en part:text
+window "Shop" {
+  button "Buy" {
+    print "Bought‸"
+  }
+}
+---
+window "Shop" {
+  button "Buy" {
+    print "Bought"
+  }
+  print "«Hello!»"‸
+}
+
+=== a card and a loop show things
+? add en part:text
+window "Shop" {
+  card "Prices" {
+    for price in [1, 2] {
+      print(price)‸
+    }
+  }
+}
+---
+window "Shop" {
+  card "Prices" {
+    for price in [1, 2] {
+      print(price)
+      print "«Hello!»"‸
+    }
+  }
+}
+
+=== a block on one line gets lines of its own
+? add en part:heading
+window "Shop" { print "Welcome"‸ }  # the shop
+---
+window "Shop" {
+  print "Welcome"
+  heading "«Heading»"‸
+}  # the shop
+
+=== a photo asks for the permission to read it
+? add fr part:photo photos/chat⎵noir.jpg
+# Mes photos
+fenêtre "Photos" {
+  afficher "Mon chat"‸
+}
+---
+# Mes photos
+nécessite fichiers.lire "photos"
+
+fenêtre "Photos" {
+  afficher "Mon chat"
+  image("photos/chat noir.jpg", "«chat noir»")‸
+}
+
+=== a permission that is there already is enough
+? add en part:photo
+needs files.read "./photos"
+window "Photos" {
+}‸
+---
+needs files.read "./photos"
+window "Photos" {
+  image("photo.jpg", "«Photo»")‸
+}
+
+=== a photo from another folder needs a permission of its own
+? add en part:photo ../sea.png
+needs files.read "photos"
+window "Photos" {
+}‸
+---
+needs files.read ".."
+needs files.read "photos"
+window "Photos" {
+  image("../sea.png", "«sea»")‸
+}
+
+=== a photo further inside of the folder does not
+? add ja part:photo photos/2026/sea.png
+必要 ファイル.読む 「./photos/」
+画面「写真」{
+}‸
+---
+必要 ファイル.読む 「./photos/」
+画面「写真」{
+  画像(「photos/2026/sea.png」, 「«sea»」)‸
+}
+
+=== and neither does one in a folder that is around the program's
+? add en part:photo ../sea.png
+needs files.read "../.."
+window "Photos" {
+}‸
+---
+needs files.read "../.."
+window "Photos" {
+  image("../sea.png", "«sea»")‸
+}
+
+=== without a window there will be one
+? add en part:checkbox
+price = 5
+print(price)‸
+---
+price = 5
+print(price)
+
+window "My window" {
+  gift = checkbox("«Gift wrapping»")
+}
+‸
+
+=== a look is for what is at the cursor
+? add en look:corners
+window "Shop" {
+  button "Buy‸" {
+    print "Bought"
+  }
+}
+---
+window "Shop" {
+  button("Buy", corners: «4»)‸ {
+    print "Bought"
+  }
+}
+
+=== in the words of the program, whichever way it is written
+? add ja look:size
+「割り勘」の画面 {
+  「1人分」を表示‸
+}
+---
+「割り勘」の画面 {
+  表示(「1人分」, 大きさ: «28»)‸
+}
+
+=== a value that is there already is selected
+? add en look:size
+window "Shop" {
+  print("Hello‸", size: 20, bold: true)
+}
+---
+window "Shop" {
+  print("Hello", size: «20»‸, bold: true)
+}
+
+=== what only a window can have is for the window
+? add en look:theme
+window ("Shop") {
+  print "Hello‸"
+}
+---
+window ("Shop", theme: «"dark"»‸) {
+  print "Hello"
+}
+
+=== a window can have a look before anything else
+? add ko look:background
+---
+창("새 창", 배경: «"#d8f0e3"») {
+  출력 "안녕하세요!"
+}
+‸
+
+=== a color
+? add ja color:green
+画面 「店」 {
+  ボタン 「買‸う」 { 表示 「はい」 }
+}
+---
+画面 「店」 {
+  ボタン(「買う」, 色: «「緑」»)‸ { 表示 「はい」 }
+}
+
+=== a color of words
+? add en color:sky_blue
+window "Shop" {
+  heading "Prices‸"
+}
+---
+window "Shop" {
+  heading("Prices", text_color: «"sky blue"»)‸
+}
+
+=== another color in place of the one at the cursor
+? add en color:green
+window("Shop", background: "#ff‸0000") {
+}
+---
+window("Shop", background: "«green»‸") {
+}
+
+=== a word in an expression
+? add en word:round
+total = 10 / 3
+print(‸)
+---
+total = 10 / 3
+print(round(«3.14159», 2)‸)
+
+=== a word as a statement
+? add ja word:push
+xs = 5
+表示 xs‸
+---
+xs = 5
+表示 xs
+xs2 = [1, 2]
+追加(«xs2», 3)
+表示(xs2)‸
+
+=== and what it needs
+? add en word:write_text
+# Notes
+
+print "Hello"‸
+---
+# Notes
+
+needs files.write "./out"
+
+print "Hello"
+write_text(«"./out/report.txt"», "done")‸
+
+=== a word in a function
+? add pt word:max
+função maior() {
+  ‸
+}
+---
+função maior() {
+  mostrar(máximo(«["apple", "fig"]», s => tamanho(s)))‸
+}
+
+=== a block, in the order of Japanese words
+? add ja block:while
+残り = 10
+表示 残り‸
+---
+残り = 10
+表示 残り
+残り2 = «3»
+残り2 > 0 の間 {
+  表示(残り2)
+  残り2 -= 1
+}‸
+
+=== a block as part of a window
+? add en block:for
+window "Shop" {
+  print "Hello"‸
+}
+---
+window "Shop" {
+  print "Hello"
+  for item in «[1, 2, 3]» {
+    print(item)
+  }‸
+}
+
+=== a sign after a value
+? add en sign:and
+if 3 > 0‸
+---
+if 3 > 0 and «»‸
+
+=== and with an example
+? add es sign:in
+---
+imprimir(«"S" en ["S", "M", "L"]»)‸
+
+=== in is written in English in Japanese
+? add ja sign:in
+---
+表示(«「S」 in [「S」, 「M」, 「L」]»)‸
+
+=== a unit after a number
+? add ja unit:円
+値段 = 1200‸
+---
+値段 = 1200円«»‸
+
+=== a unit without a number
+? add en unit:km
+---
+print(«1» km)‸
+
+=== a sign of money comes first
+? add en unit:$
+price = 1200‸
+---
+price = $1200«»‸
+
+=== what a design would be for
+? look ja
+画面 「店」 {
+  「買う」ボタ‸ン { 表示 「はい」 }
+}
+---
+ボタン 「買う」
+
+=== the window when nothing else is at the cursor
+? look en
+window "Shop" {
+  print "Hello"
+}
+‸
+---
+Window "Shop"
+
+=== nothing without a window
+? look en
+print 5‸
+---
+there is no window
+
+=== and then there will be one
+? add en look:font
+print 5‸
+---
+print 5
+
+window("My window", font: «"serif"») {
+  print "Hello!"
+}
+‸
+
+=== a unit in the place of another
+? add en unit:km
+x = ‸5 kg
+print(x)
+---
+x = 5 km«»‸
+print(x)
+
+=== a unit made of two, in the place of another
+? add en unit:mph
+speed = 12 km/h‸ * 2
+---
+speed = 12 mph«»‸ * 2
+
+=== another currency
+? add en unit:€
+price = $12.50‸
+---
+price = 12.50 €«»‸
+
+=== a unit for a number in a list
+? add en unit:h
+times = [1, 2‸, 3]
+---
+times = [1, 2 h«»‸, 3]
+
+=== a color in the place of another
+? add en color:green
+window "A" {
+  button("Add", color: ‸"red") { }
+}
+---
+window "A" {
+  button("Add", color: «"green"»‸) { }
+}
+
+=== a name for a value
+? add en sign:=
+total‸
+---
+total = «»‸
+
+=== a name for a value, on a new line
+? add en sign:=
+x = 3
+‸
+---
+x = 3
+«x» = 5‸
+
+=== a percentage
+? add en sign:%
+price = 1200 yen - 20‸
+---
+price = 1200 yen - 20%«»‸
+
+=== a condition where one is missing
+? add en sign:<
+if ‸ { }
+---
+if «3 < 4»‸ { }
+
+=== times
+? add en sign:*
+area = 3 m‸
+---
+area = 3 m * «»‸

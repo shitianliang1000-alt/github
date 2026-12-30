@@ -1,0 +1,5 @@
+main
+thread 0
+thread 1
+thread 2
+--- exit 3

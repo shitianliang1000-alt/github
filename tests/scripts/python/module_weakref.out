@@ -1,0 +1,14 @@
+True None False None True <class 'tuple'> (2000, 10, 10)
+True 5 True True ReferenceType True
+5 1 ['x'] True None
+1 1 True
+True 1 [5]
+5 5
+TypeError: cannot create weak reference to 'int' object
+TypeError: cannot create weak reference to 'str' object
+TypeError: cannot create weak reference to 'list' object
+TypeError: cannot create weak reference to 'dict' object
+TypeError: cannot create weak reference to 'NoneType' object
+TypeError: cannot create weak reference to 'tuple' object
+bye 1
+True None False None

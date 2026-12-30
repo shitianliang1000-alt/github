@@ -1,0 +1,99 @@
+<Color.RED: 1>
+'Color.RED'
+<enum 'Color'>
+[<Color.RED: 1>, <Color.GREEN: 2>, <Color.BLUE: 3>]
+3
+<Color.GREEN: 2>
+<Color.BLUE: 3>
+ValueError | 9 is not a valid Color
+KeyError | 'X'
+ValueError | 'a' is not a valid Color
+<Color.RED: 1>
+True
+'RED'
+1
+False
+True
+True
+True
+False
+False
+mappingproxy({'RED': <Color.RED: 1>, 'GREEN': <Color.GREEN: 2>, 'BLUE': <Color.BLUE: 3>, 'CRIMSON': <Color.RED: 1>})
+<Color.RED: 1>
+[('RED', <Color.RED: 1>), ('GREEN', <Color.GREEN: 2>), ('BLUE', <Color.BLUE: 3>), ('CRIMSON', <Color.RED: 1>)]
+True
+1
+'Red'
+6
+<Color.RED: 1>
+'s'
+True
+<enum 'Color'>
+<class 'enum.EnumType'>
+TypeError | '<' not supported between instances of 'Color' and 'Color'
+'Color.RED|<Color.RED: 1>| Color.RED|'
+'Color.RED <Color.RED: 1>'
+['RED', 'GREEN', 'BLUE']
+[<Color.BLUE: 3>, <Color.GREEN: 2>, <Color.RED: 1>]
+<Color.GREEN: 2>
+AttributeError | <enum 'Color'> has no attribute 'value'
+AttributeError | type object 'Color' has no attribute 'nope'
+AttributeError | 'Color' object has no attribute 'nope'
+TypeError | EnumType.__call__() missing 1 required positional argument: 'value'
+ValueError | (1, 2) is not a valid Color
+True
+['BLUE', 'GREEN', 'RED', '__class__', '__contains__', '__doc__', '__getitem__', '__init_subclass__', '__iter__', '__len__', '__members__', '__module__', '__name__', '__qualname__']
+['__class__', '__doc__', '__eq__', '__hash__', '__module__', 'double', 'first', 'name', 'nice', 's', 'value']
+0
+'Color'
+None
+[<Color.BLUE: 3>, <Color.GREEN: 2>, <Color.RED: 1>]
+True
+TypeError | <enum 'Enum'> has no members; specify `names=()` if you meant to create a new, empty, enum
+<enum 'Color'>
+True
+AttributeError | cannot reassign member 'RED'
+AttributeError | 'Color' cannot delete member 'RED'.
+AttributeError | <enum 'Enum'> cannot set attribute 'value'
+AttributeError | <enum 'Enum'> cannot set attribute 'name'
+None
+5
+(5.976e+24, 6378140.0) 9.802652743337129 5.976e+24 Planet.MERCURY Planet.EARTH
+[<A.X: 1>, <A.Y: 2>, <A.Z: 10>, <A.W: 11>] [1, 2, 10, 11]
+[<N.ONE: 'one01[]'>, <N.TWO: "two11['one01[]']">]
+1 <I.LOW: 1> True 2 10 20 001 1 1 10 True 10 11 True [<I.LOW: 1>, <I.HIGH: 10>] 1 10 1 False <class 'int'> 1 3 a 1
+a <S.B: 'bee'> True BEE bee! bee a-bee [<S.A: 'a'>, <S.B: 'bee'>] ax 3 1 True a bee True A
+M.A <M.A: 'a'> True a M.A   M.A M.A xa M.B A M.A 5 ab
+[<O.ONE: [1]>, <O.TWO: {'a': 1}>, <O.NONE: None>, <O.F: 1.5>, <O.T: True>] O.ONE O.TWO O.NONE O.T True False O.F
+ValueError | [5] is not a valid O
+<enum 'F'> [<F.A: 1>, <F.B: 2>, <F.C: 3>] F.A F.B __main__ F
+[<G.a: 5>, <G.b: 6>]
+[<H.x: 1>, <H.y: 'q'>]
+[<J.p: 5>, <J.q: 6>] 6
+[<K.a: 1>, <K.b: 2>] mm 2
+g
+Miss.A
+TypeError | error in Miss._missing_: returned 5 instead of None or a valid member
+KeyError | 'c'
+ValueError | 'd' is not a valid Miss
+[<Inner.A: 1>] 5 7 3 9 2
+New.A <New.B: 2> two one
+ValueError | 'one' is not a valid New
+V.name V.value x 3 name 1 2
+TypeError | 'A' already defined as 1
+TypeError | <enum 'X'> cannot extend <enum 'Color'>
+ValueError | _sunder_ names, such as '_foo_', are reserved for future Enum use
+TypeError | _generate_next_value_ must be defined before members
+ValueError | invalid enum member name(s) 'mro'
+TypeError | unable to increment 'a'
+TypeError | 1 is not a string
+ValueError | invalid literal for int() with base 10: 'x'
+TypeError | new enumerations should be created as `EnumName([mixin_type, ...] [data_type,] enum_type)`
+[<X.B: 2>]
+TypeError | member order does not match _order_:
+  ['A', 'B']
+  ['B', 'A']
+ValueError | duplicate values found in <enum 'X'>: B -> A, C -> A, E -> D
+TypeError | <enum 'X'> has no members; specify `names=()` if you meant to create a new, empty, enum
+TypeError | 'A' already defined as 1
+sub <enum 'Y'> [<Y.A: 1>] {}

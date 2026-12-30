@@ -1,0 +1,52 @@
+[0, 1, 4, 9, 16, 25, 36, 49, 64, 81]
+49 True False False <Future at 0x… state=finished returned int>
+ValueError: no 1
+ValueError('no 1') <Future at 0x… state=finished raised ValueError>
+[(0, 0), (1, 1), (2, 4), (3, 9), (4, 16)]
+3
+[0, 1, 4, 9] set()
+RuntimeError: cannot schedule new futures after shutdown
+ThreadPoolExecutor.submit <class 'concurrent.futures.thread.ThreadPoolExecutor'>
+True
+ValueError: max_workers must be greater than 0
+TypeError: initializer must be a callable
+<Future at 0x… state=running> <Future at 0x… state=pending> False True True <Future at 0x… state=cancelled> True True False
+CancelledError: 
+CancelledError: 
+TimeoutError: 
+TimeoutError: 
+done 9 ThreadPoolExecutor-2_0
+9 True
+at once 9
+True
+[0.01] 2
+[0.01, 0.05] 1
+[0.01, 0.05, 0.09] 0
+1 1 DoneAndNotDoneFutures
+ValueError: Invalid return condition: 'x'
+TimeoutError: 1 (of 2) futures unfinished
+TimeoutError: 
+ValueError: no 1
+11 22
+StopIteration: 
+[0.03, 0.06, 0.09]
+not waited
+<Future at 0x… state=cancelled>
+W_0
+ThreadPoolExecutor-N_0
+[5, 5, 5]
+<Future at 0x… state=pending>
+InvalidStateError: FINISHED: <Future at 0x… state=finished returned int>
+InvalidStateError: FINISHED: <Future at 0x… state=finished returned int>
+True <Future at 0x… state=running>
+ZeroDivisionError: z
+<Future at 0x… state=finished raised ZeroDivisionError>
+False <Future at 0x… state=cancelled>
+RuntimeError: Future in unexpected state
+TimeoutError: 
+FIRST_COMPLETED ALL_COMPLETED FIRST_EXCEPTION <class 'concurrent.futures._base.CancelledError'> (<class 'concurrent.futures._base.InvalidStateError'>, <class 'concurrent.futures._base.Error'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>) (<class 'concurrent.futures._base.BrokenExecutor'>, <class 'RuntimeError'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>) <class 'TimeoutError'>
+['ALL_COMPLETED', 'BrokenExecutor', 'CancelledError', 'Executor', 'FIRST_COMPLETED', 'FIRST_EXCEPTION', 'Future', 'InvalidStateError', 'ProcessPoolExecutor', 'ThreadPoolExecutor', 'TimeoutError', 'as_completed', 'wait']
+[0, 1, 4, 9, 16] 81
+ValueError: no 3
+ValueError: max_workers must be greater than 0
+end

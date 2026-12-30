@@ -1,0 +1,83 @@
+=== Spanish is found from its words
+precios = [1200, 800]
+total = 0
+para precio en precios {
+  total += precio
+}
+si total > 1500 {
+  mostrar("Total: {total}")
+} sino {
+  mostrar("Poco")
+}
+---
+Total: 2000
+=== French is found from its words
+fonction double(x) {
+  retourner x * 2
+}
+pour x dans 1..3 { afficher(double(x)) }
+---
+2
+4
+6
+=== Portuguese is found from its words
+função dobro(x) {
+  retornar x * 2
+}
+para x em 1..3 { mostrar(dobro(x)) }
+---
+2
+4
+6
+=== their messages are in that language
+x = 3
+si x > 2 { imprimir(y) }
+---
+error[nombre]: «y» no está definido en ninguna parte
+  line 2
+=== a name of an English program is never a keyword of theirs
+si = 3
+no = si + 1
+print(si, no, map([1, 2], no => no * 2))
+for en in [1, 2] { print(en) }
+prices = {para: 3, si: 4}
+print(prices.para + prices.si)
+fn twice(sino) => sino * 2
+print(twice(sino: 4))
+try { error("x") } catch se { print(se) }
+---
+3 4 [2, 4]
+1
+2
+7
+8
+x
+=== a name that a Spanish program defines stays a name
+no = 3
+si no > 2 { imprimir("no: {no}") }
+precios = {para: 3}
+para x en [1, 2] { imprimir(x + precios.para) }
+---
+no: 3
+4
+5
+=== words with a place that only a keyword can have
+x = 2
+según x {
+  1 => imprimir("uno")
+  2 => imprimir("dos")
+}
+imprimir(verdadero and no falso, 2 en [1, 2])
+---
+dos
+true true
+=== backticks tell a name from the keyword
+`si` = 3
+si `si` > 2 { imprimir(`si`) }
+---
+3
+=== where a name can stand, the word without them is the name as well
+`mientras` = 3
+print(mientras)
+---
+3

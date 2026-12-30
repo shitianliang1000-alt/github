@@ -1,0 +1,295 @@
+# `osumium fix` mends what it can. It shows what is different, and changes the
+# file only when somebody says so.
+
+=== a misspelled name
++++ oops.os
+total = 0
+for x in [1, 2, 3] {
+    total += x
+}
+print(totl)
+$ osumium fix oops.os
+--- oops.os
++++ oops.os
+@@ -3,3 +3,3 @@
+     total += x
+ }
+-print(totl)
++print(total)
+  line 5: 'totl' → 'total'
+to save the changes: osumium fix oops.os --write
+$ show oops.os
+total = 0
+for x in [1, 2, 3] {
+    total += x
+}
+print(totl)
+$ osumium fix oops.os --write
+--- oops.os
++++ oops.os
+@@ -3,3 +3,3 @@
+     total += x
+ }
+-print(totl)
++print(total)
+  line 5: 'totl' → 'total'
+✓ saved oops.os
+$ show oops.os
+total = 0
+for x in [1, 2, 3] {
+    total += x
+}
+print(total)
+$ osumium fix oops.os
+✓ nothing to fix
+
+=== the result in another file
++++ oops.os
+prnt("hello")
+$ osumium fix -o new.os oops.os
+--- oops.os
++++ oops.os
+@@ -1,1 +1,1 @@
+-prnt("hello")
++print("hello")
+  line 1: 'prnt' → 'print'
+✓ saved new.os
+$ show oops.os
+prnt("hello")
+$ show new.os
+print("hello")
+
+=== several mistakes, one after the other
++++ many.os
+もし 3 > 2 { 見せる "abc" }
+print(read_text("a.txt"))
+prnt(1)
+x = 3
+もし x = 3 { print(xx) }
+$ osumium fix many.os
+--- many.os
++++ many.os
+@@ -1,5 +1,6 @@
++必要 ファイル.読む "."
+ もし 3 > 2 { 見せる "abc" }
+ print(read_text("a.txt"))
+-prnt(1)
++print(1)
+ x = 3
+-もし x = 3 { print(xx) }
++もし x == 3 { print(x) }
+  1 行目: 「必要 ファイル.読む "."」を追加
+  4 行目: 「prnt」→「print」
+  6 行目: 「=」→「==」
+  6 行目: 「xx」→「x」
+注意: 新しい版は元より多くの権限を求めています: ファイル.読む "."
+変更を保存するには: osumium fix many.os --write
+$ osumium --lang en fix many.os
+--- many.os
++++ many.os
+@@ -1,5 +1,6 @@
++必要 ファイル.読む "."
+ もし 3 > 2 { 見せる "abc" }
+ print(read_text("a.txt"))
+-prnt(1)
++print(1)
+ x = 3
+-もし x = 3 { print(xx) }
++もし x == 3 { print(x) }
+  line 1: added '必要 ファイル.読む "."'
+  line 4: 'prnt' → 'print'
+  line 6: '=' → '=='
+  line 6: 'xx' → 'x'
+careful: the new version asks for more permissions: ファイル.読む "."
+to save the changes: osumium fix many.os --write
+
+=== permissions that are missing are added, and it says so
++++ copy.os
+write_text("out/b.txt", read_text("data/a.txt"))
+$ osumium fix copy.os
+--- copy.os
++++ copy.os
+@@ -1,1 +1,3 @@
++needs files.write "out"
++needs files.read "data"
+ write_text("out/b.txt", read_text("data/a.txt"))
+  line 1: added 'needs files.write "out"'
+  line 2: added 'needs files.read "data"'
+careful: the new version asks for more permissions: files.write "out", files.read "data"
+to save the changes: osumium fix copy.os --write
+
+=== natural wording, the usual way
++++ natural.os
+show "hello"
+fruit = ["apple"]
+fruit.append("orange")
+say size(fruit)
+display fruit
++++ natural_ja.os
+「こんにちは」を表示する
+果物 = [「りんご」]
+果物に「みかん」を追加する
+見せる 果物
+$ osumium fix natural.os
+✓ nothing to fix
+natural wording in this program runs as it is; to write it the usual way: osumium fix natural.os --standard
+$ osumium fix natural.os --standard
+--- natural.os
++++ natural.os
+@@ -1,5 +1,5 @@
+-show "hello"
++print("hello")
+ fruit = ["apple"]
+-fruit.append("orange")
+-say size(fruit)
+-display fruit
++fruit.push("orange")
++print(len(fruit))
++print(fruit)
+  wrote natural wording the usual way
+to save the changes: osumium fix natural.os --write
+$ osumium fix natural_ja.os --standard
+--- natural_ja.os
++++ natural_ja.os
+@@ -1,4 +1,4 @@
+-「こんにちは」を表示する
++表示(「こんにちは」)
+ 果物 = [「りんご」]
+-果物に「みかん」を追加する
+-見せる 果物
++追加(果物, 「みかん」)
++表示(果物)
+  自然な書き方をいつもの書き方にしました
+変更を保存するには: osumium fix natural_ja.os --write
+
+=== changes that are far from each other
++++ far.os
+fn f(a) {
+  prnt(a)
+}
+
+
+
+
+
+
+f(1)
+
+prnt(3)
+$ osumium fix far.os
+--- far.os
++++ far.os
+@@ -1,4 +1,4 @@
+ fn f(a) {
+-  prnt(a)
++  print(a)
+ }
+ 
+@@ -10,3 +10,3 @@
+ f(1)
+ 
+-prnt(3)
++print(3)
+  line 2: 'prnt' → 'print'
+  line 12: 'prnt' → 'print'
+to save the changes: osumium fix far.os --write
+
+=== it cannot write where a file is in the way
++++ oops.os
+prnt("hello")
+$ osumium fix -o oops.os/new.os oops.os
+--- oops.os
++++ oops.os
+@@ -1,1 +1,1 @@
+-prnt("hello")
++print("hello")
+  line 1: 'prnt' → 'print'
+error[file]: file 'oops.os/new.os': Not a directory (os error 20)
+exit 1
+
+=== what it cannot mend stays
++++ open.os
+print(1 +
+$ osumium fix open.os
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> open.os:2:1
+  |
+2 | 
+  | ^
+exit 1
+
+=== only programs in Osumium
++++ add.py
+print(1 + 2)
+$ osumium fix add.py
+osumium: osumium fix is for programs in Osumium, and add.py is none
+exit 2
+$ osumium fix add.os
+osumium: there is no file add.os
+exit 2
+$ osumium fix
+osumium: osumium fix needs the name of a file. See osumium --help
+exit 2
+
+=== characters that nobody can see get a place in what is shown
++++ hidden.os
+total⟨200b⟩ = 3
+print total
+$ osumium fix hidden.os
+--- hidden.os
++++ hidden.os
+@@ -1,2 +1,2 @@
+-total� = 3
++total = 3
+ print total
+  line 1: removed '�'
+to save the changes: osumium fix hidden.os --write
+
+=== and so do those that turn the letters around
++++ turned.os
+price = 100 # was ⟨202e⟩05
+print price
+$ osumium fix turned.os
+--- turned.os
++++ turned.os
+@@ -1,2 +1,2 @@
+-price = 100 # was �05
++price = 100 # was 05
+ print price
+  line 1: removed '�'
+to save the changes: osumium fix turned.os --write
+
+=== a typed text that is used twice is made a number once
++++ party.os
+people = input("How many people? ")
+print people * 2
+print 3000 / people
+$ osumium fix party.os
+--- party.os
++++ party.os
+@@ -1,3 +1,3 @@
+-people = input("How many people? ")
++people = num(input("How many people? "))
+ print people * 2
+ print 3000 / people
+  line 1: added 'num('
+  line 1: added ')'
+to save the changes: osumium fix party.os --write
+
+=== a stroke of a word processor, and a time of day
++++ strokes.os
+left = 30 – 12
+print left
+start = 10:30
+$ osumium fix strokes.os
+--- strokes.os
++++ strokes.os
+@@ -1,3 +1,3 @@
+-left = 30 – 12
++left = 30 - 12
+ print left
+-start = 10:30
++start = time("10:30")
+  line 1: '–' → '-'
+  line 3: '10:30' → 'time("10:30")'
+to save the changes: osumium fix strokes.os --write

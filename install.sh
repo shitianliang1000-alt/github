@@ -1,23 +1,26 @@
 #!/bin/sh
-# Install Kotoba on macOS or Linux:
+# Install Osumium on macOS or Linux:
 #
-#     curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh
+#     curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/install.sh | sh
 #
-# This downloads the ready-made kotoba for this computer from the latest
+# This downloads the ready-made osumium for this computer from the latest
 # release on GitHub, checks it against its SHA-256 checksum, puts it in
-# ~/.kotoba/bin and adds that folder to PATH. Nothing else is needed: no
-# Rust, no compiler.
+# ~/.osumium and adds ~/.osumium/bin to PATH. Nothing else is needed. (On Linux
+# with an x86-64 processor osumium is one small executable file. For other
+# computers it is a module, and the Node.js that runs it is in the download.)
 #
 # Settings, all optional, as environment variables (write them before sh,
-# as in `curl … | KOTOBA_LANG=ja sh`):
+# as in `curl … | OSUMIUM_MESSAGES=ja sh`):
 #
-#     KOTOBA_VERSION=v0.1.0     a given release instead of the latest
-#     KOTOBA_INSTALL_DIR=DIR    where to put kotoba (default: ~/.kotoba/bin)
-#     KOTOBA_NO_MODIFY_PATH=1   leave the startup files of the shell alone
-#     KOTOBA_LANG=ja            the language of the messages: en ja zh ko es fr pt
-#     KOTOBA_DOWNLOAD_BASE=URL  where the files are, for a mirror or a test
+#     OSUMIUM_VERSION=v0.1.0       a given release instead of the latest
+#     OSUMIUM_INSTALL_DIR=DIR      where to put osumium (default: ~/.osumium/bin). What
+#                                  it needs goes into lib/osumium beside that folder
+#     OSUMIUM_NO_MODIFY_PATH=1     leave the startup files of the shell alone
+#     OSUMIUM_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
+#     OSUMIUM_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test; or
+#                                  a folder on this computer
 #
-# To remove Kotoba, delete ~/.kotoba, and the line under "# Kotoba" in the
+# To remove Osumium, delete ~/.osumium, and the line under "# Osumium" in the
 # startup file of your shell.
 #
 # Everything is in functions that run from the last line, so a download
@@ -25,37 +28,37 @@
 
 set -eu
 
-repo=shitianliang1000-alt/github
+repo=shitianliang1000-alt/osumium
 
-# The messages, in every language Kotoba speaks. install.ps1 has a copy:
-# after changing them, run  UPDATE_INSTALLER=1 cargo test --test install
+# The messages, in every language Osumium speaks. install.ps1 has a copy:
+# after changing them, run  node tests/install.mjs --write
 # (French writes its apostrophe as ’, which is meant.)
 # shellcheck disable=SC1112
 text() {
   case $1.$lang in
-    downloading.en) t='Downloading Kotoba for %s…' ;;
-    downloading.ja) t='%s 用の Kotoba をダウンロードしています…' ;;
-    downloading.zh) t='正在下载适用于 %s 的 Kotoba…' ;;
-    downloading.ko) t='%s용 Kotoba를 내려받는 중입니다…' ;;
-    downloading.es) t='Descargando Kotoba para %s…' ;;
-    downloading.fr) t='Téléchargement de Kotoba pour %s…' ;;
-    downloading.pt) t='Baixando o Kotoba para %s…' ;;
+    downloading.en) t='Downloading Osumium for %s…' ;;
+    downloading.ja) t='%s 用の Osumium をダウンロードしています…' ;;
+    downloading.zh) t='正在下载适用于 %s 的 Osumium…' ;;
+    downloading.ko) t='%s용 Osumium을 내려받는 중입니다…' ;;
+    downloading.es) t='Descargando Osumium para %s…' ;;
+    downloading.fr) t='Téléchargement d’Osumium pour %s…' ;;
+    downloading.pt) t='Baixando o Osumium para %s…' ;;
 
-    no_build.en) t='There is no ready-made Kotoba for this computer (%s) yet.' ;;
-    no_build.ja) t='このコンピューター（%s）向けの Kotoba は、まだ用意されていません。' ;;
-    no_build.zh) t='还没有适用于这台电脑（%s）的 Kotoba。' ;;
-    no_build.ko) t='이 컴퓨터(%s)용 Kotoba는 아직 준비되어 있지 않습니다.' ;;
-    no_build.es) t='Todavía no hay un Kotoba listo para esta computadora (%s).' ;;
-    no_build.fr) t='Il n’existe pas encore de Kotoba prêt pour cet ordinateur (%s).' ;;
-    no_build.pt) t='Ainda não há um Kotoba pronto para este computador (%s).' ;;
+    no_build.en) t='There is no ready-made Osumium for this computer (%s) yet.' ;;
+    no_build.ja) t='このコンピューター（%s）向けの Osumium は、まだ用意されていません。' ;;
+    no_build.zh) t='还没有适用于这台电脑（%s）的 Osumium。' ;;
+    no_build.ko) t='이 컴퓨터(%s)용 Osumium은 아직 준비되어 있지 않습니다.' ;;
+    no_build.es) t='Todavía no hay un Osumium listo para esta computadora (%s).' ;;
+    no_build.fr) t='Il n’existe pas encore d’Osumium prêt pour cet ordinateur (%s).' ;;
+    no_build.pt) t='Ainda não há um Osumium pronto para este computador (%s).' ;;
 
-    from_source.en) t='You can build it from source instead, with Rust:' ;;
-    from_source.ja) t='Rust を使って、ソースから作ることもできます:' ;;
-    from_source.zh) t='也可以用 Rust 从源代码构建：' ;;
-    from_source.ko) t='Rust로 소스에서 빌드할 수도 있습니다:' ;;
-    from_source.es) t='También puedes compilarlo desde el código fuente con Rust:' ;;
-    from_source.fr) t='Vous pouvez aussi le compiler à partir des sources avec Rust :' ;;
-    from_source.pt) t='Você também pode compilá-lo a partir do código-fonte com o Rust:' ;;
+    needs_node.en) t='Osumium runs on it with Node.js 22 or newer. Install that first, then run this again: %s' ;;
+    needs_node.ja) t='Node.js 22 以降があれば使えます。先に入れてから、もう一度実行してください: %s' ;;
+    needs_node.zh) t='有 Node.js 22 或更高版本就能使用 Osumium。请先安装它，然后再运行一次：%s' ;;
+    needs_node.ko) t='Node.js 22 이상이 있으면 쓸 수 있습니다. 먼저 설치한 다음 다시 실행하세요: %s' ;;
+    needs_node.es) t='Osumium funciona en ella con Node.js 22 o posterior. Instálalo primero y vuelve a ejecutar esto: %s' ;;
+    needs_node.fr) t='Osumium y fonctionne avec Node.js 22 ou plus récent. Installez-le d’abord, puis relancez ceci : %s' ;;
+    needs_node.pt) t='O Osumium funciona nele com o Node.js 22 ou mais recente. Instale-o primeiro e execute isto de novo: %s' ;;
 
     use_powershell.en) t='On Windows, run this in PowerShell instead:' ;;
     use_powershell.ja) t='Windows では、代わりに PowerShell で次を実行してください:' ;;
@@ -97,6 +100,14 @@ text() {
     bad_checksum.fr) t='Le fichier téléchargé ne correspond pas à sa somme de contrôle : rien n’a été installé.' ;;
     bad_checksum.pt) t='O download não confere com a soma de verificação, por isso nada foi instalado.' ;;
 
+    in_the_way.en) t='There is something else in %s, so nothing was installed.' ;;
+    in_the_way.ja) t='%s に別のものがあるため、何もインストールしませんでした。' ;;
+    in_the_way.zh) t='%s 中已有其他内容，因此没有安装任何内容。' ;;
+    in_the_way.ko) t='%s에 다른 것이 있어 아무것도 설치하지 않았습니다.' ;;
+    in_the_way.es) t='Hay otra cosa en %s, así que no se instaló nada.' ;;
+    in_the_way.fr) t='Il y a autre chose dans %s : rien n’a été installé.' ;;
+    in_the_way.pt) t='Há outra coisa em %s, por isso nada foi instalado.' ;;
+
     installed.en) t='Installed %s in %s' ;;
     installed.ja) t='%s を %s にインストールしました' ;;
     installed.zh) t='已将 %s 安装到 %s' ;;
@@ -121,29 +132,29 @@ text() {
     path_added.fr) t='%s a été ajouté à votre PATH.' ;;
     path_added.pt) t='%s foi adicionado ao seu PATH.' ;;
 
-    new_terminal.en) t='Open a new terminal to use kotoba.' ;;
-    new_terminal.ja) t='新しいターミナルを開くと kotoba が使えます。' ;;
-    new_terminal.zh) t='打开新的终端即可使用 kotoba。' ;;
-    new_terminal.ko) t='새 터미널을 열면 kotoba를 쓸 수 있습니다.' ;;
-    new_terminal.es) t='Abre una terminal nueva para usar kotoba.' ;;
-    new_terminal.fr) t='Ouvrez un nouveau terminal pour utiliser kotoba.' ;;
-    new_terminal.pt) t='Abra um novo terminal para usar o kotoba.' ;;
+    new_terminal.en) t='Open a new terminal to use osumium.' ;;
+    new_terminal.ja) t='新しいターミナルを開くと osumium が使えます。' ;;
+    new_terminal.zh) t='打开新的终端即可使用 osumium。' ;;
+    new_terminal.ko) t='새 터미널을 열면 osumium을 쓸 수 있습니다.' ;;
+    new_terminal.es) t='Abre una terminal nueva para usar osumium.' ;;
+    new_terminal.fr) t='Ouvrez un nouveau terminal pour utiliser osumium.' ;;
+    new_terminal.pt) t='Abra um novo terminal para usar o osumium.' ;;
 
-    add_line.en) t='To use kotoba, add this line to the startup file of your shell:' ;;
-    add_line.ja) t='kotoba を使うには、シェルの設定ファイルに次の行を加えてください:' ;;
-    add_line.zh) t='要使用 kotoba，请把下面这一行加入 shell 的启动文件：' ;;
-    add_line.ko) t='kotoba를 쓰려면 셸 시작 파일에 다음 줄을 추가하세요:' ;;
-    add_line.es) t='Para usar kotoba, agrega esta línea al archivo de inicio de tu shell:' ;;
-    add_line.fr) t='Pour utiliser kotoba, ajoutez cette ligne au fichier de démarrage de votre shell :' ;;
-    add_line.pt) t='Para usar o kotoba, adicione esta linha ao arquivo de inicialização do seu shell:' ;;
+    add_line.en) t='To use osumium, add this line to the startup file of your shell:' ;;
+    add_line.ja) t='osumium を使うには、シェルの設定ファイルに次の行を加えてください:' ;;
+    add_line.zh) t='要使用 osumium，请把下面这一行加入 shell 的启动文件：' ;;
+    add_line.ko) t='osumium을 쓰려면 셸 시작 파일에 다음 줄을 추가하세요:' ;;
+    add_line.es) t='Para usar osumium, agrega esta línea al archivo de inicio de tu shell:' ;;
+    add_line.fr) t='Pour utiliser osumium, ajoutez cette ligne au fichier de démarrage de votre shell :' ;;
+    add_line.pt) t='Para usar o osumium, adicione esta linha ao arquivo de inicialização do seu shell:' ;;
 
-    add_dir.en) t='To use kotoba, add %s to your PATH.' ;;
-    add_dir.ja) t='kotoba を使うには、%s を PATH に加えてください。' ;;
-    add_dir.zh) t='要使用 kotoba，请将 %s 加入 PATH。' ;;
-    add_dir.ko) t='kotoba를 쓰려면 %s을(를) PATH에 추가하세요.' ;;
-    add_dir.es) t='Para usar kotoba, agrega %s a tu PATH.' ;;
-    add_dir.fr) t='Pour utiliser kotoba, ajoutez %s à votre PATH.' ;;
-    add_dir.pt) t='Para usar o kotoba, adicione %s ao seu PATH.' ;;
+    add_dir.en) t='To use osumium, add %s to your PATH.' ;;
+    add_dir.ja) t='osumium を使うには、%s を PATH に加えてください。' ;;
+    add_dir.zh) t='要使用 osumium，请将 %s 加入 PATH。' ;;
+    add_dir.ko) t='osumium을 쓰려면 %s을(를) PATH에 추가하세요.' ;;
+    add_dir.es) t='Para usar osumium, agrega %s a tu PATH.' ;;
+    add_dir.fr) t='Pour utiliser osumium, ajoutez %s à votre PATH.' ;;
+    add_dir.pt) t='Para usar o osumium, adicione %s ao seu PATH.' ;;
 
     try.en) t='Try it:' ;;
     try.ja) t='試してみましょう:' ;;
@@ -171,14 +182,9 @@ fail() {
   exit 1
 }
 
-from_source() {
-  say from_source >&2
-  echo "    cargo install --git https://github.com/$repo kotoba" >&2
-}
-
-# The language of the messages: KOTOBA_LANG, or the one the terminal uses.
+# The language of the messages: OSUMIUM_MESSAGES, or the one the terminal uses.
 pick_language() {
-  lang=${KOTOBA_LANG:-}
+  lang=${OSUMIUM_MESSAGES:-}
   if [ -z "$lang" ]; then
     locale=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
     # A terminal set to another encoding gets English, which it can show.
@@ -197,28 +203,34 @@ pick_language() {
   esac
 }
 
-# The name of the build for this computer, such as aarch64-apple-darwin.
+# The name of the build for this computer, such as macos-arm64.
 pick_target() {
   os=$(uname -s)
   machine=$(uname -m)
   case $machine in
-    x86_64 | amd64) arch=x86_64 ;;
-    aarch64 | arm64) arch=aarch64 ;;
+    x86_64 | amd64) arch=x64 ;;
+    aarch64 | arm64) arch=arm64 ;;
     *) arch= ;;
   esac
   target=
   case $os in
     Linux)
-      # Built with musl, so it runs on every Linux, whatever its C library.
-      [ -z "$arch" ] || target=$arch-unknown-linux-musl
+      # For x64 it is one file that needs no library. The Node.js for ARM64
+      # needs the C library that Alpine and Android do not have.
+      if [ "$arch" = x64 ]; then
+        target=linux-x64
+      elif [ "$arch" = arm64 ] && [ "$(uname -o 2>/dev/null)" != Android ] &&
+        ! ldd --version 2>&1 | grep -qi musl; then
+        target=linux-arm64
+      fi
       ;;
     Darwin)
       # A shell under Rosetta says x86_64 on a Mac with Apple silicon,
-      # where the native kotoba is the better one.
-      if [ "$arch" = x86_64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
-        arch=aarch64
+      # where the native osumium is the better one.
+      if [ "$arch" = x64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
+        arch=arm64
       fi
-      [ -z "$arch" ] || target=$arch-apple-darwin
+      [ -z "$arch" ] || target=macos-$arch
       ;;
     MINGW* | MSYS* | CYGWIN* | Windows*)
       say use_powershell >&2
@@ -227,9 +239,13 @@ pick_target() {
       ;;
   esac
   if [ -z "$target" ]; then
-    say no_build "$os $machine" >&2
-    from_source
-    exit 1
+    # Every other computer runs it with a Node.js of its own.
+    if [ "$(node -p 'parseInt(process.versions.node) >= 22' 2>/dev/null)" = true ]; then
+      target=any
+    else
+      say no_build "$os $machine" >&2
+      fail needs_node https://nodejs.org
+    fi
   fi
 }
 
@@ -254,6 +270,12 @@ pick_tools() {
 
 # fetch URL FILE
 fetch() {
+  case $1 in
+    /*)
+      cp "$1" "$2"
+      return
+      ;;
+  esac
   case $fetcher in
     curl) curl -fsSL --retry 2 -o "$2" "$1" ;;
     wget) wget -q -O "$2" "$1" ;;
@@ -269,7 +291,7 @@ sha256() {
   esac | cut -d ' ' -f 1
 }
 
-# Put the folder of kotoba on PATH, in the startup file of the shell.
+# Put the folder of osumium on PATH, in the startup file of the shell.
 add_to_path() {
   case :${PATH:-}: in
     *:"$dir":*) return ;;
@@ -280,7 +302,7 @@ add_to_path() {
     "$HOME"/*) shown=\$HOME${dir#"$HOME"} ;;
   esac
   line="export PATH=\"$shown:\$PATH\""
-  if [ -n "${KOTOBA_NO_MODIFY_PATH:-}" ]; then
+  if [ -n "${OSUMIUM_NO_MODIFY_PATH:-}" ]; then
     say add_line
     echo "    $line"
     return
@@ -308,7 +330,7 @@ add_to_path() {
   esac
   if ! grep -qsF "$shown" "$rc" && ! grep -qsF "$dir" "$rc"; then
     mkdir -p "$(dirname "$rc")"
-    printf '\n# Kotoba\n%s\n' "$line" >>"$rc"
+    printf '\n# Osumium\n%s\n' "$line" >>"$rc"
     say path_added_to_file "$dir" "$rc"
   fi
   say new_terminal
@@ -319,28 +341,24 @@ main() {
   pick_target
   pick_tools
 
-  version=${KOTOBA_VERSION:-latest}
-  if [ -n "${KOTOBA_DOWNLOAD_BASE:-}" ]; then
-    base=$KOTOBA_DOWNLOAD_BASE
+  version=${OSUMIUM_VERSION:-latest}
+  if [ -n "${OSUMIUM_DOWNLOAD_BASE:-}" ]; then
+    base=$OSUMIUM_DOWNLOAD_BASE
   elif [ "$version" = latest ]; then
     base=https://github.com/$repo/releases/latest/download
   else
     base=https://github.com/$repo/releases/download/$version
   fi
-  dir=${KOTOBA_INSTALL_DIR:-$HOME/.kotoba/bin}
-  name=kotoba-$target
+  dir=${OSUMIUM_INSTALL_DIR:-$HOME/.osumium/bin}
+  name=osumium-$target
 
-  tmp=$(mktemp -d 2>/dev/null || mktemp -d -t kotoba)
+  tmp=$(mktemp -d 2>/dev/null || mktemp -d -t osumium)
   trap 'rm -rf "$tmp"' EXIT
   trap 'exit 1' HUP INT TERM
 
   say downloading "$target"
   for file in "$name.tar.gz" "$name.tar.gz.sha256"; do
-    if ! fetch "$base/$file" "$tmp/$file"; then
-      say download_failed "$base/$file" >&2
-      from_source
-      exit 1
-    fi
+    fetch "$base/$file" "$tmp/$file" || fail download_failed "$base/$file"
   done
   want=$(cut -d ' ' -f 1 <"$tmp/$name.tar.gz.sha256" | tr -d '\r\n' | tr 'A-F' 'a-f')
   got=$(sha256 "$tmp/$name.tar.gz")
@@ -348,16 +366,26 @@ main() {
 
   tar -xzf "$tmp/$name.tar.gz" -C "$tmp"
   mkdir -p "$dir"
-  # Copy, then rename, so that a kotoba already running is never half written.
-  cp "$tmp/$name/kotoba" "$dir/kotoba.new"
-  chmod 755 "$dir/kotoba.new"
-  mv -f "$dir/kotoba.new" "$dir/kotoba"
-  installed=$("$dir/kotoba" --version 2>/dev/null || echo kotoba)
+  lib=$(cd -P "$dir/.." && pwd)/lib
+  if [ -e "$lib/osumium" ] && [ ! -d "$lib/osumium/runtime" ]; then
+    fail in_the_way "$lib/osumium"
+  fi
+  mkdir -p "$lib"
+  # Copy, then rename, so that an osumium already running is never half written.
+  rm -rf "$lib/osumium.new" "$lib/osumium.old"
+  cp -R "$tmp/$name/lib/osumium" "$lib/osumium.new"
+  [ ! -e "$lib/osumium" ] || mv "$lib/osumium" "$lib/osumium.old"
+  mv "$lib/osumium.new" "$lib/osumium"
+  rm -rf "$lib/osumium.old"
+  cp "$tmp/$name/bin/osumium" "$dir/osumium.new"
+  chmod 755 "$dir/osumium.new"
+  mv -f "$dir/osumium.new" "$dir/osumium"
+  installed=$("$dir/osumium" --version 2>/dev/null || echo osumium)
   say installed "$installed" "$dir"
   add_to_path
   echo
   say try
-  echo '    kotoba eval "1500 W * 3 h -> kWh"'
+  echo '    osumium eval "1500 W * 3 h -> kWh"'
 }
 
 main "$@"

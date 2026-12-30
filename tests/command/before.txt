@@ -1,0 +1,96 @@
+# Osumium was called Kotoba once, and then Lang, and its programs ended in .ktb
+# and .lang. They still run.
+
+=== programs that end in .ktb
++++ tools.ktb
+fn twice(x) { x * 2 }
++++ new/more.os
+let ONE = 1
++++ main.ktb
+import "tools"
+import "new/more"
+print(tools.twice(21) + more.ONE)
+test "it doubles" { expect tools.twice(2) == 4 }
+$ osumium main.ktb
+43
+$ osumium check main.ktb
+✓ no problems found (1 file)
+$ osumium test
+main.ktb
+  ✓ it doubles
+
+1 passed, 0 failed (0.00s)
+$ osumium build main.ktb main.html
+$ osumium translate main.ktb --to ja
+読み込む "tools"
+読み込む "new/more"
+表示(tools.twice(21) + more.ONE)
+テスト "it doubles" { 確認 tools.twice(2) == 4 }
+
+=== programs that end in .lang
++++ tools.lang
+fn twice(x) { x * 2 }
++++ older.ktb
+let ONE = 1
++++ main.lang
+import "tools"
+import "older"
+import "tools.lang" as same
+print(tools.twice(20) + older.ONE + same.twice(1))
+test "it doubles" { expect tools.twice(2) == 4 }
+$ osumium main.lang
+43
+$ osumium check
+✓ no problems found (3 files)
+$ osumium test main.lang
+main.lang
+  ✓ it doubles
+
+1 passed, 0 failed (0.00s)
+
+=== a new file wins over an old one, and a name with its ending is that file
++++ tools.ktb
+let NAME = "old"
++++ tools.lang
+let NAME = "not so old"
++++ tools.os
+let NAME = "new"
++++ a.os
+import "tools"
+print tools.NAME
++++ b.os
+import "tools.ktb"
+print tools.NAME
+$ osumium a.os
+new
+$ osumium b.os
+old
+
+=== the names from then in the environment
++++ bill.os
+print(1 +
+$ KOTOBA_LANG="ja" osumium eval "1 + nothing"
+エラー[名前]: 「nothing」という名前はどこにも定義されていません
+  --> <eval>:1:5
+  |
+1 | 1 + nothing
+  |     ^^^^^^^
+1 件の問題があるため実行しませんでした。
+exit 1
+$ KOTOBA_LANG="ja" OSUMIUM_MESSAGES="fr" osumium eval "1 + nothing"
+erreur[nom]: « nothing » n'est défini nulle part
+  --> <eval>:1:5
+  |
+1 | 1 + nothing
+  |     ^^^^^^^
+non exécuté : 1 problème trouvé.
+exit 1
+$ KOTOBA_AI="exit 3" osumium fix bill.os --ai
+asking the AI (exit 3)…
+osumium: the AI could not be run: exit code 3
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> bill.os:2:1
+  |
+2 | 
+  | ^
+exit 1

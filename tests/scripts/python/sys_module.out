@@ -1,0 +1,52 @@
+abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~ ' \t\n\r\x0b\x0c'
+'0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~ \t\n\r\x0b\x0c' 0123456789abcdefABCDEF 01234567
+Hello Big World A-B-C X Y
+['sys_module.py'] True
+(3, 13, 18) 3 True final
+sys.version_info(major=3, minor=13, micro=18, releaselevel='final', serial=0)
+3.13.18 linux little 9223372036854775807 1114111
+sys.float_info(max=1.7976931348623157e+308, max_exp=1024, max_10_exp=308, min=2.2250738585072014e-308, min_exp=-1021, min_10_exp=-307, dig=15, mant_dig=53, epsilon=2.220446049250313e-16, radix=2, rounds=1)
+2.220446049250313e-16 1.7976931348623157e+308 15
+sys.int_info(bits_per_digit=30, sizeof_digit=4, default_max_str_digits=4300, str_digits_check_threshold=640)
+1000
+30
+deep maximum recursion depth exceeded
+800
+recursion limit must be greater or equal than 1
+0 28
+1 28
+1099511627776 32
+1.5 24
+'' 41
+'abc' 44
+'日本' 62
+[] 56
+[1, 2] 72
+() 40
+(1,) 48
+{} 64
+{1: 2} 224
+set() 216
+b'' 33
+b'abc' 36
+None 16
+True 28
+utf-8 utf-8
+(None, None, None)
+<class 'ZeroDivisionError'> division by zero <class 'traceback'> division by zero
+True
+True True True
+True
+['caught', ' ', '1', ' ', '2', '\n']
+direct
+<_io.TextIOWrapper name='<stdin>' mode='r' encoding='utf-8'> <stdout> <stderr> utf-8
+<built-in function set_int_max_str_digits> 4300
+Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+5001
+module 'sys' has no attribute 'nothing'
+0 64 True
+True <class 'list'>
+--- errors
+err
+err2
+--- exit 3

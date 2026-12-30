@@ -1,0 +1,121 @@
+# Percentages. 10% of x is x * 10%, and x + 10% is 10 percent more than x.
+# Each line is an expression and its result, or the error it stops with.
+
+# a part of something is the same kind of thing
+1000 * 10% → 100
+10% * 1000 → 100
+1000円 * 10% → 100円
+10% * 1000円 → 100円
+5 km * 10% → 0.5 km
+5 * 10% → 0.5
+50% * 10% → 5%
+100% * 10% → 10%
+3割 * 50% → 15%
+1000円 * 3割 → 300円
+0 * 10% → 0
+1000円 * 0% → 0円
+-1000 * 10% → -100
+1000円 * 150% → 1500円
+1/3 * 10% → 0.0333333333333…
+10% * 3 * 1000円 → 300円
+
+# more and less than something
+1000 + 10% → 1100
+1000 - 10% → 900
+1000円 + 10% → 1100円
+1000円 - 10% → 900円
+1000円 - 3割 → 700円
+0 + 10% → 0
+0円 + 10% → 0円
+100% + 10% → 110%
+100% - 10% → 90%
+10% + 5% → 15%
+10% - 15% → -5%
+1000円 - 100% → 0円
+1000円 - 150% → -500円
+-1000 + 10% → -1100
+
+# one after the other: 10% more and then 10% less is not the same as before
+1000円 + 10% + 10% → 1210円
+1000円 + 10% - 10% → 990円
+1000円 + (10% + 10%) → 1200円
+1000 + 1000 * 10% → 1100
+1000円 - 1000円 * 10% → 900円
+1000円 * 90% * 90% → 810円
+1000円 * (100% - 10%) → 900円
+
+# the percentage comes after the amount
+10% + 1000 → error[unit]: a quantity (10%) and a plain number cannot be added
+10% - 1000 → error[unit]: a quantity (10%) and a plain number cannot be subtracted
+10% + 1000円 → error[unit]: units do not match: 10% (plain number) and 1000円 (money (JPY)) cannot be added
+10% - 1000円 → error[unit]: units do not match: 10% (plain number) and 1000円 (money (JPY)) cannot be subtracted
+10% + 0 → 10%
+0% + 10% → 10%
+10% + 10 → error[unit]: a quantity (10%) and a plain number cannot be added
+
+# the amount before the tax, or before the discount
+1100円 / 110% → 1000円
+1100円 / (100% + 10%) → 1000円
+900円 / 90% → 1000円
+900円 / (100% - 10%) → 1000円
+1100円 - 10% → 990円
+
+# dividing
+1000 / 10% → 10000
+1000円 / 10% → 10000円
+10% / 2 → 5%
+10% / 1000 → 0.01%
+10% / 5% → 2
+10% / 100円 → 0.001 1/円
+10% / 0% → error[math]: division by zero
+
+# a share as a percentage
+50 / 200 -> % → 25%
+1/3 -> % → 33.333333333333…%
+50円 / 200円 -> % → 25%
+round(1/3 -> %, 1) → 33.3%
+0.1 -> % → 10%
+50 -> % → 5000%
+5 km -> % → error[unit]: 5 km (length) cannot be converted to % (plain number)
+50 / 200 * 100% → 0.25
+50 / 200 * 100 → 25
+
+# as a number a percentage is a hundredth
+10% == 0.1 → true
+10% < 0.2 → true
+100% == 1 → true
+0% == 0 → true
+3割 == 30% → true
+3割 == 0.3 → true
+3割 < 0.3 → false
+3割 < 0.31 → true
+max(3割, 0.2) → 3割
+[0.5, 1割, 20%].sorted → [1割, 20%, 0.5]
+10% == 0.1円 → error[unit]: cannot compare 10% (plain number) with 0.1円 (money (JPY))
+10% * 1 → 0.1
+10% ^ 2 → 0.01
+2 ^ 100% → error[unit]: an exponent (right of ^) cannot have a unit
+sqrt(4%) → 0.2
+10% mod 3% → 1%
+7 mod 10% → error[type]: number and percent cannot be used with mod
+-10% → -10%
+abs(-10%) → 10%
+max(10%, 0.2) → 0.2
+min(10%, 5%) → 5%
+value(10%) → 10
+num(10%) → 10%
+str(10%) → 10%
+type(10%) → percent
+1.5% * 1000000円 → 15000円
+
+# rounding keeps the percent
+round(12.345%) → 12%
+round(12.345%, 1) → 12.3%
+floor(12.7%) → 12%
+ceil(12.1%) → 13%
+
+# sums and averages
+sum([10%, 20%]) → 30%
+sum([1000, 10%]) → 1100
+avg([10%, 20%]) → 15%
+sum([]) → 0

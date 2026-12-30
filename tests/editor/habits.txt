@@ -1,0 +1,1508 @@
+How people write who know Python, JavaScript or C: what Osumium says, and what
+`osumium fix` makes of it. See tests/language.mjs for the format.
+
+=== words for nil, true and false
+? mend en
+print(None, undefined, True, False)
+---
+4 changes
+print(nil, nil, true, false)
+
+=== blocks after a colon
+? mend en
+def grade(score):
+    """What a score is worth."""
+    if score >= 80:
+        return "A"
+    elif score >= 60:
+        return "B"
+    else:
+        return "C"
+
+for s in [90, 65, 30]:
+    print(grade(s))
+---
+12 changes
+fn grade(score) {
+    # What a score is worth.
+    if score >= 80 {
+        return "A"
+    }
+    else if score >= 60 {
+        return "B"
+    }
+    else {
+        return "C"
+    }
+}
+
+for s in [90, 65, 30] {
+    print(grade(s))
+}
+
+=== a block after a colon in the same line, and an empty one
+? mend en
+x = 3
+while x > 0: x -= 1
+if x == 0:
+    pass
+else:
+    print(x)
+---
+7 changes
+x = 3
+while x > 0 { x -= 1 }
+if x == 0 {
+}
+else {
+    print(x)
+}
+
+=== try and except
+? mend en
+try:
+    x = 1 / 0
+except ZeroDivisionError as e:
+    print("error", e)
+finally:
+    print("done")
+---
+7 changes
+try {
+    x = 1 / 0
+}
+catch e {
+    print("error", e)
+}
+finally {
+    print("done")
+}
+
+=== catch with parentheses
+? mend en
+try { x = num("a") } catch (e) { print(e) }
+---
+1 changes
+try { x = num("a") } catch e { print(e) }
+
+=== range leaves out its end, and Osumium does not
+? mend en
+for i in range(3) { print(i) }
+for i in range(1, 11) { print(i) }
+for i in range(10, 0, -3) { print(i) }
+xs = [4, 5]
+for i in range(len(xs)) { print(xs[i]) }
+print(len(range(5)))
+for i in range(0, len(xs), 2) { print(xs[i]) }
+for i in range(len(xs) - 1, -1, -1) { print(xs[i]) }
+---
+7 changes
+for i in 0..2 { print(i) }
+for i in 1..10 { print(i) }
+for i in steps(10, 1, -3) { print(i) }
+xs = [4, 5]
+for i in 1..len(xs) { print(xs[i]) }
+print(len(0..4))
+for i in steps(1, len(xs), 2) { print(xs[i]) }
+for i in steps(len(xs), 1, -1) { print(xs[i]) }
+
+=== range with names
+? mend en
+n = 7
+for i in range(n) { print(i) }
+for i in range(1, n + 1) { print(i) }
+for i in range(0, n, 2) { print(i) }
+for i in range(n, 0, -1) { print(i) }
+---
+4 changes
+n = 7
+for i in 0..<n { print(i) }
+for i in 1..n { print(i) }
+for i in steps(0, n - 1, 2) { print(i) }
+for i in steps(n, 1, -1) { print(i) }
+
+=== range with a step that nobody can see
+? problems en
+n = 7
+for i in range(0, 5, n) { print(i) }
+---
+2:10-2:24 error name: 'range' is never defined
+  a row of numbers is written like this, and both ends belong to it: steps(0, 10, 2)
+
+=== the loops of C and JavaScript
+? mend en
+for (let i = 0; i < 3; i++) { print(i) }
+for (var i = 1; i <= 3; i += 1) { print(i) }
+for (const x of [1, 2]) { print(x) }
+---
+4 changes
+for i in 0..2 { print(i) }
+for i in 1..3 { print(i) }
+for x in [1, 2] { print(x) }
+
+=== adding one
+? mend en
+x = 5
+x++
+print(x)
+---
+1 changes
+x = 5
+x += 1
+print(x)
+
+=== words before a name
+? mend en
+const rate = 5
+int count = 3
+print(rate, count)
+---
+2 changes
+rate = 5
+count = 3
+print(rate, count)
+
+=== let for what changes
+? mend en
+let total = 0
+for x in [1, 2] { total += x }
+print(total)
+---
+1 changes
+var total = 0
+for x in [1, 2] { total += x }
+print(total)
+
+=== types
+? mend en
+x: int = 5
+fn add(a: number, b: number) -> number { return a + b }
+print(add(x, 1))
+---
+4 changes
+x = 5
+fn add(a, b) { return a + b }
+print(add(x, 1))
+
+=== values in texts
+? mend en
+x = 3.14159
+print(f"x is {x}")
+print(f"{x:.2f}")
+print(`x is ${x}`)
+---
+4 changes
+x = 3.14159
+print("x is {x}")
+print("{format(x, 2)}")
+print("x is {x}")
+
+=== %.2f and {:.2f}
+? problems en
+print("%.2f" % 3.14159)
+---
+1:14-1:15 error syntax: % means percent here
+  in Osumium this is written: format(x, 2)
+
+=== a text with places for values
+? problems en
+print("{:.2f}".format(3.14159))
+---
+1:9-1:10 error syntax: unexpected ':' (expected a value (number, string, name, …))
+  in Osumium this is written: format(x, 2)
+
+=== comments
+? mend en
+// the first
+print(1)
+/* the second */
+print(2)
+---
+2 changes
+# the first
+print(1)
+# the second
+print(2)
+
+=== a division without a rest
+? mend en
+x = 7
+print(x // 2, (x + 1) // 2, 7 // 2)
+---
+3 changes
+x = 7
+print(floor(x / 2), floor((x + 1) / 2), floor(7 / 2))
+
+=== the rest of a division
+? mend en
+x = 7
+if x % 2 == 0 { print("even") }
+---
+1 changes
+x = 7
+if x mod 2 == 0 { print("even") }
+
+=== but a percentage with a number
+? problems en
+print(7 % 2)
+---
+1:9-1:10 error syntax: % means percent here
+  for the remainder of a division write 7 mod 3 (which is 1)
+
+=== equal
+? mend en
+x = nil
+print(x === nil, x !== nil, x is nil, x is not nil)
+---
+4 changes
+x = nil
+print(x == nil, x != nil, x == nil, x != nil)
+
+=== a choice
+? mend en
+x = 5
+print(x > 3 ? "big" : "small")
+print("big" if x > 3 else "small")
+---
+2 changes
+x = 5
+print(if x > 3 then "big" else "small")
+print(if x > 3 then "big" else "small")
+
+=== then, and the block in the next lines
+? problems en
+x = 5
+if x > 3 then
+  print("big")
+end
+---
+2:14-3:1 error syntax: unexpected end of line (expected {)
+  in Osumium this is written: if x > 3 then { … }
+  2:14-2:14 becomes " {"
+  4:1-4:4 becomes "}"
+
+=== a function without a name
+? mend en
+f = lambda x: x + 1
+print(f(1))
+---
+1 changes
+f = x => x + 1
+print(f(1))
+
+=== lists made of lists
+? mend en
+xs = [3, 1, 2]
+print([x * 2 for x in xs])
+print([x * 2 for x in xs if x > 1])
+print([x for x in xs if x > 1])
+print(sum(x * 2 for x in xs))
+print([i for i in range(5)])
+---
+6 changes
+xs = [3, 1, 2]
+print(map(xs, x => x * 2))
+print(map(filter(xs, x => x > 1), x => x * 2))
+print(filter(xs, x => x > 1))
+print(sum(map(xs, x => x * 2)))
+print(0..4)
+
+=== a map made of a list
+? problems en
+squares = {n: n * n for n in [1, 2]}
+---
+1:21-1:24 error syntax: unexpected 'for' (expected })
+  in Osumium this is written: for x in xs { m[x] = x * 2 }
+
+=== a part of a list
+? mend en
+xs = [3, 1, 2]
+print(xs[1:3], xs[1:], xs[:2], xs[:-1])
+---
+4 changes
+xs = [3, 1, 2]
+print(xs[2..3], xs[2..-1], xs[1..2], xs[1..-2])
+
+=== the last item
+? problems en
+xs = [3, 1, 2]
+print(xs[len(xs) - 1], xs[xs.length - 1])
+---
+2:7-2:22 warning value: positions start at 1, so this is not the last one
+  did you mean 'xs[-1]'?
+  2:7-2:22 becomes "xs[-1]"
+2:24-2:41 warning value: positions start at 1, so this is not the last one
+  did you mean 'xs[-1]'?
+  2:24-2:41 becomes "xs[-1]"
+
+=== sorted with names of arguments
+? mend en
+xs = [3, 1, 2]
+print(sorted(xs, key=lambda x: -x), sorted(xs, reverse=True))
+---
+3 changes
+xs = [3, 1, 2]
+print(sorted(xs, x => -x), sorted(xs, "desc"))
+
+=== print with end
+? problems en
+print("a", end="")
+---
+1:15-1:16 error syntax: unexpected '=' (expected ))
+  in Osumium this is written: print(join(xs, " "))
+
+=== a text that joins a list
+? mend en
+print(",".join(["a", "b"]))
+---
+1 changes
+print(join(["a", "b"], ","))
+
+=== numbers out of texts
+? mend en
+print(int("3") + float("2.5"))
+---
+1 changes
+print(num("3") + float("2.5"))
+
+=== int of a number
+? problems en
+print(int(2.5))
+---
+1:7-1:10 error name: 'int' is never defined
+  num("3.7") makes a number of a text; floor(3.7) leaves out what comes after the point
+
+=== a map: every pair, and taking one out
+? mend en
+d = {"a": 1}
+for k, v in d.items() { print(k, v) }
+del d["a"]
+---
+2 changes
+d = {"a": 1}
+for k, v in d { print(k, v) }
+remove(d, "a")
+
+=== math, random and other modules
+? mend en
+import math
+import random
+from datetime import date
+print(math.sqrt(2), Math.max(1, 2), random.randint(1, 6), date.today(), math.pi)
+---
+8 changes
+print(sqrt(2), max(1, 2), random_int(1, 6), today(), pi)
+
+=== console.log
+? mend en
+console.log("hi")
+---
+1 changes
+print("hi")
+
+=== raise and assert
+? mend en
+assert 1 == 1
+raise "wrong"
+---
+2 changes
+expect 1 == 1
+throw "wrong"
+
+=== several names at once
+? mend en
+a, b = 1, 2
+print(a, b)
+---
+1 changes
+a = 1; b = 2
+print(a, b)
+
+=== a function that is async
+? mend en
+async function main() { print(1) }
+main()
+---
+1 changes
+function main() { print(1) }
+main()
+
+=== a class of Python
+? problems en
+class Dog {
+  fn __init__(self, name) { self.name = name }
+}
+---
+2:15-2:19 error syntax: 'self' is a keyword and cannot be used as a name
+  in Osumium this is written: class Dog { name … }
+  2:3-2:47 becomes "name"
+
+=== and its methods
+? mend en
+class Dog {
+  name
+  fn bark(self) { return self.name + " says woof" }
+  fn call(self, times) { return self.name * times }
+}
+print(Dog("Pochi").bark())
+---
+2 changes
+class Dog {
+  name
+  fn bark() { return self.name + " says woof" }
+  fn call(times) { return self.name * times }
+}
+print(Dog("Pochi").bark())
+
+=== switch
+? problems en
+switch 3 { case 1: print("a") }
+---
+1:18-1:19 error syntax: unexpected ':' (expected end of line)
+  in Osumium this is written: match x { 1 => print("one"); else => print("many") }
+
+=== enumerate
+? problems en
+for i, x in enumerate(["a", "b"]) { print(i, x) }
+---
+1:13-1:34 error name: 'enumerate' is never defined
+  in Osumium this is written: for i, x in ["a", "b"] { … }
+  1:13-1:34 becomes "[\"a\", \"b\"]"
+  1:43-1:44 becomes "i - 1"
+
+=== a question mark before a point
+? problems en
+row = {n: 1}
+print(row?.n)
+---
+2:10-2:11 error syntax: unexpected character '?'
+  in Osumium this is written: get(x, "name")
+
+=== printf
+? problems en
+printf("%d", 3)
+---
+1:1-1:7 error name: 'printf' is never defined
+  in Osumium this is written: print("x = {x}")
+
+=== a function that is not there
+? problems en
+x = 2.5
+print(x.toFixed(2), [1].forEach(print))
+---
+2:7-2:16 error name: there is no function named 'toFixed'
+  in Osumium this is written: format(x, 2)
+2:21-2:32 error name: there is no function named 'forEach'
+  in Osumium this is written: for x in xs { print(x) }
+
+=== a method that Osumium does not have
+? problems en
+"a".zfill(3)
+---
+1:1-1:10 error name: there is no function named 'zfill'
+  in Osumium this is written: format(num("a"), "000")
+  1:1-1:13 becomes "format(num(\"a\"), \"000\")"
+
+=== if after then
+? problems en
+if 2 > 1 then if 3 > 1 then print(1) else print(2)
+---
+1:15-1:17 error syntax: unexpected 'if' (expected {)
+  in Osumium this is written: if 2 > 1 then { … }
+
+=== a colon in Japanese
+? mend ja
+点 = 72
+もし 点 >= 60:
+    表示("合格")
+それ以外なら:
+    表示("不合格")
+---
+5 changes
+点 = 72
+もし 点 >= 60 {
+    表示("合格")
+}
+でなければ {
+    表示("不合格")
+}
+
+=== words that people use in Japanese
+? mend ja
+もし 3 > 2 {
+  出力("はい")
+} 違えば {
+  出力("いいえ")
+}
+表示(無い)
+---
+2 changes
+もし 3 > 2 {
+  出力("はい")
+} でなければ {
+  出力("いいえ")
+}
+表示(無)
+
+=== Python with Japanese names
+? problems ja
+合計額 = 0
+for 値段 in [100, 250]:
+    合計額 += 値段
+print(f"合計: {合計額:.0f}円")
+---
+2:21-2:22 error 書き方: ここに「:」は書けません（{が必要です）
+  Osumium ではこう書きます: for 値段 in [100, 250] { … }
+  2:21-2:22 becomes " {"
+  3:14-3:14 becomes "\n}"
+
+=== in Chinese
+? problems zh
+# lang: zh
+总数 = 0
+对于 i 在 range(1, 4):
+    总数 += i
+---
+3:19-3:20 error 语法: 这里不能写“:”（需要 {）
+  在 Osumium 中这样写：对于 i 在 range(1, 4) { … }
+  3:19-3:20 becomes " {"
+  4:12-4:12 becomes "\n}"
+
+=== in Korean
+? problems ko
+# lang: ko
+점수 = 72
+출력("합격" if 점수 >= 60 else "불합격")
+---
+3:9-3:11 error 문법: 예상하지 못한 'if' () 필요)
+  Osumium에서는 이렇게 씁니다: if 점수 >= 60 then "합격" else "불합격"
+  3:4-3:31 becomes "if 점수 >= 60 then \"합격\" else \"불합격\""
+
+=== in Spanish
+? problems es
+# lang: es
+nombres = ["Ana", "Luis"]
+mostrar([n.upper() for n in nombres])
+mostrar(nombres[0:1])
+---
+3:20-3:23 error sintaxis: «for» inesperado (se esperaba ])
+  en Osumium se escribe así: map(nombres, n => n.upper())
+  3:9-3:37 becomes "map(nombres, n => n.upper())"
+
+=== in French
+? problems fr
+# lang: fr
+x = 3
+x++
+afficher(x === 4)
+---
+3:4-4:1 error syntaxe: fin de ligne inattendue (il fallait une valeur (nombre, texte, nom…))
+  en Osumium, cela s'écrit ainsi : x += 1
+  3:2-3:4 becomes " += 1"
+
+=== in Portuguese
+? problems pt
+# lang: pt
+const taxa = 10
+mostrar(taxa, None)
+---
+2:12-2:13 error sintaxe: “=” inesperado (esperava-se o fim da linha)
+  em Osumium isto se escreve assim: taxa = 10
+  2:1-2:7 becomes ""
+
+=== a class with its fields set in a function
+? mend en
+class Dog:
+    def __init__(self, name, age=3):
+        self.name = name
+        self.age = age
+        self.tricks = []
+
+    def add_trick(self, trick):
+        self.tricks.append(trick)
+
+d = Dog("Pochi")
+---
+9 changes
+class Dog {
+    name
+    age = 3
+    tricks = []
+
+    fn add_trick(trick) {
+        self.tricks.append(trick)
+    }
+}
+
+d = Dog("Pochi")
+
+=== a class of JavaScript
+? mend en
+class Dog extends Animal {
+  constructor(name, breed) {
+    super(name);
+    this.breed = breed;
+  }
+  bark() {
+    console.log(`${this.name} says woof`);
+  }
+}
+const d = new Dog("Pochi", "Shiba");
+---
+7 changes
+class Dog(Animal) {
+  breed
+  fn bark() {
+    print("{this.name} says woof");
+  }
+}
+d = Dog("Pochi", "Shiba");
+
+=== what a constructor works out stays for the writer
+? problems en
+class Box {
+  constructor(w, h) {
+    this.area = w * h;
+  }
+}
+---
+2:14-2:15 error syntax: unexpected '(' (expected end of line)
+  in Osumium this is written: class Dog { name; fn greet() { print("{self.name}: Woof!") } }
+
+=== if __name__ == "__main__"
+? mend en
+def main():
+    print("hi")
+
+if __name__ == "__main__":
+    main()
+    if True:
+        print("done")
+---
+11 changes
+fn main() {
+    print("hi")
+}
+
+main()
+if true {
+    print("done")
+}
+
+=== if __name__ == "__main__" in one line
+? mend en
+def main():
+    print("hi")
+if __name__ == "__main__": main()
+---
+4 changes
+fn main() {
+    print("hi")
+}
+main()
+
+=== match of Python
+? mend en
+x = 3
+match x:
+    case 1:
+        print("a")
+    case _:
+        print("b")
+---
+7 changes
+x = 3
+match x {
+    1 => {
+        print("a")
+    }
+    else => {
+        print("b")
+    }
+}
+
+=== the arms of a match with other signs
+? mend en
+match 1 {
+  1 -> print("a")
+  2: print("b")
+  else => print("c")
+}
+---
+2 changes
+match 1 {
+  1 => print("a")
+  2 => print("b")
+  else => print("c")
+}
+
+=== if and else in one line
+? mend en
+x = 5
+if x > 3: print("a") else: print("b")
+---
+4 changes
+x = 5
+if x > 3 { print("a") } else { print("b") }
+
+=== lists and maps taken apart
+? mend en
+let [a, b] = [1, 2]
+const p = {x: a, y: b}
+const {x, y} = p
+---
+3 changes
+given = [1, 2]; a = given[1]; b = given[2]
+p = {x: a, y: b}
+x = p.x; y = p.y
+
+=== the short form of a field
+? mend en
+x = 1
+y = 2
+p = {x, y}
+---
+2 changes
+x = 1
+y = 2
+p = {x: x, y: y}
+
+=== typeof
+? mend en
+x = [1]
+print(typeof x, typeof x[1] === "number")
+---
+3 changes
+x = [1]
+print(type(x), type(x[1]) == "number")
+
+=== a text read backwards
+? mend en
+s = "abc"
+print(s[::-1], "xyz"[::-1])
+---
+2 changes
+s = "abc"
+print(reverse(s), reverse("xyz"))
+
+=== what is spread out
+? problems en
+x = [1, 2]
+print(max(...x))
+y = [...x, 3]
+---
+2:11-2:13 error syntax: unexpected '..' (expected a value (number, string, name, …))
+  leave '...' out
+  2:11-2:14 becomes ""
+
+=== do and unless
+? problems en
+x = 1
+do { x += 1 } while (x < 3)
+---
+2:15-2:20 error syntax: unexpected 'while' (expected end of line)
+  in Osumium this is written: while true { x += 1; if x > 3 { break } }
+
+=== unless
+? problems en
+x = 1
+unless x > 3 { print(x) }
+---
+2:1-2:7 error name: 'unless' is never defined
+  in Osumium this is written: if not (x > 3) { print(x) }
+
+=== a comment after a number
+? mend en
+x = 10 // 5 items
+y = 10 // 5
+---
+2 changes
+x = 10 # 5 items
+y = floor(10 / 5)
+
+=== a module that Osumium does not have
+? problems en
+print(os.getcwd())
+---
+1:7-1:16 error name: there is no function named 'getcwd'
+1:7-1:9 error name: 'os' is never defined
+
+=== require
+? mend en
+const fs = require("fs");
+print("ok");
+---
+1 changes
+print("ok");
+
+=== widths and forms of numbers in a text of Python
+? mend en
+name = "Tea"; price = 1234.5; share = 0.256
+print(f"{name:<10}{price:>12,.2f}")
+print(f"{7:03d}|{share:.1%}|{price:,.0f}|{name:^9}|{42:>6}")
+---
+9 changes
+name = "Tea"; price = 1234.5; share = 0.256
+print("{align(name, 10, "left")}{align(format(price, 2), 12, "right")}")
+print("{format(7, "000")}|{format(share -> %, 1)}|{format(price, 0)}|{align(name, 9, "center")}|{align(42, 6, "right")}")
+
+=== and those that Osumium cannot write
+? problems en
+name = "Tea"
+print(f"{name:*^20}")
+---
+2:8-2:21 error syntax: unexpected '"{name:*^20}"' (expected ))
+  in Osumium this is written: "{name:*^20}"
+  2:7-2:8 becomes ""
+
+=== methods that fill a text up
+? mend en
+code = "42"
+n = 7
+print(code.rjust(6), code.ljust(6), code.center(6), str(n).zfill(3), code.zfill(5))
+print(n.toString().padStart(3, "0"), code.padEnd(8), format(3.14159, ".2f"))
+---
+6 changes
+code = "42"
+n = 7
+print(align(code, 6, "right"), code.ljust(6), align(code, 6, "center"), format(n, "000"), format(num(code), "00000"))
+print(format(n, "000"), code.padEnd(8), format(3.14159, 2))
+
+=== a spreadsheet's way to write numbers
+? mend en
+total = 1234.5
+print(format(total, "#,##0.00"), format(total, "0.0"))
+---
+2 changes
+total = 1234.5
+print(format(total, 2), format(total, 1))
+
+=== a tuple
+? mend en
+items = [("tea", 3), ("cake", 5)]
+point = (1, 2)
+print(items, point)
+---
+3 changes
+items = [["tea", 3], ["cake", 5]]
+point = [1, 2]
+print(items, point)
+
+=== a loop that takes pairs apart
+? mend en
+for name, price in [("tea", 3), ("cake", 5)]:
+    print(name, price * 2)
+---
+5 changes
+for row in [["tea", 3], ["cake", 5]] {
+    name = row[1]; price = row[2]
+    print(name, price * 2)
+}
+
+=== the same with the names in ( ), and with more of them
+? mend en
+rows = [["tea", 3, 2], ["cake", 5, 1]]
+for a, b, c in rows {
+    print(a, b * c)
+}
+for (a, b, c) in rows { print(a) }
+---
+2 changes
+rows = [["tea", 3, 2], ["cake", 5, 1]]
+for row in rows {
+    a = row[1]; b = row[2]; c = row[3]
+    print(a, b * c)
+}
+for pair in rows { a = pair[1]; b = pair[2]; c = pair[3]; print(a) }
+
+=== numbered pairs
+? mend en
+pairs = [["tea", 3], ["cake", 5]]
+for i, (name, price) in enumerate(pairs, 1):
+    print(i, name, price)
+---
+4 changes
+pairs = [["tea", 3], ["cake", 5]]
+for i, row in pairs {
+    name = row[1]; price = row[2]
+    print(i, name, price)
+}
+
+=== the pairs of JavaScript
+? mend en
+const prices = {tea: 3, cake: 5};
+for (const [name, price] of Object.entries(prices)) {
+    console.log(name, price);
+}
+---
+3 changes
+prices = {tea: 3, cake: 5};
+for name, price in prices {
+    print(name, price);
+}
+
+=== two names count, and that may not be meant
+? problems en
+pairs = [["tea", 3], ["cake", 5]]
+for name, price in pairs {
+    print(name, price)
+}
+---
+2:1-2:25 warning value: 'name' is the number 1, 2, 3, … here, and 'price' the whole item, such as ["tea", 3]
+  in Osumium this is written: for row in pairs { name = row[1]; price = row[2]; … }
+  2:1-2:27 becomes "for row in pairs {\n    name = row[1]; price = row[2]"
+
+=== nothing to say where the second name is used as the list that it is
+? problems en
+pairs = [["tea", 3], ["cake", 5]]
+for i, pair in pairs {
+    print(i, pair[1])
+}
+---
+
+=== a table is shown, not printed
+? mend en
+rows = [{a: 1}]
+print(table(rows))
+---
+2 changes
+rows = [{a: 1}]
+table(rows)
+
+=== other names for a table
+? mend en
+rows = [{item: "tea", price: 3}]
+print(tabulate(rows, headers="keys", tablefmt="grid"))
+console.table(rows)
+---
+5 changes
+rows = [{item: "tea", price: 3}]
+tabulate(rows)
+table(rows)
+
+=== arguments by name
+? mend en
+xs = [3, 1, 2]
+print(sorted(xs, reverse=True), sorted(xs, key=lambda x: -x), round(3.14159, digits: 2))
+---
+4 changes
+xs = [3, 1, 2]
+print(sorted(xs, "desc"), sorted(xs, x => -x), round(3.14159, 2))
+
+=== arguments by name in Japanese
+? problems ja
+生徒 = [{名前: "ハナ", 国語: 80}]
+並べ替えた(生徒, 人 => 人.国語, 逆順: 真)
+---
+2:22-2:27 error 型: 並べ替えた には名前付きの引数（逆順: …）を渡せません
+  名前を付けずに、順番どおりに渡します
+  2:22-2:27 becomes "\"降順\""
+
+=== full-width letters
+? problems ja
+住所 = "東京都１－２"
+表示(半角(住所))
+---
+2:4-2:6 error 名前: 「半角」という名前はどこにも定義されていません
+  Osumium ではこう書きます: 正規化(text)
+
+=== the largest first in other languages
+? mend es
+xs = [3, 1, 2]
+mostrar(ordenado(xs, descendente: verdadero))
+---
+1 changes
+xs = [3, 1, 2]
+mostrar(ordenado(xs, "descendente"))
+
+=== what pandas is told about a file
+? mend en
+df = pd.read_csv("ventas.csv", sep=";", decimal=",", encoding="utf-8")
+df.to_csv("a.csv", index=False)
+df.to_csv("b.csv", sep=";", decimal=",", index=False)
+write_csv("c.csv", df, sep=";", decimal=",")
+print(read_csv("d.csv", thousands: ","))
+---
+15 changes
+needs files.write "."
+needs files.read "."
+df = read_csv("ventas.csv", ",")
+write_csv("a.csv", df)
+write_csv("b.csv", df, ",")
+write_csv("c.csv", df, ",")
+print(read_csv("d.csv"))
+
+=== what Osumium cannot be told about a file
+? problems en
+needs files.read "."
+needs files.write "."
+rows = read_csv("a.csv", skiprows: 2)
+rows.to_csv("b.csv", sep: ";")
+write_csv("c.csv", rows, sep: ";")
+---
+3:26-3:37 error type: read_csv does not take arguments by name (skiprows: …)
+  give them in order, without names
+4:1-4:12 error name: there is no function named 'to_csv'
+5:26-5:34 error type: write_csv does not take arguments by name (sep: …)
+  give them in order, without names
+
+=== a program in Python that adds up a file, as an AI writes it
+? mend en
+import csv
+from collections import defaultdict
+
+totals = defaultdict(float)
+with open("ventas.csv", newline="", encoding="utf-8") as f:
+    for row in csv.DictReader(f, delimiter=";"):
+        totals[row["fecha"]] += float(row["importe"].replace(".", "").replace(",", "."))
+
+for date, total in sorted(totals.items()):
+    print(f"{date}: {total:.2f}")
+---
+17 changes
+needs files.read "."
+
+totals = {}
+for row in read_csv("ventas.csv") {
+    totals[row["fecha"]] = get(totals, row["fecha"], 0) + num(row["importe"], ",")
+}
+
+for date, total in sorted(totals) {
+    print("{date}: {format(total, 2)}")
+}
+
+=== files opened the way of Python, to read them
+? mend en
+with open("a.csv") as f:
+    reader = csv.DictReader(f)
+
+    # Rows without a price do not count.
+    rows = [row for row in reader if row["price"]]
+with open(name, "r", encoding="utf-8") as file:
+    text = file.read()
+with open("b.txt") as lines:
+    for line in lines:
+        print(line.strip())
+with open("c.json") as f:
+    data = json.load(f)
+---
+19 changes
+needs files.read "."
+reader = read_csv("a.csv")
+
+# Rows without a price do not count.
+rows = filter(reader, row => row["price"])
+text = read_text(name)
+for line in read_lines("b.txt") {
+    print(line.strip())
+}
+data = json_parse(read_text("c.json"))
+
+=== files opened the way of Python, to write them
+? mend en
+names = ["Ann", "Bob"]
+with open("a.txt", "w") as f:
+    f.write("Hello\n")
+if len(names) > 0:
+    with open("b.txt", mode="w", encoding="utf-8") as f:
+        f.write("Names:\n")
+        for name in names:
+            f.write(name + "\n")
+with open("log.txt", "a") as f:
+    f.write(f"{len(names)} names\n")
+with open("d.json", "w") as f:
+    json.dump({"names": names}, f, indent=2, ensure_ascii=False)
+---
+21 changes
+needs files.write "."
+names = ["Ann", "Bob"]
+write_text("a.txt", "Hello\n")
+if len(names) > 0 {
+    write_text("b.txt", "")
+    append_text("b.txt", "Names:\n")
+    for name in names {
+        append_text("b.txt", name + "\n")
+    }
+}
+append_text("log.txt", "{len(names)} names\n")
+write_text("d.json", json_text({"names": names}, 2))
+
+=== tables written the way of Python
+? mend en
+rows = [{"name": "tea", "price": 3}]
+with open("a.csv", "w", newline="") as f:
+    writer = csv.writer(f)
+    writer.writerow(["name", "price"])
+    for row in rows:
+        writer.writerow([row["name"], row["price"]])
+with open("b.csv", "w", newline="", encoding="utf-8") as f:
+    out = csv.DictWriter(f, fieldnames=["name", "price"])
+    out.writeheader()
+    out.writerows(rows)
+---
+19 changes
+needs files.write "."
+rows = [{"name": "tea", "price": 3}]
+writer = []
+push(writer, ["name", "price"])
+for row in rows {
+    push(writer, [row["name"], row["price"]])
+}
+write_csv("a.csv", writer)
+out = []
+out = out + rows
+write_csv("b.csv", out)
+
+=== files whose way of Python Osumium has not
+? problems en
+with open("a.csv") as f:
+    for row in csv.reader(f):
+        print(row[0])
+---
+1:20-1:22 error syntax: unexpected 'as' (expected end of line)
+  in Osumium this is written: rows = read_csv("a.csv")
+
+=== and two more
+? problems en
+with open("a.txt") as f:
+    first = f.readline()
+---
+1:20-1:22 error syntax: unexpected 'as' (expected end of line)
+  in Osumium this is written: text = read_text("a.txt")
+
+=== and one that writes
+? problems en
+with open("a.bin", "wb") as f:
+    f.write(data)
+---
+1:26-1:28 error syntax: unexpected 'as' (expected end of line)
+  in Osumium this is written: text = read_text("notes.txt")
+
+=== a comma before the decimals, by replacing the point
+? mend en
+total = 1234.5
+print(f"Total: {total:.2f} € or {total:.3f}".replace(".", ","))
+print(format(total, 2).replace(".", ","), replace(format(total, 1), ".", ","))
+print("1.5".replace(".", ","), format(total, 2).replace(",", " "))
+---
+6 changes
+total = 1234.5
+print("Total: {format(total, 2, ",")} € or {format(total, 3, ",")}")
+print(format(total, 2, ","), format(total, 1, ","))
+print("1.5".replace(".", ","), format(total, 2).replace(",", " "))
+
+=== the message about it
+? problems pt
+total = 1234.5
+imprimir(formatar(total, 2).replace(".", ","))
+---
+2:10-2:46 error valor: 1,234.50 já tem vírgulas entre os milhares, e isto daria 1,234,50
+  em Osumium isto se escreve assim: formatar(total, 2, ",")
+  2:10-2:46 becomes "formatar(total, 2, \",\")"
+
+=== a table the way pandas works with it
+? mend en
+import pandas as pd
+df = pd.read_csv("sales.csv")
+print(df.head(3))
+print(df["price"].sum(), df.price.mean())
+print(df[df["price"] > 100])
+print(df[df.price > 100 and df.shop == "A"].price.sum())
+print(df.groupby("shop")["price"].sum())
+print(df.sort_values("price", ascending=False))
+---
+9 changes
+needs files.read "."
+df = read_csv("sales.csv")
+print(df.first(3))
+print(df["price"].sum(), df.price.mean())
+print(filter(df, row => row["price"] > 100))
+print(filter(df, row => row.price > 100 and row.shop == "A").price.sum())
+print(group(df, row => row.shop, rows => sum(rows.price)))
+print(df.sort_values(row => row.price, "desc"))
+
+=== the name of a column in the place of a function
+? mend en
+rows = [{shop: "A", price: $3, "in stock": 4}]
+print(sum(rows, "price"), rows.sum("in stock"), map(rows, "shop"))
+print(group(rows, "shop"), sorted(rows, "price"), sorted(rows, "price", "desc"), sorted([3, 1], "desc"))
+---
+6 changes
+rows = [{shop: "A", price: $3, "in stock": 4}]
+print(sum(rows.price), sum(rows["in stock"]), rows.shop)
+print(group(rows, row => row.shop), sorted(rows, row => row.price), sorted(rows, row => row.price, "desc"), sorted([3, 1], "desc"))
+
+=== the same in Japanese
+? mend ja
+売上 = [{店: "東", 金額: 300円}]
+表示(合計(売上, "金額"), 並べ替えた(売上, "金額"), 売上[売上.金額 > 200円])
+---
+3 changes
+売上 = [{店: "東", 金額: 300円}]
+表示(合計(売上.金額), 並べ替えた(売上, 行 => 行.金額), 絞り込み(売上, 行 => 行.金額 > 200円))
+
+=== a position is no condition
+? problems en
+xs = [1, 2, 3]
+i = 1
+print(xs[i], xs[len(xs)], xs[1..2])
+---
+
+=== JSON
+? mend en
+import json
+data = json.loads('{"a": {"b": [1, 2]}}')
+print(json.dumps(data), to_json(data))
+---
+7 changes
+data = json_parse('\{"a": \{"b": [1, 2]\}\}')
+print(json_text(data), to_json(data))
+
+=== files of JSON
+? problems en
+needs files.read "."
+data = read_json("a.json")
+---
+2:8-2:17 error name: 'read_json' is never defined
+  in Osumium this is written: json_parse(read_text("data.json"))
+1:1-1:21 warning permission: the declared permission 'files.read' is never used
+
+=== a program of Python counts from 0: its positions, and the numbers of a loop
+? mend en
+for i, name in enumerate(["tea", "milk"]):
+    print(f"{i + 1}. {name}", i, i == 0, i % 2)
+row = ["tea", 300]
+print(row[0], row[1], row[-1])
+row.insert(0, "new")
+print(row.pop(0))
+---
+13 changes
+for i, name in ["tea", "milk"] {
+    print("{i}. {name}", i - 1, i == 1, (i - 1) mod 2)
+}
+row = ["tea", 300]
+print(row[1], row[2], row[-1])
+row.insert(1, "new")
+print(row.pop(1))
+
+=== a loop over positions
+? mend en
+usage = [100, 120, 90]
+for i in range(1, len(usage)):
+    print(usage[i] - usage[i - 1])
+for i in range(2):
+    print(i, usage[i])
+for i in range(len(usage) - 1, -1, -1):
+    print(usage[i])
+---
+10 changes
+usage = [100, 120, 90]
+for i in 2..len(usage) {
+    print(usage[i] - usage[i - 1])
+}
+for i in 1..2 {
+    print(i - 1, usage[i])
+}
+for i in steps(len(usage), 1, -1) {
+    print(usage[i])
+}
+
+=== and one of JavaScript
+? mend en
+const xs = [5, 6];
+for (let i = 0; i < xs.length; i++) {
+  console.log(`${i + 1}: ${xs[i]}`);
+}
+console.log(xs.map((x, i) => x * i), xs[0]);
+---
+9 changes
+xs = [5, 6];
+for i in 1..xs.length {
+  print("{i}: {xs[i]}");
+}
+print(xs.map((x, i) => x * (i - 1)), xs[1]);
+
+=== the positions of one list, in a program that is written in Osumium
+? problems en
+row = ["tea", 300]
+print(row[0], row[1])
+---
+2:11-2:12 error index: positions start at 1 (there is no [0])
+  the first item is [1] and the last is [-1]
+  2:11-2:12 becomes "1"
+  2:19-2:20 becomes "2"
+
+=== a function for each item
+? mend en
+const totals = {A: 3, B: 9};
+[1, 2].forEach(x => console.log(x));
+["a", "b"].forEach((x, i) => {
+  console.log(i, x);
+});
+Object.entries(totals).forEach(([name, total]) => console.log(name, total));
+---
+7 changes
+totals = {A: 3, B: 9};
+for x in [1, 2] { print(x) };
+for i, x in ["a", "b"] {
+  print(i - 1, x);
+};
+for name, total in totals { print(name, total) };
+
+=== the pairs of a map in the order of their values
+? mend en
+totals = {"A": 3, "B": 9}
+for name, total in sorted(totals.items(), key=lambda item: item[1], reverse=True):
+    print(name, total)
+for name in sorted(totals, key=totals.get):
+    print(name)
+print(max(totals, key=totals.get), sorted(totals.items()), sorted(totals, key=lambda k: totals[k]))
+---
+10 changes
+totals = {"A": 3, "B": 9}
+for name, total in sorted(totals, value => value, "desc") {
+    print(name, total)
+}
+for name in sorted(totals, value => value) {
+    print(name)
+}
+print(max(keys(totals), key => totals[key]), sorted(totals), sorted(totals, value => value))
+
+=== and in JavaScript
+? mend en
+const totals = {A: 3, B: 9};
+console.log(Object.entries(totals).sort((a, b) => b[1] - a[1]));
+console.log(Object.entries(totals).sort(([, a], [, b]) => b - a).map(([k, v]) => `${k}: ${v}`));
+const rows = [{yen: 3}, {yen: 9}];
+rows.sort((a, b) => a.yen - b.yen);
+---
+9 changes
+totals = {A: 3, B: 9};
+print(sorted(totals, value => value, "desc"));
+print(values(map(sorted(totals, value => value, "desc"), (v, k) => "{k}: {v}")));
+rows = [{yen: 3}, {yen: 9}];
+rows.sort(a => a.yen);
+
+=== new lists and maps from the pairs of a map
+? mend en
+m = {"tea": 300, "milk": 200}
+print([f"{k}: {v}" for k, v in m.items()], [k for k, v in m.items() if v > 250])
+print({k: v * 2 for k, v in m.items()}, sum(v for k, v in m.items()), [m[k] for k in sorted(m)])
+print([f"{i}. {x}" for i, x in enumerate(["a", "b"], 1)], [i * 2 for i, x in enumerate(["a", "b"])])
+---
+9 changes
+m = {"tea": 300, "milk": 200}
+print(values(map(m, (v, k) => "{k}: {v}")), keys(filter(m, (v, k) => v > 250)))
+print(map(m, (v, k) => v * 2), sum(m), map(keys(sorted(m)), k => m[k]))
+print(map(["a", "b"], (x, i) => "{i}. {x}"), map(["a", "b"], (x, i) => (i - 1) * 2))
+
+=== maps that have a value for every key
+? mend en
+from collections import defaultdict
+totals = defaultdict(int)
+found = defaultdict(list)
+for row in [{"shop": "A", "yen": 3}]:
+    totals[row["shop"]] += row["yen"]
+    found[row["shop"]].append(row["yen"])
+---
+7 changes
+totals = {}
+found = {}
+for row in [{"shop": "A", "yen": 3}] {
+    totals[row["shop"]] = get(totals, row["shop"], 0) + row["yen"]
+    found[row["shop"]] = get(found, row["shop"], []) + [row["yen"]]
+}
+
+=== how often each item is there
+? mend en
+from collections import Counter
+counts = Counter(["a", "b", "a"])
+print(counts.most_common(1), dict(counts), set([1, 1]), list("ab"), dict(a=1))
+---
+8 changes
+counts = group(["a", "b", "a"], x => x, len)
+print(first(sorted(counts, times => times, "desc"), 1), counts, unique([1, 1]), chars("ab"), {a: 1})
+
+=== what stands in for a missing value
+? mend en
+m = {a: 1}
+print(m["b"] or 0, m.get("b") or 5)
+const x = m.a ?? 3;
+---
+4 changes
+m = {a: 1}
+print(get(m, "b", 0), get(m, "b", 5))
+x = if m.a == nil then 3 else m.a;
+
+=== a function that changes a list has no value
+? problems en
+xs = [2, 1]
+ys = xs.sort()
+xs = xs.push(3)
+zs = sort(xs)
+---
+2:9-2:13 error type: 'sort' gives no value, so nothing can be calculated with it
+  in Osumium this is written: sorted
+  2:9-2:13 becomes "sorted"
+3:1-3:16 error type: 'push' gives no value, so nothing can be calculated with it
+  in Osumium this is written: xs.push(3)
+  3:1-3:16 becomes "xs.push(3)"
+4:6-4:10 error type: 'sort' gives no value, so nothing can be calculated with it
+  in Osumium this is written: sorted
+  4:6-4:10 becomes "sorted"
+
+=== the function comes last
+? mend en
+xs = list(map(int, input().split()))
+ys = filter(x => x > 1, xs)
+---
+4 changes
+xs = map(input().split(), num)
+ys = filter(xs, x => x > 1)
+
+=== the functions of a spreadsheet
+? mend en
+print(IF(3 > 2, "big", "small"), MOD(7, 3), AND(true, 2 > 1), CONCATENATE("a", "-", 3), LARGE([3, 9], 2))
+print(MID("abcdef", 2, 3), INDEX([5, 6], 2), FIND("c", "abc"), MATCH(6, [5, 6], 0), INT(2.5))
+---
+10 changes
+print(if 3 > 2 then "big" else "small", 7 mod 3, true and 2 > 1, "a-{3}", sorted([3, 9], "desc")[2])
+print("abcdef"[2..4], [5, 6][2], index_of("abc", "c"), index_of([5, 6], 6), floor(2.5))
+
+=== and those that need more than their arguments
+? problems en
+rows = [{shop: "A", price: 3}]
+print(SUMIF(rows, "A", rows), VLOOKUP("A", rows, 2))
+---
+2:7-2:12 error name: 'SUMIF' is never defined
+  in Osumium this is written: sum(filter(rows, row => row.shop == "A").price)
+2:31-2:38 error name: 'VLOOKUP' is never defined
+  in Osumium this is written: first(filter(rows, row => row.item == "tea")).price
+
+=== in Japanese
+? problems ja
+明細 = [{店: "A"}]
+集計(明細)
+表示(月末())
+---
+2:1-2:3 error 名前: 「集計」という名前はどこにも定義されていません
+  Osumium ではこう書きます: グループ分け(rows, row => row.shop, rows => 合計(rows.price))
+3:4-3:6 error 名前: 「月末」という名前はどこにも定義されていません
+  Osumium ではこう書きます: 日付(day.year, day.month, 1) + 1 month - 1 day
+
+=== a program cannot reach the network
+? problems en
+page = fetch("https://example.com")
+---
+1:8-1:13 error name: 'fetch' is never defined
+  a program in Osumium cannot reach the network: save the data in a file, and read that
+
+=== a word that Osumium does not have is no slip in one that it has
+? problems en
+print(hash(3), next(4), object(5))
+---
+1:7-1:11 error name: 'hash' is never defined
+  did you mean 'has'?
+  1:7-1:11 becomes "has"
+1:16-1:20 error name: 'next' is never defined
+1:25-1:31 error name: 'object' is never defined

@@ -1,0 +1,61 @@
+What a program defines, for a list beside it. See tests/language.mjs for the
+format.
+
+=== functions, constants, variables and a test
+? symbols en
+let RATE = 10%
+total = 0
+total += 1
+
+# With tax.
+fn with_tax(price) {
+  sum_ = price * (1 + RATE)
+  return sum_
+}
+print(with_tax(100))
+
+test "with tax" {
+  expect with_tax(100) == 110
+}
+---
+constant RATE, 1:5-1:9
+variable total, 2:1-2:6
+function with_tax, 6:1-9:2
+test with tax, 12:1-14:2
+
+=== classes with their fields and methods
+? symbols ja
+クラス 口座 {
+  持ち主
+  残高 = [
+    0
+  ]
+
+  関数 預ける(額) {
+    自分.残高 += 額
+  }
+}
+クラス 貯金(口座) { 利率 = 1%, 名前 = "普通" }
+---
+class 口座, 1:1-10:2
+  field 持ち主, 2:3-2:6
+  field 残高, 3:3-5:4
+  method 預ける, 7:3-9:4
+class 貯金, 11:1-11:34
+  field 利率, 11:14-11:21
+  field 名前, 11:23-11:32
+
+=== a function in a function, and names that only calls have
+? symbols en
+fn outer() {
+  fn inner() { }
+  x = {a: 1}
+}
+box = {width: 1, height: 2}
+draw(width: 3)
+[a, b] = [1, 2]
+for i in 1..3 { last = i }
+---
+function outer, 1:1-4:2
+  function inner, 2:3-2:17
+variable box, 5:1-5:4

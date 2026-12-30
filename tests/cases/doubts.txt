@@ -1,0 +1,161 @@
+# What can be read in two ways is a mistake, before the program runs.
+
+=== a date with slashes
+print(2026/12/28)
+---
+error[value]: 2026/12/28 is not a date here, but a calculation
+  line 1
+=== with the year at the end
+print(12/28/2026)
+---
+error[value]: 12/28/2026 is not a date here, but a calculation
+  line 1
+=== with spaces it is a calculation
+print(2026 - 12 - 28, 2026 / 2 / 1, 2026-12-28)
+---
+1986 1013 2026-12-28
+=== what looks less like a date is a calculation
+print(100-20-3, 2026-12)
+---
+77 2014
+=== a number that starts with 0
+code = 007
+---
+error[syntax]: a number does not start with 0: 007
+  line 1
+=== a phone number
+tel = 090-1234-5678
+---
+error[syntax]: a number does not start with 0: 090
+  line 1
+=== 0 itself, and numbers below 1
+print(0, 0.5, -0.25, 0x1f)
+---
+0 0.5 -0.25 31
+=== the minutes of a duration may have a 0
+表示(3時間05分 == 185分)
+---
+true
+=== the parentheses of print
+print (1 + 2) * 3
+---
+error[type]: 'print' gives no value, so nothing can be calculated with it
+  line 1
+=== a minus after print
+print -5
+---
+error[type]: 'print' is a function, so nothing can be calculated with it
+  line 1
+=== the same with a function of the program
+fn twice(x) {
+  return 2 * x
+}
+print(twice (1 + 2) * 3)
+---
+18
+=== a variable minus one is no call
+len = 7
+print(len -5)
+---
+2
+=== 2(1 + 2)
+print(6 / 2(1 + 2))
+---
+error[type]: 2 is a number and cannot be called
+  line 1
+=== 5% of 200
+print(5 % of 200)
+---
+error[syntax]: % means percent here
+  line 1
+=== a number without a digit before the point
+print(.5)
+---
+error[syntax]: a number needs a digit before the point
+  line 1
+=== a time of day
+print(10:30)
+---
+error[syntax]: unexpected ':' (expected ))
+  line 1
+=== what somebody types is a text
+n = input("How many? ")
+print(n + 1)
+---
+error[type]: 'n' is a text: 'input' gives what somebody types as a text
+  line 2
+=== it is never equal to a number
+n = input("How many? ")
+if n == 5 {
+  print("five")
+}
+---
+error[type]: 'n' is a text: 'input' gives what somebody types as a text
+  line 2
+=== nor can it be divided
+人数 = 入力("何人？")
+表示(12000円 / 人数)
+---
+エラー[型]: 「人数」は文字列です。「入力」は、打ち込まれたものを文字列で返します
+  line 2
+=== without a name of its own
+print(input("How many? ") - 1)
+---
+error[type]: 'input("How many? ")' is a text: 'input' gives what somebody types as a text
+  line 1
+=== num makes a number of it
+n = num(input("How many? "))
+print(n + 1)
+---
+How many? error[type]: argument 1 of num must be a string (got nil)
+  line 1
+=== a name that also gets other values is not looked at
+n = input("How many? ")
+if n == nil {
+  n = 4
+}
+print(n + 1)
+---
+How many? 5
+=== a text and a number that look the same
+code = str(5)
+print(code == 5)
+---
+error[type]: "5" is a text and 5 a number, and these are never equal
+  line 2
+=== the other way round, and with !=
+code = str(5)
+print(5 != code)
+---
+error[type]: "5" is a text and 5 a number, and these are never equal
+  line 2
+=== a text and an amount
+price = "300円"
+print(price == 300円)
+---
+error[type]: "300円" is a text and 300円 a number, and these are never equal
+  line 2
+=== in a match
+code = str(2)
+print(match code { 1 => "a", 2 => "b" })
+---
+error[type]: "2" is a text and 2 a number, and these are never equal
+  line 2
+=== what does not look the same is just not equal
+print("5" == 6, "a" == 1, "" == 0, "5 5" == 5, "300" == 300円)
+---
+false false false false false
+=== and in lists and maps nothing is said
+print("5" in [5], ["5"] == [5], {a: "5"} == {a: 5}, index_of([5, 6], "6"), unique([5, "5"]))
+---
+false false false nil [5, "5"]
+=== a text that is read as the same number
+print(any(["05", " 5", "5.0", "５"], t => t == 5))
+---
+error[type]: "05" is a text and 5 a number, and these are never equal
+  line 1
+=== and as the same amount
+print("1,500円" == 1500円)
+---
+error[type]: "1,500円" is a text and 1500円 a number, and these are never equal
+  line 1

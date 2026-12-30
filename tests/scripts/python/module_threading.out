@@ -1,0 +1,85 @@
+<unlocked _thread.lock object at 0x…> <class '_thread.lock'> False
+True
+<locked _thread.lock object at 0x…> True
+False
+False
+ValueError: can't specify a timeout for a non-blocking call
+ValueError: timeout value must be a non-negative number
+OverflowError: timestamp out of range for C PyTime_t
+None
+RuntimeError: release unlocked lock
+True True
+False
+<unlocked _thread.RLock object owner=N count=0 at 0x…> <class '_thread.RLock'>
+True
+True
+<locked _thread.RLock object owner=N count=2 at 0x…>
+RuntimeError: cannot release un-acquired lock
+twice
+<Condition(<unlocked _thread.RLock object owner=N count=0 at 0x…>, 0)> <Condition(<unlocked _thread.lock object at 0x…>, 0)>
+RuntimeError: cannot wait on un-acquired lock
+RuntimeError: cannot notify on un-acquired lock
+False
+False
+5
+<threading.Semaphore at 0x…: value=2>
+True
+True
+False
+False
+ValueError: can't specify timeout for non-blocking acquire
+<threading.Semaphore at 0x…: value=2>
+ValueError: n must be one or more
+ValueError: semaphore initial value must be >= 0
+<threading.BoundedSemaphore at 0x…: value=1/1>
+ValueError: Semaphore released too many times
+<threading.BoundedSemaphore at 0x…: value=0/1>
+<threading.Event at 0x…: unset> False False
+<threading.Event at 0x…: set> True True
+False
+ValueError: parties must be >= 1
+<threading.Barrier at 0x…: waiters=0/2> 2 0 False
+BrokenBarrierError: 
+<threading.Barrier at 0x…: broken> True
+<threading.Barrier at 0x…: waiters=0/2>
+0
+<Thread(Thread-1 (f), initial)> Thread-1 (f) False False None
+RuntimeError: cannot join thread before it is started
+<Thread(Thread-1 (f), stopped N)> False <class 'int'>
+RuntimeError: threads can only be started once
+Thread-2 Thread-3 x 5
+<Thread(Thread-4 (f), initial daemon)> True
+False
+<Thread(new, initial)>
+AssertionError: group argument must be None for now
+TypeError: Thread.__init__() takes from 1 to 6 positional arguments but 7 were given
+<_MainThread(MainThread, started N)> <_MainThread(MainThread, started N)> True
+RuntimeError: cannot join current thread
+1 ['MainThread']
+[0, 2, 4, 6] <T(Thread-5, stopped N)>
+RuntimeError: thread.__init__() not called
+AssertionError: Thread.__init__() was not called
+<Timer(Thread-9, initial)>
+timer 1!
+<Timer(Thread-9, stopped N)>
+cancelled True
+False {}
+2 {'x': 2}
+AttributeError: '_thread._local' object has no attribute 'y'
+1 {'x': 1} <_thread._local object at 0x…>
+AttributeError: '_thread._local' object has no attribute 'x'
+TypeError: Initialization arguments are not supported
+init 3 MainThread
+4 8 L
+10 {'n': 10}
+init 3 Thread-12 (<lambda>)
+3 6
+[('ValueError', 'no', 'F', 4)]
+still here
+TypeError: _thread._ExceptHookArgs() takes a 4-sequence (2-sequence given)
+0
+ValueError: size not valid: 100 bytes
+0 1048576
+ValueError: size must be 0 or a positive value
+9223372036.0 <class 'RuntimeError'> True
+['Barrier', 'BoundedSemaphore', 'BrokenBarrierError', 'Condition', 'Event', 'ExceptHookArgs', 'Lock', 'RLock', 'Semaphore', 'TIMEOUT_MAX', 'Thread', 'ThreadError', 'Timer', 'active_count', 'current_thread', 'enumerate', 'excepthook', 'get_ident', 'get_native_id', 'getprofile', 'gettrace', 'local', 'main_thread', 'setprofile', 'setprofile_all_threads', 'settrace', 'settrace_all_threads', 'stack_size']

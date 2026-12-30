@@ -1,3 +1,7 @@
 # Check out text with LF line endings everywhere, so the documented
 # output compares the same on Windows as on Linux and macOS.
 * text=auto eol=lf
+
+# For GitHub, .os is the ending of another language, 1C Enterprise. As long as
+# it does not know Osumium, it should not count these files as that one.
+*.os linguist-detectable=false

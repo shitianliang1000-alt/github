@@ -1,0 +1,24 @@
+ZeroDivisionError('division by zero')
+goes on
+--- errors
+Exception in thread first one:
+Traceback (most recent call last):
+  File "threads_errors.py", line 10, in outer
+    return inner(x) + 1
+           ~~~~~^^^
+  File "threads_errors.py", line 7, in inner
+    return 10 / x
+           ~~~^~~
+ZeroDivisionError: division by zero
+Traceback (most recent call last):
+  File "threads_errors.py", line 19, in <module>
+    future.result()
+    ~~~~~~~~~~~~~^^
+  File "threads_errors.py", line 10, in outer
+    return inner(x) + 1
+           ~~~~~^^^
+  File "threads_errors.py", line 7, in inner
+    return 10 / x
+           ~~~^~~
+ZeroDivisionError: division by zero
+--- exit 1

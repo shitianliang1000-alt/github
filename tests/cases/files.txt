@@ -1,0 +1,68 @@
+# Files: writing at their end, and what is in a folder.
+
+=== adding to a file
+needs files.read "."
+needs files.write "."
+append_text("log.txt", "a\n")
+append_text("log.txt", 5)
+append_text("log.txt", [1, "x"])
+print(read_text("log.txt"))
+append_text("sub/new/log.txt", "ü")
+print(read_text("sub/new/log.txt"))
+---
+a
+5[1, "x"]
+ü
+=== only where it is allowed
+needs files.write "out"
+append_text("log.txt", "a")
+---
+error[permission]: 'log.txt' is outside the folders where this program may write files
+  line 2
+=== names in a folder
+needs files.read "."
+needs files.write "."
+write_text("d/b.txt", "")
+write_text("d/a.txt", "")
+write_text("d/日本.txt", "")
+write_text("d/Z.txt", "")
+write_text("d/sub/x.txt", "")
+print(list_files("d"))
+print(list_files("d/sub/"))
+print("d" in list_files())
+---
+["Z.txt", "a.txt", "b.txt", "sub", "日本.txt"]
+["x.txt"]
+true
+=== no such folder
+needs files.read "."
+list_files("nope")
+---
+error[file]: file 'nope': not found
+  line 2
+=== a file is no folder
+needs files.read "."
+needs files.write "."
+write_text("f.txt", "")
+list_files("f.txt")
+---
+error[file]: file 'f.txt': Not a directory (os error 20)
+  line 4
+=== a folder that is not allowed
+needs files.read "data"
+list_files(".")
+---
+error[permission]: '.' is outside the folders where this program may read files
+  line 2
+=== the path is a text
+needs files.read "."
+list_files(5)
+---
+error[type]: argument 1 of list_files must be a string (got number)
+  line 2
+=== a path to add to is a text
+needs files.write "."
+append_text(5, "a")
+---
+error[type]: argument 1 of append_text must be a string (got number)
+  line 2

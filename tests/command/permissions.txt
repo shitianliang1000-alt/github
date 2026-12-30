@@ -1,0 +1,800 @@
+# What a program may touch: what it declares in its needs lines, and what the
+# person who runs it agrees to. Every version of the osumium command keeps to
+# this and says it with the same words.
+
+=== it asks before the program runs
++++ report.os
+needs files.read "./data"
+needs files.write "./out"
+needs env
+print("running")
+$ osumium report.os
+This program asks for permission to:
+  • read files: ./data  (/here/data)
+  • write files: ./out  (/here/out)
+  • read environment variables
+To allow this, run again with --allow.
+exit 3
+$ osumium --allow report.os
+running
+$ osumium -y report.os
+running
+$ osumium --yes report.os
+running
+
+=== it asks in the language of the program
++++ 家計簿.os
+必要 ファイル.読む "./data"
+必要 環境変数
+表示("動きました")
+$ osumium 家計簿.os
+このプログラムは次の権限を求めています:
+  • ファイルの読み取り: ./data  (/here/data)
+  • 環境変数の読み取り
+許可する場合は --allow を付けて実行してください。
+exit 3
+$ osumium --lang fr 家計簿.os
+Ce programme demande les permissions suivantes :
+  • lire des fichiers: ./data  (/here/data)
+  • lire les variables d'environnement
+Pour l'autoriser, relancez avec --allow.
+exit 3
+$ osumium --lang 한국어 家計簿.os
+이 프로그램이 요청하는 권한:
+  • 파일 읽기: ./data  (/here/data)
+  • 환경 변수 읽기
+허용하려면 --allow를 붙여 다시 실행하세요.
+exit 3
+
+=== the folder as it is written, and where it is
++++ needs.os
+needs files.read
+needs files.read ""
+needs files.read "data/../data/."
+needs files.read "../elsewhere"
+needs files.write "/"
+$ osumium needs.os
+This program asks for permission to:
+  • read files: .  (/here)
+  • read files: .  (/here)
+  • read files: data/../data/.  (/here/data)
+  • read files: ../elsewhere  (/around/elsewhere)
+  • write files: /  (/)
+To allow this, run again with --allow.
+exit 3
+
+=== a folder that is a link: where it leads
++++ secret/notes.txt
+secret
++++ needs.os
+needs files.read "./pictures"
+print(read_text("pictures/notes.txt"))
+>>> pictures secret
+$ osumium needs.os
+This program asks for permission to:
+  • read files: ./pictures  (/here/secret)
+To allow this, run again with --allow.
+exit 3
+$ osumium --allow needs.os
+secret
+
+=== characters that cannot be seen are shown
++++ needs.os
+needs files.write "/\u{1b}[2K\r  • read files: ./data"
+needs files.write "./new\u{202e}abc"
+needs files.read "./a\u{200b}b"
+$ osumium needs.os
+This program asks for permission to:
+  • write files: /\u{1b}[2K\u{d}  • read files: ./data  (/\u{1b}[2K\u{d}  • read files: ./data)
+  • write files: ./new\u{202e}abc  (/here/new\u{202e}abc)
+  • read files: ./a\u{200b}b  (/here/a\u{200b}b)
+To allow this, run again with --allow.
+exit 3
+
+=== files in the declared folder, and in folders in it
++++ data/a.txt
+the text
++++ data/more/b.txt
+more
++++ read.os
+needs files.read "./data"
+print(read_text("data/a.txt"))
+print(read_text("./data/more/../more/b.txt"))
+print(read_lines("data/a.txt"))
+print(file_exists("data/a.txt"), file_exists("data/none.txt"))
+$ osumium --allow read.os
+the text
+
+more
+
+["the text"]
+true false
+
+=== a file beside the declared folder
++++ secret.txt
+secret
++++ data/a.txt
+the text
++++ read.os
+needs files.read "./data"
+print(read_text("secret.txt"))
+$ osumium --allow read.os
+error[permission]: 'secret.txt' is outside the folders where this program may read files
+  --> read.os:2:7
+  |
+2 | print(read_text("secret.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a way out with ..
++++ secret.txt
+secret
++++ data/a.txt
+the text
++++ read.os
+needs files.read "./data"
+print(read_text("data/../secret.txt"))
+$ osumium --allow read.os
+error[permission]: 'data/../secret.txt' is outside the folders where this program may read files
+  --> read.os:2:7
+  |
+2 | print(read_text("data/../secret.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a folder whose name only starts like the declared one
++++ data2/a.txt
+secret
++++ read.os
+needs files.read "./data"
+print(read_text("data2/a.txt"))
+$ osumium --allow read.os
+error[permission]: 'data2/a.txt' is outside the folders where this program may read files
+  --> read.os:2:7
+  |
+2 | print(read_text("data2/a.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a whole path
++++ read.os
+needs files.read "./data"
+print(read_text("/etc/hostname"))
+$ osumium --allow read.os
+error[permission]: '/etc/hostname' is outside the folders where this program may read files
+  --> read.os:2:7
+  |
+2 | print(read_text("/etc/hostname"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== whether a file is there is something to know, too
++++ secret.txt
+secret
++++ look.os
+needs files.read "./data"
+print(file_exists("secret.txt"))
+$ osumium --allow look.os
+error[permission]: 'secret.txt' is outside the folders where this program may read files
+  --> look.os:2:7
+  |
+2 | print(file_exists("secret.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a link in the declared folder that leads out of it
++++ secret.txt
+secret
++++ read.os
+needs files.read "./data"
+print(read_text("data/link.txt"))
+>>> data/link.txt ../secret.txt
+$ osumium --allow read.os
+error[permission]: 'data/link.txt' is outside the folders where this program may read files
+  --> read.os:2:7
+  |
+2 | print(read_text("data/link.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a link to a folder that is somewhere else
++++ secret/notes.txt
+secret
++++ read.os
+needs files.read "./data"
+print(read_text("data/more/notes.txt"))
+>>> data/more ../secret
+$ osumium --allow read.os
+error[permission]: 'data/more/notes.txt' is outside the folders where this program may read files
+  --> read.os:2:7
+  |
+2 | print(read_text("data/more/notes.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== a link that stays inside
++++ data/a.txt
+the text
++++ read.os
+needs files.read "./data"
+print(read_text("data/link.txt"))
+>>> data/link.txt a.txt
+$ osumium --allow read.os
+the text
+
+=== links that lead to each other
++++ read.os
+needs files.read "./data"
+print(read_text("data/one"))
+>>> data/one two
+>>> data/two one
+$ osumium --allow read.os
+error[file]: file 'data/one': Too many levels of symbolic links (os error 40)
+  --> read.os:2:7
+  |
+2 | print(read_text("data/one"))
+  |       ^^^^^^^^^^^^^^^^^^^^^
+exit 1
+
+=== writing makes the declared folder and those in it
++++ write.os
+needs files.write "./out"
+write_text("out/a.txt", "one\n")
+write_text("out/deep/er/b.txt", "two\n")
+$ osumium --allow write.os
+$ show out/a.txt
+one
+$ show out/deep/er/b.txt
+two
+
+=== writing somewhere else
++++ write.os
+needs files.write "./out"
+write_text("elsewhere.txt", "one")
+$ osumium --allow write.os
+error[permission]: 'elsewhere.txt' is outside the folders where this program may write files
+  --> write.os:2:1
+  |
+2 | write_text("elsewhere.txt", "one")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.write "folder"
+exit 1
+$ show elsewhere.txt
+there is no such file
+
+=== writing through a link to a file that is not there yet
++++ out/keep.txt
++++ write.os
+needs files.write "./out"
+write_text("out/link.txt", "escaped")
+>>> out/link.txt ../escaped.txt
+$ osumium --allow write.os
+error[permission]: 'out/link.txt' is outside the folders where this program may write files
+  --> write.os:2:1
+  |
+2 | write_text("out/link.txt", "escaped")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.write "folder"
+exit 1
+$ show escaped.txt
+there is no such file
+
+=== writing through a link to a folder that is not there yet
++++ out/keep.txt
++++ write.os
+needs files.write "./out"
+write_text("out/link/a.txt", "escaped")
+>>> out/link ../escaped
+$ osumium --allow write.os
+error[permission]: 'out/link/a.txt' is outside the folders where this program may write files
+  --> write.os:2:1
+  |
+2 | write_text("out/link/a.txt", "escaped")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.write "folder"
+exit 1
+$ show escaped
+there is no such file
+
+=== to read a folder is not to write to it
++++ data/a.txt
+the text
++++ write.os
+needs files.read "./data"
+needs files.write "./out"
+write_text("data/a.txt", "changed")
+$ osumium --allow write.os
+error[permission]: 'data/a.txt' is outside the folders where this program may write files
+  --> write.os:3:1
+  |
+3 | write_text("data/a.txt", "changed")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.write "folder"
+exit 1
+$ show data/a.txt
+the text
+
+=== several folders
++++ secret.txt
+secret
++++ read.os
+needs files.read "./data"
+needs files.read "./more"
+print(read_text("secret.txt"))
+$ osumium --allow read.os
+error[permission]: 'secret.txt' is outside the folders where this program may read files
+  --> read.os:3:7
+  |
+3 | print(read_text("secret.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data, ./more are allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== files that cannot be used
++++ data/folder/a.txt
++++ read.os
+needs files.read "./data"
+print(read_text("data/none.txt"))
++++ folder.os
+needs files.read "./data"
+print(read_text("data/folder"))
++++ write.os
+needs files.write "./data"
+write_text("data/folder", "text")
+$ osumium --allow read.os
+error[file]: file 'data/none.txt': not found
+  --> read.os:2:7
+  |
+2 | print(read_text("data/none.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+$ osumium --allow folder.os
+error[file]: file 'data/folder': Is a directory (os error 21)
+  --> folder.os:2:7
+  |
+2 | print(read_text("data/folder"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+$ osumium --allow write.os
+error[file]: file 'data/folder': Is a directory (os error 21)
+  --> write.os:2:1
+  |
+2 | write_text("data/folder", "text")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+
+=== the names in a folder, also through links
++++ data/a.txt
++++ data/more/b.txt
++++ secret/c.txt
++++ list.os
+needs files.read "./data"
+print(list_files("data"))
+print(list_files("./data/more/.."))
+print(list_files("data/link"))
+print(list_files("data/out"))
+>>> data/link more
+>>> data/out ../secret
+$ osumium --allow list.os
+["a.txt", "link", "more", "out"]
+["a.txt", "link", "more", "out"]
+["b.txt"]
+error[permission]: 'data/out' is outside the folders where this program may read files
+  --> list.os:5:7
+  |
+5 | print(list_files("data/out"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== the folder of the program is not in the declared one
++++ data/a.txt
++++ list.os
+needs files.read "./data"
+print(list_files())
+$ osumium --allow list.os
+error[permission]: '.' is outside the folders where this program may read files
+  --> list.os:2:7
+  |
+2 | print(list_files())
+  |       ^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== adding to a file makes the declared folder, too
++++ log.os
+needs files.write "./out"
+append_text("out/deep/log.txt", "one\n")
+append_text("out/deep/log.txt", "two\n")
+$ osumium --allow log.os
+$ osumium --allow log.os
+$ show out/deep/log.txt
+one
+two
+one
+two
+
+=== adding through a link that leads out of it
++++ notes.txt
+mine
++++ log.os
+needs files.write "./out"
+append_text("out/log.txt", "more\n")
+>>> out/log.txt ../notes.txt
+$ osumium --allow log.os
+error[permission]: 'out/log.txt' is outside the folders where this program may write files
+  --> log.os:2:1
+  |
+2 | append_text("out/log.txt", "more\n")
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only ./out is allowed; to use another folder, add needs files.write "folder"
+exit 1
+$ show notes.txt
+mine
+
+=== tables need the same permissions
++++ data/t.csv
+a,b
+1,2
++++ table.os
+needs files.read "./data"
+print(read_csv("data/t.csv"))
+write_csv("data/t.csv", [])
++++ other.os
+needs files.write "./data"
+write_csv("data/new.csv", [{a: 1}])
+print(read_csv("data/new.csv"))
+$ osumium --allow table.os
+error[permission]: using write_csv requires declaring a permission (write files)
+  --> table.os:3:1
+  |
+3 | write_csv("data/t.csv", [])
+  | ^^^^^^^^^
+  = hint: add at the top of the file: needs files.write "data"
+not run: 1 problem found.
+exit 1
+$ osumium --allow other.os
+error[permission]: using read_csv requires declaring a permission (read files)
+  --> other.os:3:7
+  |
+3 | print(read_csv("data/new.csv"))
+  |       ^^^^^^^^
+  = hint: add at the top of the file: needs files.read "data"
+not run: 1 problem found.
+exit 1
+$ show data
+t.csv
+
+=== nothing is declared
++++ read.os
+print(read_text("report.txt"))
++++ write.os
+write_text("out/report.txt", "text")
++++ env.os
+print(env("OSUMIUM_TEST"))
+$ osumium --allow read.os
+error[permission]: using read_text requires declaring a permission (read files)
+  --> read.os:1:7
+  |
+1 | print(read_text("report.txt"))
+  |       ^^^^^^^^^
+  = hint: add at the top of the file: needs files.read "."
+not run: 1 problem found.
+exit 1
+$ osumium --allow write.os
+error[permission]: using write_text requires declaring a permission (write files)
+  --> write.os:1:1
+  |
+1 | write_text("out/report.txt", "text")
+  | ^^^^^^^^^^
+  = hint: add at the top of the file: needs files.write "out"
+not run: 1 problem found.
+exit 1
+$ osumium --allow env.os
+error[permission]: using env requires declaring a permission (read environment variables)
+  --> env.os:1:7
+  |
+1 | print(env("OSUMIUM_TEST"))
+  |       ^^^
+  = hint: add at the top of the file: needs env
+not run: 1 problem found.
+exit 1
+
+=== a function that needs a permission does so wherever it is named
++++ named.os
+let f = read_text
++++ method.os
+"data/a.txt".read_text()
+$ osumium --allow named.os
+error[permission]: using read_text requires declaring a permission (read files)
+  --> named.os:1:9
+  |
+1 | let f = read_text
+  |         ^^^^^^^^^
+  = hint: add at the top of the file: needs files.read "./data"
+not run: 1 problem found.
+exit 1
+$ osumium --allow method.os
+error[permission]: using read_text requires declaring a permission (read files)
+  --> method.os:1:1
+  |
+1 | "data/a.txt".read_text()
+  | ^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: add at the top of the file: needs files.read "./data"
+not run: 1 problem found.
+exit 1
+
+=== one permission is not another
++++ write.os
+needs files.read "./out"
+write_text("out/a.txt", "text")
+$ osumium --allow write.os
+error[permission]: using write_text requires declaring a permission (write files)
+  --> write.os:2:1
+  |
+2 | write_text("out/a.txt", "text")
+  | ^^^^^^^^^^
+  = hint: add at the top of the file: needs files.write "out"
+not run: 1 problem found.
+exit 1
+
+=== the environment
++++ env.os
+needs env
+print(env("OSUMIUM_TEST"))
+print(env("OSUMIUM_TEST_THAT_IS_NOT_THERE"))
+$ osumium --allow env.os
+a value of the environment
+nil
+
+=== only the program that is run can ask
++++ helper.os
+needs files.read "./data"
+fn load(name) {
+  return read_text(name)
+}
++++ main.os
+import "helper"
+print(helper.load("data/a.txt"))
++++ data/a.txt
+the text
+$ osumium --allow main.os
+error[permission]: this program has no permission to read files (data/a.txt)
+  --> helper.os:3:10
+  |
+3 |   return read_text(name)
+  |          ^^^^^^^^^^^^^^^
+  = hint: declare it at the top of the file: needs files.read "folder"
+  = in function: load (called at main.os:2)
+exit 1
+
+=== what an imported file does is for the program to ask for
++++ helper.os
+fn load(name) {
+  return read_text(name)
+}
+fn save(name, text) {
+  write_text(name, text)
+}
+fn home() {
+  return env("OSUMIUM_TEST")
+}
++++ main.os
+needs files.read "./data"
+import "helper"
+print(helper.load("data/a.txt"))
+print(helper.load("main.os"))
++++ save.os
+import "helper"
+helper.save("data/a.txt", "changed")
++++ home.os
+import "helper"
+print(helper.home())
++++ data/a.txt
+the text
+$ osumium --allow main.os
+the text
+
+error[permission]: 'main.os' is outside the folders where this program may read files
+  --> helper.os:2:10
+  |
+2 |   return read_text(name)
+  |          ^^^^^^^^^^^^^^^
+  = hint: only ./data is allowed; to use another folder, add needs files.read "folder"
+  = in function: load (called at main.os:4)
+exit 1
+$ osumium --allow save.os
+error[permission]: this program has no permission to write files (data/a.txt)
+  --> helper.os:5:3
+  |
+5 |   write_text(name, text)
+  |   ^^^^^^^^^^^^^^^^^^^^^^
+  = hint: declare it at the top of the file: needs files.write "folder"
+  = in function: save (called at save.os:2)
+exit 1
+$ show data/a.txt
+the text
+$ osumium --allow home.os
+error[permission]: this program has no permission to read environment variables
+  --> helper.os:8:10
+  |
+8 |   return env("OSUMIUM_TEST")
+  |          ^^^^^^^^^^^^^^^^^^^
+  = hint: declare it at the top of the file: needs env
+  = in function: home (called at home.os:2)
+exit 1
+
+=== a function that is only named needs its permission too
++++ data/a.txt
+one
++++ app.os
+read = [read_text]
+print("never called")
+$ osumium app.os
+error[permission]: using read_text requires declaring a permission (read files)
+  --> app.os:1:9
+  |
+1 | read = [read_text]
+  |         ^^^^^^^^^
+  = hint: add at the top of the file: needs files.read "./data"
+not run: 1 problem found.
+exit 1
+
+=== a function that is passed on reads what the program may read
++++ data/a.txt
+one
++++ other/b.txt
+two
++++ tools.os
+fn apply(f, name) => f(name)
+fn reader() => read_text
+fn size(name) => len(read_text(name))
++++ app.os
+needs files.read "data"
+import "tools"
+print(tools.apply(read_text, "data/a.txt"))
+print(map(["data/a.txt"], tools.reader()), tools.size("data/a.txt"))
+print(map(["data/a.txt", "other/b.txt"], read_text))
+$ osumium --allow app.os
+one
+
+["one\n"] 4
+error[permission]: 'other/b.txt' is outside the folders where this program may read files
+  --> app.os:5:7
+  |
+5 | print(map(["data/a.txt", "other/b.txt"], read_text))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only data is allowed; to use another folder, add needs files.read "folder"
+exit 1
+
+=== and nothing else, wherever it comes from
++++ data/a.txt
+one
++++ other/b.txt
+two
++++ tools.os
+needs files.read "other"
+fn apply(f, name) => f(name)
+fn reader() => read_text
+let kept = {read: name => read_text(name)}
++++ app.os
+needs files.read "data"
+import "tools"
+for read in [tools.reader(), tools.kept.read, name => tools.apply(read_text, name)] {
+  print(read("data/a.txt"))
+  try { print(read("other/b.txt")) } catch e { print(e) }
+}
+$ osumium --allow app.os
+one
+
+'other/b.txt' is outside the folders where this program may read files
+one
+
+'other/b.txt' is outside the folders where this program may read files
+one
+
+'other/b.txt' is outside the folders where this program may read files
+
+=== a function of an imported file brings no permission with it
++++ data/a.txt
+one
++++ tools.os
+needs files.read "data"
+fn read_it(name) => read_text(name)
++++ app.os
+import "tools"
+read = tools.read_it
+print("before")
+print(read("data/a.txt"))
+$ osumium --allow app.os
+before
+error[permission]: this program has no permission to read files (data/a.txt)
+  --> tools.os:2:21
+  |
+2 | fn read_it(name) => read_text(name)
+  |                     ^^^^^^^^^^^^^^^
+  = hint: declare it at the top of the file: needs files.read "folder"
+  = in function: read_it (called at app.os:4)
+exit 1
+
+=== a permission that there is not
++++ one.os
+needs files.delete "./data"
++++ two.os
+needs env "./data"
++++ three.os
+needs network
++++ four.os
+needs programs.run
+$ osumium --allow one.os
+error[permission]: unknown permission 'files.delete'
+  --> one.os:1:1
+  |
+1 | needs files.delete "./data"
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: available: files.read "folder", files.write "folder", env
+not run: 1 problem found.
+exit 1
+$ osumium --allow two.os
+error[permission]: needs env does not take a folder
+  --> two.os:1:1
+  |
+1 | needs env "./data"
+  | ^^^^^^^^^^^^^^^^^^
+not run: 1 problem found.
+exit 1
+$ osumium --allow three.os
+error[permission]: unknown permission 'network'
+  --> three.os:1:1
+  |
+1 | needs network
+  | ^^^^^^^^^^^^^
+  = hint: available: files.read "folder", files.write "folder", env
+not run: 1 problem found.
+exit 1
+$ osumium --allow four.os
+error[permission]: unknown permission 'programs.run'
+  --> four.os:1:1
+  |
+1 | needs programs.run
+  | ^^^^^^^^^^^^^^^^^^
+  = hint: available: files.read "folder", files.write "folder", env
+not run: 1 problem found.
+exit 1
+
+=== functions that only the command itself has
++++ run.os
+run_program([1, 2, 3], "x", [])
+$ osumium --allow run.os
+error[name]: 'run_program' is never defined
+  --> run.os:1:1
+  |
+1 | run_program([1, 2, 3], "x", [])
+  | ^^^^^^^^^^^
+not run: 1 problem found.
+exit 1
+
+=== a program's own names for what is in its maps
++++ own.os
+config = {env: "test", ask: "Go on?"}
+print(config.env, config.ask)
+config.env = "live"
+print(config.env)
+print("HOME".env())
+$ osumium own.os
+test Go on?
+live
+error[permission]: this program has no permission to read environment variables
+  --> own.os:5:7
+  |
+5 | print("HOME".env())
+  |       ^^^^^^^^^^^^
+  = hint: declare it at the top of the file: needs env
+exit 1

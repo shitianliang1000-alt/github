@@ -1,0 +1,44 @@
+utf-8 utf-8 b'a\xc3\xa9' (b'abc', 3)
+UTF8 utf-8 b'a\xc3\xa9' (b'abc', 3)
+utf_8 utf-8 b'a\xc3\xa9' (b'abc', 3)
+latin-1 iso8859-1 b'a\xe9' (b'abc', 3)
+ascii ascii b'a' (b'abc', 3)
+cp1252 cp1252 b'a\xe9' (b'abc', 3)
+utf-16 utf-16 b'\xff\xfea\x00\xe9\x00' (b'\xff\xfea\x00b\x00c\x00', 3)
+utf-8-sig utf-8-sig b'\xef\xbb\xbfa\xc3\xa9' (b'\xef\xbb\xbfabc', 3)
+shift_jis shift_jis b'a' (b'abc', 3)
+utf-32 utf-32 b'\xff\xfe\x00\x00a\x00\x00\x00\xe9\x00\x00\x00' (b'\xff\xfe\x00\x00a\x00\x00\x00b\x00\x00\x00c\x00\x00\x00', 3)
+Uryyb, Jbeyq! Hello b'616263' b'abc' b'abc' b'aGVsbG8=\n' b'hello'
+LookupError unknown encoding: nope
+LookupError unknown encoding: nope
+UnicodeDecodeError 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+�
+UnicodeEncodeError 'ascii' codec can't encode character '\xe9' in position 0: ordinal not in range(128)
+b''
+
+grüße
+zwei
+drei 
+['grüße\n', 'zwei\n', 'drei'] b'\xef\xbb\xbf' b'\xff\xfe'
+b'gr\xc3\xbc\xc3\x9fe\nzwei\ndrei\xfc'
+'äö\n' ['a\n', 'b\n']
+['a', '', 'é', '', '', '€', '', '', '', '😀', 'z']  [b'a', b'\xc3\xa9'] ['a', 'b']
+cp932 cp932
+Shift_JIS shift_jis
+SJIS shift_jis
+windows-31j cp932
+euc-jp euc_jp
+GBK gbk
+gb18030 gb18030
+big5 big5
+euc-kr euc_kr
+cp949 cp949
+windows-1252 cp1252
+iso-8859-15 iso8859-15
+koi8-r koi8-r
+mac-roman mac-roman
+unicode_escape unicode-escape
+cp437 cp437
+latin1 iso8859-1
+us-ascii ascii
+u8 utf-8

@@ -1,0 +1,72 @@
+What `osumium build` makes for browsers. That a page works is tested in
+../page.mjs.
+
+=== a page takes the pictures with it that the program names
++++ pets.os
+needs files.read "photos"
+window "Pets" {
+  image("photos/cat.svg")
+  image("photos/dog.svg", "gone")
+  image("<svg></svg>")
+  print "secret.svg"
+}
++++ photos/cat.svg
+<svg></svg>
++++ photos/fish.svg
+<svg></svg>
++++ secret.svg
+<svg></svg>
+$ osumium build pets.os pets.html
+osumium: there is no file photos/dog.svg
+These files are in the page: photos/cat.svg
+
+=== a text is the name of a picture only when it ends like one
++++ sea.os
+needs files.read "."
+window "Sea" {
+  image("sea.svg")
+  print "PNG"
+}
++++ sea.svg
+<svg></svg>
+$ osumium build sea.os sea.html
+These files are in the page: sea.svg
+
+=== more files and folders for a page, from another folder
++++ app/album.os
+needs files.read "photos"
+needs files.read "../shared"
+window "Album" {
+  for file in list_files("photos") { image("photos/{file}") }
+}
++++ app/photos/cat.svg
+<svg></svg>
++++ app/photos/summer/sea.svg
+<svg></svg>
++++ app/photos/.hidden
+x
++++ shared/prices.csv
+name,price
++++ other/x.txt
+x
+$ osumium build app/album.os album.html --with app/photos --with=shared/prices.csv
+These files are in the page: photos/cat.svg, photos/summer/sea.svg, ../shared/prices.csv
+$ osumium build app/album.os album.html --with app/photos/cat.svg --with other
+osumium: the program does not ask to read other
+exit 2
+$ osumium build app/album.os album.html --with app/nothing
+osumium: there is no file app/nothing
+exit 2
+$ osumium build app/album.os album --with app/photos
+osumium: --with is only for pages (.html)
+exit 2
+$ osumium --lang ja build app/album.os album.html --with other/x.txt
+osumium: プログラムは other/x.txt を読む許可を求めていません
+exit 2
+
+=== the output can also come after -o
++++ hello.os
+print("hello")
+$ osumium build hello.os -o nowhere/hello.wasm
+$ show hello
+there is no such file

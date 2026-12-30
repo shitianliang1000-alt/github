@@ -1,0 +1,540 @@
+=== a field has the value that the program gives it until somebody types
+画面 「割り勘」 {
+  合計 = 入力(「合計」, 12000円)
+  人数 = 入力(「人数」, 4)
+  大きく表示(「ひとり」, 合計 / 人数)
+}
+---
+[割り勘]
+  合計 [12,000 円] amount
+  人数 [4] number
+  ひとり = 3,000 円
+> 人数 = ５
+[割り勘]
+  合計 [12,000 円] amount
+  人数 [５] number tidy: 5
+  ひとり = 2,400 円
+> 合計 = 15000円
+[割り勘]
+  合計 [15000円 円] amount tidy: 15,000
+  人数 [５] number tidy: 5
+  ひとり = 3,000 円
+> 合計 = 1.5万
+[割り勘]
+  合計 [1.5万 円] amount tidy: 15,000
+  人数 [５] number tidy: 5
+  ひとり = 3,000 円
+> 人数 = 7
+[割り勘]
+  合計 [1.5万 円] amount tidy: 15,000
+  人数 [7] number
+  ひとり = 2,142.8571… 円
+
+=== what is typed must fit, and until then the window stays as it was
+window "Trip" {
+  distance = input("Distance", 42 km)
+  time = input("Time", 3 hours)
+  print "speed:", distance / time -> km/h
+}
+---
+[Trip]
+  Distance [42 km] amount
+  Time [3 hours] amount
+  speed: 14 km/h
+> Distance = 
+[Trip] held
+  Distance [ km] amount ! write a number here
+  Time [3 hours] amount
+  speed: 14 km/h
+> Distance = far
+[Trip] held
+  Distance [far km] amount ! this is not a number
+  Time [3 hours] amount
+  speed: 14 km/h
+> Distance = 5 kg
+[Trip] held
+  Distance [5 kg km] amount ! write an amount in km here
+  Time [3 hours] amount
+  speed: 14 km/h
+> Distance = 800 m
+[Trip]
+  Distance [800 m km] amount tidy: 0.8
+  Time [3 hours] amount
+  speed: 0.266666666666… km/h
+> Time = 0
+[Trip]
+  Distance [800 m km] amount tidy: 0.8
+  Time [0 hours] amount
+  error[math]: division by zero
+    line 4
+
+=== signs before the number
+window "Tip" {
+  bill = input("Bill", $48.5)
+  tip = input("Tip", 15%)
+  show_big("To pay", bill + bill * tip)
+}
+---
+[Tip]
+  Bill [$48.50] amount
+  Tip [15 %] amount
+  To pay = $55.775
+> Bill = $100
+[Tip]
+  Bill [$$100] amount tidy: 100
+  Tip [15 %] amount
+  To pay = $115
+> Tip = 20
+[Tip]
+  Bill [$$100] amount tidy: 100
+  Tip [20 %] amount
+  To pay = $120
+> Tip = 20%
+[Tip]
+  Bill [$$100] amount tidy: 100
+  Tip [20% %] amount tidy: 20
+  To pay = $120
+
+=== numbers as people write them
+window "Bill" {
+  total = input("Total", 12800円)
+  people = input("People", 4)
+  print total / people
+}
+---
+[Bill]
+  Total [12,800 円] amount
+  People [4] number
+  3200円
+> Total = １２００
+[Bill]
+  Total [１２００ 円] amount tidy: 1,200
+  People [4] number
+  300円
+> Total = 1,500円
+[Bill]
+  Total [1,500円 円] amount tidy: 1,500
+  People [4] number
+  375円
+> Total = ￥2000
+[Bill]
+  Total [￥2000 円] amount tidy: 2,000
+  People [4] number
+  500円
+> People = ５
+[Bill]
+  Total [￥2000 円] amount tidy: 2,000
+  People [５] number tidy: 5
+  400円
+> People = 1/2
+[Bill] held
+  Total [￥2000 円] amount tidy: 2,000
+  People [1/2] number ! this is not a number
+  400円
+
+=== people who read Spanish write 3,20
+# lang: es
+ventana "Compra" {
+  precio = leer("Precio", 12000 €)
+  kilos = leer("Kilos", 2.5)
+  mostrar("Total", precio * kilos)
+}
+---
+[Compra]
+  Precio [12000 €] amount
+  Kilos [2.5] number
+  Total 30000 €
+> Precio = 1.250,50
+[Compra]
+  Precio [1.250,50 €] amount tidy: 1250.50
+  Kilos [2.5] number
+  Total 3126.25 €
+> Precio = 3,20 €
+[Compra]
+  Precio [3,20 € €] amount tidy: 3.20
+  Kilos [2.5] number
+  Total 8 €
+> Precio = 1.250
+[Compra] held
+  Precio [1.250 €] amount ! esto puede ser 1250 o 1.25: escribe uno de los dos
+  Kilos [2.5] number
+  Total 8 €
+> Precio = 1250
+[Compra]
+  Precio [1250 €] amount
+  Kilos [2.5] number
+  Total 3125 €
+> Kilos = 1,250
+[Compra] held
+  Precio [1250 €] amount
+  Kilos [1,250] number ! esto puede ser 1.25 o 1250: escribe uno de los dos
+  Total 3125 €
+> Kilos = 1.234
+[Compra] held
+  Precio [1250 €] amount
+  Kilos [1.234] number ! esto puede ser 1234 o 1.2340: escribe uno de los dos
+  Total 3125 €
+> Kilos = 1,2340
+[Compra]
+  Precio [1250 €] amount
+  Kilos [1,2340] number tidy: 1.234
+  Total 1542.50 €
+> Kilos = 3.5
+[Compra]
+  Precio [1250 €] amount
+  Kilos [3.5] number
+  Total 4375 €
+
+=== and so do others on a device with a comma on its keys
+window "Trip" {
+  distance = input("Distance", 12000 km)
+  show("Half", distance / 2)
+}
+---
+[Trip]
+  Distance [12,000 km] amount
+  Half 6000 km
+> Distance = 3,20
+[Trip] held
+  Distance [3,20 km] amount ! this is not a number
+  Half 6000 km
+> a device with 3,20 on its keys
+> Distance = 3,20
+[Trip]
+  Distance [3,20 km] amount tidy: 3.2
+  Half 1.6 km
+> Distance = 12,500
+[Trip]
+  Distance [12,500 km] amount
+  Half 6250 km
+> Distance = 1.250
+[Trip] held
+  Distance [1.250 km] amount ! this can be 1250 or 1.25: write one of them
+  Half 6250 km
+> Distance = 1.250,5
+[Trip]
+  Distance [1.250,5 km] amount tidy: 1,250.5
+  Half 625.25 km
+
+=== texts, long texts and dates
+window "Note" {
+  title = input("Title")
+  text = input("Text", "a\nb")
+  day = input("Day", 2026-12-26)
+  code = input("Code", "2026-12-26")
+  print len(title), len(split_lines(text)), day, day + 1 month, day.weekday, code
+}
+---
+[Note]
+  Title []
+  Text [a
+b] long
+  Day [2026-12-26] date
+  Code [2026-12-26]
+  0 2 2026-12-26 2027-01-26 Saturday 2026-12-26
+> Title = tea
+[Note]
+  Title [tea]
+  Text [a
+b] long
+  Day [2026-12-26] date
+  Code [2026-12-26]
+  3 2 2026-12-26 2027-01-26 Saturday 2026-12-26
+> Text = one
+[Note]
+  Title [tea]
+  Text [one] long
+  Day [2026-12-26] date
+  Code [2026-12-26]
+  3 1 2026-12-26 2027-01-26 Saturday 2026-12-26
+> Day = 2027-01-31
+[Note]
+  Title [tea]
+  Text [one] long
+  Day [2027-01-31] date
+  Code [2026-12-26]
+  3 1 2027-01-31 2027-02-28 Sunday 2026-12-26
+> Day = 2027/2/1
+[Note]
+  Title [tea]
+  Text [one] long
+  Day [2027/2/1] date
+  Code [2026-12-26]
+  3 1 2027-02-01 2027-03-01 Monday 2026-12-26
+> Day = 2027-02-30
+[Note] held
+  Title [tea]
+  Text [one] long
+  Day [2027-02-30] date ! write a date here, such as 2026-12-29
+  Code [2026-12-26]
+  3 1 2027-02-01 2027-03-01 Monday 2026-12-26
+> Day =
+[Note] held
+  Title [tea]
+  Text [one] long
+  Day [] date ! write a date here, such as 2026-12-29
+  Code [2026-12-26]
+  3 1 2027-02-01 2027-03-01 Monday 2026-12-26
+> Day = 2027-03-01
+[Note]
+  Title [tea]
+  Text [one] long
+  Day [2027-03-01] date
+  Code [2026-12-26]
+  3 1 2027-03-01 2027-04-01 Monday 2026-12-26
+> Code = x
+[Note]
+  Title [tea]
+  Text [one] long
+  Day [2027-03-01] date
+  Code [x]
+  3 1 2027-03-01 2027-04-01 Monday x
+
+=== boxes, sliders and choices
+window "Order" {
+  size = select("Size", ["S", "M", "L"], "M")
+  many = slider("Number", 1..10, 3)
+  price = select("Price", [120円, 150円])
+  wrap = checkbox("As a present")
+  card = input("With a card", true)
+  print size, many, price, wrap, card
+}
+---
+[Order]
+  Size: S <M> L
+  Number: 1 <3> 10
+  Price: <120円> 150円
+  [ ] As a present
+  [x] With a card
+  M 3 120円 false true
+> Size = L
+[Order]
+  Size: S M <L>
+  Number: 1 <3> 10
+  Price: <120円> 150円
+  [ ] As a present
+  [x] With a card
+  L 3 120円 false true
+> Number = 10
+[Order]
+  Size: S M <L>
+  Number: 1 <10> 10
+  Price: <120円> 150円
+  [ ] As a present
+  [x] With a card
+  L 10 120円 false true
+> Price = 150円
+[Order]
+  Size: S M <L>
+  Number: 1 <10> 10
+  Price: 120円 <150円>
+  [ ] As a present
+  [x] With a card
+  L 10 150円 false true
+> As a present = yes
+[Order]
+  Size: S M <L>
+  Number: 1 <10> 10
+  Price: 120円 <150円>
+  [x] As a present
+  [x] With a card
+  L 10 150円 true true
+> With a card = no
+[Order]
+  Size: S M <L>
+  Number: 1 <10> 10
+  Price: 120円 <150円>
+  [x] As a present
+  [ ] With a card
+  L 10 150円 true false
+
+=== the program can give a field another value
+let state = {name: "Ann", done: false}
+window "State" {
+  state.name = input("Name", state.name)
+  state.done = checkbox("Done", state.done)
+  print state.name, state.done
+  button "Clear" { state.name = ""; state.done = false }
+  button "Tick" { state.done = true }
+}
+---
+[State]
+  Name [Ann]
+  [ ] Done
+  Ann false
+  (Clear)
+  (Tick)
+> Name = Bob
+[State]
+  Name [Bob]
+  [ ] Done
+  Bob false
+  (Clear)
+  (Tick)
+> (Tick)
+[State]
+  Name [Bob]
+  [x] Done
+  Bob true
+  (Clear)
+  (Tick)
+> Done = no
+[State]
+  Name [Bob]
+  [ ] Done
+  Bob false
+  (Clear)
+  (Tick)
+> (Clear)
+[State]
+  Name []
+  [ ] Done
+   false
+  (Clear)
+  (Tick)
+
+=== a value that follows from another field
+window "Tax" {
+  net = input("Net", 1000円)
+  gross = input("With tax", net + 10%)
+  print gross - net
+}
+---
+[Tax]
+  Net [1,000 円] amount
+  With tax [1,100 円] amount
+  100円
+> With tax = 1200
+[Tax]
+  Net [1,000 円] amount
+  With tax [1200 円] amount tidy: 1,200
+  200円
+> Net = 2000
+[Tax]
+  Net [2000 円] amount tidy: 2,000
+  With tax [2,200 円] amount
+  200円
+
+=== the same label twice
+window "Two" {
+  a = input("Name", "x")
+  b = input("Name", "y")
+  print a, b
+}
+---
+[Two]
+  Name [x]
+  Name [y]
+  x y
+> Name 2 = z
+[Two]
+  Name [x]
+  Name [z]
+  x z
+> Name = w
+[Two]
+  Name [w]
+  Name [z]
+  w z
+
+=== choices that change
+kinds = {fruit: ["apple", "pear"], fish: ["cod"]}
+window "Shop" {
+  kind = select("Kind", keys(kinds))
+  what = select("What", kinds[kind])
+  print kind, what
+}
+---
+[Shop]
+  Kind: <fruit> fish
+  What: <apple> pear
+  fruit apple
+> What = pear
+[Shop]
+  Kind: <fruit> fish
+  What: apple <pear>
+  fruit pear
+> Kind = fish
+[Shop]
+  Kind: fruit <fish>
+  What: <cod>
+  fish cod
+> Kind = fruit
+[Shop]
+  Kind: <fruit> fish
+  What: <apple> pear
+  fruit apple
+
+=== dates in choices, tables and charts
+rows = [{day: 2026-12-01, n: 2}, {day: 2026-12-02, n: 5}, {day: 2027-01-03, n: 1}]
+window "Days" {
+  day = select("Day", map(rows, r => r.day))
+  print type(day), day.month
+  table(filter(rows, r => r.day >= day))
+  chart(group(rows, r => r.day.year_month, all => sum(all, r => r.n)))
+  line_chart(map(rows, r => [r.day, r.n]))
+  show_big("Since", today() - 2026-12-01 > 0 days)
+}
+---
+[Days]
+  Day: <2026-12-01> 2026-12-02 2027-01-03
+  date 12
+  day | n >
+  2026-12-01 | 2
+  2026-12-02 | 5
+  2027-01-03 | 1
+  bars
+    2026-12: 7 7
+    2027-01: 1 1
+  line
+    2026-12-01: 2 2
+    2026-12-02: 5 5
+    2027-01-03: 1 1
+  Since = true
+> Day = 2026-12-02
+[Days]
+  Day: 2026-12-01 <2026-12-02> 2027-01-03
+  date 12
+  day | n >
+  2026-12-02 | 5
+  2027-01-03 | 1
+  bars
+    2026-12: 7 7
+    2027-01: 1 1
+  line
+    2026-12-01: 2 2
+    2026-12-02: 5 5
+    2027-01-03: 1 1
+  Since = true
+
+=== a slider along days
+window "Day" {
+  day = slider("Day", 2026-12-01..2026-12-31, 2026-12-24)
+  print day
+}
+---
+[Day]
+  Day: 2026-12-01 <2026-12-24> 2026-12-31
+  2026-12-24
+> Day = 3
+[Day]
+  Day: 2026-12-01 <2026-12-03> 2026-12-31
+  2026-12-03
+
+=== one and several, beside a field and by themselves
+window "Trip" {
+  time = input("Time", 1 hour)
+  way = input("Chemin", 1.5 heure)
+  show_big("Time", time)
+  show_big("Rest", 1.5 day - 12 h)
+  table([{time: 1 day, more: 1.5 jours}, {time: 2 day, more: 2 jour}])
+}
+---
+[Trip]
+  Time [1 hours] amount
+  Chemin [1.5 heures] amount
+  Time = 1 hour
+  Rest = 1 day
+  time > | more >
+  1 day | 1.5 jour
+  2 days | 2 jours

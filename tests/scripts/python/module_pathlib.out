@@ -1,0 +1,226 @@
+trial_paths True True True True a/../b b
+12 héllo
+world
+ b'h\xc3\xa9llo\nworld\n' True True False 13 5 ab
+cd TypeError data must be str, not int TypeError memoryview: a bytes-like object is required, not 'str' FileNotFoundError [Errno 2] No such file or directory: 'no' FileNotFoundError [Errno 2] No such file or directory: 'no' FileNotFoundError [Errno 2] No such file or directory: 'no' IsADirectoryError [Errno 21] Is a directory: '.' False
+['ab\n', 'cd'] notes.txt str
+ab
+cdX <_io.TextIOWrapper name='notes.txt' mode='r' encoding='utf-8
+FileExistsError [Errno 17] File exists: 'd' None FileNotFoundError [Errno 2] No such file or directory: 'q/r' FileExistsError [Errno 17] File exists: 'notes.txt' NotADirectoryError [Errno 20] Not a directory: 'notes.txt/x'
+[PosixPath('d/.hid'), PosixPath('d/e'), PosixPath('d/one.py'), PosixPath('d/two.txt')] ['d', 'five.PY', 'notes.txt'] FileNotFoundError [Errno 2] No such file or directory: 'no' map ['d', 'five.PY']
+glob '*' {} ['d', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+glob '*' {'case_sensitive': False} ['d', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+rglob '*' {} ['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+rglob '*' {'case_sensitive': False} ['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+['d/.hid', 'd/e', 'd/one.py', 'd/two.txt'] 7
+glob '**' {} ['.', 'd', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+glob '**' {'case_sensitive': False} ['.', 'd', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+rglob '**' {} ['.', 'd', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+rglob '**' {'case_sensitive': False} ['.', 'd', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt'] 16
+glob '*.py' {} []
+glob '*.py' {'case_sensitive': False} ['five.PY']
+rglob '*.py' {} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py']
+rglob '*.py' {'case_sensitive': False} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py', 'five.PY']
+['d/one.py'] 0
+glob '**/*.py' {} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py']
+glob '**/*.py' {'case_sensitive': False} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py', 'five.PY']
+rglob '**/*.py' {} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py']
+rglob '**/*.py' {'case_sensitive': False} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py', 'five.PY']
+['d/e/f/four.py', 'd/e/three.py', 'd/one.py'] 3
+glob '**/' {} ['.', 'd', 'd/e', 'd/e/f']
+glob '**/' {'case_sensitive': False} ['.', 'd', 'd/e', 'd/e/f']
+rglob '**/' {} ['.', 'd', 'd/e', 'd/e/f']
+rglob '**/' {'case_sensitive': False} ['.', 'd', 'd/e', 'd/e/f']
+['d', 'd/e', 'd/e/f'] 4
+glob '*/' {} ['d', 'ld']
+glob '*/' {'case_sensitive': False} ['d', 'ld']
+rglob '*/' {} ['d', 'd/e', 'd/e/f', 'ld']
+rglob '*/' {'case_sensitive': False} ['d', 'd/e', 'd/e/f', 'ld']
+['d/e'] 2
+glob 'd/*' {} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt']
+glob 'd/*' {'case_sensitive': False} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt']
+rglob 'd/*' {} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt']
+rglob 'd/*' {'case_sensitive': False} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt']
+[] 4
+glob 'd/**' {} ['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt']
+glob 'd/**' {'case_sensitive': False} ['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt']
+rglob 'd/**' {} ['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt']
+rglob 'd/**' {'case_sensitive': False} ['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt']
+[] 9
+glob 'd/**/*.py' {} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py']
+glob 'd/**/*.py' {'case_sensitive': False} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py']
+rglob 'd/**/*.py' {} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py']
+rglob 'd/**/*.py' {'case_sensitive': False} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py']
+[] 3
+glob '**/e' {} ['d/e']
+glob '**/e' {'case_sensitive': False} ['d/e']
+rglob '**/e' {} ['d/e']
+rglob '**/e' {'case_sensitive': False} ['d/e']
+['d/e'] 1
+glob '**/e/*' {} ['d/e/.git', 'd/e/f', 'd/e/three.py']
+glob '**/e/*' {'case_sensitive': False} ['d/e/.git', 'd/e/f', 'd/e/three.py']
+rglob '**/e/*' {} ['d/e/.git', 'd/e/f', 'd/e/three.py']
+rglob '**/e/*' {'case_sensitive': False} ['d/e/.git', 'd/e/f', 'd/e/three.py']
+['d/e/.git', 'd/e/f', 'd/e/three.py'] 3
+glob '*/*' {} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt', 'ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+glob '*/*' {'case_sensitive': False} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt', 'ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+rglob '*/*' {} ['d/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+rglob '*/*' {'case_sensitive': False} ['d/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+['d/e/.git', 'd/e/f', 'd/e/three.py'] 8
+glob 'd/e/../*.py' {} ['d/e/../one.py']
+glob 'd/e/../*.py' {'case_sensitive': False} ['d/e/../one.py']
+rglob 'd/e/../*.py' {} ['d/e/../one.py']
+rglob 'd/e/../*.py' {'case_sensitive': False} ['d/e/../one.py']
+[] 1
+glob '../trial_paths/*.txt' {} ['../trial_paths/notes.txt']
+glob '../trial_paths/*.txt' {'case_sensitive': False} ['../trial_paths/notes.txt']
+rglob '../trial_paths/*.txt' {} ['../trial_paths/notes.txt']
+rglob '../trial_paths/*.txt' {'case_sensitive': False} ['../trial_paths/notes.txt']
+[] 1
+glob 'notes.txt' {} ['notes.txt']
+glob 'notes.txt' {'case_sensitive': False} ['notes.txt']
+rglob 'notes.txt' {} ['notes.txt']
+rglob 'notes.txt' {'case_sensitive': False} ['notes.txt']
+[] 1
+glob 'nothing' {} []
+glob 'nothing' {'case_sensitive': False} []
+rglob 'nothing' {} []
+rglob 'nothing' {'case_sensitive': False} []
+[] 0
+glob '**/f/**' {} ['d/e/f', 'd/e/f/four.py']
+glob '**/f/**' {'case_sensitive': False} ['d/e/f', 'd/e/f/four.py']
+rglob '**/f/**' {} ['d/e/f', 'd/e/f/four.py']
+rglob '**/f/**' {'case_sensitive': False} ['d/e/f', 'd/e/f/four.py']
+['d/e/f', 'd/e/f/four.py'] 2
+glob '**/*' {} ['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+glob '**/*' {'case_sensitive': False} ['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+rglob '**/*' {} ['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+rglob '**/*' {'case_sensitive': False} ['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+['d/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt'] 15
+glob '**/**' {} ['.', 'd', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+glob '**/**' {'case_sensitive': False} ['.', 'd', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+rglob '**/**' {} ['.', 'd', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+rglob '**/**' {'case_sensitive': False} ['.', 'd', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt', 'five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+['d', 'd/.hid', 'd/e', 'd/e/.git', 'd/e/f', 'd/e/f/four.py', 'd/e/three.py', 'd/one.py', 'd/two.txt'] 16
+glob 'd' {} ['d']
+glob 'd' {'case_sensitive': False} ['d']
+rglob 'd' {} ['d']
+rglob 'd' {'case_sensitive': False} ['d']
+[] 1
+glob 'd/' {} ['d']
+glob 'd/' {'case_sensitive': False} ['d']
+rglob 'd/' {} ['d']
+rglob 'd/' {'case_sensitive': False} ['d']
+[] 1
+glob 'l*' {} ['lb', 'ld', 'lf']
+glob 'l*' {'case_sensitive': False} ['lb', 'ld', 'lf']
+rglob 'l*' {} ['lb', 'ld', 'lf']
+rglob 'l*' {'case_sensitive': False} ['lb', 'ld', 'lf']
+[] 3
+glob 'l*/*' {} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+glob 'l*/*' {'case_sensitive': False} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+rglob 'l*/*' {} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+rglob 'l*/*' {'case_sensitive': False} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+[] 4
+glob 'lb' {} ['lb']
+glob 'lb' {'case_sensitive': False} ['lb']
+rglob 'lb' {} ['lb']
+rglob 'lb' {'case_sensitive': False} ['lb']
+[] 1
+glob 'lf/' {} []
+glob 'lf/' {'case_sensitive': False} []
+rglob 'lf/' {} []
+rglob 'lf/' {'case_sensitive': False} []
+[] 0
+glob 'ld/*' {} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+glob 'ld/*' {'case_sensitive': False} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+rglob 'ld/*' {} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+rglob 'ld/*' {'case_sensitive': False} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+[] 4
+glob 'ld/' {} ['ld']
+glob 'ld/' {'case_sensitive': False} ['ld']
+rglob 'ld/' {} ['ld']
+rglob 'ld/' {'case_sensitive': False} ['ld']
+[] 1
+glob './d/./*' {} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt']
+glob './d/./*' {'case_sensitive': False} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt']
+rglob './d/./*' {} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt']
+rglob './d/./*' {'case_sensitive': False} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt']
+[] 4
+glob '**/../*.txt' {} ['d/../notes.txt', 'd/e/../two.txt']
+glob '**/../*.txt' {'case_sensitive': False} ['d/../notes.txt', 'd/e/../two.txt']
+rglob '**/../*.txt' {} ['d/../notes.txt', 'd/e/../two.txt']
+rglob '**/../*.txt' {'case_sensitive': False} ['d/../notes.txt', 'd/e/../two.txt']
+['d/../notes.txt', 'd/e/../two.txt'] 2
+glob '?*.txt' {} ['notes.txt']
+glob '?*.txt' {'case_sensitive': False} ['notes.txt']
+rglob '?*.txt' {} ['d/two.txt', 'notes.txt']
+rglob '?*.txt' {'case_sensitive': False} ['d/two.txt', 'notes.txt']
+['d/two.txt'] 1
+glob '[dn]*' {} ['d', 'notes.txt']
+glob '[dn]*' {'case_sensitive': False} ['d', 'notes.txt']
+rglob '[dn]*' {} ['d', 'notes.txt']
+rglob '[dn]*' {'case_sensitive': False} ['d', 'notes.txt']
+[] 2
+glob '**/three.py' {} ['d/e/three.py']
+glob '**/three.py' {'case_sensitive': False} ['d/e/three.py']
+rglob '**/three.py' {} ['d/e/three.py']
+rglob '**/three.py' {'case_sensitive': False} ['d/e/three.py']
+['d/e/three.py'] 1
+glob 'D/*' {} []
+glob 'D/*' {'case_sensitive': False} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt']
+rglob 'D/*' {} []
+rglob 'D/*' {'case_sensitive': False} ['d/.hid', 'd/e', 'd/one.py', 'd/two.txt']
+[] 0
+glob '*.Py' {} []
+glob '*.Py' {'case_sensitive': False} ['five.PY']
+rglob '*.Py' {} []
+rglob '*.Py' {'case_sensitive': False} ['d/e/f/four.py', 'd/e/three.py', 'd/one.py', 'five.PY']
+[] 0
+glob '**/.*' {} ['d/.hid', 'd/e/.git']
+glob '**/.*' {'case_sensitive': False} ['d/.hid', 'd/e/.git']
+rglob '**/.*' {} ['d/.hid', 'd/e/.git']
+rglob '**/.*' {'case_sensitive': False} ['d/.hid', 'd/e/.git']
+['d/.hid', 'd/e/.git'] 2
+glob '.*' {} []
+glob '.*' {'case_sensitive': False} []
+rglob '.*' {} ['d/.hid', 'd/e/.git']
+rglob '.*' {'case_sensitive': False} ['d/.hid', 'd/e/.git']
+['d/.hid'] 0
+glob '**/ld/*' {} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+glob '**/ld/*' {'case_sensitive': False} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+rglob '**/ld/*' {} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+rglob '**/ld/*' {'case_sensitive': False} ['ld/.hid', 'ld/e', 'ld/one.py', 'ld/two.txt']
+[] 4
+glob 'd/*/f' {} ['d/e/f']
+glob 'd/*/f' {'case_sensitive': False} ['d/e/f']
+rglob 'd/*/f' {} ['d/e/f']
+rglob 'd/*/f' {'case_sensitive': False} ['d/e/f']
+[] 1
+ValueError Unacceptable pattern: PosixPath('.') NotImplementedError Non-relative patterns are unsupported [PosixPath('.'), PosixPath('d'), PosixPath('d/e'), PosixPath('d/e/f')] [] ValueError Unacceptable pattern: PosixPath('.') [] [PosixPath('d/one.py')] map
+. ['d'] ['five.PY', 'hard', 'lb', 'ld', 'lf', 'notes.txt']
+d ['e'] ['.hid', 'one.py', 'two.txt']
+d/e ['f'] ['.git', 'three.py']
+d/e/f [] ['four.py']
+d/e/f [] ['four.py']
+d/e ['f'] ['.git', 'three.py']
+d ['e'] ['.hid', 'one.py', 'two.txt']
+. ['d', 'ld'] ['five.PY', 'hard', 'lb', 'lf', 'notes.txt']
+d ['e'] ['.hid', 'one.py', 'two.txt']
+d/e ['f'] ['.git', 'three.py']
+d/e/f [] ['four.py']
+ld ['e'] ['.hid', 'one.py', 'two.txt']
+ld/e ['f'] ['.git', 'three.py']
+ld/e/f [] ['four.py']
+True notes.txt notes.txt False True True False True none FileNotFoundError [Errno 2] No such file or directory: 'trial_paths/none' 9 True
+n2.txt PosixPath('n2.txt') False d/n3.txt FileNotFoundError [Errno 2] No such file or directory: 'no' -> 'x' True
+FileNotFoundError [Errno 2] No such file or directory: 'no' None IsADirectoryError [Errno 21] Is a directory: 'd' OSError [Errno 39] Directory not empty: 'd' None False
+False
+0o100755 FileExistsError [Errno 17] File exists: 't.sh' None
+0o100600
+True
+/h/me /h/me/a a/~ /h/me RuntimeError Could not determine home directory.  file:///a%20b/%C3%A9%23%3F /a b/c ValueError URI does not start with 'file:': 'http://x' ValueError URI is not absolute: 'file:a' ["PosixPath('/a%2')", "PosixPath('/aあ')", "ValueError URI does not start with 'file:': 'FILE:///a'"]
+True False False True False False ValueError embedded null byte True a/b ['.git', 'three.py'] ['.hid', 'e', 'n3.txt', 'two.txt']
+[PosixPath('d/.hid'), PosixPath('d/e'), PosixPath('d/n3.txt'), PosixPath('d/two.txt'), PosixPath('d/e/.git'), PosixPath('d/e/three.py')] d/two.txt ['', '.txt']
+True

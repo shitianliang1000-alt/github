@@ -1,0 +1,756 @@
+=== TypeError: type 'bool' is not an acceptable base type
+class A(bool): pass
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    class A(bool): pass
+TypeError: type 'bool' is not an acceptable base type
+=== TypeError: duplicate base class int
+class A(int, int): pass
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    class A(int, int): pass
+TypeError: duplicate base class int
+=== TypeError: multiple bases have instance lay-out conflict
+class A(int, str): pass
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    class A(int, str): pass
+TypeError: multiple bases have instance lay-out conflict
+=== TypeError: int expected at most 2 arguments, got 3
+class A(5): pass
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    class A(5): pass
+TypeError: int expected at most 2 arguments, got 3
+=== TypeError: cannot create 'builtin_function_or_method' instances
+class A(len): pass
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    class A(len): pass
+TypeError: cannot create 'builtin_function_or_method' instances
+=== TypeError: Cannot create a consistent method resolution order (MRO) fo
+class A: pass
+class B(A): pass
+class C(A, B): pass
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    class C(A, B): pass
+TypeError: Cannot create a consistent method resolution order (MRO) for bases A, B
+=== TypeError: metaclass conflict: the metaclass of a derived class must b
+class A: pass
+class B(A, metaclass=int): pass
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    class B(A, metaclass=int): pass
+TypeError: metaclass conflict: the metaclass of a derived class must be a (non-strict) subclass of the metaclasses of all its bases
+=== TypeError: A() takes no arguments
+class A: pass
+A(1)
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    A(1)
+    ~^^^
+TypeError: A() takes no arguments
+=== TypeError: A() takes no arguments (2)
+class A: pass
+A(x=1)
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    A(x=1)
+    ~^^^^^
+TypeError: A() takes no arguments
+=== TypeError: A.__new__() takes 1 positional argument but 2 were given
+class A:
+  def __new__(cls): return object.__new__(cls)
+A(1)
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A(1)
+    ~^^^
+TypeError: A.__new__() takes 1 positional argument but 2 were given
+=== TypeError: __init__() should return None, not 'int'
+class A:
+  def __init__(self): return 5
+A()
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A()
+    ~^^
+TypeError: __init__() should return None, not 'int'
+=== TypeError: A.__init__() missing 1 required positional argument: 'b'
+class A:
+  def __init__(self, a, b): pass
+A(1)
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A(1)
+    ~^^^
+TypeError: A.__init__() missing 1 required positional argument: 'b'
+=== TypeError: object.__new__() takes exactly one argument (the type to in
+class A:
+  def __new__(cls, x): return object.__new__(cls, x)
+A(1)
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A(1)
+    ~^^^
+  File "case.py", line 2, in __new__
+    def __new__(cls, x): return object.__new__(cls, x)
+                                ~~~~~~~~~~~~~~^^^^^^^^
+TypeError: object.__new__() takes exactly one argument (the type to instantiate)
+=== TypeError: object.__init__() takes exactly one argument (the instance
+class A:
+  def __init__(self, x): super().__init__(x)
+A(1)
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A(1)
+    ~^^^
+  File "case.py", line 2, in __init__
+    def __init__(self, x): super().__init__(x)
+                           ~~~~~~~~~~~~~~~~^^^
+TypeError: object.__init__() takes exactly one argument (the instance to initialize)
+=== TypeError: super(type, obj): obj (instance of A) is not an instance or
+class A:
+  def f(self): super(int, self).x
+A().f()
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A().f()
+    ~~~~~^^
+  File "case.py", line 2, in f
+    def f(self): super(int, self).x
+                 ^^^^^^^^^^^^^^^^^^
+TypeError: super(type, obj): obj (instance of A) is not an instance or subtype of type (int).
+=== RuntimeError: super(): no arguments
+class A:
+  def f(): super()
+A.f()
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A.f()
+    ~~~^^
+  File "case.py", line 2, in f
+    def f(): super()
+             ~~~~~^^
+RuntimeError: super(): no arguments
+=== AttributeError: 'super' object has no attribute 'foo'
+class A:
+  def f(self): super().foo
+A().f()
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A().f()
+    ~~~~~^^
+  File "case.py", line 2, in f
+    def f(self): super().foo
+                 ^^^^^^^^^^^
+AttributeError: 'super' object has no attribute 'foo'
+=== ValueError: 'x' in __slots__ conflicts with class variable
+class A:
+  __slots__ = ('x',)
+  x = 1
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    class A:
+      __slots__ = ('x',)
+      x = 1
+ValueError: 'x' in __slots__ conflicts with class variable
+=== TypeError: 'int' object is not iterable
+class A:
+  __slots__ = 5
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    class A:
+      __slots__ = 5
+TypeError: 'int' object is not iterable
+=== TypeError: __slots__ must be identifiers
+class A:
+  __slots__ = ('x', 'y z')
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    class A:
+      __slots__ = ('x', 'y z')
+TypeError: __slots__ must be identifiers
+=== AttributeError: 'A' object has no attribute 'y' and no __dict__ for se
+class A:
+  __slots__ = ('x',)
+a=A()
+a.y=1
+---
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    a.y=1
+    ^^^
+AttributeError: 'A' object has no attribute 'y' and no __dict__ for setting new attributes
+=== AttributeError: 'A' object has no attribute 'x'
+class A:
+  __slots__ = ('x',)
+a=A()
+a.x
+---
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    a.x
+AttributeError: 'A' object has no attribute 'x'
+=== class A:
+class A:
+  __slots__ = ('x',)
+r=A.x
+print(r)
+---
+<member 'x' of 'A' objects>
+=== TypeError: object() takes no arguments
+object(1)
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    object(1)
+    ~~~~~~^^^
+TypeError: object() takes no arguments
+=== AttributeError: 'object' object has no attribute 'x'
+r=object().x
+print(r)
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    r=object().x
+      ^^^^^^^^^^
+AttributeError: 'object' object has no attribute 'x'
+=== AttributeError: 'object' object has no attribute 'x' and no __dict__ f
+object().x = 1
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    object().x = 1
+    ^^^^^^^^^^
+AttributeError: 'object' object has no attribute 'x' and no __dict__ for setting new attributes
+=== TypeError: type() takes 1 or 3 arguments
+type(1,2)
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    type(1,2)
+    ~~~~^^^^^
+TypeError: type() takes 1 or 3 arguments
+=== TypeError: A.__init_subclass__() takes no keyword arguments
+type('A', (), {}, x=1)
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    type('A', (), {}, x=1)
+    ~~~~^^^^^^^^^^^^^^^^^^
+TypeError: A.__init_subclass__() takes no keyword arguments
+=== r=type('A', (int,), {'a': 1})(5)
+r=type('A', (int,), {'a': 1})(5)
+print(r)
+---
+5
+=== TypeError: type.__new__() argument 2 must be tuple, not int
+type('A', 5, {})
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    type('A', 5, {})
+    ~~~~^^^^^^^^^^^^
+TypeError: type.__new__() argument 2 must be tuple, not int
+=== TypeError: type.__new__() argument 1 must be str, not int
+type(5, (), {})
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    type(5, (), {})
+    ~~~~^^^^^^^^^^^
+TypeError: type.__new__() argument 1 must be str, not int
+=== class A: (2)
+class A:
+  def __init_subclass__(cls, a): print(a)
+class B(A, a=1): pass
+---
+1
+=== TypeError: B.__init_subclass__() takes no keyword arguments
+class B(object, a=1): pass
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    class B(object, a=1): pass
+TypeError: B.__init_subclass__() takes no keyword arguments
+=== TypeError: NoneType takes no arguments
+type(None)(1)
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    type(None)(1)
+    ~~~~~~~~~~^^^
+TypeError: NoneType takes no arguments
+=== TypeError: cannot create 'builtin_function_or_method' instances (2)
+type(len)()
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    type(len)()
+    ~~~~~~~~~^^
+TypeError: cannot create 'builtin_function_or_method' instances
+=== TypeError: cannot create 'list_iterator' instances
+type(iter([]))()
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    type(iter([]))()
+    ~~~~~~~~~~~~~~^^
+TypeError: cannot create 'list_iterator' instances
+=== AttributeError: 'function' object has no attribute 'x'
+(lambda: 1).x
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    (lambda: 1).x
+AttributeError: 'function' object has no attribute 'x'
+=== AttributeError: property 'p' of 'A' object has no setter
+class A:
+  @property
+  def p(self): return 1
+A().p = 5
+---
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    A().p = 5
+    ^^^^^
+AttributeError: property 'p' of 'A' object has no setter
+=== AttributeError: property 'p' of 'A' object has no deleter
+class A:
+  @property
+  def p(self): return 1
+del A().p
+---
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    del A().p
+        ^^^^^
+AttributeError: property 'p' of 'A' object has no deleter
+=== AttributeError: property 'p' of 'A' object has no getter
+class A:
+  p = property()
+A().p
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    A().p
+AttributeError: property 'p' of 'A' object has no getter
+=== TypeError: unsupported operand type(s) for +: 'A' and 'int'
+class A: pass
+A() + 1
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    A() + 1
+    ~~~~^~~
+TypeError: unsupported operand type(s) for +: 'A' and 'int'
+=== TypeError: 'A' object is not callable
+class A: pass
+A()()
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    A()()
+    ~~~^^
+TypeError: 'A' object is not callable
+=== TypeError: 'A' object is not subscriptable
+class A: pass
+A()[1]
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    A()[1]
+    ~~~^^^
+TypeError: 'A' object is not subscriptable
+=== TypeError: object of type 'A' has no len()
+class A: pass
+len(A())
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    len(A())
+    ~~~^^^^^
+TypeError: object of type 'A' has no len()
+=== TypeError: 'A' object is not iterable
+class A: pass
+for x in A(): pass
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    for x in A(): pass
+             ~^^
+TypeError: 'A' object is not iterable
+=== TypeError: '<' not supported between instances of 'A' and 'A'
+class A: pass
+r = A() < A()
+print(r)
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    r = A() < A()
+        ^^^^^^^^^
+TypeError: '<' not supported between instances of 'A' and 'A'
+=== class A: pass
+class A: pass
+r = A() == A()
+print(r)
+---
+False
+=== class A(list):
+class A(list):
+  def __init__(self, x): self.x = x
+a=A(5)
+a.append(1)
+r=(a, a.x, len(a), a==[1])
+print(r)
+---
+([1], 5, 1, True)
+=== class A(int):
+class A(int):
+  def __new__(cls, x): return super().__new__(cls, x+1)
+r=(A(5), A(5)+1, type(A(5)+1), repr(A(5)))
+print(r)
+---
+(6, 7, <class 'int'>, '6')
+=== class A(dict): pass
+class A(dict): pass
+r=A(a=1), A([(1,2)])
+print(r)
+---
+({'a': 1}, {1: 2})
+=== class A(str): pass
+class A(str): pass
+r=A('x').upper(), A(5), A('x')+A('y'), type(A('x')+A('y'))
+print(r)
+---
+('X', '5', 'xy', <class 'str'>)
+=== class A(Exception): pass
+class A(Exception): pass
+r=repr(A(1,2)), str(A(1,2)), A(1).args
+print(r)
+---
+('A(1, 2)', '(1, 2)', (1,))
+=== class A(Exception):
+class A(Exception):
+  def __init__(self, x): self.x=x
+r=repr(A(1)), str(A(1)), A(1).args
+print(r)
+---
+('A(1)', '1', (1,))
+=== TypeError: ValueError() takes no keyword arguments
+ValueError(a=1)
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    ValueError(a=1)
+    ~~~~~~~~~~^^^^^
+TypeError: ValueError() takes no keyword arguments
+=== TypeError: A() takes no keyword arguments
+class A(Exception): pass
+A(a=1)
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    A(a=1)
+    ~^^^^^
+TypeError: A() takes no keyword arguments
+=== class A(Exception): (2)
+class A(Exception):
+  def __init__(self, a): self.a=a
+r=repr(A(a=1))
+print(r)
+---
+A()
+=== r=ImportError('x', name='n').name
+r=ImportError('x', name='n').name
+print(r)
+---
+n
+=== r=isinstance(1, (int, 5))
+r=isinstance(1, (int, 5))
+print(r)
+---
+True
+=== TypeError: isinstance() arg 2 must be a type, a tuple of types, or a u
+r=isinstance('', (int, 5))
+print(r)
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    r=isinstance('', (int, 5))
+TypeError: isinstance() arg 2 must be a type, a tuple of types, or a union
+=== TypeError: isinstance() argument 2 cannot be a parameterized generic
+r=isinstance(1, list[int])
+print(r)
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    r=isinstance(1, list[int])
+TypeError: isinstance() argument 2 cannot be a parameterized generic
+=== r=isinstance(1, int|str)
+r=isinstance(1, int|str)
+print(r)
+---
+True
+=== r=issubclass(int, (str, int))
+r=issubclass(int, (str, int))
+print(r)
+---
+True
+=== TypeError: issubclass() arg 2 must be a class, a tuple of classes, or
+r=issubclass(int, 5)
+print(r)
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    r=issubclass(int, 5)
+TypeError: issubclass() arg 2 must be a class, a tuple of classes, or a union
+=== TypeError: can only assign string to A.__name__, not 'int'
+class A: pass
+A.__name__ = 5
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    A.__name__ = 5
+    ^^^^^^^^^^
+TypeError: can only assign string to A.__name__, not 'int'
+=== TypeError: __class__ must be set to a class, not 'int' object
+class A: pass
+A().__class__ = 5
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    A().__class__ = 5
+    ^^^^^^^^^^^^^
+TypeError: __class__ must be set to a class, not 'int' object
+=== TypeError: cannot set 'x' attribute of immutable type 'int'
+int.x = 5
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    int.x = 5
+    ^^^^^
+TypeError: cannot set 'x' attribute of immutable type 'int'
+=== TypeError: cannot set 'x' attribute of immutable type 'int' (2)
+del int.x
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    del int.x
+        ^^^^^
+TypeError: cannot set 'x' attribute of immutable type 'int'
+=== AttributeError: type object 'A' has no attribute 'x'
+class A: pass
+del A.x
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    del A.x
+        ^^^
+AttributeError: type object 'A' has no attribute 'x'
+=== AttributeError: 'A' object has no attribute 'x' (2)
+class A: pass
+del A().x
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    del A().x
+        ^^^^^
+AttributeError: 'A' object has no attribute 'x'
+=== AttributeError: 'A' object has no attribute 'x' (3)
+class A: x = 1
+del A().x
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    del A().x
+        ^^^^^
+AttributeError: 'A' object has no attribute 'x'
+=== class M(type):
+class M(type):
+  def __call__(cls, *a): return a
+class A(metaclass=M): pass
+r=A(1,2)
+print(r)
+---
+(1, 2)
+=== class M(type): (2)
+class M(type):
+  def __new__(m, n, b, d, **k): print(n, b, sorted(d)); return super().__new__(m, n, b, d)
+class A(metaclass=M, z=1): x = 1
+r=A
+print(r)
+---
+A () ['__firstlineno__', '__module__', '__qualname__', '__static_attributes__', 'x']
+<class '__main__.A'>
+=== RuntimeError: super(): no arguments (2)
+super()
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    super()
+    ~~~~~^^
+RuntimeError: super(): no arguments
+=== TypeError: unhashable type: 'A'
+class A:
+  def __eq__(self, o): return True
+hash(A())
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    hash(A())
+    ~~~~^^^^^
+TypeError: unhashable type: 'A'
+=== TypeError: __bool__ should return bool, returned int
+class A:
+  def __bool__(self): return 5
+bool(A())
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    bool(A())
+    ~~~~^^^^^
+TypeError: __bool__ should return bool, returned int
+=== ValueError: __len__() should return >= 0
+class A:
+  def __len__(self): return -1
+bool(A())
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    bool(A())
+    ~~~~^^^^^
+ValueError: __len__() should return >= 0
+=== TypeError: 'str' object cannot be interpreted as an integer
+class A:
+  def __len__(self): return 'a'
+len(A())
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    len(A())
+    ~~~^^^^^
+TypeError: 'str' object cannot be interpreted as an integer
+=== TypeError: __index__ returned non-int (type str)
+class A:
+  def __index__(self): return 'a'
+[1][A()]
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    [1][A()]
+    ~~~^^^^^
+TypeError: __index__ returned non-int (type str)
+=== TypeError: __str__ returned non-string (type int)
+class A:
+  def __str__(self): return 5
+str(A())
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    str(A())
+    ~~~^^^^^
+TypeError: __str__ returned non-string (type int)
+=== TypeError: __repr__ returned non-string (type int)
+class A:
+  def __repr__(self): return 5
+repr(A())
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    repr(A())
+    ~~~~^^^^^
+TypeError: __repr__ returned non-string (type int)
+=== TypeError: iter() returned non-iterator of type 'int'
+class A:
+  def __iter__(self): return 5
+iter(A())
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    iter(A())
+    ~~~~^^^^^
+TypeError: iter() returned non-iterator of type 'int'
+=== TypeError: __hash__ method should return an integer
+class A:
+  def __hash__(self): return 'a'
+hash(A())
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    hash(A())
+    ~~~~^^^^^
+TypeError: __hash__ method should return an integer
+=== class A: (3)
+class A:
+  def __call__(self, x): return x
+r=A()(5)
+print(r)
+---
+5
+=== class A: (4)
+class A:
+  def __contains__(self, x): return x
+r=5 in A(), 0 in A()
+print(r)
+---
+(True, False)
+=== class A: (5)
+class A:
+  def __getattr__(self, n): return n
+r=A().foo
+print(r)
+---
+foo
+=== class A: (6)
+class A:
+  def __getitem__(self, n): return n
+r=A()[1:2], A()[1,2]
+print(r)
+---
+(slice(1, 2, None), (1, 2))
+=== r = property(len).fget
+r = property(len).fget
+print(r)
+---
+<built-in function len>
+=== class A: (7)
+class A:
+  x: int = 5
+r=A.__annotations__
+print(r)
+---
+{'x': <class 'int'>}
+=== AttributeError: type object 'A' has no attribute 'x' (2)
+class A:
+  x: int
+r=A.x
+print(r)
+---
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    r=A.x
+      ^^^
+AttributeError: type object 'A' has no attribute 'x'

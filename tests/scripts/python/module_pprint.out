@@ -1,0 +1,139 @@
+{'name': 'a rather long name for this',
+ 'nested': {'a': {1, 2, 3}, 'b': (1, 2)},
+ 'numbers': [0,
+             1,
+             2,
+             3,
+             4,
+             5,
+             6,
+             7,
+             8,
+             9,
+             10,
+             11,
+             12,
+             13,
+             14,
+             15,
+             16,
+             17,
+             18,
+             19,
+             20,
+             21,
+             22,
+             23,
+             24,
+             25,
+             26,
+             27,
+             28,
+             29],
+ 'text': 'The quick brown fox jumps over the lazy dog, again and again, until '
+         'the line is full.'}
+{'name': 'a rather long name for this',
+ 'nested': {'a': {1, 2, 3},
+            'b': (1, 2)},
+ 'numbers': [0, 1, 2, 3, 4, 5, 6, 7, 8,
+             9, 10, 11, 12, 13, 14, 15,
+             16, 17, 18, 19, 20, 21, 22,
+             23, 24, 25, 26, 27, 28,
+             29],
+ 'text': 'The quick brown fox jumps '
+         'over the lazy dog, again and '
+         'again, until the line is '
+         'full.'}
+{   'name': 'a rather long name for this',
+    'numbers': [   0,
+                   1,
+                   2,
+                   3,
+                   4,
+                   5,
+                   6,
+                   7,
+                   8,
+                   9,
+                   10,
+                   11,
+                   12,
+                   13,
+                   14,
+                   15,
+                   16,
+                   17,
+                   18,
+                   19,
+                   20,
+                   21,
+                   22,
+                   23,
+                   24,
+                   25,
+                   26,
+                   27,
+                   28,
+                   29],
+    'nested': {'b': (1, 2), 'a': {1, 2, 3}},
+    'text': 'The quick brown fox jumps over the lazy dog, '
+            'again and again, until the line is full.'}
+{'z': 1, 'a': 2}
+[Item(name='x',
+      price=5,
+      tags=['long tag',
+            'long tag',
+            'long tag',
+            'long tag',
+            'long tag',
+            'long tag']),
+ Item(name='y', price=0, tags=[])]
+[OrderedDict({'b': 1, 'a': 2}),
+ defaultdict(<class 'int'>, {'k': 1}),
+ Counter({'l': 2, 'h': 1, 'e': 1, 'o': 1}),
+ deque([0, 1, 2, 3, 4]),
+ P(x=1, y=2),
+ ChainMap({'a': 1}, {'b': 2}),
+ namespace(a=1,
+           b='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'),
+ mappingproxy({'q': 1})]
+[1, <Recursion on list with True False True {'a': 2, 'b': 1}
+{'a': {'b': {...}}}
+1_234_567
+(b'bytes bytes bytes bytes bytes bytes bytes bytes bytes bytes bytes bytes byte'
+ b's bytes bytes bytes bytes bytes bytes bytes ')
+('a\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'ba\n'
+ 'b')
+{None: 4, 2: 3, (1, 'a'): 1}
+[['aaaaaaaa',
+  'bbbbbbbb'],
+ ['cccccccc']]

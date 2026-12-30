@@ -1,0 +1,15 @@
+namespace(a=1, b='x', c=[1, 2]) 1 {'a': 1, 'b': 'x', 'c': [1, 2]} True
+namespace(a=1, b='x') False
+AttributeError | 'types.SimpleNamespace' object has no attribute 'missing'
+{'a': 1, 'b': 2} 1 ['a', 'b'] 2 True {'a': 1, 'b': 2} 0
+AttributeError | 'mappingproxy' object has no attribute 'update'
+KeyError | 'z'
+True True True
+True True True
+True True True
+True True <class 'types.UnionType'>
+D (<class 'types.D'>, <class '__main__.C'>, <class 'object'>) 5 10
+(<class 'list'>, <class '__main__.C'>) (<class '__main__.C'>,)
+(5, 6) 5
+<module 'made'> made A module. 3
+True True

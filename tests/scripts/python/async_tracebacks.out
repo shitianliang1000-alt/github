@@ -1,0 +1,260 @@
+== f1
+1
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 16, in f1
+    async for x in nums():
+        y = x
+        print(y)
+  File "async_tracebacks.py", line 7, in nums
+    raise ValueError("no more")
+ValueError: no more
+
+== f2
+1
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 20, in f2
+    async for x in nums(): print(x)
+  File "async_tracebacks.py", line 7, in nums
+    raise ValueError("no more")
+ValueError: no more
+
+== f3
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 22, in f3
+    return [x async for x in nums()]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "async_tracebacks.py", line 7, in nums
+    raise ValueError("no more")
+ValueError: no more
+
+== f4
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 24, in f4
+    return [(x,
+           ^^^^
+             5) for y in range(3) async for x in nums()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            if x > 0]
+            ^^^^^^^^^
+  File "async_tracebacks.py", line 7, in nums
+    raise ValueError("no more")
+ValueError: no more
+
+== f5
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 28, in f5
+    async for x in 5: pass
+                   ^
+TypeError: 'async for' requires an object with __aiter__ method, got int
+
+== f6
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 30, in f6
+    async with R(1, 0) as r: print(r)
+               ~^^^^^^
+  File "async_tracebacks.py", line 11, in __aenter__
+    if self.a: raise ValueError("enter")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: enter
+
+== f7
+in
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 32, in f7
+    async with R(0, 0) as q, R(0, 1) as r:
+                             ~^^^^^^
+  File "async_tracebacks.py", line 14, in __aexit__
+    if self.b: raise ValueError("exit")
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: exit
+
+== f8
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 36, in f8
+    1 / 0
+    ~~^~~
+ZeroDivisionError: division by zero
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 35, in f8
+    async with R(0, 1) as r:
+               ~^^^^^^
+  File "async_tracebacks.py", line 14, in __aexit__
+    if self.b: raise ValueError("exit")
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: exit
+
+== f9
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 39, in f9
+    1 / 0
+    ~~^~~
+ZeroDivisionError: division by zero
+
+== f10
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 41, in f10
+    async with R(0, 1) as r:
+               ~^^^^^^
+  File "async_tracebacks.py", line 14, in __aexit__
+    if self.b: raise ValueError("exit")
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: exit
+
+== f11
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 44, in f11
+    async with 5 as r:
+               ^
+TypeError: 'int' object does not support the asynchronous context manager protocol
+
+== f12
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 48, in f12
+    await bad(3))
+    ^^^^^^^^^^^^
+  File "async_tracebacks.py", line 4, in bad
+    raise ValueError(x)
+ValueError: 3
+
+== f13
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 50, in f13
+    await 5
+TypeError: object int can't be used in 'await' expression
+
+== f14
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 53, in f14
+    async for z in g: pass
+  File "async_tracebacks.py", line 52, in <genexpr>
+    g = (await bad(x) for x in range(3))
+         ^^^^^^^^^^^^
+  File "async_tracebacks.py", line 4, in bad
+    raise ValueError(x)
+ValueError: 0
+
+== f15
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 56, in f15
+    async with R(0, i) as r:
+               ~^^^^^^
+  File "async_tracebacks.py", line 14, in __aexit__
+    if self.b: raise ValueError("exit")
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: exit
+
+== f16
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 60, in f16
+    return {x: await bad(x) for x in range(3)}
+               ^^^^^^^^^^^^
+  File "async_tracebacks.py", line 4, in bad
+    raise ValueError(x)
+ValueError: 0
+
+== f17
+ValueError: b
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 63, in f17
+    raise KeyError("a") from ValueError("b")
+KeyError: 'a'
+
+== f18
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 66, in f18
+    await bad(1)
+  File "async_tracebacks.py", line 4, in bad
+    raise ValueError(x)
+ValueError: 1
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 68, in f18
+    await bad(2)
+  File "async_tracebacks.py", line 4, in bad
+    raise ValueError(x)
+ValueError: 2
+
+== f19
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 70, in f19
+    async for (a, b) in nums(): pass
+              ^^^^^^
+TypeError: cannot unpack non-iterable int object
+
+== f20
+Traceback (most recent call last):
+  File "async_tracebacks.py", line 78, in <module>
+    f().send(None)
+    ~~~~~~~~^^^^^^
+  File "async_tracebacks.py", line 74, in f20
+    await anext(nums()); g = nums(); await anext(g); await anext(g)
+                                                     ^^^^^^^^^^^^^^
+  File "async_tracebacks.py", line 7, in nums
+    raise ValueError("no more")
+ValueError: no more
+

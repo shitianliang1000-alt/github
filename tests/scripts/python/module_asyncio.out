@@ -1,0 +1,146 @@
+a starts
+b starts
+c starts
+b ends
+c ends
+a ends
+['A', 'B', 'C']
+True
+first Task-5 False
+d starts
+e starts
+d ends
+e ends
+D E True D
+f starts
+caught bad 0.01
+g starts
+f ends
+g ends
+[ValueError('bad 0.01'), 'G']
+h starts
+timeout TimeoutError()
+i starts
+j starts
+i ends
+1 1
+cancelled
+l
+k
+n
+m
+o starts
+p starts
+p ends
+o ends
+O P
+q starts
+group (ValueError('bad 0.01'),)
+r starts
+timeout True
+6
+s starts
+s ends
+S
+x
+1 Task-1
+put p 0 1
+c got ('p', 0)
+put p 1 1
+c got ('p', 1)
+put p 2 1
+c got ('p', 2)
+put p 3 1
+c got ('p', 3)
+in 0 True
+out 0
+in 1 True
+out 1
+in 2 True
+out 2
+now 1 0
+now 2 1
+now 1 2
+now 2 3
+now 1 4
+waits 0
+waits 1
+waits 2
+set
+goes 0
+goes 1
+goes 2
+took 0 0
+took 1 1
+took 2 2
+before 0
+before 1
+before 2
+after 2 2
+after 0 0
+after 1 1
+[1, 2, 3]
+[2, 1, 3]
+empty QueueEmpty()
+full QueueFull()
+<Queue maxsize=2 _queue=[1, 2] tasks=2>
+QueueShutDown()
+1 2
+QueueShutDown()
+slow cancelled
+slow cleanup
+CancelledError('stop it') True <Task cancelled name='Task-46' coro=<slow() done, defined at module_asyncio.py:145>>
+7 <Future finished result=7>
+True
+before
+soon
+InvalidStateError('invalid state')
+InvalidStateError('Result is not set.')
+InvalidStateError('Exception is not set.')
+CancelledError()
+True ValueError('oops')
+oops
+True True False
+slow cancelled
+slow cleanup
+end
+run raised oops
+3
+[1, 2]
+Event loop stopped before Future completed.
+Event loop is closed
+r1 r2
+asyncio.run() cannot be called from a running event loop
+ValueError a coroutine was expected, got 
+ValueError a coroutine was expected, got 
+True False
+outer CancelledError()
+main CancelledError() None
+CancelledError('c')
+CancelledError()
+CancelledError()
+CancelledError()
+CancelledError()
+CancelledError()
+CancelledError()
+CancelledError()
+CancelledError()
+CancelledError('m1')
+CancelledError('m1')
+CancelledError()
+outer CancelledError()
+0 main CancelledError() None
+outer CancelledError()
+1 main CancelledError() None
+outer CancelledError('c')
+2 main CancelledError('c') None
+outer CancelledError('c')
+3 main CancelledError('c') None
+outer CancelledError()
+4 main CancelledError() None
+outer CancelledError()
+5 main CancelledError() None
+outer CancelledError('c')
+6 main CancelledError('c') None
+outer CancelledError('c')
+7 main CancelledError('c') None

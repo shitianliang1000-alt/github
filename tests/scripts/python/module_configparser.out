@@ -1,0 +1,313 @@
+['server', 'Other Section'] localhost   ; not a comment /opt/data 8080 8080 2.5 True False 'one\ntwo\n\nthree' '' 3 100%
+['host', 'port', 'path', 'debug', 'long', 'empty', 'base', 'level']
+[('base', '/opt'), ('level', '3'), ('host', 'localhost   ; not a comment'), ('port', '8080'), ('path', '/opt/data'), ('debug', 'yes'), ('long', 'one\ntwo\n\nthree'), ('empty', '')]
+{'host': 'localhost   ; not a comment', 'port': '8080', 'path': '/opt/data', 'debug': 'yes', 'long': 'one\ntwo\n\nthree', 'empty': '', 'base': '/opt', 'level': '3'}
+True
+False
+True
+False
+{'base': '/opt', 'level': '3'}
+['DEFAULT', 'server', 'Other Section']
+3
+<Section: server>
+('InterpolationMissingOptionError', "Bad value substitution: option 'name' in section 'Other Section' contains an interpolation key 'host' which is not a valid option name. Raw value: '%(host)s'") ('NoSectionError', "No section: 'nope'") ('NoOptionError', "No option 'nope' in section: 'server'") F None None D 7 ('ValueError', "invalid literal for int() with base 10: 'localhost   ; not a comment'") ('ValueError', 'Not a boolean: localhost   ; not a comment') ('KeyError', "'zzz'") ('KeyError', "'zzz'") %(base)s/data /v/data True
+('DuplicateSectionError', "Section 'e' already exists") ('ValueError', "Invalid section name: 'DEFAULT'") ('TypeError', 'option values must be strings') ('NoSectionError', "No section: 'zz'") ('ValueError', "invalid interpolation syntax in '50%' at position 2") None ('TypeError', 'section names must be strings') True False True False ('NoSectionError', "No section: 'zz'")
+[DEFAULT]
+base = /opt
+level = 3
+
+[server]
+host = localhost   ; not a comment
+port = 8080
+path = %(base)s/data
+debug = yes
+long = one
+	two
+	
+	three
+empty = 
+
+[Other Section]
+x = 1
+y = 2.5
+flag = Off
+name = %(host)s
+percent = 100%%
+
+[new]
+b = two
+c = 3
+d = 4
+x = %(a)s%%
+
+
+[DEFAULT]
+base=/opt
+level=3
+
+[server]
+host=localhost   ; not
+['t.ini'] ['t.ini'] two
+<Section: new> ['server', 'Other Section']
+['Other Section'] ('ValueError', 'Cannot remove the default section.') Other Section
+'a=1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'a=1'") []
+    ('MissingSectionHeaderError', "File contains no section headers.\nfile: 'src', line: 1\n'a=1'") []
+'[s]\nnovalue\n' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  2]: 'novalue\\n'") [('s', [])]
+    None [('s', [('novalue', None)])]
+'[s]\na=1\na=2' ('DuplicateOptionError', "While reading from '<string>' [line  3]: option 'a' in section 's' already exists") [('s', [('a', '1')])]
+    None [('s', [('a', '2')])]
+'[s]\n[s]' ('DuplicateSectionError', "While reading from '<string>' [line  2]: section 's' already exists") [('s', [])]
+    None [('s', [])]
+'[s]\n=5\nx' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  2]: '=5\\n'\n\t[line  3]: 'x'") [('s', [('', '5')])]
+    ('ParsingError', "Source contains parsing errors: 'src'\n\t[line  2]: '=5\\n'") [('s', [('', '5'), ('x', None)])]
+'  [s]\n  a=1\n    b=2\nc=3' None [('s', [('a', '1\nb=2'), ('c', '3')])]
+    None [('s', [('a', '1\nb=2'), ('c', '3')])]
+'[s]\na=1\n b=2' None [('s', [('a', '1\nb=2')])]
+    None [('s', [('a', '1\nb=2')])]
+'[s\na=1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[s\\n'") []
+    ('MissingSectionHeaderError', "File contains no section headers.\nfile: 'src', line: 1\n'[s\\n'") []
+'[]\na=1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[]\\n'") []
+    ('MissingSectionHeaderError', "File contains no section headers.\nfile: 'src', line: 1\n'[]\\n'") []
+'[s]\na = %(b)s' None [('s', ('InterpolationMissingOptionError', "Bad value substitution: option 'a' in section 's' contains an interpolation key 'b' which is not a valid option name. Raw value: '%(b)s'"))]
+    None [('s', [('a', '%(b)s')])]
+'[s]\na = %(a)s' None [('s', ('InterpolationDepthError', "Recursion limit exceeded in value substitution: option 'a' in section 's' contains an interpolation key which cannot be substituted in 10 steps. Raw value: '%(a)s'"))]
+    None [('s', [('a', '%(a)s')])]
+'[s]\na = %x' None [('s', ('InterpolationSyntaxError', "'%' must be followed by '%' or '(', found: '%x'"))]
+    None [('s', [('a', '%x')])]
+'[s]\na = %(b' None [('s', ('InterpolationSyntaxError', "bad interpolation variable reference '%(b'"))]
+    None [('s', [('a', '%(b')])]
+'[s]\na:b=c' None [('s', [('a', 'b=c')])]
+    None [('s', [('a', 'b=c')])]
+'[s]\na = b # c' None [('s', [('a', 'b # c')])]
+    None [('s', [('a', 'b')])]
+'[s] trailing\na=1' None [('s', [('a', '1')])]
+    None [('s', [('a', '1')])]
+'[a]b]\nx=1' None [('a]b', [('x', '1')])]
+    None [('a]b', [('x', '1')])]
+'' None []
+    None []
+'[s]\nk = \\n' None [('s', [('k', '\\n')])]
+    None [('s', [('k', '\\n')])]
+'\ufeff[s]\na=1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'\\ufeff[s]\\n'") []
+    ('MissingSectionHeaderError', "File contains no section headers.\nfile: 'src', line: 1\n'\\ufeff[s]\\n'") []
+'[s]\n a=1\nb=2' None [('s', [('a', '1'), ('b', '2')])]
+    None [('s', [('a', '1'), ('b', '2')])]
+'[s]\na\n b' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  2]: 'a\\n'\n\t[line  3]: ' b'") [('s', [])]
+    ('MultilineContinuationError', "Key without value continued with an indented line.\nfile: 'src', line: 3\n' b'") [('s', [('a', None)])]
+'[s]\na =\n b\n c\n\nd=1' None [('s', [('a', '\nb\nc'), ('d', '1')])]
+    None [('s', [('a', '\nb\nc'), ('d', '1')])]
+{'x': '1', 'y': '112$', 'w': '12', 'v': ('InterpolationMissingOptionError', "Bad value substitution: option 'v' in section 'a' contains an interpolation key 'n' which is not a valid option name. Raw value: '${n}'"), 'u': ('InterpolationSyntaxError', "'$' must be followed by '$' or '{', found: '$x'"), 't': ('InterpolationSyntaxError', "More than one ':' found: ''"), 's': ('InterpolationDepthError', "Recursion limit exceeded in value substitution: option 's' in section 'a' contains an interpolation key which cannot be substituted in 10 steps. Raw value: '${s}'")} ('ValueError', "invalid interpolation syntax in '$5' at position 0") None
+['1', '2', '3'] ['1', '2', '3'] None {'flag': None, 'url': 'a:b', 'l': '1,2,3', 'p': '%z', 'k': '1'} ['d'] ['boolean', 'float', 'int', 'list']
+[DEFAULT]
+k = 1
+
+[s]
+flag
+url = a:b
+l = 1,2,3
+p = %z
+
+
+{'Key': '1', 'Other': 'x'} ['Key', 'Other']
+['KeY']
+None None 3 ('TypeError', "interpolation= must be None or an instance of Interpolation; got an object of type <class 'int'>") [] None 1 ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<???>', line: 1\n'x'") ('TypeError', 'option values must be strings')
+1 [<UNNAMED_SECTION>, 's']
+a = 1
+
+[s]
+b = 2
+
+ ('TypeError', 'section names must be strings')
+No section: 'a' No section: 'a' ('a',)
+No option 'o' in section: 's' No option 'o' in section: 's' ('o', 's')
+Section 's' already exists Section 's' already exists ('s', None, None)
+While reading from 'f' [line  3]: section 's' already exists While reading from 'f' [line  3]: section 's' already exists ('s', 'f', 3)
+Option 'o' in section 's' already exists Option 'o' in section 's' already exists ('s', 'o', None, None)
+While reading from 'f' [line 12]: option 'o' in section 's' already exists While reading from 'f' [line 12]: option 'o' in section 's' already exists ('s', 'o', 'f', 12)
+File contains no section headers.
+file: 'f', line: 1
+'x' File contains no section headers.
+file: 'f', line: 1
+'x' ('f', 1, 'x')
+Recursion limit exceeded in value substitution: option 'o' in section 's' contains an interpolation key which cannot be substituted in 10 steps. Raw value: 'v' Recursion limit exceeded in value substitution: option 'o' in section 's' contains an interpolation key which cannot be substituted in 10 steps. Raw value: 'v' ('o', 's', 'v')
+'[DEFAULT]\nq=\n\n[b]\n[a]\n x = 1\nq=' None [('b', [('q', '')]), ('a', [('q', ''), ('x', '1')])] {'q': ''}
+'[DEFAULT]\nq=\n\n[b]\n[a]\n x = 1\nq=' None [('b', [('q', '')]), ('a', [('q', ''), ('x', '1')])] {'q': ''}
+'[DEFAULT]\nq=\n\n[b]\n[a]\n x = 1\nq=' None [('b', [('q', '')]), ('a', [('q', ''), ('x', '1')])] {'q': ''}
+'x=2 ; e\n; d\n[a]\n\nq=\nz\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x=2 ; e\\n'") [] {}
+'x=2 ; e\n; d\n[a]\n\nq=\nz\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x=2 ; e\\n'") [] {}
+'x=2 ; e\n; d\n[a]\n\nq=\nz\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x=2 ; e\\n'") [] {}
+'[c] d\nx = 1\nz\n[c] d\n' ('DuplicateSectionError', "While reading from '<string>' [line  4]: section 'c' already exists") [('c', [('x', '1')])] {}
+'[c] d\nx = 1\nz\n[c] d\n' None [('c', [('x', '1'), ('z', '')])] {}
+'[c] d\nx = 1\nz\n[c] d\n' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  3]: 'z\\n'") [('c', [('x', '1')])] {}
+'[DEFAULT]\n\t t\n; d\n[DEFAULT]\nx=2 ; e\n\t t' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  2]: '\\t t\\n'") [] {'x': '2 ; e\nt'}
+'[DEFAULT]\n\t t\n; d\n[DEFAULT]\nx=2 ; e\n\t t' None [] {'t': None, 'x': '2\nt'}
+'[DEFAULT]\n\t t\n; d\n[DEFAULT]\nx=2 ; e\n\t t' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  2]: '\\t t\\n'") [] {'x': '2 ; e\nt'}
+'\n[a\nx = 1\nz\n# c\nx = 1\n[b]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'[a\\n'") [] {}
+'\n[a\nx = 1\nz\n# c\nx = 1\n[b]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'[a\\n'") [] {}
+'\n[a\nx = 1\nz\n# c\nx = 1\n[b]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'[a\\n'") [] {}
+'z\nx=2 ; e\nq=\nz\nr = 5%%' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'z\\n'") [] {}
+'z\nx=2 ; e\nq=\nz\nr = 5%%' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'z\\n'") [] {}
+'z\nx=2 ; e\nq=\nz\nr = 5%%' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'z\\n'") [] {}
+'r = 5%%\n[a]\nx=2 ; e\n  more\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'r = 5%%\n[a]\nx=2 ; e\n  more\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'r = 5%%\n[a]\nx=2 ; e\n  more\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'x=2 ; e\nx = 1\n[DEFAULT]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x=2 ; e\\n'") [] {}
+'x=2 ; e\nx = 1\n[DEFAULT]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x=2 ; e\\n'") [] {}
+'x=2 ; e\nx = 1\n[DEFAULT]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x=2 ; e\\n'") [] {}
+'r = 5%%\nz\nx = 1\n\n# c' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'r = 5%%\nz\nx = 1\n\n# c' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'r = 5%%\nz\nx = 1\n\n# c' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'z\nk = v = w\nq=\n  more\n x = 1\nz' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'z\\n'") [] {}
+'z\nk = v = w\nq=\n  more\n x = 1\nz' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'z\\n'") [] {}
+'z\nk = v = w\nq=\n  more\n x = 1\nz' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'z\\n'") [] {}
+'r = 5%%\n[a]\nz\ny: %(x)s\n[a]\n; d\n[c] d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'r = 5%%\n[a]\nz\ny: %(x)s\n[a]\n; d\n[c] d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'r = 5%%\n[a]\nz\ny: %(x)s\n[a]\n; d\n[c] d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'# c\nx=2 ; e\nk = v = w\nr = 5%%\nk = v = w\n# c' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'x=2 ; e\\n'") [] {}
+'# c\nx=2 ; e\nk = v = w\nr = 5%%\nk = v = w\n# c' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'x=2 ; e\\n'") [] {}
+'# c\nx=2 ; e\nk = v = w\nr = 5%%\nk = v = w\n# c' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'x=2 ; e\\n'") [] {}
+'q=\n[b]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'q=\\n'") [] {}
+'q=\n[b]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'q=\\n'") [] {}
+'q=\n[b]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'q=\\n'") [] {}
+'\t t\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'\\t t\\n'") [] {}
+'\t t\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'\\t t\\n'") [] {}
+'\t t\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'\\t t\\n'") [] {}
+'[a' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a'") [] {}
+'[a' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a'") [] {}
+'[a' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a'") [] {}
+'[DEFAULT]\n[a' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  2]: '[a'") [] {}
+'[DEFAULT]\n[a' None [] {'[a': None}
+'[DEFAULT]\n[a' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  2]: '[a'") [] {}
+'k = v = w\n[DEFAULT]\nr = 5%%\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'k = v = w\\n'") [] {}
+'k = v = w\n[DEFAULT]\nr = 5%%\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'k = v = w\\n'") [] {}
+'k = v = w\n[DEFAULT]\nr = 5%%\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'k = v = w\\n'") [] {}
+'# c\n\t t\n[DEFAULT]\nz' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'\\t t\\n'") [] {}
+'# c\n\t t\n[DEFAULT]\nz' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'\\t t\\n'") [] {}
+'# c\n\t t\n[DEFAULT]\nz' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'\\t t\\n'") [] {}
+'\n[a\nq=\ny: %(x)s\n[a]\n[a]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'[a\\n'") [] {}
+'\n[a\nq=\ny: %(x)s\n[a]\n[a]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'[a\\n'") [] {}
+'\n[a\nq=\ny: %(x)s\n[a]\n[a]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'[a\\n'") [] {}
+'x = 1\n\nx=2 ; e\nz\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1\\n'") [] {}
+'x = 1\n\nx=2 ; e\nz\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1\\n'") [] {}
+'x = 1\n\nx=2 ; e\nz\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1\\n'") [] {}
+'[a\n; d\nr = 5%%\n\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'[a\n; d\nr = 5%%\n\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'[a\n; d\nr = 5%%\n\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'q=\n\nq=\nq=' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'q=\\n'") [] {}
+'q=\n\nq=\nq=' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'q=\\n'") [] {}
+'q=\n\nq=\nq=' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'q=\\n'") [] {}
+' x = 1\nk = v = w\nq=\n# c' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+' x = 1\nk = v = w\nq=\n# c' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+' x = 1\nk = v = w\nq=\n# c' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+'[a\n; d\nx=2 ; e\ny: %(x)s\nk = v = w\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'[a\n; d\nx=2 ; e\ny: %(x)s\nk = v = w\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'[a\n; d\nx=2 ; e\ny: %(x)s\nk = v = w\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'k = v = w\nq=\ny: %(x)s' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'k = v = w\\n'") [] {}
+'k = v = w\nq=\ny: %(x)s' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'k = v = w\\n'") [] {}
+'k = v = w\nq=\ny: %(x)s' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'k = v = w\\n'") [] {}
+'# c\n[c] d\n[a]\n[a\n[b]\ny: %(x)s\n[a]' ('DuplicateSectionError', "While reading from '<string>' [line  7]: section 'a' already exists") [('c', []), ('a', []), ('b', ('InterpolationMissingOptionError', "Bad value substitution: option 'y' in section 'b' contains an interpolation key 'x' which is not a valid option name. Raw value: '%(x)s'"))] {}
+'# c\n[c] d\n[a]\n[a\n[b]\ny: %(x)s\n[a]' None [('c', []), ('a', [('[a', '')]), ('b', ('InterpolationMissingOptionError', "Bad value substitution: option 'y' in section 'b' contains an interpolation key 'x' which is not a valid option name. Raw value: '%(x)s'"))] {}
+'# c\n[c] d\n[a]\n[a\n[b]\ny: %(x)s\n[a]' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  4]: '[a\\n'") [('c', []), ('a', []), ('b', ('InterpolationMissingOptionError', "Bad value substitution: option 'y' in section 'b' contains an interpolation key 'x' which is not a valid option name. Raw value: '%(x)s'"))] {}
+'x = 1\nx=2 ; e\nx=2 ; e\nq=\n[b]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1\\n'") [] {}
+'x = 1\nx=2 ; e\nx=2 ; e\nq=\n[b]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1\\n'") [] {}
+'x = 1\nx=2 ; e\nx=2 ; e\nq=\n[b]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1\\n'") [] {}
+' x = 1\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+' x = 1\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+' x = 1\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+'[a]\n\t t\nr = 5%%\nq=\n[DEFAULT]' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  2]: '\\t t\\n'") [('a', [('r', '5%'), ('q', '')])] {}
+'[a]\n\t t\nr = 5%%\nq=\n[DEFAULT]' None [('a', [('t', ''), ('r', '5%'), ('q', '')])] {}
+'[a]\n\t t\nr = 5%%\nq=\n[DEFAULT]' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  2]: '\\t t\\n'") [('a', [('r', '5%'), ('q', '')])] {}
+'  more\nx = 1\nx=2 ; e\nx=2 ; e' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'  more\\n'") [] {}
+'  more\nx = 1\nx=2 ; e\nx=2 ; e' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'  more\\n'") [] {}
+'  more\nx = 1\nx=2 ; e\nx=2 ; e' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'  more\\n'") [] {}
+'  more\n; d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'  more\\n'") [] {}
+'  more\n; d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'  more\\n'") [] {}
+'  more\n; d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'  more\\n'") [] {}
+'[b]\nx = 1' None [('b', [('x', '1')])] {}
+'[b]\nx = 1' None [('b', [('x', '1')])] {}
+'[b]\nx = 1' None [('b', [('x', '1')])] {}
+'x = 1\n[b]\nq=\n[a\n[DEFAULT]\n[a]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1\\n'") [] {}
+'x = 1\n[b]\nq=\n[a\n[DEFAULT]\n[a]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1\\n'") [] {}
+'x = 1\n[b]\nq=\n[a\n[DEFAULT]\n[a]' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1\\n'") [] {}
+'[c] d\n x = 1\n[DEFAULT]\ny: %(x)s\n\n[a' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  6]: '[a'") [('c', [('y', '1'), ('x', '1')])] {'y': '%(x)s'}
+'[c] d\n x = 1\n[DEFAULT]\ny: %(x)s\n\n[a' None [('c', [('y', '1'), ('[a', ''), ('x', '1')])] {'y': '%(x)s', '[a': None}
+'[c] d\n x = 1\n[DEFAULT]\ny: %(x)s\n\n[a' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  6]: '[a'") [('c', [('y', '1'), ('x', '1')])] {'y': '%(x)s'}
+'[a]\n x = 1\nz\n[a' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  3]: 'z\\n'\n\t[line  4]: '[a'") [('a', [('x', '1')])] {}
+'[a]\n x = 1\nz\n[a' None [('a', [('x', '1'), ('z', ''), ('[a', '')])] {}
+'[a]\n x = 1\nz\n[a' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  3]: 'z\\n'\n\t[line  4]: '[a'") [('a', [('x', '1')])] {}
+'[a\n[a\n[c] d\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'[a\n[a\n[c] d\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'[a\n[a\n[c] d\n' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'[DEFAULT]\n# c\nx=2 ; e\n# c' None [] {'x': '2 ; e'}
+'[DEFAULT]\n# c\nx=2 ; e\n# c' None [] {'x': '2'}
+'[DEFAULT]\n# c\nx=2 ; e\n# c' None [] {'x': '2 ; e'}
+'[b]\n[DEFAULT]\nr = 5%%' None [('b', [('r', '5%')])] {'r': '5%%'}
+'[b]\n[DEFAULT]\nr = 5%%' None [('b', [('r', '5%')])] {'r': '5%%'}
+'[b]\n[DEFAULT]\nr = 5%%' None [('b', [('r', '5%')])] {'r': '5%%'}
+'\n\n\nq=\n\t t\n[a\nx=2 ; e' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 4\n'q=\\n'") [] {}
+'\n\n\nq=\n\t t\n[a\nx=2 ; e' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 4\n'q=\\n'") [] {}
+'\n\n\nq=\n\t t\n[a\nx=2 ; e' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 4\n'q=\\n'") [] {}
+'[DEFAULT]' None [] {}
+'[DEFAULT]' None [] {}
+'[DEFAULT]' None [] {}
+'  more\n[c] d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'  more\\n'") [] {}
+'  more\n[c] d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'  more\\n'") [] {}
+'  more\n[c] d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'  more\\n'") [] {}
+'[b]\ny: %(x)s\n; d\nx=2 ; e\n[b]\n[b]' ('DuplicateSectionError', "While reading from '<string>' [line  5]: section 'b' already exists") [('b', [('y', '2 ; e'), ('x', '2 ; e')])] {}
+'[b]\ny: %(x)s\n; d\nx=2 ; e\n[b]\n[b]' None [('b', [('y', '2'), ('x', '2')])] {}
+'[b]\ny: %(x)s\n; d\nx=2 ; e\n[b]\n[b]' None [('b', [('y', '2 ; e'), ('x', '2 ; e')])] {}
+'z\n\t t\n; d\n[DEFAULT]\ny: %(x)s\nx = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'z\\n'") [] {}
+'z\n\t t\n; d\n[DEFAULT]\ny: %(x)s\nx = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'z\\n'") [] {}
+'z\n\t t\n; d\n[DEFAULT]\ny: %(x)s\nx = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'z\\n'") [] {}
+'[c] d\n x = 1\n[a\nq=' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  3]: '[a\\n'") [('c', [('x', '1'), ('q', '')])] {}
+'[c] d\n x = 1\n[a\nq=' None [('c', [('x', '1'), ('[a', ''), ('q', '')])] {}
+'[c] d\n x = 1\n[a\nq=' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  3]: '[a\\n'") [('c', [('x', '1'), ('q', '')])] {}
+'[DEFAULT]\n x = 1\n[DEFAULT]\nx=2 ; e\nr = 5%%\n[a]' ('DuplicateOptionError', "While reading from '<string>' [line  4]: option 'x' in section 'DEFAULT' already exists") [] {'x': '1'}
+'[DEFAULT]\n x = 1\n[DEFAULT]\nx=2 ; e\nr = 5%%\n[a]' None [('a', [('x', '2'), ('r', '5%')])] {'x': '2', 'r': '5%%'}
+'[DEFAULT]\n x = 1\n[DEFAULT]\nx=2 ; e\nr = 5%%\n[a]' None [('a', [('x', '2 ; e'), ('r', '5%')])] {'x': '2 ; e', 'r': '5%%'}
+'r = 5%%\n x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'r = 5%%\n x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'r = 5%%\n x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'r = 5%%\\n'") [] {}
+'# c\n x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n' x = 1'") [] {}
+'# c\n x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n' x = 1'") [] {}
+'# c\n x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n' x = 1'") [] {}
+'k = v = w\n  more\n  more\n x = 1\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'k = v = w\\n'") [] {}
+'k = v = w\n  more\n  more\n x = 1\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'k = v = w\\n'") [] {}
+'k = v = w\n  more\n  more\n x = 1\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'k = v = w\\n'") [] {}
+'y: %(x)s\n; d\n  more\n[c] d\n[a]\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'y: %(x)s\\n'") [] {}
+'y: %(x)s\n; d\n  more\n[c] d\n[a]\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'y: %(x)s\\n'") [] {}
+'y: %(x)s\n; d\n  more\n[c] d\n[a]\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'y: %(x)s\\n'") [] {}
+'; d\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'k = v = w'") [] {}
+'; d\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'k = v = w'") [] {}
+'; d\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 2\n'k = v = w'") [] {}
+'[a\n[a]\nk = v = w\nr = 5%%\n[c] d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'[a\n[a]\nk = v = w\nr = 5%%\n[c] d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+'[a\n[a]\nk = v = w\nr = 5%%\n[c] d' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'[a\\n'") [] {}
+' x = 1\n  more\n[c] d\nx=2 ; e\n\ny: %(x)s\n x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+' x = 1\n  more\n[c] d\nx=2 ; e\n\ny: %(x)s\n x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+' x = 1\n  more\n[c] d\nx=2 ; e\n\ny: %(x)s\n x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+' x = 1\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+' x = 1\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+' x = 1\nk = v = w' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n' x = 1\\n'") [] {}
+'[b]' None [('b', [])] {}
+'[b]' None [('b', [])] {}
+'[b]' None [('b', [])] {}
+'[b]' None [('b', [])] {}
+'[b]' None [('b', [])] {}
+'[b]' None [('b', [])] {}
+'[b]\nx = 1\n[c] d\nx = 1' None [('b', [('x', '1')]), ('c', [('x', '1')])] {}
+'[b]\nx = 1\n[c] d\nx = 1' None [('b', [('x', '1')]), ('c', [('x', '1')])] {}
+'[b]\nx = 1\n[c] d\nx = 1' None [('b', [('x', '1')]), ('c', [('x', '1')])] {}
+'x=2 ; e\n[b]\n[b]\n[c] d\n  more\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x=2 ; e\\n'") [] {}
+'x=2 ; e\n[b]\n[b]\n[c] d\n  more\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x=2 ; e\\n'") [] {}
+'x=2 ; e\n[b]\n[b]\n[c] d\n  more\n\t t' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x=2 ; e\\n'") [] {}
+'# c\n[DEFAULT]' None [] {}
+'# c\n[DEFAULT]' None [] {}
+'# c\n[DEFAULT]' None [] {}
+'[DEFAULT]\n[b]\ny: %(x)s\n[a' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  4]: '[a'") [('b', ('InterpolationMissingOptionError', "Bad value substitution: option 'y' in section 'b' contains an interpolation key 'x' which is not a valid option name. Raw value: '%(x)s'"))] {}
+'[DEFAULT]\n[b]\ny: %(x)s\n[a' None [('b', ('InterpolationMissingOptionError', "Bad value substitution: option 'y' in section 'b' contains an interpolation key 'x' which is not a valid option name. Raw value: '%(x)s'"))] {}
+'[DEFAULT]\n[b]\ny: %(x)s\n[a' ('ParsingError', "Source contains parsing errors: '<string>'\n\t[line  4]: '[a'") [('b', ('InterpolationMissingOptionError', "Bad value substitution: option 'y' in section 'b' contains an interpolation key 'x' which is not a valid option name. Raw value: '%(x)s'"))] {}
+'x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1'") [] {}
+'x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1'") [] {}
+'x = 1' ('MissingSectionHeaderError', "File contains no section headers.\nfile: '<string>', line: 1\n'x = 1'") [] {}
+['1', '2', '3'] ['1', '2', '3'] ['boolean', 'float', 'int', 'list']

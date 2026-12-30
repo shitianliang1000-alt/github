@@ -1,0 +1,43 @@
+# Files, folders and the environment: os and stat.
+import os, stat, time, sys
+def t(f, *a, **k):
+    try: print(repr(f(*a, **k)))
+    except Exception as e: print(type(e).__name__, e)
+top = "trial_folder"
+os.mkdir(top); t(os.mkdir, top); os.chdir(top); print(os.path.basename(os.getcwd()), os.getcwd() == os.path.realpath("."))
+os.makedirs("a/b/c"); t(os.makedirs, "a/b/c"); os.makedirs("a/b/c", exist_ok=True); t(os.makedirs, "a/b/c/", exist_ok=True); os.makedirs("a/x/../y/")
+for n in ("one.txt", "two.txt", "a/three.txt", "a/b/four.md", "a/b/c/ö.txt"):
+    with open(n, "w") as f: f.write(n * 3)
+t(os.makedirs, "one.txt/b"); t(os.makedirs, "one.txt", exist_ok=True); t(os.mkdir, "p/q")
+print(sorted(os.listdir())); print(sorted(os.listdir("a")), sorted(os.listdir(b"a/b/c")))
+print(sorted((e.name, e.path, e.is_dir(), e.is_file(), e.is_symlink(), e.stat().st_size if e.is_file() else 0, os.fspath(e)) for e in os.scandir("a")))
+print(sorted((e.name, e.path) for e in os.scandir())); print(sorted(repr(e) for e in os.scandir("a/")), [e.path for e in os.scandir("a/x")], [e.path for e in os.scandir(b"a/b")][0][:4])
+with os.scandir("a") as it: print(next(it).name in ("b", "three.txt", "x", "y"))
+for r, d, f in os.walk("a"): d.sort(); print(r, d, sorted(f))
+for r, d, f in os.walk("a", topdown=False): print(r, sorted(d), sorted(f)) if r in ("a", "a/b") else None
+for r, d, f in os.walk(b"a/b"): print(r, d, f)
+for r, d, f in os.walk("."):
+    if "b" in d: d.remove("b")
+    print(r, sorted(d), sorted(f))
+t(list, os.walk("nothing", onerror=lambda e: print("error", e)))
+os.rename("one.txt", "a/uno.txt"); t(os.rename, "one.txt", "z"); os.replace("a/uno.txt", "two.txt"); print(open("two.txt").read(), os.path.exists("a/uno.txt"))
+t(os.remove, "a"); t(os.rmdir, "a"); t(os.remove, "nothing"); t(os.unlink, "nothing"); os.remove("two.txt"); print(os.path.exists("two.txt"))
+os.symlink("a/three.txt", "link"); os.symlink("a", "dirlink"); os.symlink("nowhere", "broken"); os.symlink("loop", "loop")
+print(os.readlink("link"), os.path.islink("link"), os.path.isfile("link"), os.path.exists("broken"), os.path.lexists("broken"), os.path.isdir("dirlink"), os.path.exists("loop"), os.readlink(b"link"))
+print([os.path.relpath(os.path.realpath(x), os.getcwd()) for x in ("link", "dirlink/b/../b/four.md", "broken", "loop", "nothing/../a", "dirlink/../x")])
+t(os.path.realpath, "nothing", strict=True); t(os.path.realpath, "loop", strict=True); t(os.stat, "loop"); t(os.readlink, "a"); t(os.symlink, "a", "link")
+t(lambda: [e.is_dir() for e in os.scandir() if e.name == "loop"]); print(sorted((e.name, e.is_dir(), e.is_file(), e.is_symlink(), e.is_dir(follow_symlinks=False)) for e in os.scandir() if e.name != "loop"))
+print([(r, sorted(d), sorted(f)) for r, d, f in os.walk(".", followlinks=False) if r == "."], len(list(os.walk(".", followlinks=True))) > len(list(os.walk("."))))
+os.link("a/three.txt", "hard"); print(os.stat("hard").st_nlink, os.path.samefile("hard", "a/three.txt"), os.path.samefile("hard", "link"), os.path.samefile("hard", "a")); t(os.link, "nothing", "b")
+s = os.stat("hard"); os.chmod("hard", 0o644); os.chmod("a", 0o755); s = os.stat("hard"); print(s.st_size, stat.S_ISREG(s.st_mode), stat.S_ISDIR(s.st_mode), stat.filemode(s.st_mode), stat.filemode(os.stat("a").st_mode), stat.filemode(os.lstat("link").st_mode), len(s), s[6], s.st_mtime - time.time() < 5, s.st_mtime_ns // 10**9 == int(s.st_mtime) == s[8], abs(os.path.getmtime("hard") - s.st_mtime))
+os.utime("hard", (1000000000, 1234567890.5)); s = os.stat("hard"); print(s.st_atime, s.st_mtime, s.st_mtime_ns, os.path.getmtime("hard")); os.utime("hard", ns=(5, 1600000000500000000)); print(os.stat("hard").st_mtime_ns); os.utime("hard"); print(time.time() - os.path.getmtime("hard") < 5); t(os.utime, "hard", 5); t(os.utime, "hard", (1, 2), ns=(1, 2)); t(os.utime, "nothing", (1, 2))
+os.chmod("hard", 0o640); print(oct(os.stat("hard").st_mode), oct(stat.S_IMODE(os.stat("hard").st_mode)), os.access("hard", os.R_OK), os.access("hard", os.F_OK), os.access("nothing", os.F_OK))
+os.truncate("hard", 4); print(os.path.getsize("hard"), open("hard").read())
+fd = os.open("raw", os.O_RDWR | os.O_CREAT | os.O_TRUNC, 0o600); print(os.write(fd, b"hello world"), os.lseek(fd, 6, os.SEEK_SET), os.read(fd, 100), os.read(fd, 1), os.fstat(fd).st_size, os.isatty(fd)); os.ftruncate(fd, 5); os.fsync(fd); os.close(fd); t(os.close, fd); print(open("raw").read())
+f = os.fdopen(os.open("raw", os.O_RDONLY)); print(f.read(), f.fileno() > 2); f.close(); t(os.fdopen, "raw")
+os.removedirs("a/x"); print(os.path.exists("a/x"), os.path.exists("a")); os.renames("a/b/four.md", "new/deep/4.md"); print(os.path.exists("new/deep/4.md"), sorted(os.listdir("a/b")))
+os.environ["TRIAL"] = "ü 1"; print(os.system("echo $TRIAL > said; exit 3") >> 8, open("said").read(), os.waitstatus_to_exitcode(os.system("exit 5")), os.getenv("TRIAL"), "TRIAL" in os.environ, os.environ.get("NO"), os.getenv("NO", "x")); del os.environ["TRIAL"]; os.system("echo [$TRIAL] > said"); print(open("said").read()); print("TRIAL" in os.environ, os.environ.pop("NO", 5), os.environ.setdefault("TRIAL2", "b"), os.environ["TRIAL2"], type(os.environ.copy()), len(os.environ) == len(list(os.environ)), os.environ | {"a": "b"} == {**os.environ, "a": "b"})
+print(os.getpid() > 0, os.getppid() > 0, os.cpu_count() > 0, len(os.urandom(5)), os.uname().sysname, os.uname()[0], len(os.uname()), os.getuid() == os.stat("raw").st_uid, os.sep, os.linesep == "\n", os.name)
+os.chdir(".."); os.system("rm -rf " + top); print(os.path.exists(top)); t(os.listdir, top); t(os.scandir, top); t(os.chdir, top)
+sys.stdout.flush()
+os._exit(7)

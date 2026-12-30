@@ -1,0 +1,79 @@
+What a program keeps, however it hangs together: nothing of it may get lost,
+and finding all of it may not need much memory itself.
+
+=== 90 MB: a chain of a million lists
+chain = nil
+for i in 1..1000000 { chain = [i, chain] }
+for i in 1..100000 { waste = [i, [i, [i]]] }
+count = 0
+at = chain
+while at != nil {
+  count += 1
+  at = at[2]
+}
+print(count)
+---
+1000000
+
+=== 100 MB: chains where the next one comes first
+chain = nil
+for i in 1..300000 { chain = [chain, i, "t{i}"] }
+other = nil
+for i in 1..300000 { other = {next: other, n: i} }
+for i in 1..200000 { waste = [i, [i, "w{i}"]] }
+count = 0
+total = 0
+at = chain
+while at != nil {
+  count += 1
+  total += at[2] + len(at[3])
+  at = at[1]
+}
+at = other
+while at != nil { count += at.n mod 2; at = at.next }
+print(count, total)
+---
+450000 45002138895
+
+=== 50 MB: a tree, and a map that knows each part of it
+fn grow(depth) {
+  if depth == 0 { return {left: nil, right: nil} }
+  {left: grow(depth - 1), right: grow(depth - 1)}
+}
+fn size(tree) {
+  if tree == nil { return 0 }
+  1 + size(tree.left) + size(tree.right)
+}
+tree = grow(15)
+known = {}
+for i in 1..50000 { known["n{i}"] = [i, tree] }
+for i in 1..200000 { waste = "a text {i}" }
+print(size(tree), len(known), known["n777"][1], size(known["n50000"][2].left))
+---
+65535 50000 777 32767
+
+=== 60 MB: lists that know each other
+people = map(1..50000, n => {name: "p{n}", friends: []})
+for i in 1..len(people) {
+  push(people[i].friends, people[i mod len(people) + 1])
+}
+one = people[1]
+people = nil
+for i in 1..300000 { waste = [i, "x{i}"] }
+for i in 1..50001 { one = one.friends[1] }
+print(one.name)
+---
+p2
+
+=== 60 MB: functions that keep what they need
+makers = []
+for i in 1..20000 {
+  big = map(1..10, x => x + i)
+  push(makers, n => big[n])
+}
+for i in 1..300000 { waste = [i, "x{i}"] }
+total = 0
+for f in makers { total += f(10) }
+print(total)
+---
+200210000

@@ -1,0 +1,743 @@
+0 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+0 usage: module_argparse_random.py -1 {list} ...
+
+0 usage: module_argparse_random.py -1 {list} ...
+
+d
+
+options:
+  -1
+
+commands:
+  {list}
+    list  adds one
+
+0 (['-h'], 2)
+0 ('', 'usage: module_argparse_random.py -1 {list} ...\nmodule_argparse_random.py: error: the following arguments are required: -1, cmd\n')
+0 (['-oX', 'list', '--verbose', '-a b', '-h'], 2)
+0 ('', "usage: module_argparse_random.py list [-h] [-x EX] [-p P] [--foo-bar FOO_BAR [FOO_BAR ...]] x x x [dst ...] src src\nmodule_argparse_random.py list: error: argument -a: invalid int value: ' b'\n")
+0 (['-1x'], 2)
+0 ('', 'usage: module_argparse_random.py -1 {list} ...\nmodule_argparse_random.py: error: the following arguments are required: cmd\n')
+0 (['-1', '--zzz', '--output', 'list', ''], 2)
+0 ('', 'usage: module_argparse_random.py list [-h] [-x EX] [-p P] [--foo-bar FOO_BAR [FOO_BAR ...]] x x x [dst ...] src src\nmodule_argparse_random.py list: error: the following arguments are required: x, src\n')
+0 (['--q', '--foo-bar', '--ex=', 'x y', '-n'], 2)
+0 ('', "usage: module_argparse_random.py -1 {list} ...\nmodule_argparse_random.py: error: argument cmd: invalid choice: 'x y' (choose from 'list')\n")
+0 ([], 2)
+0 ('', 'usage: module_argparse_random.py -1 {list} ...\nmodule_argparse_random.py: error: the following arguments are required: -1, cmd\n')
+1 ['ok', ('ValueError', 'mutually exclusive arguments must be optional'), 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+1 ('ValueError', 'empty group <argparse._MutuallyExclusiveGroup')
+2 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+2 usage: p q [-h] [--verbose A]
+           [--output A B |
+           --no-color NO_COLOR [NO_COLOR ...]]
+           FILE FILE dst dst dst
+
+2 usage: p q [-h] [--verbose A]
+           [--output A B |
+           --no-color NO_COLOR [NO_COLOR ...]]
+           FILE FILE dst dst dst
+
+positional arguments:
+  FILE
+
+options:
+  -h, --help      show this help
+                  message and exit
+  --verbose, -v A
+
+other options:
+  what they do
+
+  dst             a help text that is
+                  much longer than one
+                  line so that it has
+                  to go on in the next
+                  one, or even in a
+                  third one
+  --output, -o A B
+  --no-color NO_COLOR [NO_COLOR ...]
+                  None is the default
+                  of no_color
+
+2 (['-lo', '--verbose'], 2)
+2 ('', 'usage: p q [-h] [--verbose A]\n           [--output A B |\n           --no-color NO_COLOR [NO_COLOR ...]]\n           FILE FILE dst dst dst\np q: error: argument --verbose/-v: expected one argument\n')
+2 ([], 2)
+2 ('', 'usage: p q [-h] [--verbose A]\n           [--output A B |\n           --no-color NO_COLOR [NO_COLOR ...]]\n           FILE FILE dst dst dst\np q: error: the following arguments are required: FILE, dst\n')
+2 ([], 2)
+2 ('', 'usage: p q [-h] [--verbose A]\n           [--output A B |\n           --no-color NO_COLOR [NO_COLOR ...]]\n           FILE FILE dst dst dst\np q: error: the following arguments are required: FILE, dst\n')
+2 (['--dry-run', '-f5', '- a', '--ex'], 2)
+2 ('', 'usage: p q [-h] [--verbose A]\n           [--output A B |\n           --no-color NO_COLOR [NO_COLOR ...]]\n           FILE FILE dst dst dst\np q: error: the following arguments are required: FILE, dst\n')
+2 (['--q', '--q'], 2)
+2 ('', 'usage: p q [-h] [--verbose A]\n           [--output A B |\n           --no-color NO_COLOR [NO_COLOR ...]]\n           FILE FILE dst dst dst\np q: error: the following arguments are required: FILE, dst\n')
+2 (['--dry-run', '-fa', '-1', 'one'], 2)
+2 ('', "p q: warning: argument 'x' is deprecated\nusage: p q [-h] [--verbose A]\n           [--output A B |\n           --no-color NO_COLOR [NO_COLOR ...]]\n           FILE FILE dst dst dst\np q: error: the following arguments are required: dst\n")
+3 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+3 usage: module_argparse_random.py [-h] [-x {a,b,c}] [--output [OUTPUT ...]] {a,b,x} [x ...] ... [out-file]
+
+3 usage: module_argparse_random.py [-h] [-x {a,b,c}] [--output [OUTPUT ...]] {a,b,x} [x ...] ... [out-file]
+
+positional arguments:
+  {a,b,x}
+  x                     type None choices None
+  out-file
+  out-file
+
+options:
+  -h, --help            show this help message and exit
+  -x, --ex {a,b,c}      short help
+  --output, -o [OUTPUT ...]
+
+3 ([], 2)
+3 ('', 'usage: module_argparse_random.py [-h] [-x {a,b,c}] [--output [OUTPUT ...]] {a,b,x} [x ...] ... [out-file]\nmodule_argparse_random.py: error: the following arguments are required: x\n')
+3 (['-vvx3', '+p', '1'], 2)
+3 ('', 'usage: module_argparse_random.py [-h] [-x {a,b,c}] [--output [OUTPUT ...]] {a,b,x} [x ...] ... [out-file]\nmodule_argparse_random.py: error: argument --verbose/-v: expected 3 arguments\n')
+3 (['-f', '--zzz', '-long'], 2)
+3 ('', 'usage: module_argparse_random.py [-h] [-x {a,b,c}] [--output [OUTPUT ...]] {a,b,x} [x ...] ... [out-file]\nmodule_argparse_random.py: error: the following arguments are required: x\n')
+3 (['--'], 2)
+3 ('', 'usage: module_argparse_random.py [-h] [-x {a,b,c}] [--output [OUTPUT ...]] {a,b,x} [x ...] ... [out-file]\nmodule_argparse_random.py: error: the following arguments are required: x\n')
+3 (['b', '-c', '--no-no-color', 'add'], "Namespace(ex=None, output=None, x=[], **{'out-file': None})")
+3 ('', '')
+3 (['--q', '-f', '-1', '--no-no-color', 'x'], 2)
+3 ('', "usage: module_argparse_random.py [-h] [-x {a,b,c}] [--output [OUTPUT ...]] {a,b,x} [x ...] ... [out-file]\nmodule_argparse_random.py: error: argument x: invalid choice: '-1' (choose from 'a', 'b', 'x')\n")
+4 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+4 usage: module_argparse_random.py [-h] [-1 X [X ...]]
+                                 [-n A] -c
+                                 {one,two} ...
+
+4 usage: module_argparse_random.py [-h] [-1 X [X ...]]
+                                 [-n A] -c
+                                 {one,two} ...
+
+positional arguments:
+  {one,two}     a help text that is much longer than one
+                line so that it has to go on in the next
+                one, or even in a third one
+
+options:
+  -h, --help    show this help message and exit
+  -1 X [X ...]
+  -n A
+
+  FILE          None is the default of out-file
+  -c            short help
+
+the end of module_argparse_random.py
+
+4 (['-abx', '--zzz=1'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+4 ('', '')
+4 (['-f'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+4 ('', '')
+4 ([], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+4 ('', '')
+4 ([], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+4 ('', '')
+4 (['--fo', '', '--no-dry-run'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+4 ('', '')
+4 (['--foo-bar', 'one'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+4 ('', '')
+5 ['ok', 'ok', 'ok', 'ok', ('ValueError', 'mutually exclusive arguments must be optional'), 'ok', 'ok', 'ok']
+5 usage: prog my usage
+
+5 usage: prog my usage
+
+positional arguments:
+  src                  a help text that is much longer than one line so that
+                       it has to go on in the next one, or even in a third one
+  y
+  src                  a help text that is much longer than one line so that
+                       it has to go on in the next one, or even in a third one
+
+options:
+  -h, --help           show this help message and exit
+  -b, --bee, --no-bee  short help
+  -1 1
+
+5 (['--q', '-n3', '-d'], 2)
+5 ('', 'usage: prog my usage\nprog: error: the following arguments are required: src, y, -1, src\n')
+5 (['--output', '-a b'], 2)
+5 ('', 'usage: prog my usage\nprog: error: the following arguments are required: y, -1, src\n')
+5 (['b', '-1x', '--foo=3', '-f'], 2)
+5 ('', 'usage: prog my usage\nprog: error: the following arguments are required: y, src\n')
+5 (['--output', '--output'], 2)
+5 ('', 'usage: prog my usage\nprog: error: the following arguments are required: src, y, -1, src\n')
+5 (['-', '-h', '-lo', '7'], 0)
+5 ('usage: prog my usage\n\npositional arguments:\n  src                  a help text that is much longer than one line so that\n                       it has to go on in the next one, or even in a third one\n  y\n  src                  a help text that is much longer than one line so that\n                       it has to go on in the next one, or even in a third one\n\noptions:\n  -h, --help           show this help message and exit\n  -b, --bee, --no-bee  short help\n  -1 1\n', '')
+5 (['--dry', '--no-dry-run', 'one'], 2)
+5 ('', 'usage: prog my usage\nprog: error: the following arguments are required: y, -1, src\n')
+6 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+6 usage: module_argparse_random.py
+       [-h]
+       [--foo]
+       [--verbose VERBOSE VERBOSE]
+       [-c]
+       x x x
+       [out-file]
+
+6 usage: module_argparse_random.py
+       [-h]
+       [--foo]
+       [--verbose VERBOSE VERBOSE]
+       [-c]
+       x x x
+       [out-file]
+
+two
+
+parts  of   text
+
+options:
+  -h, --help
+    show this help message and exit
+
+  --foo
+  x
+    type None choices None
+  --verbose, -v VERBOSE VERBOSE
+
+other options:
+  what they do
+
+  out-file
+    percent % module_argparse_random.py
+  -c
+
+6 (['1', '-a', '-a', 'a', '-z'], 2)
+6 ('', 'usage: module_argparse_random.py\n       [-h]\n       [--foo]\n       [--verbose VERBOSE VERBOSE]\n       [-c]\n       x x x\n       [out-file]\nmodule_argparse_random.py: error: the following arguments are required: -x/--ex, x\n')
+6 (['-1', '-long'], 2)
+6 ('', 'usage: module_argparse_random.py\n       [-h]\n       [--foo]\n       [--verbose VERBOSE VERBOSE]\n       [-c]\n       x x x\n       [out-file]\nmodule_argparse_random.py: error: the following arguments are required: -x/--ex, x\n')
+6 (['7', '--out=x'], 2)
+6 ('', 'usage: module_argparse_random.py\n       [-h]\n       [--foo]\n       [--verbose VERBOSE VERBOSE]\n       [-c]\n       x x x\n       [out-file]\nmodule_argparse_random.py: error: the following arguments are required: -x/--ex, x\n')
+6 (['--help', '--foo', '7'], 0)
+6 ('usage: module_argparse_random.py\n       [-h]\n       [--foo]\n       [--verbose VERBOSE VERBOSE]\n       [-c]\n       x x x\n       [out-file]\n\ntwo\n\nparts  of   text\n\noptions:\n  -h, --help\n    show this help message and exit\n\n  --foo\n  x\n    type None choices None\n  --verbose, -v VERBOSE VERBOSE\n\nother options:\n  what they do\n\n  out-file\n    percent % module_argparse_random.py\n  -c\n', '')
+6 (['--fo', 'remove'], 2)
+6 ('', 'usage: module_argparse_random.py\n       [-h]\n       [--foo]\n       [--verbose VERBOSE VERBOSE]\n       [-c]\n       x x x\n       [out-file]\nmodule_argparse_random.py: error: the following arguments are required: -x/--ex, x\n')
+6 (['1'], 2)
+6 ('', 'usage: module_argparse_random.py\n       [-h]\n       [--foo]\n       [--verbose VERBOSE VERBOSE]\n       [-c]\n       x x x\n       [out-file]\nmodule_argparse_random.py: error: the following arguments are required: -x/--ex, x\n')
+7 ['ok', 'ok', 'ok', 'ok', 'ok', ('ArgumentError', 'argument --no-color: conflicting option string: --no-color'), 'ok']
+7 usage: module_argparse_random.py [-h]
+                                 [--no-color NO_COLOR NO_COLOR]
+                                 file A out-file out-file
+
+7 usage: module_argparse_random.py [-h]
+                                 [--no-color NO_COLOR NO_COLOR]
+                                 file A out-file out-file
+
+options:
+  -h, --help            show this help message and exit
+
+  file                  percent %
+                        module_argparse_random.py
+  A                     type None choices None
+  --no-color NO_COLOR NO_COLOR
+  out-file              type float choices None
+
+7 (['-h', '-f', '', '-oX', '--output'], 0)
+7 ('usage: module_argparse_random.py [-h]\n                                 [--no-color NO_COLOR NO_COLOR]\n                                 file A out-file out-file\n\noptions:\n  -h, --help            show this help message and exit\n\n  file                  percent %\n                        module_argparse_random.py\n  A                     type None choices None\n  --no-color NO_COLOR NO_COLOR\n  out-file              type float choices None\n', '')
+7 (['--foob', '--ex=', '-n3', 'two'], 2)
+7 ('', 'usage: module_argparse_random.py [-h]\n                                 [--no-color NO_COLOR NO_COLOR]\n                                 file A out-file out-file\nmodule_argparse_random.py: error: the following arguments are required: file, A, out-file\n')
+7 (['-o', '--foo=3', '--foo-bar'], 2)
+7 ('', 'usage: module_argparse_random.py [-h]\n                                 [--no-color NO_COLOR NO_COLOR]\n                                 file A out-file out-file\nmodule_argparse_random.py: error: the following arguments are required: x, file, A, out-file\n')
+7 (['--no-color'], 2)
+7 ('', 'usage: module_argparse_random.py [-h]\n                                 [--no-color NO_COLOR NO_COLOR]\n                                 file A out-file out-file\nmodule_argparse_random.py: error: argument --no-color: expected 2 arguments\n')
+7 (['-a'], 2)
+7 ('', 'usage: module_argparse_random.py [-h]\n                                 [--no-color NO_COLOR NO_COLOR]\n                                 file A out-file out-file\nmodule_argparse_random.py: error: the following arguments are required: x, file, A, out-file\n')
+7 (['x y', '-x', '--foo', '--verbose', '-abx'], 2)
+7 ('', 'usage: module_argparse_random.py [-h]\n                                 [--no-color NO_COLOR NO_COLOR]\n                                 file A out-file out-file\nmodule_argparse_random.py: error: the following arguments are required: file, A, out-file\n')
+8 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+8 usage: p q my usage
+
+8 usage: p q my usage
+
+positional arguments:
+  x
+
+options:
+  -h, --help           show this help message and exit
+  --foobar
+  --foo FOO [FOO ...]
+
+other options:
+  what they do
+
+the end
+of p q
+
+8 (['--no-no-color', '--foobar', '--foo-bar', '--zzz=1'], 2)
+8 ('', 'usage: p q my usage\np q: error: unrecognized arguments: --no-no-color --foo-bar --zzz=1\n')
+8 (['--bee', '--dry-run', '-', '--dry', '-oX'], 2)
+8 ('', 'usage: p q my usage\np q: error: the following arguments are required: --foobar\n')
+8 (['-1', '-n', '-h', '--foo-bar', '-f'], 0)
+8 ('usage: p q my usage\n\npositional arguments:\n  x\n\noptions:\n  -h, --help           show this help message and exit\n  --foobar\n  --foo FOO [FOO ...]\n\nother options:\n  what they do\n\nthe end\nof p q\n', '')
+8 ([], 2)
+8 ('', 'usage: p q my usage\np q: error: the following arguments are required: --foobar\n')
+8 (['--fo', '--ex=', '7', '-o'], 2)
+8 ('', 'usage: p q my usage\np q: error: ambiguous option: --fo could match --foobar, --foo\n')
+8 (['+p', '-f5'], 2)
+8 ('', 'usage: p q my usage\np q: error: the following arguments are required: --foobar\n')
+9 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', ('ValueError', 'mutually exclusive arguments must be optional'), 'ok', 'ok', 'ok', 'ok']
+9 usage: module_argparse_random.py
+       [-h] COMMAND ... names
+
+9 usage: module_argparse_random.py
+       [-h] COMMAND ... names
+
+positional arguments:
+  names
+
+options:
+  -h, --help  show this help message
+              and exit
+
+commands:
+  COMMAND     what to do
+    show-all  a text about this
+              command that is so long
+              that it has to be
+              wrapped into several
+              lines of the help
+    remove    a text about this
+              command that is so long
+              that it has to be
+              wrapped into several
+              lines of the help
+
+9 (['-a b', '--foob', '--no-color', 'a', '--foo=3'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+9 ('', '')
+9 (['--no-dry-run'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+9 ('', '')
+9 (['7', '-v', '-long', '2.5', '-fa'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+9 ('', '')
+9 (['-oX', '-v', 'add', '-lo', 'remove'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+9 ('', '')
+9 (['-long', 'two', '-b'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+9 ('', '')
+9 (['--foo-bar', '-x=3', '1', '--help', '-3'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+9 ('', '')
+10 ['ok', 'ok', ('ArgumentError', 'argument --q: conflicting option string: --q'), 'ok']
+10 usage: prog
+            --q [Q ...]
+            [--foo]
+            {a,b,c}
+
+10 usage: prog
+            --q [Q ...]
+            [--foo]
+            {a,b,c}
+
+two parts of text
+
+positional arguments:
+  {a,b,c}
+    type None
+    choices a, b,
+    c
+
+options:
+  --q [Q ...]
+    a help text
+    that is much
+    longer than
+    one line so
+    that it has to
+    go on in the
+    next one, or
+    even in a
+    third one
+  --foo
+
+10 (['a', '-f5', '--output', '--dry'], 2)
+10 ('', 'usage: prog\n            --q [Q ...]\n            [--foo]\n            {a,b,c}\nprog: error: the following arguments are required: --q\n')
+10 (['--fo'], 2)
+10 ('', 'usage: prog\n            --q [Q ...]\n            [--foo]\n            {a,b,c}\nprog: error: the following arguments are required: --q, out-file\n')
+10 (['--fo', '--bee', '--zzz=1', '-n3'], 2)
+10 ('', 'usage: prog\n            --q [Q ...]\n            [--foo]\n            {a,b,c}\nprog: error: the following arguments are required: --q, out-file\n')
+10 (['remove', '--dry', '--out=x', '--no-no-color'], 2)
+10 ('', "usage: prog\n            --q [Q ...]\n            [--foo]\n            {a,b,c}\nprog: error: argument out-file: invalid choice: 'remove' (choose from 'a', 'b', 'c')\n")
+10 (['--dry-run', '2.5', '-', '-vvx3'], 2)
+10 ('', "usage: prog\n            --q [Q ...]\n            [--foo]\n            {a,b,c}\nprog: error: argument out-file: invalid choice: '2.5' (choose from 'a', 'b', 'c')\n")
+10 (['--zzz', '-p'], 2)
+10 ('', 'usage: prog\n            --q [Q ...]\n            [--foo]\n            {a,b,c}\nprog: error: the following arguments are required: --q, out-file\n')
+11 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+11 usage: a_very_long_name_of_a_program_that_needs_a_whole_line_for_itself
+       [-h]
+       [--verbose]
+       {show-all,add,ad,list} ...
+
+11 usage: a_very_long_name_of_a_program_that_needs_a_whole_line_for_itself
+       [-h]
+       [--verbose]
+       {show-all,add,ad,list} ...
+
+d
+
+options:
+  -h, --help
+    show this help
+    message and
+    exit
+  --verbose, -v
+    a help text
+    that is much
+    longer than
+    one line so
+    that it has to
+    go on in the
+    next one, or
+    even in a
+    third one
+
+commands:
+  {show-all,add,ad,list}
+    show-all
+    adds one
+    add (ad)
+    adds one
+
+11 (['-a', 'x'], 2)
+11 ('', "usage: a_very_long_name_of_a_program_that_needs_a_whole_line_for_itself\n       [-h]\n       [--verbose]\n       {show-all,add,ad,list} ...\na_very_long_name_of_a_program_that_needs_a_whole_line_for_itself: error: argument {show-all,add,ad,list}: invalid choice: 'x' (choose from 'show-all', 'add', 'ad', 'list')\n")
+11 ([], 'Namespace(x=True)')
+11 ('', '')
+11 (['--verbose', '--no-no-color', 'show-all', '--dry-run'], 2)
+11 ('', 'usage: a_very_long_name_of_a_program_that_needs_a_whole_line_for_itself\n       [-h]\n       [--verbose]\n       {show-all,add,ad,list} ...\na_very_long_name_of_a_program_that_needs_a_whole_line_for_itself: error: unrecognized arguments: --no-no-color --dry-run\n')
+11 (['x y'], 2)
+11 ('', "usage: a_very_long_name_of_a_program_that_needs_a_whole_line_for_itself\n       [-h]\n       [--verbose]\n       {show-all,add,ad,list} ...\na_very_long_name_of_a_program_that_needs_a_whole_line_for_itself: error: argument {show-all,add,ad,list}: invalid choice: 'x y' (choose from 'show-all', 'add', 'ad', 'list')\n")
+11 ([], 'Namespace(x=True)')
+11 ('', '')
+11 (['- a', '- a', '- a', '-f5'], 2)
+11 ('', "usage: a_very_long_name_of_a_program_that_needs_a_whole_line_for_itself\n       [-h]\n       [--verbose]\n       {show-all,add,ad,list} ...\na_very_long_name_of_a_program_that_needs_a_whole_line_for_itself: error: argument {show-all,add,ad,list}: invalid choice: '- a' (choose from 'show-all', 'add', 'ad', 'list')\n")
+12 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', ('ValueError', 'mutually exclusive arguments must be optional'), 'ok']
+12 usage: a_very_long_name_of_a_program_that_needs_a_whole_line_for_itself my usage
+
+12 usage: a_very_long_name_of_a_program_that_needs_a_whole_line_for_itself my usage
+
+d
+
+positional arguments:
+  out-file       type None choices None
+  {list,remove}
+    list         a text about this command that is so long that it has to be
+                 wrapped into several lines of the help
+    remove       a text about this command that is so long that it has to be
+                 wrapped into several lines of the help
+
+options:
+  -h, --help     show this help message and exit
+  -n
+
+  -x, --ex D1
+
+12 (['-b'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+12 ('', '')
+12 (['--verbose'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+12 ('', '')
+12 (['-oX', '-long'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+12 ('', '')
+12 (['-f5'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+12 ('', '')
+12 (['--'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+12 ('', '')
+12 (['- a', '- a'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=A...')
+12 ('', '')
+13 ['ok', 'ok', 'ok']
+13 usage: module_argparse_random.py
+       [-h]
+       [-d {a,b,x}]
+       [--output]
+
+13 usage: module_argparse_random.py
+       [-h]
+       [-d {a,b,x}]
+       [--output]
+
+options:
+  -h, --help
+    show this help
+    message and
+    exit
+  -d, --dry-run {a,b,x}
+  --output, -o
+    a help text
+    that is much
+    longer than
+    one line so
+    that it has to
+    go on in the
+    next one, or
+    even in a
+    third one
+
+13 (['x', 'remove'], "(Namespace(dry_run='x y', file=['x'], output='x y'), ['remove'])")
+13 ('', '')
+13 ([], 2)
+13 ('', 'usage: module_argparse_random.py\n       [-h]\n       [-d {a,b,x}]\n       [--output]\nmodule_argparse_random.py: error: the following arguments are required: file\n')
+13 (['-f5', '+p'], "(Namespace(dry_run='x y', file=['+p'], output='x y'), ['-f5'])")
+13 ('', '')
+13 ([], 2)
+13 ('', 'usage: module_argparse_random.py\n       [-h]\n       [-d {a,b,x}]\n       [--output]\nmodule_argparse_random.py: error: the following arguments are required: file\n')
+13 ([], 2)
+13 ('', 'usage: module_argparse_random.py\n       [-h]\n       [-d {a,b,x}]\n       [--output]\nmodule_argparse_random.py: error: the following arguments are required: file\n')
+13 (['show-all', '--ex=', '-lo'], "(Namespace(dry_run='x y', file=['show-all'], output='x y'), ['--ex=', '-lo'])")
+13 ('', '')
+14 ['ok', 'ok', 'ok', 'ok']
+14 usage: module_argparse_random.py
+       [-h] [-d] dst A
+
+14 usage: module_argparse_random.py
+       [-h] [-d] dst A
+
+positional arguments:
+  dst
+  A
+
+options:
+  -h, --help     show this help message and exit
+  -d, --dry-run  short help
+
+14 (['-f5', '- a', '--ex', '--zzz=1', '-1'], 2)
+14 ('', 'usage: module_argparse_random.py\n       [-h] [-d] dst A\nmodule_argparse_random.py: error: unrecognized arguments: -f5 --ex --zzz=1\n')
+14 ([], 2)
+14 ('', 'usage: module_argparse_random.py\n       [-h] [-d] dst A\nmodule_argparse_random.py: error: the following arguments are required: dst, A\n')
+14 (['--no-no-color', '--foob'], 2)
+14 ('', 'usage: module_argparse_random.py\n       [-h] [-d] dst A\nmodule_argparse_random.py: error: the following arguments are required: dst, A\n')
+14 (['-o'], 2)
+14 ('', 'usage: module_argparse_random.py\n       [-h] [-d] dst A\nmodule_argparse_random.py: error: the following arguments are required: dst, A\n')
+14 (['-x=3'], 2)
+14 ('', 'usage: module_argparse_random.py\n       [-h] [-d] dst A\nmodule_argparse_random.py: error: the following arguments are required: dst, A\n')
+14 (['-1x', '-n', '-v', 'list', '-1'], 2)
+14 ('', 'usage: module_argparse_random.py\n       [-h] [-d] dst A\nmodule_argparse_random.py: error: unrecognized arguments: -1x -n -v\n')
+15 ['ok', 'ok', 'ok', ('ValueError', 'mutually exclusive arguments must be optional'), 'ok', 'ok', 'ok', 'ok', ('ArgumentError', 'argument -x/--ex: conflicting option strings: -x, --ex'), 'ok', 'ok', 'ok']
+15 usage: module_argparse_random.py
+       [-h] [-x]
+       [-b]
+       [--output OUTPUT OUTPUT]
+       {add,ad} ...
+
+15 ('KeyError', "'default'")
+16 ['ok', 'ok']
+16 usage: p q [-h]
+           [--foobar [A ...]]
+
+16 usage: p q [-h]
+           [--foobar [A ...]]
+
+options:
+  -h, --help
+    show this help
+    message and
+    exit
+  --foobar [A ...]
+
+16 ([], 'Namespace(x=None)')
+16 ('', '')
+16 ([], 'Namespace(x=None)')
+16 ('', '')
+16 (['-o', '--bee', '-h'], 0)
+16 ('usage: p q [-h]\n           [--foobar [A ...]]\n\noptions:\n  -h, --help\n    show this help\n    message and\n    exit\n  --foobar [A ...]\n', '')
+16 (['-a b', '7', '-lo', '--fo', 'show-all'], 2)
+16 ('', 'usage: p q [-h]\n           [--foobar [A ...]]\np q: error: unrecognized arguments: -a b 7 -lo --fo show-all\n')
+16 (['-c', '-z'], 2)
+16 ('', 'usage: p q [-h]\n           [--foobar [A ...]]\np q: error: unrecognized arguments: -c -z\n')
+16 (['show-all', '--dry-run', '--ex'], 2)
+16 ('', 'usage: p q [-h]\n           [--foobar [A ...]]\np q: error: unrecognized arguments: show-all --dry-run --ex\n')
+17 ['ok', ('ValueError', 'mutually exclusive arguments must be optional'), 'ok', 'ok', 'ok', 'ok', 'ok']
+17 ('ValueError', 'empty group <argparse._MutuallyExclusiveGroup')
+18 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+18 ('ValueError', 'empty group <argparse._MutuallyExclusiveGroup')
+19 ('ValueError', 'empty group <argparse._MutuallyExclusiveGroup')
+20 ['ok', 'ok', 'ok']
+20 usage: module_argparse_random.py [-h] [-c [X]] [--foo]
+
+20 usage: module_argparse_random.py [-h] [-c [X]] [--foo]
+
+d
+
+options:
+  -h, --help  show this help message and exit
+  -c [X]
+  --foo
+
+20 ([], 2)
+20 ('', 'usage: module_argparse_random.py [-h] [-c [X]] [--foo]\nmodule_argparse_random.py: error: the following arguments are required: file\n')
+20 (['-long', '-ab', '-a b', '-f5'], 2)
+20 ('', "usage: module_argparse_random.py [-h] [-c [X]] [--foo]\nmodule_argparse_random.py: error: argument file: invalid int value: '-a b'\n")
+20 (['-a'], 2)
+20 ('', 'usage: module_argparse_random.py [-h] [-c [X]] [--foo]\nmodule_argparse_random.py: error: the following arguments are required: file\n')
+20 (['7'], "Namespace(file=7, c='3', foo=[1, 2])")
+20 ('', '')
+20 (['x y'], 2)
+20 ('', "usage: module_argparse_random.py [-h] [-c [X]] [--foo]\nmodule_argparse_random.py: error: argument file: invalid int value: 'x y'\n")
+20 (['--zzz=1', '-p', 'b', '-f', '-b'], 2)
+20 ('', "usage: module_argparse_random.py [-h] [-c [X]] [--foo]\nmodule_argparse_random.py: error: argument file: invalid int value: 'b'\n")
+21 ['ok', ('ValueError', 'mutually exclusive arguments must be optional')]
+21 ('ValueError', 'empty group <argparse._MutuallyExclusiveGroup')
+22 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+22 usage: p q [-h] ... {list} ...
+
+22 usage: p q [-h] ... {list} ...
+
+positional arguments:
+  names
+  {list}
+
+options:
+  -h, --help  show this help message
+              and exit
+
+the end of p q
+
+22 ([], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+22 ('', '')
+22 ([], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+22 ('', '')
+22 (['x y', '-1x'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+22 ('', '')
+22 (['--ex', '-d', 'ad'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+22 ('', '')
+22 ([], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+22 ('', '')
+22 (['-n3', '--no-dry-run'], 'TypeError', 'parse_intermixed_args: positional arg with nargs=...')
+22 ('', '')
+23 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+23 usage: prog [-h] [-n [FILE ...]] [-d] [M ...] src [src ...]
+
+23 usage: prog [-h] [-n [FILE ...]] [-d] [M ...] src [src ...]
+
+d
+
+positional arguments:
+  M              a help text that is much longer than one line so that it has
+                 to go on in the next one, or even in a third one
+  src
+
+options:
+  -h, --help     show this help message and exit
+  -n [FILE ...]
+
+g:
+  -d, --dry-run  type None choices None
+
+23 (['ad', '-n3', 'b', '-n3', '--zzz'], 2)
+23 ('', "usage: prog [-h] [-n [FILE ...]] [-d] [M ...] src [src ...]\nprog: error: argument -n: invalid choice: '3' (choose from 'a', 'b', 'x')\n")
+23 (['x y', '-h', '-b', 'list', '--zzz=1'], 0)
+23 ('usage: prog [-h] [-n [FILE ...]] [-d] [M ...] src [src ...]\n\nd\n\npositional arguments:\n  M              a help text that is much longer than one line so that it has\n                 to go on in the next one, or even in a third one\n  src\n\noptions:\n  -h, --help     show this help message and exit\n  -n [FILE ...]\n\ng:\n  -d, --dry-run  type None choices None\n', '')
+23 (['--foo=3', '1', 'b', 'add', '-c'], 2)
+23 ('', 'usage: prog [-h] [-n [FILE ...]] [-d] [M ...] src [src ...]\nprog: error: unrecognized arguments: --foo=3 -c\n')
+23 (['--zzz=1'], 2)
+23 ('', 'usage: prog [-h] [-n [FILE ...]] [-d] [M ...] src [src ...]\nprog: error: the following arguments are required: src\n')
+23 (['-3', '--fo', '-p', '-a b', 'add'], 2)
+23 ('', 'usage: prog [-h] [-n [FILE ...]] [-d] [M ...] src [src ...]\nprog: error: unrecognized arguments: --fo -p\n')
+23 (['-fa', '--foobar', '+p', '--no-color', '2.5'], 2)
+23 ('', 'usage: prog [-h] [-n [FILE ...]] [-d] [M ...] src [src ...]\nprog: error: unrecognized arguments: -fa --foobar --no-color\n')
+24 ['ok', 'ok']
+24 usage: module_argparse_random.py [-h] names names
+
+24 usage: module_argparse_random.py [-h] names names
+
+positional arguments:
+  names
+  names       short help
+
+options:
+  -h, --help  show this help message and exit
+
+24 ([], 2)
+24 ('', 'usage: module_argparse_random.py [-h] names names\nmodule_argparse_random.py: error: the following arguments are required: names, names\n')
+24 (['remove', '--fo'], 2)
+24 ('', 'usage: module_argparse_random.py [-h] names names\nmodule_argparse_random.py: error: the following arguments are required: names\n')
+24 (['--foo', 'x y'], 2)
+24 ('', 'usage: module_argparse_random.py [-h] names names\nmodule_argparse_random.py: error: the following arguments are required: names\n')
+24 (['--verbose', '-f5', 'x'], 2)
+24 ('', 'usage: module_argparse_random.py [-h] names names\nmodule_argparse_random.py: error: the following arguments are required: names\n')
+24 (['-d'], 2)
+24 ('', 'usage: module_argparse_random.py [-h] names names\nmodule_argparse_random.py: error: the following arguments are required: names, names\n')
+24 (['--zzz', '- a', '-fa', '--output'], 2)
+24 ('', 'usage: module_argparse_random.py [-h] names names\nmodule_argparse_random.py: error: the following arguments are required: names\n')
+25 ['ok', 'ok', 'ok', 'ok', ('ArgumentError', 'argument --no-color: conflicting option string: --no-color')]
+25 usage: module_argparse_random.py my usage
+
+25 usage: module_argparse_random.py my usage
+
+positional arguments:
+  dst
+
+other options:
+  what they do
+
+  --foo-bar, -f FOO_BAR
+                        a help text that is much longer than one line so that
+                        it has to go on in the next one, or even in a third
+                        one
+  --no-color [NO_COLOR]
+                        type None choices None
+
+25 ([], 2)
+25 ('', 'usage: module_argparse_random.py my usage\nmodule_argparse_random.py: error: the following arguments are required: dst\n')
+25 (['--no-color'], 2)
+25 ('', 'usage: module_argparse_random.py my usage\nmodule_argparse_random.py: error: the following arguments are required: dst\n')
+25 (['1', '--out=x', '1'], 2)
+25 ('', 'usage: module_argparse_random.py my usage\nmodule_argparse_random.py: error: unrecognized arguments: --out=x 1\n')
+25 (['-abx'], 2)
+25 ('', 'usage: module_argparse_random.py my usage\nmodule_argparse_random.py: error: the following arguments are required: dst\n')
+25 (['-v', '--'], 2)
+25 ('', 'usage: module_argparse_random.py my usage\nmodule_argparse_random.py: error: the following arguments are required: dst\n')
+25 (['--dry-run', '--dry-run', '-ab'], 2)
+25 ('', 'usage: module_argparse_random.py my usage\nmodule_argparse_random.py: error: the following arguments are required: dst\n')
+26 ['ok', 'ok', 'ok', 'ok', 'ok']
+26 usage: module_argparse_random.py [-h] [-long [X] [X] [X]] dst [dst ...] ... y
+
+26 usage: module_argparse_random.py [-h] [-long [X] [X] [X]] dst [dst ...] ... y
+
+positional arguments:
+  dst
+  A B                a help text that is much longer than one line so that it
+                     has to go on in the next one, or even in a third one
+  y
+
+options:
+  -h, --help         show this help message and exit
+  -long [X] [X] [X]  short help
+
+26 (['--ex', '-n3', 'x y', '-a b'], 2)
+26 ('', "usage: module_argparse_random.py [-h] [-long [X] [X] [X]] dst [dst ...] ... y\nmodule_argparse_random.py: error: argument dst: invalid float value: 'x y'\n")
+26 (['-n', '-3', 'remove', '--bee', '--output'], 2)
+26 ('', "usage: module_argparse_random.py [-h] [-long [X] [X] [X]] dst [dst ...] ... y\nmodule_argparse_random.py: error: argument dst: invalid float value: 'remove'\n")
+26 (['b'], 2)
+26 ('', "usage: module_argparse_random.py [-h] [-long [X] [X] [X]] dst [dst ...] ... y\nmodule_argparse_random.py: error: argument dst: invalid float value: 'b'\n")
+26 (['-vv', '-d'], 2)
+26 ('', 'usage: module_argparse_random.py [-h] [-long [X] [X] [X]] dst [dst ...] ... y\nmodule_argparse_random.py: error: the following arguments are required: dst\n')
+26 (['show-all', '-vv', '-a b', 'one'], 2)
+26 ('', "usage: module_argparse_random.py [-h] [-long [X] [X] [X]] dst [dst ...] ... y\nmodule_argparse_random.py: error: argument dst: invalid float value: 'show-all'\n")
+26 ([], 2)
+26 ('', 'usage: module_argparse_random.py [-h] [-long [X] [X] [X]] dst [dst ...] ... y\nmodule_argparse_random.py: error: the following arguments are required: dst\n')
+27 ['ok']
+27 usage: prog [-h]
+
+27 usage: prog [-h]
+
+A longer description of the program with prog in it, which goes on for more than one line of text.
+
+options:
+  -h, --help  show this help message and exit
+
+other options:
+  what they do
+
+the end
+of prog
+
+27 ([], 'Namespace()')
+27 ('', '')
+27 (['-p', 'show-all', 'x y'], 2)
+27 ('', 'usage: prog [-h]\nprog: error: unrecognized arguments: -p show-all x y\n')
+27 (['-o'], 2)
+27 ('', 'usage: prog [-h]\nprog: error: unrecognized arguments: -o\n')
+27 (['x', '--ex', '- a'], 2)
+27 ('', 'usage: prog [-h]\nprog: error: unrecognized arguments: x --ex - a\n')
+27 (['-a', '--out=x', '--zzz=1', '-x', '-vv'], 2)
+27 ('', 'usage: prog [-h]\nprog: error: unrecognized arguments: -a --out=x --zzz=1 -x -vv\n')
+27 (['x', '--', 'remove', '--zzz'], 2)
+27 ('', 'usage: prog [-h]\nprog: error: unrecognized arguments: x -- remove --zzz\n')
+28 ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+28 ('ValueError', 'empty group <argparse._MutuallyExclusiveGroup')
+29 ['ok', 'ok', 'ok', 'ok', ('ArgumentError', 'argument --verbose/-v: conflicting option strings: --verbose, -v'), 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+29 ('ValueError', 'empty group <argparse._MutuallyExclusiveGroup')

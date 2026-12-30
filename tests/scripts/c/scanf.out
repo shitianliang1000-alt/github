@@ -1,0 +1,14 @@
+two numbers: 7
+word 2.5 x
+12.34
+abcabc
+<yz
+><line one
+><line two
+><last>
+1 -1
+1 12 2
+3 26 63 -5
+4 1.500000 123456789012 -7 4000000000
+--- errors
+to stderr

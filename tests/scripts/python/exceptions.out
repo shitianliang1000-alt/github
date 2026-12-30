@@ -1,0 +1,37 @@
+finally 0
+ret
+finally 1
+value one
+finally 2
+key KeyError('two')
+finally 3
+outer division by zero
+finally 4
+end
+[0, 'f0', 'f1', 2, 'f2', 3, 'f3', 'f4']
+MyError 5 5 (5, 'default') MyError(5, 'default')
+b from ValueError('a') True True
+invalid literal for int() with base 10: 'q' KeyError('x')
+re-raised again
+index
+assert no
+No active exception to reraise
+exceptions must derive from BaseException
+name 'undefined_name' is not defined undefined_name
+cannot access local variable 'late' where it is not associated with a value
+name 'e' is not defined
+ValueError  ()
+KeyError 'k' ('k',)
+FileNotFoundError [Errno 2] No such file (2, 'No such file')
+StopIteration 3 (3,)
+inner finally
+caught 1
+second
+outer finally
+out
+i 1
+from with
+2
+True pop from empty list
+True True
+['a note']

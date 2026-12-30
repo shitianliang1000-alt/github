@@ -1,0 +1,74 @@
+FileExistsError [Errno 17] File exists: 'trial_folder'
+trial_folder True
+FileExistsError [Errno 17] File exists: 'a/b/c'
+None
+NotADirectoryError [Errno 20] Not a directory: 'one.txt/b'
+FileExistsError [Errno 17] File exists: 'one.txt'
+FileNotFoundError [Errno 2] No such file or directory: 'p/q'
+['a', 'one.txt', 'two.txt']
+['b', 'three.txt', 'x', 'y'] [b'\xc3\xb6.txt']
+[('b', 'a/b', True, False, False, 0, 'a/b'), ('three.txt', 'a/three.txt', False, True, False, 33, 'a/three.txt'), ('x', 'a/x', True, False, False, 0, 'a/x'), ('y', 'a/y', True, False, False, 0, 'a/y')]
+[('a', './a'), ('one.txt', './one.txt'), ('two.txt', './two.txt')]
+["<DirEntry 'b'>", "<DirEntry 'three.txt'>", "<DirEntry 'x'>", "<DirEntry 'y'>"] [] b'a/b/'
+True
+a ['b', 'x', 'y'] ['three.txt']
+a/b ['c'] ['four.md']
+a/b/c [] ['ö.txt']
+a/x [] []
+a/y [] []
+a/b ['c'] ['four.md']
+a ['b', 'x', 'y'] ['three.txt']
+b'a/b' [b'c'] [b'four.md']
+b'a/b/c' [] [b'\xc3\xb6.txt']
+. ['a'] ['one.txt', 'two.txt']
+./a ['x', 'y'] ['three.txt']
+./a/x [] []
+./a/y [] []
+error [Errno 2] No such file or directory: 'nothing'
+[]
+FileNotFoundError [Errno 2] No such file or directory: 'one.txt' -> 'z'
+one.txtone.txtone.txt False
+IsADirectoryError [Errno 21] Is a directory: 'a'
+OSError [Errno 39] Directory not empty: 'a'
+FileNotFoundError [Errno 2] No such file or directory: 'nothing'
+FileNotFoundError [Errno 2] No such file or directory: 'nothing'
+False
+a/three.txt True True False True True False b'a/three.txt'
+['a/three.txt', 'a/b/four.md', 'nowhere', 'loop', 'a', 'x']
+FileNotFoundError [Errno 2] No such file or directory: 'trial_folder/nothing'
+OSError [Errno 40] Too many levels of symbolic links: 'trial_folder/loop'
+OSError [Errno 40] Too many levels of symbolic links: 'loop'
+OSError [Errno 22] Invalid argument: 'a'
+FileExistsError [Errno 17] File exists: 'a' -> 'link'
+OSError [Errno 40] Too many levels of symbolic links: './loop'
+[('a', True, False, False, True), ('broken', False, False, True, False), ('dirlink', True, False, True, False), ('link', False, True, True, False)]
+[('.', ['a', 'dirlink'], ['broken', 'link', 'loop'])] True
+2 True True False
+FileNotFoundError [Errno 2] No such file or directory: 'nothing' -> 'b'
+33 True False -rw-r--r-- drwxr-xr-x lrwxrwxrwx 10 33 True True 0.0
+1000000000.0 1234567890.5 1234567890500000000 1234567890.5
+1600000000500000000
+True
+TypeError utime: 'times' must be either a tuple of two ints or None
+ValueError utime: you may specify either 'times' or 'ns' but not both
+FileNotFoundError [Errno 2] No such file or directory: 'nothing'
+0o100640 0o640 True True False
+4 a/th
+11 6 b'world' b'' 11 False
+OSError [Errno 9] Bad file descriptor
+hello
+hello True
+TypeError invalid fd type (<class 'str'>, expected integer)
+False True
+True ['c']
+3 ü 1
+ 5 ü 1 True None x
+[]
+
+False 5 b b <class 'dict'> True True
+True True True 5 Linux Linux 5 True / True posix
+False
+FileNotFoundError [Errno 2] No such file or directory: 'trial_folder'
+FileNotFoundError [Errno 2] No such file or directory: 'trial_folder'
+FileNotFoundError [Errno 2] No such file or directory: 'trial_folder'
+--- exit 7

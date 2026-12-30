@@ -1,0 +1,225 @@
+# What time it is.
+
+=== the parts of a date have names in every language
+t = now()
+print(t.年 == t.year, t["año"] == t.year, t.heure == t.hour, "월" in t, has(t, "mes"))
+print(keys(t))
+---
+true true true true true
+["year", "month", "day", "hour", "minute", "second", "weekday", "text"]
+=== the name that asks for the day tells the language of the answer
+t = now()
+days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+kanji = ["日", "月", "火", "水", "木", "金", "土"]
+print(index_of(days, t.weekday) == index_of(kanji, t.曜日))
+---
+true
+=== the time
+t = now()
+print(type(today()), str(today()) == t.text[1..10], t.text[11] == " ", len(t.text))
+print(t.year > 2025, t.month in 1..12, t.day in 1..31, t.hour in 0..23, t.minute in 0..59, t.second in 0..60)
+t.year = 5
+print(t.year, "year" in t, t.minuto == t.minute)
+print(t.nope)
+---
+date true true 19
+true true true true true true
+5 true true
+error[name]: the map has no key 'nope'
+  line 6
+=== a name that no language has
+t = now()
+print(t["nope"])
+---
+error[name]: the map has no key 'nope'
+  line 2
+=== equal maps
+t = now()
+u = {}
+for k, v in t { u[k] = v }
+print(t == u, get(t, "nope", 3), has(t, "jahr"))
+---
+true 3 false
+=== a loop from one date to another
+for day in 2026-12-30..2027-01-02 {
+  print(day, day.weekday)
+}
+start = date("2028-02-27")
+end = start + 3 days
+for i, day in start..<end { print(i, day) }
+for day in end..start { print("never") }
+for n in 1..len(start..end) { print(n) }
+a = 2
+b = 3
+for n in a..b { print(n) }
+for day in start..5 { print(day) }
+---
+2026-12-30 Wednesday
+2026-12-31 Thursday
+2027-01-01 Friday
+2027-01-02 Saturday
+1 2028-02-27
+2 2028-02-28
+3 2028-02-29
+1
+2
+3
+4
+2
+3
+error[type]: range ends must be whole numbers (not 2028-02-27)
+  line 12
+=== what a function makes of a range of dates
+fn days_of(a, b) {
+  found = []
+  for day in [a..
+      b][1] {
+    push(found, day.day)
+  }
+  return found
+}
+print(days_of(2026-02-27, 2026-03-02), days_of(1, 0))
+week = 2026-12-28..2027-01-03
+print(week, len(week), week[1], week[-1], first(week), last(week), week == week[1..7])
+print(map(week[6..7], d => d.weekday), reverse(week)[1], sorted(week, d => d.month)[1])
+---
+[27, 28, 1, 2] []
+2026-12-28..2027-01-03 7 2026-12-28 2027-01-03 2026-12-28 2027-01-03 true
+["Saturday", "Sunday"] 2027-01-03 2027-01-01
+=== dates in match, in maps and as keys
+fn quarter(day) {
+  return match day {
+    2026-01-01..2026-03-31 => "Q1"
+    2026-04-01..<2026-07-01 => "Q2"
+    2026-12-25 => "Christmas"
+    _ => "later"
+  }
+}
+print(map([2026-01-01, 2026-06-30, 2026-07-01, 2026-12-25], quarter))
+holidays = {2026-01-01: "New Year", "2026-12-25": "Christmas"}
+print(holidays, holidays[2026-12-25], has(holidays, 2026-07-04), get(holidays, 2026-01-01, "none"))
+visits = {}
+for day in [2026-12-01, 2026-12-02, 2026-12-01] {
+  visits[day] = get(visits, day, 0) + 1
+}
+print(visits)
+print(group([2026-11-30, 2026-12-01, 2026-12-24], d => d.year_month, len), group([2026-12-01], d => d))
+---
+["Q1", "Q2", "later", "Christmas"]
+{"2026-01-01": "New Year", "2026-12-25": "Christmas"} Christmas false New Year
+{"2026-12-01": 2, "2026-12-02": 1}
+{"2026-11": 1, "2026-12": 2} {"2026-12-01": [2026-12-01]}
+=== a table with dates
+needs files.write "."
+needs files.read "."
+write_text("visits.csv", "day,name,left\n2026-12-01,Ada,2026/12/24\n2026/2/3,Bo,\n2026年3月4日,Cy,2026-02-30\n12/24/2026,Di,2026.1.2\n")
+rows = read_csv("visits.csv")
+for r in rows { print(r) }
+print(rows[1].left - rows[1].day, rows[2].day.month, sorted(rows[1..3], r => r.day)[1].name)
+write_csv("again.csv", rows)
+print(read_text("again.csv"))
+print(read_csv("again.csv") == rows)
+---
+{day: 2026-12-01, name: "Ada", left: 2026-12-24}
+{day: 2026-02-03, name: "Bo", left: nil}
+{day: 2026-03-04, name: "Cy", left: "2026-02-30"}
+{day: "12/24/2026", name: "Di", left: "2026.1.2"}
+23 days 2 Bo
+day,name,left
+2026-12-01,Ada,2026-12-24
+2026-02-03,Bo,
+2026-03-04,Cy,2026-02-30
+12/24/2026,Di,2026.1.2
+
+true
+=== a date is not a text, and says how to get one
+row = {day: 2026-12-29}
+print(starts_with(str(row.day), "2026-12"))
+print(starts_with(row.day, "2026-12"))
+---
+true
+error[type]: argument 1 of starts_with must be a string (got date)
+  line 3
+=== a text next to a date
+due = 2026-12-29
+print(due == "tomorrow", due != "tomorrow")
+if due == lower("2026-12-29") { print("today") }
+---
+false true
+error[type]: "2026-12-29" is a text and 2026-12-29 a date, and these are never equal
+  line 3
+=== a date in quotes is a mistake before the program runs
+print(1)
+due = "2026-12-29"
+if due < today() { print("late") }
+---
+error[type]: "2026-12-29" is a text here, not a date
+  line 3
+=== a column with the name of a function
+row = {name: "Ada", time: "9:00"}
+print(row.time, time(row.time))
+date = 2026-12-29
+print(date, date.year)
+print(row.date)
+---
+9:00 9 h
+2026-12-29 2026
+error[name]: the map has no key 'date'
+  line 5
+=== a day that does not exist
+print(1)
+print(2027-02-29)
+---
+error[syntax]: there is no such day: 2027-02-29
+  line 2
+=== not a date but a calculation
+print(1500-20-30)
+---
+error[syntax]: there is no such day: 1500-20-30
+  line 1
+=== years before 1970 and leap years
+print(1969-12-31, 1969-12-31.weekday, 1970-01-01 - 1969-12-31, 1600-02-29.weekday, 0001-01-01.weekday)
+total = 0
+for year in 1896..2104 { total += (date(year, 3, 1) - date(year, 2, 28)) / (1 day) - 1 }
+print(total)
+print(all(1950-01-01..1951-12-31, d => date(d.year, d.month, d.day) == d and date(str(d)) == d))
+---
+1969-12-31 Wednesday 1 day Tuesday Monday
+51
+true
+
+=== a text from elsewhere that shows a date, in a program without dates
+rows = json_parse("[\{\"due\": \"2026-12-29\", \"id\": \"2026-12-2x\"\}]")
+print(rows[1].id.length)
+print(rows[1].due.month)
+---
+10
+error[name]: a string has no field or function named 'month'
+  line 3
+
+=== and one that has no date in it
+rows = json_parse("[\{\"due\": \"2026-12-2x\"\}]")
+print(rows[1].due.month)
+---
+error[name]: a string has no field or function named 'month'
+  line 2
+
+=== now() is a map
+print(type(now()), len(now().text))
+print(format(now(), "yyyy-mm-dd"))
+---
+map 19
+error[type]: a map cannot be written in this form
+  line 2
+
+=== the same in Japanese
+表示(書式(今(), "yyyy年m月d日"))
+
+---
+エラー[型]: 辞書 は、この形では書けません
+  line 1
+=== an item that is a map has no form either
+print(format({a: 1}, "0.00"))
+---
+error[type]: a map cannot be written in this form
+  line 1

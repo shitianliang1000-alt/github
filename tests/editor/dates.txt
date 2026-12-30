@@ -1,0 +1,219 @@
+Dates and times: what the editor says about those that are not written as Osumium
+writes them, and what `osumium fix` makes of them. See tests/language.mjs for the
+format.
+
+=== a date in quotes is a text
+? problems en
+due = "2026-12-29"
+print(due + 3 days)
+print(due.year, due < today())
+print("Due on {due}")
+---
+2:7-2:19 error type: "2026-12-29" is a text here, not a date
+  write the date without quotes: 2026-12-29
+  1:7-1:19 becomes "2026-12-29"
+
+=== the same in Japanese, with the name of the part
+? problems ja
+締切 = "2026年12月29日"
+表示(締切 - 今日())
+表示(締切.曜日)
+---
+2:4-2:13 error 型: ここの "2026年12月29日" は日付ではなく文字列です
+  日付は引用符をつけずに書きます: 2026-12-29
+  1:6-1:19 becomes "2026-12-29"
+
+=== the parentheses of today() were forgotten
+? problems ja
+表示(今日)
+表示("合計は {合計}")
+あと = 2026-12-31 - 今日
+---
+1:4-1:6 error 名前: 「今日」は関数ですが、ここでは呼び出されていません
+  今日() と書きます
+  1:4-1:6 becomes "今日()"
+2:10-2:12 error 名前: 「合計」は関数ですが、ここでは呼び出されていません
+  呼び出すときは、こう書きます: 合計([1200円, 800円, 1500円])
+3:19-3:21 error 名前: 「今日」は関数ですが、ここでは呼び出されていません
+  今日() と書きます
+  3:19-3:21 becomes "今日()"
+
+=== a function may be handed on
+? problems en
+print(map([1, 4], sqrt), sqrt == sqrt)
+fn twice(f, x) { return f(f(x)) }
+print(twice(sqrt, 16), sorted(["bb", "a"], len))
+---
+
+=== a time of day is made of a text
+? problems ja
+終わり = 17時45分
+始まり = 9:00
+---
+1:7-1:13 error 書き方: 「17時45分」は数として読めません
+  時刻は 時刻("17時45分") と書いてください
+  1:7-1:13 becomes "時刻(\"17時45分\")"
+
+=== and as French writes it
+? problems fr
+début = 9h00
+afficher(17h45 - début, 1h30min)
+---
+1:9-1:13 error syntaxe: « 9h00 » n'est pas un nombre
+  écrivez une heure de la journée comme heure("9h00")
+  1:9-1:13 becomes "heure(\"9h00\")"
+
+=== a day that does not exist
+? problems es
+día = 2026-02-30
+---
+1:7-1:17 error sintaxis: ese día no existe: 2026-02-30
+  el mes 2 de 2026 tiene 28 días
+
+=== a date with slashes is a calculation
+? problems pt
+nascimento = 1985/04/12
+prazo = 29/12/2026
+---
+1:14-1:24 error sintaxe: aqui 1985/04/12 não é uma data, e sim um cálculo
+  escreva a data como 1985-04-12; para calcular, use espaços: 1985 / 4 / 12
+  1:14-1:24 becomes "1985-04-12"
+
+=== what is written with spaces is a calculation, and meant so
+? problems en
+print(2026 - 12 - 29, 2026 / 12 / 29)
+---
+
+=== the days between two dates have a unit
+? problems en
+end = 2026-12-01 + 30 days
+print((end - 2026-12-01).days)
+---
+2:7-2:30 error name: the difference of two dates is a time with its unit, such as 28 days
+  for the number alone, write (end - 2026-12-01).value("days")
+  2:25-2:30 becomes ".value(\"days\")"
+
+=== nobody has to divide by milliseconds
+? problems en
+start = 2026-12-01
+print((2026-12-29 - start) / (1000 * 60 * 60 * 24))
+---
+2:7-2:51 error name: the difference of two dates is a time with its unit, such as 28 days
+  for the number alone, write (2026-12-29 - start).value("days")
+  2:27-2:51 becomes ".value(\"days\")"
+
+=== what somebody types is a text, also when a date is meant
+? problems en
+day = input("Day? ")
+print(today() - day)
+---
+2:7-2:20 error type: 'day' is a text: 'input' gives what somebody types as a text
+  for a date, write date(input(…))
+  1:7-1:7 becomes "date("
+  1:21-1:21 becomes ")"
+
+=== a number has to say what it counts
+? problems en
+due = 2026-12-29
+print(due + 1.5 months)
+---
+
+=== dates as Python writes them
+? mend en
+from datetime import date, timedelta
+start = date(2026, 12, 1)
+end = start + timedelta(days=30)
+print((end - start).days)
+print(end.strftime("%d/%m/%Y"))
+---
+3 changes
+start = date(2026, 12, 1)
+end = start + 30 days
+print((end - start).value("days"))
+print(end.strftime("%d/%m/%Y"))
+
+=== and texts that are read as dates
+? mend en
+from datetime import datetime
+d = datetime.strptime("29/12/2026", "%d/%m/%Y")
+print(d.strftime("%Y/%m/%d"), datetime.now().year)
+---
+3 changes
+d = date("29/12/2026", "%d/%m/%Y")
+print(d.strftime("%Y/%m/%d"), now().year)
+
+=== dates as JavaScript writes them
+? mend en
+const today = new Date();
+console.log(today.getFullYear());
+const start = new Date("2026-12-01");
+const end = new Date("2026-12-29");
+const days = (end - start) / (1000 * 60 * 60 * 24);
+console.log(`${days} days`);
+---
+12 changes
+today = today();
+print(today.year);
+start = Date("2026-12-01");
+end = Date("2026-12-29");
+days = (end - start).value("days");
+print("{days} days");
+
+=== a date looks the same in every language, except where it is written with words
+? translate ja en
+締切 = 2026年1月5日
+表示(締切 + 1か月, 締切.曜日)
+---
+締切 = 2026-01-05
+print(締切 + 1か月, 締切.曜日)
+
+=== Korean dates, too
+? translate ko ja
+마감 = 2026년 1월 5일
+출력(마감 - 2026-01-01)
+---
+마감 = 2026-01-05
+表示(마감 - 2026-01-01)
+
+=== a text with a time of day after the date is left alone
+? problems en
+stamp = "2026-12-29 17:45"
+name = "2026-W52"
+print(stamp, name, "12-29", "2026年12月")
+print("2026-13-45" + 3 days)
+---
+
+=== an hour alone is a time of day too
+? problems ja
+開始 = 9時
+表示(時刻("17時45分") - 開始)
+---
+1:6-1:8 error 単位: 「9時」は数として読めません
+  時刻は 時刻("9時") と書いてください
+  1:6-1:8 becomes "時刻(\"9時\")"
+
+=== and in Chinese and Korean
+? problems ko
+시작 = 9시
+출력(시작)
+---
+1:6-1:8 error 단위: '9시' 값은 숫자로 읽을 수 없습니다
+  시각은 시각("9시")(으)로 쓰세요
+  1:6-1:8 becomes "시각(\"9시\")"
+
+=== what counts something else is left alone
+? problems ja
+点数 = 3点
+表示(点数, 3回, 2人, 5階)
+---
+
+=== the parts of a date have no parentheses
+? problems en
+d = 2026-12-29
+print(d.year(), d.weekday())
+---
+2:7-2:13 error name: there is no function named 'year'
+  in Osumium this is written: d.year
+  2:13-2:15 becomes ""
+2:17-2:26 error name: there is no function named 'weekday'
+  in Osumium this is written: d.weekday

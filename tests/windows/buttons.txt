@@ -1,0 +1,226 @@
+=== a button's block runs when it is pressed
+count = 0
+window "Counter" {
+  show_big("Count", count)
+  row {
+    button "+1" { count += 1 }
+    button "0" { count = 0 }
+  }
+}
+---
+[Counter]
+  Count = 0
+  row
+    (+1)
+    (0)
+> (+1)
+[Counter]
+  Count = 1
+  row
+    (+1)
+    (0)
+> (+1)
+[Counter]
+  Count = 2
+  row
+    (+1)
+    (0)
+> (0)
+[Counter]
+  Count = 0
+  row
+    (+1)
+    (0)
+
+=== what the block of a button shows stays below it until something changes
+window "Dice" {
+  sides = input("Sides", 6)
+  button "Roll" {
+    print "one of", sides
+    card "Result" { heading("!") }
+  }
+}
+---
+[Dice]
+  Sides [6] number
+  (Roll)
+> (Roll)
+[Dice]
+  Sides [6] number
+  (Roll)
+    one of 6
+    card Result
+      # !
+> (Roll)
+[Dice]
+  Sides [6] number
+  (Roll)
+    one of 6
+    card Result
+      # !
+> Sides = 8
+[Dice]
+  Sides [8] number
+  (Roll)
+
+=== a list of things to do
+tasks = [{name: "milk", done: true}]
+window "To do" {
+  new = input("New task")
+  button "Add" {
+    if new != "" {
+      push(tasks, {name: new, done: false})
+      reset("New task")
+    }
+  }
+  for task in tasks {
+    row {
+      task.done = checkbox(task.name, task.done)
+      button "Delete" { tasks = filter(tasks, t => t.name != task.name) }
+    }
+  }
+  print len(filter(tasks, t => not t.done)), "left"
+}
+---
+[To do]
+  New task []
+  (Add)
+  row
+    [x] milk
+    (Delete)
+  0 left
+> New task = bread
+[To do]
+  New task [bread]
+  (Add)
+  row
+    [x] milk
+    (Delete)
+  0 left
+> (Add)
+[To do]
+  New task []
+  (Add)
+  row
+    [x] milk
+    (Delete)
+  row
+    [ ] bread
+    (Delete)
+  1 left
+> bread = yes
+[To do]
+  New task []
+  (Add)
+  row
+    [x] milk
+    (Delete)
+  row
+    [x] bread
+    (Delete)
+  0 left
+> (Delete)
+[To do]
+  New task []
+  (Add)
+  row
+    [x] bread
+    (Delete)
+  0 left
+
+=== a function for a button
+fn hello() { print "hello" }
+window "Hi" { button("Say it", hello) }
+---
+[Hi]
+  (Say it)
+> (Say it)
+[Hi]
+  (Say it)
+    hello
+
+=== reset puts every field back
+window "Form" {
+  name = input("Name", "x")
+  many = input("Many", 2)
+  button "Again" { reset() }
+}
+---
+[Form]
+  Name [x]
+  Many [2] number
+  (Again)
+> Name = y
+[Form]
+  Name [y]
+  Many [2] number
+  (Again)
+> Many = 5
+[Form]
+  Name [y]
+  Many [5] number
+  (Again)
+> (Again)
+[Form]
+  Name [x]
+  Many [2] number
+  (Again)
+
+=== a timer
+left = 3
+window "Timer" {
+  print left
+  if left > 0 { timer(1 s) { left -= 1 } }
+}
+---
+[Timer]
+  3
+  every 1000 ms
+> every 1 s
+[Timer]
+  2
+  every 1000 ms
+
+=== windows share what the program has
+names = []
+window "Write" {
+  name = input("Name")
+  button "Add" { push(names, name) }
+}
+window "Read" { print join(names, ", ") }
+---
+[Write]
+  Name []
+  (Add)
+[Read]
+
+> Name = Ann
+[Write]
+  Name [Ann]
+  (Add)
+[Read]
+
+> (Add)
+[Write]
+  Name [Ann]
+  (Add)
+[Read]
+  Ann
+
+=== exit ends the program
+window "Bye" { button "End" { exit(3) } }
+---
+[Bye]
+  (End)
+> (End)
+[Bye]
+  (End)
+ended with 3
+
+=== statements before the window run once, and print in the terminal
+print "ready"
+window { print "in the window" }
+---
+ready
+[]
+  in the window

@@ -1,0 +1,408 @@
+What Osumium says when a bracket, a comma, a quote or the { of a block is missing,
+or when a whole answer of an AI has been pasted. See tests/language.mjs for the
+format.
+
+=== a call that is not closed
+? problems en
+print("a"
+print("b")
+---
+2:1-2:6 error syntax: unexpected 'print' (expected ))
+  the '(' in line 1 is never closed
+  1:10-1:10 becomes ")"
+
+=== a call that is not closed at the end
+? mend en
+print(upper("a")
+---
+1 changes
+print(upper("a"))
+
+=== a list over several lines that is not closed
+? mend en
+xs = [
+  1,
+  2,
+print(xs)
+y = 3
+---
+1 changes
+xs = [
+  1,
+  2,
+]
+print(xs)
+y = 3
+
+=== a condition that is not closed
+? mend en
+xs = [1]
+if len(xs > 0 {
+  print("a")
+}
+---
+1 changes
+xs = [1]
+if len(xs > 0) {
+  print("a")
+}
+
+=== one bracket for another
+? mend en
+x = (1 + 2]
+y = [(1 + 2]
+---
+2 changes
+x = (1 + 2)
+y = [(1 + 2)]
+
+=== a bracket too many
+? problems en
+print(1))
+---
+1:9-1:10 error syntax: unexpected ')' (expected end of line)
+  there is no open '(' before it
+  1:9-1:10 becomes ""
+
+=== a block that is closed twice
+? mend en
+if 1 < 2 {
+  print(1)
+}
+}
+print(2)
+---
+1 changes
+if 1 < 2 {
+  print(1)
+}
+print(2)
+
+=== the block that is not closed is the inner one
+? problems en
+fn f() {
+  if 1 > 2 {
+    print("x")
+
+}
+print(1)
+---
+2:12-2:13 error syntax: this { is never closed
+  add a } to end the block
+  3:15-3:15 becomes "\n  }"
+
+=== and gets its end
+? mend en
+fn f() {
+  if 1 > 2 {
+    print("x")
+
+}
+print(1)
+---
+1 changes
+fn f() {
+  if 1 > 2 {
+    print("x")
+  }
+
+}
+print(1)
+
+=== a block without brackets
+? problems en
+x = 5
+if x > 3
+  print("a")
+print("b")
+---
+2:9-3:1 error syntax: unexpected end of line (expected {)
+  in Osumium this is written: if x > 3 { … }
+  2:9-2:9 becomes " {"
+  3:13-3:13 becomes "\n}"
+
+=== blocks that end with end
+? mend en
+for name in ["a", "b"]
+  if name == "a"
+    print(name)
+  else
+    print("no")
+  end
+end
+---
+6 changes
+for name in ["a", "b"] {
+  if name == "a" {
+    print(name)
+  }
+  else {
+    print("no")
+  }
+}
+
+=== a block with its first bracket in the next line
+? mend en
+x = 5
+if x > 3
+{
+  print("a")
+}
+---
+1 changes
+x = 5
+if x > 3 {
+  print("a")
+}
+
+=== a block that has only its end
+? mend en
+x = 5
+if x > 3
+  print("a")
+}
+---
+1 changes
+x = 5
+if x > 3 {
+  print("a")
+}
+
+=== a block in one line
+? mend en
+x = 5
+if x > 3 print("a")
+for i in 1..3 print(i)
+---
+4 changes
+x = 5
+if x > 3 { print("a") }
+for i in 1..3 { print(i) }
+
+=== blocks in Japanese
+? mend ja
+点 = 70
+もし 点 >= 60 なら
+  表示「合格」
+でなければ
+  表示「不合格」
+---
+4 changes
+点 = 70
+もし 点 >= 60 なら {
+  表示「合格」
+}
+でなければ {
+  表示「不合格」
+}
+
+=== commas in a list
+? problems en
+xs = [1 2 3]
+---
+1:9-1:10 error syntax: unexpected '2' (expected ])
+  maybe a comma is missing before '2'
+  1:8-1:8 becomes ","
+  1:10-1:10 becomes ","
+
+=== commas in lines
+? mend en
+xs = [
+  1,
+  2
+  3
+]
+m = {
+  a: 1
+  b: 2
+}
+---
+2 changes
+xs = [
+  1,
+  2,
+  3
+]
+m = {
+  a: 1,
+  b: 2
+}
+
+=== commas in calls
+? mend en
+name = "Ann"
+print("Hello" name)
+print "a" "b"
+---
+2 changes
+name = "Ann"
+print("Hello", name)
+print "a", "b"
+
+=== ; between fields
+? mend en
+p = {name: "Ann"; age: 5}
+---
+1 changes
+p = {name: "Ann", age: 5}
+
+=== two statements in one line
+? mend en
+x = 5 print(x)
+print("a"), print("b")
+---
+2 changes
+x = 5; print(x)
+print("a"); print("b")
+
+=== a condition after what it is for
+? mend en
+x = 5
+print("big") if x > 3
+---
+1 changes
+x = 5
+if x > 3 { print("big") }
+
+=== : for =
+? mend en
+name: "Ann"
+price: 500 yen
+---
+2 changes
+name = "Ann"
+price = 500 yen
+
+=== a name with spaces
+? mend en
+total price = 500
+total price += 5
+print(total price * 2)
+---
+3 changes
+total_price = 500
+total_price += 5
+print(total_price * 2)
+
+=== a name with spaces in Japanese
+? problems ja
+電気 料金 = 500
+---
+1:7-1:8 error 書き方: ここに「=」は書けません（行の終わりが必要です）
+  名前の中に空白は入れられません。電気料金 と書いてください
+  1:3-1:4 becomes ""
+
+=== a type before a name
+? mend en
+Dog d = "x"
+---
+1 changes
+d = "x"
+
+=== a text without its end
+? problems en
+print("hello)
+print("b")
+---
+1:7-1:8 error syntax: unterminated string (missing ")
+  the text that starts in line 1 has no " at its end
+  1:13-1:13 becomes "\""
+
+=== two texts without their end
+? mend en
+print("hello)
+print("b)
+x = ["a", "b]
+---
+3 changes
+print("hello")
+print("b")
+x = ["a", "b"]
+
+=== a text without its start
+? mend en
+print(hello")
+name = "Ann"
+if name == Ann" {
+  print(name)
+}
+---
+2 changes
+print("hello")
+name = "Ann"
+if name == "Ann" {
+  print(name)
+}
+
+=== a text in Japanese brackets
+? mend ja
+表示(「こんにちは)
+---
+1 changes
+表示(「こんにちは」)
+
+=== an answer that has been pasted as a whole
+? mend en
+Here is the program you asked for:
+
+```osumium
+price = 100
+print(price * 2)
+```
+
+It prints 200.
+---
+2 changes
+price = 100
+print(price * 2)
+
+
+=== an answer with several programs
+? problems en
+```osumium
+print(1)
+```
+and
+```osumium
+print(2)
+```
+---
+1:1-1:11 error syntax: unexpected character '`'
+  the lines with ``` and what is outside them do not belong to the program
+
+=== =- is not -=
+? problems en
+x = 5
+x =- 1
+x =+ 2
+x=-3
+x = -4
+---
+2:1-2:7 warning value: =- is not -=: this gives x the value -1
+  did you mean 'x -= 1'?
+  2:1-2:7 becomes "x -= 1"
+3:1-3:7 warning value: =+ is not +=: this gives x the value 2
+  did you mean 'x += 2'?
+  3:1-3:7 becomes "x += 2"
+
+=== an answer with a file for the program: only the block that is Osumium stays
+? mend en
+Save this as data/sales.csv:
+
+```csv
+item,price
+tea,3
+```
+
+And this is the program:
+
+```osumium
+prices = [3, 9]
+print(sum(prices))
+```
+
+Good luck!
+---
+2 changes
+prices = [3, 9]
+print(sum(prices))

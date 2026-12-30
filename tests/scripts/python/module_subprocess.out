@@ -1,0 +1,73 @@
+CompletedProcess(args=['echo', 'hello'], returncode=0, stdout='hello\n', stderr='')
+CompletedProcess(args=['echo', 'hello'], returncode=0, stdout=b'hello\n', stderr=b'')
+CompletedProcess(args='echo hello; echo error >&2; exit 3', returncode=3, stdout='hello\n', stderr='error\n')
+CompletedProcess(args=['true'], returncode=0)
+CalledProcessError: Command '['false']' returned non-zero exit status 1. | None
+CalledProcessError: Command 'kill -9 $$' died with <Signals.SIGKILL: 9>. | None
+FileNotFoundError: [Errno 2] No such file or directory: 'nosuchprogram' | nosuchprogram
+FileNotFoundError: [Errno 2] No such file or directory: './nosuchprogram' | ./nosuchprogram
+PermissionError: [Errno 13] Permission denied: '/etc' | /etc
+FileNotFoundError: [Errno 2] No such file or directory: '/nosuchfolder' | /nosuchfolder
+TypeError: expected str, bytes or os.PathLike object, not int | None
+IndexError: list index out of range | None
+CompletedProcess(args=['cat'], returncode=0, stdout='some text\nmore ä€😀\n', stderr='')
+CompletedProcess(args=['cat'], returncode=0, stdout=b'some \xff bytes', stderr=b'')
+TypeError: memoryview: a bytes-like object is required, not 'str' | None
+AttributeError: 'bytes' object has no attribute 'encode' | None
+TypeError: a bytes-like object is required, not 'str' | None
+ValueError: stdin and input arguments may not both be used. | None
+ValueError: stdout and stderr arguments may not be used with capture_output. | None
+CompletedProcess(args=['printf', 'a\\r\\nb\\rc\\n'], returncode=0, stdout='a\nb\nc\n', stderr='')
+CompletedProcess(args=['printf', '\\344\\366'], returncode=0, stdout='äö', stderr='')
+UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe4 in position 0: invalid continuation byte | None
+CompletedProcess(args=['pwd'], returncode=0, stdout='/usr\n', stderr='')
+CompletedProcess(args='echo "$NAME"', returncode=0, stdout='value of it\n', stderr='')
+CompletedProcess(args=['env'], returncode=0, stdout='B=2\nA=1\n', stderr='')
+TypeError: expected str, bytes or os.PathLike object, not int | None
+TimeoutExpired: Command '['sleep', '5']' timed out after 0.05 seconds | None
+echo first; echo second >&2; sleep 5 0.5 b'first\n' b'second\n' ('echo first; echo second >&2; sleep 5', 0.5)
+CompletedProcess(args='echo a; echo b >&2; echo c', returncode=0, stdout='a\nb\nc\n')
+CompletedProcess(args='echo a; echo b >&2', returncode=0, stderr='b\n')
+7
+CalledProcessError: Command 'exit 7' returned non-zero exit status 7. | None
+'hello\n'
+CalledProcessError: Command 'echo out; echo err >&2; exit 2' returned non-zero exit status 2. | None
+''
+ValueError: stdout argument not allowed, it will be overridden. | None
+'a\nb'
+(3, 'a')
+CalledProcessError(2, 'echo out; echo err >&2; exit 2') 2 echo out; echo err >&2; exit 2 'out\n' 'out\n' 'err\n'
+['cat'] None <Popen: returncode: None args: ['cat']>
+8
+['one\n', 'two\n'] 0 0 0 <Popen: returncode: 0 args: ['cat']>
+('text', '') 0
+b'abc'
+0
+None
+-15 -15
+-9
+('a\nb\nc\n', None) 0 0
+CompletedProcess(args='echo inside; echo error >&2; echo last', returncode=0)
+first
+inside
+error
+last
+
+CompletedProcess(args=['wc', '-l'], returncode=0, stdout='4\n', stderr='')
+CompletedProcess(args='echo more >&2', returncode=0)
+['first', 'inside', 'error', 'last', 'more', '']
+300000 True 0
+200000 200000
+CompletedProcess(args=['head', '-c', '5'], returncode=0, stdout='xxxxx', stderr='')
+"a b" c\"d e\ "f g\\" "" "h	i" j\\\"k plain
+CalledProcessError: Command '['x']' returned non-zero exit status 3. | None
+Command 'x' timed out after 5 seconds Command '['x', 'y']' died with <Signals.SIGSEGV: 11>.
+a
+b
+ None
+['a\n', 'b\n'] ['1', '2']
+'x\n' 768
+10 None some text
+
+TypeError: invalid cmd type (<class 'int'>, expected string) | None
+ValueError: invalid mode 'x' | None

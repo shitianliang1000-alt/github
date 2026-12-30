@@ -1,0 +1,549 @@
+'' ('', '') ('', '') ('', '') ('', '', '') '' '' False '.' '' '' '' False
+b'.' (b'', b'')
+'C:' ('C:', '') ('C:', '') ('C:', '') ('C:', '', '') '' 'C:' False 'C:' 'c:' 'C:' 'C:' False
+b'C:' (b'C:', b'')
+'C:\\' ('C:\\', '') ('C:\\', '') ('C:', '\\') ('C:', '\\', '') '' 'C:\\' True 'C:\\' 'c:\\' 'C:\\' 'C:\\' False
+b'C:\\' (b'C:\\', b'')
+'C:/a/b' ('C:/a', 'b') ('C:/a/b', '') ('C:', '/a/b') ('C:', '/', 'a/b') 'b' 'C:/a' True 'C:\\a\\b' 'c:\\a\\b' 'C:/a/b' 'C:/a/b' False
+b'C:\\a\\b' (b'C:/a', b'b')
+'c:a' ('c:', 'a') ('c:a', '') ('c:', 'a') ('c:', '', 'a') 'a' 'c:' False 'c:a' 'c:a' 'c:a' 'c:a' False
+b'c:a' (b'c:', b'a')
+'\\a' ('\\', 'a') ('\\a', '') ('', '\\a') ('', '\\', 'a') 'a' '\\' False '\\a' '\\a' '\\a' '\\a' False
+b'\\a' (b'\\', b'a')
+'a\\b.txt' ('a', 'b.txt') ('a\\b', '.txt') ('', 'a\\b.txt') ('', '', 'a\\b.txt') 'b.txt' 'a' False 'a\\b.txt' 'a\\b.txt' 'a\\b.txt' 'a\\b.txt' False
+b'a\\b.txt' (b'a', b'b.txt')
+'\\\\s\\share\\a' ('\\\\s\\share\\', 'a') ('\\\\s\\share\\a', '') ('\\\\s\\share', '\\a') ('\\\\s\\share', '\\', 'a') 'a' '\\\\s\\share\\' True '\\\\s\\share\\a' '\\\\s\\share\\a' '\\\\s\\share\\a' '\\\\s\\share\\a' False
+b'\\\\s\\share\\a' (b'\\\\s\\share\\', b'a')
+'\\\\s\\share' ('\\\\s\\share', '') ('\\\\s\\share', '') ('\\\\s\\share', '') ('\\\\s\\share', '', '') '' '\\\\s\\share' True '\\\\s\\share' '\\\\s\\share' '\\\\s\\share' '\\\\s\\share' False
+b'\\\\s\\share' (b'\\\\s\\share', b'')
+'\\\\s' ('\\\\s', '') ('\\\\s', '') ('\\\\s', '') ('\\\\s', '', '') '' '\\\\s' True '\\\\s' '\\\\s' '\\\\s' '\\\\s' False
+b'\\\\s' (b'\\\\s', b'')
+'//s/sh/' ('//s/sh/', '') ('//s/sh/', '') ('//s/sh', '/') ('//s/sh', '/', '') '' '//s/sh/' True '\\\\s\\sh\\' '\\\\s\\sh\\' '//s/sh/' '//s/sh/' False
+b'\\\\s\\sh\\' (b'//s/sh/', b'')
+'\\\\?\\C:\\a' ('\\\\?\\C:\\', 'a') ('\\\\?\\C:\\a', '') ('\\\\?\\C:', '\\a') ('\\\\?\\C:', '\\', 'a') 'a' '\\\\?\\C:\\' True '\\\\?\\C:\\a' '\\\\?\\c:\\a' '\\\\?\\C:\\a' '\\\\?\\C:\\a' False
+b'\\\\?\\C:\\a' (b'\\\\?\\C:\\', b'a')
+'\\\\?\\UNC\\s\\sh\\a' ('\\\\?\\UNC\\s\\sh\\', 'a') ('\\\\?\\UNC\\s\\sh\\a', '') ('\\\\?\\UNC\\s\\sh', '\\a') ('\\\\?\\UNC\\s\\sh', '\\', 'a') 'a' '\\\\?\\UNC\\s\\sh\\' True '\\\\?\\UNC\\s\\sh\\a' '\\\\?\\unc\\s\\sh\\a' '\\\\?\\UNC\\s\\sh\\a' '\\\\?\\UNC\\s\\sh\\a' False
+b'\\\\?\\UNC\\s\\sh\\a' (b'\\\\?\\UNC\\s\\sh\\', b'a')
+'\\\\.\\COM1' ('\\\\.\\COM1', '') ('\\\\.\\COM1', '') ('\\\\.\\COM1', '') ('\\\\.\\COM1', '', '') '' '\\\\.\\COM1' True '\\\\.\\COM1' '\\\\.\\com1' '\\\\.\\COM1' '\\\\.\\COM1' False
+b'\\\\.\\COM1' (b'\\\\.\\COM1', b'')
+'C:\\a\\..\\..\\b' ('C:\\a\\..\\..', 'b') ('C:\\a\\..\\..\\b', '') ('C:', '\\a\\..\\..\\b') ('C:', '\\', 'a\\..\\..\\b') 'b' 'C:\\a\\..\\..' True 'C:\\b' 'c:\\a\\..\\..\\b' 'C:\\a\\..\\..\\b' 'C:\\a\\..\\..\\b' False
+b'C:\\b' (b'C:\\a\\..\\..', b'b')
+'a/../..' ('a/..', '..') ('a/../..', '') ('', 'a/../..') ('', '', 'a/../..') '..' 'a/..' False '..' 'a\\..\\..' 'a/../..' 'a/../..' False
+b'..' (b'a/..', b'..')
+'.' ('', '.') ('.', '') ('', '.') ('', '', '.') '.' '' False '.' '.' '.' '.' False
+b'.' (b'', b'.')
+'..' ('', '..') ('..', '') ('', '..') ('', '', '..') '..' '' False '..' '..' '..' '..' False
+b'..' (b'', b'..')
+'C:..' ('C:', '..') ('C:.', '.') ('C:', '..') ('C:', '', '..') '..' 'C:' False 'C:..' 'c:..' 'C:..' 'C:..' False
+b'C:..' (b'C:', b'..')
+'~' ('', '~') ('~', '') ('', '~') ('', '', '~') '~' '' False '~' '~' 'C:\\Users\\me' '~' False
+b'~' (b'', b'~')
+'~/a' ('~', 'a') ('~/a', '') ('', '~/a') ('', '', '~/a') 'a' '~' False '~\\a' '~\\a' 'C:\\Users\\me/a' '~/a' False
+b'~\\a' (b'~', b'a')
+'~me\\b' ('~me', 'b') ('~me\\b', '') ('', '~me\\b') ('', '', '~me\\b') 'b' '~me' False '~me\\b' '~me\\b' 'C:\\Users\\me\\b' '~me\\b' False
+b'~me\\b' (b'~me', b'b')
+'~you/c' ('~you', 'c') ('~you/c', '') ('', '~you/c') ('', '', '~you/c') 'c' '~you' False '~you\\c' '~you\\c' 'C:\\Users\\you/c' '~you/c' False
+b'~you\\c' (b'~you', b'c')
+'%AB%' ('', '%AB%') ('%AB%', '') ('', '%AB%') ('', '', '%AB%') '%AB%' '' False '%AB%' '%ab%' '%AB%' 'x y' False
+b'%AB%' (b'', b'%AB%')
+'$AB' ('', '$AB') ('$AB', '') ('', '$AB') ('', '', '$AB') '$AB' '' False '$AB' '$ab' '$AB' 'x y' False
+b'$AB' (b'', b'$AB')
+'${AB}c' ('', '${AB}c') ('${AB}c', '') ('', '${AB}c') ('', '', '${AB}c') '${AB}c' '' False '${AB}c' '${ab}c' '${AB}c' 'x yc' False
+b'${AB}c' (b'', b'${AB}c')
+"'$AB'" ('', "'$AB'") ("'$AB'", '') ('', "'$AB'") ('', '', "'$AB'") "'$AB'" '' False "'$AB'" "'$ab'" "'$AB'" "'$AB'" False
+b"'$AB'" (b'', b"'$AB'")
+'%%' ('', '%%') ('%%', '') ('', '%%') ('', '', '%%') '%%' '' False '%%' '%%' '%%' '%' False
+b'%%' (b'', b'%%')
+'$$' ('', '$$') ('$$', '') ('', '$$') ('', '', '$$') '$$' '' False '$$' '$$' '$$' '$' False
+b'$$' (b'', b'$$')
+'%NO%' ('', '%NO%') ('%NO%', '') ('', '%NO%') ('', '', '%NO%') '%NO%' '' False '%NO%' '%no%' '%NO%' '%NO%' False
+b'%NO%' (b'', b'%NO%')
+'$NO' ('', '$NO') ('$NO', '') ('', '$NO') ('', '', '$NO') '$NO' '' False '$NO' '$no' '$NO' '$NO' False
+b'$NO' (b'', b'$NO')
+'%AB' ('', '%AB') ('%AB', '') ('', '%AB') ('', '', '%AB') '%AB' '' False '%AB' '%ab' '%AB' '%AB' False
+b'%AB' (b'', b'%AB')
+'${AB' ('', '${AB') ('${AB', '') ('', '${AB') ('', '', '${AB') '${AB' '' False '${AB' '${ab' '${AB' '${AB' False
+b'${AB' (b'', b'${AB')
+'C:\\con' ('C:\\', 'con') ('C:\\con', '') ('C:', '\\con') ('C:', '\\', 'con') 'con' 'C:\\' True 'C:\\con' 'c:\\con' 'C:\\con' 'C:\\con' True
+b'C:\\con' (b'C:\\', b'con')
+'nul.txt' ('', 'nul.txt') ('nul', '.txt') ('', 'nul.txt') ('', '', 'nul.txt') 'nul.txt' '' False 'nul.txt' 'nul.txt' 'nul.txt' 'nul.txt' True
+b'nul.txt' (b'', b'nul.txt')
+'a.' ('', 'a.') ('a', '.') ('', 'a.') ('', '', 'a.') 'a.' '' False 'a.' 'a.' 'a.' 'a.' True
+b'a.' (b'', b'a.')
+'a ' ('', 'a ') ('a ', '') ('', 'a ') ('', '', 'a ') 'a ' '' False 'a ' 'a ' 'a ' 'a ' True
+b'a ' (b'', b'a ')
+'com1' ('', 'com1') ('com1', '') ('', 'com1') ('', '', 'com1') 'com1' '' False 'com1' 'com1' 'com1' 'com1' True
+b'com1' (b'', b'com1')
+'COM¹' ('', 'COM¹') ('COM¹', '') ('', 'COM¹') ('', '', 'COM¹') 'COM¹' '' False 'COM¹' 'com¹' 'COM¹' 'COM¹' True
+b'COM\xc2\xb9' (b'', b'COM\xc2\xb9')
+'x:y' ('x:', 'y') ('x:y', '') ('x:', 'y') ('x:', '', 'y') 'y' 'x:' False 'x:y' 'x:y' 'x:y' 'x:y' False
+b'x:y' (b'x:', b'y')
+'a?b' ('', 'a?b') ('a?b', '') ('', 'a?b') ('', '', 'a?b') 'a?b' '' False 'a?b' 'a?b' 'a?b' 'a?b' True
+b'a?b' (b'', b'a?b')
+'日本\\語.txt' ('日本', '語.txt') ('日本\\語', '.txt') ('', '日本\\語.txt') ('', '', '日本\\語.txt') '語.txt' '日本' False '日本\\語.txt' '日本\\語.txt' '日本\\語.txt' '日本\\語.txt' False
+b'\xe6\x97\xa5\xe6\x9c\xac\\\xe8\xaa\x9e.txt' (b'\xe6\x97\xa5\xe6\x9c\xac', b'\xe8\xaa\x9e.txt')
+'C:\\A\\B.TXT' ('C:\\A', 'B.TXT') ('C:\\A\\B', '.TXT') ('C:', '\\A\\B.TXT') ('C:', '\\', 'A\\B.TXT') 'B.TXT' 'C:\\A' True 'C:\\A\\B.TXT' 'c:\\a\\b.txt' 'C:\\A\\B.TXT' 'C:\\A\\B.TXT' False
+b'C:\\A\\B.TXT' (b'C:\\A', b'B.TXT')
+'.a' ('', '.a') ('.a', '') ('', '.a') ('', '', '.a') '.a' '' False '.a' '.a' '.a' '.a' False
+b'.a' (b'', b'.a')
+'a\\' ('a', '') ('a\\', '') ('', 'a\\') ('', '', 'a\\') '' 'a' False 'a' 'a\\' 'a\\' 'a\\' False
+b'a' (b'a', b'')
+'a//' ('a', '') ('a//', '') ('', 'a//') ('', '', 'a//') '' 'a' False 'a' 'a\\\\' 'a//' 'a//' False
+b'a' (b'a', b'')
+'C:a\\b' ('C:a', 'b') ('C:a\\b', '') ('C:', 'a\\b') ('C:', '', 'a\\b') 'b' 'C:a' False 'C:a\\b' 'c:a\\b' 'C:a\\b' 'C:a\\b' False
+b'C:a\\b' (b'C:a', b'b')
+'conin$' ('', 'conin$') ('conin$', '') ('', 'conin$') ('', '', 'conin$') 'conin$' '' False 'conin$' 'conin$' 'conin$' 'conin$' True
+b'conin$' (b'', b'conin$')
+'aux .txt' ('', 'aux .txt') ('aux ', '.txt') ('', 'aux .txt') ('', '', 'aux .txt') 'aux .txt' '' False 'aux .txt' 'aux .txt' 'aux .txt' 'aux .txt' True
+b'aux .txt' (b'', b'aux .txt')
+('\\\\s\\h/', 'a/', 'B/c:/C:\\') '\\\\s\\h/a/' '\\\\s\\h/a/B/c:/C:\\' '\\\\s\\h\\a' ('\\\\s\\h', '/', 'a/') ValueError Paths don't have the same drive ('\\\\s\\h/a', '') True
+('.\\/', './..\\B', 'B') '.\\/./..\\B' '.\\/./..\\B\\B' '..\\B' ('', '', '.\\/./..\\B') '' ('.\\/./..', 'B') False
+('b/C:/c:\\\\s\\h', 'C:\\../', 'b\\\\\\s\\h\\D:\\') 'C:\\../' 'C:\\../b\\\\\\s\\h\\D:\\' 'b\\C:\\c:\\s' ('', '', 'b/C:/c:\\\\s\\hC:\\../') ValueError Paths don't have the same drive ('b/C:/c:\\\\s\\hC:\\..', '') False
+('', '', '..') '' '..' '.' ('', '', '') '' ('', '') False
+('B\\B\\', '.\\\\\\s\\h\\./', '\\\\s\\ha/C:\\') 'B\\B\\.\\\\\\s\\h\\./' '\\\\s\\ha/C:\\' 'B\\B\\s\\h' ('', '', 'B\\B\\.\\\\\\s\\h\\./') '' ('B\\B\\.\\\\\\s\\h\\.', '') False
+('B/D:/a/\\\\s\\h/', '', 'B/') 'B/D:/a/\\\\s\\h/' 'B/D:/a/\\\\s\\h/B/' 'B\\D:\\a\\s\\h' ('', '', 'B/D:/a/\\\\s\\h/') '' ('B/D:/a/\\\\s\\h', '') False
+('/c:\\', 'c:\\c:\\D:', 'b\\c:') 'c:\\c:\\D:' 'c:\\c:\\D:\\b\\c:' '\\c:\\c:\\c:\\D:' ('', '/', 'c:\\c:\\c:\\D:') ValueError Paths don't have the same drive ('/c:\\c:\\c:', 'D:') False
+('\\\\s\\hb/\\\\s\\h\\.\\', '\\/c:\\\\s\\h/', '') '\\/c:\\\\s\\h/' '\\/c:\\\\s\\h/' '\\\\s\\hb\\s\\h\\c:\\s\\h' ('\\\\s\\hb', '/', '\\\\s\\h\\.\\\\/c:\\\\s\\h/') ValueError Paths don't have the same drive ('\\\\s\\hb/\\\\s\\h\\.\\\\/c:\\\\s\\h', '') True
+ValueError path is on mount '\\\\s\\hb', start on mount '\\\\c:\\'
+('b\\', '/C:\\a\\D:\\', '../b/\\\\s\\h/') '/C:\\a\\D:\\' '/C:\\a\\D:\\../b/\\\\s\\h/' 'b\\C:\\a\\D:' ('', '', 'b\\/C:\\a\\D:\\') ValueError Can't mix rooted and not-rooted paths ('b\\/C:\\a\\D:', '') False
+('c:/.\\b/\\\\', '////a', '\\\\s\\h\\C:\\\\\\s\\h/') '////a' '\\\\s\\h\\C:\\\\\\s\\h/' 'c:\\b\\a' ('c:', '/', '.\\b/\\\\////a') ValueError Paths don't have the same drive ('c:/.\\b', 'a') True
+ValueError path is on mount 'c:', start on mount '\\\\\\'
+('C:/', '..\\B\\', '//..\\\\s\\hB') 'C:/..\\B\\' '//..\\\\s\\hB' 'C:\\B' ('C:', '/', '..\\B\\') ValueError Paths don't have the same drive ('C:/..\\B', '') True
+('//..\\', '\\\\s\\h\\D:\\D:\\a/', '/\\c:') '\\\\s\\h\\D:\\D:\\a/' '/\\c:' '\\\\..\\\\s\\h\\D:\\D:\\a' ('//..\\', '\\', '\\s\\h\\D:\\D:\\a/') ValueError Paths don't have the same drive ('//..\\\\\\s\\h\\D:\\D:\\a', '') True
+ValueError path is on mount '\\\\..\\', start on mount '\\\\s\\h'
+('B/D:\\.B\\', 'a', 'B/c:\\\\s\\h\\') 'B/D:\\.B\\a' 'B/D:\\.B\\a\\B/c:\\\\s\\h\\' 'B\\D:\\.B\\a' ('', '', 'B/D:\\.B\\a') '' ('B/D:\\.B', 'a') False
+('B..', '', 'B\\\\s\\h\\') 'B..\\' 'B..\\B\\\\s\\h\\' 'B..' ('', '', 'B..') '' ('', 'B..') False
+('\\C:/', 'a/', '/\\') '\\C:/a/' '/\\' '\\C:\\a' ('', '\\', 'C:/a/') ValueError Can't mix rooted and not-rooted paths ('\\C:/a', '') False
+('', 'a/D:\\///\\', 'B\\/\\') 'a/D:\\///\\' 'a/D:\\///\\B\\/\\' 'a\\D:' ('', '', 'a/D:\\///\\') '' ('a/D:', '') False
+('bb\\../', 'b/\\../.\\', 'ac://\\') 'bb\\../b/\\../.\\' 'bb\\../b/\\../.\\ac://\\' '.' ('', '', 'bb\\../b/\\../.\\') '' ('bb\\../b/\\../.', '') False
+('', '\\\\\\\\s\\hC:\\c:', '/B./b') '\\\\\\\\s\\hC:\\c:' '\\\\\\/B./b' '\\\\\\\\s\\hC:\\c:' ('\\\\\\', '\\', 's\\hC:\\c:') ValueError Paths don't have the same drive ('\\\\\\\\s\\hC:', 'c:') False
+('c:\\D:\\.\\C:\\', '\\', 'c:\\\\D:../') 'c:\\' 'c:\\\\D:../' 'c:\\D:\\C:' ('c:', '\\', 'D:\\.\\C:\\\\') ValueError Paths don't have the same drive ('c:\\D:\\.\\C:', '') True
+('b///./', 'C:\\aC:', '') 'C:\\aC:' 'C:\\aC:\\' 'b\\C:\\aC:' ('', '', 'b///./C:\\aC:') ValueError Paths don't have the same drive ('b///./C:', 'aC:') False
+('', '', '') '' '' '.' ('', '', '') '' ('', '') False
+('C:/c:/.\\', 'D:\\c:\\', 'B\\\\\\s\\h\\a\\') 'D:\\c:\\' 'D:\\c:\\B\\\\\\s\\h\\a\\' 'C:\\c:\\D:\\c:' ('C:', '/', 'c:/.\\D:\\c:\\') ValueError Paths don't have the same drive ('C:/c:/.\\D:\\c:', '') True
+ValueError path is on mount 'C:', start on mount 'D:'
+('a\\', '', '.') 'a\\' 'a\\.' 'a' ('', '', 'a\\') '' ('a', '') False
+('c:/D:a\\', 'B/b/C:/b', 'B\\a\\') 'c:/D:a\\B/b/C:/b' 'c:/D:a\\B/b/C:/b\\B\\a\\' 'c:\\D:a\\B\\b\\C:\\b' ('c:', '/', 'D:a\\B/b/C:/b') ValueError Paths don't have the same drive ('c:/D:a\\B/b/C:', 'b') True
+('..\\.\\', 'c:\\\\\\D:a\\', '/../c:/B/') 'c:\\\\\\D:a\\' 'c:/../c:/B/' '..\\c:\\D:a' ('', '', '..\\.\\c:\\\\\\D:a\\') ValueError Paths don't have the same drive ('..\\.\\c:\\\\\\D:a', '') False
+('Ba/.', 'C:\\D:b.', 'c:/bC:\\c:') 'C:\\D:b.' 'c:/bC:\\c:' 'Ba\\.C:\\D:b.' ('', '', 'Ba/.C:\\D:b.') ValueError Paths don't have the same drive ('Ba/.C:', 'D:b.') False
+('', '///C:/', './\\./c:/') '///C:/' '///C:/./\\./c:/' '\\\\\\C:\\' ('///C:', '/', '') ValueError Paths don't have the same drive ('///C:/', '') False
+('', 'a/D:\\B', '\\\\s\\h/b\\a/') 'a/D:\\B' '\\\\s\\h/b\\a/' 'a\\D:\\B' ('', '', 'a/D:\\B') '' ('a/D:', 'B') False
+('a/bb/', 'b/', 'b/') 'a/bb/b/' 'a/bb/b/b/' 'a\\bb\\b' ('', '', 'a/bb/b/') '' ('a/bb/b', '') False
+('\\\\s\\h/./..B\\', 'D:', '../.\\\\\\s\\h/') 'D:' 'D:../.\\\\\\s\\h/' '\\\\s\\h\\..B\\D:' ('\\\\s\\h', '/', './..B\\D:') ValueError Paths don't have the same drive ('\\\\s\\h/./..B', 'D:') True
+('D:\\', 'D:/', 'a.\\B/b/') 'D:/' 'D:/a.\\B/b/' 'D:\\D:' ('D:', '\\', 'D:/') 'D:\\' ('D:\\D:', '') True
+'.'
+('\\\\s\\h\\\\\\C:\\..\\', 'D:/', '\\\\..') 'D:/' '\\\\..' '\\\\s\\h\\D:' ('\\\\s\\h', '\\', '\\\\C:\\..\\D:/') ValueError Paths don't have the same drive ('\\\\s\\h\\\\\\C:\\..\\D:', '') True
+ValueError path is on mount '\\\\s\\h', start on mount 'D:'
+('../\\\\s\\h../', 'C:\\c:\\C:\\\\', '') 'C:\\c:\\C:\\\\' 'C:\\c:\\C:\\\\' '..\\s\\h..\\C:\\c:\\C:' ('', '', '../\\\\s\\h../C:\\c:\\C:\\\\') ValueError Paths don't have the same drive ('../\\\\s\\h../C:\\c:\\C:', '') False
+('/', '/', '\\\\s\\h/') '/' '\\\\s\\h/' '\\\\' ('//', '', '') '\\' ('//', '') False
+('', 'D:a', 'c:/c:c:\\') 'D:a' 'c:/c:c:\\' 'D:a' ('D:', '', 'a') ValueError Paths don't have the same drive ('D:', 'a') False
+('C:\\../', 'C:a\\', 'b\\c:B/') 'C:\\../a\\' 'C:\\../a\\b\\c:B/' 'C:\\C:a' ('C:', '\\', '../C:a\\') ValueError Can't mix absolute and relative paths ('C:\\../C:a', '') True
+('b.\\c:\\', '', 'c:\\.\\c:/') 'b.\\c:\\' 'c:\\.\\c:/' 'b.\\c:' ('', '', 'b.\\c:\\') '' ('b.\\c:', '') False
+('B\\..\\', 'c:\\B/', '.B\\.\\C:/') 'c:\\B/' 'c:\\B/.B\\.\\C:/' 'c:\\B' ('', '', 'B\\..\\c:\\B/') ValueError Paths don't have the same drive ('B\\..\\c:\\B', '') False
+('B/\\\\s\\h/', 'B/', 'D:\\') 'B/\\\\s\\h/B/' 'D:\\' 'B\\s\\h\\B' ('', '', 'B/\\\\s\\h/B/') 'B' ('B/\\\\s\\h/B', '') False
+('c:.a/', 'b///D:\\..\\', 'c:') 'c:.a/b///D:\\..\\' 'c:.a/b///D:\\..\\' 'c:.a\\b' ('c:', '', '.a/b///D:\\..\\') ValueError Paths don't have the same drive ('c:.a/b///D:\\..', '') False
+('./', 'b\\c:\\/\\C:', '') './b\\c:\\/\\C:' './b\\c:\\/\\C:\\' 'b\\c:\\C:' ('', '', './b\\c:\\/\\C:') '' ('./b\\c:', 'C:') False
+('.\\\\/.\\', 'b\\.', '..D:\\') '.\\\\/.\\b\\.' '.\\\\/.\\b\\.\\..D:\\' 'b' ('', '', '.\\\\/.\\b\\.') '' ('.\\\\/.\\b', '.') False
+('c:/c:/c:\\/', 'B/b/D:/', 'D:\\\\/.\\\\s\\h') 'c:/c:/c:\\/B/b/D:/' 'D:\\\\/.\\\\s\\h' 'c:\\c:\\c:\\B\\b\\D:' ('c:', '/', 'c:/c:\\/B/b/D:/') ValueError Paths don't have the same drive ('c:/c:/c:\\/B/b/D:', '') True
+('/\\', 'C:\\b\\', './//') 'C:\\b\\' 'C:\\b\\.///' '\\\\C:\\b\\' ('/\\C:\\b', '\\', '') ValueError Paths don't have the same drive ('/\\C:\\b\\', '') True
+ValueError path is on mount '\\\\', start on mount 'C:'
+('.///..', '\\/Bc:/\\\\', './') '\\/Bc:/\\\\' '\\/Bc:/\\\\./' '..\\Bc:' ('', '', './//..\\/Bc:/\\\\') ValueError Paths don't have the same drive ('.///..\\/Bc:', '') False
+('\\.C:/', 'c:///D:', 'c:/C:a/') 'c:///D:' 'c:/C:a/' '\\.C:\\c:\\D:' ('', '\\', '.C:/c:///D:') ValueError Paths don't have the same drive ('\\.C:/c:', 'D:') False
+('.', '.a\\a\\', 'c:/') '.\\.a\\a\\' 'c:/' '..a\\a' ('', '', '..a\\a\\') '' ('..a\\a', '') False
+('', '', '\\\\\\') '' '\\\\\\' '.' ('', '', '') '' ('', '') False
+('..\\', '', '') '..\\' '..\\' '..' ('', '', '..\\') '' ('..', '') False
+('c:D:\\..\\', '', 'bB\\/..\\') 'c:D:\\..\\' 'c:D:\\..\\bB\\/..\\' 'c:' ('c:', '', 'D:\\..\\') ValueError Paths don't have the same drive ('c:D:\\..', '') False
+('..../\\', '../a/', '\\\\\\a') '..../\\../a/' '\\\\\\a' 'a' ('', '', '..../\\../a/') '' ('..../\\../a', '') False
+('.D:C:', 'b/D:/C:c:/', '..\\') '.D:C:\\b/D:/C:c:/' '.D:C:\\b/D:/C:c:/..\\' '.D:C:b\\D:\\C:c:' ('', '', '.D:C:b/D:/C:c:/') '' ('.D:C:b/D:/C:c:', '') False
+('C:', '..\\bC:', 'C:\\..\\') 'C:..\\bC:' 'C:\\..\\' 'C:..\\bC:' ('C:', '', '..\\bC:') ValueError Paths don't have the same drive ('C:..', 'bC:') False
+('', '..D:\\\\\\s\\h', 'c:/C:/') '..D:\\\\\\s\\h' 'c:/C:/' '..D:\\s\\h' ('', '', '..D:\\\\\\s\\h') '' ('..D:\\\\\\s', 'h') False
+('/\\/\\', '.\\', '') '/\\/\\.\\' '/\\/\\.\\' '\\\\\\\\' ('/\\/', '\\', '.\\') ValueError Paths don't have the same drive ('/\\/\\.', '') True
+('B\\a', '', 'c:/\\\\s\\hc:') 'B\\a\\' 'c:/\\\\s\\hc:' 'B\\a' ('', '', 'B\\a') '' ('B', 'a') False
+('', '', '.') '' '.' '.' ('', '', '') '' ('', '') False
+('C:B/a', 'a\\a/C:\\', '\\\\s\\h/b') 'C:B/a\\a\\a/C:\\' '\\\\s\\h/b' 'C:B\\aa\\a\\C:' ('C:', '', 'B/aa\\a/C:\\') ValueError Paths don't have the same drive ('C:B/aa\\a/C:', '') False
+('D:\\c:/', '.\\./b', '.\\D:\\b\\') 'D:\\c:/.\\./b' 'D:\\c:/.\\./b\\.\\D:\\b\\' 'D:\\c:\\b' ('D:', '\\', 'c:/.\\./b') ValueError Paths don't have the same drive ('D:\\c:/.\\.', 'b') True
+('../', 'a\\D:/\\\\s\\h/', '..D:C:\\') '../a\\D:/\\\\s\\h/' '../a\\D:/\\\\s\\h/..D:C:\\' '..\\a\\D:\\s\\h' ('', '', '../a\\D:/\\\\s\\h/') '' ('../a\\D:/\\\\s\\h', '') False
+('', '', '\\/B') '' '\\/B' '.' ('', '', '') '' ('', '') False
+('C:\\../B\\a', '', 'b') 'C:\\../B\\a\\' 'C:\\../B\\a\\b' 'C:\\B\\a' ('C:', '\\', '../B\\a') ValueError Paths don't have the same drive ('C:\\../B', 'a') True
+('\\\\s\\h\\c:\\', '', '\\/') '\\\\s\\h\\c:\\' '\\/' '\\\\s\\h\\c:' ('\\\\s\\h', '\\', 'c:\\') ValueError Paths don't have the same drive ('\\\\s\\h\\c:', '') True
+('', 'B', 'C:\\\\\\./') 'B' 'C:\\\\\\./' 'B' ('', '', 'B') '' ('', 'B') False
+('./a/\\\\', '\\\\s\\h', '') '\\\\s\\h' '\\\\s\\h' 'a\\s\\h' ('', '', './a/\\\\\\\\s\\h') ValueError Paths don't have the same drive ('./a/\\\\\\\\s', 'h') False
+('', 'C:\\\\c:..\\', 'B/') 'C:\\\\c:..\\' 'C:\\\\c:..\\B/' 'C:\\c:..' ('C:', '\\', '\\c:..\\') ValueError Paths don't have the same drive ('C:\\\\c:..', '') False
+('', 'B/a\\\\\\s\\h/', 'c:\\\\\\s\\h\\b') 'B/a\\\\\\s\\h/' 'c:\\\\\\s\\h\\b' 'B\\a\\s\\h' ('', '', 'B/a\\\\\\s\\h/') '' ('B/a\\\\\\s\\h', '') False
+('', 'C:\\//Ba\\', '..') 'C:\\//Ba\\' 'C:\\//Ba\\..' 'C:\\Ba' ('C:', '\\', '//Ba\\') ValueError Paths don't have the same drive ('C:\\//Ba', '') False
+('B/a\\B\\\\s\\h/', '\\\\', '') '\\\\' '\\\\' 'B\\a\\B\\s\\h' ('', '', 'B/a\\B\\\\s\\h/\\\\') ValueError Paths don't have the same drive ('B/a\\B\\\\s\\h', '') False
+('\\\\..', '\\\\D:/', '\\/') '\\\\D:/' '\\/' '\\\\..\\\\D:' ('\\\\..\\', '\\', 'D:/') ValueError Paths don't have the same drive ('\\\\..\\\\D:', '') True
+ValueError path is on mount '\\\\..', start on mount '\\\\D:\\'
+('../.\\a\\\\s\\h\\', 'b\\\\\\s\\h/', 'c:') '../.\\a\\\\s\\h\\b\\\\\\s\\h/' 'c:' '..\\a\\s\\h\\b\\s\\h' ('', '', '../.\\a\\\\s\\h\\b\\\\\\s\\h/') '' ('../.\\a\\\\s\\h\\b\\\\\\s\\h', '') False
+('//', 'C:/..\\/\\\\', 'ba\\\\/') 'C:/..\\/\\\\' 'C:/..\\/\\\\ba\\\\/' '\\\\C:\\..\\' ('//C:/..', '\\', '/\\\\') ValueError Paths don't have the same drive ('//C:/..\\', '') True
+ValueError path is on mount '\\\\', start on mount 'C:'
+('D:..\\', '..\\../', 'b/a') 'D:..\\..\\../' 'D:..\\..\\../b/a' 'D:..\\..\\..' ('D:', '', '..\\..\\../') ValueError Paths don't have the same drive ('D:..\\..\\..', '') False
+('/\\../.', '/\\C:\\', 'a\\\\/') '/\\C:\\' '/\\C:\\a\\\\/' '\\\\..\\.\\C:' ('/\\../.', '/', '\\C:\\') ValueError Paths don't have the same drive ('/\\.././\\C:', '') True
+ValueError path is on mount '\\\\..\\.', start on mount '\\\\C:\\'
+('', '', 'B/') '' 'B/' '.' ('', '', '') '' ('', '') False
+('.', 'C:', '..\\') 'C:' 'C:..\\' '.C:' ('', '', '.C:') ValueError Paths don't have the same drive ('', '.C:') False
+('...', 'C:\\', 'a\\\\s\\h/c:\\') 'C:\\' 'C:\\a\\\\s\\h/c:\\' '...C:' ('', '', '...C:\\') ValueError Paths don't have the same drive ('...C:', '') False
+('/B\\', '/\\C:b', '\\\\s\\h') '/\\C:b' '\\\\s\\h' '\\B\\C:b' ('', '/', 'B\\/\\C:b') ValueError Paths don't have the same drive ('/B', 'C:b') False
+('b/', './', 'C:') 'b/./' 'C:' 'b' ('', '', 'b/./') '' ('b/.', '') False
+('B..\\./', '.\\a/B/', '') 'B..\\./.\\a/B/' 'B..\\./.\\a/B/' 'B..\\a\\B' ('', '', 'B..\\./.\\a/B/') '' ('B..\\./.\\a/B', '') False
+('.', 'a\\..\\/\\', '.\\\\s\\h\\') '.\\a\\..\\/\\' '.\\a\\..\\/\\.\\\\s\\h\\' '.' ('', '', '.a\\..\\/\\') '' ('.a\\..', '') False
+('.', '..../\\\\s\\h\\', '') '.\\..../\\\\s\\h\\' '.\\..../\\\\s\\h\\' '.....\\s\\h' ('', '', '...../\\\\s\\h\\') '' ('...../\\\\s\\h', '') False
+('\\\\s\\h/.', 'D:\\/b/', '') 'D:\\/b/' 'D:\\/b/' '\\\\s\\h\\.D:\\b' ('\\\\s\\h', '/', '.D:\\/b/') ValueError Paths don't have the same drive ('\\\\s\\h/.D:\\/b', '') True
+ValueError path is on mount '\\\\s\\h', start on mount 'D:'
+('C:/../', '\\\\aB\\', 'a/C:\\') '\\\\aB\\' '\\\\aB\\a/C:\\' 'C:\\aB' ('C:', '/', '../\\\\aB\\') ValueError Paths don't have the same drive ('C:/../\\\\aB', '') True
+ValueError path is on mount 'C:', start on mount '\\\\aB\\'
+('\\\\s\\h\\.\\', '', 'b\\') '\\\\s\\h\\.\\' '\\\\s\\h\\.\\b\\' '\\\\s\\h\\' ('\\\\s\\h', '\\', '.\\') ValueError Paths don't have the same drive ('\\\\s\\h\\.', '') True
+('c:\\\\c:/', 'c:/BB//', '') 'c:/BB//' 'c:/BB//' 'c:\\c:\\c:\\BB' ('c:', '\\', '\\c:/c:/BB//') 'c:\\' ('c:\\\\c:/c:/BB', '') True
+'..\\c:'
+('/\\..\\//', 'C:\\\\D:D:/', '../') 'C:\\\\D:D:/' 'C:\\\\D:D:/../' '\\\\..\\\\C:\\D:D:' ('/\\..\\', '/', '/C:\\\\D:D:/') ValueError Paths don't have the same drive ('/\\..\\//C:\\\\D:D:', '') True
+ValueError path is on mount '\\\\..\\', start on mount 'C:'
+('BD:\\C:', '/', 'D:') '/' 'D:' 'BD:\\C:' ('', '', 'BD:\\C:/') ValueError Can't mix rooted and not-rooted paths ('BD:\\C:', '') False
+('D:/\\\\c:\\b', '', 'c:c:') 'D:/\\\\c:\\b\\' 'c:c:' 'D:\\c:\\b' ('D:', '/', '\\\\c:\\b') ValueError Paths don't have the same drive ('D:/\\\\c:', 'b') True
+('D:\\a/', '', 'C:\\') 'D:\\a/' 'C:\\' 'D:\\a' ('D:', '\\', 'a/') ValueError Paths don't have the same drive ('D:\\a', '') True
+('..', '', '.\\c:/') '..\\' '..\\.\\c:/' '..' ('', '', '..') '' ('', '..') False
+('..a/', '\\\\s\\h\\../.\\', 'D:/..\\\\/') '\\\\s\\h\\../.\\' 'D:/..\\\\/' '..a\\s' ('', '', '..a/\\\\s\\h\\../.\\') ValueError Paths don't have the same drive ('..a/\\\\s\\h\\../.', '') False
+('D:\\D:\\', '\\C:/', '') 'D:\\C:/' 'D:\\C:/' 'D:\\D:\\C:' ('D:', '\\', 'D:\\\\C:/') ValueError Paths don't have the same drive ('D:\\D:\\\\C:', '') True
+('\\\\s\\hc:/C:', '', '\\\\s\\h/a//') '\\\\s\\hc:/C:\\' '\\\\s\\h/a//' '\\\\s\\hc:\\C:' ('\\\\s\\hc:', '/', 'C:') ValueError Paths don't have the same drive ('\\\\s\\hc:/', 'C:') True
+('./..\\D:/', '\\\\../\\\\s\\h\\B\\', 'a/\\\\s\\h/a/a\\') '\\\\../\\\\s\\h\\B\\' '\\\\../\\\\s\\h\\B\\a/\\\\s\\h/a/a\\' '..\\s\\h\\B' ('', '', './..\\D:/\\\\../\\\\s\\h\\B\\') ValueError Paths don't have the same drive ('./..\\D:/\\\\../\\\\s\\h\\B', '') False
+('/c:/', '\\/a/B/\\', '....\\') '\\/a/B/\\' '\\/a/B/\\....\\' '\\c:\\a\\B' ('', '/', 'c:/\\/a/B/\\') ValueError Paths don't have the same drive ('/c:/\\/a/B', '') False
+('D:/./../C:', 'b/\\\\s\\h\\C:', 'bc:\\.') 'D:/./../C:\\b/\\\\s\\h\\C:' 'D:/./../C:\\b/\\\\s\\h\\C:\\bc:\\.' 'D:\\C:b\\s\\h\\C:' ('D:', '/', './../C:b/\\\\s\\h\\C:') ValueError Paths don't have the same drive ('D:/./../C:b/\\\\s\\h', 'C:') True
+('', '..b/b/.\\', '') '..b/b/.\\' '..b/b/.\\' '..b\\b' ('', '', '..b/b/.\\') '' ('..b/b/.', '') False
+('a/a\\', 'a/B\\\\s\\h\\', 'a') 'a/a\\a/B\\\\s\\h\\' 'a/a\\a/B\\\\s\\h\\a' 'a\\a\\a\\B\\s\\h' ('', '', 'a/a\\a/B\\\\s\\h\\') 'a' ('a/a\\a/B\\\\s\\h', '') False
+('', 'c:/C:', '') 'c:/C:' 'c:/C:\\' 'c:\\C:' ('c:', '/', 'C:') ValueError Paths don't have the same drive ('c:/', 'C:') False
+('a\\', '\\C:/', '.\\a/') '\\C:/' '\\C:/.\\a/' 'a\\C:' ('', '', 'a\\\\C:/') ValueError Can't mix rooted and not-rooted paths ('a\\\\C:', '') False
+('..\\', 'c:/b../\\', '\\D:/c:\\C:\\') 'c:/b../\\' 'c:\\D:/c:\\C:\\' '..\\c:\\b..' ('', '', '..\\c:/b../\\') ValueError Paths don't have the same drive ('..\\c:/b..', '') False
+('C:\\D:\\/', '\\/B\\\\\\s\\h/', 'b\\c:/') '\\/B\\\\\\s\\h/' '\\/B\\\\\\s\\h/b\\c:/' 'C:\\D:\\B\\s\\h' ('C:', '\\', 'D:\\/\\/B\\\\\\s\\h/') ValueError Paths don't have the same drive ('C:\\D:\\/\\/B\\\\\\s\\h', '') True
+ValueError path is on mount 'C:', start on mount '\\\\B\\'
+('', '', 'aC:\\..\\') '' 'aC:\\..\\' '.' ('', '', '') '' ('', '') False
+('', 'B\\\\\\s\\h', '\\/b') 'B\\\\\\s\\h' '\\/b' 'B\\s\\h' ('', '', 'B\\\\\\s\\h') '' ('B\\\\\\s', 'h') False
+('', 'C:/.\\\\s\\hD:', '.\\/\\../') 'C:/.\\\\s\\hD:' 'C:/.\\\\s\\hD:\\.\\/\\../' 'C:\\s\\hD:' ('C:', '/', '.\\\\s\\hD:') ValueError Paths don't have the same drive ('C:/.\\\\s', 'hD:') False
+('\\\\\\s\\h\\a/D:/', 'a/.\\a/.', 'C:/b\\B') '\\\\\\s\\h\\a/D:/a/.\\a/.' 'C:/b\\B' '\\\\\\s\\h\\a\\D:\\a\\a' ('\\\\\\s', '\\', 'h\\a/D:/a/.\\a/.') ValueError Paths don't have the same drive ('\\\\\\s\\h\\a/D:/a/.\\a', '.') True
+('\\c:\\c:/', '\\\\D:a\\', 'b/') '\\\\D:a\\' '\\\\D:a\\b/' '\\c:\\c:\\D:a' ('', '\\', 'c:\\c:/\\\\D:a\\') ValueError Paths don't have the same drive ('\\c:\\c:/\\\\D:a', '') False
+('', 'b\\', '\\/\\a\\') 'b\\' '\\/\\a\\' 'b' ('', '', 'b\\') '' ('b', '') False
+('', 'c:\\\\', 'D:/D:../') 'c:\\\\' 'D:/D:../' 'c:\\' ('c:', '\\', '\\') ValueError Paths don't have the same drive ('c:\\', '') False
+('\\/', '\\\\s\\hD:/', 'b/.\\\\\\s\\hB\\') '\\\\s\\hD:/' '\\\\s\\hD:/b/.\\\\\\s\\hB\\' '\\\\\\\\s\\hD:' ('\\/\\', '\\', 's\\hD:/') ValueError Paths don't have the same drive ('\\/\\\\s\\hD:', '') True
+ValueError path is on mount '\\\\', start on mount '\\\\s\\hD:'
+('ac:/..\\', '', 'D:\\.\\B\\\\\\') 'ac:/..\\' 'D:\\.\\B\\\\\\' '.' ('', '', 'ac:/..\\') '' ('ac:/..', '') False
+('..\\b/..c:/', 'a/D:/a', './\\') '..\\b/..c:/a/D:/a' '..\\b/..c:/a/D:/a\\./\\' '..\\b\\..c:\\a\\D:\\a' ('', '', '..\\b/..c:/a/D:/a') '' ('..\\b/..c:/a/D:', 'a') False
+('D:\\a\\C:/a/', '\\\\s\\h', '\\\\s\\h\\\\\\s\\h///a\\') '\\\\s\\h' '\\\\s\\h\\\\\\s\\h///a\\' 'D:\\a\\C:\\a\\s\\h' ('D:', '\\', 'a\\C:/a/\\\\s\\h') ValueError Paths don't have the same drive ('D:\\a\\C:/a/\\\\s', 'h') True
+ValueError path is on mount 'D:', start on mount '\\\\s\\h'
+('C:\\B/', 'b\\a/', '\\\\') 'C:\\B/b\\a/' '\\\\' 'C:\\B\\b\\a' ('C:', '\\', 'B/b\\a/') ValueError Paths don't have the same drive ('C:\\B/b\\a', '') True
+('\\\\s\\h\\', '', '.a/') '\\\\s\\h\\' '\\\\s\\h\\.a/' '\\\\s\\h\\' ('\\\\s\\h', '\\', '') ValueError Paths don't have the same drive ('\\\\s\\h\\', '') True
+('D:/b\\\\\\', '\\\\s\\h\\c:/C:/../', 'D:/') '\\\\s\\h\\c:/C:/../' 'D:/' 'D:\\b\\s\\h\\c:' ('D:', '/', 'b\\\\\\\\\\s\\h\\c:/C:/../') ValueError Paths don't have the same drive ('D:/b\\\\\\\\\\s\\h\\c:/C:/..', '') True
+ValueError path is on mount 'D:', start on mount '\\\\s\\h'
+('c:', '.b/.\\b\\', '') 'c:.b/.\\b\\' 'c:.b/.\\b\\' 'c:.b\\b' ('c:', '', '.b/.\\b\\') ValueError Paths don't have the same drive ('c:.b/.\\b', '') False
+('//a/', 'c:\\', 'b/\\') 'c:\\' 'c:\\b/\\' '\\\\a\\c:\\' ('//a/c:', '\\', '') ValueError Paths don't have the same drive ('//a/c:\\', '') True
+ValueError path is on mount '\\\\a\\', start on mount 'c:'
+('//', '\\/\\/\\a', '') '\\/\\/\\a' '\\/\\/\\a\\' '\\\\\\\\a' ('//\\', '/', '\\/\\a') ValueError Paths don't have the same drive ('//\\/', 'a') True
+ValueError path is on mount '\\\\', start on mount '\\\\\\'
+('c:', 'aaD:', '//D:\\../') 'c:aaD:' '//D:\\../' 'c:aaD:' ('c:', '', 'aaD:') ValueError Paths don't have the same drive ('c:', 'aaD:') False
+('./B/b\\', '////', 'D:C:b/') '////' 'D:C:b/' 'B\\b' ('', '', './B/b\\////') ValueError Paths don't have the same drive ('./B/b', '') False
+('', 'D:/', 'B\\') 'D:/' 'D:/B\\' 'D:\\' ('D:', '/', '') ValueError Paths don't have the same drive ('D:/', '') False
+('C:/./', '\\D:', '') 'C:\\D:' 'C:\\D:\\' 'C:\\D:' ('C:', '/', './\\D:') ValueError Paths don't have the same drive ('C:/.', 'D:') True
+('b//c:/', 'B/D:\\', 'c:/') 'b//c:/B/D:\\' 'c:/' 'b\\c:\\B\\D:' ('', '', 'b//c:/B/D:\\') 'b' ('b//c:/B/D:', '') False
+('', 'c:', '') 'c:' 'c:' 'c:' ('c:', '', '') ValueError Paths don't have the same drive ('c:', '') False
+('b/../B/..\\', 'C:', 'B/b') 'C:' 'C:B/b' 'C:' ('', '', 'b/../B/..\\C:') ValueError Paths don't have the same drive ('b/../B/..', 'C:') False
+('', '', './a\\') '' './a\\' '.' ('', '', '') '' ('', '') False
+('', '', 'b') '' 'b' '.' ('', '', '') '' ('', '') False
+('../a/\\\\..', '', '\\D:\\') '../a/\\\\..\\' '\\D:\\' '..' ('', '', '../a/\\\\..') '' ('../a', '..') False
+('c:\\a/c:/', '\\\\c:b\\\\s\\h\\', '\\\\') '\\\\c:b\\\\s\\h\\' '\\\\' 'c:\\a\\c:\\c:b\\s\\h' ('c:', '\\', 'a/c:/\\\\c:b\\\\s\\h\\') ValueError Paths don't have the same drive ('c:\\a/c:/\\\\c:b\\\\s\\h', '') True
+ValueError path is on mount 'c:', start on mount '\\\\c:b\\'
+('.\\B/b/\\/', 'b//D:\\./', '') '.\\B/b/\\/b//D:\\./' '.\\B/b/\\/b//D:\\./' 'B\\b\\b\\D:' ('', '', '.\\B/b/\\/b//D:\\./') 'B' ('.\\B/b/\\/b//D:\\.', '') False
+('\\\\s\\h/D:\\', 'D:\\.\\\\.\\', '') 'D:\\.\\\\.\\' 'D:\\.\\\\.\\' '\\\\s\\h\\D:\\D:' ('\\\\s\\h', '/', 'D:\\D:\\.\\\\.\\') ValueError Paths don't have the same drive ('\\\\s\\h/D:\\D:\\.\\\\.', '') True
+ValueError path is on mount '\\\\s\\h', start on mount 'D:'
+('', 'c:\\\\/b', '') 'c:\\\\/b' 'c:\\\\/b\\' 'c:\\b' ('c:', '\\', '\\/b') ValueError Paths don't have the same drive ('c:\\', 'b') False
+('', '\\\\s\\hC:/.\\', '') '\\\\s\\hC:/.\\' '\\\\s\\hC:/.\\' '\\\\s\\hC:\\' ('\\\\s\\hC:', '/', '.\\') ValueError Paths don't have the same drive ('\\\\s\\hC:/.', '') False
+('', 'B\\/\\', '/\\D:\\B/') 'B\\/\\' '/\\D:\\B/' 'B' ('', '', 'B\\/\\') '' ('B', '') False
+('', 'Bc:/\\', '') 'Bc:/\\' 'Bc:/\\' 'Bc:' ('', '', 'Bc:/\\') '' ('Bc:', '') False
+('b/', 'D:/D:B\\./', '') 'D:/D:B\\./' 'D:/D:B\\./' 'b\\D:\\D:B' ('', '', 'b/D:/D:B\\./') ValueError Paths don't have the same drive ('b/D:/D:B\\.', '') False
+('c:\\B\\c:\\', '.\\b\\', '\\\\s\\ha\\') 'c:\\B\\c:\\.\\b\\' '\\\\s\\ha\\' 'c:\\B\\c:\\b' ('c:', '\\', 'B\\c:\\.\\b\\') ValueError Paths don't have the same drive ('c:\\B\\c:\\.\\b', '') True
+('B\\..//', 'c:///', 'b\\\\/a/') 'c:///' 'c:///b\\\\/a/' 'c:' ('', '', 'B\\..//c:///') ValueError Paths don't have the same drive ('B\\..//c:', '') False
+('', '\\\\s\\h', 'bbaB') '\\\\s\\h' '\\\\s\\h\\bbaB' '\\\\s\\h' ('\\\\s\\h', '', '') ValueError Paths don't have the same drive ('\\\\s\\h', '') False
+('..\\b\\\\\\s\\h/a\\', 'C:\\b\\b\\', '\\\\\\\\s\\hB\\') 'C:\\b\\b\\' '\\\\\\\\s\\hB\\' '..\\b\\s\\h\\a\\C:\\b\\b' ('', '', '..\\b\\\\\\s\\h/a\\C:\\b\\b\\') ValueError Paths don't have the same drive ('..\\b\\\\\\s\\h/a\\C:\\b\\b', '') False
+('', 'b\\..\\./.\\', '\\\\bB/D:') 'b\\..\\./.\\' '\\\\bB/D:' '.' ('', '', 'b\\..\\./.\\') '' ('b\\..\\./.', '') False
+('\\\\s\\h/', '', 'b/') '\\\\s\\h/' '\\\\s\\h/b/' '\\\\s\\h\\' ('\\\\s\\h', '/', '') ValueError Paths don't have the same drive ('\\\\s\\h/', '') True
+('', '', '') '' '' '.' ('', '', '') '' ('', '') False
+('\\\\.b\\D:', 'B\\', 'a/../C:\\') '\\\\.b\\D:B\\' '\\\\.b\\D:B\\a/../C:\\' '\\\\.b\\D:B\\' ('\\\\.b\\D:B', '\\', '') ValueError Paths don't have the same drive ('\\\\.b\\D:B\\', '') True
+('C:/a\\.\\\\', '\\\\\\', '\\\\') '\\\\\\' '\\\\' 'C:\\a' ('C:', '/', 'a\\.\\\\\\\\\\') ValueError Paths don't have the same drive ('C:/a\\.', '') True
+ValueError path is on mount 'C:', start on mount '\\\\\\'
+('c:\\', '/../b', 'B\\\\//c:\\') 'c:/../b' 'c:/../b\\B\\\\//c:\\' 'c:\\b' ('c:', '\\', '/../b') ValueError Paths don't have the same drive ('c:\\/..', 'b') True
+('\\\\D:\\', '\\/', 'c:\\b\\C:/b\\') '\\/' 'c:\\b\\C:/b\\' '\\\\D:\\\\' ('\\\\D:\\', '\\', '/') ValueError Paths don't have the same drive ('\\\\D:\\\\', '') True
+ValueError path is on mount '\\\\D:\\', start on mount '\\\\'
+('//\\\\\\\\a/', '', '') '//\\\\\\\\a/' '//\\\\\\\\a/' '\\\\\\\\a' ('//\\', '\\', '\\\\a/') ValueError Paths don't have the same drive ('//\\\\\\\\a', '') True
+('b/a/\\\\s\\h', 'c:/\\\\s\\h', '') 'c:/\\\\s\\h' 'c:/\\\\s\\h\\' 'b\\a\\s\\hc:\\s\\h' ('', '', 'b/a/\\\\s\\hc:/\\\\s\\h') ValueError Paths don't have the same drive ('b/a/\\\\s\\hc:/\\\\s', 'h') False
+('a\\', 'D:ac:\\\\\\s\\h/', '') 'D:ac:\\\\\\s\\h/' 'D:ac:\\\\\\s\\h/' 'a\\D:ac:\\s\\h' ('', '', 'a\\D:ac:\\\\\\s\\h/') ValueError Paths don't have the same drive ('a\\D:ac:\\\\\\s\\h', '') False
+('a//..\\', 'D:\\C:D:\\', '/\\...\\') 'D:\\C:D:\\' '/\\...\\' 'D:\\C:D:' ('', '', 'a//..\\D:\\C:D:\\') ValueError Paths don't have the same drive ('a//..\\D:\\C:D:', '') False
+('a/a/C:/', '../../', 'C:\\c://') 'a/a/C:/../../' 'C:\\c://' 'a' ('', '', 'a/a/C:/../../') '' ('a/a/C:/../..', '') False
+('.', 'D:/', 'aa/') 'D:/' 'D:/aa/' '.D:' ('', '', '.D:/') ValueError Paths don't have the same drive ('.D:', '') False
+('', 'a', 'C:\\D:B/..\\') 'a' 'C:\\D:B/..\\' 'a' ('', '', 'a') '' ('', 'a') False
+('C:\\B\\B/', '', '') 'C:\\B\\B/' 'C:\\B\\B/' 'C:\\B\\B' ('C:', '\\', 'B\\B/') ValueError Paths don't have the same drive ('C:\\B\\B', '') True
+('', '', 'c:\\') '' 'c:\\' '.' ('', '', '') '' ('', '') False
+('', 'C:C:/', 'C:./\\\\') 'C:C:/' 'C:C:/./\\\\' 'C:C:' ('C:', '', 'C:/') ValueError Paths don't have the same drive ('C:C:', '') False
+('\\\\s\\h\\a/C:', 'B\\/ba\\', '.\\B\\D:///') '\\\\s\\h\\a/C:\\B\\/ba\\' '\\\\s\\h\\a/C:\\B\\/ba\\.\\B\\D:///' '\\\\s\\h\\a\\C:B\\ba' ('\\\\s\\h', '\\', 'a/C:B\\/ba\\') ValueError Paths don't have the same drive ('\\\\s\\h\\a/C:B\\/ba', '') True
+('c:D:/', '..\\\\/', 'a\\a\\D:\\a') 'c:D:/..\\\\/' 'c:D:/..\\\\/a\\a\\D:\\a' 'c:' ('c:', '', 'D:/..\\\\/') ValueError Paths don't have the same drive ('c:D:/..', '') False
+('b/', '\\\\s\\h\\b/', '\\B\\C:/') '\\\\s\\h\\b/' '\\\\s\\h\\B\\C:/' 'b\\s\\h\\b' ('', '', 'b/\\\\s\\h\\b/') ValueError Paths don't have the same drive ('b/\\\\s\\h\\b', '') False
+('..B/', './\\\\s\\h\\\\\\s\\h\\', './../\\\\c:/') '..B/./\\\\s\\h\\\\\\s\\h\\' '..B/./\\\\s\\h\\\\\\s\\h\\./../\\\\c:/' '..B\\s\\h\\s\\h' ('', '', '..B/./\\\\s\\h\\\\\\s\\h\\') '' ('..B/./\\\\s\\h\\\\\\s\\h', '') False
+('', '..\\D://', './') '..\\D://' '..\\D://./' '..\\D:' ('', '', '..\\D://') '' ('..\\D:', '') False
+('C:\\/', '../', 'c:\\a/\\/B') 'C:\\/../' 'c:\\a/\\/B' 'C:\\' ('C:', '\\', '/../') ValueError Paths don't have the same drive ('C:\\/..', '') True
+('', '..\\../', '') '..\\../' '..\\../' '..\\..' ('', '', '..\\../') '' ('..\\..', '') False
+('/B\\', '\\\\s\\h\\//..\\\\', '.') '\\\\s\\h\\//..\\\\' '\\\\s\\h\\//..\\\\.' '\\B\\s' ('', '/', 'B\\\\\\s\\h\\//..\\\\') ValueError Paths don't have the same drive ('/B\\\\\\s\\h\\//..', '') False
+('.a', 'C:\\', 'a') 'C:\\' 'C:\\a' '.aC:' ('', '', '.aC:\\') ValueError Paths don't have the same drive ('.aC:', '') False
+('a/', '../', 'B/C:.B\\') 'a/../' 'a/../B/C:.B\\' '.' ('', '', 'a/../') '' ('a/..', '') False
+('\\\\s\\h\\', '\\\\a/b..\\', 'C:\\bB/') '\\\\a/b..\\' 'C:\\bB/' '\\\\s\\h\\a\\b..' ('\\\\s\\h', '\\', '\\\\a/b..\\') ValueError Paths don't have the same drive ('\\\\s\\h\\\\\\a/b..', '') True
+ValueError path is on mount '\\\\s\\h', start on mount '\\\\a\\b..'
+('c:\\b\\aC:', '', 'C:\\bB') 'c:\\b\\aC:\\' 'C:\\bB' 'c:\\b\\aC:' ('c:', '\\', 'b\\aC:') ValueError Paths don't have the same drive ('c:\\b', 'aC:') True
+('C:\\ab/', 'b/C:', 'a/\\/b\\a\\') 'C:\\ab/b/C:' 'C:\\ab/b/C:\\a/\\/b\\a\\' 'C:\\ab\\b\\C:' ('C:', '\\', 'ab/b/C:') ValueError Paths don't have the same drive ('C:\\ab/b', 'C:') True
+('D:a/C:B', '/D:/../', '..b\\b/b') 'D:/D:/../' 'D:/D:/../..b\\b/b' 'D:a\\C:B' ('D:', '', 'a/C:B/D:/../') ValueError Paths don't have the same drive ('D:a/C:B/D:/..', '') False
+('b/', '', 'B/') 'b/' 'b/B/' 'b' ('', '', 'b/') '' ('b', '') False
+('a\\//', 'B/bB\\', 'c:\\a///\\') 'a\\//B/bB\\' 'c:\\a///\\' 'a\\B\\bB' ('', '', 'a\\//B/bB\\') '' ('a\\//B/bB', '') False
+('BB/\\/', 'a/', '..B') 'BB/\\/a/' 'BB/\\/a/..B' 'BB\\a' ('', '', 'BB/\\/a/') '' ('BB/\\/a', '') False
+('', '\\\\s\\hB/b\\\\s\\h/', '/\\\\\\s\\h\\D:/.') '\\\\s\\hB/b\\\\s\\h/' '/\\\\\\s\\h\\D:/.' '\\\\s\\hB\\b\\s\\h' ('\\\\s\\hB', '/', 'b\\\\s\\h/') ValueError Paths don't have the same drive ('\\\\s\\hB/b\\\\s\\h', '') False
+('D:\\B\\', '.D:/', '..\\\\C:/B\\') 'D:\\B\\.D:/' 'D:\\B\\.D:/..\\\\C:/B\\' 'D:\\B\\.D:' ('D:', '\\', 'B\\.D:/') ValueError Paths don't have the same drive ('D:\\B\\.D:', '') True
+('', 'b\\c:/b\\b\\', 'B/b') 'b\\c:/b\\b\\' 'b\\c:/b\\b\\B/b' 'b\\c:\\b\\b' ('', '', 'b\\c:/b\\b\\') '' ('b\\c:/b\\b', '') False
+('\\B\\../', '', '.\\/') '\\B\\../' '\\B\\../.\\/' '\\' ('', '\\', 'B\\../') ValueError Can't mix rooted and not-rooted paths ('\\B\\..', '') False
+('a\\B\\\\s\\h/B\\', 'C:\\\\s\\hD:', '\\/c:a.') 'C:\\\\s\\hD:' '\\/c:a.' 'a\\B\\s\\h\\B\\C:\\s\\hD:' ('', '', 'a\\B\\\\s\\h/B\\C:\\\\s\\hD:') ValueError Paths don't have the same drive ('a\\B\\\\s\\h/B\\C:\\\\s', 'hD:') False
+('b/', 'C:ab\\', 'c:') 'C:ab\\' 'c:ab\\' 'b\\C:ab' ('', '', 'b/C:ab\\') ValueError Paths don't have the same drive ('b/C:ab', '') False
+('', '', '//\\..c:/') '' '//\\..c:/' '.' ('', '', '') '' ('', '') False
+('c:\\./', 'D:', 'B\\') 'D:' 'D:B\\' 'c:\\D:' ('c:', '\\', './D:') ValueError Paths don't have the same drive ('c:\\.', 'D:') True
+('b/C:', '//aBD:/', 'C:\\c:c:D:/') '//aBD:/' 'C:\\c:c:D:/' 'b\\C:\\aBD:' ('', '', 'b/C://aBD:/') ValueError Paths don't have the same drive ('b/C://aBD:', '') False
+('\\/b', 'c:\\\\/', '\\b/B/') 'c:\\\\/' 'c:\\b/B/' '\\\\bc:\\\\' ('\\/bc:\\', '\\', '/') ValueError Paths don't have the same drive ('\\/bc:\\\\', '') True
+ValueError path is on mount '\\\\b', start on mount 'c:'
+('D:B//D:\\', 'C:/b\\/', 'D:c:\\C:') 'C:/b\\/' 'D:c:\\C:' 'D:B\\D:\\C:\\b' ('D:', '', 'B//D:\\C:/b\\/') ValueError Paths don't have the same drive ('D:B//D:\\C:/b', '') False
+('a/', '../..\\', '') 'a/../..\\' 'a/../..\\' '..' ('', '', 'a/../..\\') '' ('a/../..', '') False
+('', '\\\\s\\h/C:', 'ac:') '\\\\s\\h/C:' '\\\\s\\h/C:\\ac:' '\\\\s\\h\\C:' ('\\\\s\\h', '/', 'C:') ValueError Paths don't have the same drive ('\\\\s\\h/', 'C:') False
+('c://', '../C:\\b/\\', '.\\') 'c://../C:\\b/\\' 'c://../C:\\b/\\.\\' 'c:\\C:\\b' ('c:', '/', '/../C:\\b/\\') ValueError Paths don't have the same drive ('c://../C:\\b', '') True
+('B/', '', '\\\\s\\h\\./') 'B/' '\\\\s\\h\\./' 'B' ('', '', 'B/') '' ('B', '') False
+('D:\\/\\\\s\\h', 'B/c:\\/', './a/\\\\/') 'D:\\/\\\\s\\h\\B/c:\\/' 'D:\\/\\\\s\\h\\B/c:\\/./a/\\\\/' 'D:\\s\\hB\\c:' ('D:', '\\', '/\\\\s\\hB/c:\\/') ValueError Paths don't have the same drive ('D:\\/\\\\s\\hB/c:', '') True
+('b\\B///D:', 'C:D:/..\\b/', '../.\\b/') 'C:D:/..\\b/' 'C:D:/..\\b/../.\\b/' 'b\\B\\b' ('', '', 'b\\B///D:C:D:/..\\b/') ValueError Paths don't have the same drive ('b\\B///D:C:D:/..\\b', '') False
+('/\\\\s\\h/a', '', '\\\\s\\h\\//..\\') '/\\\\s\\h/a\\' '\\\\s\\h\\//..\\' '\\\\\\s\\h\\a' ('/\\\\s', '\\', 'h/a') ValueError Paths don't have the same drive ('/\\\\s\\h', 'a') True
+('', '../', '..c:/b/..') '../' '../..c:/b/..' '..' ('', '', '../') '' ('..', '') False
+('/\\\\s\\h\\B\\', '', '\\\\s\\h') '/\\\\s\\h\\B\\' '\\\\s\\h' '\\\\\\s\\h\\B' ('/\\\\s', '\\', 'h\\B\\') ValueError Paths don't have the same drive ('/\\\\s\\h\\B', '') True
+('', '', 'b/b/b\\') '' 'b/b/b\\' '.' ('', '', '') '' ('', '') False
+('', 'C:\\', '..\\B') 'C:\\' 'C:\\..\\B' 'C:\\' ('C:', '\\', '') ValueError Paths don't have the same drive ('C:\\', '') False
+('c:/\\\\s\\h\\', 'B/\\', '') 'c:/\\\\s\\h\\B/\\' 'c:/\\\\s\\h\\B/\\' 'c:\\s\\h\\B' ('c:', '/', '\\\\s\\h\\B/\\') ValueError Paths don't have the same drive ('c:/\\\\s\\h\\B', '') True
+('/\\a\\\\C:\\', '', '') '/\\a\\\\C:\\' '/\\a\\\\C:\\' '\\\\a\\\\C:' ('/\\a\\', '\\', 'C:\\') ValueError Paths don't have the same drive ('/\\a\\\\C:', '') True
+('a/', 'c:\\B\\C:\\', '') 'c:\\B\\C:\\' 'c:\\B\\C:\\' 'a\\c:\\B\\C:' ('', '', 'a/c:\\B\\C:\\') ValueError Paths don't have the same drive ('a/c:\\B\\C:', '') False
+('../D:/', '\\b/c:', '') '\\b/c:' '\\b/c:\\' '..\\D:\\b\\c:' ('', '', '../D:/\\b/c:') ValueError Can't mix rooted and not-rooted paths ('../D:/\\b', 'c:') False
+('', 'C:', 'a\\.') 'C:' 'C:a\\.' 'C:' ('C:', '', '') ValueError Paths don't have the same drive ('C:', '') False
+('\\a../', 'b', 'D:\\a/') '\\a../b' 'D:\\a/' '\\a..\\b' ('', '\\', 'a../b') ValueError Can't mix rooted and not-rooted paths ('\\a..', 'b') False
+('c:..', 'D:\\\\', '../') 'D:\\\\' 'D:\\\\../' 'c:..D:' ('c:', '', '..D:\\\\') ValueError Paths don't have the same drive ('c:..D:', '') False
+('\\\\s\\h\\.\\', 'c:\\c:c:\\\\s\\h', 'a/\\') 'c:\\c:c:\\\\s\\h' 'c:\\c:c:\\\\s\\h\\a/\\' '\\\\s\\h\\c:\\c:c:\\s\\h' ('\\\\s\\h', '\\', '.\\c:\\c:c:\\\\s\\h') ValueError Paths don't have the same drive ('\\\\s\\h\\.\\c:\\c:c:\\\\s', 'h') True
+ValueError path is on mount '\\\\s\\h', start on mount 'c:'
+('B/', '.D:a/a', '') 'B/.D:a/a' 'B/.D:a/a\\' 'B\\.D:a\\a' ('', '', 'B/.D:a/a') '' ('B/.D:a', 'a') False
+('b/', '', '/\\') 'b/' '/\\' 'b' ('', '', 'b/') '' ('b', '') False
+('', '..\\a/', 'a/../') '..\\a/' '..\\a/a/../' '..\\a' ('', '', '..\\a/') '' ('..\\a', '') False
+('', '\\/B\\', '..\\\\s\\h\\//\\/') '\\/B\\' '\\/B\\..\\\\s\\h\\//\\/' '\\\\B\\' ('\\/B\\', '', '') ValueError Paths don't have the same drive ('\\/B\\', '') False
+('c:\\c:/', 'Ba/D:', 'C://') 'c:\\c:/Ba/D:' 'C://' 'c:\\c:\\Ba\\D:' ('c:', '\\', 'c:/Ba/D:') ValueError Paths don't have the same drive ('c:\\c:/Ba', 'D:') True
+('/\\', 'D:/../', 'D:\\') 'D:/../' 'D:\\' '\\\\D:\\..\\' ('/\\D:/..', '/', '') ValueError Paths don't have the same drive ('/\\D:/../', '') True
+ValueError path is on mount '\\\\', start on mount 'D:'
+('a/./\\//\\', 'c:\\\\/c:\\', 'c:...\\/\\') 'c:\\\\/c:\\' 'c:\\\\/c:\\...\\/\\' 'a\\c:\\c:' ('', '', 'a/./\\//\\c:\\\\/c:\\') ValueError Paths don't have the same drive ('a/./\\//\\c:\\\\/c:', '') False
+('\\\\b/', '', '') '\\\\b/' '\\\\b/' '\\\\b\\' ('\\\\b/', '', '') ValueError Paths don't have the same drive ('\\\\b/', '') True
+('', 'c:/D:/\\\\s\\h', '../\\\\\\s\\h\\C:\\') 'c:/D:/\\\\s\\h' 'c:/D:/\\\\s\\h\\../\\\\\\s\\h\\C:\\' 'c:\\D:\\s\\h' ('c:', '/', 'D:/\\\\s\\h') ValueError Paths don't have the same drive ('c:/D:/\\\\s', 'h') False
+('C:\\', '.\\///a', 'c:') 'C:\\.\\///a' 'c:\\.\\///a\\' 'C:\\a' ('C:', '\\', '.\\///a') ValueError Paths don't have the same drive ('C:\\.', 'a') True
+('\\/', '', 'C:\\b/.\\') '\\/' 'C:\\b/.\\' '\\\\' ('\\/', '', '') ValueError Paths don't have the same drive ('\\/', '') True
+('c:\\', 'B\\.\\C:\\\\s\\h', '\\\\s\\h/../../\\\\s\\h/') 'c:\\B\\.\\C:\\\\s\\h' '\\\\s\\h/../../\\\\s\\h/' 'c:\\B\\C:\\s\\h' ('c:', '\\', 'B\\.\\C:\\\\s\\h') ValueError Paths don't have the same drive ('c:\\B\\.\\C:\\\\s', 'h') True
+('', '../aa', 'C:\\b/') '../aa' 'C:\\b/' '..\\aa' ('', '', '../aa') '' ('..', 'aa') False
+('a\\\\\\s\\hC:/', '/./\\/\\', 'c://\\C:\\') '/./\\/\\' 'c://\\C:\\' 'a\\s\\hC:' ('', '', 'a\\\\\\s\\hC://./\\/\\') ValueError Can't mix rooted and not-rooted paths ('a\\\\\\s\\hC://.', '') False
+('/B\\D:', '\\/aB', '') '\\/aB' '\\/aB' '\\B\\D:\\aB' ('', '/', 'B\\D:\\/aB') ValueError Paths don't have the same drive ('/B\\D:', 'aB') False
+('../b\\B/b/', 'b\\a\\B/C:/', '.D:/\\') '../b\\B/b/b\\a\\B/C:/' '../b\\B/b/b\\a\\B/C:/.D:/\\' '..\\b\\B\\b\\b\\a\\B\\C:' ('', '', '../b\\B/b/b\\a\\B/C:/') '' ('../b\\B/b/b\\a\\B/C:', '') False
+('a\\\\', '.\\/\\a/\\', 'C:/..a/B\\') 'a\\\\.\\/\\a/\\' 'C:/..a/B\\' 'a\\a' ('', '', 'a\\\\.\\/\\a/\\') 'a' ('a\\\\.\\/\\a', '') False
+('c:\\\\s\\h/c:\\', '', 'D:/') 'c:\\\\s\\h/c:\\' 'D:/' 'c:\\s\\h\\c:' ('c:', '\\', '\\s\\h/c:\\') ValueError Paths don't have the same drive ('c:\\\\s\\h/c:', '') True
+('\\/\\/../..\\', 'B/', '\\\\s\\h\\a/') '\\/\\/../..\\B/' '\\\\s\\h\\a/' '\\\\\\\\B' ('\\/\\', '/', '../..\\B/') ValueError Paths don't have the same drive ('\\/\\/../..\\B', '') True
+('B/./', 'a\\', '//') 'B/./a\\' '//' 'B\\a' ('', '', 'B/./a\\') '' ('B/./a', '') False
+('\\\\\\\\s\\h\\', '..c:b/', '../\\\\s\\h/..\\') '\\\\\\\\s\\h\\..c:b/' '\\\\\\\\s\\h\\..c:b/../\\\\s\\h/..\\' '\\\\\\\\s\\h\\..c:b' ('\\\\\\', '\\', 's\\h\\..c:b/') ValueError Paths don't have the same drive ('\\\\\\\\s\\h\\..c:b', '') True
+('..\\C:/', 'D:C:', '') 'D:C:' 'D:C:\\' '..\\C:\\D:C:' ('', '', '..\\C:/D:C:') ValueError Paths don't have the same drive ('..\\C:', 'D:C:') False
+('a\\.\\', 'aC://B\\', '\\\\s\\h\\\\/') 'a\\.\\aC://B\\' '\\\\s\\h\\\\/' 'a\\aC:\\B' ('', '', 'a\\.\\aC://B\\') '' ('a\\.\\aC://B', '') False
+('b\\\\/', 'B\\/\\', '') 'b\\\\/B\\/\\' 'b\\\\/B\\/\\' 'b\\B' ('', '', 'b\\\\/B\\/\\') 'b' ('b\\\\/B', '') False
+('..\\B', '..b/b/..\\', 'C:\\') '..\\B\\..b/b/..\\' 'C:\\' '..\\B..b' ('', '', '..\\B..b/b/..\\') '' ('..\\B..b/b/..', '') False
+('', 'c:b', 'D:\\B/C:') 'c:b' 'D:\\B/C:' 'c:b' ('c:', '', 'b') ValueError Paths don't have the same drive ('c:', 'b') False
+('../b\\C:/', 'c:\\\\s\\h\\', 'a\\\\/c:/a/') 'c:\\\\s\\h\\' 'c:\\\\s\\h\\a\\\\/c:/a/' '..\\b\\C:\\c:\\s\\h' ('', '', '../b\\C:/c:\\\\s\\h\\') ValueError Paths don't have the same drive ('../b\\C:/c:\\\\s\\h', '') False
+('c:\\//c:\\./', 'BC:\\a\\', 'b/D:\\') 'c:\\//c:\\./BC:\\a\\' 'c:\\//c:\\./BC:\\a\\b/D:\\' 'c:\\c:\\BC:\\a' ('c:', '\\', '//c:\\./BC:\\a\\') ValueError Paths don't have the same drive ('c:\\//c:\\./BC:\\a', '') True
+('//\\/', '..D:/a/\\\\', 'c:/B\\\\\\\\/') '//\\/..D:/a/\\\\' 'c:/B\\\\\\\\/' '\\\\\\\\..D:\\a' ('//\\', '/', '..D:/a/\\\\') ValueError Paths don't have the same drive ('//\\/..D:/a', '') True
+('C:', './b/\\\\s\\h\\\\s\\h', './') 'C:./b/\\\\s\\h\\\\s\\h' 'C:./b/\\\\s\\h\\\\s\\h\\./' 'C:b\\s\\h\\s\\h' ('C:', '', './b/\\\\s\\h\\\\s\\h') ValueError Paths don't have the same drive ('C:./b/\\\\s\\h\\\\s', 'h') False
+('b/\\\\s\\h\\a', 'bb\\\\b\\', 'C:\\') 'b/\\\\s\\h\\a\\bb\\\\b\\' 'C:\\' 'b\\s\\h\\abb\\b' ('', '', 'b/\\\\s\\h\\abb\\\\b\\') '' ('b/\\\\s\\h\\abb\\\\b', '') False
+('C:a\\', '', './') 'C:a\\' 'C:a\\./' 'C:a' ('C:', '', 'a\\') ValueError Paths don't have the same drive ('C:a', '') False
+('\\\\\\\\s\\h\\.\\', 'b\\B/', 'bb\\.\\../') '\\\\\\\\s\\h\\.\\b\\B/' '\\\\\\\\s\\h\\.\\b\\B/bb\\.\\../' '\\\\\\\\s\\h\\b\\B' ('\\\\\\', '\\', 's\\h\\.\\b\\B/') ValueError Paths don't have the same drive ('\\\\\\\\s\\h\\.\\b\\B', '') True
+('/c:\\./c:', '', '..\\\\\\s\\h\\') '/c:\\./c:\\' '/c:\\./c:\\..\\\\\\s\\h\\' '\\c:\\c:' ('', '/', 'c:\\./c:') ValueError Can't mix rooted and not-rooted paths ('/c:\\.', 'c:') False
+('\\\\s\\h', '\\\\s\\h\\././', '../C:') '\\\\s\\h\\././' '\\\\s\\h\\././../C:' '\\\\s\\h\\s\\h' ('\\\\s\\h', '\\', '\\s\\h\\././') ValueError Can't mix absolute and relative paths ('\\\\s\\h\\\\s\\h\\./.', '') True
+'.'
+('\\/', 'a/B\\\\\\s\\h', '.\\a') '\\/a/B\\\\\\s\\h' '\\/a/B\\\\\\s\\h\\.\\a' '\\\\a\\B\\s\\h' ('\\/a/B', '\\', '\\\\s\\h') ValueError Paths don't have the same drive ('\\/a/B\\\\\\s', 'h') True
+('/', 'bc:/D:\\a', 'C://\\/') '/bc:/D:\\a' 'C://\\/' '\\bc:\\D:\\a' ('', '/', 'bc:/D:\\a') ValueError Can't mix rooted and not-rooted paths ('/bc:/D:', 'a') False
+('C:/a/.c:\\', 'a../c:\\//', '') 'C:/a/.c:\\a../c:\\//' 'C:/a/.c:\\a../c:\\//' 'C:\\a\\.c:\\a..\\c:' ('C:', '/', 'a/.c:\\a../c:\\//') ValueError Paths don't have the same drive ('C:/a/.c:\\a../c:', '') True
+('C:', './', 'bB/c:b\\') 'C:./' 'C:./bB/c:b\\' 'C:' ('C:', '', './') ValueError Paths don't have the same drive ('C:.', '') False
+('', '..D:/', 'B\\B\\') '..D:/' '..D:/B\\B\\' '..D:' ('', '', '..D:/') '' ('..D:', '') False
+('//B\\b/', 'C:\\../c:/', 'D:/') 'C:\\../c:/' 'D:/' '\\\\B\\b\\c:' ('//B\\b', '/', 'C:\\../c:/') ValueError Paths don't have the same drive ('//B\\b/C:\\../c:', '') True
+ValueError path is on mount '\\\\B\\b', start on mount 'C:'
+('c:\\', '..', '\\\\s\\h/\\\\s\\h\\c:/B/') 'c:\\..' '\\\\s\\h/\\\\s\\h\\c:/B/' 'c:\\' ('c:', '\\', '..') ValueError Paths don't have the same drive ('c:\\', '..') True
+('//', '.', '/\\.b/C:\\') '//.' '/\\.b/C:\\' '\\\\.' ('//.', '', '') ValueError Paths don't have the same drive ('//.', '') True
+('/\\', '', 'b\\a\\.') '/\\' '/\\b\\a\\.' '\\\\' ('/\\', '', '') ValueError Paths don't have the same drive ('/\\', '') True
+('c:c:/', '', 'c:./b\\') 'c:c:/' 'c:c:/./b\\' 'c:c:' ('c:', '', 'c:/') ValueError Paths don't have the same drive ('c:c:', '') False
+('D:/D:\\c:/\\', '..\\', '') 'D:/D:\\c:/\\..\\' 'D:/D:\\c:/\\..\\' 'D:\\D:' ('D:', '/', 'D:\\c:/\\..\\') ValueError Paths don't have the same drive ('D:/D:\\c:/\\..', '') True
+('', '\\\\s\\h\\', '..\\.//\\.') '\\\\s\\h\\' '\\\\s\\h\\..\\.//\\.' '\\\\s\\h\\' ('\\\\s\\h', '\\', '') ValueError Paths don't have the same drive ('\\\\s\\h\\', '') False
+('Ba/C:\\b', 'D:/', 'D:\\') 'D:/' 'D:\\' 'Ba\\C:\\bD:' ('', '', 'Ba/C:\\bD:/') ValueError Paths don't have the same drive ('Ba/C:\\bD:', '') False
+('c:/c:', '\\/bC:\\', '../') '\\/bC:\\' '\\/bC:\\../' 'c:\\c:\\bC:' ('c:', '/', 'c:\\/bC:\\') ValueError Paths don't have the same drive ('c:/c:\\/bC:', '') True
+ValueError path is on mount 'c:', start on mount '\\\\bC:\\'
+('//\\\\s\\h/C:/\\\\', '..a/D:/', '\\\\s\\h\\') '//\\\\s\\h/C:/\\\\..a/D:/' '\\\\s\\h\\' '\\\\\\\\s\\h\\C:\\..a\\D:' ('//\\', '\\', 's\\h/C:/\\\\..a/D:/') ValueError Paths don't have the same drive ('//\\\\s\\h/C:/\\\\..a/D:', '') True
+('b/', '', './..\\D:\\\\') 'b/' 'b/./..\\D:\\\\' 'b' ('', '', 'b/') '' ('b', '') False
+('\\\\\\s\\h\\\\/\\', '/C:\\', '//') '\\\\\\s/C:\\' '//' '\\\\\\s\\h\\C:' ('\\\\\\s', '\\', 'h\\\\/\\/C:\\') ValueError Paths don't have the same drive ('\\\\\\s\\h\\\\/\\/C:', '') True
+('a/.\\b/B\\', '..\\', 'a/') 'a/.\\b/B\\..\\' 'a/.\\b/B\\..\\a/' 'a\\b' ('', '', 'a/.\\b/B\\..\\') '' ('a/.\\b/B\\..', '') False
+('a', 'c:\\..', '') 'c:\\..' 'c:\\..\\' '.' ('', '', 'ac:\\..') ValueError Paths don't have the same drive ('ac:', '..') False
+('D:/', 'a\\/C://\\', '\\bC://\\') 'D:/a\\/C://\\' 'D:\\bC://\\' 'D:\\a\\C:' ('D:', '/', 'a\\/C://\\') ValueError Paths don't have the same drive ('D:/a\\/C:', '') True
+('D:/..\\', '//BB/', '..\\') '//BB/' '//BB/..\\' 'D:\\BB' ('D:', '/', '..\\//BB/') ValueError Paths don't have the same drive ('D:/..\\//BB', '') True
+ValueError path is on mount 'D:', start on mount '\\\\BB\\'
+('B/B\\B\\../', 'B\\aC:\\', '/\\./c:') 'B/B\\B\\../B\\aC:\\' '/\\./c:' 'B\\B\\B\\aC:' ('', '', 'B/B\\B\\../B\\aC:\\') 'B' ('B/B\\B\\../B\\aC:', '') False
+('../.c:/', '/', 'D:///') '/' 'D:///' '..\\.c:' ('', '', '../.c://') ValueError Can't mix rooted and not-rooted paths ('../.c:', '') False
+('aa', 'a/.//', 'b/\\\\s\\h\\//') 'aa\\a/.//' 'aa\\a/.//b/\\\\s\\h\\//' 'aaa' ('', '', 'aaa/.//') '' ('aaa/.', '') False
+('', 'C:/', 'D:/../b\\') 'C:/' 'D:/../b\\' 'C:\\' ('C:', '/', '') ValueError Paths don't have the same drive ('C:/', '') False
+('', 'c:/', '\\\\s\\h\\') 'c:/' '\\\\s\\h\\' 'c:\\' ('c:', '/', '') ValueError Paths don't have the same drive ('c:/', '') False
+('', 'b//.', '') 'b//.' 'b//.\\' 'b' ('', '', 'b//.') '' ('b', '.') False
+('\\\\s\\h\\../c:\\.\\', '', '\\c:\\.\\\\s\\h/') '\\\\s\\h\\../c:\\.\\' '\\\\s\\h\\c:\\.\\\\s\\h/' '\\\\s\\h\\c:' ('\\\\s\\h', '\\', '../c:\\.\\') ValueError Paths don't have the same drive ('\\\\s\\h\\../c:\\.', '') True
+('///', 'B\\', '../') '///B\\' '///B\\../' '\\\\\\B\\' ('///B', '\\', '') ValueError Paths don't have the same drive ('///B\\', '') True
+('C:/Ba/', '..b/c:\\B/', '\\\\') 'C:/Ba/..b/c:\\B/' '\\\\' 'C:\\Ba\\..b\\c:\\B' ('C:', '/', 'Ba/..b/c:\\B/') ValueError Paths don't have the same drive ('C:/Ba/..b/c:\\B', '') True
+('.', '', 'a') '.\\' '.\\a' '.' ('', '', '.') '' ('', '.') False
+('', '..D:', '/') '..D:' '/' '..D:' ('', '', '..D:') '' ('', '..D:') False
+('//.D:/', '\\/C:b/\\/', '') '\\/C:b/\\/' '\\/C:b/\\/' '\\\\.D:\\\\C:b' ('//.D:/', '\\', '/C:b/\\/') ValueError Paths don't have the same drive ('//.D:/\\/C:b', '') True
+ValueError path is on mount '\\\\.D:\\', start on mount '\\\\C:b\\'
+('D:/\\\\D:', '/\\C:\\\\s\\hC:/', 'a') '/\\C:\\\\s\\hC:/' '/\\C:\\\\s\\hC:/a' 'D:\\D:\\C:\\s\\hC:' ('D:', '/', '\\\\D:/\\C:\\\\s\\hC:/') ValueError Paths don't have the same drive ('D:/\\\\D:/\\C:\\\\s\\hC:', '') True
+ValueError path is on mount 'D:', start on mount '\\\\C:\\'
+('C:/c:\\', '\\\\s\\h/c:B/', 'BD:/b/') '\\\\s\\h/c:B/' '\\\\s\\h/c:B/BD:/b/' 'C:\\c:\\s\\h\\c:B' ('C:', '/', 'c:\\\\\\s\\h/c:B/') ValueError Paths don't have the same drive ('C:/c:\\\\\\s\\h/c:B', '') True
+ValueError path is on mount 'C:', start on mount '\\\\s\\h'
+('', '.D://\\', 'B\\') '.D://\\' '.D://\\B\\' '.D:' ('', '', '.D://\\') '' ('.D:', '') False
+('a/a/B\\', '.b\\b/../', '\\\\s\\h\\/B\\\\\\s\\h') 'a/a/B\\.b\\b/../' '\\\\s\\h\\/B\\\\\\s\\h' 'a\\a\\B\\.b' ('', '', 'a/a/B\\.b\\b/../') '' ('a/a/B\\.b\\b/..', '') False
+('\\..///', '../a\\', 'C:c:a/') '\\..///../a\\' 'C:c:a/' '\\a' ('', '\\', '..///../a\\') ValueError Can't mix rooted and not-rooted paths ('\\..///../a', '') False
+('bC:/\\\\/', '', '//') 'bC:/\\\\/' '//' 'bC:' ('', '', 'bC:/\\\\/') '' ('bC:', '') False
+('C:\\', '\\/c:/C:/\\/', 'D:') '\\/c:/C:/\\/' 'D:' 'C:\\c:\\C:' ('C:', '\\', '\\/c:/C:/\\/') ValueError Paths don't have the same drive ('C:\\\\/c:/C:', '') True
+ValueError path is on mount 'C:', start on mount '\\\\c:\\C:'
+('B\\.\\C:/c:', '\\\\./', 'D:\\./') '\\\\./' 'D:\\./' 'B\\C:\\c:' ('', '', 'B\\.\\C:/c:\\\\./') ValueError Paths don't have the same drive ('B\\.\\C:/c:\\\\.', '') False
+('a\\B\\c:/', 'b', 'c:') 'a\\B\\c:/b' 'c:' 'a\\B\\c:\\b' ('', '', 'a\\B\\c:/b') '' ('a\\B\\c:', 'b') False
+('\\/c:/c:/', '..a/..', 'c:/D:\\C:') '\\/c:/c:/..a/..' 'c:/D:\\C:' '\\\\c:\\c:\\' ('\\/c:/c:', '/', '..a/..') ValueError Paths don't have the same drive ('\\/c:/c:/..a', '..') True
+('a/D:b\\', '', '\\\\s\\h/a') 'a/D:b\\' '\\\\s\\h/a' 'a\\D:b' ('', '', 'a/D:b\\') '' ('a/D:b', '') False
+('a\\..\\bC:', 'D:\\..B\\', 'a/') 'D:\\..B\\' 'D:\\..B\\a/' 'bC:D:\\..B' ('', '', 'a\\..\\bC:D:\\..B\\') ValueError Paths don't have the same drive ('a\\..\\bC:D:\\..B', '') False
+('', 'a\\///', 'B\\/\\') 'a\\///' 'a\\///B\\/\\' 'a' ('', '', 'a\\///') '' ('a', '') False
+('c:\\\\\\', '', '') 'c:\\\\\\' 'c:\\\\\\' 'c:\\' ('c:', '\\', '\\\\') ValueError Paths don't have the same drive ('c:\\', '') True
+('a.\\C:\\', 'b', '..\\c:/') 'a.\\C:\\b' 'a.\\C:\\b\\..\\c:/' 'a.\\C:\\b' ('', '', 'a.\\C:\\b') '' ('a.\\C:', 'b') False
+('\\\\.\\C:/c:\\', 'a', 'BD:/') '\\\\.\\C:/c:\\a' '\\\\.\\C:/c:\\a\\BD:/' '\\\\.\\C:\\c:\\a' ('\\\\.\\C:', '/', 'c:\\a') ValueError Paths don't have the same drive ('\\\\.\\C:/c:', 'a') True
+('C:/', 'b/C:/Ba/', '') 'C:/b/C:/Ba/' 'C:/b/C:/Ba/' 'C:\\b\\C:\\Ba' ('C:', '/', 'b/C:/Ba/') ValueError Paths don't have the same drive ('C:/b/C:/Ba', '') True
+('', '', '//B\\') '' '//B\\' '.' ('', '', '') '' ('', '') False
+('c:B\\..\\', '/\\', '\\b\\B/c:/') '/\\' '/\\\\b\\B/c:/' 'c:' ('c:', '', 'B\\..\\/\\') ValueError Paths don't have the same drive ('c:B\\..', '') False
+('..\\..', './', '..\\../a\\') '..\\..\\./' '..\\..\\./..\\../a\\' '..\\...' ('', '', '..\\.../') '' ('..\\...', '') False
+('\\\\s\\ha', '\\/', 'C:/a/.') '\\/' 'C:/a/.' '\\\\s\\ha\\' ('\\\\s\\ha', '\\', '/') ValueError Paths don't have the same drive ('\\\\s\\ha\\', '') True
+ValueError path is on mount '\\\\s\\ha', start on mount '\\\\'
+('C:C:', '', 'a/a/\\\\') 'C:C:\\' 'C:C:\\a/a/\\\\' 'C:C:' ('C:', '', 'C:') ValueError Paths don't have the same drive ('C:', 'C:') False
+('b\\D:', '\\\\s\\h\\BBb/', 'C:/B\\') '\\\\s\\h\\BBb/' 'C:/B\\' 'b\\D:\\s\\h\\BBb' ('', '', 'b\\D:\\\\s\\h\\BBb/') ValueError Paths don't have the same drive ('b\\D:\\\\s\\h\\BBb', '') False
+('/b/b/', 'D:..../..\\', '') 'D:..../..\\' 'D:..../..\\' '\\b\\b' ('', '/', 'b/b/D:..../..\\') ValueError Paths don't have the same drive ('/b/b/D:..../..', '') False
+('.\\', '', 'D:/b') '.\\' 'D:/b' '.' ('', '', '.\\') '' ('.', '') False
+('', '\\\\s\\h\\\\/\\\\b\\', '') '\\\\s\\h\\\\/\\\\b\\' '\\\\s\\h\\\\/\\\\b\\' '\\\\s\\h\\b' ('\\\\s\\h', '\\', '\\/\\\\b\\') ValueError Paths don't have the same drive ('\\\\s\\h\\\\/\\\\b', '') False
+('', 'C:/', '\\\\\\s\\h.') 'C:/' '\\\\\\s\\h.' 'C:\\' ('C:', '/', '') ValueError Paths don't have the same drive ('C:/', '') False
+('D:\\\\\\.\\c:', '', '/') 'D:\\\\\\.\\c:\\' 'D:/' 'D:\\c:' ('D:', '\\', '\\\\.\\c:') ValueError Paths don't have the same drive ('D:\\\\\\.', 'c:') True
+('', '.C:\\.\\\\', 'C:c:C:') '.C:\\.\\\\' 'C:c:C:' '.C:' ('', '', '.C:\\.\\\\') '' ('.C:\\.', '') False
+('./D:\\c:\\', 'C:\\c:/..', './c:\\C:\\B/') 'C:\\c:/..' 'C:\\c:/..\\./c:\\C:\\B/' 'D:\\c:\\C:' ('', '', './D:\\c:\\C:\\c:/..') ValueError Paths don't have the same drive ('./D:\\c:\\C:\\c:', '..') False
+('', 'D:/\\', 'b\\') 'D:/\\' 'D:/\\b\\' 'D:\\' ('D:', '/', '\\') ValueError Paths don't have the same drive ('D:/', '') False
+('a/../', 'c:', 'c:/\\\\B/') 'c:' 'c:/\\\\B/' 'c:' ('', '', 'a/../c:') ValueError Paths don't have the same drive ('a/..', 'c:') False
+('', '\\', '//') '\\' '//' '\\' ('', '\\', '') ValueError Can't mix rooted and not-rooted paths ('\\', '') False
+('', 'D:/D:\\b/c:\\', 'b\\B//') 'D:/D:\\b/c:\\' 'D:/D:\\b/c:\\b\\B//' 'D:\\D:\\b\\c:' ('D:', '/', 'D:\\b/c:\\') ValueError Paths don't have the same drive ('D:/D:\\b/c:', '') False
+('//aD:\\', '', '.B/c:\\b\\') '//aD:\\' '//aD:\\.B/c:\\b\\' '\\\\aD:\\' ('//aD:\\', '', '') ValueError Paths don't have the same drive ('//aD:\\', '') True
+('BBC:', 'C:/', 'D:b/') 'C:/' 'D:b/' 'BBC:C:' ('', '', 'BBC:C:/') ValueError Paths don't have the same drive ('BBC:C:', '') False
+('', './b/', '../a/C:\\') './b/' './b/../a/C:\\' 'b' ('', '', './b/') '' ('./b', '') False
+('/C:/C:/\\', 'D:\\', 'a\\D:\\.\\a/') 'D:\\' 'D:\\a\\D:\\.\\a/' '\\C:\\C:\\D:' ('', '/', 'C:/C:/\\D:\\') ValueError Paths don't have the same drive ('/C:/C:/\\D:', '') False
+('', '../D:\\B/\\\\s\\h', '..B\\') '../D:\\B/\\\\s\\h' '../D:\\B/\\\\s\\h\\..B\\' '..\\D:\\B\\s\\h' ('', '', '../D:\\B/\\\\s\\h') '' ('../D:\\B/\\\\s', 'h') False
+('\\\\D://', 'D:/Bb/', '') 'D:/Bb/' 'D:/Bb/' '\\\\D:\\\\D:\\Bb' ('\\\\D:/', '/', 'D:/Bb/') ValueError Paths don't have the same drive ('\\\\D://D:/Bb', '') True
+ValueError path is on mount '\\\\D:\\', start on mount 'D:'
+('b', 'c:c:\\\\', 'a\\b\\') 'c:c:\\\\' 'c:c:\\\\a\\b\\' 'bc:c:' ('', '', 'bc:c:\\\\') ValueError Paths don't have the same drive ('bc:c:', '') False
+('c:C:b/B\\', 'B\\', '\\\\s\\hc:') 'c:C:b/B\\B\\' '\\\\s\\hc:' 'c:C:b\\B\\B' ('c:', '', 'C:b/B\\B\\') ValueError Paths don't have the same drive ('c:C:b/B\\B', '') False
+('D:C:', '', '//') 'D:C:\\' '//' 'D:C:' ('D:', '', 'C:') ValueError Paths don't have the same drive ('D:', 'C:') False
+('\\\\\\\\s\\h\\\\\\s\\h', '/C:\\', 'b/../c:\\') '\\\\\\/C:\\' '\\\\\\/C:\\b/../c:\\' '\\\\\\\\s\\h\\s\\h\\C:' ('\\\\\\', '\\', 's\\h\\\\\\s\\h/C:\\') ValueError Paths don't have the same drive ('\\\\\\\\s\\h\\\\\\s\\h/C:', '') True
+('a/c:../', '', 'C:\\/\\') 'a/c:../' 'C:\\/\\' 'a\\c:..' ('', '', 'a/c:../') '' ('a/c:..', '') False
+('a\\.\\c:\\//', '\\//', 'a/./D:/') '\\//' '\\//a/./D:/' 'a\\c:' ('', '', 'a\\.\\c:\\//\\//') ValueError Paths don't have the same drive ('a\\.\\c:', '') False
+('./\\\\s\\h/', 'a\\//a\\', '\\\\s\\h/b\\a\\') './\\\\s\\h/a\\//a\\' '\\\\s\\h/b\\a\\' 's\\h\\a\\a' ('', '', './\\\\s\\h/a\\//a\\') '' ('./\\\\s\\h/a\\//a', '') False
+('c:/', 'D:/../.', '.') 'D:/../.' 'D:/../.\\.' 'c:\\' ('c:', '/', 'D:/../.') ValueError Paths don't have the same drive ('c:/D:/..', '.') True
+ValueError path is on mount 'c:', start on mount 'D:'
+('..', '', 'b/C:///') '..\\' '..\\b/C:///' '..' ('', '', '..') '' ('', '..') False
+('\\\\Bb\\a', 'D:\\\\s\\h\\', 'B\\\\') 'D:\\\\s\\h\\' 'D:\\\\s\\h\\B\\\\' '\\\\Bb\\aD:\\s\\h' ('\\\\Bb\\aD:', '\\', '\\s\\h\\') ValueError Paths don't have the same drive ('\\\\Bb\\aD:\\\\s\\h', '') True
+ValueError path is on mount '\\\\Bb\\a', start on mount 'D:'
+('a\\\\', 'b\\', 'c:\\\\s\\h/') 'a\\\\b\\' 'c:\\\\s\\h/' 'a\\b' ('', '', 'a\\\\b\\') '' ('a\\\\b', '') False
+('..b\\../', '\\\\/.\\\\\\', 'D:/C:\\') '\\\\/.\\\\\\' 'D:/C:\\' '.' ('', '', '..b\\../\\\\/.\\\\\\') ValueError Paths don't have the same drive ('..b\\../\\\\/.', '') False
+('/D:C:\\a\\', '\\/', '') '\\/' '\\/' '\\D:C:\\a' ('', '/', 'D:C:\\a\\\\/') ValueError Paths don't have the same drive ('/D:C:\\a', '') False
+('a\\b\\', 'c:\\', '') 'c:\\' 'c:\\' 'a\\b\\c:' ('', '', 'a\\b\\c:\\') ValueError Paths don't have the same drive ('a\\b\\c:', '') False
+('C:\\/..\\//', '\\\\s\\h/\\/', 'B\\\\s\\h\\\\/') '\\\\s\\h/\\/' '\\\\s\\h/\\/B\\\\s\\h\\\\/' 'C:\\s\\h' ('C:', '\\', '/..\\//\\\\s\\h/\\/') ValueError Paths don't have the same drive ('C:\\/..\\//\\\\s\\h', '') True
+ValueError path is on mount 'C:', start on mount '\\\\s\\h'
+('\\\\s\\h\\', '\\\\s\\h\\/\\c:\\\\s\\h\\', '') '\\\\s\\h\\/\\c:\\\\s\\h\\' '\\\\s\\h\\/\\c:\\\\s\\h\\' '\\\\s\\h\\s\\h\\c:\\s\\h' ('\\\\s\\h', '\\', '\\\\s\\h\\/\\c:\\\\s\\h\\') '\\\\s\\h\\' ('\\\\s\\h\\\\\\s\\h\\/\\c:\\\\s\\h', '') True
+'..\\..\\..'
+('a/.\\\\', '/a..\\\\\\', 'c:') '/a..\\\\\\' 'c:' 'a\\a..' ('', '', 'a/.\\\\/a..\\\\\\') ValueError Can't mix rooted and not-rooted paths ('a/.\\\\/a..', '') False
+('../b\\../', 'B.\\C:\\', 'D:/.\\\\\\') '../b\\../B.\\C:\\' 'D:/.\\\\\\' '..\\B.\\C:' ('', '', '../b\\../B.\\C:\\') '' ('../b\\../B.\\C:', '') False
+('C:\\\\/c:\\\\s\\h/', '\\..', '') 'C:\\..' 'C:\\..\\' 'C:\\c:\\s' ('C:', '\\', '\\/c:\\\\s\\h/\\..') ValueError Paths don't have the same drive ('C:\\\\/c:\\\\s\\h', '..') True
+('\\\\s\\h\\', 'D:\\a', 'B/./') 'D:\\a' 'D:\\a\\B/./' '\\\\s\\h\\D:\\a' ('\\\\s\\h', '\\', 'D:\\a') ValueError Paths don't have the same drive ('\\\\s\\h\\D:', 'a') True
+ValueError path is on mount '\\\\s\\h', start on mount 'D:'
+('\\\\\\', 'b\\bc:..', 'D:\\ac:') '\\\\\\b\\bc:..' 'D:\\ac:' '\\\\\\b\\bc:..' ('\\\\\\b', '\\', 'bc:..') ValueError Paths don't have the same drive ('\\\\\\b\\', 'bc:..') True
+('b\\\\C:/\\\\s\\h/', 'B\\', '') 'b\\\\C:/\\\\s\\h/B\\' 'b\\\\C:/\\\\s\\h/B\\' 'b\\C:\\s\\h\\B' ('', '', 'b\\\\C:/\\\\s\\h/B\\') 'b' ('b\\\\C:/\\\\s\\h/B', '') False
+('\\\\s\\h\\a\\', 'B\\.\\..\\a', 'c:\\') '\\\\s\\h\\a\\B\\.\\..\\a' 'c:\\' '\\\\s\\h\\a\\a' ('\\\\s\\h', '\\', 'a\\B\\.\\..\\a') ValueError Paths don't have the same drive ('\\\\s\\h\\a\\B\\.\\..', 'a') True
+('D:/..\\//b/', '', '/\\\\') 'D:/..\\//b/' '/\\\\' 'D:\\b' ('D:', '/', '..\\//b/') ValueError Paths don't have the same drive ('D:/..\\//b', '') True
+('..\\', 'C:/\\/', 'c:\\') 'C:/\\/' 'c:\\' '..\\C:' ('', '', '..\\C:/\\/') ValueError Paths don't have the same drive ('..\\C:', '') False
+('', 'C:\\', '') 'C:\\' 'C:\\' 'C:\\' ('C:', '\\', '') ValueError Paths don't have the same drive ('C:\\', '') False
+('./\\/', 'C:\\//D:b', 'B/\\\\s\\h/a/') 'C:\\//D:b' 'C:\\//D:b\\B/\\\\s\\h/a/' 'C:\\D:b' ('', '', './\\/C:\\//D:b') ValueError Paths don't have the same drive ('./\\/C:', 'D:b') False
+('b', 'b/\\\\/a/', 'C:./') 'b\\b/\\\\/a/' 'C:./' 'bb\\a' ('', '', 'bb/\\\\/a/') 'b' ('bb/\\\\/a', '') False
+('', 'c:\\../', 'a\\') 'c:\\../' 'c:\\../a\\' 'c:\\' ('c:', '\\', '../') ValueError Paths don't have the same drive ('c:\\..', '') False
+('.c:', '', '') '.c:\\' '.c:\\' '.c:' ('', '', '.c:') '' ('', '.c:') False
+('aa\\', '\\a\\B', '') '\\a\\B' '\\a\\B\\' 'aa\\a\\B' ('', '', 'aa\\\\a\\B') ValueError Can't mix rooted and not-rooted paths ('aa\\\\a', 'B') False
+('D:\\\\s\\h\\a\\', 'C:/B/B..\\', 'c:/') 'C:/B/B..\\' 'c:/' 'D:\\s\\h\\a\\C:\\B\\B..' ('D:', '\\', '\\s\\h\\a\\C:/B/B..\\') ValueError Paths don't have the same drive ('D:\\\\s\\h\\a\\C:/B/B..', '') True
+ValueError path is on mount 'D:', start on mount 'C:'
+('', '', 'D:\\') '' 'D:\\' '.' ('', '', '') '' ('', '') False
+('\\\\B/', '\\\\s\\h\\\\\\s\\h\\', '\\\\s\\h\\') '\\\\s\\h\\\\\\s\\h\\' '\\\\s\\h\\' '\\\\B\\\\s\\h\\s\\h' ('\\\\B/', '\\', '\\s\\h\\\\\\s\\h\\') ValueError Paths don't have the same drive ('\\\\B/\\\\s\\h\\\\\\s\\h', '') True
+ValueError path is on mount '\\\\B\\', start on mount '\\\\s\\h'
+('C:\\', '', '') 'C:\\' 'C:\\' 'C:\\' ('C:', '\\', '') ValueError Paths don't have the same drive ('C:\\', '') True
+('', '/', '\\\\s\\ha..C:') '/' '\\\\s\\ha..C:' '\\' ('', '/', '') ValueError Can't mix rooted and not-rooted paths ('/', '') False
+('D:/a', './', 'D:D:/') 'D:/a\\./' 'D:/a\\./D:/' 'D:\\a.' ('D:', '/', 'a./') ValueError Paths don't have the same drive ('D:/a.', '') True
+('/\\B///C:', 'D:\\/', 'c:') 'D:\\/' 'c:' '\\\\B\\\\C:D:' ('/\\B/', '/', '/C:D:\\/') ValueError Paths don't have the same drive ('/\\B///C:D:', '') True
+ValueError path is on mount '\\\\B\\', start on mount 'D:'
+('..\\C:/b', 'C:/\\', '////') 'C:/\\' '////' '..\\C:\\bC:' ('', '', '..\\C:/bC:/\\') ValueError Paths don't have the same drive ('..\\C:/bC:', '') False
+('a/\\\\s\\h/..//', '', '\\\\s\\h\\') 'a/\\\\s\\h/..//' '\\\\s\\h\\' 'a\\s' ('', '', 'a/\\\\s\\h/..//') '' ('a/\\\\s\\h/..', '') False
+('a/', '', '\\D:/') 'a/' '\\D:/' 'a' ('', '', 'a/') '' ('a', '') False
+('/\\\\/', '\\\\s\\h/', '') '\\\\s\\h/' '\\\\s\\h/' '\\\\\\\\s\\h' ('/\\\\', '/', '\\\\s\\h/') ValueError Paths don't have the same drive ('/\\\\/\\\\s\\h', '') True
+ValueError path is on mount '\\\\\\', start on mount '\\\\s\\h'
+('C:/\\\\s\\h\\./.\\', '', '\\..\\') 'C:/\\\\s\\h\\./.\\' 'C:\\..\\' 'C:\\s\\h' ('C:', '/', '\\\\s\\h\\./.\\') ValueError Paths don't have the same drive ('C:/\\\\s\\h\\./.', '') True
+('D:\\C:\\c:\\\\\\s\\h/', '', 'C:\\') 'D:\\C:\\c:\\\\\\s\\h/' 'C:\\' 'D:\\C:\\c:\\s\\h' ('D:', '\\', 'C:\\c:\\\\\\s\\h/') ValueError Paths don't have the same drive ('D:\\C:\\c:\\\\\\s\\h', '') True
+('C:\\\\..../', 'C:\\\\b', 'a\\C:\\a') 'C:\\\\b' 'C:\\\\b\\a\\C:\\a' 'C:\\....\\C:\\b' ('C:', '\\', '\\..../C:\\\\b') 'C:\\' ('C:\\\\..../C:', 'b') True
+'..\\....'
+('C:\\C:/D:\\', 'B\\/\\/\\', '') 'C:\\C:/D:\\B\\/\\/\\' 'C:\\C:/D:\\B\\/\\/\\' 'C:\\C:\\D:\\B' ('C:', '\\', 'C:/D:\\B\\/\\/\\') ValueError Paths don't have the same drive ('C:\\C:/D:\\B', '') True
+('', '../b.\\', 'D:\\b\\\\') '../b.\\' 'D:\\b\\\\' '..\\b.' ('', '', '../b.\\') '' ('../b.', '') False
+('c:\\c:\\B\\', '\\\\\\s\\h\\', 'c:\\..\\C:../') '\\\\\\s\\h\\' 'c:\\..\\C:../' 'c:\\c:\\B\\s\\h' ('c:', '\\', 'c:\\B\\\\\\\\s\\h\\') ValueError Paths don't have the same drive ('c:\\c:\\B\\\\\\\\s\\h', '') True
+ValueError path is on mount 'c:', start on mount '\\\\\\s'
+('.\\', '/', 'B\\') '/' '/B\\' '.' ('', '', '.\\/') ValueError Can't mix rooted and not-rooted paths ('.', '') False
+('./\\\\s\\h/', '\\\\B\\b/B', '\\\\s\\hb') '\\\\B\\b/B' '\\\\s\\hb' 's\\h\\B\\b\\B' ('', '', './\\\\s\\h/\\\\B\\b/B') ValueError Paths don't have the same drive ('./\\\\s\\h/\\\\B\\b', 'B') False
+('', 'b\\/b', 'c:/./a\\B') 'b\\/b' 'c:/./a\\B' 'b\\b' ('', '', 'b\\/b') '' ('b', 'b') False
+('\\a/C:\\', '\\\\s\\h/c:\\', 'C:\\') '\\\\s\\h/c:\\' 'C:\\' '\\a\\C:\\s\\h\\c:' ('', '\\', 'a/C:\\\\\\s\\h/c:\\') ValueError Paths don't have the same drive ('\\a/C:\\\\\\s\\h/c:', '') False
+('B', '\\\\s\\hC:/', 'C:') '\\\\s\\hC:/' 'C:' 'B\\s\\hC:' ('', '', 'B\\\\s\\hC:/') ValueError Paths don't have the same drive ('B\\\\s\\hC:', '') False
+('/c:/\\\\s\\h\\//', '//D:\\ab\\', '\\\\s\\h\\C:C:\\D:\\') '//D:\\ab\\' '\\\\s\\h\\C:C:\\D:\\' '\\c:\\s\\h\\D:\\ab' ('', '/', 'c:/\\\\s\\h\\////D:\\ab\\') ValueError Paths don't have the same drive ('/c:/\\\\s\\h\\////D:\\ab', '') False
+('\\///c:/', '', '') '\\///c:/' '\\///c:/' '\\\\\\\\c:' ('\\//', '/', 'c:/') ValueError Paths don't have the same drive ('\\///c:', '') True
+('.\\.\\b\\.', '.\\', '/\\D:D:/../') '.\\.\\b\\.\\.\\' '/\\D:D:/../' '.' ('', '', '.\\.\\b\\..\\') '' ('.\\.\\b\\..', '') False
+('', '.', '') '.' '.\\' '.' ('', '', '.') '' ('', '.') False
+('C:', 'B/../a\\../', '') 'C:B/../a\\../' 'C:B/../a\\../' 'C:' ('C:', '', 'B/../a\\../') ValueError Paths don't have the same drive ('C:B/../a\\..', '') False
+('a\\a\\/', 'a\\C:..\\\\/', 'a\\.\\Ba/') 'a\\a\\/a\\C:..\\\\/' 'a\\a\\/a\\C:..\\\\/a\\.\\Ba/' 'a\\a\\a\\C:..' ('', '', 'a\\a\\/a\\C:..\\\\/') 'a' ('a\\a\\/a\\C:..', '') False
+('', '\\.\\.\\', 'a\\') '\\.\\.\\' '\\.\\.\\a\\' '\\' ('', '\\', '.\\.\\') ValueError Can't mix rooted and not-rooted paths ('\\.\\.', '') False
+('B\\', '//', 'a') '//' '//a' 'B' ('', '', 'B\\//') ValueError Paths don't have the same drive ('B', '') False
+('c:/\\\\s\\h/', 'b\\', 'D:\\') 'c:/\\\\s\\h/b\\' 'D:\\' 'c:\\s\\h\\b' ('c:', '/', '\\\\s\\h/b\\') ValueError Paths don't have the same drive ('c:/\\\\s\\h/b', '') True
+('//\\C://', '/\\./a\\c:\\', '') '/\\./a\\c:\\' '/\\./a\\c:\\' '\\\\\\C:\\a\\c:' ('//\\C:', '/', '//\\./a\\c:\\') ValueError Paths don't have the same drive ('//\\C:///\\./a\\c:', '') True
+ValueError path is on mount '\\\\\\C:', start on mount '\\\\.\\a'
+('../', 'B\\D:', '') '../B\\D:' '../B\\D:\\' '..\\B\\D:' ('', '', '../B\\D:') '' ('../B', 'D:') False
+('', 'b/.\\b..', 'c:\\') 'b/.\\b..' 'c:\\' 'b\\b..' ('', '', 'b/.\\b..') '' ('b/.', 'b..') False
+('', '..\\a', './') '..\\a' '..\\a\\./' '..\\a' ('', '', '..\\a') '' ('..', 'a') False
+('../a///', 'a/D:\\\\s\\h//\\', 'D:/\\\\\\c:\\') '../a///a/D:\\\\s\\h//\\' 'D:/\\\\\\c:\\' '..\\a\\a\\D:\\s\\h' ('', '', '../a///a/D:\\\\s\\h//\\') '' ('../a///a/D:\\\\s\\h', '') False
+('B\\B/\\/', '\\\\s\\h\\\\', '../\\\\s\\h///D:/') '\\\\s\\h\\\\' '\\\\s\\h\\\\../\\\\s\\h///D:/' 'B\\B\\s\\h' ('', '', 'B\\B/\\/\\\\s\\h\\\\') ValueError Paths don't have the same drive ('B\\B/\\/\\\\s\\h', '') False
+('', '\\/\\', 'C:') '\\/\\' 'C:' '\\\\\\' ('\\/\\', '', '') ValueError Paths don't have the same drive ('\\/\\', '') False
+('', '', '\\/b\\B/a\\') '' '\\/b\\B/a\\' '.' ('', '', '') '' ('', '') False
+('D:b/b/B\\', 'a\\a\\\\/', 'c:') 'D:b/b/B\\a\\a\\\\/' 'c:' 'D:b\\b\\B\\a\\a' ('D:', '', 'b/b/B\\a\\a\\\\/') ValueError Paths don't have the same drive ('D:b/b/B\\a\\a', '') False
+('..', 'a///', 'D:\\\\\\s\\h/B/a') '..\\a///' 'D:\\\\\\s\\h/B/a' '..a' ('', '', '..a///') '' ('..a', '') False
+('a/\\\\c:\\..\\', 'B\\C:.\\', 'C:/./.D:') 'a/\\\\c:\\..\\B\\C:.\\' 'C:/./.D:' 'a\\B\\C:.' ('', '', 'a/\\\\c:\\..\\B\\C:.\\') '' ('a/\\\\c:\\..\\B\\C:.', '') False
+('/.\\', './', '') '/.\\./' '/.\\./' '\\' ('', '/', '.\\./') ValueError Can't mix rooted and not-rooted paths ('/.\\.', '') False
+('.', 'a\\\\/', 'bB\\') '.\\a\\\\/' '.\\a\\\\/bB\\' '.a' ('', '', '.a\\\\/') '' ('.a', '') False
+('', '\\\\s\\hC:\\../..\\', '') '\\\\s\\hC:\\../..\\' '\\\\s\\hC:\\../..\\' '\\\\s\\hC:\\' ('\\\\s\\hC:', '\\', '../..\\') ValueError Paths don't have the same drive ('\\\\s\\hC:\\../..', '') False
+('c:\\c:', 'B..', 'a/') 'c:\\c:\\B..' 'c:\\c:\\B..\\a/' 'c:\\c:B..' ('c:', '\\', 'c:B..') ValueError Paths don't have the same drive ('c:\\', 'c:B..') True
+('', 'C:\\b\\a/', '\\\\.\\..\\') 'C:\\b\\a/' '\\\\.\\..\\' 'C:\\b\\a' ('C:', '\\', 'b\\a/') ValueError Paths don't have the same drive ('C:\\b\\a', '') False
+('..\\\\s\\h', 'c:/', '\\/\\\\\\/') 'c:/' '\\/\\\\\\/' '..\\s\\hc:' ('', '', '..\\\\s\\hc:/') ValueError Paths don't have the same drive ('..\\\\s\\hc:', '') False
+('Bb./c:\\', '', 'D:a/B') 'Bb./c:\\' 'D:a/B' 'Bb.\\c:' ('', '', 'Bb./c:\\') '' ('Bb./c:', '') False
+('', '\\D:\\.\\D:/', 'a\\\\\\s\\hc:/') '\\D:\\.\\D:/' '\\D:\\.\\D:/a\\\\\\s\\hc:/' '\\D:\\D:' ('', '\\', 'D:\\.\\D:/') ValueError Can't mix rooted and not-rooted paths ('\\D:\\.\\D:', '') False
+('', 'D:\\D:/./', 'D:\\') 'D:\\D:/./' 'D:\\' 'D:\\D:' ('D:', '\\', 'D:/./') ValueError Paths don't have the same drive ('D:\\D:/.', '') False
+('b/.', '\\\\s\\ha/\\\\s\\h/', 'D:') '\\\\s\\ha/\\\\s\\h/' 'D:' 'b\\s\\ha\\s\\h' ('', '', 'b/.\\\\s\\ha/\\\\s\\h/') ValueError Paths don't have the same drive ('b/.\\\\s\\ha/\\\\s\\h', '') False
+('bD:', 'B/C:\\//a\\', '\\\\s\\h\\') 'bD:\\B/C:\\//a\\' '\\\\s\\h\\' 'bD:B\\C:\\a' ('', '', 'bD:B/C:\\//a\\') '' ('bD:B/C:\\//a', '') False
+('', '././//', '') '././//' '././//' '.' ('', '', '././//') '' ('./.', '') False
+('', '.c:/b/', 'B\\\\s\\h\\b') '.c:/b/' '.c:/b/B\\\\s\\h\\b' '.c:\\b' ('', '', '.c:/b/') '' ('.c:/b', '') False
+TypeError join() argument must be str, bytes, or os.PathLike object, not 'int' TypeError expected str, bytes or os.PathLike object, not int TypeError Can't mix strings and bytes in path components ValueError no path specified ValueError commonpath() arg is an empty iterable \ / ; nul ntpath

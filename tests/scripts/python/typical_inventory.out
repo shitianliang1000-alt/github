@@ -1,0 +1,19 @@
+A1 Teddy Bear     19.99 x3   TOYS    LOW
+B2 Hammer         12.50 x10  TOOLS   IN_STOCK
+C3 Apple           0.40 x0   FOOD    OUT
+['Teddy Bear', 'Hammer', 'Apple'] [Product(sku='A1', name='Teddy Bear', price=19.99, quantity=3, category=<Category.TOYS: 'toys'>, tags=[])]
+reserved 6 Status.IN_STOCK
+failed: card declined 6
+KeyError 'duplicate SKU A1'
+KeyError 'Z9'
+ValueError negative price for bad
+ValueError 'cars' is not a valid Category
+ValueError only 3 of Teddy Bear left
+134.97 Teddy Bear Status.LOW <Category.FOOD: 'food'> [<Status.IN_STOCK: 1>, <Status.LOW: 2>, <Status.OUT: 3>]
+[INFO    ] inventory: added Hammer
+[INFO    ] inventory: added Teddy Bear
+[INFO    ] inventory: added Apple
+[INFO    ] inventory: saved 3 products
+[WARNING ] inventory: reservation of Hammer cancelled
+[INFO    ] inventory: saved 3 products
+

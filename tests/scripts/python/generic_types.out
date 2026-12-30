@@ -1,0 +1,18 @@
+{'x': <class 'int'>, 'a': <class 'str'>, 'k': <class 'float'>, 'kw': <class 'bytes'>, 'return': <class 'str'>}
+NameError | name 'nothing' is not defined
+list[int] dict[str, int] int | None int | str | None (<class 'int'>, <class 'NoneType'>) <class 'list'> (<class 'int'>,)
+<class 'types.GenericAlias'> <class 'types.UnionType'> True True
+True
+TypeError | isinstance() argument 2 cannot be a parameterized generic
+asked 1
+(<class '__main__.X'>, <class 'dict'>, <class 'object'>) 1
+(<class '__main__.L'>, <class 'list'>, <class 'object'>) (list[int],) [1]
+B False {}
+('A', 3) ('B', <class 'int'>)
+(T,) __main__.Q[int]
+(T,) 3
+Al int | None
+[] <class 'list'>
+(<class '__main__.Y'>, <class 'int'>, <class 'object'>)
+list[int] | None ()
+{'x': <class 'int'>, 'y': 'list[int]'}

@@ -1,0 +1,523 @@
+== ''
+('', '')
+('', '')
+''
+''
+False
+'.'
+('', '')
+('', '', '')
+b''
+b'.'
+(b'', b'')
+== '/'
+('/', '')
+('/', '')
+''
+'/'
+True
+'/'
+('', '/')
+('', '/', '')
+b''
+b'/'
+(b'/', b'')
+== '//'
+('//', '')
+('//', '')
+''
+'//'
+True
+'//'
+('', '//')
+('', '//', '')
+b''
+b'//'
+(b'//', b'')
+== '///'
+('///', '')
+('///', '')
+''
+'///'
+True
+'/'
+('', '///')
+('', '/', '//')
+b''
+b'/'
+(b'///', b'')
+== 'a'
+('', 'a')
+('a', '')
+'a'
+''
+False
+'a'
+('', 'a')
+('', '', 'a')
+b'a'
+b'a'
+(b'a', b'')
+== 'a/'
+('a', '')
+('a/', '')
+''
+'a'
+False
+'a'
+('', 'a/')
+('', '', 'a/')
+b''
+b'a'
+(b'a/', b'')
+== 'a/b'
+('a', 'b')
+('a/b', '')
+'b'
+'a'
+False
+'a/b'
+('', 'a/b')
+('', '', 'a/b')
+b'b'
+b'a/b'
+(b'a/b', b'')
+== 'a/b/'
+('a/b', '')
+('a/b/', '')
+''
+'a/b'
+False
+'a/b'
+('', 'a/b/')
+('', '', 'a/b/')
+b''
+b'a/b'
+(b'a/b/', b'')
+== '/a'
+('/', 'a')
+('/a', '')
+'a'
+'/'
+True
+'/a'
+('', '/a')
+('', '/', 'a')
+b'a'
+b'/a'
+(b'/a', b'')
+== '//a'
+('//', 'a')
+('//a', '')
+'a'
+'//'
+True
+'//a'
+('', '//a')
+('', '//', 'a')
+b'a'
+b'//a'
+(b'//a', b'')
+== '///a'
+('///', 'a')
+('///a', '')
+'a'
+'///'
+True
+'/a'
+('', '///a')
+('', '/', '//a')
+b'a'
+b'/a'
+(b'///a', b'')
+== '/a/b.c'
+('/a', 'b.c')
+('/a/b', '.c')
+'b.c'
+'/a'
+True
+'/a/b.c'
+('', '/a/b.c')
+('', '/', 'a/b.c')
+b'b.c'
+b'/a/b.c'
+(b'/a/b', b'.c')
+== 'a.b/c'
+('a.b', 'c')
+('a.b/c', '')
+'c'
+'a.b'
+False
+'a.b/c'
+('', 'a.b/c')
+('', '', 'a.b/c')
+b'c'
+b'a.b/c'
+(b'a.b/c', b'')
+== '.a'
+('', '.a')
+('.a', '')
+'.a'
+''
+False
+'.a'
+('', '.a')
+('', '', '.a')
+b'.a'
+b'.a'
+(b'.a', b'')
+== '..a'
+('', '..a')
+('..a', '')
+'..a'
+''
+False
+'..a'
+('', '..a')
+('', '', '..a')
+b'..a'
+b'..a'
+(b'..a', b'')
+== '...'
+('', '...')
+('...', '')
+'...'
+''
+False
+'...'
+('', '...')
+('', '', '...')
+b'...'
+b'...'
+(b'...', b'')
+== 'a.'
+('', 'a.')
+('a', '.')
+'a.'
+''
+False
+'a.'
+('', 'a.')
+('', '', 'a.')
+b'a.'
+b'a.'
+(b'a', b'.')
+== '.a.b'
+('', '.a.b')
+('.a', '.b')
+'.a.b'
+''
+False
+'.a.b'
+('', '.a.b')
+('', '', '.a.b')
+b'.a.b'
+b'.a.b'
+(b'.a', b'.b')
+== 'a/.b'
+('a', '.b')
+('a/.b', '')
+'.b'
+'a'
+False
+'a/.b'
+('', 'a/.b')
+('', '', 'a/.b')
+b'.b'
+b'a/.b'
+(b'a/.b', b'')
+== 'a/..b.c'
+('a', '..b.c')
+('a/..b', '.c')
+'..b.c'
+'a'
+False
+'a/..b.c'
+('', 'a/..b.c')
+('', '', 'a/..b.c')
+b'..b.c'
+b'a/..b.c'
+(b'a/..b', b'.c')
+== 'a//b//c'
+('a//b', 'c')
+('a//b//c', '')
+'c'
+'a//b'
+False
+'a/b/c'
+('', 'a//b//c')
+('', '', 'a//b//c')
+b'c'
+b'a/b/c'
+(b'a//b//c', b'')
+== './a'
+('.', 'a')
+('./a', '')
+'a'
+'.'
+False
+'a'
+('', './a')
+('', '', './a')
+b'a'
+b'a'
+(b'./a', b'')
+== '../a'
+('..', 'a')
+('../a', '')
+'a'
+'..'
+False
+'../a'
+('', '../a')
+('', '', '../a')
+b'a'
+b'../a'
+(b'../a', b'')
+== 'a/../b'
+('a/..', 'b')
+('a/../b', '')
+'b'
+'a/..'
+False
+'b'
+('', 'a/../b')
+('', '', 'a/../b')
+b'b'
+b'b'
+(b'a/../b', b'')
+== 'a/./b/'
+('a/./b', '')
+('a/./b/', '')
+''
+'a/./b'
+False
+'a/b'
+('', 'a/./b/')
+('', '', 'a/./b/')
+b''
+b'a/b'
+(b'a/./b/', b'')
+== '/..'
+('/', '..')
+('/..', '')
+'..'
+'/'
+True
+'/'
+('', '/..')
+('', '/', '..')
+b'..'
+b'/'
+(b'/..', b'')
+== '/../a'
+('/..', 'a')
+('/../a', '')
+'a'
+'/..'
+True
+'/a'
+('', '/../a')
+('', '/', '../a')
+b'a'
+b'/a'
+(b'/../a', b'')
+== 'a/b/../../..'
+('a/b/../..', '..')
+('a/b/../../..', '')
+'..'
+'a/b/../..'
+False
+'..'
+('', 'a/b/../../..')
+('', '', 'a/b/../../..')
+b'..'
+b'..'
+(b'a/b/../../..', b'')
+== 'a/b/../../../..'
+('a/b/../../..', '..')
+('a/b/../../../..', '')
+'..'
+'a/b/../../..'
+False
+'../..'
+('', 'a/b/../../../..')
+('', '', 'a/b/../../../..')
+b'..'
+b'../..'
+(b'a/b/../../../..', b'')
+== '//a/../b'
+('//a/..', 'b')
+('//a/../b', '')
+'b'
+'//a/..'
+True
+'//b'
+('', '//a/../b')
+('', '//', 'a/../b')
+b'b'
+b'//b'
+(b'//a/../b', b'')
+== '~'
+('', '~')
+('~', '')
+'~'
+''
+False
+'~'
+('', '~')
+('', '', '~')
+b'~'
+b'~'
+(b'~', b'')
+== '~/x'
+('~', 'x')
+('~/x', '')
+'x'
+'~'
+False
+'~/x'
+('', '~/x')
+('', '', '~/x')
+b'x'
+b'~/x'
+(b'~/x', b'')
+== 'a/~'
+('a', '~')
+('a/~', '')
+'~'
+'a'
+False
+'a/~'
+('', 'a/~')
+('', '', 'a/~')
+b'~'
+b'a/~'
+(b'a/~', b'')
+== 'x.tar.gz'
+('', 'x.tar.gz')
+('x.tar', '.gz')
+'x.tar.gz'
+''
+False
+'x.tar.gz'
+('', 'x.tar.gz')
+('', '', 'x.tar.gz')
+b'x.tar.gz'
+b'x.tar.gz'
+(b'x.tar', b'.gz')
+== '日本/語.txt'
+('日本', '語.txt')
+('日本/語', '.txt')
+'語.txt'
+'日本'
+False
+'日本/語.txt'
+('', '日本/語.txt')
+('', '', '日本/語.txt')
+b'\xe8\xaa\x9e.txt'
+b'\xe6\x97\xa5\xe6\x9c\xac/\xe8\xaa\x9e.txt'
+(b'\xe6\x97\xa5\xe6\x9c\xac/\xe8\xaa\x9e', b'.txt')
+== ' '
+('', ' ')
+(' ', '')
+' '
+''
+False
+' '
+('', ' ')
+('', '', ' ')
+b' '
+b' '
+(b' ', b'')
+== 'a b/c d'
+('a b', 'c d')
+('a b/c d', '')
+'c d'
+'a b'
+False
+'a b/c d'
+('', 'a b/c d')
+('', '', 'a b/c d')
+b'c d'
+b'a b/c d'
+(b'a b/c d', b'')
+'a'
+'a/b'
+'a/b'
+'/b'
+'a/'
+'a'
+''
+'a/b/c/d'
+'/a'
+'/c/d'
+b'a/b'
+TypeError Can't mix strings and bytes in path components
+TypeError join() argument must be str, bytes, or os.PathLike object, not 'int'
+TypeError expected str, bytes or os.PathLike object, not int
+TypeError join() missing 1 required positional argument: 'a'
+'b'
+'..'
+'../b/c'
+'.'
+ValueError no path specified
+'a'
+'a/b'
+'../x'
+TypeError Can't mix strings and bytes in path components
+'..'
+'/a'
+'a/b'
+ValueError Can't mix absolute and relative paths
+ValueError commonpath() arg is an empty sequence
+'a'
+'/a/b'
+'a/b'
+b'a'
+TypeError Can't mix strings and bytes in path components
+''
+'ab'
+'/usr/l'
+''
+'a'
+[1]
+''
+'x y/c'
+'x yc'
+'$ABc'
+'$NOPE'
+'a$'
+'$x y'
+'${'
+'${AB'
+'${}'
+'x yx y'
+'%AB%'
+'a\\x y'
+'$1'
+'éx yé'
+'/h/me'
+'/h/me/a'
+'~nobodyhere/a'
+'a~'
+'/h/me/'
+b'/h/me/x'
+'/root'
+'/root/x'
+/ . .. . None : /bin:/usr/bin /dev/null False posixpath True
+True
+False
+False
+True
+False
+False
+True
+True
+False
+False
+TypeError expected str, bytes or os.PathLike object, not int
+'/b'
+'/usr/bin'
+True True A/b
+a/b True ('a', '.b')

@@ -1,9 +1,12 @@
 name: Release
 
-# Builds kotoba for every computer that install.sh and install.ps1 know, and
-# installs those builds with them, the way the README says. On a tag such
-# as v0.1.0 it then publishes the builds as a GitHub release, which is where
-# the installers download them from.
+# Builds osumium with itself and packs it for every kind of computer
+# (bootstrap/pack.mjs): archives, which install.sh and install.ps1 fetch, and
+# files that install Osumium when they are opened: .exe, .dmg and .deb. All of
+# them are then installed on such a computer, the way the README says, and the
+# playground that comes with them is tried in the browser that people have
+# there. It also builds the VS Code extension. On a tag such as v0.1.0 it then
+# publishes all of this as a GitHub release.
 
 on:
   push:
@@ -13,83 +16,50 @@ on:
       - .github/workflows/release.yml
       - install.sh
       - install.ps1
-      - Cargo.toml
-      - Cargo.lock
+      - bootstrap/pack.mjs
+      - bootstrap/packages/**
+      - tests/browsers.mjs
+      - tests/serve.mjs
+      - host/**
   workflow_dispatch:
 
 permissions:
   contents: read
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
   build:
-    name: Build for ${{ matrix.target }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, runs: true }
-          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, runs: true }
-          - { target: aarch64-apple-darwin, os: macos-latest, runs: true }
-          - { target: x86_64-apple-darwin, os: macos-latest, runs: false }
-          - { target: x86_64-pc-windows-msvc, os: windows-latest, runs: true }
-          - { target: aarch64-pc-windows-msvc, os: windows-latest, runs: false }
+    name: Build for every computer
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Rust
-        shell: bash
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          # The version in bootstrap/pack.mjs, which goes into the archives.
+          node-version: "26.15.1"
+      - name: Build osumium with itself, and test it
+        run: sh bootstrap/build.sh build
+      - name: Build the playground
+        run: node web/build.mjs
+      - name: Pack it for every kind of computer
         run: |
-          if ! command -v rustup >/dev/null; then
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-            echo "$HOME/.cargo/bin" >>"$GITHUB_PATH"
-            export PATH="$HOME/.cargo/bin:$PATH"
-          fi
-          rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
-          rustup default stable
-      - name: Build
-        shell: bash
-        env:
-          # The C runtime goes inside kotoba.exe, so Windows needs nothing else.
-          RUSTFLAGS: ${{ contains(matrix.target, 'windows') && '-C target-feature=+crt-static' || '' }}
-        run: cargo build --release --locked --target ${{ matrix.target }}
-      - name: Try it
-        if: matrix.runs
-        shell: bash
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nsis
+          node bootstrap/pack.mjs dist
+      - name: Build, test and pack the VS Code extension
         run: |
-          out=$(target/${{ matrix.target }}/release/kotoba eval '1500 W * 3 h -> kWh')
-          echo "$out"
-          test "$out" = '4.5 kWh'
-      - name: Pack it (macOS, Linux)
-        if: runner.os != 'Windows'
-        shell: bash
-        env:
-          # No ._ files from macOS in the archive.
-          COPYFILE_DISABLE: 1
-        run: |
-          name=kotoba-${{ matrix.target }}
-          mkdir -p "$name" dist
-          cp target/${{ matrix.target }}/release/kotoba LICENSE-MIT LICENSE-APACHE README.md README.en.md "$name/"
-          tar -czf "dist/$name.tar.gz" "$name"
-          cd dist
-          if command -v sha256sum >/dev/null; then sha256sum "$name.tar.gz"; else shasum -a 256 "$name.tar.gz"; fi >"$name.tar.gz.sha256"
-          cat "$name.tar.gz.sha256"
-      - name: Pack it (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $name = 'kotoba-${{ matrix.target }}'
-          New-Item -ItemType Directory -Force -Path $name, dist | Out-Null
-          Copy-Item -Path 'target/${{ matrix.target }}/release/kotoba.exe', LICENSE-MIT, LICENSE-APACHE, README.md, README.en.md -Destination $name
-          Compress-Archive -Path $name -DestinationPath "dist/$name.zip"
-          $hash = (Get-FileHash -Algorithm SHA256 -Path "dist/$name.zip").Hash.ToLowerInvariant()
-          Set-Content -Path "dist/$name.zip.sha256" -Value "$hash  $name.zip`n" -NoNewline
-          Get-Content "dist/$name.zip.sha256"
+          node editors/vscode/build.mjs
+          node editors/vscode/test.mjs
+          cd editors/vscode/dist
+          npx --yes @vscode/vsce@4.1.1 package --no-dependencies -o "$GITHUB_WORKSPACE/dist/osumium.vsix"
+          cd "$GITHUB_WORKSPACE/dist"
+          sha256sum osumium.vsix >osumium.vsix.sha256
+          cat *.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: kotoba-${{ matrix.target }}
+          name: osumium
           path: dist/
           if-no-files-found: error
 
@@ -100,13 +70,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - uses: actions/download-artifact@v4
         with:
-          pattern: kotoba-*
-          merge-multiple: true
+          name: osumium
           path: dist
       - name: Install with install.sh
         if: runner.os != 'Windows'
@@ -114,79 +86,186 @@ jobs:
         run: |
           # The builds, and the installer, from a server on this computer.
           cp install.sh dist/
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist >server.log 2>&1 &
+          node tests/serve.mjs dist 8765 >server.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           curl -fs -o /dev/null --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/install.sh || { cat server.log; exit 1; }
-          export KOTOBA_DOWNLOAD_BASE=http://127.0.0.1:8765
+          export OSUMIUM_DOWNLOAD_BASE=http://127.0.0.1:8765
 
           # As the README says, for someone who uses bash.
           curl -fsSL http://127.0.0.1:8765/install.sh | SHELL=/bin/bash sh
-          test "$("$HOME/.kotoba/bin/kotoba" eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
+          test "$("$HOME/.osumium/bin/osumium" eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
           # A new terminal finds it: on Linux an interactive bash, which
           # reads .bashrc; on macOS a login bash.
           if [ "$RUNNER_OS" = macOS ]; then
-            bash -lc 'kotoba --version'
+            bash -lc 'osumium --version'
           else
-            bash -ic 'kotoba --version'
+            bash -ic 'osumium --version'
           fi
 
           # And for someone who uses zsh, as on every new Mac.
           if command -v zsh >/dev/null; then
             curl -fsSL http://127.0.0.1:8765/install.sh | SHELL=/bin/zsh sh
-            zsh -ic 'kotoba --version'
+            zsh -ic 'osumium --version'
           fi
+
+          # What it shows is the same on every computer.
+          node tests/command.mjs "$HOME/.osumium/bin/osumium"
       - name: Install with install.ps1
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           # The builds, and the installer, from a server on this computer.
           Copy-Item install.ps1 dist/
-          $server = Start-Process -FilePath python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'dist' -PassThru -NoNewWindow -RedirectStandardOutput server.out -RedirectStandardError server.err
+          $server = Start-Process -FilePath node -ArgumentList 'tests/serve.mjs', 'dist', '8765' -PassThru -NoNewWindow -RedirectStandardOutput server.out -RedirectStandardError server.err
           try {
             curl.exe -fs -o NUL --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/install.ps1
             if ($LASTEXITCODE) { Get-Content server.err; throw 'The server did not start' }
-            $env:KOTOBA_DOWNLOAD_BASE = 'http://127.0.0.1:8765'
+            $env:OSUMIUM_DOWNLOAD_BASE = 'http://127.0.0.1:8765'
 
             # As the README says, in PowerShell 7.
             pwsh -NoProfile -Command 'irm http://127.0.0.1:8765/install.ps1 | iex'
-            $exe = Join-Path $env:LOCALAPPDATA 'kotoba\bin\kotoba.exe'
+            $exe = Join-Path $env:LOCALAPPDATA 'osumium\bin\osumium.exe'
             $out = & $exe eval '1500 W * 3 h -> kWh'
-            if ($out -ne '4.5 kWh') { throw "kotoba said: $out" }
+            if ($out -ne '4.5 kWh') { throw "osumium said: $out" }
             # New terminals find it.
             $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
             if (($userPath -split ';') -notcontains (Split-Path $exe)) { throw "It is not in PATH: $userPath" }
 
             # In Windows PowerShell 5.1, which every Windows has, the same way
             # and as a file, with the messages in Japanese.
-            $env:KOTOBA_NO_MODIFY_PATH = '1'
-            $env:KOTOBA_LANG = 'ja'
+            $env:OSUMIUM_NO_MODIFY_PATH = '1'
+            $env:OSUMIUM_MESSAGES = 'ja'
             foreach ($way in 'iex', 'file') {
-              $env:KOTOBA_INSTALL_DIR = Join-Path $env:RUNNER_TEMP "kotoba-$way"
+              $env:OSUMIUM_INSTALL_DIR = Join-Path $env:RUNNER_TEMP "osumium-$way"
               if ($way -eq 'iex') {
                 powershell -NoProfile -Command 'irm http://127.0.0.1:8765/install.ps1 | iex'
               } else {
                 powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
               }
               if ($LASTEXITCODE) { throw "Windows PowerShell ($way) stopped with $LASTEXITCODE" }
-              $out = & (Join-Path $env:KOTOBA_INSTALL_DIR 'kotoba.exe') eval '1500 W * 3 h -> kWh'
-              if ($out -ne '4.5 kWh') { throw "kotoba said: $out" }
+              $out = & (Join-Path $env:OSUMIUM_INSTALL_DIR 'osumium.exe') eval '1500 W * 3 h -> kWh'
+              if ($out -ne '4.5 kWh') { throw "osumium said: $out" }
             }
 
             # A download that does not match its checksum is not installed.
             New-Item -ItemType Directory -Path dist/bad | Out-Null
-            Copy-Item dist/kotoba-x86_64-pc-windows-msvc.zip dist/bad/
-            Set-Content -Path dist/bad/kotoba-x86_64-pc-windows-msvc.zip.sha256 -Value ('0' * 64)
-            $env:KOTOBA_DOWNLOAD_BASE = 'http://127.0.0.1:8765/bad'
-            $env:KOTOBA_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'kotoba-bad'
-            $env:KOTOBA_LANG = 'en'
+            foreach ($file in Get-ChildItem dist/osumium-windows-*.zip) {
+              Copy-Item $file dist/bad/
+              Set-Content -Path "dist/bad/$($file.Name).sha256" -Value ('0' * 64)
+            }
+            $env:OSUMIUM_DOWNLOAD_BASE = 'http://127.0.0.1:8765/bad'
+            $env:OSUMIUM_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'osumium-bad'
+            $env:OSUMIUM_MESSAGES = 'en'
             pwsh -NoProfile -File install.ps1
             if ($LASTEXITCODE -ne 1) { throw "It should stop with 1, not $LASTEXITCODE" }
-            if (Test-Path $env:KOTOBA_INSTALL_DIR) { throw 'It installed a download that did not match its checksum' }
-            $global:LASTEXITCODE = 0
+            if (Test-Path $env:OSUMIUM_INSTALL_DIR) { throw 'It installed a download that did not match its checksum' }
+
+            # What it shows is the same on every computer.
+            Remove-Item Env:OSUMIUM_MESSAGES
+            node tests/command.mjs $exe
+            if ($LASTEXITCODE) { throw 'The tests of the command line failed' }
           } finally {
             Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
           }
+
+      - name: Install the package for Debian and Ubuntu
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get install -y ./dist/osumium-linux-x64.deb
+          test "$(command -v osumium)" = /usr/bin/osumium
+          test "$(osumium eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
+          dpkg --verify osumium
+          # "Osumium" among the applications opens the playground.
+          page=$(sed -n 's/^Exec=xdg-open //p' /usr/share/applications/osumium.desktop)
+          cmp "$page" dist/osumium-playground.html
+          node tests/browsers.mjs firefox "$page" pictures/firefox.png
+          sudo apt-get remove -y osumium
+          test ! -e /usr/bin/osumium
+          test ! -e /usr/lib/osumium
+
+      - name: Make the disk image for macOS, and install from it
+        if: runner.os == 'macOS'
+        run: |
+          sh bootstrap/packages/macos/pack.sh dist
+          image=$RUNNER_TEMP/image
+          app=$HOME/Applications/Osumium.app
+          page="$HOME/Library/Application Support/Osumium/playground.html"
+          mkdir -p "$HOME/Applications"
+          hdiutil attach -nobrowse -mountpoint "$image" dist/osumium-macos.dmg
+          test "$(readlink "$image/Applications")" = /Applications
+          cp -R "$image/Osumium.app" "$app"
+          hdiutil detach "$image"
+          codesign --verify --strict "$app"
+
+          # The command, out of the app.
+          rm -rf "$HOME/.osumium"
+          SHELL=/bin/zsh "$app/Contents/MacOS/Osumium" --install
+          test "$("$HOME/.osumium/bin/osumium" eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
+          # Its archive for Intel; here Rosetta runs it.
+          tar -xzf dist/osumium-macos-x64.tar.gz -C "$RUNNER_TEMP"
+          file "$RUNNER_TEMP/osumium-macos-x64/lib/osumium/node" | grep x86_64
+          test "$("$RUNNER_TEMP/osumium-macos-x64/bin/osumium" eval '1500 W * 3 h -> kWh')" = '4.5 kWh'
+
+          # Opened as from the Finder, the app opens the playground.
+          perl -e 'alarm 60; exec @ARGV' open -W "$app"
+          cmp "$page" dist/osumium-playground.html
+          node tests/browsers.mjs opened "$page"
+          # Safari is open now, and its driver starts one of its own.
+          killall Safari || true
+          sudo safaridriver --enable
+          node tests/browsers.mjs safari "$page"
+
+      - name: Install the .exe on Windows
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $osumium = Join-Path $env:LOCALAPPDATA 'osumium'
+          $exe = Join-Path $osumium 'bin\osumium.exe'
+          $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Osumium'
+          $link = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Osumium.lnk'
+          function Get-UserPath { (Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames') }
+
+          # Someone with a long PATH, and names of variables in it.
+          Remove-Item -Recurse -Force $osumium
+          $long = '%USERPROFILE%\AppData\Local\Microsoft\WindowsApps;' + ((1..60 | ForEach-Object { "C:\Tools\of somebody\number $_\bin" }) -join ';')
+          Set-ItemProperty HKCU:\Environment -Name Path -Value $long -Type ExpandString
+
+          Start-Process -Wait -FilePath dist\osumium-windows-x64.exe -ArgumentList '/S'
+          $out = & $exe eval '1500 W * 3 h -> kWh'
+          if ($out -ne '4.5 kWh') { throw "osumium said: $out" }
+          if ((Get-UserPath) -ne "$long;$osumium\bin") { throw "PATH is: $(Get-UserPath)" }
+          $about = Get-ItemProperty $entry
+          "$($about.DisplayName) $($about.DisplayVersion), $($about.EstimatedSize) KB"
+          # "Osumium" in the Start menu opens the playground.
+          $page = (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath
+          if ((Get-FileHash $page).Hash -ne (Get-FileHash dist\osumium-playground.html).Hash) { throw "It opens $page" }
+          node tests/browsers.mjs edge $page pictures/edge.png
+          if ($LASTEXITCODE) { throw 'The playground does not work in Edge' }
+
+          # Once more, over the one that is there.
+          Start-Process -Wait -FilePath dist\osumium-windows-x64.exe -ArgumentList '/S'
+          if ((Get-UserPath) -ne "$long;$osumium\bin") { throw "PATH is: $(Get-UserPath)" }
+
+          # Everything goes away again. (The uninstaller works on after its
+          # first program has ended.)
+          Start-Process -Wait -FilePath (Join-Path $osumium 'uninstall.exe') -ArgumentList '/S'
+          for ($i = 0; $i -lt 60 -and (Test-Path $osumium); $i++) { Start-Sleep 1 }
+          foreach ($left in $osumium, $link, $entry) { if (Test-Path $left) { throw "$left is still there" } }
+          if ((Get-UserPath) -ne $long) { throw "PATH is: $(Get-UserPath)" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}
+          path: pictures/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: osumium-macos
+          path: dist/osumium-macos.dmg*
+          if-no-files-found: error
 
   publish:
     name: Publish the release
@@ -197,36 +276,25 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the tag is the version in Cargo.toml
+      - name: Check that the tag is the version of osumium
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          version=$(sed -n 's/^let VERSION = "\(.*\)"$/\1/p' compiler/usage.os)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml has version $version."
+            echo "::error::The tag is $GITHUB_REF_NAME, but compiler/usage.os has version $version."
             exit 1
           fi
       - uses: actions/download-artifact@v4
         with:
-          pattern: kotoba-*
-          merge-multiple: true
+          name: osumium
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: osumium-macos
           path: dist
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp install.sh install.ps1 dist/
-          cat >notes.md <<EOF
-          ## インストール / Install
-
-          Rust も Visual Studio も要りません。 You need neither Rust nor Visual Studio.
-
-          macOS, Linux:
-
-              curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install.sh | sh
-
-          Windows (PowerShell):
-
-              irm https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install.ps1 | iex
-
-          The installers download the file below that is made for your computer, and check it against its SHA-256 checksum.
-          EOF
-          gh release create "$GITHUB_REF_NAME" dist/* --title "Kotoba $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          sed "s|@TAG@|$GITHUB_REF_NAME|g; s|@REPO@|$GITHUB_REPOSITORY|g" bootstrap/packages/release.md >notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Osumium $GITHUB_REF_NAME" --notes-file notes.md --verify-tag

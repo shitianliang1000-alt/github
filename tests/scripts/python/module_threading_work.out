@@ -1,0 +1,27 @@
+got 0
+put 0
+got 1
+put 1
+got 2
+put 2
+consumer ends
+True 0 0
+['p0', 'p1'] True
+[0, 1, 2, 3, 4] 5
+Empty Empty()
+Full Full()
+Full Full()
+c0 x
+c1 y
+c2 z
+all here
+[0, 1, 2]
+most 2 0
+[20, 20, 20, 20, 20]
+about 0.1 s: True
+900
+maximum recursion depth exceeded
+900
+500 124750
+0 1
+4

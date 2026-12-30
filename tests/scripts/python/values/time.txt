@@ -1,0 +1,72 @@
+# The module time.
+import time
+z = time.gmtime(1700000000)
+def f():
+    z.tm_year = 5
+
+z → time.struct_time(tm_year=2023, tm_mon=11, tm_mday=14, tm_hour=22, tm_min=13, tm_sec=20, tm_wday=1, tm_yday=318, tm_isdst=0)
+z.tm_year → 2023
+z[0] → 2023
+z[:3] → (2023, 11, 14)
+tuple(z) → (2023, 11, 14, 22, 13, 20, 1, 318, 0)
+len(z) → 9
+z.tm_zone → 'GMT'
+z.tm_gmtoff → 0
+time.strftime("%Y-%m-%d %H:%M:%S", z) → '2023-11-14 22:13:20'
+time.strftime("%a %A %b %B %c %d %e %H %I %j %m %M %p %S %U %w %W %x %X %y %Y %Z %z %% %D %F %T %R %u %V %G", z) → 'Tue Tuesday Nov November Tue Nov 14 22:13:20 2023 14 14 22 10 318 11 13 PM 20 46 2 46 11/14/23 22:13:20 23 2023 GMT +0000 % 11/14/23 2023-11-14 22:13:20 22:13 2 46 2023'
+time.asctime(z) → 'Tue Nov 14 22:13:20 2023'
+time.asctime((2024, 2, 3, 4, 5, 6, 0, 1, 0)) → 'Mon Feb  3 04:05:06 2024'
+time.gmtime(0) → time.struct_time(tm_year=1970, tm_mon=1, tm_mday=1, tm_hour=0, tm_min=0, tm_sec=0, tm_wday=3, tm_yday=1, tm_isdst=0)
+time.gmtime(-1) → time.struct_time(tm_year=1969, tm_mon=12, tm_mday=31, tm_hour=23, tm_min=59, tm_sec=59, tm_wday=2, tm_yday=365, tm_isdst=0)
+time.gmtime(1.9) → time.struct_time(tm_year=1970, tm_mon=1, tm_mday=1, tm_hour=0, tm_min=0, tm_sec=1, tm_wday=3, tm_yday=1, tm_isdst=0)
+time.gmtime("a") → TypeError: 'str' object cannot be interpreted as an integer
+time.gmtime(10**20) → OverflowError: timestamp out of range for platform time_t
+time.localtime(1700000000) → time.struct_time(tm_year=2023, tm_mon=11, tm_mday=14, tm_hour=22, tm_min=13, tm_sec=20, tm_wday=1, tm_yday=318, tm_isdst=0)
+time.ctime(1700000000) → 'Tue Nov 14 22:13:20 2023'
+time.mktime(z) → 1700000000.0
+time.mktime((2024, 2, 30, 25, 61, 61, 0, 0, -1)) → 1709344921.0
+time.mktime((2024, 2, 30)) → TypeError: mktime(): illegal time tuple argument
+time.mktime("abc") → TypeError: Tuple or struct_time argument required
+time.strptime("2024-02-29 12:34:56", "%Y-%m-%d %H:%M:%S") → time.struct_time(tm_year=2024, tm_mon=2, tm_mday=29, tm_hour=12, tm_min=34, tm_sec=56, tm_wday=3, tm_yday=60, tm_isdst=-1)
+time.strptime("29 Feb 24", "%d %b %y") → time.struct_time(tm_year=2024, tm_mon=2, tm_mday=29, tm_hour=0, tm_min=0, tm_sec=0, tm_wday=3, tm_yday=60, tm_isdst=-1)
+time.strptime("Sat Feb  3 04:05:06 2024") → time.struct_time(tm_year=2024, tm_mon=2, tm_mday=3, tm_hour=4, tm_min=5, tm_sec=6, tm_wday=5, tm_yday=34, tm_isdst=-1)
+time.strptime("2024-13-01", "%Y-%m-%d") → ValueError: time data '2024-13-01' does not match format '%Y-%m-%d'
+time.strptime("2024-01-01x", "%Y-%m-%d") → ValueError: unconverted data remains: x
+time.strptime("2024-01-01", "%Y-%m-%d %q") → ValueError: 'q' is a bad directive in format '%Y-%m-%d %q'
+time.strptime("12:30 PM", "%I:%M %p") → time.struct_time(tm_year=1900, tm_mon=1, tm_mday=1, tm_hour=12, tm_min=30, tm_sec=0, tm_wday=0, tm_yday=1, tm_isdst=-1)
+time.strptime("2023-02-29", "%Y-%m-%d") → ValueError: day is out of range for month
+time.strptime("60 2024", "%j %Y") → time.struct_time(tm_year=2024, tm_mon=2, tm_mday=29, tm_hour=0, tm_min=0, tm_sec=0, tm_wday=3, tm_yday=60, tm_isdst=-1)
+time.strptime("100% 5", "100%% %d") → time.struct_time(tm_year=1900, tm_mon=1, tm_mday=5, tm_hour=0, tm_min=0, tm_sec=0, tm_wday=4, tm_yday=5, tm_isdst=-1)
+time.strptime("2024", "%") → ValueError: stray % in format '%'
+time.sleep(-1) → ValueError: sleep length must be non-negative
+time.sleep("a") → TypeError: 'str' object cannot be interpreted as an integer
+time.sleep(0) → None
+time.sleep(0.01) → None
+time.strftime("%Y", (2024, 0, 0, 0, 0, 0, 0, 0, 0)) → '2024'
+time.strftime("%Y", (2024, 13, 1, 0, 0, 0, 0, 1, 0)) → ValueError: month out of range
+time.strftime("%Y", (2024, 12, 32, 0, 0, 0, 0, 1, 0)) → ValueError: day of month out of range
+time.strftime("%Y", (2024, 12, 31, 24, 0, 0, 0, 1, 0)) → ValueError: hour out of range
+time.strftime("%Y", (2024, 12)) → TypeError: strftime(): illegal time tuple argument
+time.strftime(5) → TypeError: strftime() argument 1 must be str, not int
+time.struct_time((1,2,3,4,5,6,7,8,9)) → time.struct_time(tm_year=1, tm_mon=2, tm_mday=3, tm_hour=4, tm_min=5, tm_sec=6, tm_wday=7, tm_yday=8, tm_isdst=9)
+time.struct_time((1,2,3)) → TypeError: time.struct_time() takes an at least 9-sequence (3-sequence given)
+time.struct_time(5) → TypeError: constructor requires a sequence
+time.struct_time((1,2,3,4,5,6,7,8,9,"x",11)).tm_zone → 'x'
+type(z) → <class 'time.struct_time'>
+z == time.gmtime(1700000000) → True
+z < time.gmtime(1700000001) → True
+hash(z) == hash(tuple(z)) → True
+isinstance(z, tuple) → True
+type(time.time()) → <class 'float'>
+type(time.time_ns()) → <class 'int'>
+time.time() > 1.6e9 → True
+time.perf_counter() >= 0 → True
+time.timezone → 0
+time.tzname → ('UTC', 'UTC')
+time.daylight → 0
+time.altzone → 0
+time.time(1) → TypeError: time.time() takes no arguments (1 given)
+time.strftime("日本 %Y年%m月", z) → '日本 2023年11月'
+f() → AttributeError: readonly attribute
+z.foo → AttributeError: 'time.struct_time' object has no attribute 'foo'
+time.struct_time.tm_year → <member 'tm_year' of 'time.struct_time' objects>

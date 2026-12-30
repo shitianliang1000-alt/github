@@ -1,0 +1,388 @@
+How windows and the things in them look: the names that a design has, and
+their values. See tests/language.mjs for the format.
+
+=== what a heading can have, after its text
+? complete en
+window "A" {
+  heading("Tea", ‸)
+}
+---
+2:18-2:18
+property | color | color: "«»" | color: "#1a7f5c" | the color of what can be pressed or moved, of large numbers and of charts. A name such as "teal" is made to be read by day and by night; a code such as "#1a7f5c" is that color and no other
+property | text_color | text_color: "«»" | text_color: "#5b3a1e" | the color of the words
+property | background | background: "«»" | background: "#f6efe3" | what is behind it: a color, or a list of colors that run into each other; "none" for nothing
+property | size | size: «20» | size: 20 | how large the letters are; 16 is the usual size
+property | font | font: "«»" | font: "serif" | the letters: "sans", "serif", "rounded", "mono", "handwriting", or the name of a font on the computer
+property | bold | bold: «true» | bold: true | bold letters, or how heavy they are: from 1 to 1000, where 400 is usual and 700 is bold
+and 54 more
+
+=== the names that begin with what is typed
+? complete ja
+画面 {
+  カード(背‸)
+  見出し(「お茶」, 文‸)
+}
+---
+2:7-2:8
+property | 背景 | 背景: 「«»」 | 背景: 「#f6efe3」 | 後ろの色です。リストで並べると、なめらかに移り変わります。"なし" なら何も敷きません
+
+=== what has a name already is not offered again
+? complete ja
+画面 {
+  見出し(「お茶」, 文字色: 「#5b3a1e」, 文‸)
+}
+---
+2:29-2:30
+builtin | 文字列 | 文字列(«») | 文字列(x) | 文字列にします
+builtin | 文字一覧 | 文字一覧(«») | 文字一覧(text) | 1文字ずつのリスト
+builtin | 文字コード | 文字コード(«») | 文字コード(char) | 文字の番号（Unicode のコードポイント）
+property | 大きさ | 大きさ: «20» | 大きさ: 20 | 文字の大きさです。ふつうの文字は 16 です
+property | 字間 | 字間: «1» | 字間: 1 | 文字と文字のあいだに足すすき間です
+builtin | 長さ | 長さ(«») | 長さ(x) | 文字数・要素の数
+
+=== English names work in every program
+? complete fr
+fenêtre("Thé", back‸)
+---
+1:16-1:20
+property | fond | fond: "«»" | fond: "#f6efe3" | what is behind it: a color, or a list of colors that run into each other; "none" for nothing
+
+=== only a window has a theme
+? complete en
+window("Tea", the‸) { print "x" }
+---
+1:15-1:18
+property | theme | theme: "«»" | theme: "dark" | "light" or "dark", whatever people have chosen for their computer or phone; without it, a window follows that
+keyword | then | then«»
+
+=== but not a card
+? complete en
+window "A" {
+  card("Tea", the‸) { print "x" }
+}
+---
+2:15-2:18
+keyword | then | then«»
+
+=== all things of a kind
+? complete en
+window "A" {
+  design(butt‸)
+}
+---
+2:10-2:14
+builtin | button | button«» | button | a button: the block runs each time somebody presses it
+
+=== the design of what follows
+? complete ja
+画面 {
+  デザイン(角‸)
+}
+---
+2:8-2:9
+property | 角 | 角: «8» | 角: 8 | 角の丸みです。0 なら四角になります
+builtin | 角度 | 角度(«») | 角度(x) | ラジアンの数を角度（°）にします
+
+=== without parentheses
+? complete en
+window "A" {
+  heading "Tea", si‸
+}
+---
+2:18-2:20
+property | size | size: «20» | size: 20 | how large the letters are; 16 is the usual size
+builtin | sin | sin(«») | sin(x) | the sine of an angle (30°) or of a number of radians
+builtin | len | len(«») | len(x) | the number of characters or items
+builtin | row | row {⏎  «»⏎} | row { … } | puts what the block has side by side
+builtin | sigmoid | sigmoid(«») | sigmoid(x) | 1 / (1 + e^-x): turns any number into one between 0 and 1
+builtin | split | split(«») | split(text, sep?) | splits at sep (at spaces if omitted)
+and 6 more
+
+=== not in a function of the program
+? complete en
+fn heading(text, more) { print text }
+heading("Tea", siz‸)
+---
+2:16-2:19
+builtin | len | len(«») | len(x) | the number of characters or items
+
+=== the color of a design, in its quotes
+? complete en
+window("A", background: "gre‸")
+---
+1:26-1:29
+color | green | green«» | #1c9c4c
+color | gray | gray«» | #71757f
+
+=== one of several colors
+? complete ja
+画面(「庭」, 背景: [「緑」, 「薄‸」])
+---
+1:20-1:21
+
+=== the words for where something stands
+? complete en
+window "A" {
+  heading("Tea", align: "‸")
+}
+---
+2:26-2:26
+value | left | left«»
+value | center | center«»
+value | right | right«»
+
+=== the same in Japanese, where English finds them too
+? complete ja
+画面 {
+  見出し(「お茶」, 書体: 「ser‸」)
+}
+---
+2:18-2:21
+value | 明朝 | 明朝«» | serif
+
+=== what a name does
+? help en
+window "A" {
+  heading("Tea", si‸ze: 20)
+}
+---
+2:18-2:22
+size: 20
+  how large the letters are; 16 is the usual size
+  for: window, button, row, card, heading, image, checkbox, slider, select, table, chart, line_chart, show_big, input, print, design
+  example: heading("Menu", size: 20)
+  names: size (English), 大きさ (日本語), 大小 (中文), 크기 (한국어), tamaño (Español), taille (Français), tamanho (Português)
+  other words: font_size, text_size, 文字の大きさ, サイズ, 字号, 字體大小, 字体大小, 글자크기, tamano
+
+=== the same for a reader of Japanese
+? help ja
+画面(「庭」, 背‸景: 「緑」) { 表示「あ」 }
+---
+1:9-1:11
+背景: 「#f6efe3」
+  後ろの色です。リストで並べると、なめらかに移り変わります。"なし" なら何も敷きません
+  使えるところ: 画面・ボタン・横並び・カード・見出し・画像・チェック・スライダー・選択・表・グラフ・折れ線グラフ・大きく表示・入力・表示・デザイン
+  例: ボタン(「追加」, 背景: 「#f6efe3」) { … }
+  名前: background (English), 背景 (日本語), 背景 (中文), 배경 (한국어), fondo (Español), fond (Français), fundo (Português)
+  ほかの言い方: background_color, 背景色, 背景の色, 背景色, 背景颜色, 배경색, color_de_fondo, couleur_de_fond, arrière_plan, cor_de_fundo
+
+=== a name of the program's own function is only that
+? help en
+fn heading(text, size) { print text }
+heading("Tea", si‸ze: 20)
+---
+2:16-2:20
+'size' is defined on line 1
+
+=== its colors
+? swatches en
+window("Garden", background: ["green", "#e3f7ec"]) {
+  heading("Tea", text_color: "brown", border: [2, "red"], align: "center")
+  design(button, color: "#ff7a59", corners: 4)
+}
+---
+1:32-1:37 #1c9c4c
+1:41-1:48 #e3f7ec
+2:31-2:36 #94643c
+2:52-2:55 #e5352c
+3:26-3:33 #ff7a59
+
+=== colors in other languages
+? swatches ja
+画面(「庭」, 背景: 「薄い緑」) {
+  ボタン(「水をやる」, 色: 「青」, 影: [4, 「灰色」]) { }
+}
+---
+1:14-1:17 #5dcf7c
+2:19-2:20 #0a6cd6
+2:31-2:33 #71757f
+
+=== a name that there is not
+? problems en
+window("A", backgroud: "green") {
+  heading("Tea", colour: "red", sise: 20)
+  heading("Tea", taste: "sweet")
+}
+---
+1:13-1:22 error name: window has nothing that is called 'backgroud'
+  did you mean 'background'?
+  1:13-1:22 becomes "background"
+2:33-2:37 error name: heading has nothing that is called 'sise'
+  did you mean 'size'?
+  2:33-2:37 becomes "size"
+3:18-3:23 error name: heading has nothing that is called 'taste'
+  these can be used: color, text_color, background, size, font, bold, italic, underline, align, line_height, letter_spacing, corners, border, shadow, padding, margin, width, height, css
+
+=== the same in Japanese
+? problems ja
+画面(「庭」, 背景: 「みどりいろ」) {
+  見出し(「お茶」, おおきさ: 20, 味: 「甘い」)
+}
+---
+1:13-1:20 error 名前: 「みどりいろ」という色はありません
+  もしかして: みどり
+  1:14-1:19 becomes "みどり"
+2:13-2:17 error 名前: 見出し に「おおきさ」という項目はありません
+  もしかして: 大きさ
+  2:13-2:17 becomes "大きさ"
+2:23-2:24 error 名前: 見出し に「味」という項目はありません
+  使えるのは 色、文字色、背景、大きさ、書体、太字、斜体、下線、そろえ、行間、字間、角、枠線、影、余白、外側の余白、幅、高さ、css です
+
+=== what only some things have
+? problems en
+window("A", theme: "dark", columns: 2) {
+  card(gap: 4, theme: "dark") { print "x" }
+  heading("Tea", columns: 2)
+}
+---
+2:16-2:21 error name: card has nothing that is called 'theme'
+  only these have it: window
+3:18-3:25 error name: heading has nothing that is called 'columns'
+  only these have it: window, card
+
+=== words that a value cannot be
+? problems en
+window("A", theme: "drak", background: "none", font: "Comic Neue") {
+  heading("Tea", align: "centre", size: "large", bold: "yes")
+  print("x", align: "top", padding: [1, "2"])
+}
+---
+1:20-1:26 error name: 'theme' cannot be 'drak'
+  did you mean 'dark'?
+  1:21-1:25 becomes "dark"
+2:41-2:48 error type: 'size' must be a number (got string)
+2:56-2:61 error type: 'bold' must be true or false (got string)
+3:21-3:26 error name: 'align' cannot be 'top'
+  these can be used: left, center, right
+3:41-3:44 error type: 'padding' must be a number (got string)
+
+=== a design in another language
+? translate en ja
+window("Garden", background: "#e3f7ec", font: "serif", width: 560) {
+  heading("Tea", size: 34, text_color: "brown", align: "center")
+  design(button, corners: 0, line_height: 1.8)
+  design(size: 20, bold: true) { print "Rain" }
+  button("Water", background: "blue") { size = 3 }
+  card(columns: 2) { print({size: 4, width: 2}) }
+}
+---
+画面("Garden", 背景: "#e3f7ec", 書体: "serif", 幅: 560) {
+  見出し("Tea", 大きさ: 34, 文字色: "brown", そろえ: "center")
+  デザイン(ボタン, 角: 0, 行間: 1.8)
+  デザイン(大きさ: 20, 太字: 真) { 表示 "Rain" }
+  ボタン("Water", 背景: "blue") { size = 3 }
+  カード(列: 2) { 表示({size: 4, width: 2}) }
+}
+
+=== and back
+? translate ja en
+画面(「庭」, 背景の色: 「緑」, 文字の色: 「白」) {
+  見出し(「お茶」, サイズ: 34, 中央揃え: 真)
+  デザイン(ボタン, 角: 0)
+  表示 「雨」, 太字: 真
+}
+---
+window(「庭」, background: 「緑」, text_color: 「白」) {
+  heading(「お茶」, size: 34, 中央揃え: true)
+  design(button, corners: 0)
+  print 「雨」, bold: true
+}
+
+=== names in Spanish and French
+? translate es fr
+ventana("Jardín", fondo: "verde", tamaño: 18) {
+  botón("Regar", esquinas: 4, sombra: falso) { }
+}
+---
+fenêtre("Jardín", fond: "verde", taille: 18) {
+  bouton("Regar", coins: 4, ombre: faux) { }
+}
+
+=== the names of the program's own functions stay
+? translate en ja
+fn card(size, width = 2) { return size * width }
+print(card(3, width: 4))
+---
+関数 card(size, width = 2) { size * width を 返す }
+表示(card(3, width: 4))
+
+=== a name in a design does not take the place of a function
+? swatches en
+window "A" {
+  button("Tea", color: "red") { }
+  color("blue")
+}
+---
+2:25-2:28 #e5352c
+3:10-3:14 #0a6cd6
+
+=== a design can follow what a function needs
+? signature en
+heading("Tea", ‸
+---
+heading(text, «name: value, …»)
+a heading
+
+=== the parameter of a function with a block
+? signature ja
+画面(‸) { }
+---
+画面(«title?», 項目: 値, …)
+画面を作ります。ブロックに書いたものが上から順に並び、だれかが入力を変えるたびに描き直されます
+
+=== the one that is being given
+? signature ja
+見出し(「お茶」, 大きさ: ‸)
+---
+見出し(text, «項目: 値, …»)
+文字の大きさです。ふつうの文字は 16 です
+
+=== words that cannot be read on a dark screen
+? problems en
+window "Menu" {
+  heading("Tea", text_color: "#5b3a1e")
+  if 1 < 2 { card { print("$3", text_color: "#777"); print("$4", text_color: "#888") } }
+}
+---
+2:30-2:39 warning design: words in '#5b3a1e' can hardly be read on a dark screen
+  say what is behind them with background, or choose a bright or a dark window with theme
+3:45-3:51 warning design: words in '#777' can hardly be read on a dark screen
+  say what is behind them with background, or choose a bright or a dark window with theme
+
+=== the same in Japanese, on a bright screen
+? problems ja
+画面 「献立」 {
+  見出し(「お茶」, 文字色: 「#ffe08a」)
+}
+---
+2:18-2:27 warning デザイン: 「#ffe08a」の文字は、明るい画面ではほとんど読めません
+  背景 で後ろの色を決めるか、テーマ で画面を明るいか暗いかに決めてください
+
+=== a background, a theme and a name keep them readable
+? problems en
+window("Menu", background: "#f6efe3") { heading("Tea", text_color: "#5b3a1e") }
+window("Menu", theme: "light") { heading("Tea", text_color: "#5b3a1e") }
+window "Menu" {
+  design(background: ["#f6efe3", "white"], text_color: "#5b3a1e")
+  heading("Tea", text_color: "#5b3a1e")
+}
+window "Menu" {
+  heading("Tea", text_color: "brown")
+  card(background: "#fff") { print("$3", text_color: "#5b3a1e") }
+  button("Order", text_color: "#5b3a1e") { }
+}
+---
+
+=== a background on which they cannot be read
+? problems en
+window("Menu", background: "#24504b") {
+  heading("Tea", text_color: "#5b3a1e")
+  print("$3", background: "#1c2b1a", text_color: "#1d3b37")
+  design(button, background: "#ffffff", text_color: "#ffe08a")
+  design(text_color: "#24504b") { print "x" }
+}
+---
+2:30-2:39 warning design: words in '#5b3a1e' can hardly be read on this background
+3:50-3:59 warning design: words in '#1d3b37' can hardly be read on this background
+4:53-4:62 warning design: words in '#ffe08a' can hardly be read on this background
+5:22-5:31 warning design: words in '#24504b' can hardly be read on this background

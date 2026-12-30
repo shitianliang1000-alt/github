@@ -1,0 +1,28 @@
+True True tmp
+True tmp 11 0o100600 3 3
+True pre_ .txt
+True 0o40700 True
+p s 10
+('TypeError', "Can't mix bytes and non-bytes in path components.")
+True <class 'str'>
+False
+q_ _z True True
+False
+True 5 5 0 b'hello' rb+ False 5
+5
+False True
+.csv utf-8 w+
+True b'a,b\r\n\xe6\x97\xa5\xe6\x9c\xac,2\r\n'
+abc True
+False
+['line 1\n', '2\n', '3\n'] []
+line 1
+ ['2\n', '3\n'] True
+False ('ValueError', 'I/O operation on closed file.')
+b'yz'
+yz
+False
+True
+abcdddddddddddddddddddd
+b'abc' False 3
+False .q True

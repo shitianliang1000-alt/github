@@ -9,57 +9,67 @@ on:
 permissions:
   contents: read
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
-  test:
-    name: Test on ${{ matrix.os }}
+  self-host:
+    name: Osumium builds itself (Python, then WebAssembly)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build the compiler three times and run the tests with it
+        run: sh bootstrap/build.sh build
+      - name: The installers
+        run: node tests/install.mjs
+      - name: Programs with windows, in a browser
+        run: node tests/page.mjs build/osumium.wasm build/osumium
+      - name: The benchmarks print the same in Osumium, in Python and in NumPy
+        run: |
+          python -m pip install --quiet numpy
+          PYTHON=python node bench/run.mjs build/stage3.wasm
+      - name: Build the playground and try it in a browser
+        run: |
+          node web/build.mjs
+          node tests/playground.mjs
+      - name: The JavaScript shown in the documents works
+        run: node tests/javascript.mjs build/stage3.wasm web/dist
+      - name: Build, test and pack the VS Code extension
+        run: |
+          node editors/vscode/build.mjs
+          node editors/vscode/test.mjs
+          cd editors/vscode/dist
+          npx --yes @vscode/vsce@4.1.1 package --no-dependencies -o "$GITHUB_WORKSPACE/osumium.vsix"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osumium.vsix
+          path: osumium.vsix
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osumium.wasm
+          path: build/osumium.wasm
+          if-no-files-found: error
+
+  elsewhere:
+    name: The osumium command on ${{ matrix.os }}
+    needs: self-host
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal --component rustfmt,clippy
-          rustup default stable
-      - name: Check formatting
-        if: runner.os == 'Linux'
-        run: cargo fmt --all --check
-      - name: Lint
-        run: cargo clippy --all-targets -- -D warnings
-      - name: Test
-        run: cargo test
-
-  msrv:
-    name: Test on Rust 1.74
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Rust 1.74
-        run: |
-          rustup toolchain install 1.74 --profile minimal
-          rustup default 1.74
-      - name: Test
-        run: cargo test
-
-  web:
-    name: Playground (WebAssembly)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
-          rustup default stable
-      - name: Check formatting
-        run: cargo fmt --manifest-path web/Cargo.toml --check
-      - name: Lint
-        run: |
-          cargo clippy --lib --target wasm32-unknown-unknown -- -D warnings
-          cargo clippy --manifest-path web/Cargo.toml --target wasm32-unknown-unknown -- -D warnings
-      - name: Build the page and test it in Node
-        run: node web/build.mjs --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: osumium.wasm
+          path: build
+      - name: What the osumium command shows
+        run: node tests/command.mjs build/osumium.wasm

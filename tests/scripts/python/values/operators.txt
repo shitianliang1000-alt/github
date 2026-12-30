@@ -1,0 +1,230 @@
+# Operators, built-in functions and their errors.
+
+1/0 → ZeroDivisionError: division by zero
+1//0 → ZeroDivisionError: integer division or modulo by zero
+1%0 → ZeroDivisionError: integer modulo by zero
+1.0/0 → ZeroDivisionError: float division by zero
+1.0//0 → ZeroDivisionError: float floor division by zero
+1.0%0 → ZeroDivisionError: float modulo by zero
+divmod(1,0) → ZeroDivisionError: integer division or modulo by zero
+divmod(1.0,0) → ZeroDivisionError: float divmod()
+0**-1 → ZeroDivisionError: 0.0 cannot be raised to a negative power
+0.0**-1 → ZeroDivisionError: 0.0 cannot be raised to a negative power
+0.0**-1.5 → ZeroDivisionError: 0.0 cannot be raised to a negative power
+(-8.0)**(1/3) → (1.0000000000000002+1.7320508075688772j)
+2.0**10000 → OverflowError: (34, 'Numerical result out of range')
+10**400*1.0 → OverflowError: int too large to convert to float
+10**400/3 → OverflowError: integer division result too large for a float
+float(10**400) → OverflowError: int too large to convert to float
+int('12x') → ValueError: invalid literal for int() with base 10: '12x'
+int('') → ValueError: invalid literal for int() with base 10: ''
+int(' 12 ') → 12
+int('0x1f',16) → 31
+int('z',36) → 35
+int('9',8) → ValueError: invalid literal for int() with base 8: '9'
+int('1',99) → ValueError: int() base must be >= 2 and <= 36, or 0
+int(1.5) → 1
+int(float('inf')) → OverflowError: cannot convert float infinity to integer
+int(float('nan')) → ValueError: cannot convert float NaN to integer
+int([1]) → TypeError: int() argument must be a string, a bytes-like object or a real number, not 'list'
+int('1_000') → 1000
+int(b'12') → 12
+float('x') → ValueError: could not convert string to float: 'x'
+float('1e5') → 100000.0
+float([]) → TypeError: float() argument must be a string or a real number, not 'list'
+float('') → ValueError: could not convert string to float: ''
+float(' 1.5 ') → 1.5
+float('infinity') → inf
+float('-nan') → nan
+1<<-1 → ValueError: negative shift count
+1>>-1 → ValueError: negative shift count
+1<<1.0 → TypeError: unsupported operand type(s) for <<: 'int' and 'float'
+1.0<<1 → TypeError: unsupported operand type(s) for <<: 'float' and 'int'
+~1.5 → TypeError: bad operand type for unary ~: 'float'
+-'a' → TypeError: bad operand type for unary -: 'str'
++'a' → TypeError: bad operand type for unary +: 'str'
+1+'a' → TypeError: unsupported operand type(s) for +: 'int' and 'str'
+'a'+1 → TypeError: can only concatenate str (not "int") to str
+[1]+1 → TypeError: can only concatenate list (not "int") to list
+1+[1] → TypeError: unsupported operand type(s) for +: 'int' and 'list'
+(1,)+[1] → TypeError: can only concatenate tuple (not "list") to tuple
+'a'*'b' → TypeError: can't multiply sequence by non-int of type 'str'
+'a'*1.5 → TypeError: can't multiply sequence by non-int of type 'float'
+1.5*'a' → TypeError: can't multiply sequence by non-int of type 'float'
+[1]*'a' → TypeError: can't multiply sequence by non-int of type 'str'
+None+1 → TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'
+1 if 1<'a' else 0 → TypeError: '<' not supported between instances of 'int' and 'str'
+'a'<1 → TypeError: '<' not supported between instances of 'str' and 'int'
+[1]<(1,) → TypeError: '<' not supported between instances of 'list' and 'tuple'
+None<None → TypeError: '<' not supported between instances of 'NoneType' and 'NoneType'
+1<None → TypeError: '<' not supported between instances of 'int' and 'NoneType'
+1.5>'x' → TypeError: '>' not supported between instances of 'float' and 'str'
+{}<{} → TypeError: '<' not supported between instances of 'dict' and 'dict'
+1 in 5 → TypeError: argument of type 'int' is not iterable
+1 in 'abc' → TypeError: 'in <string>' requires string as left operand, not int
+'a' in 'abc' → True
+5[0] → TypeError: 'int' object is not subscriptable
+5[0:1] → TypeError: 'int' object is not subscriptable
+'abc'[5] → IndexError: string index out of range
+'abc'['a'] → TypeError: string indices must be integers, not 'str'
+'abc'[1.0] → TypeError: string indices must be integers, not 'float'
+[1][5] → IndexError: list index out of range
+[1][-5] → IndexError: list index out of range
+[1]['a'] → TypeError: list indices must be integers or slices, not str
+(1,)[5] → IndexError: tuple index out of range
+(1,)['a'] → TypeError: tuple indices must be integers or slices, not str
+{}['a'] → KeyError: 'a'
+{}[[]] → TypeError: unhashable type: 'list'
+{[]:1} → TypeError: unhashable type: 'list'
+{[1]} → TypeError: unhashable type: 'list'
+hash([]) → TypeError: unhashable type: 'list'
+hash({}) → TypeError: unhashable type: 'dict'
+len(5) → TypeError: object of type 'int' has no len()
+len() → TypeError: len() takes exactly one argument (0 given)
+len(1,2) → TypeError: len() takes exactly one argument (2 given)
+abs('a') → TypeError: bad operand type for abs(): 'str'
+round(1.5) → 2
+round(2.5) → 2
+round(2.675,2) → 2.67
+round(1234,-2) → 1200
+round(1250,-2) → 1200
+round(1350,-2) → 1400
+round('a') → TypeError: type str doesn't define __round__ method
+round(1.5,'a') → TypeError: 'str' object cannot be interpreted as an integer
+round(float('nan')) → ValueError: cannot convert float NaN to integer
+round(float('inf')) → OverflowError: cannot convert float infinity to integer
+pow(2,-1) → 0.5
+pow(2,-1,7) → 4
+pow(2,-1,4) → ValueError: base is not invertible for the given modulus
+pow(2,3,0) → ValueError: pow() 3rd argument cannot be 0
+pow(2,3,5) → 3
+pow('a',2) → TypeError: unsupported operand type(s) for ** or pow(): 'str' and 'int'
+pow(2,1.5,3) → TypeError: pow() 3rd argument not allowed unless all arguments are integers
+ord('ab') → TypeError: ord() expected a character, but string of length 2 found
+ord(5) → TypeError: ord() expected string of length 1, but int found
+chr(-1) → ValueError: chr() arg not in range(0x110000)
+chr(1114112) → ValueError: chr() arg not in range(0x110000)
+chr('a') → TypeError: 'str' object cannot be interpreted as an integer
+sum(['a']) → TypeError: unsupported operand type(s) for +: 'int' and 'str'
+sum(['a'],'') → TypeError: sum() can't sum strings [use ''.join(seq) instead]
+max() → TypeError: max expected at least 1 argument, got 0
+max([]) → ValueError: max() iterable argument is empty
+max(1) → TypeError: 'int' object is not iterable
+max([],default=3) → 3
+max(1,'a') → TypeError: '>' not supported between instances of 'str' and 'int'
+min([1,'a']) → TypeError: '<' not supported between instances of 'str' and 'int'
+sorted(5) → TypeError: 'int' object is not iterable
+sorted([1,'a']) → TypeError: '<' not supported between instances of 'str' and 'int'
+list(5) → TypeError: 'int' object is not iterable
+tuple(5) → TypeError: 'int' object is not iterable
+dict(5) → TypeError: 'int' object is not iterable
+dict([1]) → TypeError: cannot convert dictionary update sequence element #0 to a sequence
+dict([(1,2,3)]) → ValueError: dictionary update sequence element #0 has length 3; 2 is required
+dict(['ab']) → {'a': 'b'}
+set(5) → TypeError: 'int' object is not iterable
+iter(5) → TypeError: 'int' object is not iterable
+next([]) → TypeError: 'list' object is not an iterator
+next(iter([])) → StopIteration: 
+next(iter([]),7) → 7
+range() → TypeError: range expected at least 1 argument, got 0
+range(1.5) → TypeError: 'float' object cannot be interpreted as an integer
+range('a') → TypeError: 'str' object cannot be interpreted as an integer
+range(1,2,0) → ValueError: range() arg 3 must not be zero
+range(1,2,3,4) → TypeError: range expected at most 3 arguments, got 4
+isinstance(1,1) → TypeError: isinstance() arg 2 must be a type, a tuple of types, or a union
+issubclass(1,int) → TypeError: issubclass() arg 1 must be a class
+bool(1,2) → TypeError: bool expected at most 1 argument, got 2
+int(1,2,3) → TypeError: int expected at most 2 arguments, got 3
+str(1,2) → TypeError: str() argument 'encoding' must be str, not int
+1() → TypeError: 'int' object is not callable
+'a'() → TypeError: 'str' object is not callable
+(1).x → AttributeError: 'int' object has no attribute 'x'
+'a'.x → AttributeError: 'str' object has no attribute 'x'
+None.x → AttributeError: 'NoneType' object has no attribute 'x'
+[].x → AttributeError: 'list' object has no attribute 'x'
+int.x → AttributeError: type object 'int' has no attribute 'x'
+complex('1+2j') → (1+2j)
+1j+1 → (1+1j)
+1j<2 → TypeError: '<' not supported between instances of 'complex' and 'int'
+bin(1.5) → TypeError: 'float' object cannot be interpreted as an integer
+hex('a') → TypeError: 'str' object cannot be interpreted as an integer
+bin(-5) → '-0b101'
+hex(255) → '0xff'
+oct(8) → '0o10'
+hash(1.5) → 1152921504606846977
+hash(2**61-1) → 0
+hash(-1) → -2
+hash((1,2)) → -3550055125485641917
+hash('') → 0
+5 .real → 5
+(5).bit_length() → 3
+(1.5).is_integer() → False
+(1.5).hex() → '0x1.8000000000000p+0'
+(1.5).as_integer_ratio() → (3, 2)
+int.from_bytes(b'ab','big') → 24930
+(1000).to_bytes(2,'big') → b'\x03\xe8'
+(1000).to_bytes(1,'big') → OverflowError: int too big to convert
+(-1).to_bytes(1,'big') → OverflowError: can't convert negative int to unsigned
+True+True → 2
+True/True → 1.0
+~True → -2
+-True → -1
+True<<3 → 8
+True&False → False
+True|2 → 3
+True^True → False
+10**20//7 → 14285714285714285714
+-10**20//7 → -14285714285714285715
+10**20%-7 → -5
+-7//2 → -4
+-7%2 → 1
+7//-2 → -4
+7%-2 → -1
+7.5//2 → 3.0
+-7.5//2 → -4.0
+-7.5%2 → 0.5
+7.5%-2 → -0.5
+0.0*-1 → -0.0
+-0.0%5 → 0.0
+5%-0.5 → -0.0
+1e308*10 → inf
+1e308+1e308 → inf
+float('inf')-float('inf') → nan
+float('inf')*0 → nan
+2**0.5 → 1.4142135623730951
+2**-1 → 0.5
+2**-2.0 → 0.25
+(-2)**-1 → -0.5
+(-2)**2.0 → 4.0
+(-2)**-3 → -0.125
+1e16 → 1e+16
+1e15 → 1000000000000000.0
+123456789012345678.0 → 1.2345678901234568e+17
+1e-4 → 0.0001
+1e-5 → 1e-05
+1.5e-7 → 1.5e-07
+1e22 → 1e+22
+1e23 → 1e+23
+1e100 → 1e+100
+0.1+0.2 → 0.30000000000000004
+5e-324 → 5e-324
+1.7976931348623157e308 → 1.7976931348623157e+308
+100000000000000000000.0 → 1e+20
+12345678901234567890 → 12345678901234567890
+round(5e15+0.5) → 5000000000000000
+round(0.5) → 0
+round(1.5) → 2
+round(-0.5) → 0
+round(1e20) → 100000000000000000000
+round(1.23456789,3) → 1.235
+round(1e300,2) → 1e+300
+round(5,2) → 5
+round(True) → 1
+divmod(-7,2) → (-4, 1)
+divmod(7.5,2) → (3.0, 1.5)
+divmod(-7.5,2) → (-4.0, 0.5)
+3 @ 4 → TypeError: unsupported operand type(s) for @: 'int' and 'int'
+[1,2][True] → 2
+'abc'[True] → 'b'
+{1:2}[1.0] → 2
+{1:2}[True] → 2

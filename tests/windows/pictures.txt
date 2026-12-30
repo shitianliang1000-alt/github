@@ -1,0 +1,182 @@
+Pictures in windows. "picture 1" is the first one that the program has shown,
+and "gets 1: …" what the page gets for it: each picture only once.
+
+=== a photo from a file, and what it is called
+needs files.read "photos"
+window "Pets" {
+  image("photos/our_cat.png")
+  image("photos/our_cat.png", "Momo asleep")
+  image "photos/our_cat.png"
+}
++++ photos/our_cat.png
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==
+---
+[Pets]
+  picture 1 (our cat)
+  picture 1 Momo asleep
+  picture 1 (our cat)
+gets 1: image/png, 70 bytes
+
+=== the first bytes say what a file is, and not its name
+needs files.read "."
+window {
+  for name in ["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg"] { image(name) }
+}
++++ a.jpg
+/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==
++++ b.jpg
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==
++++ c.jpg
+UklGRhoAAABXRUJQVlA4TA0AAAA=
++++ d.jpg
+AAAAHGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZg==
++++ e.jpg
+R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7
+---
+[]
+  picture 1 (a)
+  picture 2 (b)
+  picture 3 (c)
+  picture 4 (d)
+  picture 5 (e)
+gets 1: image/jpeg, 22 bytes
+gets 2: image/png, 70 bytes
+gets 3: image/webp, 20 bytes
+gets 4: image/avif, 28 bytes
+gets 5: image/gif, 42 bytes
+
+=== a drawing in a file, and drawings that the program makes: the same text is the same picture
+needs files.read "."
+window "Dots" {
+  size = slider("Size", 1..3, 1)
+  image("dot.svg", "a dot")
+  image("<svg viewBox='0 0 9 9'><circle r='{size}'/></svg>")
+}
++++ dot.svg
+<svg viewBox='0 0 9 9'><circle r='1'/></svg>
+---
+[Dots]
+  Size: 1 <1> 3
+  picture 1 a dot
+  picture 2
+gets 1: <svg viewBox='0 0 9 9'><circle r='1'/></svg>
+
+gets 2: <svg viewBox='0 0 9 9'><circle r='1'/></svg>
+> Size = 2
+[Dots]
+  Size: 1 <2> 3
+  picture 1 a dot
+  picture 3
+gets 3: <svg viewBox='0 0 9 9'><circle r='2'/></svg>
+> Size = 1
+[Dots]
+  Size: 1 <1> 3
+  picture 1 a dot
+  picture 2
+
+=== a file that has been changed is shown as it is now
+needs files.read "."
+window "Weather" {
+  image("map.svg")
+  button "Look again" { }
+}
++++ map.svg
+<svg><!-- rain --></svg>
+---
+[Weather]
+  picture 1 (map)
+  (Look again)
+gets 1: <svg><!-- rain --></svg>
+
+> (Look again)
+[Weather]
+  picture 1 (map)
+  (Look again)
+> file map.svg = <svg><!-- sun --></svg>
+> (Look again)
+[Weather]
+  picture 2 (map)
+  (Look again)
+gets 2: <svg><!-- sun --></svg>
+> (Look again)
+[Weather]
+  picture 2 (map)
+  (Look again)
+
+=== pictures where there is no permission, no file, and no picture
+needs files.read "photos"
+window "Wrong" {
+  shown = select("Which", ["photos/none.jpg", "photos/list.txt", "photos/phone.jpg", "secret.png", "https://example.com/a.png", "<div>", "<svg/>"])
+  image(shown)
+}
++++ photos/list.txt
+bread
++++ photos/phone.jpg
+AAAAGGZ0eXBoZWljAAAAAG1pZjFoZWljAAAAAA==
++++ secret.png
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==
+---
+[Wrong]
+  Which: <photos/none.jpg> photos/list.txt photos/phone.jpg secret.png https://example.com/a.png <div> <svg/>
+  error[file]: file 'photos/none.jpg': not found
+    line 4
+> Which = photos/list.txt
+[Wrong]
+  Which: photos/none.jpg <photos/list.txt> photos/phone.jpg secret.png https://example.com/a.png <div> <svg/>
+  error[file]: 'photos/list.txt' is no picture that browsers can show
+    line 4
+    = use a JPEG, PNG, GIF, WebP, AVIF or SVG file
+> Which = photos/phone.jpg
+[Wrong]
+  Which: photos/none.jpg photos/list.txt <photos/phone.jpg> secret.png https://example.com/a.png <div> <svg/>
+  error[file]: 'photos/phone.jpg' is no picture that browsers can show
+    line 4
+    = it is a photo in the format HEIC, as phones make them: save it as JPEG first
+> Which = secret.png
+[Wrong]
+  Which: photos/none.jpg photos/list.txt photos/phone.jpg <secret.png> https://example.com/a.png <div> <svg/>
+  error[permission]: 'secret.png' is outside the folders where this program may read files
+    line 4
+    = only photos is allowed; to use another folder, add needs files.read "folder"
+> Which = https://example.com/a.png
+[Wrong]
+  Which: photos/none.jpg photos/list.txt photos/phone.jpg secret.png <https://example.com/a.png> <div> <svg/>
+  error[window]: a window shows no pictures from the internet
+    line 4
+    = save the picture beside the program, and write the name of that file
+> Which = <div>
+[Wrong]
+  Which: photos/none.jpg photos/list.txt photos/phone.jpg secret.png https://example.com/a.png <<div>> <svg/>
+  error[window]: this text is no drawing: there is no <svg> in it
+    line 4
+    = a drawing looks like this: <svg viewBox='0 0 100 100'><circle cx='50' cy='50' r='40'/></svg>
+> Which = <svg/>
+[Wrong]
+  Which: photos/none.jpg photos/list.txt photos/phone.jpg secret.png https://example.com/a.png <div> <<svg/>>
+  picture 1
+gets 1: <svg/>
+
+=== only the name of a file, or a drawing, is a picture
+window { image(12) }
+---
+[]
+  error[type]: argument 1 of image must be the name of a picture file (got number)
+    line 1
+
+=== in Japanese, in a row and a card with a color
+必要 ファイル.読む "写真"
+画面 「旅行」 {
+  横並び { 画像「写真/海.jpg」; 画像("写真/海.jpg", 「朝の海」) }
+  カード 「地図」 { 色「緑」; 画像「<svg viewBox='0 0 9 9'></svg>」 }
+}
++++ 写真/海.jpg
+/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==
+---
+[旅行]
+  row
+    picture 1 (海)
+    picture 1 朝の海
+  card 地図 in #07883e
+    picture 2
+gets 1: image/jpeg, 22 bytes
+gets 2: <svg viewBox='0 0 9 9'></svg>

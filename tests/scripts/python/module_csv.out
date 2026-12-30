@@ -1,0 +1,119 @@
+{'foo': 1} builtins TypeError this function got an unexpected keyword argument 'foo'
+{'delimiter': 'ab'} builtins TypeError "delimiter" must be a 1-character string
+{'delimiter': 5} builtins TypeError "delimiter" must be string, not int
+{'delimiter': None} builtins TypeError "delimiter" must be string, not NoneType
+{'quotechar': 'ab'} builtins TypeError "quotechar" must be a 1-character string
+{'quotechar': 5} builtins TypeError "quotechar" must be string or None, not int
+{'quotechar': None} [['a']]
+{'quoting': 9} builtins TypeError bad "quoting" value
+{'quoting': 'a'} builtins TypeError "quoting" must be an integer
+{'escapechar': 'ab'} builtins TypeError "escapechar" must be a 1-character string
+{'lineterminator': 5} builtins TypeError "lineterminator" must be a string
+{'delimiter': '\n'} builtins ValueError bad delimiter value
+{'delimiter': '"'} builtins ValueError bad delimiter or quotechar value
+{'dialect': 'nope'} _csv Error unknown dialect
+{'doublequote': 0} [['a']]
+{'delimiter': ' ', 'skipinitialspace': True} [['a']]
+{'escapechar': '"'} builtins ValueError bad escapechar or quotechar value
+{'quotechar': None, 'quoting': 3} [['a']]
+{'lineterminator': ''} [['a']]
+{'lineterminator': None} builtins TypeError lineterminator must be set
+builtins TypeError 'int' object is not iterable
+_csv Error iterator should return strings, not int (the file should be opened in text mode)
+_csv Error iterator should return strings, not bytes (the file should be opened in text mode)
+builtins TypeError argument 1 must have a "write" method
+_csv Error iterable expected, not int
+builtins TypeError 'int' object is not iterable
+'a,b' {} [['a', 'b']]
+'"a,b",c' {} [['a,b', 'c']]
+'"a""b",c' {} [['a"b', 'c']]
+'"a"b,c' {} [['ab', 'c']]
+'a"b,c' {} [['a"b', 'c']]
+'a,"b' {} [['a', 'b']]
+['a,"b\n', 'c",d'] {} [['a', 'b\nc', 'd']]
+'' {} [[]]
+'\n' {} [[]]
+'a\r\n' {} [['a']]
+'a\rb' {} _csv Error new-line character seen in unquoted field - do you need to open the file with newline=''?
+'a\r' {} [['a']]
+'a\nb' {} _csv Error new-line character seen in unquoted field - do you need to open the file with newline=''?
+'a, b' {'skipinitialspace': True} [['a', 'b']]
+'a,  "b"' {'skipinitialspace': True} [['a', 'b']]
+'a, "b,c"' {} [['a', ' "b', 'c"']]
+'1,a' {'quoting': 2} builtins ValueError could not convert string to float: 'a'
+'1,"a",2.5' {'quoting': 2} [[1.0, 'a', 2.5]]
+'1,"a",' {'quoting': 2} [[1.0, 'a', '']]
+'a\\,b,c' {'escapechar': '\\'} [['a,b', 'c']]
+'"a\\"b",c' {'escapechar': '\\', 'doublequote': False} [['a"b', 'c']]
+'a\\' {'escapechar': '\\'} [['a\n']]
+'"a"b' {'strict': True} _csv Error ',' expected after '"'
+'"a' {'strict': True} _csv Error unexpected end of data
+'a"b"' {'quoting': 3} [['a"b"']]
+'a;b' {'delimiter': ';'} [['a', 'b']]
+'a\x00b' {} [['a\x00b']]
+'1,,"",x' {'quoting': 4} builtins ValueError could not convert string to float: 'x'
+'1,,"",x' {'quoting': 5} [['1', None, '', 'x']]
+['a\\\n', 'b'] {'escapechar': '\\'} [['a\nb']]
+['"x\n', '\n', 'y"'] {} [['x\n\ny']]
+'a,b\n\n' {} [['a', 'b']]
+"'a,b',c" {'quotechar': "'"} [['a,b', 'c']]
+',' {} [['', '']]
+',,\n' {} [['', '', '']]
+'""' {} [['']]
+'"",""' {} [['', '']]
+'" a " ,b' {} [[' a  ', 'b']]
+[1, 2.5, None, 'a', True] {} ('1,2.5,,a,True\r\n', 15)
+['a,b', 'a"b', 'a\nb', 'a\rb', ' a', ''] {} ('"a,b","a""b","a\nb","a\rb", a,\r\n', 30)
+[''] {} ('""\r\n', 4)
+N {} ('""\r\n', 4)
+[] {} ('\r\n', 2)
+N {'quoting': 2} ('1,"a","",2.5,True,N\r\n', 21)
+[1, 'a', None, ''] {'quoting': 1} ('"1","a","",""\r\n', 15)
+['a,b'] {'quoting': 3} _csv Error need to escape, but no escapechar set
+['a,b'] {'quoting': 3, 'escapechar': '\\'} ('a\\,b\r\n', 6)
+['a"b'] {'doublequote': False} _csv Error need to escape, but no escapechar set
+['a"b'] {'doublequote': False, 'escapechar': '\\'} ('a\\"b\r\n', 6)
+[1, 'a', None, ''] {'quoting': 4} ('1,"a",,""\r\n', 11)
+[1, 'a', None, ''] {'quoting': 5} ('"1","a",,""\r\n', 13)
+[''] {'quoting': 3} _csv Error single empty field record must be quoted
+ab {} ('a,b\r\n', 5)
+['a;b', 'c'] {'delimiter': ';', 'lineterminator': '\n'} ('"a;b";c\n', 8)
+['a\\b'] {'escapechar': '\\'} ('a\\\\b\r\n', 6)
+[' a'] {'skipinitialspace': True} (' a\r\n', 4)
+[' '] {'delimiter': ' '} ('" "\r\n', 5)
+['', ''] {'delimiter': ' '} (' \r\n', 3)
+['', ''] {'delimiter': ' ', 'skipinitialspace': True} ('"" ""\r\n', 7)
+['東京', 5] {} ('東京,5\r\n', 6)
+[1e+20, 1e+16, 0.1, nan, 100000000000000000000] {} ('1e+20,1e+16,0.1,nan,100000000000000000000\r\n', 43)
+{'b': 1, 'a': 2} {} ('b,a\r\n', 5)
+['a|b'] {'lineterminator': '|'} ('"a|b"|', 6)
+N {'quoting': 5} _csv Error single empty field record must be quoted
+N {'quoting': 3} _csv Error single empty field record must be quoted
+131072
+131072
+_csv Error field larger than field limit (5)
+['excel', 'excel-tab', 'unix']
+','
+_csv Error unknown dialect
+_csv Error unknown dialect
+[['a', 'b']]
+['excel', 'excel-tab', 'unix', 'semi']
+("'a'|'1'\n", 8)
+("'a'|'1'\n", 8)
+None
+[['a', 'b']]
+builtins TypeError "delimiter" must be string, not NoneType
+_csv Error "delimiter" must be string, not NoneType
+[(['a', 'b'], 1), ([], 2), (['x\ny'], 4)] , 0 True <class '_csv.reader'> <class '_csv.Dialect'> True
+['name', 'age'] [{'name': 'Ann', 'age': '30'}, {'name': 'Bob', 'age': None}, {'name': 'Cy', 'age': '1', None: ['2', '3']}] 5
+[{'n': 'Ann', 'a': '30'}, {'n': 'Bob', 'a': '-'}] ['n', 'a'] - excel
+None []
+{'a': '1', 'b': '2'}
+5 5 None 'a,b\r\n1,2\r\n1,\r\n,5\r\n'
+builtins ValueError dict contains fields not in fieldnames: 'c'
+builtins AttributeError 'int' object has no attribute 'keys'
+3
+builtins ValueError extrasaction (x) must be 'raise' or 'ignore'
+0 1 2 3 4 5 ['QUOTE_MINIMAL', 'QUOTE_ALL', 'QUOTE_NONNUMERIC', 'QUOTE_NONE', 'QUOTE_STRINGS', 'QUOTE_NOTNULL', 'Error', 'Dialect', 'excel', 'excel_tab', 'field_size_limit', 'reader', 'writer', 'register_dialect', 'get_dialect', 'list_dialects', 'Sniffer', 'unregister_dialect', 'DictReader', 'DictWriter', 'unix_dialect']
+'1\t2\r\n3\t"x\ty"\r\n'
+[['a', 'b']] ('"a","1"\n', 8)

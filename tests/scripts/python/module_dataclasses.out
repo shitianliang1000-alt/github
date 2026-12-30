@@ -1,0 +1,55 @@
+P(x=1, y=0) True True False P(x=2, y=3) P(x=1, y=2)
+TypeError | P.__init__() missing 1 required positional argument: 'x'
+TypeError | P.__init__() takes from 2 to 3 positional arguments but 4 were given
+TypeError | P.__init__() got an unexpected keyword argument 'z'
+TypeError | P.__init__() got multiple values for argument 'x'
+TypeError | unhashable type: 'P'
+P(x: int, y: int = 0) ('x', 'y') __init__ P.__init__ P.__repr__
+P(x=10, y=0) {'x': 10, 'y': 0} {'x': 10, 'y': 0}
+Item(name='pen', price=1.5, tags=['red'], total=1.5) Item(name='ink', price=3.0, tags=['blue'], total=6.0) 6.0 False
+{'name': 'ink', 'price': 3.0, 'tags': ['blue'], 'count': 2, 'total': 6.0} ('ink', 3.0, ['blue'], 2, 6.0)
+['name', 'price', 'tags', 'count', 'total'] [<class 'str'>, <class 'float'>] True True False
+Item(name='pencil', price=1.5, tags=['red'], total=1.5)
+TypeError | field total is declared with init=False, it cannot be specified with replace()
+[V(major=0, minor=9), V(major=1, minor=0), V(major=1, minor=2)] V(major=1, minor=2) True True 1 True
+FrozenInstanceError | cannot assign to field 'major'
+FrozenInstanceError | cannot delete field 'major'
+FrozenInstanceError | cannot assign to field 'other'
+TypeError | '<' not supported between instances of 'V' and 'int'
+TypeError | '<' not supported between instances of 'V' and 'P'
+FrozenInstanceError | cannot assign to field 'major'
+Child(a=7, b='b', c=0.5) Child(a=1, b='x', c=2.5) False ['a', 'b', 'c']
+K(a=1, b=1, c=3) ('a',) K(a: int, *, b: int = 1, c: int)
+TypeError | K.__init__() takes 2 positional arguments but 4 were given
+TypeError | K.__init__() missing 1 required keyword-only argument: 'c'
+TypeError | K.__init__() missing 1 required keyword-only argument: 'c'
+Kw(a=0, b=1)
+TypeError | Kw.__init__() takes 1 positional argument but 2 were given
+Iv(a=3, b=6) Iv(a=3, b=12) 15 ['a', 'b']
+TypeError | non-default argument 'b' follows default argument 'a'
+ValueError | mutable default <class 'list'> for field a is not allowed: use default_factory
+TypeError | 'a' is a field but has no type annotation
+ValueError | eq must be true if order is true
+TypeError | cannot inherit non-frozen dataclass from a frozen one
+TypeError | Cannot overwrite attribute __lt__ in class B Consider using functools.total_ordering
+ValueError | cannot specify both default and default_factory
+TypeError | cannot inherit frozen dataclass from a non-frozen one
+ValueError | mutable default <class 'dict'> for field a is not allowed: use default_factory
+TypeError | asdict() should be called on dataclass instances
+TypeError | astuple() should be called on dataclass instances
+TypeError | must be called with a dataclass type or instance
+TypeError | replace() should be called on dataclass instances
+C(x=1, y=2, z=5) 6 C __main__
+TypeError | Field name duplicated: 'x'
+TypeError | Field names must be valid identifiers: '1x'
+Tree(name='r', kids=[Tree(name='k', kids=[], up=...)], up=None)
+{'name': 'a', 'kids': [{'name': 'b', 'kids': [], 'up': None}, {'x': {'name': 'c', 'kids': [], 'up': None}}, (1, {'name': 'd', 'kids': [], 'up': None})], 'up': None}
+('a', [('b', [], None)], None)
+S(x=1, y=2) ('x', 'y')
+AttributeError | 'S' object has no attribute 'z' and no __dict__ for setting new attributes
+False True
+True True
+True
+matched 10 0
+y <class 'int'> 0 True True {}
+_DataclassParams(init=True,repr=True,eq=True,order=False,unsafe_hash=False,frozen=False,match_args=True,kw_only=False,slots=False,weakref_slot=False)

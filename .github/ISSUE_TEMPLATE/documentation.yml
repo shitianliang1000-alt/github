@@ -1,0 +1,18 @@
+name: 説明や言葉について / Documentation and wording
+description: 分かりにくい説明、まちがった説明、おかしな訳 / An explanation or a translation that is wrong or hard to understand
+labels: ["documentation"]
+body:
+  - type: input
+    id: place
+    attributes:
+      label: 場所 / Where it is
+      description: ページのリンク、または出たメッセージ / A link to the page, or the message that came out
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: どこが分かりにくいか、どう直すとよいか / What is wrong, and how it could be better
+      description: 小さな直しは、Issue なしでプルリクエストを出してかまいません / For something small, a pull request without an issue is fine
+    validations:
+      required: true

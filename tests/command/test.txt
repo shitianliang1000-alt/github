@@ -1,0 +1,336 @@
+# `osumium test` runs what is in the `test` blocks of programs. The time that it
+# took is always shown as 0.00 here.
+
+=== tests that pass, after the file itself
++++ split.os
+fn split_bill(total, people) => ceil(total / people, 2)
+print("nobody sees this")
+test "three people round up to the cent" {
+    expect split_bill($100, 3) == $33.34
+}
+test "one person pays it all" {
+    expect split_bill($100, 1) == $100
+}
+$ osumium test split.os
+split.os
+  ✓ three people round up to the cent
+  ✓ one person pays it all
+
+2 passed, 0 failed (0.00s)
+$ osumium split.os
+nobody sees this
+
+=== a test that fails shows both sides, and what it has written
++++ split.os
+fn split_bill(total, people) => ceil(total / people, 2)
+test "four people" {
+    share = split_bill($100, 4)
+    print("a share is", share)
+    print()
+    print("the end")
+    expect share == $24
+}
+test "five people" {
+    expect split_bill($100, 5) == $20
+}
+$ osumium test split.os
+split.os
+  ✗ four people
+    error[test]: expectation failed: share == $24
+        left:  $25
+        right: $24
+      --> split.os:7:5
+      |
+    7 |     expect share == $24
+      |     ^^^^^^^^^^^^^^^^^^^
+    --- output of this test ---
+    a share is $25
+
+    the end
+  ✓ five people
+
+1 passed, 1 failed (0.00s)
+exit 1
+
+=== mistakes in a test are its own
++++ many.os
+n = 5
+test "divides by nothing" { x = n / 0 }
+test "changes what the file has" { n = 6; y = 3; expect n == 6 }
+test "sees that" { expect n == 6 }
+test "ends the program" { exit(3) }
+test "throws" { throw "my own" }
+test "catches" {
+    try { x = 1 / 0 } catch e { n = e }
+    expect n == "division by zero"
+}
+test "expects nothing" { }
+test "has functions of its own" {
+    expect twice(4) == 8
+    fn twice(x) => x * 2
+}
+$ osumium test many.os
+many.os
+  ✗ divides by nothing
+    error[math]: division by zero
+      --> many.os:2:33
+      |
+    2 | test "divides by nothing" { x = n / 0 }
+      |                                 ^^^^^
+  ✓ changes what the file has
+  ✓ sees that
+  ✗ ends the program
+    error[test]: exit(3) was called during the test
+      --> many.os:5:1
+      |
+    5 | test "ends the program" { exit(3) }
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ✗ throws
+    error[thrown]: my own
+      --> many.os:6:17
+      |
+    6 | test "throws" { throw "my own" }
+      |                 ^^^^^^^^^^^^^^
+  ✓ catches
+  ✓ expects nothing
+  ✓ has functions of its own
+
+5 passed, 3 failed (0.00s)
+exit 1
+
+=== endless recursion does not stop the other tests
++++ deep.os
+fn f(x) => f(x + 1) + 1
+test "too deep" { f(1) }
+test "nothing catches it" { try { f(1) } catch e { print("caught") } }
+test "the next one" { expect true }
+$ osumium test deep.os
+deep.os
+  ✗ too deep
+    error[limit]: function calls nested too deeply
+      --> deep.os:1:12
+      |
+    1 | fn f(x) => f(x + 1) + 1
+      |            ^^^^^^^^
+      = hint: is there a recursion that never stops? check the stopping condition
+      = in function: f (called at deep.os:1) ×1000+
+  ✗ nothing catches it
+    error[limit]: function calls nested too deeply
+      --> deep.os:1:12
+      |
+    1 | fn f(x) => f(x + 1) + 1
+      |            ^^^^^^^^
+      = hint: is there a recursion that never stops? check the stopping condition
+      = in function: f (called at deep.os:1) ×1000+
+  ✓ the next one
+
+1 passed, 2 failed (0.00s)
+exit 1
+
+=== the file itself fails
++++ fails.os
+print("before")
+x = [1][5]
+test "never" { expect true }
++++ ends.os
+exit(2)
+test "never" { expect true }
+$ osumium test fails.os
+fails.os
+  ✗ the file itself failed before the tests
+    error[index]: position 5 is out of range (there is 1 item)
+      --> fails.os:2:5
+      |
+    2 | x = [1][5]
+      |     ^^^^^^
+
+0 passed, 1 failed (0.00s)
+exit 1
+$ osumium test ends.os
+ends.os
+  ✗ the file itself failed before the tests
+    exit(2)
+
+0 passed, 1 failed (0.00s)
+exit 1
+
+=== a file with mistakes counts as one failed test
++++ names.os
+test "a" { expect tru }
++++ syntax.os
+test "a" { expect ( }
+$ osumium test names.os syntax.os
+names.os
+
+0 passed, 2 failed (0.00s)
+error[name]: 'tru' is never defined
+  --> names.os:1:19
+  |
+1 | test "a" { expect tru }
+  |                   ^^^
+  = hint: did you mean 'true'?
+not run: 1 problem found.
+error[syntax]: unexpected '}' (expected a value (number, string, name, …))
+  --> syntax.os:1:21
+  |
+1 | test "a" { expect ( }
+  |                     ^
+  = hint: the '(' in line 1 is never closed
+exit 1
+
+=== each file has its own permissions
++++ note.txt
+hello
++++ may.os
+needs files.read "."
+test "reads" { expect trim(read_text("note.txt")) == "hello" }
++++ may_not.os
+name = "read_text"
+test "does not" { expect len(name) == 9 }
+$ osumium test may.os may_not.os
+may.os
+may_not.os
+  ✓ does not
+
+1 passed, 1 failed (0.00s)
+This program asks for permission to:
+  • read files: .  (/here)
+To allow this, run again with --allow.
+exit 1
+$ osumium --allow test may.os may_not.os
+may.os
+  ✓ reads
+may_not.os
+  ✓ does not
+
+2 passed, 0 failed (0.00s)
+
+=== all programs in the folder, and those that have none
++++ a.os
+import "lib/b"
+test "a" { expect b.f(2) == 4 }
++++ lib/b.os
+n = 2
+fn f(x) => x * n
+test "b" { expect f(1) == 3 }
++++ none.os
+print(1)
++++ add.py
+print(1 + 2)
+$ osumium test
+a.os
+  ✓ a
+lib/b.os
+  ✗ b
+    error[test]: expectation failed: f(1) == 3
+        left:  2
+        right: 3
+      --> lib/b.os:3:12
+      |
+    3 | test "b" { expect f(1) == 3 }
+      |            ^^^^^^^^^^^^^^^^
+
+1 passed, 1 failed (0.00s)
+exit 1
+$ osumium test lib
+lib/b.os
+  ✗ b
+    error[test]: expectation failed: f(1) == 3
+        left:  2
+        right: 3
+      --> lib/b.os:3:12
+      |
+    3 | test "b" { expect f(1) == 3 }
+      |            ^^^^^^^^^^^^^^^^
+
+0 passed, 1 failed (0.00s)
+exit 1
+$ osumium test a.os none.os add.py
+a.os
+  ✓ a
+none.os: no tests
+add.py: no tests
+
+1 passed, 0 failed (0.00s)
+$ osumium test none.os
+none.os: no tests
+No tests found.
+
+=== in other languages
++++ ja.os
+テスト 「足し算」 { 確認 1 + 1 == 3 }
+テスト 「終わる」 { 終了(1) }
++++ es.os
+# lang: es
+prueba "suma" { afirmar 1 + 1 == 2 }
+$ osumium test ja.os
+ja.os
+  ✗ 足し算
+    エラー[テスト]: 確認に失敗しました: 1 + 1 == 3
+        左: 2
+        右: 3
+      --> ja.os:1:13
+      |
+    1 | テスト 「足し算」 { 確認 1 + 1 == 3 }
+      |                     ^^^^^^^^^^^^^^^
+  ✗ 終わる
+    エラー[テスト]: テストの途中で 終了(1) が呼ばれました
+      --> ja.os:2:1
+      |
+    2 | テスト 「終わる」 { 終了(1) }
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+結果: 0 件成功、2 件失敗（0.00 秒）
+exit 1
+$ osumium テスト es.os
+es.os
+  ✓ suma
+
+correctas: 1, fallidas: 0 (0.00 s)
+$ osumium test es.os ja.os
+es.os
+  ✓ suma
+ja.os
+  ✗ 足し算
+    エラー[テスト]: 確認に失敗しました: 1 + 1 == 3
+        左: 2
+        右: 3
+      --> ja.os:1:13
+      |
+    1 | テスト 「足し算」 { 確認 1 + 1 == 3 }
+      |                     ^^^^^^^^^^^^^^^
+  ✗ 終わる
+    エラー[テスト]: テストの途中で 終了(1) が呼ばれました
+      --> ja.os:2:1
+      |
+    2 | テスト 「終わる」 { 終了(1) }
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+1 passed, 2 failed (0.00s)
+exit 1
+$ osumium --lang ko test
+es.os
+  ✓ suma
+ja.os
+  ✗ 足し算
+    오류[테스트]: 확인 실패: 1 + 1 == 3
+        왼쪽:   2
+        오른쪽: 3
+      --> ja.os:1:13
+      |
+    1 | テスト 「足し算」 { 確認 1 + 1 == 3 }
+      |                     ^^^^^^^^^^^^^^^
+  ✗ 終わる
+    오류[테스트]: 테스트 도중에 終了(1) 호출이 있었습니다
+      --> ja.os:2:1
+      |
+    2 | テスト 「終わる」 { 終了(1) }
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+결과: 성공 1개, 실패 2개 (0.00초)
+exit 1
+
+=== no such file
+$ osumium test nothere.os
+osumium: there is no file nothere.os
+exit 2

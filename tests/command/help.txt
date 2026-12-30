@@ -1,0 +1,363 @@
+# What `osumium help` says about the command itself and about the words of Osumium.
+
+=== how the command is used
+$ osumium --help
+Osumium 0.1.0
+
+  osumium FILE [ARGUMENTS]
+      runs a program: .os, .py or .c
+  osumium
+      the interactive mode: runs what you type at once and shows its value
+  osumium build FILE [OUTPUT] [--with FILES]
+      makes an executable; a page for browsers if OUTPUT ends in .html
+      (--with puts files or a folder into the page), a module if it ends in
+      .wasm
+  osumium check [FILES]
+      looks for mistakes without running, in these files or in all programs
+      in this folder
+  osumium fix FILE [--write] [-o OUTPUT] [--standard] [--ai]
+      mends mistakes and shows what changes: --write saves it, -o writes it
+      to another file, --standard also writes natural wording the usual way,
+      --ai asks an AI to mend the rest (the command in OSUMIUM_AI)
+  osumium test [FILES]
+      runs the tests of these files, or of all programs in this folder
+  osumium explain FILE
+      tells what a program would do, before it runs
+  osumium eval CODE
+      calculates, as in: osumium eval "1500 W * 3 h -> kWh"
+  osumium translate FILE --to LANGUAGE [-o OUTPUT]
+      writes a program in another language: en ja zh ko es fr pt
+  osumium help NAME
+      tells about a function, a keyword, a unit or a command, by its name in
+      any language; osumium help ai prints a text that teaches an AI to write
+      programs in Osumium
+
+Options, to be written before FILE:
+
+  --allow, -y
+      the program may do what it asks for (needs), without a question
+  --lang LANGUAGE
+      the language of messages: en ja zh ko es fr pt, or none for only what
+      Python or gcc says
+  --runtime FOLDER
+      where the runtime of Osumium is, if not beside the command
+  -i
+      the interactive mode also for lines from a file or another program
+  --version, -V
+      shows the version of Osumium
+
+Exit codes: 1 a mistake or a failed test, 2 used the wrong way, 3 not allowed
+The guide: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/guide.en.md
+$ osumium --lang ja help
+Osumium 0.1.0
+
+  osumium ファイル [引数…]
+      プログラムを動かします（.os、.py、.c）
+  osumium
+      対話モード: 入力した式や文をすぐに実行して値を表示します
+  osumium build ファイル [出力] [--with ファイル…]
+      それだけで動くファイルを作ります。出力の名前が .html で終わればブラウザ
+      用のページ（--with のファイルやフォルダーも中に入れます）、.wasm で終わ
+      ればモジュールになります
+  osumium check [ファイル…]
+      動かさずにまちがいを探します。ファイルを書かなければ、このフォルダのすべ
+      てのプログラムを調べます
+  osumium fix ファイル [--write] [-o 出力] [--standard] [--ai]
+      まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファ
+      イルに書きます。--standard は、自然な書き方もいつもの書き方に直しま
+      す。--ai は、残りを AI に直させます（OSUMIUM_AI のコマンドを使います）
+  osumium test [ファイル…]
+      ファイルの中のテストを動かします。ファイルを書かなければ、このフォルダの
+      すべてのプログラムのテストを動かします
+  osumium explain ファイル
+      プログラムが何をするかを、動かす前に説明します
+  osumium eval 式
+      計算します。例: osumium eval "1500 W * 3 h -> kWh"
+  osumium translate ファイル --to 言語 [-o 出力]
+      プログラムを別の言語に書き換えます（en ja zh ko es fr pt）
+  osumium help 名前
+      関数・キーワード・単位・コマンドの説明を見せます（どの言語の名前でも調べ
+      られます）。osumium help ai は、AI に Osumium の書き方を教える文章を出し
+      ます
+
+オプション（ファイルの前に書きます）:
+
+  --allow, -y
+      プログラムが求めること（needs）を、たずねずに許可します
+  --lang 言語
+      メッセージの言語: en ja zh ko es fr pt。none にすると、Python や gcc の
+      言葉だけになります
+  --runtime フォルダ
+      Osumium のプログラムが動くのに要る部品（runtime）の場所。コマンドのそば
+      にあれば、書かなくてかまいません
+  -i
+      ファイルやほかのプログラムから来る行も、対話モードで実行します
+  --version, -V
+      Osumium のバージョンを表示します
+
+終了コード: 1 まちがいやテストの失敗、2 使い方のまちがい、3 許可されなかった
+ガイド: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/guide.ja.md
+
+=== one command
+$ osumium help check
+osumium check [FILES]
+  looks for mistakes without running, in these files or in all programs in
+  this folder
+$ osumium build --help
+osumium build FILE [OUTPUT] [--with FILES]
+  makes an executable; a page for browsers if OUTPUT ends in .html (--with
+  puts files or a folder into the page), a module if it ends in .wasm
+$ osumium help 翻訳
+osumium translate ファイル --to 言語 [-o 出力]
+  プログラムを別の言語に書き換えます（en ja zh ko es fr pt）
+$ osumium help test
+osumium test [FILES]
+  runs the tests of these files, or of all programs in this folder
+
+'test' is a keyword: test (English), テスト (日本語), 测试 / 測試 (中文), 테스트 (한국어), prueba (Español), test (Français), teste (Português)
+  example: test "a sum" { expect 1 + 2 == 3 }
+$ osumium --lang es help fix run
+osumium fix ARCHIVO [--write] [-o SALIDA] [--standard] [--ai]
+  corrige los errores y muestra lo que cambia: --write lo guarda, -o lo
+  escribe en otro archivo, --standard pasa además las frases naturales a la
+  forma habitual, --ai pide a una IA que corrija el resto (el comando de
+  OSUMIUM_AI)
+
+osumium ARCHIVO [ARGUMENTOS]
+  ejecuta un programa: .os, .py o .c
+
+=== functions, by their name in any language or by another word
+$ osumium help sort
+sort(list, f?, order?)
+  sorts in place; f gives the value to compare, and "desc" puts the largest first (in any language: "降順", "descendente", "décroissant", …)
+  example: xs = [3, 1, 2]; sort(xs); xs  → [1, 2, 3]
+  names: sort (English), 並べ替え (日本語), 排序 (中文), 정렬 (한국어), ordenar (Español), trier (Français), ordenar (Português)
+  other words: 並び替え, 並べる, ソート, 整列, 排列, ordonner, classer, classificar
+$ osumium help 並べ替え
+並べ替え(list, f?, order?)
+  その場で並べ替えます。f は比べる値、"降順" で大きい順（"desc"、"descendente" など、どの言葉でも書けます）
+  例: xs = [3, 1, 2]; 並べ替え(xs); xs  → [1, 2, 3]
+  名前: sort (English), 並べ替え (日本語), 排序 (中文), 정렬 (한국어), ordenar (Español), trier (Français), ordenar (Português)
+  ほかの言い方: 並び替え, 並べる, ソート, 整列, 排列, ordonner, classer, classificar
+$ osumium help say filtrar
+print(a, b, …)
+  shows values separated by spaces, then starts a new line
+  example: print("total:", 3 kg)  → total: 3 kg
+  names: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
+  other words: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
+
+filtrar(list, f)
+  keeps the items for which f is true
+  example: filter([1, 2, 3, 4], x => x mod 2 == 0)  → [2, 4]
+  names: filter (English), 絞り込み (日本語), 过滤 (中文), 거르기 (한국어), filtrar (Español), filtrer (Français), filtrar (Português)
+  other words: 抽出, 抽出する, 筛选出
+$ osumium help 표시
+출력(a, b, …)
+  shows values separated by spaces, then starts a new line
+  example: print("total:", 3 kg)  → total: 3 kg
+  names: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
+  other words: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
+$ osumium --lang en help 表示
+表示(a, b, …)
+  shows values separated by spaces, then starts a new line
+  example: print("total:", 3 kg)  → total: 3 kg
+  names: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
+  other words: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
+$ osumium --lang ja help read_text
+read_text(path)
+  ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも）
+  使うには、プログラムの先頭に「必要 ファイル.読む "フォルダ"」と書きます
+  例: ファイル読込("./data/memo.txt")
+  名前: read_text (English), ファイル読込 (日本語), 读取文件 (中文), 파일읽기 (한국어), leer_archivo (Español), lire_fichier (Français), ler_arquivo (Português)
+  ほかの言い方: read_file, readFile, 読む
+$ osumium help window det
+window(title?) { … }
+  makes a window: what the block has appears from top to bottom, and is drawn again whenever somebody changes something
+  example: window "Hello" { print "Hello!" }
+  names: window (English), 画面 (日本語), 窗口 (中文), 창 (한국어), ventana (Español), fenêtre (Français), janela (Português)
+  other words: gui, ウィンドウ, ウインドウ, 视窗, 視窗, 画面を作る, 윈도우, 화면, pantalla, écran, tela
+osumium: there is no function or keyword called 'det' (did you mean dot?)
+exit 2
+
+=== natural wording
+$ osumium help 表示する
+表示(a, b, …)
+  値を空白で区切って表示し、改行します
+  例: 表示("total:", 3 kg)  → total: 3 kg
+  名前: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
+  ほかの言い方: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
+$ osumium help 並べ替えた
+並べ替えた(list, f?, order?)
+  並べ替えた新しいリスト。辞書なら、キーの順か、f(値, キー) の順に並べ替えた新しい辞書
+  例: 並べ替えた({tea: 300, rice: 900}, price => price, "desc")  → {rice: 900, tea: 300}
+  名前: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
+  ほかの言い方: sort_by, sort_values, order_by, sortBy, orderBy
+
+=== keywords, and how to use them
+$ osumium help let var fn return if then else while repeat for in true false nil and or not
+'let' is a keyword: let (English), 定数 (日本語), 常量 (中文), 상수 (한국어), constante (Español), constante (Français), constante (Português)
+  example: let rate = 10%
+
+'var' is a keyword: var (English), 変数 (日本語), 变量 / 變量 (中文), 변수 (한국어), variable (Español), variable (Français), variável / variavel (Português)
+  example: var total = 0
+
+'fn' is a keyword: fn / function (English), 関数 (日本語), 函数 / 函數 (中文), 함수 (한국어), función / funcion (Español), fonction (Français), função / funcao (Português)
+  example: fn double(x) { return x * 2 }
+
+'return' is a keyword: return (English), 返す / 戻す (日本語), 返回 (中文), 반환 (한국어), devolver / retornar (Español), retourner / renvoyer (Français), retornar / devolver (Português)
+  example: fn double(x) { return x * 2 }
+
+'if' is a keyword: if (English), もし (日本語), 如果 (中文), 만약 (한국어), si (Español), si (Français), se (Português)
+  example: if x > 3 { print("big") } else { print("small") }
+
+'then' is a keyword: then (English), なら / ならば (日本語), 那么 / 那麼 / 则 / 則 (中文), 이면 / 라면 (한국어), entonces (Español), alors (Français), então / entao (Português)
+  example: y = if x > 3 then 10 else 5
+
+'else' is a keyword: else (English), でなければ / それ以外 (日本語), 否则 / 否則 (中文), 아니면 (한국어), sino (Español), sinon (Français), senão / senao (Português)
+  example: if x > 3 { print("big") } else { print("small") }
+
+'while' is a keyword: while (English), の間 / のあいだ (日本語), 当 / 當 (中文), 동안 (한국어), mientras (Español), tantque / tant_que (Français), enquanto (Português)
+  example: while x < 10 { x += 1 }
+
+'repeat' is a keyword: repeat (English), 繰り返す / 繰り返し / くりかえす (日本語), 重复 / 重複 (中文), 반복 (한국어), repetir (Español), répéter / repeter (Français), repetir (Português)
+  example: repeat 3 { print("hello") }
+
+'for' is a keyword: for (English), それぞれ / 各 (日本語), 对于 / 對於 (中文), 각각 (한국어), para (Español), pour (Français), para (Português)
+  example: for x in [1, 2, 3] { print(x) }
+
+'in' is a keyword: in (English), から (日本語), 在 (中文), 에서 (한국어), en (Español), dans (Français), em (Português)
+  example: for x in [1, 2, 3] { print(x) }
+
+'true' is a keyword: true (English), 真 / はい (日本語), 真 (中文), 참 (한국어), verdadero (Español), vrai (Français), verdadeiro (Português)
+  example: done = true
+
+'false' is a keyword: false (English), 偽 / いいえ (日本語), 假 (中文), 거짓 (한국어), falso (Español), faux (Français), falso (Português)
+  example: done = false
+
+'nil' is a keyword: nil / null (English), 無 / なし / 無し (日本語), 空 (中文), 없음 (한국어), nulo (Español), nul (Français), nulo (Português)
+  example: answer = nil
+
+'and' is a keyword: and (English), かつ (日本語), 并且 / 並且 / 且 (中文), 그리고 (한국어), et (Français)
+  example: x > 0 and x < 10
+
+'or' is a keyword: or (English), または (日本語), 或者 / 或 (中文), 또는 (한국어), ou (Français), ou (Português)
+  example: x < 0 or x > 10
+
+'not' is a keyword: not (English), 否 (日本語), 非 / 不是 (中文), 아님 (한국어), no (Español), non (Français), não / nao (Português)
+  example: if not done { print("wait") }
+$ osumium help break continue test expect needs try catch throw import as to mod class self match finally
+'break' is a keyword: break (English), 抜ける / 中断 (日本語), 跳出 (中文), 중단 (한국어), romper (Español), sortir (Français), parar (Português)
+  example: for x in [1, 2, 3] { if x == 2 { break }; print(x) }
+
+'continue' is a keyword: continue (English), 次へ (日本語), 继续 / 繼續 (中文), 계속 (한국어), continuar (Español), continuer (Français), continuar (Português)
+  example: for x in [1, 2, 3] { if x == 2 { continue }; print(x) }
+
+osumium test [FILES]
+  runs the tests of these files, or of all programs in this folder
+
+'test' is a keyword: test (English), テスト (日本語), 测试 / 測試 (中文), 테스트 (한국어), prueba (Español), test (Français), teste (Português)
+  example: test "a sum" { expect 1 + 2 == 3 }
+
+'expect' is a keyword: expect (English), 確認 / 期待 (日本語), 断言 / 斷言 (中文), 확인 (한국어), afirmar (Español), vérifier / verifier (Français), verificar (Português)
+  example: test "a sum" { expect 1 + 2 == 3 }
+
+'needs' is a keyword: needs (English), 必要 (日本語), 需要 (中文), 필요 (한국어), necesita (Español), nécessite / necessite (Français), precisa (Português)
+  example: needs files.read "./data"
+
+'try' is a keyword: try (English), 試す (日本語), 尝试 / 嘗試 (中文), 시도 (한국어), intentar (Español), essayer (Français), tentar (Português)
+  example: try { print(1 / 0) } catch problem { print(problem) }
+
+'catch' is a keyword: catch (English), 失敗したら / 捕まえる (日本語), 捕获 / 捕獲 (中文), 잡기 (한국어), capturar (Español), attraper (Français), capturar (Português)
+  example: try { print(1 / 0) } catch problem { print(problem) }
+
+'throw' is a keyword: throw (English), 投げる (日本語), 抛出 / 拋出 (中文), 던지기 (한국어), lanzar (Español), lancer (Français), lançar / lancar (Português)
+  example: throw "there is no such day"
+
+'import' is a keyword: import (English), 読み込む (日本語), 导入 / 導入 (中文), 가져오기 (한국어), importar (Español), importer (Français), importar (Português)
+  example: import "shop.os" as shop
+
+'as' is a keyword: as (English), として (日本語), 作为 / 作為 (中文), 별칭 (한국어), como (Español), comme (Français), como (Português)
+  example: import "shop.os" as shop
+
+'to' is a keyword: to (English), 換算 (日本語), 换算 / 換算 (中文), 변환 (한국어), vers (Français)
+  example: 1500 W * 3 h to kWh
+
+'mod' is a keyword: mod (English), 余り (日本語), 取余 (中文), 나머지 (한국어)
+  example: 7 mod 3
+
+'class' is a keyword: class (English), クラス (日本語), 类 / 類 (中文), 클래스 (한국어), clase (Español), classe (Français), classe (Português)
+  example: class Counter { n = 0; fn up() { self.n += 1 } }
+
+'self' is a keyword: self / this (English), 自分 (日本語), 自己 (中文), 자신 (한국어), este (Español), ceci (Français), este (Português)
+  example: class Counter { n = 0; fn up() { self.n += 1 } }
+
+'match' is a keyword: match (English), 場合分け (日本語), 匹配 (中文), 분기 (한국어), según / segun (Español), selon (Français), escolha (Português)
+  example: match day { "Sat", "Sun" => print("day off"); else => print("work") }
+
+'finally' is a keyword: finally (English), 最後に (日本語), 最终 / 最終 (中文), 마지막으로 (한국어), finalmente (Español), finalement (Français), finalmente (Português)
+  example: try { print(1 / 0) } finally { print("done") }
+$ osumium help もし の間 当 만약
+「もし」はキーワードです: if (English), もし (日本語), 如果 (中文), 만약 (한국어), si (Español), si (Français), se (Português)
+  例: もし x > 3 なら { 表示("big") } でなければ { 表示("small") }
+
+「の間」はキーワードです: while (English), の間 / のあいだ (日本語), 当 / 當 (中文), 동안 (한국어), mientras (Español), tantque / tant_que (Français), enquanto (Português)
+  例: x < 10 の間 { x += 1 }
+
+“当”是关键字：while (English), の間 / のあいだ (日本語), 当 / 當 (中文), 동안 (한국어), mientras (Español), tantque / tant_que (Français), enquanto (Português)
+  例如：当 x < 10 { x += 1 }
+
+'만약' 단어는 키워드입니다: if (English), もし (日本語), 如果 (中文), 만약 (한국어), si (Español), si (Français), se (Português)
+  예: 만약 x > 3 { 출력("big") } 아니면 { 출력("small") }
+$ osumium --lang es help si
+«si» es una palabra clave: if (English), もし (日本語), 如果 (中文), 만약 (한국어), si (Español), si (Français), se (Português)
+  ejemplo: si x > 3 { imprimir("big") } sino { imprimir("small") }
+$ osumium --lang fr help pour
+« pour » est un mot-clé : for (English), それぞれ / 各 (日本語), 对于 / 對於 (中文), 각각 (한국어), para (Español), pour (Français), para (Português)
+  exemple : pour x dans [1, 2, 3] { afficher(x) }
+
+=== units, words for numbers, and pi
+$ osumium help kg km/h 円 億 人 pi
+kg: a unit of mass
+
+円: a unit of money (JPY)
+
+億: × 100000000
+
+人: a word for counting: it does not change the number
+
+pi = π = 3.14159265358979…
+osumium: there is no function or keyword called 'km/h'
+exit 2
+$ osumium --lang ja help kg
+kg: 重さの単位
+
+=== names that nothing has
+$ osumium help prnt
+osumium: there is no function or keyword called 'prnt' (did you mean print?)
+exit 2
+$ osumium --lang ja help prnt
+osumium: 「prnt」という関数もキーワードもありません（もしかして print？）
+exit 2
+$ osumium help nothing_like_it
+osumium: there is no function or keyword called 'nothing_like_it'
+exit 2
+$ osumium help 並び変え
+osumium: 「並び変え」という関数もキーワードもありません（もしかして 並べ替え？）
+exit 2
+$ osumium help sorted nothing_like_it len
+sorted(list, f?, order?)
+  a sorted copy; for a map a new map, in the order of its keys or of f(value, key)
+  example: sorted({tea: 300, rice: 900}, price => price, "desc")  → {rice: 900, tea: 300}
+  names: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
+  other words: sort_by, sort_values, order_by, sortBy, orderBy
+
+len(x)
+  the number of characters or items
+  example: len("こんにちは")  → 5
+  names: len (English), 長さ (日本語), 长度 (中文), 길이 (한국어), longitud (Español), longueur (Français), tamanho (Português)
+  other words: length, size, strlen, COUNTA, 件数, 個数, 要素数, 文字数, 大きさ, サイズ, 長度, 大小, 个数, 個數, 크기, 개수, tamaño, largo, taille, comprimento
+osumium: there is no function or keyword called 'nothing_like_it'
+exit 2
+$ osumium help ""
+osumium: there is no function or keyword called ''
+exit 2

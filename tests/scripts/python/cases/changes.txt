@@ -1,0 +1,283 @@
+=== names of files, modules and Python itself that a program changes while it runs
+import builtins, os, os.path, time, random, sys, datetime, subprocess
+import m0help
+def show(f):
+    try: print(f())
+    except BaseException as e: print(type(e).__name__, e)
+old = builtins.input
+builtins.input = lambda p="": "typed " + p
+show(lambda: input("x"))
+show(lambda: m0help.ask())
+builtins.input = old
+real = os.path.exists
+os.path.exists = lambda p: "patched"
+show(lambda: os.path.exists("/")); show(lambda: m0help.there("/"))
+os.path.exists = real; show(lambda: m0help.there("/"))
+setattr(os.path, "exists", lambda p: "set"); show(lambda: m0help.there("/")); setattr(os.path, "exists", real)
+n = "time"; o = time.time
+setattr(time, n, lambda: 5.0); show(lambda: time.time()); show(m0help.now); setattr(time, n, o)
+def price(x): return 100
+def total(): return price("a") * 2
+setattr(sys.modules["__main__"], "price", lambda x: 1); show(total)
+m0help.rate = lambda: 7; show(m0help.twice)
+class D(datetime.datetime):
+    @classmethod
+    def now(cls): return cls(2020, 1, 2)
+m0help.datetime = D; show(m0help.today)
+random.random = lambda: 0.5; show(random.random); show(m0help.dice)
+def fake_open(*a, **k): return "opened"
+builtins.open = fake_open; show(lambda: open("x")); show(m0help.read)
+builtins.print("via builtins")
+p = builtins.print
+def louder(*a, **k): p("!", *a, **k)
+builtins.print = louder
+print("hello")
+builtins.print = p
+print("done")
++++ m0help.py
+import os, random, time
+from datetime import datetime
+def ask(): return input("helper")
+def there(p): return os.path.exists(p)
+def now(): return time.time()
+def rate(): return 2
+def twice(): return rate() * 2
+def today(): return datetime.now()
+def dice(): return random.random()
+def read(): return open("x")
+
+---
+typed x
+typed helper
+patched
+patched
+True
+set
+5.0
+5.0
+2
+14
+2020-01-02 00:00:00
+0.5
+0.5
+opened
+opened
+via builtins
+! hello
+done
+=== unittest.mock.patch, in all its forms, for a file of the program, for modules and for built-in functions
+import asyncio
+import io
+import os
+import re
+import sys
+import unittest
+from unittest import mock
+from unittest.mock import patch, Mock, MagicMock, AsyncMock, call, mock_open, ANY, DEFAULT, sentinel
+import shop
+
+class Names(unittest.TestCase):
+    @patch("shop.fetch")
+    def test_fetch(self, fetch):
+        fetch.return_value = {"price": 100}
+        self.assertEqual(shop.price("tea"), 100)
+        self.assertEqual(shop.with_tax("tea"), 110.0)
+        fetch.assert_called_with("https://example.com/tea")
+        self.assertEqual(fetch.call_count, 2)
+    @patch("shop.RATE", 0.5)
+    @patch("shop.price", return_value=10)
+    def test_rate(self, price):
+        self.assertEqual(shop.with_tax("x"), 15)
+        price.assert_called_once_with("x")
+    def test_restored(self):
+        self.assertEqual(shop.RATE, 0.1)
+        with self.assertRaises(OSError): shop.fetch("x")
+    @patch.object(shop.Client, "get", return_value={"name": "Ada"})
+    def test_method(self, get):
+        self.assertEqual(shop.Client("k").user(3), "Ada")
+        get.assert_called_once_with("/users/3")
+    @patch.object(shop.Client, "get", autospec=True)
+    def test_autospec(self, get):
+        get.return_value = {"name": "Bob"}
+        c = shop.Client("k")
+        self.assertEqual(c.user(3), "Bob")
+        get.assert_called_once_with(c, "/users/3")
+    @patch("shop.Client")
+    def test_class(self, Client):
+        Client.return_value.user.return_value = "Eve"
+        self.assertEqual(shop.Client("key").user(1), "Eve")
+        Client.assert_called_once_with("key")
+    @patch("builtins.input", side_effect=["Ann", "Bea"])
+    @patch("builtins.print")
+    def test_input(self, out, asked):
+        self.assertEqual(shop.greet(), "Ann"); self.assertEqual(shop.greet(), "Bea")
+        self.assertEqual(out.call_args_list, [call("Hello,", "Ann"), call("Hello,", "Bea")])
+        asked.assert_called_with("Name? ")
+    @patch("builtins.input", return_value="Cy")
+    @patch("sys.stdout", new_callable=io.StringIO)
+    def test_stdout(self, out, asked):
+        shop.greet()
+        self.assertEqual(out.getvalue(), "Hello, Cy\n")
+    def test_open(self):
+        with patch("builtins.open", mock_open(read_data="one\n two\n")) as m:
+            self.assertEqual(shop.lines("a.txt"), ["one", "two"])
+        m.assert_called_once_with("a.txt", encoding="utf-8")
+        with patch("shop.open", mock_open(), create=True) as m:
+            shop.save("b.json", {"a": 1})
+        m.assert_called_once_with("b.json", "w")
+        self.assertEqual("".join(c.args[0] for c in m().write.call_args_list), '{"a": 1}')
+    @patch("time.sleep")
+    def test_sleep(self, sleep):
+        self.assertEqual(shop.wait(), "waited"); sleep.assert_called_once_with(100)
+    @patch("shop.time.sleep", return_value=None)
+    def test_sleep2(self, sleep): shop.wait(); self.assertTrue(sleep.called)
+    @patch("random.randint", return_value=6)
+    def test_dice(self, r): self.assertEqual(shop.dice(), 6); r.assert_called_with(1, 6)
+    @patch("shop.random")
+    def test_module(self, r): r.randint.return_value = 4; self.assertEqual(shop.dice(), 4)
+    @patch("shop.datetime")
+    @patch("shop.date")
+    def test_dates(self, d, dt):
+        d.today.return_value.isoformat.return_value = "2020-01-02"; dt.now.return_value.year = 1999
+        self.assertEqual((shop.today(), shop.stamp()), ("2020-01-02", 1999))
+    @patch.dict(os.environ, {"HOME": "/there", "X": "y"})
+    @patch("os.getcwd", return_value="/cwd")
+    @patch("os.path.exists", return_value=True)
+    def test_system(self, exists, cwd):
+        self.assertEqual(shop.home(), ("/there", "/cwd", True)); self.assertEqual(os.environ["X"], "y")
+    def test_environ(self): self.assertNotIn("X", os.environ)
+    @patch("subprocess.run")
+    def test_run(self, run):
+        run.return_value = Mock(stdout="files", returncode=0)
+        self.assertEqual(shop.run(), "files"); self.assertEqual(run.call_args.args[0], ["ls"]); self.assertTrue(run.call_args.kwargs["text"])
+    @patch("shop.subprocess.run", return_value=MagicMock(stdout="x"))
+    def test_run2(self, run): self.assertEqual(shop.run(), "x")
+    @patch("pathlib.Path.read_text", return_value="content")
+    def test_path(self, r): self.assertEqual(shop.text("nowhere.txt"), "content"); r.assert_called_once_with()
+    def test_multiple(self):
+        with patch.multiple("shop", RATE=1, price=DEFAULT) as m:
+            m["price"].return_value = 3
+            self.assertEqual(shop.with_tax("x"), 6)
+        self.assertEqual(shop.RATE, 0.1)
+    def test_notify(self):
+        s = Mock(); shop.notify(s, ["a", "b"])
+        s.send.assert_has_calls([call(to="a", body="hi"), call(to="b", body=ANY)]); self.assertEqual(s.send.call_count, 2)
+    def test_start(self):
+        p = patch("shop.price"); m = p.start(); self.addCleanup(p.stop); m.return_value = 1
+        self.assertEqual(shop.with_tax("x"), 1.1)
+    def test_wrong(self):
+        with self.assertRaises(AttributeError) as c:
+            with patch("shop.nothing"): pass
+        self.assertIn("does not have the attribute 'nothing'", str(c.exception))
+        with self.assertRaises(ModuleNotFoundError) as c:
+            with patch("nowhere.at_all"): pass
+        self.assertEqual(str(c.exception), "No module named 'nowhere'")
+        with self.assertRaises(TypeError) as c: patch("x")
+        self.assertEqual(str(c.exception), "Need a valid target to patch. You supplied: 'x'")
+    def test_dict(self):
+        d = {"a": 1, "b": 2}
+        with patch.dict(d, {"b": 3}, c=4) as e: self.assertEqual(d, {"a": 1, "b": 3, "c": 4}); self.assertIs(d, e)
+        self.assertEqual(d, {"a": 1, "b": 2})
+        with patch.dict(d, clear=True): self.assertEqual(d, {})
+        self.assertEqual(d, {"a": 1, "b": 2})
+
+RATE = 2
+def double(x): return x * RATE
+def local(): return double(4)
+@patch(f"{__name__}.double", return_value="patched")
+class All(unittest.TestCase):
+    def test_one(self, d): self.assertEqual(local(), "patched"); d.assert_called_once_with(4)
+    def test_two(self, d): self.assertIs(double, d)
+    @patch("__main__.RATE", 10)
+    def test_three(self, d): self.assertEqual(RATE, 10)
+    def helper(self): return double(1)
+    def test_four(self, d): self.assertEqual(self.helper(), "patched")
+class After(unittest.TestCase):
+    def test_after(self): self.assertEqual(local(), 8)
+class Later(unittest.IsolatedAsyncioTestCase):
+    async def test_async(self):
+        m = AsyncMock(return_value=3); self.assertEqual(await m(1), 3); m.assert_awaited_once_with(1)
+        m = AsyncMock(side_effect=ValueError("bad"))
+        with self.assertRaises(ValueError): await m()
+        m = MagicMock(); m.__aenter__.return_value = "in"
+        async with m as x: self.assertEqual(x, "in")
+        m.__aiter__.return_value = [1, 2]
+        self.assertEqual([x async for x in m], [1, 2])
+        m = AsyncMock(side_effect=[1, 2]); self.assertEqual([await m(), await m()], [1, 2])
+        with self.assertRaises(StopAsyncIteration): await m()
+        with self.assertRaises(AssertionError) as c: AsyncMock().assert_awaited()
+        self.assertEqual(str(c.exception), "Expected mock to have been awaited.")
+    @patch("asyncio.sleep", new_callable=AsyncMock)
+    async def test_sleep(self, sleep): await asyncio.sleep(50); sleep.assert_awaited_with(50)
+old, sys.stderr = sys.stderr, io.StringIO()
+unittest.main(verbosity=2, exit=False)
+text, sys.stderr = sys.stderr.getvalue(), old
+print(re.sub(r"(Ran \d+ tests) in [\d.]+s", r"\1", text).rstrip())
++++ shop.py
+import json, os, random, subprocess, sys, time
+from datetime import date, datetime
+from pathlib import Path
+
+RATE = 0.1
+def fetch(url): raise OSError("no network")
+def price(name): return fetch("https://example.com/" + name)["price"]
+def with_tax(name): return round(price(name) * (1 + RATE), 2)
+class Client:
+    timeout = 30
+    def __init__(self, key): self.key = key
+    def get(self, path): raise OSError("no network: " + path)
+    def user(self, n): return self.get(f"/users/{n}")["name"]
+def greet():
+    name = input("Name? ")
+    print("Hello,", name)
+    return name
+def lines(path):
+    with open(path, encoding="utf-8") as f: return [x.strip() for x in f]
+def save(path, data):
+    with open(path, "w") as f: json.dump(data, f)
+def wait(): time.sleep(100); return "waited"
+def dice(): return random.randint(1, 6)
+def today(): return date.today().isoformat()
+def stamp(): return datetime.now().year
+def home(): return os.environ["HOME"], os.getcwd(), os.path.exists("/none")
+def run(): return subprocess.run(["ls"], capture_output=True, text=True).stdout
+def text(p): return Path(p).read_text()
+def notify(sender, users):
+    for u in users: sender.send(to=u, body="hi")
+---
+test_after (__main__.After.test_after) ... ok
+test_four (__main__.All.test_four) ... ok
+test_one (__main__.All.test_one) ... ok
+test_three (__main__.All.test_three) ... ok
+test_two (__main__.All.test_two) ... ok
+test_async (__main__.Later.test_async) ... ok
+test_sleep (__main__.Later.test_sleep) ... ok
+test_autospec (__main__.Names.test_autospec) ... ok
+test_class (__main__.Names.test_class) ... ok
+test_dates (__main__.Names.test_dates) ... ok
+test_dice (__main__.Names.test_dice) ... ok
+test_dict (__main__.Names.test_dict) ... ok
+test_environ (__main__.Names.test_environ) ... ok
+test_fetch (__main__.Names.test_fetch) ... ok
+test_input (__main__.Names.test_input) ... ok
+test_method (__main__.Names.test_method) ... ok
+test_module (__main__.Names.test_module) ... ok
+test_multiple (__main__.Names.test_multiple) ... ok
+test_notify (__main__.Names.test_notify) ... ok
+test_open (__main__.Names.test_open) ... ok
+test_path (__main__.Names.test_path) ... ok
+test_rate (__main__.Names.test_rate) ... ok
+test_restored (__main__.Names.test_restored) ... ok
+test_run (__main__.Names.test_run) ... ok
+test_run2 (__main__.Names.test_run2) ... ok
+test_sleep (__main__.Names.test_sleep) ... ok
+test_sleep2 (__main__.Names.test_sleep2) ... ok
+test_start (__main__.Names.test_start) ... ok
+test_stdout (__main__.Names.test_stdout) ... ok
+test_system (__main__.Names.test_system) ... ok
+test_wrong (__main__.Names.test_wrong) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests
+
+OK

@@ -1,0 +1,132 @@
+# Lists, texts and ranges: positions and parts.
+
+=== positions start at 1; below 0 they count from the end
+xs = [10, 20, 30]
+print(xs[1], xs[3], xs[-1], xs[-3], "hello"[1], "hello"[-1], (4..6)[2])
+---
+10 30 30 10 h o 5
+=== there is no position 0
+print([1, 2][0])
+---
+error[index]: positions start at 1 (there is no [0])
+  line 1
+=== a position after the end
+print([1, 2][3])
+---
+error[index]: position 3 is out of range (there are 2 items)
+  line 1
+=== a position in an empty list
+print([][1])
+---
+error[index]: it is empty, so there is no position 1
+  line 1
+=== a position that is no number
+print([1, 2]["a"])
+---
+error[type]: positions must be whole numbers (not "a")
+  line 1
+=== parts
+xs = [1, 2, 3, 4, 5]
+print(xs[2..3], xs[2..<3], xs[-2..-1], xs[2..100], xs[3..2], "hello"[2..4], (3..9)[2..3])
+---
+[2, 3] [2] [4, 5] [2, 3, 4, 5] [] ell 4..5
+=== two names for one list
+a = [1]
+b = a
+push(b, 2)
+print(a, a == b)
+c = a + []
+push(c, 3)
+print(a, c)
+---
+[1, 2] true
+[1, 2] [1, 2, 3]
+=== changing an item
+xs = [1, 2, 3]
+xs[2] = "b"
+xs[-1] += 10
+print(xs)
+---
+[1, "b", 13]
+=== changing an item that is not there
+xs = [1]
+xs[2] = 5
+---
+error[index]: position 2 is out of range (there is 1 item)
+  line 2
+=== texts cannot be changed in place
+let s = "a"
+s[1] = "b"
+---
+error[type]: strings cannot be changed in place
+  line 2
+=== nothing can be set in a number
+x = 5
+x[1] = 2
+---
+error[type]: cannot assign into a number with [ ]
+  line 2
+=== a range is the list of its numbers
+r = 2..4
+print(r, r == [2, 3, 4], len(r), 3 in r, type(r), join(r, "-"), r + [], reverse(r), 5..1, len(5..1))
+print((1..2) + (3..4), [0] + (1..2), (1..2) * 2, "a" + (1..2))
+---
+2..4 true 3 true list 2-3-4 [2, 3, 4] [4, 3, 2] 5..1 0
+[1, 2, 3, 4] [0, 1, 2] [1, 2, 1, 2] a1..2
+=== ranges need whole numbers
+print(1.."a")
+---
+error[type]: range ends must be whole numbers (not "a")
+  line 1
+=== repeating
+print([1, 2] * 2, [0] * 3, "ab" * 0)
+---
+[1, 2, 1, 2] [0, 0, 0] 
+=== repeating a number of times below 0
+print("ab" * -1)
+---
+error[type]: the repeat count must be a whole number ≥ 0 (not -1)
+  line 1
+=== a list repeated has the same items
+x = [[1]] * 2
+push(x[1], 5)
+print(x)
+---
+[[1, 5], [1, 5]]
+=== a loop goes over a copy
+xs = [1, 2]
+for x in xs {
+  push(xs, x * 10)
+}
+print(xs)
+---
+[1, 2, 10, 20]
+=== maps keep the order in which keys were added
+m = {b: 1, a: 2}
+m.c = 3
+m.b = 9
+print(m, keys(m), values(m), "a" in m, "z" in m)
+remove(m, "b")
+m.b = 1
+print(m)
+---
+{b: 9, a: 2, c: 3} ["b", "a", "c"] [9, 2, 3] true false
+{a: 2, c: 3, b: 1}
+=== a number is a key too
+m = {"1": "one"}
+m[2] = "two"
+print(m, m[1], m["2"])
+---
+{"1": "one", "2": "two"} one two
+=== other values are no keys
+m = {}
+m[[1]] = 2
+---
+error[type]: map keys must be strings (not a list)
+  line 2
+=== a key that is not there
+m = {a: 1}
+print(m["b"])
+---
+error[name]: the map has no key 'b'
+  line 2

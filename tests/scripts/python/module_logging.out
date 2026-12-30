@@ -1,0 +1,72 @@
+WARNING:root:before any setting
+<RootLogger root (WARNING)> [<StreamHandler <stdout> (NOTSET)>] 30
+DEBUG   |root|module_logging.py:13|<module>|module_logging| a
+INFO    |root|module_logging.py:13|<module>|module_logging| b 1 x
+ERROR   |root|module_logging.py:13|<module>|module_logging| c 5
+CRITICAL|root|module_logging.py:13|<module>|module_logging| d
+Level 25|root|module_logging.py:13|<module>|module_logging| e
+INFO    |root|module_logging.py:13|<module>|module_logging| f
+WARNING |root|module_logging.py:13|<module>|module_logging| 100%
+DEBUG   |helper|module_logging.py:6|work|module_logging| working on 5
+INFO    |helper|module_logging.py:6|work|module_logging| done {'n': 5}
+DEBUG   |helper|module_logging.py:6|work|module_logging| working on 0
+INFO    |helper|module_logging.py:6|work|module_logging| done {'n': 0}
+ERROR   |helper|module_logging.py:8|work|module_logging| cannot divide
+Traceback (most recent call last):
+  File "module_logging.py", line 7, in work
+    try: return 10 // n
+                ~~~^^~~
+ZeroDivisionError: integer division or modulo by zero
+INFO    |root|module_logging.py:16|f|module_logging| in f
+WARNING |app.db|module_logging.py:17|<module>|module_logging| level up
+<Logger app.db (DEBUG)> app.db <RootLogger root (DEBUG)> 10 True 0 <Logger app (DEBUG)> <Logger app (DEBUG)> True app.db.x True
+ERROR   |app.db|module_logging.py:19|<module>|module_logging| seen
+'  WARNING high [1]\n    ERROR own\n' 30 WARNING
+[me] shown
+[me] stays
+<LogRecord: n, 20, /a/b/c.py, 7, "hello %s"> hello you c.py c fn INFO hello you n /a/b/c.py 'hello you' 020
+1970-01-01 00:00:00,500 hello you
+00:00
+INFO: to a file é
+DEBUG: two
+lines
+ log.txt (NOTSET)>
+INFO ann x
+WARNING bob y 1
+DEBUG bob z
+<LoggerAdapter app (Level 5)>
+TRACE - fine
+TRACE 5 Level 17 Level X [('CRITICAL', 50), ('DEBUG', 10), ('ERROR', 40), ('FATAL', 50), ('INFO', 20), ('NOTSET', 0), ('TRACE', 5), ('WARN', 30), ('WARNING', 30)]
+('ValueError', "Unknown level: 'loud'") ('TypeError', 'Level not an integer or a valid string: 1.5') ('ValueError', "Invalid format 'no fields' for '%' style") ('ValueError', 'Style must be one of: %,{,$') ('ValueError', "invalid format: Single '{' encountered in format string") ('ValueError', 'invalid format: no fields') ('ValueError', 'invalid format: no fields') ('TypeError', 'A logger name must be a string') ('KeyError', '"Attempt to overwrite \'message\' in LogRecord"') ('KeyError', '"Attempt to overwrite \'name\' in LogRecord"') ('ValueError', "'stream' and 'filename' should not be specified together") ('ValueError', 'Unrecognised argument(s): foo') ('ValueError', "'stream' or 'filename' should not be specified together with 'handlers'") ('TypeError', 'level must be an integer')
+CRITICAL:root:on
+5 %(levelname)s:%(message)s
+ERROR:with trace
+Traceback (most recent call last):
+  File "module_logging.py", line 43, in <module>
+    try: {}["k"]
+         ~~^^^^^
+KeyError: 'k'
+ERROR:with e
+Traceback (most recent call last):
+  File "module_logging.py", line 43, in <module>
+    try: {}["k"]
+         ~~^^^^^
+KeyError: 'k'
+ERROR:exc 1
+Traceback (most recent call last):
+  File "module_logging.py", line 43, in <module>
+    try: {}["k"]
+         ~~^^^^^
+KeyError: 'k'
+ERROR:nothing
+NoneType: None
+ERROR:stack
+Stack (most recent call last):
+  File "module_logging.py", line 45, in <module>
+    logging.exception("nothing"); logging.error("stack", stack_info=True)
+WARNING:module_logging.py:46: UserWarning: careful
+  logging.captureWarnings(True); import warnings; warnings.warn("careful"); logging.captureWarnings(False)
+
+ERROR:to mine
+[('ERROR', 'to mine')] <Mine (NOTSET)>
+[<NullHandler (NOTSET)>] frozenset() <_StderrHandler <stdout> (WARNING)> ['app.db']

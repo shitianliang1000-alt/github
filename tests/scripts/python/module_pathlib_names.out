@@ -1,0 +1,612 @@
+'' . PurePosixPath('.') () '' '' '' '' '' '' [] . [] False . b'.' . 0 ValueError relative path can't be expressed as a file URI
+   ValueError PurePosixPath('.') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PurePosixPath('.') has an empty name ValueError Invalid name '' ValueError PurePosixPath('.') has an empty name ValueError PurePosixPath('.') has an empty name ValueError PurePosixPath('.') has an empty name ValueError PurePosixPath('.') has an empty name PurePosixPath('u/v') w w False True
+'' . PureWindowsPath('.') () '' '' '' '' '' '' [] . [] False . b'.' . 0 ValueError relative path can't be expressed as a file URI
+   ValueError PureWindowsPath('.') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PureWindowsPath('.') has an empty name ValueError Invalid name '' ValueError PureWindowsPath('.') has an empty name ValueError PureWindowsPath('.') has an empty name ValueError PureWindowsPath('.') has an empty name ValueError PureWindowsPath('.') has an empty name PureWindowsPath('u/v') w w False True
+'.' . PurePosixPath('.') () '' '' '' '' '' '' [] . [] False . b'.' . 0 ValueError relative path can't be expressed as a file URI
+   ValueError PurePosixPath('.') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PurePosixPath('.') has an empty name ValueError Invalid name '' ValueError PurePosixPath('.') has an empty name ValueError PurePosixPath('.') has an empty name ValueError PurePosixPath('.') has an empty name ValueError PurePosixPath('.') has an empty name PurePosixPath('u/v') w w True True
+'.' . PureWindowsPath('.') () '' '' '' '' '' '' [] . [] False . b'.' . 0 ValueError relative path can't be expressed as a file URI
+   ValueError PureWindowsPath('.') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PureWindowsPath('.') has an empty name ValueError Invalid name '' ValueError PureWindowsPath('.') has an empty name ValueError PureWindowsPath('.') has an empty name ValueError PureWindowsPath('.') has an empty name ValueError PureWindowsPath('.') has an empty name PureWindowsPath('u/v') w w True True
+'a' a PurePosixPath('a') ('a',) '' '' '' 'a' 'a' '' [] . [PurePosixPath('.')] False a b'a' a 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('a.k') PurePosixPath('a') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('a/u/v') a/w w/a True True
+'a' a PureWindowsPath('a') ('a',) '' '' '' 'a' 'a' '' [] . [PureWindowsPath('.')] False a b'a' a 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('s') ValueError Invalid name '' PureWindowsPath('a.k') PureWindowsPath('a') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('a/u/v') a\w w\a True True
+'a/b.txt' a/b.txt PurePosixPath('a/b.txt') ('a', 'b.txt') '' '' '' 'b.txt' 'b' '.txt' ['.txt'] a [PurePosixPath('a'), PurePosixPath('.')] False a/b.txt b'a/b.txt' a/b.txt 2 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('a/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('a/s.txt') ValueError PurePosixPath('a/b.txt') has a non-empty suffix PurePosixPath('a/b.k') PurePosixPath('a/b') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('a/b.txt/u/v') a/b.txt/w w/a/b.txt True True
+'a/b.txt' a\b.txt PureWindowsPath('a/b.txt') ('a', 'b.txt') '' '' '' 'b.txt' 'b' '.txt' ['.txt'] a [PureWindowsPath('a'), PureWindowsPath('.')] False a/b.txt b'a\\b.txt' a\b.txt 2 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('a/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('a/s.txt') ValueError PureWindowsPath('a/b.txt') has a non-empty suffix PureWindowsPath('a/b.k') PureWindowsPath('a/b') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('a/b.txt/u/v') a\b.txt\w w\a\b.txt True True
+'/a/b/c.tar.gz' /a/b/c.tar.gz PurePosixPath('/a/b/c.tar.gz') ('/', 'a', 'b', 'c.tar.gz') '' '/' '/' 'c.tar.gz' 'c.tar' '.gz' ['.tar', '.gz'] /a/b [PurePosixPath('/a/b'), PurePosixPath('/a'), PurePosixPath('/')] True /a/b/c.tar.gz b'/a/b/c.tar.gz' /a/b/c.tar.gz 3 'file:///a/b/c.tar.gz'
+   PurePosixPath('/a/b/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('/a/b/s.gz') ValueError PurePosixPath('/a/b/c.tar.gz') has a non-empty suffix PurePosixPath('/a/b/c.tar.k') PurePosixPath('/a/b/c.tar') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('/a/b/c.tar.gz/u/v') /a/b/c.tar.gz/w /a/b/c.tar.gz True True
+'/a/b/c.tar.gz' \a\b\c.tar.gz PureWindowsPath('/a/b/c.tar.gz') ('\\', 'a', 'b', 'c.tar.gz') '' '\\' '\\' 'c.tar.gz' 'c.tar' '.gz' ['.tar', '.gz'] \a\b [PureWindowsPath('/a/b'), PureWindowsPath('/a'), PureWindowsPath('/')] False /a/b/c.tar.gz b'\\a\\b\\c.tar.gz' \a\b\c.tar.gz 3 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('/a/b/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('/a/b/s.gz') ValueError PureWindowsPath('/a/b/c.tar.gz') has a non-empty suffix PureWindowsPath('/a/b/c.tar.k') PureWindowsPath('/a/b/c.tar') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('/a/b/c.tar.gz/u/v') \a\b\c.tar.gz\w \a\b\c.tar.gz True True
+'//a/b' //a/b PurePosixPath('//a/b') ('//', 'a', 'b') '' '//' '//' 'b' 'b' '' [] //a [PurePosixPath('//a'), PurePosixPath('//')] True //a/b b'//a/b' //a/b 2 'file:////a/b'
+   PurePosixPath('//a/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('//a/s') ValueError Invalid name '' PurePosixPath('//a/b.k') PurePosixPath('//a/b') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('//a/b/u/v') //a/b/w //a/b True True
+'//a/b' \\a\b\ PureWindowsPath('//a/b/') ('\\\\a\\b\\',) '\\\\a\\b' '\\' '\\\\a\\b\\' '' '' '' [] \\a\b\ [] True //a/b/ b'\\\\a\\b\\' \\a\b\ 0 'file://a/b/'
+   ValueError PureWindowsPath('//a/b/') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PureWindowsPath('//a/b/') has an empty name ValueError Invalid name '' ValueError PureWindowsPath('//a/b/') has an empty name ValueError PureWindowsPath('//a/b/') has an empty name ValueError PureWindowsPath('//a/b/') has an empty name ValueError PureWindowsPath('//a/b/') has an empty name PureWindowsPath('//a/b/u/v') \\a\b\w \\a\b\ True True
+'///a' /a PurePosixPath('/a') ('/', 'a') '' '/' '/' 'a' 'a' '' [] / [PurePosixPath('/')] True /a b'/a' /a 1 'file:///a'
+   PurePosixPath('/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('/s') ValueError Invalid name '' PurePosixPath('/a.k') PurePosixPath('/a') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('/a/u/v') /a/w /a True True
+'///a' \\\a PureWindowsPath('///a') ('\\\\\\a',) '\\\\\\a' '' '\\\\\\a' '' '' '' [] \\\a [] True ///a b'\\\\\\a' \\\a 0 'file:///a'
+   ValueError PureWindowsPath('///a') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PureWindowsPath('///a') has an empty name ValueError Invalid name '' ValueError PureWindowsPath('///a') has an empty name ValueError PureWindowsPath('///a') has an empty name ValueError PureWindowsPath('///a') has an empty name ValueError PureWindowsPath('///a') has an empty name PureWindowsPath('///a/u/v') \\\a\w \\\a False True
+'a//b/./c/' a/b/c PurePosixPath('a/b/c') ('a', 'b', 'c') '' '' '' 'c' 'c' '' [] a/b [PurePosixPath('a/b'), PurePosixPath('a'), PurePosixPath('.')] False a/b/c b'a/b/c' a/b/c 3 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('a/b/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('a/b/s') ValueError Invalid name '' PurePosixPath('a/b/c.k') PurePosixPath('a/b/c') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('a/b/c/u/v') a/b/c/w w/a/b/c True True
+'a//b/./c/' a\b\c PureWindowsPath('a/b/c') ('a', 'b', 'c') '' '' '' 'c' 'c' '' [] a\b [PureWindowsPath('a/b'), PureWindowsPath('a'), PureWindowsPath('.')] False a/b/c b'a\\b\\c' a\b\c 3 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('a/b/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('a/b/s') ValueError Invalid name '' PureWindowsPath('a/b/c.k') PureWindowsPath('a/b/c') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('a/b/c/u/v') a\b\c\w w\a\b\c True True
+'a/../b' a/../b PurePosixPath('a/../b') ('a', '..', 'b') '' '' '' 'b' 'b' '' [] a/.. [PurePosixPath('a/..'), PurePosixPath('a'), PurePosixPath('.')] False a/../b b'a/../b' a/../b 3 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('a/../z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('a/../s') ValueError Invalid name '' PurePosixPath('a/../b.k') PurePosixPath('a/../b') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('a/../b/u/v') a/../b/w w/a/../b True True
+'a/../b' a\..\b PureWindowsPath('a/../b') ('a', '..', 'b') '' '' '' 'b' 'b' '' [] a\.. [PureWindowsPath('a/..'), PureWindowsPath('a'), PureWindowsPath('.')] False a/../b b'a\\..\\b' a\..\b 3 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('a/../z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('a/../s') ValueError Invalid name '' PureWindowsPath('a/../b.k') PureWindowsPath('a/../b') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('a/../b/u/v') a\..\b\w w\a\..\b True True
+'.hid' .hid PurePosixPath('.hid') ('.hid',) '' '' '' '.hid' '.hid' '' [] . [PurePosixPath('.')] False .hid b'.hid' .hid 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('.hid.k') PurePosixPath('.hid') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('.hid/u/v') .hid/w w/.hid True True
+'.hid' .hid PureWindowsPath('.hid') ('.hid',) '' '' '' '.hid' '.hid' '' [] . [PureWindowsPath('.')] False .hid b'.hid' .hid 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('s') ValueError Invalid name '' PureWindowsPath('.hid.k') PureWindowsPath('.hid') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('.hid/u/v') .hid\w w\.hid True True
+'a.' a. PurePosixPath('a.') ('a.',) '' '' '' 'a.' 'a.' '' [] . [PurePosixPath('.')] False a. b'a.' a. 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('a..k') PurePosixPath('a.') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('a./u/v') a./w w/a. True True
+'a.' a. PureWindowsPath('a.') ('a.',) '' '' '' 'a.' 'a.' '' [] . [PureWindowsPath('.')] False a. b'a.' a. 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('s') ValueError Invalid name '' PureWindowsPath('a..k') PureWindowsPath('a.') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('a./u/v') a.\w w\a. True True
+'a..b' a..b PurePosixPath('a..b') ('a..b',) '' '' '' 'a..b' 'a.' '.b' ['.', '.b'] . [PurePosixPath('.')] False a..b b'a..b' a..b 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s.b') ValueError PurePosixPath('a..b') has a non-empty suffix PurePosixPath('a..k') PurePosixPath('a.') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('a..b/u/v') a..b/w w/a..b True True
+'a..b' a..b PureWindowsPath('a..b') ('a..b',) '' '' '' 'a..b' 'a.' '.b' ['.', '.b'] . [PureWindowsPath('.')] False a..b b'a..b' a..b 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('s.b') ValueError PureWindowsPath('a..b') has a non-empty suffix PureWindowsPath('a..k') PureWindowsPath('a.') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('a..b/u/v') a..b\w w\a..b True True
+'..' .. PurePosixPath('..') ('..',) '' '' '' '..' '..' '' [] . [PurePosixPath('.')] False .. b'..' .. 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('...k') PurePosixPath('..') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('../u/v') ../w w/.. True True
+'..' .. PureWindowsPath('..') ('..',) '' '' '' '..' '..' '' [] . [PureWindowsPath('.')] False .. b'..' .. 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('s') ValueError Invalid name '' PureWindowsPath('...k') PureWindowsPath('..') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('../u/v') ..\w w\.. True True
+'/' / PurePosixPath('/') ('/',) '' '/' '/' '' '' '' [] / [] True / b'/' / 0 'file:///'
+   ValueError PurePosixPath('/') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PurePosixPath('/') has an empty name ValueError Invalid name '' ValueError PurePosixPath('/') has an empty name ValueError PurePosixPath('/') has an empty name ValueError PurePosixPath('/') has an empty name ValueError PurePosixPath('/') has an empty name PurePosixPath('/u/v') /w / False True
+'/' \ PureWindowsPath('/') ('\\',) '' '\\' '\\' '' '' '' [] \ [] False / b'\\' \ 0 ValueError relative path can't be expressed as a file URI
+   ValueError PureWindowsPath('/') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PureWindowsPath('/') has an empty name ValueError Invalid name '' ValueError PureWindowsPath('/') has an empty name ValueError PureWindowsPath('/') has an empty name ValueError PureWindowsPath('/') has an empty name ValueError PureWindowsPath('/') has an empty name PureWindowsPath('/u/v') \w \ False True
+'a b.x y' a b.x y PurePosixPath('a b.x y') ('a b.x y',) '' '' '' 'a b.x y' 'a b' '.x y' ['.x y'] . [PurePosixPath('.')] False a b.x y b'a b.x y' a b.x y 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s.x y') ValueError PurePosixPath('a b.x y') has a non-empty suffix PurePosixPath('a b.k') PurePosixPath('a b') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('a b.x y/u/v') a b.x y/w w/a b.x y True True
+'a b.x y' a b.x y PureWindowsPath('a b.x y') ('a b.x y',) '' '' '' 'a b.x y' 'a b' '.x y' ['.x y'] . [PureWindowsPath('.')] False a b.x y b'a b.x y' a b.x y 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('s.x y') ValueError PureWindowsPath('a b.x y') has a non-empty suffix PureWindowsPath('a b.k') PureWindowsPath('a b') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('a b.x y/u/v') a b.x y\w w\a b.x y True True
+'日本/語.txt' 日本/語.txt PurePosixPath('日本/語.txt') ('日本', '語.txt') '' '' '' '語.txt' '語' '.txt' ['.txt'] 日本 [PurePosixPath('日本'), PurePosixPath('.')] False 日本/語.txt b'\xe6\x97\xa5\xe6\x9c\xac/\xe8\xaa\x9e.txt' 日本/語.txt 2 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('日本/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('日本/s.txt') ValueError PurePosixPath('日本/語.txt') has a non-empty suffix PurePosixPath('日本/語.k') PurePosixPath('日本/語') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('日本/語.txt/u/v') 日本/語.txt/w w/日本/語.txt True True
+'日本/語.txt' 日本\語.txt PureWindowsPath('日本/語.txt') ('日本', '語.txt') '' '' '' '語.txt' '語' '.txt' ['.txt'] 日本 [PureWindowsPath('日本'), PureWindowsPath('.')] False 日本/語.txt b'\xe6\x97\xa5\xe6\x9c\xac\\\xe8\xaa\x9e.txt' 日本\語.txt 2 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('日本/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('日本/s.txt') ValueError PureWindowsPath('日本/語.txt') has a non-empty suffix PureWindowsPath('日本/語.k') PureWindowsPath('日本/語') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('日本/語.txt/u/v') 日本\語.txt\w w\日本\語.txt True True
+'C:\\a\\b.txt' C:\a\b.txt PurePosixPath('C:\\a\\b.txt') ('C:\\a\\b.txt',) '' '' '' 'C:\\a\\b.txt' 'C:\\a\\b' '.txt' ['.txt'] . [PurePosixPath('.')] False C:\a\b.txt b'C:\\a\\b.txt' C:\a\b.txt 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s.txt') ValueError PurePosixPath('C:\\a\\b.txt') has a non-empty suffix PurePosixPath('C:\\a\\b.k') PurePosixPath('C:\\a\\b') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('C:\\a\\b.txt/u/v') C:\a\b.txt/w w/C:\a\b.txt True True
+'C:\\a\\b.txt' C:\a\b.txt PureWindowsPath('C:/a/b.txt') ('C:\\', 'a', 'b.txt') 'C:' '\\' 'C:\\' 'b.txt' 'b' '.txt' ['.txt'] C:\a [PureWindowsPath('C:/a'), PureWindowsPath('C:/')] True C:/a/b.txt b'C:\\a\\b.txt' C:\a\b.txt 2 'file:///C:/a/b.txt'
+   PureWindowsPath('C:/a/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('C:/a/s.txt') ValueError PureWindowsPath('C:/a/b.txt') has a non-empty suffix PureWindowsPath('C:/a/b.k') PureWindowsPath('C:/a/b') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('C:/a/b.txt/u/v') C:\a\b.txt\w C:\a\b.txt True True
+'c:a' c:a PurePosixPath('c:a') ('c:a',) '' '' '' 'c:a' 'c:a' '' [] . [PurePosixPath('.')] False c:a b'c:a' c:a 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('c:a.k') PurePosixPath('c:a') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('c:a/u/v') c:a/w w/c:a True True
+'c:a' c:a PureWindowsPath('c:a') ('c:', 'a') 'c:' '' 'c:' 'a' 'a' '' [] c: [PureWindowsPath('c:')] False c:a b'c:a' c:a 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('c:z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('c:s') ValueError Invalid name '' PureWindowsPath('c:a.k') PureWindowsPath('c:a') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('c:a/u/v') c:a\w c:a True True
+'\\\\s\\sh\\x.y' \\s\sh\x.y PurePosixPath('\\\\s\\sh\\x.y') ('\\\\s\\sh\\x.y',) '' '' '' '\\\\s\\sh\\x.y' '\\\\s\\sh\\x' '.y' ['.y'] . [PurePosixPath('.')] False \\s\sh\x.y b'\\\\s\\sh\\x.y' \\s\sh\x.y 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s.y') ValueError PurePosixPath('\\\\s\\sh\\x.y') has a non-empty suffix PurePosixPath('\\\\s\\sh\\x.k') PurePosixPath('\\\\s\\sh\\x') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('\\\\s\\sh\\x.y/u/v') \\s\sh\x.y/w w/\\s\sh\x.y True True
+'\\\\s\\sh\\x.y' \\s\sh\x.y PureWindowsPath('//s/sh/x.y') ('\\\\s\\sh\\', 'x.y') '\\\\s\\sh' '\\' '\\\\s\\sh\\' 'x.y' 'x' '.y' ['.y'] \\s\sh\ [PureWindowsPath('//s/sh/')] True //s/sh/x.y b'\\\\s\\sh\\x.y' \\s\sh\x.y 1 'file://s/sh/x.y'
+   PureWindowsPath('//s/sh/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('//s/sh/s.y') ValueError PureWindowsPath('//s/sh/x.y') has a non-empty suffix PureWindowsPath('//s/sh/x.k') PureWindowsPath('//s/sh/x') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('//s/sh/x.y/u/v') \\s\sh\x.y\w \\s\sh\x.y True True
+'\\a' \a PurePosixPath('\\a') ('\\a',) '' '' '' '\\a' '\\a' '' [] . [PurePosixPath('.')] False \a b'\\a' \a 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('\\a.k') PurePosixPath('\\a') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('\\a/u/v') \a/w w/\a True True
+'\\a' \a PureWindowsPath('/a') ('\\', 'a') '' '\\' '\\' 'a' 'a' '' [] \ [PureWindowsPath('/')] False /a b'\\a' \a 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('/s') ValueError Invalid name '' PureWindowsPath('/a.k') PureWindowsPath('/a') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('/a/u/v') \a\w \a True True
+'C:' C: PurePosixPath('C:') ('C:',) '' '' '' 'C:' 'C:' '' [] . [PurePosixPath('.')] False C: b'C:' C: 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('C:.k') PurePosixPath('C:') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('C:/u/v') C:/w w/C: True True
+'C:' C: PureWindowsPath('C:') ('C:',) 'C:' '' 'C:' '' '' '' [] C: [] False C: b'C:' C: 0 ValueError relative path can't be expressed as a file URI
+   ValueError PureWindowsPath('C:') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PureWindowsPath('C:') has an empty name ValueError Invalid name '' ValueError PureWindowsPath('C:') has an empty name ValueError PureWindowsPath('C:') has an empty name ValueError PureWindowsPath('C:') has an empty name ValueError PureWindowsPath('C:') has an empty name PureWindowsPath('C:u/v') C:w C: False True
+'C:/' C: PurePosixPath('C:') ('C:',) '' '' '' 'C:' 'C:' '' [] . [PurePosixPath('.')] False C: b'C:' C: 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('C:.k') PurePosixPath('C:') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('C:/u/v') C:/w w/C: True True
+'C:/' C:\ PureWindowsPath('C:/') ('C:\\',) 'C:' '\\' 'C:\\' '' '' '' [] C:\ [] True C:/ b'C:\\' C:\ 0 'file:///C:/'
+   ValueError PureWindowsPath('C:/') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PureWindowsPath('C:/') has an empty name ValueError Invalid name '' ValueError PureWindowsPath('C:/') has an empty name ValueError PureWindowsPath('C:/') has an empty name ValueError PureWindowsPath('C:/') has an empty name ValueError PureWindowsPath('C:/') has an empty name PureWindowsPath('C:/u/v') C:\w C:\ True True
+'\\\\s\\sh' \\s\sh PurePosixPath('\\\\s\\sh') ('\\\\s\\sh',) '' '' '' '\\\\s\\sh' '\\\\s\\sh' '' [] . [PurePosixPath('.')] False \\s\sh b'\\\\s\\sh' \\s\sh 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('\\\\s\\sh.k') PurePosixPath('\\\\s\\sh') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('\\\\s\\sh/u/v') \\s\sh/w w/\\s\sh True True
+'\\\\s\\sh' \\s\sh\ PureWindowsPath('//s/sh/') ('\\\\s\\sh\\',) '\\\\s\\sh' '\\' '\\\\s\\sh\\' '' '' '' [] \\s\sh\ [] True //s/sh/ b'\\\\s\\sh\\' \\s\sh\ 0 'file://s/sh/'
+   ValueError PureWindowsPath('//s/sh/') has an empty name ValueError Invalid name '' ValueError Invalid name 'a/b' ValueError PureWindowsPath('//s/sh/') has an empty name ValueError Invalid name '' ValueError PureWindowsPath('//s/sh/') has an empty name ValueError PureWindowsPath('//s/sh/') has an empty name ValueError PureWindowsPath('//s/sh/') has an empty name ValueError PureWindowsPath('//s/sh/') has an empty name PureWindowsPath('//s/sh/u/v') \\s\sh\w \\s\sh\ True True
+'.a.b' .a.b PurePosixPath('.a.b') ('.a.b',) '' '' '' '.a.b' '.a' '.b' ['.b'] . [PurePosixPath('.')] False .a.b b'.a.b' .a.b 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s.b') ValueError PurePosixPath('.a.b') has a non-empty suffix PurePosixPath('.a.k') PurePosixPath('.a') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('.a.b/u/v') .a.b/w w/.a.b True True
+'.a.b' .a.b PureWindowsPath('.a.b') ('.a.b',) '' '' '' '.a.b' '.a' '.b' ['.b'] . [PureWindowsPath('.')] False .a.b b'.a.b' .a.b 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('s.b') ValueError PureWindowsPath('.a.b') has a non-empty suffix PureWindowsPath('.a.k') PureWindowsPath('.a') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('.a.b/u/v') .a.b\w w\.a.b True True
+'a.b.' a.b. PurePosixPath('a.b.') ('a.b.',) '' '' '' 'a.b.' 'a.b.' '' [] . [PurePosixPath('.')] False a.b. b'a.b.' a.b. 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('a.b..k') PurePosixPath('a.b.') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('a.b./u/v') a.b./w w/a.b. True True
+'a.b.' a.b. PureWindowsPath('a.b.') ('a.b.',) '' '' '' 'a.b.' 'a.b.' '' [] . [PureWindowsPath('.')] False a.b. b'a.b.' a.b. 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('s') ValueError Invalid name '' PureWindowsPath('a.b..k') PureWindowsPath('a.b.') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('a.b./u/v') a.b.\w w\a.b. True True
+'...' ... PurePosixPath('...') ('...',) '' '' '' '...' '...' '' [] . [PurePosixPath('.')] False ... b'...' ... 1 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('s') ValueError Invalid name '' PurePosixPath('....k') PurePosixPath('...') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('.../u/v') .../w w/... True True
+'...' ... PureWindowsPath('...') ('...',) '' '' '' '...' '...' '' [] . [PureWindowsPath('.')] False ... b'...' ... 1 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('s') ValueError Invalid name '' PureWindowsPath('....k') PureWindowsPath('...') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('.../u/v') ...\w w\... True True
+'x/..' x/.. PurePosixPath('x/..') ('x', '..') '' '' '' '..' '..' '' [] x [PurePosixPath('x'), PurePosixPath('.')] False x/.. b'x/..' x/.. 2 ValueError relative path can't be expressed as a file URI
+   PurePosixPath('x/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PurePosixPath('x/s') ValueError Invalid name '' PurePosixPath('x/...k') PurePosixPath('x/..') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PurePosixPath('x/../u/v') x/../w w/x/.. True True
+'x/..' x\.. PureWindowsPath('x/..') ('x', '..') '' '' '' '..' '..' '' [] x [PureWindowsPath('x'), PureWindowsPath('.')] False x/.. b'x\\..' x\.. 2 ValueError relative path can't be expressed as a file URI
+   PureWindowsPath('x/z.q') ValueError Invalid name '' ValueError Invalid name 'a/b' PureWindowsPath('x/s') ValueError Invalid name '' PureWindowsPath('x/...k') PureWindowsPath('x/..') ValueError Invalid suffix 'k' ValueError Invalid suffix '.' PureWindowsPath('x/../u/v') x\..\w w\x\.. True True
+('a.b/a', './a/..', '', '/a.*') PurePosixPath a.b/a/a/.. a.b/a/a/.. ValueError 'a.b/a' is not in the subpath of 'a/..' ValueError '..' segment in 'a/..' cannot be walked False False False True False False False
+('a.b/a', './a/..', '', '/a.*') PureWindowsPath a.b\a\a\.. a.b\a\a\.. ValueError 'a.b\\a' is not in the subpath of 'a\\..' ValueError '..' segment in 'a\\..' cannot be walked False False False True False False False
+('b/./a', 'B', '../B', '**') PurePosixPath b/a/B b/a/B/../B ValueError 'b/a' is not in the subpath of 'B' PurePosixPath('../b/a') False False False True True True True
+('b/./a', 'B', '../B', '**') PureWindowsPath b\a\B b\a\B\..\B PureWindowsPath('a') PureWindowsPath('a') True False False True True True True
+('x*', '..', '', 'a.*') PurePosixPath x*/.. x*/.. ValueError 'x*' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False False False True False False False
+('x*', '..', '', 'a.*') PureWindowsPath x*\.. x*\.. ValueError 'x*' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False False False True False False False
+('..', '/', './.', 'a.*') PurePosixPath / / ValueError '..' is not in the subpath of '/' ValueError '..' and '/' have different anchors False False False True False False False
+('..', '/', './.', 'a.*') PureWindowsPath \ \ ValueError '..' is not in the subpath of '\\' ValueError '..' and '\\' have different anchors False False False True False False False
+('//a/a.b', '../..//', '', '?/[ab]') PurePosixPath //a/a.b/../.. //a/a.b/../.. ValueError '//a/a.b' is not in the subpath of '../..' ValueError '..' segment in '../..' cannot be walked False True False False False False False
+('//a/a.b', '../..//', '', '?/[ab]') PureWindowsPath \\a\a.b\..\.. \\a\a.b\..\.. ValueError '\\\\a\\a.b\\' is not in the subpath of '..\\..' ValueError '..' segment in '..\\..' cannot be walked False True False False False False False
+('', 'b//', '//x*', '//a/') PurePosixPath b //x* ValueError '.' is not in the subpath of 'b' PurePosixPath('..') False True False False False False False
+('', 'b//', '//x*', '//a/') PureWindowsPath b \\x* ValueError '.' is not in the subpath of 'b' PureWindowsPath('..') False True False False False False False
+('../a//', '', 'B/a', 'b///b') PurePosixPath ../a ../a/B/a PurePosixPath('../a') PurePosixPath('../a') True False False True False False False
+('../a//', '', 'B/a', 'b///b') PureWindowsPath ..\a ..\a\B\a PureWindowsPath('../a') PureWindowsPath('../a') True False False True False False False
+('', 'a/../.', '', '') PurePosixPath a/.. a/.. ValueError '.' is not in the subpath of 'a/..' ValueError '..' segment in 'a/..' cannot be walked False True False False ValueError empty pattern True ValueError empty pattern
+('', 'a/../.', '', '') PureWindowsPath a\.. a\.. ValueError '.' is not in the subpath of 'a\\..' ValueError '..' segment in 'a\\..' cannot be walked False True False False ValueError empty pattern True ValueError empty pattern
+('a.b//', 'b/a.b//', '', '**/a.*') PurePosixPath a.b/b/a.b a.b/b/a.b ValueError 'a.b' is not in the subpath of 'b/a.b' PurePosixPath('../../a.b') False True False False False True False
+('a.b//', 'b/a.b//', '', '**/a.*') PureWindowsPath a.b\b\a.b a.b\b\a.b ValueError 'a.b' is not in the subpath of 'b\\a.b' PureWindowsPath('../../a.b') False True False False False True False
+('a.b/..', '//b', 'a.b//', '**') PurePosixPath //b //b/a.b ValueError 'a.b/..' is not in the subpath of '//b' ValueError 'a.b/..' and '//b' have different anchors False False False True True True True
+('a.b/..', '//b', 'a.b//', '**') PureWindowsPath \\b \\b\a.b\ ValueError 'a.b\\..' is not in the subpath of '\\\\b' ValueError 'a.b\\..' and '\\\\b' have different anchors False False False True True True True
+('/', '../a/b', 'a/./a.b', '/**/b') PurePosixPath /../a/b /../a/b/a/a.b ValueError '/' is not in the subpath of '../a/b' ValueError '..' segment in '../a/b' cannot be walked False True False False False False False
+('/', '../a/b', 'a/./a.b', '/**/b') PureWindowsPath \..\a\b \..\a\b\a\a.b ValueError '\\' is not in the subpath of '..\\a\\b' ValueError '..' segment in '..\\a\\b' cannot be walked False True False False False False False
+('../a/a', 'a.b/./..', 'B', 'a') PurePosixPath ../a/a/a.b/.. ../a/a/a.b/../B ValueError '../a/a' is not in the subpath of 'a.b/..' ValueError '..' segment in 'a.b/..' cannot be walked False True False False True False True
+('../a/a', 'a.b/./..', 'B', 'a') PureWindowsPath ..\a\a\a.b\.. ..\a\a\a.b\..\B ValueError '..\\a\\a' is not in the subpath of 'a.b\\..' ValueError '..' segment in 'a.b\\..' cannot be walked False True False False True False True
+('a.b/../a', '//../x*', 'x*', '//') PurePosixPath //../x* //../x*/x* ValueError 'a.b/../a' is not in the subpath of '//../x*' ValueError '..' segment in '//../x*' cannot be walked False False False True False False False
+('a.b/../a', '//../x*', 'x*', '//') PureWindowsPath \\..\x*\ \\..\x*\x* ValueError 'a.b\\..\\a' is not in the subpath of '\\\\..\\x*\\' ValueError 'a.b\\..\\a' and '\\\\..\\x*\\' have different anchors False False False True False False False
+('//x*', '../b/B', 'x*', 'a/**') PurePosixPath //x*/../b/B //x*/../b/B/x* ValueError '//x*' is not in the subpath of '../b/B' ValueError '..' segment in '../b/B' cannot be walked False True False False False False False
+('//x*', '../b/B', 'x*', 'a/**') PureWindowsPath \\x*\..\b\B \\x*\..\b\B\x* ValueError '\\\\x*' is not in the subpath of '..\\b\\B' ValueError '..' segment in '..\\b\\B' cannot be walked False True False False False False False
+('//a.b/b', 'a//', '//x*', '?//') PurePosixPath //a.b/b/a //x* ValueError '//a.b/b' is not in the subpath of 'a' ValueError '//a.b/b' and 'a' have different anchors False True False False True False True
+('//a.b/b', 'a//', '//x*', '?//') PureWindowsPath \\a.b\b\a \\x* ValueError '\\\\a.b\\b\\' is not in the subpath of 'a' ValueError '\\\\a.b\\b\\' and 'a' have different anchors False True False False False False False
+('a', '//a.b//', '//a.b/a.b', '**/b//') PurePosixPath //a.b //a.b/a.b ValueError 'a' is not in the subpath of '//a.b' ValueError 'a' and '//a.b' have different anchors False False False True False False False
+('a', '//a.b//', '//a.b/a.b', '**/b//') PureWindowsPath \\a.b\\ \\a.b\a.b\ ValueError 'a' is not in the subpath of '\\\\a.b\\\\' ValueError 'a' and '\\\\a.b\\\\' have different anchors False False False True False False False
+('a.b/../x*', 'a.b/..', '.', '/?') PurePosixPath a.b/../x*/a.b/.. a.b/../x*/a.b/.. PurePosixPath('x*') PurePosixPath('x*') True False False True False False False
+('a.b/../x*', 'a.b/..', '.', '/?') PureWindowsPath a.b\..\x*\a.b\.. a.b\..\x*\a.b\.. PureWindowsPath('x*') PureWindowsPath('x*') True False False True False False False
+('', '../B//', 'a/.', '[ab]') PurePosixPath ../B ../B/a ValueError '.' is not in the subpath of '../B' ValueError '..' segment in '../B' cannot be walked False True False False False False False
+('', '../B//', 'a/.', '[ab]') PureWindowsPath ..\B ..\B\a ValueError '.' is not in the subpath of '..\\B' ValueError '..' segment in '..\\B' cannot be walked False True False False False False False
+('.././..', '', './../a', '**') PurePosixPath ../.. ../../../a PurePosixPath('../..') PurePosixPath('../..') True False False True True True True
+('.././..', '', './../a', '**') PureWindowsPath ..\.. ..\..\..\a PureWindowsPath('../..') PureWindowsPath('../..') True False False True True True True
+('../x*', 'a', 'x*/a.b/B', '[ab]/**/[ab]') PurePosixPath ../x*/a ../x*/a/x*/a.b/B ValueError '../x*' is not in the subpath of 'a' PurePosixPath('../../x*') False True False False False False False
+('../x*', 'a', 'x*/a.b/B', '[ab]/**/[ab]') PureWindowsPath ..\x*\a ..\x*\a\x*\a.b\B ValueError '..\\x*' is not in the subpath of 'a' PureWindowsPath('../../x*') False True False False False False False
+('.', 'a/a.b', '//B/b', '..///*') PurePosixPath a/a.b //B/b ValueError '.' is not in the subpath of 'a/a.b' PurePosixPath('../..') False True False False False False False
+('.', 'a/a.b', '//B/b', '..///*') PureWindowsPath a\a.b \\B\b\ ValueError '.' is not in the subpath of 'a\\a.b' PureWindowsPath('../..') False True False False False False False
+('b//', '//a.b', 'B', '[ab]/**/b') PurePosixPath //a.b //a.b/B ValueError 'b' is not in the subpath of '//a.b' ValueError 'b' and '//a.b' have different anchors False False False True False False False
+('b//', '//a.b', 'B', '[ab]/**/b') PureWindowsPath \\a.b \\a.b\B\ ValueError 'b' is not in the subpath of '\\\\a.b' ValueError 'b' and '\\\\a.b' have different anchors False False False True False False False
+('x*/..', 'B', './../b', '**/b/*') PurePosixPath x*/../B x*/../B/../b ValueError 'x*/..' is not in the subpath of 'B' PurePosixPath('../x*/..') False False False True False False False
+('x*/..', 'B', './../b', '**/b/*') PureWindowsPath x*\..\B x*\..\B\..\b ValueError 'x*\\..' is not in the subpath of 'B' PureWindowsPath('../x*/..') False False False True False False False
+('b/a.b/..', 'B/B', './x*//', 'b/b') PurePosixPath b/a.b/../B/B b/a.b/../B/B/x* ValueError 'b/a.b/..' is not in the subpath of 'B/B' PurePosixPath('../../b/a.b/..') False False False True False False False
+('b/a.b/..', 'B/B', './x*//', 'b/b') PureWindowsPath b\a.b\..\B\B b\a.b\..\B\B\x* ValueError 'b\\a.b\\..' is not in the subpath of 'B\\B' PureWindowsPath('../a.b/..') False True False False False False False
+('/', 'x*//', 'a/a.b//', '?/a') PurePosixPath /x* /x*/a/a.b ValueError '/' is not in the subpath of 'x*' ValueError '/' and 'x*' have different anchors False True False False False False False
+('/', 'x*//', 'a/a.b//', '?/a') PureWindowsPath \x* \x*\a\a.b ValueError '\\' is not in the subpath of 'x*' ValueError '\\' and 'x*' have different anchors False True False False False False False
+('a/b/x*', '/', '', 'b') PurePosixPath / / ValueError 'a/b/x*' is not in the subpath of '/' ValueError 'a/b/x*' and '/' have different anchors False False False True False False False
+('a/b/x*', '/', '', 'b') PureWindowsPath \ \ ValueError 'a\\b\\x*' is not in the subpath of '\\' ValueError 'a\\b\\x*' and '\\' have different anchors False False False True False False False
+('', '//./x*', '', '') PurePosixPath //x* //x* ValueError '.' is not in the subpath of '//x*' ValueError '.' and '//x*' have different anchors False False False True ValueError empty pattern True ValueError empty pattern
+('', '//./x*', '', '') PureWindowsPath \\.\x* \\.\x* ValueError '.' is not in the subpath of '\\\\.\\x*' ValueError '.' and '\\\\.\\x*' have different anchors False False False True ValueError empty pattern True ValueError empty pattern
+('..//', 'x*/x*', '', 'a') PurePosixPath ../x*/x* ../x*/x* ValueError '..' is not in the subpath of 'x*/x*' PurePosixPath('../../..') False True False False False False False
+('..//', 'x*/x*', '', 'a') PureWindowsPath ..\x*\x* ..\x*\x* ValueError '..' is not in the subpath of 'x*\\x*' PureWindowsPath('../../..') False True False False False False False
+('//a.b', 'a/x*', 'a.b/..', '*') PurePosixPath //a.b/a/x* //a.b/a/x*/a.b/.. ValueError '//a.b' is not in the subpath of 'a/x*' ValueError '//a.b' and 'a/x*' have different anchors False True False False True False True
+('//a.b', 'a/x*', 'a.b/..', '*') PureWindowsPath \\a.b\a\x* \\a.b\a\x*\a.b\.. ValueError '\\\\a.b' is not in the subpath of 'a\\x*' ValueError '\\\\a.b' and 'a\\x*' have different anchors False True False False False False False
+('x*/b', 'a', 'B/x*/B', 'b/**/b') PurePosixPath x*/b/a x*/b/a/B/x*/B ValueError 'x*/b' is not in the subpath of 'a' PurePosixPath('../x*/b') False False False True False False False
+('x*/b', 'a', 'B/x*/B', 'b/**/b') PureWindowsPath x*\b\a x*\b\a\B\x*\B ValueError 'x*\\b' is not in the subpath of 'a' PureWindowsPath('../x*/b') False False False True False False False
+('/', 'b///a', '//x*//', 'a') PurePosixPath /b/a //x* ValueError '/' is not in the subpath of 'b/a' ValueError '/' and 'b/a' have different anchors False True False False False False False
+('/', 'b///a', '//x*//', 'a') PureWindowsPath \b\a \\x*\\ ValueError '\\' is not in the subpath of 'b\\a' ValueError '\\' and 'b\\a' have different anchors False True False False False False False
+('x*/a.b/..', 'a/b/.', 'b/b', '*///b') PurePosixPath x*/a.b/../a/b x*/a.b/../a/b/b/b ValueError 'x*/a.b/..' is not in the subpath of 'a/b' PurePosixPath('../../x*/a.b/..') False False False True False False False
+('x*/a.b/..', 'a/b/.', 'b/b', '*///b') PureWindowsPath x*\a.b\..\a\b x*\a.b\..\a\b\b\b ValueError 'x*\\a.b\\..' is not in the subpath of 'a\\b' PureWindowsPath('../../x*/a.b/..') False False False True False False False
+('', 'x*/a/b', '', '[ab]') PurePosixPath x*/a/b x*/a/b ValueError '.' is not in the subpath of 'x*/a/b' PurePosixPath('../../..') False True False False False False False
+('', 'x*/a/b', '', '[ab]') PureWindowsPath x*\a\b x*\a\b ValueError '.' is not in the subpath of 'x*\\a\\b' PureWindowsPath('../../..') False True False False False False False
+('', '/', '../../..', 'a/**') PurePosixPath / /../../.. ValueError '.' is not in the subpath of '/' ValueError '.' and '/' have different anchors False False False True False False False
+('', '/', '../../..', 'a/**') PureWindowsPath \ \..\..\.. ValueError '.' is not in the subpath of '\\' ValueError '.' and '\\' have different anchors False False False True False False False
+('a', '', 'b///a', '[ab]/**/b') PurePosixPath a a/b/a PurePosixPath('a') PurePosixPath('a') True False False True False False False
+('a', '', 'b///a', '[ab]/**/b') PureWindowsPath a a\b\a PureWindowsPath('a') PureWindowsPath('a') True False False True False False False
+('a', 'b/a.b/x*', 'a.b/a.b/a', '?') PurePosixPath a/b/a.b/x* a/b/a.b/x*/a.b/a.b/a ValueError 'a' is not in the subpath of 'b/a.b/x*' PurePosixPath('../../../a') False True False False True True True
+('a', 'b/a.b/x*', 'a.b/a.b/a', '?') PureWindowsPath a\b\a.b\x* a\b\a.b\x*\a.b\a.b\a ValueError 'a' is not in the subpath of 'b\\a.b\\x*' PureWindowsPath('../../../a') False True False False True True True
+('/', '/', '', 'a.*/?/?') PurePosixPath / / PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('/', '/', '', 'a.*/?/?') PureWindowsPath \ \ PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('.', 'x*/B', '..', '*/**/b//') PurePosixPath x*/B x*/B/.. ValueError '.' is not in the subpath of 'x*/B' PurePosixPath('../..') False True False False False False False
+('.', 'x*/B', '..', '*/**/b//') PureWindowsPath x*\B x*\B\.. ValueError '.' is not in the subpath of 'x*\\B' PureWindowsPath('../..') False True False False False False False
+('', '', '', '..') PurePosixPath . . PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', '', '..') PureWindowsPath . . PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('./B/x*', 'a.b/b/a', 'a/../B', 'a.*/**/**') PurePosixPath B/x*/a.b/b/a B/x*/a.b/b/a/a/../B ValueError 'B/x*' is not in the subpath of 'a.b/b/a' PurePosixPath('../../../B/x*') False True False False False False False
+('./B/x*', 'a.b/b/a', 'a/../B', 'a.*/**/**') PureWindowsPath B\x*\a.b\b\a B\x*\a.b\b\a\a\..\B ValueError 'B\\x*' is not in the subpath of 'a.b\\b\\a' PureWindowsPath('../../../B/x*') False False False True False False False
+('./../B', './/', 'a.b/B', 'a//') PurePosixPath ../B ../B/a.b/B PurePosixPath('../B') PurePosixPath('../B') True False False True False False False
+('./../B', './/', 'a.b/B', 'a//') PureWindowsPath ..\B ..\B\a.b\B PureWindowsPath('../B') PureWindowsPath('../B') True False False True False False False
+('B/a.b', '', '..', '**/**') PurePosixPath B/a.b B/a.b/.. PurePosixPath('B/a.b') PurePosixPath('B/a.b') True False False True True True True
+('B/a.b', '', '..', '**/**') PureWindowsPath B\a.b B\a.b\.. PureWindowsPath('B/a.b') PureWindowsPath('B/a.b') True False False True True True True
+('', '', '.', '*') PurePosixPath . . PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', '.', '*') PureWindowsPath . . PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('x*/a.b/a', 'x*///B', 'x*/x*', 'a.*') PurePosixPath x*/a.b/a/x*/B x*/a.b/a/x*/B/x*/x* ValueError 'x*/a.b/a' is not in the subpath of 'x*/B' PurePosixPath('../a.b/a') False False False True False False False
+('x*/a.b/a', 'x*///B', 'x*/x*', 'a.*') PureWindowsPath x*\a.b\a\x*\B x*\a.b\a\x*\B\x*\x* ValueError 'x*\\a.b\\a' is not in the subpath of 'x*\\B' PureWindowsPath('../a.b/a') False True False False False False False
+('..', '', 'B/x*', '..') PurePosixPath .. ../B/x* PurePosixPath('..') PurePosixPath('..') True False False True True True True
+('..', '', 'B/x*', '..') PureWindowsPath .. ..\B\x* PureWindowsPath('..') PureWindowsPath('..') True False False True True True True
+('b//', '/', 'a', '*//') PurePosixPath / /a ValueError 'b' is not in the subpath of '/' ValueError 'b' and '/' have different anchors False False False True True True True
+('b//', '/', 'a', '*//') PureWindowsPath \ \a ValueError 'b' is not in the subpath of '\\' ValueError 'b' and '\\' have different anchors False False False True True True True
+('a.b/a', '', 'x*/../b', '//?/') PurePosixPath a.b/a a.b/a/x*/../b PurePosixPath('a.b/a') PurePosixPath('a.b/a') True False False True False False False
+('a.b/a', '', 'x*/../b', '//?/') PureWindowsPath a.b\a a.b\a\x*\..\b PureWindowsPath('a.b/a') PureWindowsPath('a.b/a') True False False True False False False
+('..', '', 'a', 'a.*/**/b/**') PurePosixPath .. ../a PurePosixPath('..') PurePosixPath('..') True False False True False False False
+('..', '', 'a', 'a.*/**/b/**') PureWindowsPath .. ..\a PureWindowsPath('..') PureWindowsPath('..') True False False True False False False
+('a.b///..', 'a.b///b', '.././..', 'a.*/*/**/b') PurePosixPath a.b/../a.b/b a.b/../a.b/b/../.. ValueError 'a.b/..' is not in the subpath of 'a.b/b' PurePosixPath('../..') False True False False False False False
+('a.b///..', 'a.b///b', '.././..', 'a.*/*/**/b') PureWindowsPath a.b\..\a.b\b a.b\..\a.b\b\..\.. ValueError 'a.b\\..' is not in the subpath of 'a.b\\b' PureWindowsPath('../..') False True False False False False False
+('//a/x*', '', 'B/../a', '..') PurePosixPath //a/x* //a/x*/B/../a ValueError '//a/x*' is not in the subpath of '.' ValueError '//a/x*' and '.' have different anchors False True False False False False False
+('//a/x*', '', 'B/../a', '..') PureWindowsPath \\a\x*\ \\a\x*\B\..\a ValueError '\\\\a\\x*\\' is not in the subpath of '.' ValueError '\\\\a\\x*\\' and '.' have different anchors False True False False False False False
+('b/b', 'x*', '', '*/**/b') PurePosixPath b/b/x* b/b/x* ValueError 'b/b' is not in the subpath of 'x*' PurePosixPath('../b/b') False True False False False True False
+('b/b', 'x*', '', '*/**/b') PureWindowsPath b\b\x* b\b\x* ValueError 'b\\b' is not in the subpath of 'x*' PureWindowsPath('../b/b') False True False False False True False
+('a', 'B/a/a', 'B/x*', '**/b/*') PurePosixPath a/B/a/a a/B/a/a/B/x* ValueError 'a' is not in the subpath of 'B/a/a' PurePosixPath('../../../a') False False False True False False False
+('a', 'B/a/a', 'B/x*', '**/b/*') PureWindowsPath a\B\a\a a\B\a\a\B\x* ValueError 'a' is not in the subpath of 'B\\a\\a' PureWindowsPath('../../../a') False True False False False False False
+('', '..', '././b', '**/**') PurePosixPath .. ../b ValueError '.' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False True False False False True False
+('', '..', '././b', '**/**') PureWindowsPath .. ..\b ValueError '.' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False True False False False True False
+('b', 'a', 'a.b/x*/B', 'b/../**/b') PurePosixPath b/a b/a/a.b/x*/B ValueError 'b' is not in the subpath of 'a' PurePosixPath('../b') False False False True False False False
+('b', 'a', 'a.b/x*/B', 'b/../**/b') PureWindowsPath b\a b\a\a.b\x*\B ValueError 'b' is not in the subpath of 'a' PureWindowsPath('../b') False False False True False False False
+('a', 'x*/.', '', '?') PurePosixPath a/x* a/x* ValueError 'a' is not in the subpath of 'x*' PurePosixPath('../a') False True False False True True True
+('a', 'x*/.', '', '?') PureWindowsPath a\x* a\x* ValueError 'a' is not in the subpath of 'x*' PureWindowsPath('../a') False True False False True True True
+('b///B', '../..', '', 'a.*/**') PurePosixPath b/B/../.. b/B/../.. ValueError 'b/B' is not in the subpath of '../..' ValueError '..' segment in '../..' cannot be walked False False False True False False False
+('b///B', '../..', '', 'a.*/**') PureWindowsPath b\B\..\.. b\B\..\.. ValueError 'b\\B' is not in the subpath of '..\\..' ValueError '..' segment in '..\\..' cannot be walked False False False True False False False
+('.///a', './a/.', 'a.b/b', 'b') PurePosixPath a/a a/a/a.b/b PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('.///a', './a/.', 'a.b/b', 'b') PureWindowsPath a\a a\a\a.b\b PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('B/a', '../a', '../a/a', 'b/?/**') PurePosixPath B/a/../a B/a/../a/../a/a ValueError 'B/a' is not in the subpath of '../a' ValueError '..' segment in '../a' cannot be walked False False False True False False False
+('B/a', '../a', '../a/a', 'b/?/**') PureWindowsPath B\a\..\a B\a\..\a\..\a\a ValueError 'B\\a' is not in the subpath of '..\\a' ValueError '..' segment in '..\\a' cannot be walked False False False True False False False
+('../a.b/b', '../..', 'x*/a.b', '*/**') PurePosixPath ../a.b/b/../.. ../a.b/b/../../x*/a.b ValueError '../a.b/b' is not in the subpath of '../..' ValueError '..' segment in '../..' cannot be walked False False False True True True True
+('../a.b/b', '../..', 'x*/a.b', '*/**') PureWindowsPath ..\a.b\b\..\.. ..\a.b\b\..\..\x*\a.b ValueError '..\\a.b\\b' is not in the subpath of '..\\..' ValueError '..' segment in '..\\..' cannot be walked False False False True True True True
+('', '', '', 'a') PurePosixPath . . PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', '', 'a') PureWindowsPath . . PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('B//', '', 'B', '/') PurePosixPath B B/B PurePosixPath('B') PurePosixPath('B') True False False True False False False
+('B//', '', 'B', '/') PureWindowsPath B B\B PureWindowsPath('B') PureWindowsPath('B') True False False True False False False
+('a.b', 'a/..', 'b', '../[ab]') PurePosixPath a.b/a/.. a.b/a/../b ValueError 'a.b' is not in the subpath of 'a/..' ValueError '..' segment in 'a/..' cannot be walked False False False True False False False
+('a.b', 'a/..', 'b', '../[ab]') PureWindowsPath a.b\a\.. a.b\a\..\b ValueError 'a.b' is not in the subpath of 'a\\..' ValueError '..' segment in 'a\\..' cannot be walked False False False True False False False
+('..', 'B/B/b', 'a.b/x*', '') PurePosixPath ../B/B/b ../B/B/b/a.b/x* ValueError '..' is not in the subpath of 'B/B/b' PurePosixPath('../../../..') False True False False ValueError empty pattern False ValueError empty pattern
+('..', 'B/B/b', 'a.b/x*', '') PureWindowsPath ..\B\B\b ..\B\B\b\a.b\x* ValueError '..' is not in the subpath of 'B\\B\\b' PureWindowsPath('../../../..') False True False False ValueError empty pattern False ValueError empty pattern
+('../x*/a', 'x*', 'a/b/..', '**/b/*') PurePosixPath ../x*/a/x* ../x*/a/x*/a/b/.. ValueError '../x*/a' is not in the subpath of 'x*' PurePosixPath('../../x*/a') False True False False False False False
+('../x*/a', 'x*', 'a/b/..', '**/b/*') PureWindowsPath ..\x*\a\x* ..\x*\a\x*\a\b\.. ValueError '..\\x*\\a' is not in the subpath of 'x*' PureWindowsPath('../../x*/a') False True False False False False False
+('a', '', 'x*', '//b/') PurePosixPath a a/x* PurePosixPath('a') PurePosixPath('a') True False False True False False False
+('a', '', 'x*', '//b/') PureWindowsPath a a\x* PureWindowsPath('a') PureWindowsPath('a') True False False True False False False
+('.', './/', './a.b', 'a.*/**/b') PurePosixPath . a.b PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('.', './/', './a.b', 'a.*/**/b') PureWindowsPath . a.b PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('', 'B/a.b/..', '.', 'b/*') PurePosixPath B/a.b/.. B/a.b/.. ValueError '.' is not in the subpath of 'B/a.b/..' ValueError '..' segment in 'B/a.b/..' cannot be walked False True False False False False False
+('', 'B/a.b/..', '.', 'b/*') PureWindowsPath B\a.b\.. B\a.b\.. ValueError '.' is not in the subpath of 'B\\a.b\\..' ValueError '..' segment in 'B\\a.b\\..' cannot be walked False True False False False False False
+('', 'B', '', '?/a.*//') PurePosixPath B B ValueError '.' is not in the subpath of 'B' PurePosixPath('..') False True False False False False False
+('', 'B', '', '?/a.*//') PureWindowsPath B B ValueError '.' is not in the subpath of 'B' PureWindowsPath('..') False True False False False False False
+('x*/b/.', 'a/b/..', 'a/a.b/a', '?/../b') PurePosixPath x*/b/a/b/.. x*/b/a/b/../a/a.b/a ValueError 'x*/b' is not in the subpath of 'a/b/..' ValueError '..' segment in 'a/b/..' cannot be walked False False False True False False False
+('x*/b/.', 'a/b/..', 'a/a.b/a', '?/../b') PureWindowsPath x*\b\a\b\.. x*\b\a\b\..\a\a.b\a ValueError 'x*\\b' is not in the subpath of 'a\\b\\..' ValueError '..' segment in 'a\\b\\..' cannot be walked False False False True False False False
+('B/x*/a', 'B', 'a/.', '?/**') PurePosixPath B/x*/a/B B/x*/a/B/a PurePosixPath('x*/a') PurePosixPath('x*/a') True False False True False True False
+('B/x*/a', 'B', 'a/.', '?/**') PureWindowsPath B\x*\a\B B\x*\a\B\a PureWindowsPath('x*/a') PureWindowsPath('x*/a') True False False True False True False
+('', '', 'B//', '?') PurePosixPath . B PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', 'B//', '?') PureWindowsPath . B PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('b', '', '', '?///[ab]') PurePosixPath b b PurePosixPath('b') PurePosixPath('b') True False False True False False False
+('b', '', '', '?///[ab]') PureWindowsPath b b PureWindowsPath('b') PureWindowsPath('b') True False False True False False False
+('x*', '', '', '/') PurePosixPath x* x* PurePosixPath('x*') PurePosixPath('x*') True False False True False False False
+('x*', '', '', '/') PureWindowsPath x* x* PureWindowsPath('x*') PureWindowsPath('x*') True False False True False False False
+('B/a/B', '.././a.b', 'a.b/b/a.b', '**') PurePosixPath B/a/B/../a.b B/a/B/../a.b/a.b/b/a.b ValueError 'B/a/B' is not in the subpath of '../a.b' ValueError '..' segment in '../a.b' cannot be walked False False False True True True True
+('B/a/B', '.././a.b', 'a.b/b/a.b', '**') PureWindowsPath B\a\B\..\a.b B\a\B\..\a.b\a.b\b\a.b ValueError 'B\\a\\B' is not in the subpath of '..\\a.b' ValueError '..' segment in '..\\a.b' cannot be walked False False False True True True True
+('/', '//b', 'b', 'b/a/a.*') PurePosixPath //b //b/b ValueError '/' is not in the subpath of '//b' ValueError '/' and '//b' have different anchors False True False False False False False
+('/', '//b', 'b', 'b/a/a.*') PureWindowsPath \\b \\b\b\ ValueError '\\' is not in the subpath of '\\\\b' ValueError '\\' and '\\\\b' have different anchors False True False False False False False
+('', 'B/./B', './//B', '**/[ab]') PurePosixPath B/B B/B/B ValueError '.' is not in the subpath of 'B/B' PurePosixPath('../..') False True False False False False False
+('', 'B/./B', './//B', '**/[ab]') PureWindowsPath B\B B\B\B ValueError '.' is not in the subpath of 'B\\B' PureWindowsPath('../..') False True False False False False False
+('../B', '', 'b', '[ab]/..') PurePosixPath ../B ../B/b PurePosixPath('../B') PurePosixPath('../B') True False False True False False False
+('../B', '', 'b', '[ab]/..') PureWindowsPath ..\B ..\B\b PureWindowsPath('../B') PureWindowsPath('../B') True False False True False False False
+('B', 'a.b', '', '//**/*') PurePosixPath B/a.b B/a.b ValueError 'B' is not in the subpath of 'a.b' PurePosixPath('../B') False True False False False False False
+('B', 'a.b', '', '//**/*') PureWindowsPath B\a.b B\a.b ValueError 'B' is not in the subpath of 'a.b' PureWindowsPath('../B') False False False True False False False
+('../b/a.b', 'x*', './x*/b', 'a.*') PurePosixPath ../b/a.b/x* ../b/a.b/x*/x*/b ValueError '../b/a.b' is not in the subpath of 'x*' PurePosixPath('../../b/a.b') False True False False True False True
+('../b/a.b', 'x*', './x*/b', 'a.*') PureWindowsPath ..\b\a.b\x* ..\b\a.b\x*\x*\b ValueError '..\\b\\a.b' is not in the subpath of 'x*' PureWindowsPath('../../b/a.b') False True False False True False True
+('b', '', '../a.b', '**/[ab]/') PurePosixPath b b/../a.b PurePosixPath('b') PurePosixPath('b') True False False True False True False
+('b', '', '../a.b', '**/[ab]/') PureWindowsPath b b\..\a.b PureWindowsPath('b') PureWindowsPath('b') True False False True False True False
+('../b', 'b/b', '.', '//a') PurePosixPath ../b/b/b ../b/b/b ValueError '../b' is not in the subpath of 'b/b' PurePosixPath('../../../b') False True False False False False False
+('../b', 'b/b', '.', '//a') PureWindowsPath ..\b\b\b ..\b\b\b ValueError '..\\b' is not in the subpath of 'b\\b' PureWindowsPath('../../../b') False True False False False False False
+('b/./B', 'B/a/b', '../a', 'b//') PurePosixPath b/B/B/a/b b/B/B/a/b/../a ValueError 'b/B' is not in the subpath of 'B/a/b' PurePosixPath('../../../b/B') False False False True False False True
+('b/./B', 'B/a/b', '../a', 'b//') PureWindowsPath b\B\B\a\b b\B\B\a\b\..\a ValueError 'b\\B' is not in the subpath of 'B\\a\\b' PureWindowsPath('../../B') False False False True True False True
+('', '//a/b', 'a.b/./a.b', 'a/?') PurePosixPath //a/b //a/b/a.b/a.b ValueError '.' is not in the subpath of '//a/b' ValueError '.' and '//a/b' have different anchors False False False True False False False
+('', '//a/b', 'a.b/./a.b', 'a/?') PureWindowsPath \\a\b\ \\a\b\a.b\a.b ValueError '.' is not in the subpath of '\\\\a\\b\\' ValueError '.' and '\\\\a\\b\\' have different anchors False False False True False False False
+('b/b//', 'a.b/b/B', '', 'b') PurePosixPath b/b/a.b/b/B b/b/a.b/b/B ValueError 'b/b' is not in the subpath of 'a.b/b/B' PurePosixPath('../../../b/b') False False False True True False True
+('b/b//', 'a.b/b/B', '', 'b') PureWindowsPath b\b\a.b\b\B b\b\a.b\b\B ValueError 'b\\b' is not in the subpath of 'a.b\\b\\B' PureWindowsPath('../../../b/b') False False False True True False True
+('/', '', '/', '..') PurePosixPath / / ValueError '/' is not in the subpath of '.' ValueError '/' and '.' have different anchors False True False False False False False
+('/', '', '/', '..') PureWindowsPath \ \ ValueError '\\' is not in the subpath of '.' ValueError '\\' and '.' have different anchors False True False False False False False
+('B/../B', 'b', 'a.b/../b', 'a') PurePosixPath B/../B/b B/../B/b/a.b/../b ValueError 'B/../B' is not in the subpath of 'b' PurePosixPath('../B/../B') False True False False False False False
+('B/../B', 'b', 'a.b/../b', 'a') PureWindowsPath B\..\B\b B\..\B\b\a.b\..\b PureWindowsPath('../B') PureWindowsPath('../B') True False False True False False False
+('a/a', 'x*/B', '', 'a.*') PurePosixPath a/a/x*/B a/a/x*/B ValueError 'a/a' is not in the subpath of 'x*/B' PurePosixPath('../../a/a') False True False False False False False
+('a/a', 'x*/B', '', 'a.*') PureWindowsPath a\a\x*\B a\a\x*\B ValueError 'a\\a' is not in the subpath of 'x*\\B' PureWindowsPath('../../a/a') False True False False False False False
+('x*', '', 'b///x*', '*/*/a') PurePosixPath x* x*/b/x* PurePosixPath('x*') PurePosixPath('x*') True False False True False False False
+('x*', '', 'b///x*', '*/*/a') PureWindowsPath x* x*\b\x* PureWindowsPath('x*') PureWindowsPath('x*') True False False True False False False
+('B/a/.', '', 'B/B/B', 'a') PurePosixPath B/a B/a/B/B/B PurePosixPath('B/a') PurePosixPath('B/a') True False False True True False True
+('B/a/.', '', 'B/B/B', 'a') PureWindowsPath B\a B\a\B\B\B PureWindowsPath('B/a') PureWindowsPath('B/a') True False False True True False True
+('..//', 'B', '', 'a.*/b') PurePosixPath ../B ../B ValueError '..' is not in the subpath of 'B' PurePosixPath('../..') False True False False False False False
+('..//', 'B', '', 'a.*/b') PureWindowsPath ..\B ..\B ValueError '..' is not in the subpath of 'B' PureWindowsPath('../..') False True False False False False False
+('.///..', 'a.b///a', '', '') PurePosixPath ../a.b/a ../a.b/a ValueError '..' is not in the subpath of 'a.b/a' PurePosixPath('../../..') False True False False ValueError empty pattern False ValueError empty pattern
+('.///..', 'a.b///a', '', '') PureWindowsPath ..\a.b\a ..\a.b\a ValueError '..' is not in the subpath of 'a.b\\a' PureWindowsPath('../../..') False True False False ValueError empty pattern False ValueError empty pattern
+('', '', 'a/B/..', '**/b') PurePosixPath . a/B/.. PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', 'a/B/..', '**/b') PureWindowsPath . a\B\.. PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('', 'a.b/x*/..', './b/a.b', '*/*/a') PurePosixPath a.b/x*/.. a.b/x*/../b/a.b ValueError '.' is not in the subpath of 'a.b/x*/..' ValueError '..' segment in 'a.b/x*/..' cannot be walked False True False False False False False
+('', 'a.b/x*/..', './b/a.b', '*/*/a') PureWindowsPath a.b\x*\.. a.b\x*\..\b\a.b ValueError '.' is not in the subpath of 'a.b\\x*\\..' ValueError '..' segment in 'a.b\\x*\\..' cannot be walked False True False False False False False
+('b///..', 'a.b/.', '/', '../**/?') PurePosixPath b/../a.b / ValueError 'b/..' is not in the subpath of 'a.b' PurePosixPath('../b/..') False False False True False False False
+('b///..', 'a.b/.', '/', '../**/?') PureWindowsPath b\..\a.b \ ValueError 'b\\..' is not in the subpath of 'a.b' PureWindowsPath('../b/..') False False False True False False False
+('', '', 'a.b///a.b', '../[ab]') PurePosixPath . a.b/a.b PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', 'a.b///a.b', '../[ab]') PureWindowsPath . a.b\a.b PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('./..//', '', '', 'b/a/a.*') PurePosixPath .. .. PurePosixPath('..') PurePosixPath('..') True False False True False False False
+('./..//', '', '', 'b/a/a.*') PureWindowsPath .. .. PureWindowsPath('..') PureWindowsPath('..') True False False True False False False
+('a/a/a', 'B', '.', '*/..') PurePosixPath a/a/a/B a/a/a/B ValueError 'a/a/a' is not in the subpath of 'B' PurePosixPath('../a/a/a') False False False True False False False
+('a/a/a', 'B', '.', '*/..') PureWindowsPath a\a\a\B a\a\a\B ValueError 'a\\a\\a' is not in the subpath of 'B' PureWindowsPath('../a/a/a') False True False False False False False
+('a', 'a.b/a//', 'x*/b/b', '[ab]/..') PurePosixPath a/a.b/a a/a.b/a/x*/b/b ValueError 'a' is not in the subpath of 'a.b/a' PurePosixPath('../../a') False True False False False False False
+('a', 'a.b/a//', 'x*/b/b', '[ab]/..') PureWindowsPath a\a.b\a a\a.b\a\x*\b\b ValueError 'a' is not in the subpath of 'a.b\\a' PureWindowsPath('../../a') False True False False False False False
+('B/B', '../b', 'a/./B', '..') PurePosixPath B/B/../b B/B/../b/a/B ValueError 'B/B' is not in the subpath of '../b' ValueError '..' segment in '../b' cannot be walked False False False True False False False
+('B/B', '../b', 'a/./B', '..') PureWindowsPath B\B\..\b B\B\..\b\a\B ValueError 'B\\B' is not in the subpath of '..\\b' ValueError '..' segment in '..\\b' cannot be walked False False False True False False False
+('a.b/B', 'x*', 'b/x*', '[ab]') PurePosixPath a.b/B/x* a.b/B/x*/b/x* ValueError 'a.b/B' is not in the subpath of 'x*' PurePosixPath('../a.b/B') False True False False False False True
+('a.b/B', 'x*', 'b/x*', '[ab]') PureWindowsPath a.b\B\x* a.b\B\x*\b\x* ValueError 'a.b\\B' is not in the subpath of 'x*' PureWindowsPath('../a.b/B') False True False False True False True
+('x*', '', '', '**/**//') PurePosixPath x* x* PurePosixPath('x*') PurePosixPath('x*') True False False True False True False
+('x*', '', '', '**/**//') PureWindowsPath x* x* PureWindowsPath('x*') PureWindowsPath('x*') True False False True False True False
+('a.b', '///', '../b//', '*/**/b') PurePosixPath / /../b ValueError 'a.b' is not in the subpath of '/' ValueError 'a.b' and '/' have different anchors False False False True False False False
+('a.b', '///', '../b//', '*/**/b') PureWindowsPath \\\ \\\..\b ValueError 'a.b' is not in the subpath of '\\\\\\' ValueError 'a.b' and '\\\\\\' have different anchors False False False True False False False
+('B/..', '/', '../../a', '//../**') PurePosixPath / /../../a ValueError 'B/..' is not in the subpath of '/' ValueError 'B/..' and '/' have different anchors False False False True False False False
+('B/..', '/', '../../a', '//../**') PureWindowsPath \ \..\..\a ValueError 'B\\..' is not in the subpath of '\\' ValueError 'B\\..' and '\\' have different anchors False False False True False False False
+('', 'a/x*/a', '', 'b/**/b') PurePosixPath a/x*/a a/x*/a ValueError '.' is not in the subpath of 'a/x*/a' PurePosixPath('../../..') False True False False False False False
+('', 'a/x*/a', '', 'b/**/b') PureWindowsPath a\x*\a a\x*\a ValueError '.' is not in the subpath of 'a\\x*\\a' PureWindowsPath('../../..') False True False False False False False
+('./b/b', '', '', '') PurePosixPath b/b b/b PurePosixPath('b/b') PurePosixPath('b/b') True False False True ValueError empty pattern False ValueError empty pattern
+('./b/b', '', '', '') PureWindowsPath b\b b\b PureWindowsPath('b/b') PureWindowsPath('b/b') True False False True ValueError empty pattern False ValueError empty pattern
+('b//', '', '////x*', '?/*') PurePosixPath b /x* PurePosixPath('b') PurePosixPath('b') True False False True False False False
+('b//', '', '////x*', '?/*') PureWindowsPath b \\\\x* PureWindowsPath('b') PureWindowsPath('b') True False False True False False False
+('x*/x*', '.././/', './x*', 'a') PurePosixPath x*/x*/.. x*/x*/../x* ValueError 'x*/x*' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False False False True False False False
+('x*/x*', '.././/', './x*', 'a') PureWindowsPath x*\x*\.. x*\x*\..\x* ValueError 'x*\\x*' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False False False True False False False
+('b/B', 'B/../.', 'x*', '**/b') PurePosixPath b/B/B/.. b/B/B/../x* ValueError 'b/B' is not in the subpath of 'B/..' ValueError '..' segment in 'B/..' cannot be walked False False False True False False True
+('b/B', 'B/../.', 'x*', '**/b') PureWindowsPath b\B\B\.. b\B\B\..\x* ValueError 'b\\B' is not in the subpath of 'B\\..' ValueError '..' segment in 'B\\..' cannot be walked False False False True True True True
+('a.b/a/..', '//x*/.', '..', '../?') PurePosixPath //x* //x*/.. ValueError 'a.b/a/..' is not in the subpath of '//x*' ValueError 'a.b/a/..' and '//x*' have different anchors False False False True False False False
+('a.b/a/..', '//x*/.', '..', '../?') PureWindowsPath \\x*\.\ \\x*\.\.. ValueError 'a.b\\a\\..' is not in the subpath of '\\\\x*\\.\\' ValueError 'a.b\\a\\..' and '\\\\x*\\.\\' have different anchors False False False True False False False
+('//b', '/', 'a.b///x*', '**/b/**/**') PurePosixPath / /a.b/x* ValueError '//b' is not in the subpath of '/' ValueError '//b' and '/' have different anchors False False False True False False False
+('//b', '/', 'a.b///x*', '**/b/**/**') PureWindowsPath \\b\ \\b\a.b\x* ValueError '\\\\b' is not in the subpath of '\\' ValueError '\\\\b' and '\\' have different anchors False False False True False False False
+('', 'b/b', '../a', 'b/a/**/b') PurePosixPath b/b b/b/../a ValueError '.' is not in the subpath of 'b/b' PurePosixPath('../..') False True False False False False False
+('', 'b/b', '../a', 'b/a/**/b') PureWindowsPath b\b b\b\..\a ValueError '.' is not in the subpath of 'b\\b' PureWindowsPath('../..') False True False False False False False
+('//b', 'a.b/b//', '', '//b') PurePosixPath //b/a.b/b //b/a.b/b ValueError '//b' is not in the subpath of 'a.b/b' ValueError '//b' and 'a.b/b' have different anchors False True False False True True True
+('//b', 'a.b/b//', '', '//b') PureWindowsPath \\b\a.b\b \\b\a.b\b ValueError '\\\\b' is not in the subpath of 'a.b\\b' ValueError '\\\\b' and 'a.b\\b' have different anchors False True False False True True True
+('b/b//', '', 'a', '..') PurePosixPath b/b b/b/a PurePosixPath('b/b') PurePosixPath('b/b') True False False True False False False
+('b/b//', '', 'a', '..') PureWindowsPath b\b b\b\a PureWindowsPath('b/b') PureWindowsPath('b/b') True False False True False False False
+('b/x*/B', '', 'B', '[ab]') PurePosixPath b/x*/B b/x*/B/B PurePosixPath('b/x*/B') PurePosixPath('b/x*/B') True False False True False False True
+('b/x*/B', '', 'B', '[ab]') PureWindowsPath b\x*\B b\x*\B\B PureWindowsPath('b/x*/B') PureWindowsPath('b/x*/B') True False False True True False True
+('b/a.b', 'b/x*', 'b/../.', '[ab]') PurePosixPath b/a.b/b/x* b/a.b/b/x*/b/.. ValueError 'b/a.b' is not in the subpath of 'b/x*' PurePosixPath('../a.b') False True False False False False False
+('b/a.b', 'b/x*', 'b/../.', '[ab]') PureWindowsPath b\a.b\b\x* b\a.b\b\x*\b\.. ValueError 'b\\a.b' is not in the subpath of 'b\\x*' PureWindowsPath('../a.b') False True False False False False False
+('', '', 'B/b//', '../') PurePosixPath . B/b PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', 'B/b//', '../') PureWindowsPath . B\b PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('a/./..', '.././a.b', '', '?') PurePosixPath a/../../a.b a/../../a.b ValueError 'a/..' is not in the subpath of '../a.b' ValueError '..' segment in '../a.b' cannot be walked False False False True False False False
+('a/./..', '.././a.b', '', '?') PureWindowsPath a\..\..\a.b a\..\..\a.b ValueError 'a\\..' is not in the subpath of '..\\a.b' ValueError '..' segment in '..\\a.b' cannot be walked False False False True False False False
+('', '//x*//', '..//', '/b') PurePosixPath //x* //x*/.. ValueError '.' is not in the subpath of '//x*' ValueError '.' and '//x*' have different anchors False False False True False False False
+('', '//x*//', '..//', '/b') PureWindowsPath \\x*\\ \\x*\\.. ValueError '.' is not in the subpath of '\\\\x*\\\\' ValueError '.' and '\\\\x*\\\\' have different anchors False False False True False False False
+('', '.', 'b/x*/.', 'a.*') PurePosixPath . b/x* PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '.', 'b/x*/.', 'a.*') PureWindowsPath . b\x* PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('b', '//x*/..', 'b////', '//*/..') PurePosixPath //x*/.. //x*/../b ValueError 'b' is not in the subpath of '//x*/..' ValueError '..' segment in '//x*/..' cannot be walked False False False True False False False
+('b', '//x*/..', 'b////', '//*/..') PureWindowsPath \\x*\..\ \\x*\..\b ValueError 'b' is not in the subpath of '\\\\x*\\..\\' ValueError 'b' and '\\\\x*\\..\\' have different anchors False False False True False False False
+('', 'a', 'x*/x*', '[ab]/?/[ab]') PurePosixPath a a/x*/x* ValueError '.' is not in the subpath of 'a' PurePosixPath('..') False True False False False False False
+('', 'a', 'x*/x*', '[ab]/?/[ab]') PureWindowsPath a a\x*\x* ValueError '.' is not in the subpath of 'a' PureWindowsPath('..') False True False False False False False
+('a//', 'B', 'B/a.b', '?') PurePosixPath a/B a/B/B/a.b ValueError 'a' is not in the subpath of 'B' PurePosixPath('../a') False False False True True True True
+('a//', 'B', 'B/a.b', '?') PureWindowsPath a\B a\B\B\a.b ValueError 'a' is not in the subpath of 'B' PureWindowsPath('../a') False True False False True True True
+('a', '', '..///B', '?/b/[ab]') PurePosixPath a a/../B PurePosixPath('a') PurePosixPath('a') True False False True False False False
+('a', '', '..///B', '?/b/[ab]') PureWindowsPath a a\..\B PureWindowsPath('a') PureWindowsPath('a') True False False True False False False
+('a.b/a.b/a', 'x*', '', '///') PurePosixPath a.b/a.b/a/x* a.b/a.b/a/x* ValueError 'a.b/a.b/a' is not in the subpath of 'x*' PurePosixPath('../a.b/a.b/a') False True False False False False False
+('a.b/a.b/a', 'x*', '', '///') PureWindowsPath a.b\a.b\a\x* a.b\a.b\a\x* ValueError 'a.b\\a.b\\a' is not in the subpath of 'x*' PureWindowsPath('../a.b/a.b/a') False True False False False False False
+('', 'a', 'b/./..', '..') PurePosixPath a a/b/.. ValueError '.' is not in the subpath of 'a' PurePosixPath('..') False True False False False False False
+('', 'a', 'b/./..', '..') PureWindowsPath a a\b\.. ValueError '.' is not in the subpath of 'a' PureWindowsPath('..') False True False False False False False
+('B', '', 'B/.//', 'a.*') PurePosixPath B B/B PurePosixPath('B') PurePosixPath('B') True False False True False False False
+('B', '', 'B/.//', 'a.*') PureWindowsPath B B\B PureWindowsPath('B') PureWindowsPath('B') True False False True False False False
+('b', 'B//', 'b', '../[ab]') PurePosixPath b/B b/B/b ValueError 'b' is not in the subpath of 'B' PurePosixPath('../b') False False False True False False False
+('b', 'B//', 'b', '../[ab]') PureWindowsPath b\B b\B\b PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('a///a', 'B', '', '*/a.*') PurePosixPath a/a/B a/a/B ValueError 'a/a' is not in the subpath of 'B' PurePosixPath('../a/a') False False False True False False False
+('a///a', 'B', '', '*/a.*') PureWindowsPath a\a\B a\a\B ValueError 'a\\a' is not in the subpath of 'B' PureWindowsPath('../a/a') False True False False False False False
+('b', 'x*', 'x*/x*//', '**/*/[ab]') PurePosixPath b/x* b/x*/x*/x* ValueError 'b' is not in the subpath of 'x*' PurePosixPath('../b') False True False False False False False
+('b', 'x*', 'x*/x*//', '**/*/[ab]') PureWindowsPath b\x* b\x*\x*\x* ValueError 'b' is not in the subpath of 'x*' PureWindowsPath('../b') False True False False False False False
+('./a/x*', 'b', './b', '//**/a') PurePosixPath a/x*/b a/x*/b/b ValueError 'a/x*' is not in the subpath of 'b' PurePosixPath('../a/x*') False True False False False False False
+('./a/x*', 'b', './b', '//**/a') PureWindowsPath a\x*\b a\x*\b\b ValueError 'a\\x*' is not in the subpath of 'b' PureWindowsPath('../a/x*') False True False False False False False
+('B', '', '', '*/?') PurePosixPath B B PurePosixPath('B') PurePosixPath('B') True False False True False False False
+('B', '', '', '*/?') PureWindowsPath B B PureWindowsPath('B') PureWindowsPath('B') True False False True False False False
+('B', '../b/B', '.', 'b') PurePosixPath B/../b/B B/../b/B ValueError 'B' is not in the subpath of '../b/B' ValueError '..' segment in '../b/B' cannot be walked False False False True False False True
+('B', '../b/B', '.', 'b') PureWindowsPath B\..\b\B B\..\b\B ValueError 'B' is not in the subpath of '..\\b\\B' ValueError '..' segment in '..\\b\\B' cannot be walked False False False True True True True
+('../B/a', 'x*/.', 'b/.', 'b/**/b') PurePosixPath ../B/a/x* ../B/a/x*/b ValueError '../B/a' is not in the subpath of 'x*' PurePosixPath('../../B/a') False True False False False False False
+('../B/a', 'x*/.', 'b/.', 'b/**/b') PureWindowsPath ..\B\a\x* ..\B\a\x*\b ValueError '..\\B\\a' is not in the subpath of 'x*' PureWindowsPath('../../B/a') False True False False False False False
+('././a.b', 'a/.', 'a.b', '**/[ab]/b') PurePosixPath a.b/a a.b/a/a.b ValueError 'a.b' is not in the subpath of 'a' PurePosixPath('../a.b') False False False True False False False
+('././a.b', 'a/.', 'a.b', '**/[ab]/b') PureWindowsPath a.b\a a.b\a\a.b ValueError 'a.b' is not in the subpath of 'a' PureWindowsPath('../a.b') False False False True False False False
+('..//', 'a', 'B', '*') PurePosixPath ../a ../a/B ValueError '..' is not in the subpath of 'a' PurePosixPath('../..') False True False False True True True
+('..//', 'a', 'B', '*') PureWindowsPath ..\a ..\a\B ValueError '..' is not in the subpath of 'a' PureWindowsPath('../..') False True False False True True True
+('a.b/b/x*', 'a.b', '', '[ab]') PurePosixPath a.b/b/x*/a.b a.b/b/x*/a.b PurePosixPath('b/x*') PurePosixPath('b/x*') True False False True False False False
+('a.b/b/x*', 'a.b', '', '[ab]') PureWindowsPath a.b\b\x*\a.b a.b\b\x*\a.b PureWindowsPath('b/x*') PureWindowsPath('b/x*') True False False True False False False
+('x*//', 'a.b/B/..', 'B/x*/a', '') PurePosixPath x*/a.b/B/.. x*/a.b/B/../B/x*/a ValueError 'x*' is not in the subpath of 'a.b/B/..' ValueError '..' segment in 'a.b/B/..' cannot be walked False False False True ValueError empty pattern False ValueError empty pattern
+('x*//', 'a.b/B/..', 'B/x*/a', '') PureWindowsPath x*\a.b\B\.. x*\a.b\B\..\B\x*\a ValueError 'x*' is not in the subpath of 'a.b\\B\\..' ValueError '..' segment in 'a.b\\B\\..' cannot be walked False False False True ValueError empty pattern False ValueError empty pattern
+('b/b', './b/a.b', '', '/') PurePosixPath b/b/b/a.b b/b/b/a.b ValueError 'b/b' is not in the subpath of 'b/a.b' PurePosixPath('../b') False False False True False False False
+('b/b', './b/a.b', '', '/') PureWindowsPath b\b\b\a.b b\b\b\a.b ValueError 'b\\b' is not in the subpath of 'b\\a.b' PureWindowsPath('../b') False False False True False False False
+('../a.b/a.b', '', 'b/b', '**/b/**/b/**') PurePosixPath ../a.b/a.b ../a.b/a.b/b/b PurePosixPath('../a.b/a.b') PurePosixPath('../a.b/a.b') True False False True False False False
+('../a.b/a.b', '', 'b/b', '**/b/**/b/**') PureWindowsPath ..\a.b\a.b ..\a.b\a.b\b\b PureWindowsPath('../a.b/a.b') PureWindowsPath('../a.b/a.b') True False False True False False False
+('', 'x*/./x*', '../B', '[ab]/') PurePosixPath x*/x* x*/x*/../B ValueError '.' is not in the subpath of 'x*/x*' PurePosixPath('../..') False True False False False False False
+('', 'x*/./x*', '../B', '[ab]/') PureWindowsPath x*\x* x*\x*\..\B ValueError '.' is not in the subpath of 'x*\\x*' PureWindowsPath('../..') False True False False False False False
+('', '/', '', '?/**/b') PurePosixPath / / ValueError '.' is not in the subpath of '/' ValueError '.' and '/' have different anchors False False False True False False False
+('', '/', '', '?/**/b') PureWindowsPath \ \ ValueError '.' is not in the subpath of '\\' ValueError '.' and '\\' have different anchors False False False True False False False
+('B/b', 'a.b', 'b/a.b/.', '**/b/**') PurePosixPath B/b/a.b B/b/a.b/b/a.b ValueError 'B/b' is not in the subpath of 'a.b' PurePosixPath('../B/b') False True False False False False False
+('B/b', 'a.b', 'b/a.b/.', '**/b/**') PureWindowsPath B\b\a.b B\b\a.b\b\a.b ValueError 'B\\b' is not in the subpath of 'a.b' PureWindowsPath('../B/b') False False False True False True False
+('a.b/b/x*', 'a/x*', '', 'a.*/?/?') PurePosixPath a.b/b/x*/a/x* a.b/b/x*/a/x* ValueError 'a.b/b/x*' is not in the subpath of 'a/x*' PurePosixPath('../../a.b/b/x*') False False False True False False False
+('a.b/b/x*', 'a/x*', '', 'a.*/?/?') PureWindowsPath a.b\b\x*\a\x* a.b\b\x*\a\x* ValueError 'a.b\\b\\x*' is not in the subpath of 'a\\x*' PureWindowsPath('../../a.b/b/x*') False False False True False False False
+('x*/a.b', '', 'B/./B', '**/a') PurePosixPath x*/a.b x*/a.b/B/B PurePosixPath('x*/a.b') PurePosixPath('x*/a.b') True False False True False False False
+('x*/a.b', '', 'B/./B', '**/a') PureWindowsPath x*\a.b x*\a.b\B\B PureWindowsPath('x*/a.b') PureWindowsPath('x*/a.b') True False False True False False False
+('', 'a.b/a//', 'B/b', '*') PurePosixPath a.b/a a.b/a/B/b ValueError '.' is not in the subpath of 'a.b/a' PurePosixPath('../..') False True False False False False False
+('', 'a.b/a//', 'B/b', '*') PureWindowsPath a.b\a a.b\a\B\b ValueError '.' is not in the subpath of 'a.b\\a' PureWindowsPath('../..') False True False False False False False
+('..///a', '', '', '**') PurePosixPath ../a ../a PurePosixPath('../a') PurePosixPath('../a') True False False True True True True
+('..///a', '', '', '**') PureWindowsPath ..\a ..\a PureWindowsPath('../a') PureWindowsPath('../a') True False False True True True True
+('///', './a/B', '//../a.b', '../[ab]/b') PurePosixPath /a/B //../a.b ValueError '/' is not in the subpath of 'a/B' ValueError '/' and 'a/B' have different anchors False True False False False False False
+('///', './a/B', '//../a.b', '../[ab]/b') PureWindowsPath \\\.\a\B \\..\a.b\ ValueError '\\\\\\' is not in the subpath of 'a\\B' ValueError '\\\\\\' and 'a\\B' have different anchors False True False False False False False
+('x*/a/..', 'x*/a.b', '', '') PurePosixPath x*/a/../x*/a.b x*/a/../x*/a.b ValueError 'x*/a/..' is not in the subpath of 'x*/a.b' PurePosixPath('../a/..') False True False False ValueError empty pattern False ValueError empty pattern
+('x*/a/..', 'x*/a.b', '', '') PureWindowsPath x*\a\..\x*\a.b x*\a\..\x*\a.b ValueError 'x*\\a\\..' is not in the subpath of 'x*\\a.b' PureWindowsPath('../a/..') False True False False ValueError empty pattern False ValueError empty pattern
+('a.b/a.b', '', 'B/x*//', 'a') PurePosixPath a.b/a.b a.b/a.b/B/x* PurePosixPath('a.b/a.b') PurePosixPath('a.b/a.b') True False False True False False False
+('a.b/a.b', '', 'B/x*//', 'a') PureWindowsPath a.b\a.b a.b\a.b\B\x* PureWindowsPath('a.b/a.b') PureWindowsPath('a.b/a.b') True False False True False False False
+('a.b///..', 'B', '', 'b///?') PurePosixPath a.b/../B a.b/../B ValueError 'a.b/..' is not in the subpath of 'B' PurePosixPath('../a.b/..') False False False True False False False
+('a.b///..', 'B', '', 'b///?') PureWindowsPath a.b\..\B a.b\..\B ValueError 'a.b\\..' is not in the subpath of 'B' PureWindowsPath('../a.b/..') False True False False False False False
+('..', 'x*/b//', 'a/./.', 'b/a.*/') PurePosixPath ../x*/b ../x*/b/a ValueError '..' is not in the subpath of 'x*/b' PurePosixPath('../../..') False True False False False False False
+('..', 'x*/b//', 'a/./.', 'b/a.*/') PureWindowsPath ..\x*\b ..\x*\b\a ValueError '..' is not in the subpath of 'x*\\b' PureWindowsPath('../../..') False True False False False False False
+('', '', 'b/a.b', '[ab]//') PurePosixPath . b/a.b PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', 'b/a.b', '[ab]//') PureWindowsPath . b\a.b PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('a', '', 'x*', '?') PurePosixPath a a/x* PurePosixPath('a') PurePosixPath('a') True False False True True True True
+('a', '', 'x*', '?') PureWindowsPath a a\x* PureWindowsPath('a') PureWindowsPath('a') True False False True True True True
+('./a/.', 'a.b/.', 'x*/a', '**') PurePosixPath a/a.b a/a.b/x*/a ValueError 'a' is not in the subpath of 'a.b' PurePosixPath('../a') False True False False True True True
+('./a/.', 'a.b/.', 'x*/a', '**') PureWindowsPath a\a.b a\a.b\x*\a ValueError 'a' is not in the subpath of 'a.b' PureWindowsPath('../a') False True False False True True True
+('b', 'b/.', '', '**/[ab]//') PurePosixPath b/b b/b PurePosixPath('.') PurePosixPath('.') True False True True False True False
+('b', 'b/.', '', '**/[ab]//') PureWindowsPath b\b b\b PureWindowsPath('.') PureWindowsPath('.') True False True True False True False
+('//B', '/', 'b/B', 'a.*') PurePosixPath / /b/B ValueError '//B' is not in the subpath of '/' ValueError '//B' and '/' have different anchors False False False True False False False
+('//B', '/', 'b/B', 'a.*') PureWindowsPath \\B\ \\B\b\B ValueError '\\\\B' is not in the subpath of '\\' ValueError '\\\\B' and '\\' have different anchors False False False True False False False
+('a///x*', 'a', 'B', '[ab]/**/?') PurePosixPath a/x*/a a/x*/a/B PurePosixPath('x*') PurePosixPath('x*') True False False True False False False
+('a///x*', 'a', 'B', '[ab]/**/?') PureWindowsPath a\x*\a a\x*\a\B PureWindowsPath('x*') PureWindowsPath('x*') True False False True False False False
+('a///a', '../b/b', 'a.b', 'a.*/[ab]') PurePosixPath a/a/../b/b a/a/../b/b/a.b ValueError 'a/a' is not in the subpath of '../b/b' ValueError '..' segment in '../b/b' cannot be walked False False False True False False False
+('a///a', '../b/b', 'a.b', 'a.*/[ab]') PureWindowsPath a\a\..\b\b a\a\..\b\b\a.b ValueError 'a\\a' is not in the subpath of '..\\b\\b' ValueError '..' segment in '..\\b\\b' cannot be walked False False False True False False False
+('a/a/a.b', 'a.b/a.b//', '/', 'a/**/b') PurePosixPath a/a/a.b/a.b/a.b / ValueError 'a/a/a.b' is not in the subpath of 'a.b/a.b' PurePosixPath('../../a/a/a.b') False True False False False False False
+('a/a/a.b', 'a.b/a.b//', '/', 'a/**/b') PureWindowsPath a\a\a.b\a.b\a.b \ ValueError 'a\\a\\a.b' is not in the subpath of 'a.b\\a.b' PureWindowsPath('../../a/a/a.b') False True False False False False False
+('', '.', '', '?/**/a.*') PurePosixPath . . PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '.', '', '?/**/a.*') PureWindowsPath . . PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('.', './//..', '..', '[ab]') PurePosixPath .. ../.. ValueError '.' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False True False False False False False
+('.', './//..', '..', '[ab]') PureWindowsPath .. ..\.. ValueError '.' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False True False False False False False
+('./x*//', 'b/..', 'b/a.b/x*', '*/?/*') PurePosixPath x*/b/.. x*/b/../b/a.b/x* ValueError 'x*' is not in the subpath of 'b/..' ValueError '..' segment in 'b/..' cannot be walked False False False True False False False
+('./x*//', 'b/..', 'b/a.b/x*', '*/?/*') PureWindowsPath x*\b\.. x*\b\..\b\a.b\x* ValueError 'x*' is not in the subpath of 'b\\..' ValueError '..' segment in 'b\\..' cannot be walked False False False True False False False
+('..', 'B//', 'a.b/../.', '../..') PurePosixPath ../B ../B/a.b/.. ValueError '..' is not in the subpath of 'B' PurePosixPath('../..') False True False False False False False
+('..', 'B//', 'a.b/../.', '../..') PureWindowsPath ..\B ..\B\a.b\.. ValueError '..' is not in the subpath of 'B' PureWindowsPath('../..') False True False False False False False
+('b', '', '..///a', '?') PurePosixPath b b/../a PurePosixPath('b') PurePosixPath('b') True False False True True True True
+('b', '', '..///a', '?') PureWindowsPath b b\..\a PureWindowsPath('b') PureWindowsPath('b') True False False True True True True
+('/', '//b/a.b', 'b/.', '[ab]') PurePosixPath //b/a.b //b/a.b/b ValueError '/' is not in the subpath of '//b/a.b' ValueError '/' and '//b/a.b' have different anchors False True False False False False False
+('/', '//b/a.b', 'b/.', '[ab]') PureWindowsPath \\b\a.b\ \\b\a.b\b ValueError '\\' is not in the subpath of '\\\\b\\a.b\\' ValueError '\\' and '\\\\b\\a.b\\' have different anchors False True False False False False False
+('/', 'x*///b', 'B/x*/..', '**/b/') PurePosixPath /x*/b /x*/b/B/x*/.. ValueError '/' is not in the subpath of 'x*/b' ValueError '/' and 'x*/b' have different anchors False True False False False False False
+('/', 'x*///b', 'B/x*/..', '**/b/') PureWindowsPath \x*\b \x*\b\B\x*\.. ValueError '\\' is not in the subpath of 'x*\\b' ValueError '\\' and 'x*\\b' have different anchors False True False False False False False
+('', 'a/.//', '../a.b', '[ab]/[ab]') PurePosixPath a a/../a.b ValueError '.' is not in the subpath of 'a' PurePosixPath('..') False True False False False False False
+('', 'a/.//', '../a.b', '[ab]/[ab]') PureWindowsPath a a\..\a.b ValueError '.' is not in the subpath of 'a' PureWindowsPath('..') False True False False False False False
+('B', 'a', './B', '/..') PurePosixPath B/a B/a/B ValueError 'B' is not in the subpath of 'a' PurePosixPath('../B') False True False False False False False
+('B', 'a', './B', '/..') PureWindowsPath B\a B\a\B ValueError 'B' is not in the subpath of 'a' PureWindowsPath('../B') False False False True False False False
+('x*', 'x*/x*/.', 'a.b', 'a.*/a/**') PurePosixPath x*/x*/x* x*/x*/x*/a.b ValueError 'x*' is not in the subpath of 'x*/x*' PurePosixPath('..') False True False False False False False
+('x*', 'x*/x*/.', 'a.b', 'a.*/a/**') PureWindowsPath x*\x*\x* x*\x*\x*\a.b ValueError 'x*' is not in the subpath of 'x*\\x*' PureWindowsPath('..') False True False False False False False
+('', 'x*/a/..', '', '[ab]/**/b') PurePosixPath x*/a/.. x*/a/.. ValueError '.' is not in the subpath of 'x*/a/..' ValueError '..' segment in 'x*/a/..' cannot be walked False True False False False False False
+('', 'x*/a/..', '', '[ab]/**/b') PureWindowsPath x*\a\.. x*\a\.. ValueError '.' is not in the subpath of 'x*\\a\\..' ValueError '..' segment in 'x*\\a\\..' cannot be walked False True False False False False False
+('b', '', '', '/a') PurePosixPath b b PurePosixPath('b') PurePosixPath('b') True False False True False False False
+('b', '', '', '/a') PureWindowsPath b b PureWindowsPath('b') PureWindowsPath('b') True False False True False False False
+('', '', 'B/a.b', 'a.*/a/') PurePosixPath . B/a.b PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', 'B/a.b', 'a.*/a/') PureWindowsPath . B\a.b PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('a.b/a/a.b', '', 'a/./.', '?/?/?') PurePosixPath a.b/a/a.b a.b/a/a.b/a PurePosixPath('a.b/a/a.b') PurePosixPath('a.b/a/a.b') True False False True False False False
+('a.b/a/a.b', '', 'a/./.', '?/?/?') PureWindowsPath a.b\a\a.b a.b\a\a.b\a PureWindowsPath('a.b/a/a.b') PureWindowsPath('a.b/a/a.b') True False False True False False False
+('.', 'b/x*/x*', 'a.b', '?/a.*') PurePosixPath b/x*/x* b/x*/x*/a.b ValueError '.' is not in the subpath of 'b/x*/x*' PurePosixPath('../../..') False True False False False False False
+('.', 'b/x*/x*', 'a.b', '?/a.*') PureWindowsPath b\x*\x* b\x*\x*\a.b ValueError '.' is not in the subpath of 'b\\x*\\x*' PureWindowsPath('../../..') False True False False False False False
+('B/a', 'b/..', 'a.b', 'a.*//') PurePosixPath B/a/b/.. B/a/b/../a.b ValueError 'B/a' is not in the subpath of 'b/..' ValueError '..' segment in 'b/..' cannot be walked False True False False False False False
+('B/a', 'b/..', 'a.b', 'a.*//') PureWindowsPath B\a\b\.. B\a\b\..\a.b ValueError 'B\\a' is not in the subpath of 'b\\..' ValueError '..' segment in 'b\\..' cannot be walked False False False True False False False
+('/', '', '//b//', 'a') PurePosixPath / //b ValueError '/' is not in the subpath of '.' ValueError '/' and '.' have different anchors False True False False False False False
+('/', '', '//b//', 'a') PureWindowsPath \ \\b\\ ValueError '\\' is not in the subpath of '.' ValueError '\\' and '.' have different anchors False True False False False False False
+('', '', '//../.', '//a') PurePosixPath . //.. PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', '//../.', '//a') PureWindowsPath . \\..\.\ PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('', 'B/B/a', '', '../b') PurePosixPath B/B/a B/B/a ValueError '.' is not in the subpath of 'B/B/a' PurePosixPath('../../..') False True False False False False False
+('', 'B/B/a', '', '../b') PureWindowsPath B\B\a B\B\a ValueError '.' is not in the subpath of 'B\\B\\a' PureWindowsPath('../../..') False True False False False False False
+('', '', '', '?/..') PurePosixPath . . PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', '', '?/..') PureWindowsPath . . PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('../../a.b', '//b', 'B/a/x*', '?/') PurePosixPath //b //b/B/a/x* ValueError '../../a.b' is not in the subpath of '//b' ValueError '../../a.b' and '//b' have different anchors False False False True False False False
+('../../a.b', '//b', 'B/a/x*', '?/') PureWindowsPath \\b \\b\B\a\x* ValueError '..\\..\\a.b' is not in the subpath of '\\\\b' ValueError '..\\..\\a.b' and '\\\\b' have different anchors False False False True False False False
+('', 'b/.', 'b/b/.', '../[ab]/b') PurePosixPath b b/b/b ValueError '.' is not in the subpath of 'b' PurePosixPath('..') False True False False False False False
+('', 'b/.', 'b/b/.', '../[ab]/b') PureWindowsPath b b\b\b ValueError '.' is not in the subpath of 'b' PureWindowsPath('..') False True False False False False False
+('x*', './..', '', '**') PurePosixPath x*/.. x*/.. ValueError 'x*' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False False False True True True True
+('x*', './..', '', '**') PureWindowsPath x*\.. x*\.. ValueError 'x*' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False False False True True True True
+('B/a/x*', './a.b', '//./.', '/?') PurePosixPath B/a/x*/a.b // ValueError 'B/a/x*' is not in the subpath of 'a.b' PurePosixPath('../B/a/x*') False True False False False False False
+('B/a/x*', './a.b', '//./.', '/?') PureWindowsPath B\a\x*\a.b \\.\. ValueError 'B\\a\\x*' is not in the subpath of 'a.b' PureWindowsPath('../B/a/x*') False False False True False False False
+('', 'b//', 'a/x*/a', 'a/*/a.*') PurePosixPath b b/a/x*/a ValueError '.' is not in the subpath of 'b' PurePosixPath('..') False True False False False False False
+('', 'b//', 'a/x*/a', 'a/*/a.*') PureWindowsPath b b\a\x*\a ValueError '.' is not in the subpath of 'b' PureWindowsPath('..') False True False False False False False
+('.././a.b', 'b', '.././x*', '/[ab]/a') PurePosixPath ../a.b/b ../a.b/b/../x* ValueError '../a.b' is not in the subpath of 'b' PurePosixPath('../../a.b') False True False False False False False
+('.././a.b', 'b', '.././x*', '/[ab]/a') PureWindowsPath ..\a.b\b ..\a.b\b\..\x* ValueError '..\\a.b' is not in the subpath of 'b' PureWindowsPath('../../a.b') False True False False False False False
+('../a.b/x*', '', '//b/x*', '**/b//') PurePosixPath ../a.b/x* //b/x* PurePosixPath('../a.b/x*') PurePosixPath('../a.b/x*') True False False True False False False
+('../a.b/x*', '', '//b/x*', '**/b//') PureWindowsPath ..\a.b\x* \\b\x*\ PureWindowsPath('../a.b/x*') PureWindowsPath('../a.b/x*') True False False True False False False
+('b', 'a.b//', '', '/////') PurePosixPath b/a.b b/a.b ValueError 'b' is not in the subpath of 'a.b' PurePosixPath('../b') False False False True False False False
+('b', 'a.b//', '', '/////') PureWindowsPath b\a.b b\a.b ValueError 'b' is not in the subpath of 'a.b' PureWindowsPath('../b') False False False True False False False
+('.', 'B/a.b//', 'B/./..', '*///*') PurePosixPath B/a.b B/a.b/B/.. ValueError '.' is not in the subpath of 'B/a.b' PurePosixPath('../..') False True False False False False False
+('.', 'B/a.b//', 'B/./..', '*///*') PureWindowsPath B\a.b B\a.b\B\.. ValueError '.' is not in the subpath of 'B\\a.b' PureWindowsPath('../..') False True False False False False False
+('', 'B', 'b/B/.', 'a.*/b') PurePosixPath B B/b/B ValueError '.' is not in the subpath of 'B' PurePosixPath('..') False True False False False False False
+('', 'B', 'b/B/.', 'a.*/b') PureWindowsPath B B\b\B ValueError '.' is not in the subpath of 'B' PureWindowsPath('..') False True False False False False False
+('', '', 'a.b/./a.b', 'b') PurePosixPath . a.b/a.b PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', 'a.b/./a.b', 'b') PureWindowsPath . a.b\a.b PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('///', 'a.b/../.', '', '//a.*') PurePosixPath /a.b/.. /a.b/.. ValueError '/' is not in the subpath of 'a.b/..' ValueError '..' segment in 'a.b/..' cannot be walked False True False False False False False
+('///', 'a.b/../.', '', '//a.*') PureWindowsPath \\\a.b\.. \\\a.b\.. ValueError '\\\\\\' is not in the subpath of 'a.b\\..' ValueError '..' segment in 'a.b\\..' cannot be walked False True False False False False False
+('', 'a.b///b', '../a.b', '/**/b/a') PurePosixPath a.b/b a.b/b/../a.b ValueError '.' is not in the subpath of 'a.b/b' PurePosixPath('../..') False True False False False False False
+('', 'a.b///b', '../a.b', '/**/b/a') PureWindowsPath a.b\b a.b\b\..\a.b ValueError '.' is not in the subpath of 'a.b\\b' PureWindowsPath('../..') False True False False False False False
+('./B/x*', 'a/.', '', 'a/..') PurePosixPath B/x*/a B/x*/a ValueError 'B/x*' is not in the subpath of 'a' PurePosixPath('../B/x*') False True False False False False False
+('./B/x*', 'a/.', '', 'a/..') PureWindowsPath B\x*\a B\x*\a ValueError 'B\\x*' is not in the subpath of 'a' PureWindowsPath('../B/x*') False False False True False False False
+('', '//a', '', '..///b') PurePosixPath //a //a ValueError '.' is not in the subpath of '//a' ValueError '.' and '//a' have different anchors False False False True False False False
+('', '//a', '', '..///b') PureWindowsPath \\a \\a ValueError '.' is not in the subpath of '\\\\a' ValueError '.' and '\\\\a' have different anchors False False False True False False False
+('', '..', '//.', 'b/a/a') PurePosixPath .. // ValueError '.' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False True False False False False False
+('', '..', '//.', 'b/a/a') PureWindowsPath .. \\. ValueError '.' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False True False False False False False
+('//B/x*', '//a.b', 'a//', 'b//[ab]') PurePosixPath //a.b //a.b/a ValueError '//B/x*' is not in the subpath of '//a.b' PurePosixPath('../B/x*') False True False False False False False
+('//B/x*', '//a.b', 'a//', 'b//[ab]') PureWindowsPath \\a.b \\a.b\a\ ValueError '\\\\B\\x*\\' is not in the subpath of '\\\\a.b' ValueError '\\\\B\\x*\\' and '\\\\a.b' have different anchors False False False True False False False
+('/', '', '', '[ab]') PurePosixPath / / ValueError '/' is not in the subpath of '.' ValueError '/' and '.' have different anchors False True False False False False False
+('/', '', '', '[ab]') PureWindowsPath \ \ ValueError '\\' is not in the subpath of '.' ValueError '\\' and '.' have different anchors False True False False False False False
+('', 'b/a.b/..', 'B/a/x*', '////**/b') PurePosixPath b/a.b/.. b/a.b/../B/a/x* ValueError '.' is not in the subpath of 'b/a.b/..' ValueError '..' segment in 'b/a.b/..' cannot be walked False True False False False False False
+('', 'b/a.b/..', 'B/a/x*', '////**/b') PureWindowsPath b\a.b\.. b\a.b\..\B\a\x* ValueError '.' is not in the subpath of 'b\\a.b\\..' ValueError '..' segment in 'b\\a.b\\..' cannot be walked False True False False False False False
+('b/.', '', '../b/a.b', 'a/**/b') PurePosixPath b b/../b/a.b PurePosixPath('b') PurePosixPath('b') True False False True False False False
+('b/.', '', '../b/a.b', 'a/**/b') PureWindowsPath b b\..\b\a.b PureWindowsPath('b') PureWindowsPath('b') True False False True False False False
+('a', 'b/../x*', '', '**/b') PurePosixPath a/b/../x* a/b/../x* ValueError 'a' is not in the subpath of 'b/../x*' ValueError '..' segment in 'b/../x*' cannot be walked False True False False False False False
+('a', 'b/../x*', '', '**/b') PureWindowsPath a\b\..\x* a\b\..\x* ValueError 'a' is not in the subpath of 'b\\..\\x*' ValueError '..' segment in 'b\\..\\x*' cannot be walked False True False False False False False
+('b///a', '', '.', 'b/../[ab]') PurePosixPath b/a b/a PurePosixPath('b/a') PurePosixPath('b/a') True False False True False False False
+('b///a', '', '.', 'b/../[ab]') PureWindowsPath b\a b\a PureWindowsPath('b/a') PureWindowsPath('b/a') True False False True False False False
+('//b/.', 'x*', 'x*/a', 'a/**/b/b') PurePosixPath //b/x* //b/x*/x*/a ValueError '//b' is not in the subpath of 'x*' ValueError '//b' and 'x*' have different anchors False True False False False False False
+('//b/.', 'x*', 'x*/a', 'a/**/b/b') PureWindowsPath \\b\.\x* \\b\.\x*\x*\a ValueError '\\\\b\\.\\' is not in the subpath of 'x*' ValueError '\\\\b\\.\\' and 'x*' have different anchors False True False False False False False
+('../a', 'a/B/..', 'x*/x*', 'b/a.*') PurePosixPath ../a/a/B/.. ../a/a/B/../x*/x* ValueError '../a' is not in the subpath of 'a/B/..' ValueError '..' segment in 'a/B/..' cannot be walked False True False False False False False
+('../a', 'a/B/..', 'x*/x*', 'b/a.*') PureWindowsPath ..\a\a\B\.. ..\a\a\B\..\x*\x* ValueError '..\\a' is not in the subpath of 'a\\B\\..' ValueError '..' segment in 'a\\B\\..' cannot be walked False True False False False False False
+('a.b/x*', 'b/a/a', 'x*', '/') PurePosixPath a.b/x*/b/a/a a.b/x*/b/a/a/x* ValueError 'a.b/x*' is not in the subpath of 'b/a/a' PurePosixPath('../../../a.b/x*') False True False False False False False
+('a.b/x*', 'b/a/a', 'x*', '/') PureWindowsPath a.b\x*\b\a\a a.b\x*\b\a\a\x* ValueError 'a.b\\x*' is not in the subpath of 'b\\a\\a' PureWindowsPath('../../../a.b/x*') False True False False False False False
+('B/b', '//B', '', '**') PurePosixPath //B //B ValueError 'B/b' is not in the subpath of '//B' ValueError 'B/b' and '//B' have different anchors False False False True True True True
+('B/b', '//B', '', '**') PureWindowsPath \\B \\B ValueError 'B\\b' is not in the subpath of '\\\\B' ValueError 'B\\b' and '\\\\B' have different anchors False False False True True True True
+('', '', 'b', '') PurePosixPath . b PurePosixPath('.') PurePosixPath('.') True False True True ValueError empty pattern True ValueError empty pattern
+('', '', 'b', '') PureWindowsPath . b PureWindowsPath('.') PureWindowsPath('.') True False True True ValueError empty pattern True ValueError empty pattern
+('a.b/B/.', './.', '', '**/b/?/?') PurePosixPath a.b/B a.b/B PurePosixPath('a.b/B') PurePosixPath('a.b/B') True False False True False False False
+('a.b/B/.', './.', '', '**/b/?/?') PureWindowsPath a.b\B a.b\B PureWindowsPath('a.b/B') PureWindowsPath('a.b/B') True False False True False False False
+('', 'B/./a.b', '..', 'a.*') PurePosixPath B/a.b B/a.b/.. ValueError '.' is not in the subpath of 'B/a.b' PurePosixPath('../..') False True False False False False False
+('', 'B/./a.b', '..', 'a.*') PureWindowsPath B\a.b B\a.b\.. ValueError '.' is not in the subpath of 'B\\a.b' PureWindowsPath('../..') False True False False False False False
+('./a/a', '//x*', 'x*/b/x*', '**/**/b//') PurePosixPath //x* //x*/x*/b/x* ValueError 'a/a' is not in the subpath of '//x*' ValueError 'a/a' and '//x*' have different anchors False False False True False False False
+('./a/a', '//x*', 'x*/b/x*', '**/**/b//') PureWindowsPath \\x* \\x*\x*\b\x* ValueError 'a\\a' is not in the subpath of '\\\\x*' ValueError 'a\\a' and '\\\\x*' have different anchors False False False True False False False
+('a', '', '', '//**/**') PurePosixPath a a PurePosixPath('a') PurePosixPath('a') True False False True False False False
+('a', '', '', '//**/**') PureWindowsPath a a PureWindowsPath('a') PureWindowsPath('a') True False False True False False False
+('a/./x*', '', 'B', '**/*') PurePosixPath a/x* a/x*/B PurePosixPath('a/x*') PurePosixPath('a/x*') True False False True True True True
+('a/./x*', '', 'B', '**/*') PureWindowsPath a\x* a\x*\B PureWindowsPath('a/x*') PureWindowsPath('a/x*') True False False True True True True
+('', 'x*', '//.', '[ab]/') PurePosixPath x* // ValueError '.' is not in the subpath of 'x*' PurePosixPath('..') False True False False False False False
+('', 'x*', '//.', '[ab]/') PureWindowsPath x* \\. ValueError '.' is not in the subpath of 'x*' PureWindowsPath('..') False True False False False False False
+('.', '..', 'b', '[ab]/b/**/b') PurePosixPath .. ../b ValueError '.' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False True False False False False False
+('.', '..', 'b', '[ab]/b/**/b') PureWindowsPath .. ..\b ValueError '.' is not in the subpath of '..' ValueError '..' segment in '..' cannot be walked False True False False False False False
+('a///x*', 'a', 'a', 'b/a/a') PurePosixPath a/x*/a a/x*/a/a PurePosixPath('x*') PurePosixPath('x*') True False False True False False False
+('a///x*', 'a', 'a', 'b/a/a') PureWindowsPath a\x*\a a\x*\a\a PureWindowsPath('x*') PureWindowsPath('x*') True False False True False False False
+('//../a.b', '', '//.', '**/b/..') PurePosixPath //../a.b // ValueError '//../a.b' is not in the subpath of '.' ValueError '//../a.b' and '.' have different anchors False True False False False False False
+('//../a.b', '', '//.', '**/b/..') PureWindowsPath \\..\a.b\ \\. ValueError '\\\\..\\a.b\\' is not in the subpath of '.' ValueError '\\\\..\\a.b\\' and '.' have different anchors False True False False False False False
+('../B', 'x*', 'a.b', 'a') PurePosixPath ../B/x* ../B/x*/a.b ValueError '../B' is not in the subpath of 'x*' PurePosixPath('../../B') False True False False False False False
+('../B', 'x*', 'a.b', 'a') PureWindowsPath ..\B\x* ..\B\x*\a.b ValueError '..\\B' is not in the subpath of 'x*' PureWindowsPath('../../B') False True False False False False False
+('//..', '', 'b/b/..', '//?') PurePosixPath //.. //../b/b/.. ValueError '//..' is not in the subpath of '.' ValueError '//..' and '.' have different anchors False True False False False False False
+('//..', '', 'b/b/..', '//?') PureWindowsPath \\.. \\..\b\b\.. ValueError '\\\\..' is not in the subpath of '.' ValueError '\\\\..' and '.' have different anchors False True False False False False False
+('', './x*/.', '../..//', '//**/b/a.*') PurePosixPath x* x*/../.. ValueError '.' is not in the subpath of 'x*' PurePosixPath('..') False True False False False False False
+('', './x*/.', '../..//', '//**/b/a.*') PureWindowsPath x* x*\..\.. ValueError '.' is not in the subpath of 'x*' PureWindowsPath('..') False True False False False False False
+('a/a//', 'B/.', 'b/a', '/[ab]//') PurePosixPath a/a/B a/a/B/b/a ValueError 'a/a' is not in the subpath of 'B' PurePosixPath('../a/a') False False False True False False False
+('a/a//', 'B/.', 'b/a', '/[ab]//') PureWindowsPath a\a\B a\a\B\b\a ValueError 'a\\a' is not in the subpath of 'B' PureWindowsPath('../a/a') False True False False False False False
+('', 'x*/x*', 'b///x*', 'b') PurePosixPath x*/x* x*/x*/b/x* ValueError '.' is not in the subpath of 'x*/x*' PurePosixPath('../..') False True False False False False False
+('', 'x*/x*', 'b///x*', 'b') PureWindowsPath x*\x* x*\x*\b\x* ValueError '.' is not in the subpath of 'x*\\x*' PureWindowsPath('../..') False True False False False False False
+('a/b', 'a.b/B', '//.', '?') PurePosixPath a/b/a.b/B // ValueError 'a/b' is not in the subpath of 'a.b/B' PurePosixPath('../../a/b') False True False False True False True
+('a/b', 'a.b/B', '//.', '?') PureWindowsPath a\b\a.b\B \\. ValueError 'a\\b' is not in the subpath of 'a.b\\B' PureWindowsPath('../../a/b') False True False False True False True
+('/', 'b', 'b', '/') PurePosixPath /b /b/b ValueError '/' is not in the subpath of 'b' ValueError '/' and 'b' have different anchors False True False False True True True
+('/', 'b', 'b', '/') PureWindowsPath \b \b\b ValueError '\\' is not in the subpath of 'b' ValueError '\\' and 'b' have different anchors False True False False True True True
+('', '/', 'B/b', '?/b') PurePosixPath / /B/b ValueError '.' is not in the subpath of '/' ValueError '.' and '/' have different anchors False False False True False False False
+('', '/', 'B/b', '?/b') PureWindowsPath \ \B\b ValueError '.' is not in the subpath of '\\' ValueError '.' and '\\' have different anchors False False False True False False False
+('B/./b', '.', './.', 'b/a') PurePosixPath B/b B/b PurePosixPath('B/b') PurePosixPath('B/b') True False False True False False False
+('B/./b', '.', './.', 'b/a') PureWindowsPath B\b B\b PureWindowsPath('B/b') PureWindowsPath('B/b') True False False True False False False
+('a.b/B/B', '/', 'b/a.b', '**/b') PurePosixPath / /b/a.b ValueError 'a.b/B/B' is not in the subpath of '/' ValueError 'a.b/B/B' and '/' have different anchors False False False True False False True
+('a.b/B/B', '/', 'b/a.b', '**/b') PureWindowsPath \ \b\a.b ValueError 'a.b\\B\\B' is not in the subpath of '\\' ValueError 'a.b\\B\\B' and '\\' have different anchors False False False True True True True
+('b/B/b', '../a', './a/x*', '**/**/b') PurePosixPath b/B/b/../a b/B/b/../a/a/x* ValueError 'b/B/b' is not in the subpath of '../a' ValueError '..' segment in '../a' cannot be walked False False False True True True True
+('b/B/b', '../a', './a/x*', '**/**/b') PureWindowsPath b\B\b\..\a b\B\b\..\a\a\x* ValueError 'b\\B\\b' is not in the subpath of '..\\a' ValueError '..' segment in '..\\a' cannot be walked False False False True True True True
+('a.b/..', 'x*', '', 'a/') PurePosixPath a.b/../x* a.b/../x* ValueError 'a.b/..' is not in the subpath of 'x*' PurePosixPath('../a.b/..') False True False False False False False
+('a.b/..', 'x*', '', 'a/') PureWindowsPath a.b\..\x* a.b\..\x* ValueError 'a.b\\..' is not in the subpath of 'x*' PureWindowsPath('../a.b/..') False True False False False False False
+('', 'a.b/a.b/..', './.', 'a') PurePosixPath a.b/a.b/.. a.b/a.b/.. ValueError '.' is not in the subpath of 'a.b/a.b/..' ValueError '..' segment in 'a.b/a.b/..' cannot be walked False True False False False False False
+('', 'a.b/a.b/..', './.', 'a') PureWindowsPath a.b\a.b\.. a.b\a.b\.. ValueError '.' is not in the subpath of 'a.b\\a.b\\..' ValueError '..' segment in 'a.b\\a.b\\..' cannot be walked False True False False False False False
+('/', 'x*/x*/.', 'B', '*/a/a') PurePosixPath /x*/x* /x*/x*/B ValueError '/' is not in the subpath of 'x*/x*' ValueError '/' and 'x*/x*' have different anchors False True False False False False False
+('/', 'x*/x*/.', 'B', '*/a/a') PureWindowsPath \x*\x* \x*\x*\B ValueError '\\' is not in the subpath of 'x*\\x*' ValueError '\\' and 'x*\\x*' have different anchors False True False False False False False
+('./a', './B', '', '**/b') PurePosixPath a/B a/B ValueError 'a' is not in the subpath of 'B' PurePosixPath('../a') False False False True False False False
+('./a', './B', '', '**/b') PureWindowsPath a\B a\B ValueError 'a' is not in the subpath of 'B' PureWindowsPath('../a') False True False False False False False
+('//../b', 'a.b/../b', 'x*', '**/b') PurePosixPath //../b/a.b/../b //../b/a.b/../b/x* ValueError '//../b' is not in the subpath of 'a.b/../b' ValueError '..' segment in 'a.b/../b' cannot be walked False True False False True True True
+('//../b', 'a.b/../b', 'x*', '**/b') PureWindowsPath \\..\b\a.b\..\b \\..\b\a.b\..\b\x* ValueError '\\\\..\\b\\' is not in the subpath of 'a.b\\..\\b' ValueError '..' segment in 'a.b\\..\\b' cannot be walked False True False False False False False
+('x*/x*', '', '/', '**/a/**') PurePosixPath x*/x* / PurePosixPath('x*/x*') PurePosixPath('x*/x*') True False False True False False False
+('x*/x*', '', '/', '**/a/**') PureWindowsPath x*\x* \ PureWindowsPath('x*/x*') PureWindowsPath('x*/x*') True False False True False False False
+('', '', 'B/x*', 'a.*') PurePosixPath . B/x* PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', 'B/x*', 'a.*') PureWindowsPath . B\x* PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('B/x*/b', 'x*///a.b', 'x*', 'a') PurePosixPath B/x*/b/x*/a.b B/x*/b/x*/a.b/x* ValueError 'B/x*/b' is not in the subpath of 'x*/a.b' PurePosixPath('../../B/x*/b') False True False False False False False
+('B/x*/b', 'x*///a.b', 'x*', 'a') PureWindowsPath B\x*\b\x*\a.b B\x*\b\x*\a.b\x* ValueError 'B\\x*\\b' is not in the subpath of 'x*\\a.b' PureWindowsPath('../../B/x*/b') False True False False False False False
+('', 'a.b/b', 'B/./x*', '..') PurePosixPath a.b/b a.b/b/B/x* ValueError '.' is not in the subpath of 'a.b/b' PurePosixPath('../..') False True False False False False False
+('', 'a.b/b', 'B/./x*', '..') PureWindowsPath a.b\b a.b\b\B\x* ValueError '.' is not in the subpath of 'a.b\\b' PureWindowsPath('../..') False True False False False False False
+('./a.b/B', './../a.b', './.', '../**/b') PurePosixPath a.b/B/../a.b a.b/B/../a.b ValueError 'a.b/B' is not in the subpath of '../a.b' ValueError '..' segment in '../a.b' cannot be walked False False False True False False False
+('./a.b/B', './../a.b', './.', '../**/b') PureWindowsPath a.b\B\..\a.b a.b\B\..\a.b ValueError 'a.b\\B' is not in the subpath of '..\\a.b' ValueError '..' segment in '..\\a.b' cannot be walked False False False True False False False
+('', 'B//', '/', '//?//') PurePosixPath B / ValueError '.' is not in the subpath of 'B' PurePosixPath('..') False True False False False False False
+('', 'B//', '/', '//?//') PureWindowsPath B \ ValueError '.' is not in the subpath of 'B' PureWindowsPath('..') False True False False False False False
+('./a', '../B//', 'a', '//a') PurePosixPath a/../B a/../B/a ValueError 'a' is not in the subpath of '../B' ValueError '..' segment in '../B' cannot be walked False False False True False False False
+('./a', '../B//', 'a', '//a') PureWindowsPath a\..\B a\..\B\a ValueError 'a' is not in the subpath of '..\\B' ValueError '..' segment in '..\\B' cannot be walked False False False True False False False
+('a.b', './a.b/B', '.', '?//a') PurePosixPath a.b/a.b/B a.b/a.b/B ValueError 'a.b' is not in the subpath of 'a.b/B' PurePosixPath('..') False True False False False False False
+('a.b', './a.b/B', '.', '?//a') PureWindowsPath a.b\a.b\B a.b\a.b\B ValueError 'a.b' is not in the subpath of 'a.b\\B' PureWindowsPath('..') False True False False False False False
+('B', '', '/', '**/b/*') PurePosixPath B / PurePosixPath('B') PurePosixPath('B') True False False True False False False
+('B', '', '/', '**/b/*') PureWindowsPath B \ PureWindowsPath('B') PureWindowsPath('B') True False False True False False False
+('', 'a.b/..', './a/x*', 'a/..') PurePosixPath a.b/.. a.b/../a/x* ValueError '.' is not in the subpath of 'a.b/..' ValueError '..' segment in 'a.b/..' cannot be walked False True False False False False False
+('', 'a.b/..', './a/x*', 'a/..') PureWindowsPath a.b\.. a.b\..\a\x* ValueError '.' is not in the subpath of 'a.b\\..' ValueError '..' segment in 'a.b\\..' cannot be walked False True False False False False False
+('B/a', '/', 'x*/b', 'a') PurePosixPath / /x*/b ValueError 'B/a' is not in the subpath of '/' ValueError 'B/a' and '/' have different anchors False False False True True False True
+('B/a', '/', 'x*/b', 'a') PureWindowsPath \ \x*\b ValueError 'B\\a' is not in the subpath of '\\' ValueError 'B\\a' and '\\' have different anchors False False False True True False True
+('', '', '', '/') PurePosixPath . . PurePosixPath('.') PurePosixPath('.') True False True True False False False
+('', '', '', '/') PureWindowsPath . . PureWindowsPath('.') PureWindowsPath('.') True False True True False False False
+('x*///a.b', 'B/a//', '', 'a.*') PurePosixPath x*/a.b/B/a x*/a.b/B/a ValueError 'x*/a.b' is not in the subpath of 'B/a' PurePosixPath('../../x*/a.b') False False False True True False True
+('x*///a.b', 'B/a//', '', 'a.*') PureWindowsPath x*\a.b\B\a x*\a.b\B\a ValueError 'x*\\a.b' is not in the subpath of 'B\\a' PureWindowsPath('../../x*/a.b') False False False True True False True
+('a.b/a/.', 'b', '/', '..') PurePosixPath a.b/a/b / ValueError 'a.b/a' is not in the subpath of 'b' PurePosixPath('../a.b/a') False True False False False False False
+('a.b/a/.', 'b', '/', '..') PureWindowsPath a.b\a\b \ ValueError 'a.b\\a' is not in the subpath of 'b' PureWindowsPath('../a.b/a') False True False False False False False
+('B//', '', '../..//', '/') PurePosixPath B B/../.. PurePosixPath('B') PurePosixPath('B') True False False True False False False
+('B//', '', '../..//', '/') PureWindowsPath B B\..\.. PureWindowsPath('B') PureWindowsPath('B') True False False True False False False
+('.', '.././x*', '.././.', 'a/[ab]/?') PurePosixPath ../x* ../x*/.. ValueError '.' is not in the subpath of '../x*' ValueError '..' segment in '../x*' cannot be walked False True False False False False False
+('.', '.././x*', '.././.', 'a/[ab]/?') PureWindowsPath ..\x* ..\x*\.. ValueError '.' is not in the subpath of '..\\x*' ValueError '..' segment in '..\\x*' cannot be walked False True False False False False False
+('a.b', '../a/..', 'x*/x*', '**/b') PurePosixPath a.b/../a/.. a.b/../a/../x*/x* ValueError 'a.b' is not in the subpath of '../a/..' ValueError '..' segment in '../a/..' cannot be walked False False False True False False False
+('a.b', '../a/..', 'x*/x*', '**/b') PureWindowsPath a.b\..\a\.. a.b\..\a\..\x*\x* ValueError 'a.b' is not in the subpath of '..\\a\\..' ValueError '..' segment in '..\\a\\..' cannot be walked False False False True False False False
+('//x*', 'a/a', '', 'a.*/a.*/a.*') PurePosixPath //x*/a/a //x*/a/a ValueError '//x*' is not in the subpath of 'a/a' ValueError '//x*' and 'a/a' have different anchors False True False False False False False
+('//x*', 'a/a', '', 'a.*/a.*/a.*') PureWindowsPath \\x*\a\a \\x*\a\a ValueError '\\\\x*' is not in the subpath of 'a\\a' ValueError '\\\\x*' and 'a\\a' have different anchors False True False False False False False
+('//./..', '.', '../B', '*//') PurePosixPath //.. //../../B ValueError '//..' is not in the subpath of '.' ValueError '//..' and '.' have different anchors False True False False True False True
+('//./..', '.', '../B', '*//') PureWindowsPath \\.\..\ \\.\..\..\B ValueError '\\\\.\\..' is not in the subpath of '.' ValueError '\\\\.\\..' and '.' have different anchors False True False False False False False
+/a/b/c / (PurePosixPath('/a/b'), PurePosixPath('/a')) <PurePosixPath.parents> IndexError 9 IndexError -9 TypeError '<' not supported between instances of 'PurePosixPath' and 'str' TypeError unsupported operand type(s) for /: 'PurePosixPath' and 'int' TypeError unsupported operand type(s) for /: 'int' and 'PurePosixPath' TypeError argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'int' TypeError argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'bytes' TypeError argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'NoneType' TypeError '<' not supported between instances of 'PurePosixPath' and 'PureWindowsPath' False False False True True a/b a\b ValueError '/a/b/c/d' is not in the subpath of 'x'
+[PurePosixPath('a'), PurePosixPath('a/c'), PurePosixPath('a b'), PurePosixPath('b')] 1 True True ['PurePosixPath', 'PureWindowsPath', 'PurePosixPath', 'PosixPath'] True UnsupportedOperation cannot instantiate 'WindowsPath' on your system True pathlib . . a/b a/b
+a/b 7 7 7 a 7 My('a/b') My [7, 7]
+a/b PP('.') PP

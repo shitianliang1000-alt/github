@@ -1,0 +1,170 @@
+A table in the terminal: table(rows) outside a window, with its columns straight.
+
+=== the rows of a list of maps
+rows = [{item: "Tea", price: 3}, {item: "Coffee and cake", price: 1250.5}]
+table(rows)
+table([])
+print("end")
+---
+item              price
+---------------  ------
+Tea                   3
+Coffee and cake  1250.5
+end
+=== letters that take two columns
+行 = [{品目: "りんご", 個数: 12}, {品目: "ﾅｼ", 個数: 3}, {品目: "Tea", 個数: 1500}]
+表(行)
+---
+品目    個数
+------  ----
+りんご    12
+ﾅｼ         3
+Tea     1500
+=== money shows its cents in the whole column
+table([{what: "Rent", paid: $1234.50}, {what: "Tea", paid: $3}, {what: "Refund", paid: -$20}])
+table([{what: "家賃", paid: 80000円}, {what: "本", paid: 1200円}])
+---
+what         paid
+------  ---------
+Rent    $1,234.50
+Tea         $3.00
+Refund    -$20.00
+what      paid
+----  --------
+家賃  80,000円
+本     1,200円
+=== units, percentages, dates, true and nothing
+table([
+    {day: 2026-12-29, done: 25%, way: 12 km, ok: true, note: nil},
+    {day: 2027-01-05, done: 100%, way: 7.5 km, ok: false, note: "late"}
+])
+---
+day         done     way  ok     note
+----------  ----  ------  -----  ----
+2026-12-29   25%   12 km  true
+2027-01-05  100%  7.5 km  false  late
+=== columns that only some of the rows have
+table([{a: 1}, {b: 2}, {a: 3, b: 4, c: "x"}])
+---
+a  b  c
+-  -  -
+1
+   2
+3  4  x
+=== a map alone
+table({name: "Ada", born: 1815-12-10, "programs written": 1})
+---
+name              Ada
+born              1815-12-10
+programs written  1
+=== a list of lists: a first row of nothing but texts has the titles
+table([["Fruit", "How many"], ["Apples", 3], ["Pears", 12]])
+table([["Apples", 3], ["Pears", 12]])
+table([["Apples", "red"], ["Pears", "green"]])
+---
+Fruit   How many
+------  --------
+Apples         3
+Pears         12
+Apples   3
+Pears   12
+Apples  red
+------  -----
+Pears   green
+=== a list of values is one column
+table(["one", "two"])
+table([1, 20, 300])
+---
+one
+two
+  1
+ 20
+300
+=== but not together with maps
+table([{a: 1}, 5])
+---
+error[type]: argument 1 of table must be a list of maps (got list)
+  line 1
+=== a text with several lines stays in its row
+table([{name: "a\nb", n: 1}, {name: "c\td", n: 2}])
+---
+name  n
+----  -
+a b   1
+c d   2
+=== an object shows its fields
+class Pet {
+    name
+    legs = 4
+}
+pets = [Pet("Rex"), Pet("Bee", 6)]
+table(pets)
+table(pets[1])
+---
+name  legs
+----  ----
+Rex      4
+Bee      6
+name  Rex
+legs  4
+=== the parts of group
+rows = [{shop: "A", yen: 300円}, {shop: "B", yen: 150円}, {shop: "A", yen: 1200円}]
+table(map(group(rows, r => r.shop), (rows, shop) => ({shop: shop, total: sum(rows.yen)})))
+table(group(rows, r => r.shop, rows => sum(rows.yen)))
+---
+A  {shop: "A", total: 1500円}
+B  {shop: "B", total: 150円}
+A  1,500円
+B    150円
+=== the values are what the program has, not what the table shows
+rows = [{x: 1/3}, {x: 2/3}]
+table(rows)
+print(sum(rows.x))
+---
+      x
+-------
+0.3333…
+0.6666…
+1
+=== something that is no table
+table(5)
+---
+error[type]: argument 1 of table must be a list of maps (got number)
+  line 1
+=== a name of the program goes before it
+fn table(x) => "my own"
+print(table(5))
+---
+my own
+=== a variable of that name does not
+table = [{a: 1}]
+table(table)
+print(len(table))
+---
+a
+-
+1
+1
+=== the function as a value
+each = table
+each([{a: 1}])
+map([[{b: 2}]], table)
+---
+a
+-
+1
+b
+-
+2
+=== a space between the thousands for people who would read 1,250 as 1.25
+# lang: es
+gastos = [{concepto: "Alquiler", importe: 1250 €}, {concepto: "Coche", importe: 12300.5 €}, {concepto: "Pan", importe: 3.2 €}]
+tabla(gastos)
+mostrar(formato(1250 €), formato(1250 €, 2, ","), 1250 €)
+---
+concepto      importe
+--------  -----------
+Alquiler   1 250.00 €
+Coche     12 300.50 €
+Pan            3.20 €
+1,250 € 1.250,00 € 1250 €

@@ -1,0 +1,20 @@
+[1, [2, 3, 9], {'x': [4, 8]}] [1, [2, 3, 9], {'x': [4, 8]}] [1, [2, 3], {'x': [4]}] True False
+P([1, 2], [1, 3]) P([1, 2], [1, 3]) P([1], [1]) False <class '__main__.P'>
+True True
+True
+[1] False True
+{'a': [1]} <class '__main__.D'> 5 [1, 2] <class '__main__.L'> 5 <class '__main__.I'>
+copied ['deep'] (1, [2]) (1, [2]) {1, 2} a None True
+TypeError cannot pickle 'generator' object
+<built-in function open>
+'P([1, 2], [1, 3])'
+frozenset({(1, 2)})
+defaultdict(<class 'list'>, {'a': [1]})
+Counter({'a': 2, 'b': 1})
+deque([1, [2]])
+OrderedDict({'a': [1]})
+N(a=1, b=[2])
+N(a=1, b=5)
+datetime.date(2024, 1, 5)
+TypeError replace() does not support int objects
+datetime.datetime(2024, 1, 2, 0, 0)

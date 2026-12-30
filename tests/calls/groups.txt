@@ -1,0 +1,30 @@
+group([], x => x) → {}
+group([1, 2, 3, 4], x => x mod 2) → {"1": [1, 3], "0": [2, 4]}
+group(["apple", "kiwi", "pear"], s => len(s)) → {"5": ["apple"], "4": ["kiwi", "pear"]}
+group(["b", "a", "b"], s => s, len) → {b: 2, a: 1}
+group([{k: "a", n: 1円}, {k: "b", n: 2円}, {k: "a", n: 3円}], r => r.k, rs => sum(rs, r => r.n)) → {a: 4円, b: 2円}
+group([8%, 10%, 8%], x => x, len) → {"8%": 2, "10%": 1}
+group([1, nil, ""], x => x, len) → {"1": 1, "": 2}
+group([1/2, 0.5, true], x => x, len) → {"0.5": 2, true: 1}
+group(1..4, x => x > 2) → {false: [1, 2], true: [3, 4]}
+group("banana", c => c, len) → {b: 1, a: 3, n: 2}
+[3, 1, 3].group(x => x, xs => first(xs)) → {"3": 3, "1": 1}
+group([1], x => [x]) → error[type]: map keys must be strings (not a list)
+group([1], x => {a: x}) → error[type]: map keys must be strings (not a map)
+group([1], x => print) → error[type]: map keys must be strings (not a function)
+group(5, x => x) → error[type]: argument 1 of group must be a list (got number)
+group([1], 2) → error[type]: argument 2 of group must be a function (got number)
+group([1], x => x, 3) → error[type]: argument 3 of group must be a function (got number)
+group([1]) → error[type]: group takes 2 to 3 arguments (1 given)
+copy([1, [2]]) → [1, [2]]
+copy({a: 1, b: [2]}) → {a: 1, b: [2]}
+copy([]) → []
+copy({}) → {}
+copy(1..3) → [1, 2, 3]
+copy("abc") → abc
+copy(5 km) → 5 km
+copy(nil) → nil
+copy(1, 2) → error[type]: copy takes 1 argument (2 given)
+(() => { xs = [1, 2]; ys = copy(xs); push(ys, 3); [xs, ys] })() → [[1, 2], [1, 2, 3]]
+(() => { m = {a: 1}; n = copy(m); n.b = 2; [m, n] })() → [{a: 1}, {a: 1, b: 2}]
+(() => { xs = [[1]]; ys = copy(xs); push(ys[1], 2); xs })() → [[1, 2]]

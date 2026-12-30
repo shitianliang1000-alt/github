@@ -1,0 +1,663 @@
+# The interactive mode: `osumium -i`, and `osumium` alone in a terminal. Every input
+# is a program of its own, which goes on with the values of those before it.
+
+=== what is typed runs at once and shows its value
+$ osumium -i
+> 1 + 1
+2
+> x = 5
+> x * 2
+10
+> "abc"
+"abc"
+> [1, "a", 5 km, nil, true]
+[1, "a", 5 km, nil, true]
+> nil
+> print(x)
+5
+> x += 1; x
+6
+> # nothing but a comment
+>
+> 0.1 + 0.2 == 0.3
+true
+> 1500 W * 3 h -> kWh
+4.5 kWh
+> if x > 3 { "a statement shows nothing" }
+> for i in 1..2 { print(i) }
+1
+2
+> i
+2
+> match x { 6 => "six"; _ => "another" }
+"six"
+
+=== what is not finished goes on in the next line
+$ osumium -i
+> fn total(prices) {
+…   sum(prices)
+… }
+> total([1,
+… 2])
+3
+> "two
+… lines"
+"two\nlines"
+> 「二
+… 行」
+"二\n行"
+> {a: 1,
+…
+… b: [2,
+… 3]}
+{a: 1, b: [2, 3]}
+> )
+error[syntax]: unexpected ')' (expected a value (number, string, name, …))
+  --> <input>:1:1
+  |
+1 | )
+  | ^
+  = hint: there is no open '(' before it
+> 1 +
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> <input>:1:4
+  |
+1 | 1 +
+  |    ^
+> print("{")
+error[syntax]: a { inside a string is never closed with }
+  --> <input>:1:8
+  |
+1 | print("{")
+  |        ^
+  = hint: to write a literal {, use \{ or {{
+
+=== after a mistake it goes on
+$ osumium -i
+> x = 5
+> x = 7; 1 / 0
+error[math]: division by zero
+  --> <input>:1:8
+  |
+1 | x = 7; 1 / 0
+  |        ^^^^^
+> x
+7
+> y + 1
+error[name]: 'y' is not defined
+  --> <input>:1:1
+  |
+1 | y + 1
+  | ^
+  = hint: give it a value first (e.g. y = 0)
+> lenght([1, 2])
+error[name]: 'lenght' is not defined
+  --> <input>:1:1
+  |
+1 | lenght([1, 2])
+  | ^^^^^^
+  = hint: did you mean 'len'?
+> x = 1 +
+error[syntax]: unexpected end of program (expected a value (number, string, name, …))
+  --> <input>:1:8
+  |
+1 | x = 1 +
+  |        ^
+> [1, 2][3]
+error[index]: position 3 is out of range (there are 2 items)
+  --> <input>:1:1
+  |
+1 | [1, 2][3]
+  | ^^^^^^^^^
+> fn wrong(a) {
+…   a / 0
+… }
+> wrong(1)
+error[math]: division by zero
+  --> <input>:2:3
+  |
+2 |   a / 0
+  |   ^^^^^
+  = in function: wrong (called at <input>:1)
+> fn deep(n) { deep(n + 1) + 1 }
+> deep(1)
+error[limit]: function calls nested too deeply
+  --> <input>:1:14
+  |
+1 | fn deep(n) { deep(n + 1) + 1 }
+  |              ^^^^^^^^^^^
+  = hint: is there a recursion that never stops? check the stopping condition
+  = in function: deep (called at <input>:1) ×1000+
+> throw "stop"
+error[thrown]: stop
+  --> <input>:1:1
+  |
+1 | throw "stop"
+  | ^^^^^^^^^^^^
+> try { wrong(1) } catch e { print("caught: {e}") }
+caught: division by zero
+> x
+7
+
+=== names can get another meaning
+$ osumium -i
+> let a = 1
+> a = 2
+error[name]: 'a' is a constant (let) and cannot be changed
+  --> <input>:1:1
+  |
+1 | a = 2
+  | ^
+  = hint: declare it with var a = … to allow changes
+> let a = 2
+> a
+2
+> fn f(x) { x + 1 }
+> g = f
+> fn f(x) { x + 10 }
+> f(1)
+11
+> g(1)
+2
+> f = 3
+> f
+3
+> fn a() { "a function now" }
+> a()
+"a function now"
+> sum = 4
+> sum
+4
+
+=== a function can use what is defined later
+$ osumium -i
+> fn area(r) { PI2 * r * r }
+> area(2)
+error[name]: 'PI2' is not defined
+  --> <input>:1:14
+  |
+1 | fn area(r) { PI2 * r * r }
+  |              ^^^
+  = hint: give it a value first (e.g. PI2 = 0)
+  = in function: area (called at <input>:1)
+> PI2 = 3
+> area(2)
+12
+> fn twice(x) { helper(x) * 2 }
+> fn helper(x) { x + 1 }
+> twice(4)
+10
+> fn helper(x) { x + 100 }
+> twice(4)
+208
+
+=== functions keep their variables
+$ osumium -i
+> fn counter() { n = 0; () => { n += 1; n } }
+> c = counter()
+> c()
+1
+> c()
+2
+> d = counter()
+> d()
+1
+> c()
+3
+> buttons = []
+> for i in 1..3 { push(buttons, () => { i += 10; i }) }
+> map(buttons, b => b())
+[11, 12, 13]
+> map(buttons, b => b())
+[21, 22, 23]
+> i
+3
+> [c, print, x => x]
+[<fn>, <builtin print>, <fn>]
+
+=== classes and objects
+$ osumium -i
+> class Point {
+…   x
+…   y = 0
+…   fn far() => sqrt(self.x ** 2 + self.y ** 2)
+… }
+> p = Point(3, 4)
+> p
+Point(x: 3, y: 4)
+> p.far()
+5
+> p.x = 6; p.y = 8
+> p.far()
+10
+> p.z
+error[name]: Point has no field or method named 'z'
+  --> <input>:1:1
+  |
+1 | p.z
+  | ^^^
+> class Point { name }
+> p
+Point(x: 6, y: 8)
+> p.far()
+10
+> Point("new")
+Point(name: "new")
+> class Child(Point) { age = 1 }
+> k = Child("Ann")
+> k.age += 1
+> [k, p, k]
+[Child(name: "Ann", age: 2), Point(x: 6, y: 8), Child(name: "Ann", age: 2)]
+> type(k)
+"Child"
+> k == Child("Ann", 2)
+true
+
+=== values of all kinds are still there
+$ osumium -i
+> big = 2 ** 200
+> third = 1 / 3
+> root = sqrt(2)
+> speed = 60 km / 1 h
+> price = 1980円
+> fruit = 3 apples
+> letters = {b: 1, "a c": [nil, true], steps: 1..3, "日本": 25°C}
+> m = matrix([[1, 2], [3, 4]])
+> row = m[2]
+> big
+1606938044258990275541962092341162602522202993782792835301376
+> [third * 3, root ** 2, speed -> m/s, price * 1.1, fruit + 1 apples]
+[1, 2, 16.666666666666… m/s, 2178円, 4 apples]
+> letters
+{b: 1, "a c": [nil, true], steps: 1..3, 日本: 25°C}
+> letters["日本"] -> °F
+77°F
+> row[1] = 30
+> m
+[[1, 2], [30, 4]]
+> m * 2 + 1
+[[3, 5], [61, 9]]
+> m @ m
+[[61, 10], [150, 76]]
+> price + 1 km
+error[unit]: units do not match: 1980円 (money (JPY)) and 1 km (length) cannot be added
+  --> <input>:1:1
+  |
+1 | price + 1 km
+  | ^^^^^^^^^^^^
+
+=== a value that two variables have is one value
+$ osumium -i
+> xs = [1, 2]
+> ys = xs
+> push(ys, 3)
+> xs
+[1, 2, 3]
+> both = {first: xs, second: xs}
+> push(both.first, 4)
+> both
+{first: [1, 2, 3, 4], second: [1, 2, 3, 4]}
+> push(xs, xs)
+> len(xs)
+5
+> len(xs[5])
+5
+> xs = nil
+> ys[1..4]
+[1, 2, 3, 4]
+
+=== imported files start once
++++ shop.os
+print("the shop opens")
+let TAX = 10%
+sold = []
+fn sell(price) {
+  push(sold, price)
+  price + TAX
+}
+fn mistake() {
+  nil + 1
+}
+class Bag { things = [] }
++++ broken.os
+print("this one breaks")
+x = 1 / 0
++++ wrong.os
+x = = 1
+$ osumium -i
+> import "shop"
+the shop opens
+> shop.sell(100)
+110
+> shop.sell(200)
+220
+> shop.sold
+[100, 200]
+> shop.TAX
+10%
+> bag = shop.Bag()
+> push(bag.things, 1)
+> bag
+Bag(things: [1])
+> shop.mistake()
+error[type]: nil and number cannot be added
+  --> shop.os:9:3
+  |
+9 |   nil + 1
+  |   ^^^^^^^
+  = hint: nil means that there is no value, as in an empty cell of a table; check with x != nil first
+  = in function: mistake (called at <input>:1)
+> import "broken"
+this one breaks
+error[math]: division by zero
+  --> broken.os:2:5
+  |
+2 | x = 1 / 0
+  |     ^^^^^
+> import "wrong"
+error[syntax]: unexpected '=' (expected a value (number, string, name, …))
+  --> wrong.os:1:5
+  |
+1 | x = = 1
+  |     ^
+> import "nothere"
+error[file]: cannot import 'nothere.os': No such file or directory
+  --> <input>:1:1
+  |
+1 | import "nothere"
+  | ^^^^^^^^^^^^^^^^
+> import "shop" as same
+> same.sold
+[100, 200]
+
+=== permissions
++++ note.txt
+hello
+$ osumium -i
+> read_text("note.txt")
+error[permission]: using read_text requires declaring a permission (read files)
+  --> <input>:1:1
+  |
+1 | read_text("note.txt")
+  | ^^^^^^^^^
+  = hint: ask for it first: needs files.read "."
+> needs files.read "."
+This program asks for permission to:
+  • read files: .  (/here)
+To allow this, run again with --allow.
+> read_text("note.txt")
+error[permission]: using read_text requires declaring a permission (read files)
+  --> <input>:1:1
+  |
+1 | read_text("note.txt")
+  | ^^^^^^^^^
+  = hint: ask for it first: needs files.read "."
+$ osumium --allow -i
+> needs files.read "."
+> read_text("note.txt")
+"hello\n"
+> write_text("note.txt", "bye")
+error[permission]: using write_text requires declaring a permission (write files)
+  --> <input>:1:1
+  |
+1 | write_text("note.txt", "bye")
+  | ^^^^^^^^^^
+  = hint: ask for it first: needs files.write "."
+> needs files.write "."
+> write_text("note.txt", "bye")
+> read_text("note.txt")
+"bye"
+
+=== input() takes the next line
++++ typed.txt
+name = input("name? ")
+Ann
+name
+input() + input()
+1
+2
+[name, args()]
+$ osumium -i < typed.txt
+> name = input("name? ")
+name? > name
+"Ann"
+> input() + input()
+"12"
+> [name, args()]
+["Ann", []]
+
+=== exit ends it
+$ osumium -i
+> x = 3
+> exit(x)
+exit 3
+
+=== it has no windows
+$ osumium -i
+> window "A" { text "B" }
+error: the interactive mode has no windows: write the program in a file and run that
+  --> <input>:1:1
+  |
+1 | window "A" { text "B" }
+  | ^^^^^^
+> 1 + 1
+2
+
+=== commands
+$ osumium -i
+> :help
+What you type runs at once and shows its value. For example:
+  0.1 + 0.2               → 0.3 (decimals are exact)
+  1500 W * 3 h -> kWh     → 4.5 kWh (with units)
+  $20 + 15%               → $23
+  xs = [3, 1, 2]
+  sorted(xs)              → [1, 2, 3]
+  fn double(x) { x * 2 }  (a block can have several lines)
+
+Commands:
+  :help           this help
+  :help NAME      tells about a function, a keyword or a unit
+  :units          shows the units that Osumium knows
+  :lang LANGUAGE  the language of messages and keywords: en ja zh ko es fr pt
+  :reset          forgets all variables
+  :quit           leaves; Ctrl+D does so, too
+  Ctrl+C          stops what is running
+> :help sorted
+sorted(list, f?, order?)
+  a sorted copy; for a map a new map, in the order of its keys or of f(value, key)
+  example: sorted({tea: 300, rice: 900}, price => price, "desc")  → {rice: 900, tea: 300}
+  names: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
+  other words: sort_by, sort_values, order_by, sortBy, orderBy
+> :help if km
+'if' is a keyword: if (English), もし (日本語), 如果 (中文), 만약 (한국어), si (Español), si (Français), se (Português)
+  example: if x > 3 { print("big") } else { print("small") }
+
+km: a unit of length
+> :units
+Units are written right after a number, and -> converts them. Osumium knows:
+  length       m km cm mm μm nm ft yd mi nmi meter kilometer centimeter
+               millimeter micrometer nanometer inch foot yard mile
+  area         ha hectare acre
+  volume       L mL dL kL gal liter milliliter gallon cup tbsp tsp floz
+  mass         kg g mg μg t lb oz kilogram gram milligram microgram tonne
+               pound ounce
+  time         s ms μs ns min h wk yr second millisecond microsecond
+               nanosecond minute hour day week month year
+  speed        mph kn knot
+  temperature  K °C °F kelvin celsius fahrenheit
+  energy       J kJ MJ cal kcal Wh kWh MWh GWh joule calorie
+  power        W mW kW MW GW watt kilowatt
+  data size    B kB MB GB TB PB KiB MiB GiB TiB kbit Mbit Gbit bit byte
+  money        ¥ $ € £ CNY ₩ ₹ R$ yen dollar euro yuan won rupee
+  parts        % percent
+One kind of money is never turned into another by itself.
+Every other word can be a unit, too: 3 apples + 2 apples
+> :nothing
+no command ':nothing' (see :help)
+> :
+no command ':' (see :help)
+> x = 1
+> :reset
+All variables are gone.
+> x
+error[name]: 'x' is not defined
+  --> <input>:1:1
+  |
+1 | x
+  | ^
+  = hint: give it a value first (e.g. x = 0)
+> :quit
+
+=== every language
+$ osumium -i
+> 合計 = 0
+> それぞれ 値 を [1, 2, 3] から { 合計 += 値 }
+> 合計
+6
+> 「合計は {合計} です」を表示する
+合計は 6 です
+> 未定義
+エラー[名前]: 「未定義」という名前は見つかりません
+  --> <入力>:1:1
+  |
+1 | 未定義
+  | ^^^^^^
+  = ヒント: 使う前に値を入れます（例: 未定義 = 0）
+> :言語 zh
+消息已切换为中文。
+> 未定义
+错误[名称]: “未定义”没有定义
+  --> <输入>:1:1
+  |
+1 | 未定义
+  | ^^^^^^
+  = 提示: 请先给它赋值（例如 未定义 = 0）
+> 如果 1 < 2 { 打印("是") }
+是
+> :lang ko
+메시지를 한국어로 바꿨습니다.
+> 없음
+> 만약 1 < 2 { 출력("네") }
+네
+> :lang es
+Los mensajes ahora están en español.
+> para i en 1..2 { imprimir(i) }
+1
+2
+> nada
+error[nombre]: «nada» no está definido
+  --> <entrada>:1:1
+  |
+1 | nada
+  | ^^^^
+  = sugerencia: dale un valor primero (p. ej., nada = 0)
+> :lang fr
+Les messages sont maintenant en français.
+> fonction carré(x) { x * x }
+> carré(4)
+16
+> rien
+erreur[nom]: « rien » n'est pas défini
+  --> <saisie>:1:1
+  |
+1 | rien
+  | ^^^^
+  = conseil: donnez-lui d'abord une valeur (p. ex. rien = 0)
+> :lang pt
+As mensagens agora estão em português.
+> se verdadeiro { mostrar("sim") }
+sim
+> nenhum
+erro[nome]: “nenhum” não está definido
+  --> <entrada>:1:1
+  |
+1 | nenhum
+  | ^^^^^^
+  = dica: dê um valor a ele primeiro (ex.: nenhum = 0)
+> :lang en
+Messages are now in English.
+> carré(5)
+25
+> 合計 / 0
+error[math]: division by zero
+  --> <input>:1:1
+  |
+1 | 合計 / 0
+  | ^^^^^^^^
+> :lang
+usage: :lang ja, en, zh, ko, es, fr or pt
+> :lang xx
+usage: :lang ja, en, zh, ko, es, fr or pt
+$ osumium --lang ja -i
+> 1 / 0
+エラー[計算]: 0 で割ることはできません
+  --> <入力>:1:1
+  |
+1 | 1 / 0
+  | ^^^^^
+> :help
+入力した式や文はすぐに実行され、値が表示されます。例:
+  0.1 + 0.2                 → 0.3 (小数も正確です)
+  1500 W * 3 h -> kWh       → 4.5 kWh (単位つきの計算)
+  $20 + 15%                 → $23
+  xs = [3, 1, 2]
+  並べ替えた(xs)            → [1, 2, 3]
+  関数 double(x) { x * 2 }  (波かっこの中は何行でも書けます)
+
+コマンド:
+  :help       このヘルプ
+  :help 名前  関数・キーワード・単位の説明を表示します
+  :units      使える単位の一覧を表示します
+  :lang 言語  メッセージとキーワードの言語を選びます: en ja zh ko es fr pt
+  :reset      変数をすべて消します
+  :quit       終了します（Ctrl+D でも終わります）
+  Ctrl+C      実行中の入力を止めます
+> :q
+$ osumium -i
+> :ヘルプ 並べ替えた
+並べ替えた(list, f?, order?)
+  並べ替えた新しいリスト。辞書なら、キーの順か、f(値, キー) の順に並べ替えた新しい辞書
+  例: 並べ替えた({tea: 300, rice: 900}, price => price, "desc")  → {rice: 900, tea: 300}
+  名前: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
+  ほかの言い方: sort_by, sort_values, order_by, sortBy, orderBy
+> ：単位
+単位は数のすぐ後に書き、-> で変換します。使える単位:
+  長さ        m km cm mm μm nm ft yd mi nmi メートル キロメートル センチ ミリ
+              マイクロメートル ナノメートル インチ フィート ヤード マイル
+              海里 尺 寸
+  面積        ha 平米 ヘクタール エーカー 坪 畳
+  体積        L mL dL kL gal リットル ミリリットル デシリットル ガロン カップ
+              大さじ 小さじ 升 合
+  重さ        kg g mg μg t lb oz キログラム グラム ミリグラム トン オンス
+  時間        s ms μs ns min h wk yr 秒 ミリ秒 分 時間 日 週 か月 年
+  速さ        mph kn ノット
+  温度        K °C °F ケルビン 摂氏 華氏
+  エネルギー  J kJ MJ cal kcal Wh kWh MWh GWh ジュール カロリー キロカロリー
+              キロワット時
+  電力        W mW kW MW GW ワット キロワット
+  データ量    B kB MB GB TB PB KiB MiB GiB TiB kbit Mbit Gbit ビット バイト
+  お金        ¥ $ € £ CNY ₩ ₹ R$ 円 ドル ユーロ 元 ウォン ルピー
+  割合        % パーセント 割
+通貨どうしが自動で換算されることはありません。
+ほかの言葉も単位になります: 3 apples + 2 apples
+> :おわり
+
+=== without -i, what comes in is one program
++++ program.txt
+x = 5
+x * 2
+print(x)
++++ mistake.txt
+print(1)
+prnt(2)
+$ osumium < program.txt
+5
+$ osumium < mistake.txt
+error[name]: 'prnt' is never defined
+  --> <stdin>:2:1
+  |
+2 | prnt(2)
+  | ^^^^
+  = hint: did you mean 'print'?
+not run: 1 problem found.
+exit 1

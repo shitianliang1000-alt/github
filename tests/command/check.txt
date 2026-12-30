@@ -1,0 +1,260 @@
+# `osumium check` looks for mistakes without running the programs.
+
+=== nothing is wrong
++++ hello.os
+print("hello")
+$ osumium check hello.os
+✓ no problems found (1 file)
+$ osumium チェック hello.os
+✓ no problems found (1 file)
+$ osumium --lang fr check hello.os
+✓ aucun problème trouvé (1 fichier)
+
+=== mistakes with their places and hints
++++ oops.os
+total = 0
+for x in [1, 2, 3] {
+    total += x
+}
+print(totl)
+$ osumium check oops.os
+error[name]: 'totl' is never defined
+  --> oops.os:5:7
+  |
+5 | print(totl)
+  |       ^^^^
+  = hint: did you mean 'total'?
+1 error, no warnings
+exit 1
+$ osumium check --lang es oops.os
+error[nombre]: «totl» no está definido en ninguna parte
+  --> oops.os:5:7
+  |
+5 | print(totl)
+  |       ^^^^
+  = sugerencia: ¿quisiste decir «total»?
+1 error, ninguna advertencia
+exit 1
+
+=== a program is not run
++++ note.os
+needs files.write "."
+write_text("note.txt", "x")
+print(1 / 0)
+$ osumium check note.os
+✓ no problems found (1 file)
+$ show note.txt
+there is no such file
+
+=== warnings are no reason to stop
++++ slips.os
+x = 1
++ 2
+print(x * 100%)
+$ osumium check slips.os
+warning[value]: nothing is done with this value
+  --> slips.os:2:1
+  |
+2 | + 2
+  | ^^^
+  = hint: to go on with the line before, put the '+' at its end
+warning[unit]: 100% of a number is the number itself
+  --> slips.os:3:7
+  |
+3 | print(x * 100%)
+  |       ^^^^^^^^
+  = hint: to show it as a percentage, write x -> %
+no errors, 2 warnings
+
+=== all programs in the folder, or those that are named
++++ a.os
+print(aa)
++++ sub/b.os
+print(bb + cc)
++++ sub/c.ktb
+print("from the time of Kotoba")
++++ .hidden/d.os
+print(dd)
++++ node_modules/e.os
+print(ee)
++++ notes.txt
+print(ff)
+$ osumium check
+error[name]: 'aa' is never defined
+  --> a.os:1:7
+  |
+1 | print(aa)
+  |       ^^
+error[name]: 'bb' is never defined
+  --> sub/b.os:1:7
+  |
+1 | print(bb + cc)
+  |       ^^
+error[name]: 'cc' is never defined
+  --> sub/b.os:1:12
+  |
+1 | print(bb + cc)
+  |            ^^
+  = hint: to use it as a unit, write it right after a number (e.g. 5 cc, €1.65/cc)
+3 errors, no warnings
+exit 1
+$ osumium check sub
+error[name]: 'bb' is never defined
+  --> sub/b.os:1:7
+  |
+1 | print(bb + cc)
+  |       ^^
+error[name]: 'cc' is never defined
+  --> sub/b.os:1:12
+  |
+1 | print(bb + cc)
+  |            ^^
+  = hint: to use it as a unit, write it right after a number (e.g. 5 cc, €1.65/cc)
+2 errors, no warnings
+exit 1
+$ osumium check sub/c.ktb a.os
+error[name]: 'aa' is never defined
+  --> a.os:1:7
+  |
+1 | print(aa)
+  |       ^^
+1 error, no warnings
+exit 1
+
+=== mistakes in imported files, each of them once
++++ main.os
+import "lib/shop"
+print(shop.price(3))
++++ lib/shop.os
+fn price(n) => n * unitprice
+$ osumium check main.os
+error[name]: 'unitprice' is never defined
+  --> lib/shop.os:1:20
+  |
+1 | fn price(n) => n * unitprice
+  |                    ^^^^^^^^^
+1 error, no warnings
+exit 1
+$ osumium check main.os lib/shop.os
+error[name]: 'unitprice' is never defined
+  --> lib/shop.os:1:20
+  |
+1 | fn price(n) => n * unitprice
+  |                    ^^^^^^^^^
+1 error, no warnings
+exit 1
+$ osumium check
+error[name]: 'unitprice' is never defined
+  --> lib/shop.os:1:20
+  |
+1 | fn price(n) => n * unitprice
+  |                    ^^^^^^^^^
+1 error, no warnings
+exit 1
+
+=== an imported file that is not there
++++ main.os
+import "shop"
+print(shop.price(3))
+$ osumium check main.os
+error[file]: cannot import 'shop.os': No such file or directory
+  --> main.os:1:1
+  |
+1 | import "shop"
+  | ^^^^^^^^^^^^^
+1 error, no warnings
+exit 1
+
+=== files that are not programs in Osumium cannot be imported
++++ sales.csv
+item,price
+tea,300
++++ data.os
+import "sales.csv"
+import "lists/names.txt" as names
+import "tax.py"
++++ ja.os
+読み込む "売上.csv"
+$ osumium check data.os
+error[file]: only .os files can be imported (sales.csv)
+  --> data.os:1:1
+  |
+1 | import "sales.csv"
+  | ^^^^^^^^^^^^^^^^^^
+  = hint: read data files with read_csv and friends after declaring needs files.read "."
+error[file]: only .os files can be imported (lists/names.txt)
+  --> data.os:2:1
+  |
+2 | import "lists/names.txt" as names
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: read data files with read_text and friends after declaring needs files.read "lists"
+error[file]: only .os files can be imported (tax.py)
+  --> data.os:3:1
+  |
+3 | import "tax.py"
+  | ^^^^^^^^^^^^^^^
+3 errors, no warnings
+exit 1
+$ osumium check ja.os
+エラー[ファイル]: 読み込めるのは .os ファイルだけです（売上.csv）
+  --> ja.os:1:1
+  |
+1 | 読み込む "売上.csv"
+  | ^^^^^^^^^^^^^^^^^^^
+  = ヒント: データファイルは 必要 ファイル.読む "." を宣言して CSV読込 などで読みます
+エラー 1 件、警告なし
+exit 1
+
+=== classes that cannot be
++++ circle.os
+class A(B) { x }
+class B(A) { y }
++++ parent.os
+x = 5
+class C(x) { y }
+$ osumium check circle.os parent.os
+error[type]: a class cannot come from itself (A → B → A)
+  --> circle.os:2:9
+  |
+2 | class B(A) { y }
+  |         ^
+error[type]: the parent of a class has to be the name of a class
+  --> parent.os:2:9
+  |
+2 | class C(x) { y }
+  |         ^
+2 errors, no warnings
+exit 1
+
+=== the result of programs in one language, and in several
++++ ja.os
+表示(「こんにちは」)
++++ en.os
+print("hello")
+$ osumium check ja.os
+✓ 問題は見つかりませんでした（1 ファイル）
+$ osumium check ja.os en.os
+✓ no problems found (2 files)
+$ osumium check --lang ja ja.os en.os
+✓ 問題は見つかりませんでした（2 ファイル）
+
+=== programs in Python and C
++++ add.py
+print(1 + 2)
++++ broken.py
+print(1 +
++++ add.c
+int main(void) { return 0; }
+$ osumium check add.py add.c
+✓ no problems found (2 files)
+$ osumium check broken.py
+  File "/here/broken.py", line 1
+    print(1 +
+         ^
+SyntaxError: '(' was never closed
+exit 1
+
+=== a file that is not there
+$ osumium check nothere.os
+osumium: there is no file nothere.os
+exit 2

@@ -1,0 +1,15 @@
+square: 9 True True
+Can't instantiate abstract class Shape without an implementation for abstract methods 'area', 'name'
+Can't instantiate abstract class Half without an implementation for abstract method 'name'
+[True, False, True, True, True, True] [True, False] [True, True, True, False, True]
+True False True True False True True True
+{'a': 1, 'b': 2} None True [('a', 1), ('b', 2)] 1 1 True 5 ['b', 'q']
+[5, 6, 7] True 2 1 [7, 6, 5]
+True True True
+True <class '__main__.M2'> [] NotImplemented None False None
+True [<class '__main__.B'>]
+B B
+A3
+5
+(<class '__main__.A3'>, <class 'object'>)
+A3

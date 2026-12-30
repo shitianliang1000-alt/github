@@ -1,0 +1,40 @@
+open a
+open b
+A B
+close b
+close a
+open c
+handled KeyError(5)
+close c
+open d
+close d
+out v
+open deco
+inside 3
+close deco
+open deco
+inside 4
+close deco
+4 5
+1
+generator didn't stop
+generator didn't yield
+numbers closed
+slept
+[3, 2, 1, 0] 0 none
+open x
+X 4
+later 3
+called
+close x
+3
+True True CORO_CREATED
+CORO_CLOSED
+True True True True False
+AGEN_CREATED
+AGEN_SUSPENDED
+numbers closed
+AGEN_CLOSED
+True
+True
+True

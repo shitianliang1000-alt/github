@@ -1,0 +1,248 @@
+# format(), f-strings and %.
+
+format(5, 'q') → ValueError: Unknown format code 'q' for object of type 'int'
+format('a', 'd') → ValueError: Unknown format code 'd' for object of type 'str'
+format(5, 's') → ValueError: Unknown format code 's' for object of type 'int'
+format(5, '5.2d') → ValueError: Precision not allowed in integer format specifier
+format(5.5, 'd') → ValueError: Unknown format code 'd' for object of type 'float'
+format(5.5, 's') → ValueError: Unknown format code 's' for object of type 'float'
+format([], '5') → TypeError: unsupported format string passed to list.__format__
+format(None, '5') → TypeError: unsupported format string passed to NoneType.__format__
+format('a', '+5') → ValueError: Sign not allowed in string format specifier
+format('a', ' 5') → ValueError: Space not allowed in string format specifier
+format('a', '#5') → ValueError: Alternate form (#) not allowed in string format specifier
+format('a', '=5') → ValueError: '=' alignment not allowed in string format specifier
+format('a', ',') → ValueError: Cannot specify ',' with 's'.
+format('a', '_') → ValueError: Cannot specify '_' with 's'.
+format('a', '05') → 'a0000'
+format('abc', '.2') → 'ab'
+format('abc', '^7.2') → '  ab   '
+format('abc', '*<7') → 'abc****'
+format('abc', 'z') → ValueError: Negative zero coercion (z) not allowed in string format specifier
+format(5, ',_') → ValueError: Cannot specify both ',' and '_'.
+format(5, '_,') → ValueError: Cannot specify both ',' and '_'.
+format(5, ',,') → ValueError: Cannot specify ',' with ','.
+format(5, ',x') → ValueError: Cannot specify ',' with 'x'.
+format(5, '_x') → '5'
+format(65, 'c') → 'A'
+format(65, '+c') → ValueError: Sign not allowed with integer format specifier 'c'
+format(65, '#c') → ValueError: Alternate form (#) not allowed with integer format specifier 'c'
+format(1114112, 'c') → OverflowError: %c arg not in range(0x110000)
+format(-1, 'c') → OverflowError: %c arg not in range(0x110000)
+format(5, '.') → ValueError: Format specifier missing precision
+format(5, '5 ') → ValueError: Unknown format code '\x20' for object of type 'int'
+format(5, '99999999999999999999') → ValueError: Too many decimal digits in format string
+format(5, '.99999999999999999999f') → ValueError: Too many decimal digits in format string
+format(True, '') → 'True'
+format(True, '5') → '    1'
+format(True, 'd') → '1'
+format(True, 's') → ValueError: Unknown format code 's' for object of type 'bool'
+format(1234567, ',') → '1,234,567'
+format(-1234567, '015,') → '-00,001,234,567'
+format(1234, '010,') → '00,001,234'
+format(1234, '08_b') → '100_1101_0010'
+format(0xabcdef12, '_x') → 'abcd_ef12'
+format(255, '#x') → '0xff'
+format(255, '#010x') → '0x000000ff'
+format(255, '#X') → '0XFF'
+format(-255, '#b') → '-0b11111111'
+format(5, '+') → '+5'
+format(5, ' ') → ' 5'
+format(-5, '=5') → '-   5'
+format(5, '<5') → '5    '
+format(5, '^5') → '  5  '
+format(5, '*^6') → '**5***'
+format(5, 'n') → '5'
+format(5, 'e') → '5.000000e+00'
+format(5, '.2f') → '5.00'
+format(5, '%') → '500.000000%'
+format(1.5, '') → '1.5'
+format(1.5, '10') → '       1.5'
+format(1.5, '010') → '00000001.5'
+format(1.5, '+') → '+1.5'
+format(1.5, '.0f') → '2'
+format(2.5, '.0f') → '2'
+format(1.5, '#.0f') → '2.'
+format(1e20, '') → '1e+20'
+format(1e20, 'f') → '100000000000000000000.000000'
+format(1e20, ',') → '1e+20'
+format(1e15, ',') → '1,000,000,000,000,000.0'
+format(1e16, ',') → '1e+16'
+format(1234567.891, ',.2f') → '1,234,567.89'
+format(1234567.891, '_.2f') → '1_234_567.89'
+format(1234.5, '012,.1f') → '00,001,234.5'
+format(0.000012345, 'g') → '1.2345e-05'
+format(123456789.0, 'g') → '1.23457e+08'
+format(123456789.0, '.3') → '1.23e+08'
+format(123456789.0, '.3g') → '1.23e+08'
+format(100000.0, '.3') → '1e+05'
+format(0.5, '.3') → '0.5'
+format(5.0, '.3') → '5.0'
+format(5.0, 'g') → '5'
+format(5.0, '#g') → '5.00000'
+format(5.0, '.1') → '5e+00'
+format(50.0, '.1') → '5e+01'
+format(1.0, '.15') → '1.0'
+format(1e5, '') → '100000.0'
+format(0.1, '.20f') → '0.10000000000000000555'
+format(0.1, '.17g') → '0.10000000000000001'
+format(1e-5, '') → '1e-05'
+format(1.5, 'E') → '1.500000E+00'
+format(1.5, '.3e') → '1.500e+00'
+format(1.5, 'G') → '1.5'
+format(float('inf'), 'f') → 'inf'
+format(float('-inf'), 'F') → '-INF'
+format(float('nan'), '10') → '       nan'
+format(float('nan'), '010') → '0000000nan'
+format(float('inf'), '+') → '+inf'
+format(0.25, '%') → '25.000000%'
+format(0.255, '.1%') → '25.5%'
+format(-0.0, '') → '-0.0'
+format(-0.0, 'z') → '0.0'
+format(-0.0, 'z.1f') → '0.0'
+format(-0.04, 'z.1f') → '0.0'
+format(-0.04, '.1f') → '-0.0'
+format(1.5, 'x') → ValueError: Unknown format code 'x' for object of type 'float'
+format(10**400, '.2f') → OverflowError: int too large to convert to float
+format(10**30, ',d') → '1,000,000,000,000,000,000,000,000,000,000'
+format(10**30, 'x') → 'c9f2c9cd04674edea40000000'
+format(12345678901234567890, '.3e') → '1.235e+19'
+format(1+2j, '') → '(1+2j)'
+format(1+2j, '.2f') → '1.00+2.00j'
+format(1+2j, '20') → '              (1+2j)'
+format(1+2j, '=20') → ValueError: '=' alignment flag is not allowed in complex format specifier
+format(1+2j, '020') → ValueError: Zero padding is not allowed in complex format specifier
+format(1+2j, 'd') → ValueError: Unknown format code 'd' for object of type 'complex'
+format(1.5+2.25j, '.1e') → '1.5e+00+2.2e+00j'
+format(1.5, '5,') → '  1.5'
+format('あ', '5') → 'あ    '
+format('あ', '>5') → '    あ'
+'%d' % 5 → '5'
+'%d' % 5.7 → '5'
+'%d' % 'a' → TypeError: %d format: a real number is required, not str
+'%x' % 5.5 → TypeError: %x format: an integer is required, not float
+'%x' % 255 → 'ff'
+'%#x' % 255 → '0xff'
+'%X' % 255 → 'FF'
+'%o' % 8 → '10'
+'%#o' % 8 → '0o10'
+'%5d|' % 42 → '   42|'
+'%-5d|' % 42 → '42   |'
+'%05d|' % 42 → '00042|'
+'%+d' % 42 → '+42'
+'% d' % 42 → ' 42'
+'%05d' % -42 → '-0042'
+'%.3d' % 5 → '005'
+'%5.3d' % 5 → '  005'
+'%05.3d' % 5 → '00005'
+'%s' % 'a' → 'a'
+'%5s|' % 'a' → '    a|'
+'%-5s|' % 'a' → 'a    |'
+'%.2s' % 'abc' → 'ab'
+'%r' % 'a' → "'a'"
+'%a' % 'é' → "'\\xe9'"
+'%c' % 65 → 'A'
+'%c' % 'A' → 'A'
+'%c' % 'AB' → TypeError: %c requires int or char
+'%c' % 1.5 → TypeError: %c requires int or char
+'%c' % 1114112 → OverflowError: %c arg not in range(0x110000)
+'%f' % 1.5 → '1.500000'
+'%f' % 'a' → TypeError: must be real number, not str
+'%.2f' % 1.005 → '1.00'
+'%e' % 12345.678 → '1.234568e+04'
+'%g' % 1e10 → '1e+10'
+'%g' % 0.0001 → '0.0001'
+'%G' % 1e-10 → '1E-10'
+'%5.1f|' % 2.25 → '  2.2|'
+'%05.1f|' % 2.25 → '002.2|'
+'%%' % () → '%'
+'%%'  % 5 → TypeError: not all arguments converted during string formatting
+'%' % 5 → ValueError: incomplete format
+'%y' % 5 → ValueError: unsupported format character 'y' (0x79) at index 1
+'abc' % 5 → TypeError: not all arguments converted during string formatting
+'abc' % () → 'abc'
+'abc' % {} → 'abc'
+'abc' % [] → 'abc'
+'%s' % (1,2) → TypeError: not all arguments converted during string formatting
+'%s %s' % (1,) → TypeError: not enough arguments for format string
+'%s %s' % 1 → TypeError: not enough arguments for format string
+'%(a)s' % {'a': 5} → '5'
+'%(a)s' % 5 → TypeError: format requires a mapping
+'%(a)s' % {} → KeyError: 'a'
+'%(a' % {'a': 1} → ValueError: incomplete format key
+'%*d' % (5, 42) → '   42'
+'%-*d|' % (5, 42) → '42   |'
+'%*d|' % (-5, 42) → '42   |'
+'%.*f' % (2, 3.14159) → '3.14'
+'%*d' % ('a', 42) → TypeError: * wants int
+'%s' % [1,2] → '[1, 2]'
+'%s' % ((1,2),) → '(1, 2)'
+'%d%%' % 50 → '50%'
+'%i' % True → '1'
+'%u' % -5 → '-5'
+'%ld' % 5 → '5'
+'%d' % 10**30 → '1000000000000000000000000000000'
+'%x' % -255 → '-ff'
+'%#.3x' % 5 → '0x005'
+'%+.2e' % -0.0 → '-0.00e+00'
+'%s %(a)s' % {'a': 1} → "{'a': 1} 1"
+'{} {}'.format(1, 2) → '1 2'
+'{0} {1} {0}'.format(1, 2) → '1 2 1'
+'{} {0}'.format(1, 2) → ValueError: cannot switch from automatic field numbering to manual field specification
+'{0} {}'.format(1, 2) → ValueError: cannot switch from manual field specification to automatic field numbering
+'{a}'.format(a=1) → '1'
+'{a}'.format() → KeyError: 'a'
+'{} {}'.format(1) → IndexError: Replacement index 1 out of range for positional args tuple
+'{a.x}'.format(a=1) → AttributeError: 'int' object has no attribute 'x'
+'{a[0]}'.format(a=[5]) → '5'
+'{a[x]}'.format(a={'x': 5}) → '5'
+'{a[-1]}'.format(a=[5]) → TypeError: list indices must be integers or slices, not str
+'{!r}'.format('a') → "'a'"
+'{!s:5}|'.format('a') → 'a    |'
+'{!x}'.format('a') → ValueError: Unknown conversion specifier x
+'{!}'.format('a') → ValueError: unmatched '{' in format spec
+'{!rr}'.format('a') → ValueError: expected ':' after conversion specifier
+'{:>{}}'.format('a', 5) → '    a'
+'{:{w}.{p}f}'.format(3.14159, w=8, p=2) → '    3.14'
+'{'.format() → ValueError: Single '{' encountered in format string
+'}'.format() → ValueError: Single '}' encountered in format string
+'{}}'.format(1) → ValueError: Single '}' encountered in format string
+'{{}}'.format(1) → '{}'
+'{{{}}}'.format(1) → '{1}'
+'{0'.format(1) → ValueError: expected '}' before end of string
+'{0:'.format(1) → ValueError: unmatched '{' in format spec
+'{0!'.format(1) → ValueError: end of string while looking for conversion specifier
+'{0!r'.format(1) → ValueError: unmatched '{' in format spec
+'{a[}'.format(a=1) → ValueError: expected '}' before end of string
+'{a.}'.format(a=1) → ValueError: Empty attribute in format string
+'{a[0]x}'.format(a=[1]) → ValueError: Only '.' or '[' may follow ']' in format field specifier
+'{a[]}'.format(a=[1]) → ValueError: Empty attribute in format string
+'{:{:{}}}'.format(1,2,3) → ValueError: Max string recursion exceeded
+'{0:{0:{0}}}'.format(1) → ValueError: Max string recursion exceeded
+'{ }'.format(1) → KeyError: ' '
+'{0 }'.format(1) → KeyError: '0 '
+'{a b}'.format(**{'a b': 1}) → '1'
+'{0.real}'.format(5) → '5'
+'{:%Y}'.format(5) → ValueError: Invalid format specifier '%Y' for object of type 'int'
+'{:,}'.format(1234567) → '1,234,567'
+'{:08.3f}'.format(3.14159) → '0003.142'
+'{:+.1%}'.format(0.123) → '+12.3%'
+'{:^10}|{:<10}|{:>10}'.format('a','b','c') → '    a     |b         |         c'
+'{a}'.format_map({'a': 1}) → '1'
+'{:d}'.format('a') → ValueError: Unknown format code 'd' for object of type 'str'
+'{:s}'.format(5) → ValueError: Unknown format code 's' for object of type 'int'
+'{:5}'.format([1]) → TypeError: unsupported format string passed to list.__format__
+'{!r:>10}'.format([1]) → '       [1]'
+f'{5:>{3+2}}' → '    5'
+f'{"a"!r:>5}' → "  'a'"
+f'{5=}' → '5=5'
+f'{ 5 = }' → ' 5 = 5'
+f'{5=:>5}' → '5=    5'
+f'{"a"=}' → '"a"=\'a\''
+f'{"a"=!s}' → '"a"=a'
+f'{3.14159:.2f}' → '3.14'
+f'{1234567:,}' → '1,234,567'
+f"{'a':d}" → ValueError: Unknown format code 'd' for object of type 'str'
+f"{None}" → 'None'
+f"{[1,'a']}" → "[1, 'a']"
+f"{1!r}" → '1'

@@ -1,0 +1,94 @@
+7
+10 [0, 5, 10]
+10
+[1, 5]
+(1, 2, (3,), {'k': 4})
+25
+10 7 4
+6 ('x',)
+division by zero
+invalid syntax (<string>, line 1)
+hi 5
+{'x': 1}
+{'i': 0}
+False
+{'a': 1, 'b': 2}
+{'a': 'z', 'b': 2}
+{'a': 1, 'b': 2, 'd': {'a': 'z', 'b': 2}, 'c': 5}
+{'a': 'z', 'b': 2, 'd': {'a': 'z', 'b': 2}, 'j': 1, 'c': 5}
+[11, 12]
+{'c': 5}
+10
+{'t': 3, 'u': [1, 2]}
+[1, 2]
+8
+7.141592653589793 2 days, 0:00:00 2024-01-02
+['b', 'c'] 1-z     3
+1 5 False [3, 2, 1] {1, 2, 3}
+001 1 7 7
+TypeError | eval() takes at least 1 positional argument (0 given)
+TypeError | eval() arg 1 must be a string, bytes or code object
+TypeError | globals must be a dict
+TypeError | locals must be a mapping
+1
+TypeError | eval() takes at most 3 arguments (4 given)
+TypeError | eval() got an unexpected keyword argument 'foo'
+TypeError | eval() takes at least 1 positional argument (0 given)
+1
+TypeError | argument for eval() given by name ('globals') and position (2)
+1
+2
+2
+1
+1
+1
+1
+SyntaxError | invalid syntax (<string>, line 0)
+SyntaxError | invalid syntax (<string>, line 1)
+TypeError | globals must be a real dict; try eval(expr, {}, mapping)
+1
+5
+6
+6
+NameError | name 'print' is not defined
+TypeError | 'NoneType' object is not subscriptable
+1
+'ababcdcd'
+'missing ab'
+'missing ab'
+0
+TypeError | globals must be a real dict; try eval(expr, {}, mapping)
+TypeError | 'str' object is not callable
+5
+1
+dict_keys(['__builtins__']) <class 'dict'>
+5
+5
+[3, [0, 1, 2]]
+['__builtins__', 'z'] ['y']
+SyntaxError | invalid syntax (<string>, line 1)
+SyntaxError | source code string cannot contain null bytes
+[1, 5]
+TypeError | compile() missing required argument 'source' (pos 1)
+TypeError | compile() missing required argument 'filename' (pos 2)
+TypeError | compile() missing required argument 'mode' (pos 3)
+code x ()
+ValueError | compile() mode must be 'exec', 'eval' or 'single'
+TypeError | compile() arg 1 must be a string, bytes or AST object
+TypeError | expected str, bytes or os.PathLike object, not int
+code x ()
+code x ()
+code x ()
+Expression None None
+('a', 'b', 'c', 'd', 'f', 'z', 'w', 'y') <module> file name 1 0 ('x',) 0 1 ()
+13
+NameError | name 'b' is not defined
+NameError | name 'a' is not defined
+<code object <module
+<>{z>}|
+<a{3}>|
+<>103>|         5|5         |
+<       '>'>|
+<%Y-%m-%d 10:3>|
+<>{z>}|
+<a{3}>|

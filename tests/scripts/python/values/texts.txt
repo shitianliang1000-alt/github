@@ -1,0 +1,100 @@
+# Methods of texts.
+
+','.join([1]) → TypeError: sequence item 0: expected str instance, int found
+','.join(['a',1]) → TypeError: sequence item 1: expected str instance, int found
+','.join(5) → TypeError: can only join an iterable
+','.join('abc') → 'a,b,c'
+''.join([]) → ''
+'a b  c'.split() → ['a', 'b', 'c']
+' a b '.split() → ['a', 'b']
+' a b '.split(' ') → ['', 'a', 'b', '']
+'a,b,c'.split(',', 1) → ['a', 'b,c']
+'a,b,c'.rsplit(',', 1) → ['a,b', 'c']
+' a b c '.split(None, 1) → ['a', 'b c ']
+' a b c '.rsplit(None, 1) → [' a b', 'c']
+'abc'.split('') → ValueError: empty separator
+'abc'.split(5) → TypeError: must be str or None, not int
+'abc'.split(sep='b', maxsplit=5) → ['a', 'c']
+''.split(), ''.split(',') → ([], [''])
+'aXbXc'.split('X', -1) → ['a', 'b', 'c']
+'a\nb\r\nc\x0bd\u2028e'.splitlines() → ['a', 'b', 'c', 'd', 'e']
+'a\nb\n'.splitlines(True) → ['a\n', 'b\n']
+'a\n'.splitlines(keepends=True) → ['a\n']
+'abc'.find('c'), 'abc'.find('z'), 'abc'.find(''), 'abc'.find('', 5), 'abcabc'.rfind('c'), 'abc'.rfind('') → (2, -1, 0, -1, 5, 3)
+'abcabc'.find('b', 2), 'abcabc'.find('b', -2, -1), 'abc'.find('b', None, None) → (4, 4, 1)
+'abc'.find(5) → TypeError: find() argument 1 must be str, not int
+'abc'.index('z') → ValueError: substring not found
+'abc'.rindex('z') → ValueError: substring not found
+'abc'.find() → TypeError: find expected at least 1 argument, got 0
+'abc'.count(''), 'aaa'.count('aa'), 'aaa'.count('a', 1) → (4, 1, 2)
+'aaa'.replace('a','b'), 'aaa'.replace('a','b',2), 'abc'.replace('','-'), 'abc'.replace('','-',2) → ('bbb', 'bba', '-a-b-c-', '-a-bc')
+'aaa'.replace('a') → TypeError: replace() takes at least 2 positional arguments (1 given)
+'aaa'.replace('a', 5) → TypeError: replace() argument 2 must be str, not int
+'aaa'.replace('a', 'b', count=1) → 'baa'
+'  a '.strip(), 'xxaxx'.strip('x'), 'xyaxy'.strip('yx'), ' a '.lstrip(), ' a '.rstrip() → ('a', 'a', 'a', 'a ', ' a')
+'a'.strip(5) → TypeError: strip arg must be None or str
+'abc'.startswith('a'), 'abc'.startswith(('x','a')), 'abc'.startswith('b', 1), 'abc'.startswith('') → (True, True, True, True)
+'abc'.startswith(5) → TypeError: startswith first arg must be str or a tuple of str, not int
+'abc'.startswith((5,)) → TypeError: tuple for startswith must only contain str, not int
+'abc'.endswith('c'), 'abc'.endswith('b', 0, 2), 'abc'.endswith('') → (True, True, True)
+'abc'.endswith(5) → TypeError: endswith first arg must be str or a tuple of str, not int
+'abc'.upper(), 'ABC'.lower(), 'ß'.upper(), 'İ'.lower(), 'ὈΔΥΣΣΕΎΣ'.lower(), 'Σ'.lower() → ('ABC', 'abc', 'SS', 'i̇', 'ὀδυσσεύς', 'σ')
+'hello world'.title(), "they're bill's".title(), 'hello'.capitalize(), 'HELLO wORLD'.capitalize() → ('Hello World', "They'Re Bill'S", 'Hello', 'Hello world')
+'Hello'.swapcase(), 'Straße'.casefold() → ('hELLO', 'strasse')
+'ab'.center(5), 'ab'.center(6, '*'), 'abc'.center(6,'*'), 'ab'.ljust(4,'.'), 'ab'.rjust(4,'.') → ('  ab ', '**ab**', '*abc**', 'ab..', '..ab')
+'ab'.center(5, 'xx') → TypeError: The fill character must be exactly one character long
+'ab'.center(5, 5) → TypeError: The fill character must be a unicode character, not int
+'ab'.center('a') → TypeError: 'str' object cannot be interpreted as an integer
+'42'.zfill(5), '-42'.zfill(5), '+42'.zfill(5), ''.zfill(2) → ('00042', '-0042', '+0042', '00')
+'a\tb'.expandtabs(), 'a\tb'.expandtabs(4), 'ab\n\tc'.expandtabs(4), 'a\tb'.expandtabs(0) → ('a       b', 'a   b', 'ab\n    c', 'ab')
+'a-b-c'.partition('-'), 'a-b-c'.rpartition('-'), 'abc'.partition('-'), 'abc'.rpartition('-') → (('a', '-', 'b-c'), ('a-b', '-', 'c'), ('abc', '', ''), ('', '', 'abc'))
+'abc'.partition('') → ValueError: empty separator
+'abc'.partition(5) → TypeError: must be str, not int
+'abc'.isalpha(), ''.isalpha(), 'a1'.isalnum(), '1'.isdigit(), '²'.isdigit(), '²'.isdecimal(), '½'.isnumeric() → (True, False, True, True, True, False, True)
+'a'.islower(), 'A1'.isupper(), '1'.isupper(), 'Hello World'.istitle(), 'HEllo'.istitle(), ' '.isspace(), ''.isspace() → (True, True, False, True, False, True, False)
+'a_1'.isidentifier(), '1a'.isidentifier(), 'if'.isidentifier(), 'a\n'.isprintable(), ''.isprintable(), 'é'.isascii() → (True, False, True, False, True, False)
+'abc'.translate({97: 'x', 98: None, 99: 100}) → 'xd'
+'abc'.translate(str.maketrans('ab', 'xy')) → 'xyc'
+str.maketrans('ab', 'xy', 'c') → {97: 120, 98: 121, 99: None}
+str.maketrans({'a': 'b', 5: 'c'}) → {97: 'b', 5: 'c'}
+str.maketrans('ab', 'x') → ValueError: the first two maketrans arguments must have equal length
+str.maketrans('ab') → TypeError: if you give only one argument to maketrans it must be a dict
+str.maketrans({'ab': 'c'}) → ValueError: string keys in translate table must be of length 1
+'abc'.removeprefix('a'), 'abc'.removesuffix('c'), 'abc'.removeprefix('x') → ('bc', 'ab', 'abc')
+'abc'[1], 'abc'[-1], 'abc'[0:2], 'abc'[::-1], 'abc'[5:] → ('b', 'c', 'ab', 'cba', '')
+'abc'[5] → IndexError: string index out of range
+'abc'[1.5] → TypeError: string indices must be integers, not 'float'
+'a' * 3, 3 * 'a', 'a' * -1 → ('aaa', 'aaa', '')
+'a' + 5 → TypeError: can only concatenate str (not "int") to str
+5 + 'a' → TypeError: unsupported operand type(s) for +: 'int' and 'str'
+'a' * 'b' → TypeError: can't multiply sequence by non-int of type 'str'
+'a' in 'abc', '' in 'abc' → (True, True)
+5 in 'abc' → TypeError: 'in <string>' requires string as left operand, not int
+'a' < 'b', 'a' < 'B', 'あ' < 'い' → (True, False, True)
+'a' < 5 → TypeError: '<' not supported between instances of 'str' and 'int'
+'%s' % 5 → '5'
+'abc'.foo → AttributeError: 'str' object has no attribute 'foo'
+'abc'.join(5, 6) → TypeError: str.join() takes exactly one argument (2 given)
+'abc'.upper(5) → TypeError: str.upper() takes no arguments (1 given)
+'abc'.encode('utf-8') → b'abc'
+'abc'.format(5) → 'abc'
+len('abc'), max('abc'), sorted('cab'), list('abc') → (3, 'c', ['a', 'b', 'c'], ['a', 'b', 'c'])
+'a\\b', 'a\'b', '\x00', '\x1b' → ('a\\b', "a'b", '\x00', '\x1b')
+'ǆ'.title(), 'ǆ'.upper(), 'ﬁ'.title(), 'ﬁ'.upper(), 'ŉ'.upper() → ('ǅ', 'Ǆ', 'Fi', 'FI', 'ʼN')
+'abc'.isalpha(5) → TypeError: str.isalpha() takes no arguments (1 given)
+'abc'.split(',', 1, 2) → TypeError: split() takes at most 2 arguments (3 given)
+'x'.join(['a', 'b']), 'x'.join(('a',)), 'x'.join(c for c in 'ab') → ('axb', 'a', 'axb')
+'a,b'.split(',', maxsplit=0) → ['a,b']
+'aaa'.rsplit('a', 1) → ['aa', '']
+'  a  b  '.rsplit(None, 1) → ['  a', 'b']
+'  '.split() → []
+'a'.center(4), 'a'.center(3), 'ab'.center(5,'-'), 'ab'.center(7,'-') → (' a  ', ' a ', '--ab-', '---ab--')
+'abc'.count('b', 0, 1) → 0
+'日本語'.center(9, '＊') → '＊＊＊日本語＊＊＊'
+'hello'.index('l', 3) → 3
+str.upper('a') → 'A'
+str.upper(5) → TypeError: descriptor 'upper' for 'str' objects doesn't apply to a 'int' object
+str.join(',', ['a','b']) → 'a,b'
+str.foo → AttributeError: type object 'str' has no attribute 'foo'
+'abc'.__len__() → 3
+'abc'.__contains__('a') → True

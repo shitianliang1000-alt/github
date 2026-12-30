@@ -1,0 +1,21 @@
+stopped KeyboardInterrupt() ()
+stopped KeyboardInterrupt() ()
+stopped KeyboardInterrupt() ()
+stopped KeyboardInterrupt() ()
+stopped KeyboardInterrupt() ()
+stopped KeyboardInterrupt() ()
+stopped KeyboardInterrupt() ()
+written
+[10, 10, 10] True 0
+too late
+0 5 (0.0, 0.0)
+--- errors
+Traceback (most recent call last):
+  File "interrupted.py", line 93, in <module>
+    work()
+    ~~~~^^
+  File "interrupted.py", line 90, in work
+    time.sleep(20)
+    ~~~~~~~~~~^^^^
+KeyboardInterrupt
+--- exit 130

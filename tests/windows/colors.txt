@@ -1,0 +1,174 @@
+Colors that a program chooses. The window shows each one by day.
+
+=== the color of a window, a card and a row, wherever it is said in them
+window "Garden" {
+  print "Beds"
+  color("green")
+  card "Tomatoes" {
+    show_big("Plants", 12)
+    color "red"
+  }
+  row { color("#0A6CD6"); button "Water" { } }
+}
+---
+[Garden] in #07883e
+  Beds
+  card Tomatoes in #de2c25
+    Plants = 12
+  row in #0a6cd6
+    (Water)
+
+=== the color of what a block has, and of nothing after it
+window "Bills" {
+  color("red") {
+    button "Delete" { print "Gone." }
+    card "Late" { print "Rent" }
+    color("blue") { heading "Paid" }
+    show_big("Open", 1)
+  }
+  show_big("Paid", 2)
+}
+---
+[Bills]
+  (Delete) in #de2c25
+  card Late in #de2c25
+    Rent
+  # Paid in #0a6cd6
+  Open = 1 in #de2c25
+  Paid = 2
+
+=== a button shows its answer in a color
+window {
+  paid = checkbox("Paid", false)
+  button "Check" {
+    if paid { color("green") { print "Thank you." } } else { color("red") { print "Not yet." } }
+  }
+}
+---
+[]
+  [ ] Paid
+  (Check)
+> (Check)
+[]
+  [ ] Paid
+  (Check)
+    Not yet. in #de2c25
+> Paid = yes
+[]
+  [x] Paid
+  (Check)
+> (Check)
+[]
+  [x] Paid
+  (Check)
+    Thank you. in #07883e
+
+=== the lines of a chart, each in a color
+window {
+  color(["red", "sky blue"]) { line_chart({warm: {June: 20, July: 24}, cold: {June: 9, July: 11}}) }
+}
+---
+[]
+  line in #de2c25 #56bdf0
+    warm
+    June: 20 20
+    July: 24 24
+    cold
+    June: 9 9
+    July: 11 11
+
+=== a color that follows what somebody types
+window "Mix" {
+  shade = input("Color", "teal")
+  color(shade)
+}
+---
+[Mix] in #058287
+  Color [teal]
+> Color = 薄い紫
+[Mix] in #b880fe
+  Color [薄い紫]
+> Color = plum
+[Mix]
+  Color [plum]
+  error[name]: there is no color 'plum'
+    line 3
+    = did you mean 'blue'?
+> Color = #zzz
+[Mix]
+  Color [#zzz]
+  error[name]: there is no color '#zzz'
+    line 3
+    = the colors are red, orange, yellow, lime, green, teal, sky blue, blue, navy, purple, pink, brown, gray, black, white; any other is written like #1a7f5c
+> Color = #FC0
+[Mix] in #ffcc00
+  Color [#FC0]
+
+=== the names of the seven languages, light and dark
+window {
+  for name in ["red", "赤", "红色", "빨강", "rojo", "rouge", "vermelho", "dark red", "濃い赤", "深红色", "진한 빨강", "rojo oscuro", "rouge foncé", "vermelho escuro", "light-red", "Pale Red"] {
+    color(name) { print name }
+  }
+}
+---
+[]
+  red in #de2c25
+  赤 in #de2c25
+  红色 in #de2c25
+  빨강 in #de2c25
+  rojo in #de2c25
+  rouge in #de2c25
+  vermelho in #de2c25
+  dark red in #9f090a
+  濃い赤 in #9f090a
+  深红色 in #9f090a
+  진한 빨강 in #9f090a
+  rojo oscuro in #9f090a
+  rouge foncé in #9f090a
+  vermelho escuro in #9f090a
+  light-red in #fe8e80
+  Pale Red in #fe8e80
+
+=== what is no color
+window {
+  color(5)
+}
+---
+[]
+  error[type]: argument 1 of color must be the name of a color (got number)
+    line 2
+
+=== a color is not for a program without a window
+color("red")
+window { print "x" }
+---
+ended with 1
+
+=== the color of the window cannot be set by a button
+window {
+  button "Red" { color("red") }
+}
+---
+[]
+  (Red)
+> (Red)
+[]
+  (Red)
+    error[window]: color() cannot be in the block of a button
+      line 2
+      = give a variable a value here, and make it appear with an if in the block of the window
+
+=== the same in Japanese, with the list of colors
+画面「家計」 {
+  色「緑」
+  色「赤」 { 表示「使いすぎです」 }
+  色「むらさきいろ」 { 表示「あ」 }
+}
+---
+エラー[名前]: 「むらさきいろ」という色はありません
+  --> main.os:4:4
+  |
+4 |   色「むらさきいろ」 { 表示「あ」 }
+  |     ^^^^^^^^^^^^^^^^
+  = ヒント: もしかして: むらさき
+1 件の問題があるため実行しませんでした。

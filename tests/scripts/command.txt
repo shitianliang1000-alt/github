@@ -1,0 +1,165 @@
+# How the osumium command itself is used. After the files of a test (+++ name)
+# come lines that start with "$ osumium", and what each of them shows.
+
+=== a program with arguments
++++ words.py
+import sys
+print(sys.argv[1:], len(sys.argv))
+sys.exit(5)
+$ osumium words.py one "--lang" ja
+['one', '--lang', 'ja'] 4
+exit 5
+$ osumium run words.py
+[] 1
+exit 5
+
+=== the same in C, and in Osumium
++++ words.c
+#include <stdio.h>
+int main(int argc, char **argv) {
+  for (int i = 0; i < argc; i++) puts(argv[i]);
+  return argc;
+}
++++ words.os
+print(args())
+$ osumium words.c 日本 x
+words.c
+日本
+x
+exit 3
+$ osumium words.os 日本 x
+["日本", "x"]
+
+=== an executable, or a module
++++ hello.c
+#include <stdio.h>
+int main(void) { puts("hello"); return 0; }
+$ osumium build hello.c
+$ osumium build hello.c hello.wasm
+$ osumium check hello.c
+✓ no problems found (1 file)
+$ osumium build hello.c a b
+osumium: what is b for? See osumium --help
+exit 2
+
+=== only looking for mistakes
++++ stop.py
+print("this does not run")
++++ wrong.py
+print("this does not run either")
+if True
+    pass
+$ osumium check stop.py
+✓ no problems found (1 file)
+$ osumium check --lang none wrong.py
+  File "wrong.py", line 2
+    if True
+           ^
+SyntaxError: expected ':'
+exit 1
+
+=== a script without an ending in its name
++++ tool
+#!/usr/bin/env python3
+print("a tool", 7 // 2)
+$ osumium tool
+a tool 3
+
+=== names that are not there
++++ folder/x.py
+$ osumium nothing.py
+osumium: there is no file nothing.py
+exit 2
+$ osumium folder
+osumium: folder is a folder
+exit 2
+$ osumium --lang xx folder/x.py
+osumium: --lang is one of en ja zh ko es fr pt none
+exit 2
+$ osumium --nothing folder/x.py
+osumium: there is no option --nothing
+exit 2
+
+=== files next to the program
++++ shop/main.py
+from prices import PRICES
+import shop_tools.text as text
+print(text.shown(PRICES["tea"]))
++++ shop/prices.py
+PRICES = {"tea": 150}
++++ shop/shop_tools/text.py
+def shown(n): return f"{n:,} yen"
++++ shop/main.c
+#include <stdio.h>
+#include "price.h"
+int main(void) { printf("%d\n", TEA); return 0; }
++++ shop/price.h
+#define TEA 150
+$ osumium shop/main.py
+150 yen
+$ osumium shop/main.c
+150
+
+=== the language of explanations
++++ comment.c
+int main(void) { return x; } // 合計
++++ chinese.c
+int main(void) { return x; } // 计算
++++ korean.c
+int main(void) { return x; } // 합계
+$ osumium check comment.c
+comment.c: In function 'main':
+comment.c:1:25: error: 'x' undeclared (first use in this function)
+    1 | int main(void) { return x; } // 合計
+      |                         ^
+      = 説明: 「x」という名前の変数は、まだ宣言されていません。つづりを確かめるか、使う前に「int x;」のように宣言してください
+comment.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
+exit 1
+$ osumium check chinese.c
+chinese.c: In function 'main':
+chinese.c:1:25: error: 'x' undeclared (first use in this function)
+    1 | int main(void) { return x; } // 计算
+      |                         ^
+      = 说明: 名字 'x' 还没有声明。请检查拼写，或者在使用之前先声明，例如 int x;
+chinese.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
+exit 1
+$ osumium check korean.c
+korean.c: In function 'main':
+korean.c:1:25: error: 'x' undeclared (first use in this function)
+    1 | int main(void) { return x; } // 합계
+      |                         ^
+      = 설명: 'x'라는 이름의 변수가 선언되지 않았습니다. 철자를 확인하거나, 쓰기 전에 int x; 처럼 선언하세요
+korean.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
+exit 1
+$ osumium check --lang fr comment.c
+comment.c: In function 'main':
+comment.c:1:25: error: 'x' undeclared (first use in this function)
+    1 | int main(void) { return x; } // 合計
+      |                         ^
+      = aide : 'x' n'est pas déclaré. Vérifiez l'orthographe, ou déclarez-le avant de l'utiliser, par exemple : int x;
+comment.c:1:25: note: each undeclared identifier is reported only once for each function it appears in
+exit 1
+
+=== system() of C: a command of the shell, with the variables that the program has now
++++ shell.c
+#include <stdio.h>
+#include <stdlib.h>
+int main(void) {
+  printf("before\n");
+  int status = system("echo hi; exit 3");
+  printf("%d %d\n", status >> 8, status & 127);
+  setenv("COLOR", "green light", 1);
+  unsetenv("HOME");
+  system("echo \"$COLOR, ${HOME-no home}\"");
+  printf("%d\n", system(NULL) != 0);
+  status = system("kill -9 $$");
+  printf("%d %d\n", status >> 8, status & 127);
+  return 0;
+}
+$ osumium shell.c
+before
+hi
+3 0
+green light, no home
+1
+0 9

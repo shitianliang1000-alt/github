@@ -1,0 +1,76 @@
+['setUp', 'asyncSetUp', 'a', 'asyncTearDown', 'tearDown', 'clean 1', 'setUp', 'asyncSetUp', 'asyncTearDown', 'tearDown', 'setUp', 'asyncSetUp', 'asyncTearDown', 'tearDown', 'setUp', 'asyncSetUp', 'plain', 'asyncTearDown', 'tearDown', 'setUp', 'asyncSetUp', 'asyncTearDown', 'tearDown']
+----
+.FE.F
+======================================================================
+ERROR: test_c (__main__.T.test_c)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_async.py", line 13, in test_c
+    async def test_c(self): raise KeyError("c")
+                            ^^^^^^^^^^^^^^^^^^^
+KeyError: 'c'
+
+======================================================================
+FAIL: test_b (__main__.T.test_b)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_async.py", line 12, in test_b
+    async def test_b(self): await asyncio.sleep(0); self.assertEqual(1, 2)
+                                                    ~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_e (__main__.T.test_e) (i=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_async.py", line 17, in test_e
+    with self.subTest(i=1): self.fail("sub")
+                            ~~~~~~~~~^^^^^^^
+AssertionError: sub
+
+----------------------------------------------------------------------
+Ran 5 tests
+
+FAILED (failures=2, errors=1)
+
+['setUp', 'asyncSetUp', 'a', 'asyncTearDown', 'tearDown', 'clean 1', 'setUp', 'asyncSetUp', 'asyncTearDown', 'tearDown', 'setUp', 'asyncSetUp', 'asyncTearDown', 'tearDown', 'setUp', 'asyncSetUp', 'plain', 'asyncTearDown', 'tearDown', 'setUp', 'asyncSetUp', 'asyncTearDown', 'tearDown']
+---- -v
+test_a (__main__.T.test_a) ... ok
+test_b (__main__.T.test_b) ... FAIL
+test_c (__main__.T.test_c) ... ERROR
+test_d (__main__.T.test_d) ... ok
+test_e (__main__.T.test_e) ... 
+  test_e (__main__.T.test_e) (i=1) ... FAIL
+
+======================================================================
+ERROR: test_c (__main__.T.test_c)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_async.py", line 13, in test_c
+    async def test_c(self): raise KeyError("c")
+                            ^^^^^^^^^^^^^^^^^^^
+KeyError: 'c'
+
+======================================================================
+FAIL: test_b (__main__.T.test_b)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_async.py", line 12, in test_b
+    async def test_b(self): await asyncio.sleep(0); self.assertEqual(1, 2)
+                                                    ~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_e (__main__.T.test_e) (i=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "module_unittest_async.py", line 17, in test_e
+    with self.subTest(i=1): self.fail("sub")
+                            ~~~~~~~~~^^^^^^^
+AssertionError: sub
+
+----------------------------------------------------------------------
+Ran 5 tests
+
+FAILED (failures=2, errors=1)
+

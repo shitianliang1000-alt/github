@@ -1,61 +1,164 @@
-# Kotoba（言葉）
+<img src="editors/vscode/assets/icon.svg" width="112" height="112" alt="">
+
+# Osumium
 
 **誰でも読めて、安心して実行できるプログラミング言語**
 
-[English](README.en.md) ・ [ガイド](docs/guide.ja.md) ・ [関数とキーワードの一覧](docs/reference.md) ・ [設計の考え方](docs/design.ja.md)
+[English](README.en.md) ・ [ガイド](docs/guide.ja.md) ・ [AI に書いてもらう](docs/ai.ja.md) ・ [関数とキーワードの一覧](docs/reference.md) ・ [設計の考え方](docs/design.ja.md)
 
-```kotoba file=電気代.ktb
-# 1か月の電気代
-単価 = 31円/kWh
-エアコン = 1200 W * 8 h
-冷蔵庫 = 150 W * 24 h
-毎日 = エアコン + 冷蔵庫
+Osumium（オスミウム）は、お金・単位・日付の計算や CSV の集計のような、毎日の小さなプログラムのための言語です。自分で書いたプログラムも、AI に書いてもらったプログラムも、**読んで、確かめて、自分のコンピューターで動かせます**。
 
-表示("1日に使う電気:", 毎日 -> kWh)
-表示("1か月の電気代:", 毎日 * 30 * 単価)
+- **自分の言葉で書ける** — 日本語・English・中文・한국어・Español・Français・Português で書けます。`osumium translate` でほかの言葉に訳せて、エラーメッセージもこの 7 つの言葉で出ます。
+- **計算が正確** — `0.1 + 0.2` はきちんと `0.3` になります。お金の計算が 1 円もずれません。
+- **単位と日付がわかる** — `W × h` は電力量に、`km ÷ h` は速さになります。`5 km + 3 kg` のような間違いはエラーになります。
+- **安心して実行できる** — ファイルの読み書きなどの権限は、プログラムの先頭で宣言します。宣言していないことはできません。ネットワークには一切つながりません。
+
+## はじめから終わりまで: 家計簿
+
+`data/家計簿.csv` に、今月の明細があります。
+
+```csv file=data/家計簿.csv
+日付,店,費目,金額
+2026-12-01,スーパー,食費,"3,280円"
+2026-12-02,バス,交通費,840円
+2026-12-05,スーパー,食費,"4,115円"
+2026-12-08,映画館,娯楽,"1,900円"
+2026-12-12,パン屋,食費,640円
 ```
+
+**1. 頼む。** 明細そのものを AI に渡さなくても、計算はできます。渡すのは見出しの行と「費目ごとに合計して、多い順に並べて」という頼みだけです。書いてもらうのは答えではなく、プログラムです（[頼み方と、AI に Osumium を教える文章](docs/ai.ja.md)）。もちろん、自分で書いてもかまいません。
+
+**2. 読む。** できたプログラムです。
+
+```osumium file=家計簿.os
+# 今月の支出を費目ごとに合計して、多い順に並べる
+必要 ファイル.読む "./data"
+
+明細 = CSV読込("./data/家計簿.csv")
+費目ごと = グループ分け(明細, 行 => 行.費目, 行たち => 合計(行たち.金額))
+
+表(並べ替えた(費目ごと, 金額 => 金額, "降順"))
+表示("合計:", 合計(費目ごと))
+```
+
+**3. 確かめる。** 何をするプログラムなのかは、動かす前に分かります。
 
 ```text
-1日に使う電気: 13.2 kWh
-1か月の電気代: 12276円
+$ osumium explain 家計簿.os
+家計簿.os（8 行、書かれている言語: 日本語）
+
+■ 権限（必要）
+  • ファイルの読み取り: ./data  (/home/you/project/data)
+
+■ 全体として
+  • ファイルを読む
+  • 画面に表示する
+  ネットワーク: 使えません（Osumium にはネットワーク機能がありません）
+
+■ テスト
+  0 件（osumium test 家計簿.os で実行）
 ```
 
-Kotoba は、プログラマーだけでなく **だれもが** 使えることを目指した、新しいプログラミング言語です。
+**4. 動かす。** 計算をするのは、AI ではなく自分のコンピューターです。明細はどこにも送られません。
 
-- **自分の言葉で書ける** — 日本語・English・中文・한국어・Español・Français・Português で書けます。`kotoba translate` でほかの言葉に訳せて、エラーメッセージもこの 7 つの言葉で出ます。`表示(…)` だけでなく、`「こんにちは」を表示する` や `見せる(…)` のような、ふだんの言い方でも書けます。
-- **計算が正確** — `0.1 + 0.2` はきちんと `0.3` になります。お金の計算が 1 円もずれません。
-- **単位がわかる** — `W × h` は電力量に、`km ÷ h` は速さになります。`5 km + 3 kg` のような間違いはエラーになります。
-- **安心して実行できる** — ファイルの読み書きなどの権限は、プログラムの先頭で宣言します。宣言していないことはできません。何をするプログラムなのかは、実行する前に `kotoba explain` で確かめられます。ネットワークには一切つながりません。
+```text
+$ osumium --allow 家計簿.os
+食費    8,035円
+娯楽    1,900円
+交通費    840円
+合計: 10775円
+```
 
-Kotoba は Rust だけで書かれていて、ほかのライブラリを使っていません。
+端末で `osumium 家計簿.os` とすると、求めている権限を見せて「許可しますか？」と聞きます。`--allow` は、聞かずに許可するときに付けます。
 
-## なぜいま、新しい言語なのか
+## はじめかた
 
-**1. プログラムを書くのが、人から AI に移りつつあります。**
-GitHub の年次レポート Octoverse 2026 によると、AI エージェントが作ったプルリクエストは 1 億 1000 万件にのぼり、2026 年 9 月にはプルリクエスト全体の 40% を超えました。これから大切なのは、速く書けることより、**書かれたものを人が読んで確かめ、安心して実行できること** です。Kotoba は、読みやすい書き方と、実行する前に「このプログラムは何をするのか」が分かるしくみを、言語の中心に置いています。
+入れかたは 2 つあります。どちらも、ほかに入れておくものはありません。
 
-**2. プログラムを書く人の多くは、英語が母語ではありません。**
-GitHub の開発者は 2 億 2500 万人を超えました。それでも、ほとんどのプログラミング言語のキーワードとエラーメッセージは英語だけです。Kotoba では自分の言葉で書けて、ほかの国の人とは `kotoba translate` で同じプログラムを共有できます。
+### ファイルを開いて入れる
 
-**3. 毎日の計算には、お金と単位がつきものです。**
-電気代、割り勘、家計簿、レシピ、旅行の予算。それなのに表計算ソフトは単位を知りませんし、多くのプログラミング言語は `0.1 + 0.2` を `0.30000000000000004` と答えます。Kotoba は数を正確に扱い、単位を理解します。
+| コンピューター | ダウンロード | 入れかた |
+|---|---|---|
+| Windows 10・11（x64） | [osumium-windows-x64.exe](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-windows-x64.exe) | 開いて、画面のとおりに進みます |
+| macOS 13.5 以降（Apple シリコン・Intel） | [osumium-macos.dmg](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-macos.dmg) | 開いて、Osumium を Applications に入れ、入れた Osumium を開きます |
+| Debian・Ubuntu（x64） | [osumium-linux-x64.deb](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-linux-x64.deb) | `sudo apt install ./osumium-linux-x64.deb` |
 
-出典: [GitHub Blog — Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/) ・ [@IT](https://atmarkit.itmedia.co.jp/ait/articles/2610/31/news006.html) ・ [Visual Studio Magazine](https://visualstudiomagazine.com/articles/2026/10/29/github-octoverse-agents-started-more-than-40-percent-of-september-pull-requests.aspx)
+「Osumium」を開くと、書くそばから動くページ「[プレイグラウンド](#ブラウザで試す)」がブラウザに出ます。ターミナルでは `osumium` コマンドが使えます。macOS では、はじめて開いたときに、コマンドも入れるかどうかを聞きます。
 
-## 30 秒で分かる Kotoba
+ファイルには、まだ開発元の署名がありません。そのため Windows と macOS は、はじめて開くときに止めて確かめます。
+
+- **Windows:** 「Windows によって PC が保護されました」と出たら、「詳細情報」を押し、「実行」を押します。
+- **macOS:** 「完了」を押してから、「システム設定」の「プライバシーとセキュリティ」を開き、下の方の「このまま開く」を押します（[Apple の説明](https://support.apple.com/ja-jp/guide/mac-help/mh40616/mac)）。
+
+### ターミナルに 1 行貼り付けて入れる
+
+macOS・Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/install.sh | sh
+```
+
+Windows（PowerShell）:
+
+```powershell
+irm https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/install.ps1 | iex
+```
+
+このコンピューター用にできあがっている osumium を GitHub のリリースからダウンロードし、SHA-256 のチェックサムで確かめてから `~/.osumium`（Windows では `%LOCALAPPDATA%\osumium`）に置いて、PATH に加えます。Linux と Windows は x64 と ARM64、macOS は Apple シリコンと Intel のどちらでも使えます。x64 の Linux では 2 MB ほどです。ほかでは、osumium を動かす Node.js も一緒に入るので、50 MB ほどになります。メッセージはコンピューターの言語で出ます。[install.sh](install.sh) と [install.ps1](install.ps1) は短いので、実行する前に中身を読めます。消し方も先頭に書いてあります。
+
+### 使ってみる
+
+```bash
+osumium
+```
+
+で対話モードが始まります。1 行ずつ試せて、`:help 表示` のように関数の説明も読めます。ソースから作ることもできます。Python 3 と Node.js があれば、クローンしたフォルダで `sh bootstrap/build.sh` とすると、`build/osumium`（x64 の Linux 用）と `build/osumium.wasm` ができます（[くわしく](bootstrap/README.ja.md)）。
+
+| コマンド | すること |
+|---|---|
+| `osumium ファイル.os` | プログラムを実行する |
+| `osumium test` | `テスト` ブロックを実行する（フォルダの中のすべてのファイル） |
+| `osumium check ファイル.os` | 実行せずに間違いを探す（定義されていない名前、権限の宣言漏れなど） |
+| `osumium explain ファイル.os` | 何をするプログラムかを説明する（権限・作用・単位・テスト） |
+| `osumium fix ファイル.os` | 間違いを直す（名前の書き間違い、権限の宣言漏れなど。`--ai` で AI にも頼める） |
+| `osumium translate ファイル.os --to en` | ほかの言葉に訳す（ja, en, zh, ko, es, fr, pt） |
+| `osumium eval "1500 W * 3 h -> kWh"` | 式をすぐに計算する |
+| `osumium help 表示` | 関数やキーワードの説明を見る |
+| `osumium help ai` | AI に Osumium を教える文章を出す（[使い方](docs/ai.ja.md)） |
+
+終了コード: 0 は成功、1 はエラーかテストの失敗、2 は使い方の間違い、3 は権限が許可されなかったとき。
+
+### ブラウザで試す
+
+[web/](web/README.md) のプレイグラウンドは、ブラウザの中だけで動くページです。左にプログラムを書くと、右の結果が書いているそばから変わります。画面のあるプログラムも同じです。何が書けるか分からないときは、「部品」から絵で選べば、カーソルの場所に入ります。「例」の「AI に書いてもらう…」では、AI に渡す文章をコピーして、答えを貼り付けられます。言葉の候補やまちがいの直し方が出て、どの言葉で書いたプログラムかは自動で見分けます。プログラムはどこにも送られません。ページの文も 7 つの言語で表示でき、見る人のブラウザの言語で、その言語で書いた例とともに開きます。全体が 1 つの HTML ファイルなので、[osumium-playground.html](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-playground.html) をダウンロードして開くだけで、何も入れずに使えます。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/playground-ja-dark.png">
+  <img src="docs/images/playground-ja.png" alt="プレイグラウンド。左に貯金の計画のプログラムと、その下に部品の一覧。右には動いている画面があり、毎月 5,000円で 12か月と大きく出ている">
+</picture>
+
+### VS Code で書く
+
+[VS Code の拡張機能](editors/vscode/README.md)を入れると、書ける言葉が候補に出て、まちがいにはその場で直し方が付き、▷ を押すだけで実行できます。部品と言葉の一覧は、右上の本のしるしから開きます。画面のあるプログラムは隣に開き、書き換えるとすぐ変わります。`osumium` コマンドがなくても動きます。リリースにある `osumium.vsix` をダウンロードして、拡張機能の画面の「…」から「VSIX からのインストール…」で選ぶか、次の 1 行で入れます。
+
+```bash
+code --install-extension osumium.vsix
+```
+
+## 30 秒で分かる Osumium
 
 ### 自分の言葉で書いて、ほかの言葉に訳せる
 
-```kotoba file=合格者.ktb
+```osumium file=合格者.os
 点数 = [72, 95, 58, 81]
 合格 = 絞り込み(点数, 点 => 点 >= 60)
 表示("合格したのは{長さ(合格)}人")
 ```
 
 ```text
-$ kotoba 合格者.ktb
+$ osumium 合格者.os
 合格したのは3人
-$ kotoba translate 合格者.ktb --to en
+$ osumium translate 合格者.os --to en
 点数 = [72, 95, 58, 81]
 合格 = filter(点数, 点 => 点 >= 60)
 print("合格したのは{len(合格)}人")
@@ -63,9 +166,11 @@ print("合格したのは{len(合格)}人")
 
 キーワードと関数の名前が訳され、あなたが付けた名前（点数・合格）はそのまま残ります。訳したプログラムは元のプログラムとまったく同じように動きます（7 つの言葉すべてで、テストで確かめています）。
 
+`表示(…)` だけでなく、`「こんにちは」を表示する` や `見せる(…)` のような、ふだんの言い方でも書けます（[自然な書き方](docs/guide.ja.md#自然な書き方)）。
+
 ### 計算が正確
 
-```kotoba
+```osumium
 表示(0.1 + 0.2)
 表示(0.1 + 0.2 == 0.3)
 表示(1 / 3 * 3)
@@ -81,82 +186,75 @@ true
 
 ### 単位がわかる
 
-```kotoba
-表示(42.195 km / (2 h + 30 min))
-表示(25 °C -> °F)
-表示(6 畳 -> m²)
-表示(1980円 - 2割)
+```osumium file=電気代.os
+# 1か月の電気代
+単価 = 31円/kWh
+エアコン = 1200 W * 8 h
+冷蔵庫 = 150 W * 24 h
+毎日 = エアコン + 冷蔵庫
+
+表示("1日に使う電気:", 毎日 -> kWh)
+表示("1か月の電気代:", 毎日 * 30 * 単価)
+表示(42.195 km / (2 h + 30 min), 25 °C -> °F, 6 畳 -> m², 1980円 - 2割)
 ```
 
 ```text
-16.878 km/h
-77°F
-9.72 m²
-1584円
+1日に使う電気: 13.2 kWh
+1か月の電気代: 12276円
+16.878 km/h 77°F 9.72 m² 1584円
 ```
 
 単位の合わない計算は、そこで止まります。
 
-```kotoba
+```osumium
 表示(5 km + 3 kg)
 ```
 
 ```text
 エラー[単位]: 単位が合いません: 5 km（長さ）と 3 kg（重さ）は足せません
-  --> example.ktb:1:4
+  --> example.os:1:4
   |
 1 | 表示(5 km + 3 kg)
   |      ^^^^^^^^^^^
 ```
 
+### 画面も数行で
+
+```osumium windows
+画面 「割り勘」 {
+  会計 = 入力(「会計」, 12800円)
+  人数 = スライダー(「人数」, 1..20, 4)
+  単位 = 選択(「切り上げる単位」, [1円, 10円, 100円, 500円], 100円)
+
+  ひとり = 切り上げ(会計 / 人数 / 単位) * 単位
+  大きく表示(「ひとり」, ひとり)
+  大きく表示(「余り」, ひとり * 人数 - 会計)
+}
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-share-dark.png">
+  <img src="docs/images/window-share.png" width="400" align="top" alt="「割り勘」の画面。会計は 12,800円、人数は 4、切り上げる単位は 100円で、ひとり 3,200円、余り 0円と大きく出ている">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-pancakes-ja-dark.png">
+  <img src="docs/images/window-pancakes-ja.png" width="400" align="top" alt="「ホットケーキ」の画面。バターとベリーをのせたホットケーキの絵の下に、人数のスライダー、材料の表、作り方が並んでいる">
+</picture>
+
+「割り勘」は、上のプログラムで全部です。打っているそばから答えが変わり、並べ方は Osumium が整えます。ボタンやスライダーは、iPhone でも Windows でも Android でも、[画面を開いた端末の標準のデザイン](docs/windows.ja.md#端末の標準の見た目)になります（上の絵は iPhone です）。写真や図も 1 行で入ります。色を `「#24504b」` のような番号で決めたり、書体・大きさ・角の丸み・余白を変えたりと、[見た目は自由に作れます](docs/windows.ja.md#デザイン)（[電卓の例](examples/windows/calculator_ja.os)）。もう 1 つの画面は[ホットケーキのレシピ](examples/windows/pancakes_ja.os)で、人数を変えると材料の量が変わります。ブラウザで開くほか、1 つの HTML ファイルにして人に渡せます（[画面のあるプログラム](docs/windows.ja.md)）。
+
 ### 安心して実行できる
 
-ファイルを読むプログラムは、どのフォルダを読むのかを先頭で宣言します。たとえば `data/家計簿.csv` が
+プログラムにできるのは、先頭の `必要` の行に書いたことだけです。`../` で外のフォルダに出ようとしたり、宣言していないファイルに書き込もうとしたりすると、そこで止まります。宣言を忘れたプログラムは、実行する前に見つかります。
 
-```csv file=data/家計簿.csv
-日付,品目,金額
-2026-12-01,食費,3200円
-2026-12-02,交通費,840円
-2026-12-03,食費,1500円
-```
-
-のとき、次のプログラムは `./data` を読む権限だけを求めます。
-
-```kotoba file=家計簿.ktb
-必要 ファイル.読む "./data"
-
-記録 = CSV読込("./data/家計簿.csv")
-表示("今月の支出:", 合計(記録, 行 => 行.金額))
-```
-
-```text
-$ kotoba explain 家計簿.ktb
-家計簿.ktb（4 行、書かれている言語: 日本語）
-
-■ 権限（必要）
-  • ファイルの読み取り: ./data  (/home/you/project/data)
-
-■ 全体として
-  • ファイルを読む
-  • 画面に表示する
-  ネットワーク: 使えません（Kotoba にはネットワーク機能がありません）
-
-■ テスト
-  0 件（kotoba test 家計簿.ktb で実行）
-$ kotoba --allow 家計簿.ktb
-今月の支出: 5540円
-```
-
-端末で `kotoba 家計簿.ktb` と実行すると、求めている権限を表示して「許可しますか？」と聞きます（自動で実行するときは `--allow` を付けます）。`../` で外のフォルダに出ようとしたり、宣言していないファイルに書き込もうとしたりすると、そこで止まります。権限の宣言を忘れたプログラムは、実行する前に見つかります。
-
-```kotoba file=日記.ktb
+```osumium file=日記.os
 表示(ファイル読込("./日記.txt"))
 ```
 
 ```text
-$ kotoba 日記.ktb
+$ osumium 日記.os
 エラー[権限]: ファイル読込 を使うには権限の宣言が必要です（ファイルの読み取り）
-  --> 日記.ktb:1:4
+  --> 日記.os:1:4
   |
 1 | 表示(ファイル読込("./日記.txt"))
   |      ^^^^^^^^^^^^
@@ -164,65 +262,44 @@ $ kotoba 日記.ktb
 1 件の問題があるため実行しませんでした。
 ```
 
-AI に書いてもらったプログラムでも、`kotoba explain` を読めば、どのファイルに触れるのかが実行前に分かります。
+計算の間違いを見つけるテストも、プログラムの中に書けます（[ガイド](docs/guide.ja.md#テスト)）。
 
-## はじめかた
+## なぜいま、新しい言語なのか
 
-Rust も Visual Studio も要りません。ターミナルに 1 行貼り付けるだけで入ります。
+**1. プログラムを書くのが、人から AI に移りつつあります。**
+GitHub の年次レポート Octoverse 2026 によると、AI エージェントが作ったプルリクエストは 1 億 1000 万件にのぼり、2026 年 9 月にはプルリクエスト全体の 40% を超えました。これから大切なのは、速く書けることより、**書かれたものを人が読んで確かめ、安心して実行できること** です。Osumium は、読みやすい書き方と、実行する前に「このプログラムは何をするのか」が分かるしくみを、言語の中心に置いています。
 
-macOS・Linux:
+**2. プログラムを書く人の多くは、英語が母語ではありません。**
+GitHub の開発者は 2 億 2500 万人を超えました。それでも、ほとんどのプログラミング言語のキーワードとエラーメッセージは英語だけです。Osumium では自分の言葉で書けて、ほかの国の人とは `osumium translate` で同じプログラムを共有できます。
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.sh | sh
-```
+**3. 毎日の計算には、お金と単位がつきものです。**
+電気代、割り勘、家計簿、レシピ、旅行の予算。それなのに表計算ソフトは単位を知りませんし、多くのプログラミング言語は `0.1 + 0.2` を `0.30000000000000004` と答えます。Osumium は数を正確に扱い、単位を理解します。
 
-Windows（PowerShell）:
-
-```powershell
-irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.ps1 | iex
-```
-
-このコンピューター用にできあがっている kotoba を GitHub のリリースからダウンロードし、SHA-256 のチェックサムで確かめてから `~/.kotoba/bin`（Windows では `%LOCALAPPDATA%\kotoba\bin`）に置いて、PATH に加えます。Linux と Windows は x64 と ARM64、macOS は Apple シリコンと Intel のどちらでも使えます。メッセージはコンピューターの言語で出ます。[install.sh](install.sh) と [install.ps1](install.ps1) は短いので、実行する前に中身を読めます。消し方も先頭に書いてあります。
-
-Rust（1.74 以降）があれば、ソースから入れることもできます:
-
-```bash
-cargo install --git https://github.com/shitianliang1000-alt/github kotoba
-```
-
-クローンしたフォルダでは `cargo build --release` で `target/release/kotoba` ができます。
-
-```bash
-kotoba
-```
-
-で対話モードが始まります。1 行ずつ試せて、`:help 表示` のように関数の説明も読めます。
-
-| コマンド | すること |
-|---|---|
-| `kotoba ファイル.ktb` | プログラムを実行する |
-| `kotoba test` | `テスト` ブロックを実行する（フォルダの中のすべてのファイル） |
-| `kotoba check ファイル.ktb` | 実行せずに間違いを探す（定義されていない名前、権限の宣言漏れなど） |
-| `kotoba explain ファイル.ktb` | 何をするプログラムかを説明する（権限・作用・単位・テスト） |
-| `kotoba fix ファイル.ktb` | 間違いを直す（名前の書き間違い、権限の宣言漏れなど。`--ai` で AI にも頼める） |
-| `kotoba translate ファイル.ktb --to en` | ほかの言葉に訳す（ja, en, zh, ko, es, fr, pt） |
-| `kotoba eval "1500 W * 3 h -> kWh"` | 式をすぐに計算する |
-| `kotoba help 表示` | 関数やキーワードの説明を見る |
-
-終了コード: 0 は成功、1 はエラーかテストの失敗、2 は使い方の間違い、3 は権限が許可されなかったとき。
-
-### ブラウザで試す
-
-[web/](web/README.md) のプレイグラウンドは、Kotoba を WebAssembly にしてブラウザの中で動かします。例を選んで「実行」「テスト」「説明」「翻訳」を押すだけで、プログラムはどこにも送られません。ページの文も 7 つの言語で表示でき、見る人のブラウザの言語で、その言語で書いた例とともに開きます。`node web/build.mjs` で、そのまま配れる 1 つの HTML ファイルができます。
+出典: [GitHub Blog — Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/) ・ [@IT](https://atmarkit.itmedia.co.jp/ait/articles/2610/31/news006.html) ・ [Visual Studio Magazine](https://visualstudiomagazine.com/articles/2026/10/29/github-octoverse-agents-started-more-than-40-percent-of-september-pull-requests.aspx)
 
 ## もっと知る
 
-- [ガイド](docs/guide.ja.md) — 数・単位・文字列・リスト・条件と場合分け・繰り返し・関数・クラス・エラー・テスト・ファイルと権限・翻訳・自然な書き方・`kotoba fix`
+- [ガイド](docs/guide.ja.md) — 数・単位・文字列・リスト・条件と場合分け・繰り返し・関数・クラス・エラー・テスト・ファイルと権限・翻訳・自然な書き方・`osumium fix`
+- [AI に書いてもらう](docs/ai.ja.md) — AI に Osumium を教える文章と、動かす前に見るところ
 - [関数とキーワードの一覧](docs/reference.md) — 7 つの言葉での名前と、動作を確かめた例
+- [単位の一覧](docs/units.md) — 記号と、7 つの言葉での名前
+- [新しいこと](docs/whatsnew.ja.md) — バージョンごとに、できるようになったこと
+- [仕様](docs/spec.ja.md) — プログラムの正確な意味
+- [互換性の方針](docs/compatibility.ja.md) — これからも変えないものと、変えるときの決まり
 - [設計の考え方](docs/design.ja.md) — なぜこのような言語にしたのか
-- [examples/](examples) — 電気代、割り勘、家計簿、レシピ、旅行の予算、図書館の貸し出し（クラス）、自然な書き方、7 つの言語それぞれで書いた入門
+- [画面のあるプログラム](docs/windows.ja.md) — 入力欄、ボタン、表、グラフ、写真や図、色とデザイン
+- [行列とベクトル](docs/matrices.ja.md) — 統計や AI の計算
+- [速さ](docs/speed.ja.md) — Python や NumPy と比べた結果
+- [Python と C のプログラムを動かす](docs/scripts.ja.md) — `osumium prices.py` のように。エラーもその言語のことばで出ます
+- [JavaScript から使う](docs/javascript.ja.md) — ウェブページや Node.js のプログラムから Osumium を動かす 2 つの方法
+- [Osumium を Osumium で作る](bootstrap/README.ja.md) — `osumium` コマンドは Osumium 自身で書かれています。Python から始めて自分自身をコンパイルするしくみ
+- [examples/](examples) — 電気代、割り勘、運賃と定期券、家計簿、レシピ、旅行の予算、図書館の貸し出し（クラス）、自然な書き方、7 つの言語それぞれで書いた入門、[画面のある](examples/windows)割り勘・電気代・やることリスト・家計簿
 
-このページのコード例はすべて、テスト（`cargo test`）で実際に動かして、書いてある結果になることを確かめています。
+このページのコード例はすべて、テスト（`node tests/docs.mjs build/osumium`）で実際に動かして、書いてある結果になることを確かめています。
+
+## 参加する
+
+まちがいの報告、こうなったらいいという提案、おかしな言い回しの直し。どれも歓迎します。プログラムを書かない人にもできることがあります。[参加のしかた](.github/CONTRIBUTING.md)を見てください。安全にかかわるまちがいは、[この方法](.github/SECURITY.md)で知らせてください。
 
 ## ライセンス
 
