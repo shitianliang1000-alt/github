@@ -11,6 +11,24 @@ Osumium（オスミウム）は、お金・単位・日付の計算や CSV の�
 - **単位と日付がわかる** — `W × h` は電力量に、`km ÷ h` は速さになります。`5 km + 3 kg` のような間違いはエラーになります。
 - **安心して実行できる** — ファイルの読み書きなどの権限は、プログラムの先頭で宣言します。宣言していないことはできません。ネットワークには一切つながりません。
 
+## はじめに⚠️
+
+本プログラムの多くがAIによって作られているため、脆弱性があったり、不具合が多く発生したり、本来期待するような動作をしない場合があることを十分ご留意ください。また、不自然な日本語、英語が含まれていると思われます。
+
+## なぜいま、新しい言語なのか
+
+**1. プログラムを書くのが、人から AI に移りつつあります。**
+GitHub の年次レポート Octoverse 2026 によると、AI エージェントが作ったプルリクエストは 1 億 1000 万件にのぼり、2026 年 9 月にはプルリクエスト全体の 40% を超えました。これから大切なのは、速く書けることより、**書かれたものを人が読んで確かめ、安心して実行できること** です。Osumium は、読みやすい書き方と、実行する前に「このプログラムは何をするのか」が分かるしくみを、言語の中心に置いています。
+
+**2. プログラムを書く人の多くは、英語が母語ではありません。**
+GitHub の開発者は 2 億 2500 万人を超えました。それでも、ほとんどのプログラミング言語のキーワードとエラーメッセージは英語だけです。Osumium では自分の言葉で書けて、ほかの国の人とは `osumium translate` で同じプログラムを共有できます。
+
+**3. 毎日の計算には、お金と単位がつきものです。**
+電気代、割り勘、家計簿、レシピ、旅行の予算。それなのに表計算ソフトは単位を知りませんし、多くのプログラミング言語は `0.1 + 0.2` を `0.30000000000000004` と答えます。Osumium は数を正確に扱い、単位を理解します。
+
+出典: [GitHub Blog — Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/) ・ [@IT](https://atmarkit.itmedia.co.jp/ait/articles/2610/31/news006.html) ・ [Visual Studio Magazine](https://visualstudiomagazine.com/articles/2026/10/29/github-octoverse-agents-started-more-than-40-percent-of-september-pull-requests.aspx)
+
+
 ## はじめから終わりまで: 家計簿
 
 `data/家計簿.csv` に、今月の明細があります。
@@ -262,18 +280,6 @@ $ osumium 日記.os
 
 計算の間違いを見つけるテストも、プログラムの中に書けます（[ガイド](docs/guide.ja.md#テスト)）。
 
-## なぜいま、新しい言語なのか
-
-**1. プログラムを書くのが、人から AI に移りつつあります。**
-GitHub の年次レポート Octoverse 2026 によると、AI エージェントが作ったプルリクエストは 1 億 1000 万件にのぼり、2026 年 9 月にはプルリクエスト全体の 40% を超えました。これから大切なのは、速く書けることより、**書かれたものを人が読んで確かめ、安心して実行できること** です。Osumium は、読みやすい書き方と、実行する前に「このプログラムは何をするのか」が分かるしくみを、言語の中心に置いています。
-
-**2. プログラムを書く人の多くは、英語が母語ではありません。**
-GitHub の開発者は 2 億 2500 万人を超えました。それでも、ほとんどのプログラミング言語のキーワードとエラーメッセージは英語だけです。Osumium では自分の言葉で書けて、ほかの国の人とは `osumium translate` で同じプログラムを共有できます。
-
-**3. 毎日の計算には、お金と単位がつきものです。**
-電気代、割り勘、家計簿、レシピ、旅行の予算。それなのに表計算ソフトは単位を知りませんし、多くのプログラミング言語は `0.1 + 0.2` を `0.30000000000000004` と答えます。Osumium は数を正確に扱い、単位を理解します。
-
-出典: [GitHub Blog — Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/) ・ [@IT](https://atmarkit.itmedia.co.jp/ait/articles/2610/31/news006.html) ・ [Visual Studio Magazine](https://visualstudiomagazine.com/articles/2026/10/29/github-octoverse-agents-started-more-than-40-percent-of-september-pull-requests.aspx)
 
 ## もっと知る
 
@@ -295,9 +301,6 @@ GitHub の開発者は 2 億 2500 万人を超えました。それでも、ほ�
 
 このページのコード例はすべて、テスト（`node tests/docs.mjs build/osumium`）で実際に動かして、書いてある結果になることを確かめています。
 
-## 参加する
-
-まちがいの報告、こうなったらいいという提案、おかしな言い回しの直し。どれも歓迎します。プログラムを書かない人にもできることがあります。[参加のしかた](.github/CONTRIBUTING.md)を見てください。安全にかかわるまちがいは、[この方法](.github/SECURITY.md)で知らせてください。
 
 ## ライセンス
 
