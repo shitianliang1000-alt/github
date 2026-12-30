@@ -355,7 +355,7 @@ fn add_rare(sb, v, k) {
     texts.add(sb, "' of '")
     texts.add(sb, load(load(v + 16) + 8))
     texts.add(sb, "' objects>")
-  } else if k == kinds.GENERATOR {
+  } else if k == kinds.GENERATOR or k == kinds.WAITING {
     texts.add(sb, "<")
     texts.add(sb, load(loops.type_of(v) + 8))
     texts.add(sb, " object ")

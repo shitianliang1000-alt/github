@@ -37,12 +37,14 @@ let NONE = 0
 let FALSE = 2
 let TRUE = 4
 let MISSING = 6
+# loops.GIVEN: what an asynchronous generator returns for a yield.
+let GIVEN = 8
 # The files of the runtime.
 let RUNTIME = [
   "arith", "begin", "bytes", "calls", "charsets", "classes", "codecs", "contexts",
   "dicts", "errors", "fields", "files", "format", "functions", "generics",
   "imports", "kinds", "letters", "lists", "loops", "methods", "ops", "patterns", "sets",
-  "show", "signals", "strings", "suggest", "texts", "trace", "types"
+  "show", "signals", "strings", "suggest", "texts", "trace", "types", "waiting"
 ]
 # Operators and the functions that do them.
 let OPERATORS = {
@@ -82,6 +84,8 @@ fn new_state(units, own, runtime_dir, as_native) {
     # Whether variables of files may change in ways that nobody sees, and
     # the names of attributes that the program changes.
     dynamic: false, sets: {},
+    # Whether the program has functions with `async`.
+    waits: any(units, u => get(u.s, "has_async", false)),
     # The names of attributes that it reads.
     reads: {},
     # The functions that make objects of the types that the program names.
@@ -564,6 +568,7 @@ fn new_code(g, fr, scope) {
   # whether this code may be on the way there, the places that are kept while
   # it waits, how many there are at most, and the number of the next yield.
   f.target = nil
+  f.later = false
   f.pending = false
   f.saved = []
   f.most_saved = 0
@@ -1482,6 +1487,14 @@ fn expr(f, e) {
     gen.local_get(f, e.place)
   } else if k == "value" {
     i64c(f, e.n)
+  } else if k == "runtime" {
+    # A function of the runtime.
+    kept = map(e.args, x => keep(f, x))
+    note(f, e)
+    for x in kept {
+      give(f, x)
+    }
+    rt(f, e.name)
   } else if k == "call" {
     call_expr(f, e)
   } else if k == "attr" {
@@ -1862,6 +1875,12 @@ fn compare(f, e, operator, x, y) {
 # Leaves a 32-bit 1 if the expression is true, or 0.
 fn condition(f, e) {
   k = e.k
+  if k == "there" {
+    gen.local_get(f, e.place)
+    i64c(f, MISSING)
+    op(f, wasm.NE)
+    return nil
+  }
   if k == "un" and e.op == "not" {
     condition(f, e.e)
     op(f, wasm.I32_EQZ)
@@ -3191,11 +3210,15 @@ fn comprehension(f, e) {
   gen.local_get(f, r)
 }
 
-fn keep_iterator(f, e) {
+fn keep_iterator(f, e, later = false) {
   x = keep(f, e)
   note(f, e)
   give(f, x)
-  rt(f, "loops.iter")
+  if later {
+    rt(f, "waiting.aiter")
+  } else {
+    rt(f, "loops.iter")
+  }
   it = lasting(f)
   gen.local_set(f, it)
   return it
@@ -3294,7 +3317,7 @@ fn next_item(f, e, it, out, t) {
 
 fn generator_expression(f, e) {
   scope = e.scope
-  first = keep_iterator(f, e.fors[1].iter)
+  first = keep_iterator(f, e.fors[1].iter, e.fors[1].wait)
   n = len(scope.free)
   target = function_of(f.g, scope)
   if n > 0 {
@@ -3345,7 +3368,13 @@ fn statement(f, s) {
   lasting_now = len(f.saved)
   k = s.k
   if k == "expr" {
-    if not (s.e.k in ["str", "const", "int", "held", "value"]) {
+    if s.e.k == "call" and f.g.waits {
+      # A coroutine that nobody waits for: `await` is missing.
+      expr(f, s.e)
+      note(f, s.e)
+      rt(f, "waiting.dropped")
+      op(f, wasm.DROP)
+    } else if not (s.e.k in ["str", "const", "int", "held", "value"]) {
       effect(f, s.e)
     }
   } else if k == "assign" {
@@ -3400,6 +3429,10 @@ fn statement(f, s) {
   } else if k == "set" {
     expr(f, s.e)
     gen.local_set(f, s.place)
+  } else if k == "add to" {
+    add_to(f, s)
+  } else if k == "in scope" {
+    in_scope(f, s)
   } else if not (k in ["pass", "global", "nonlocal"]) {
     not_yet(f, s, "the statement " + k)
   }
@@ -3637,10 +3670,6 @@ fn while_rounds(f, s, out, over, again) {
 }
 
 fn for_loop(f, s) {
-  if s.wait {
-    not_yet(f, s, "async for")
-    return nil
-  }
   out = label(f, "break")
   over = out
   again = label(f, "loop")
@@ -4130,10 +4159,6 @@ fn with_item(f, s, i) {
     body(f, s.body)
     return nil
   }
-  if s.wait {
-    not_yet(f, s, "async with")
-    return nil
-  }
   data.use_name(f.g, "__enter__")
   data.use_name(f.g, "__exit__")
   e = s.items[i].e
@@ -4391,10 +4416,6 @@ fn source_text(f, e) {
 # ---------------------------------------------------------------- def and class
 
 fn def_statement(f, d) {
-  if d.wait {
-    not_yet(f, d, "async def")
-    return nil
-  }
   marks = keep_all(f, d.marks)
   type_names(f, d)
   wanted = f.g.all_names or has(f.g.reads, "__annotations__")
@@ -5511,6 +5532,11 @@ fn yield_value(f, e, x, place) {
   } else {
     expr(f, x)
   }
+  if f.later {
+    # An asynchronous generator tells apart what it gives and what it awaits.
+    gen.global_set(f, gen.global(f.c, "py.loops.RESULT"))
+    i64c(f, GIVEN)
+  }
   gen.local_set(f, f.result)
   wait_here(f)
   end_guard(f, here)
@@ -5535,8 +5561,10 @@ fn yield_all(f, e, x, place) {
   give(f, y)
   if e.k == "await" {
     rt(f, "loops.of_await")
+  } else if e.k == "anext" {
+    rt(f, "waiting.of_anext")
   } else {
-    rt(f, "loops.iter")
+    rt(f, "loops.iter_inside")
   }
   gen.local_set(f, it)
   end_guard(f, here)
@@ -5550,7 +5578,11 @@ fn yield_all(f, e, x, place) {
   note(f, e)
   gen.local_get(f, 0)
   gen.local_get(f, it)
-  rt(f, "loops.pass_on")
+  if e.k == "anext" {
+    rt(f, "waiting.pass_on_next")
+  } else {
+    rt(f, "loops.pass_on")
+  }
   gen.local_tee(f, f.result)
   i64c(f, MISSING)
   op(f, wasm.EQ)
@@ -5622,6 +5654,14 @@ fn is_generator(scope) {
   return scope.k == "genexp" or scope.k == "def" and (scope.yields or scope.wait) or scope.k == "lambda" and scope.yields
 }
 
+# Whether it is an asynchronous generator.
+fn gives_later(scope) {
+  if scope.k == "genexp" {
+    return scope.awaits
+  }
+  return scope.k == "def" and scope.wait and scope.yields
+}
+
 # The function that is called: it only makes the generator.
 fn make_generator(g, fr, scope) {
   c = g.c
@@ -5629,11 +5669,10 @@ fn make_generator(g, fr, scope) {
   gen.place_of(c, code)
   gen.make_code(c, code)
   type = "generator"
-  if scope.k != "genexp" and scope.wait {
+  if gives_later(scope) {
+    type = "async_generator"
+  } else if scope.k == "def" and scope.wait {
     type = "coroutine"
-    if scope.yields {
-      type = "async_generator"
-    }
   }
   f = new_code(g, fr, scope)
   t = gen.new_local(f)
@@ -5641,7 +5680,11 @@ fn make_generator(g, fr, scope) {
   i64c(f, data.place_in_table(g, code))
   i64c(f, info_of(g, scope))
   i64c(f, scope.slots)
-  rt(f, "loops.generator")
+  if type == "coroutine" {
+    rt(f, "waiting.coroutine")
+  } else {
+    rt(f, "loops.generator")
+  }
   gen.local_set(f, t)
   n = len(scope.free)
   if n > 0 {
@@ -5675,6 +5718,7 @@ fn make_steps(g, fr, scope) {
   f.fp = gen.new_local(f)
   no_result(f)
   f.entry = gen.new_local(f)
+  f.later = gives_later(scope)
   enter_frame(f, info_of(g, scope))
   gen.global_get(f, gen.global(g.c, "py.errors.HANDLING"))
   gen.local_set(f, f.entry)
@@ -5721,7 +5765,13 @@ fn make_steps(g, fr, scope) {
   gen.close(f)
   gen.open(f, "yielded", wasm.BLOCK, wasm.NOTHING)
   gen.open(f, "return", wasm.BLOCK, wasm.NOTHING)
-  if scope.k == "genexp" {
+  if scope.k == "genexp" and f.later {
+    e = scope.node
+    gives = {k: "yield", e: e.e, a: e.a, z: e.z}
+    s = as_loops(e, held_at(e, first), {k: "expr", e: gives, a: e.a, z: e.z})
+    f.pending = true
+    steps(f, [s])
+  } else if scope.k == "genexp" {
     f.pending = true
     comp_loop(f, scope.node, 1, first, nil)
   } else if scope.k == "lambda" {
@@ -5915,8 +5965,16 @@ fn count(e) {
   for x in children(e) {
     n += count(x)
   }
+  if is_waiting(e) {
+    n += 1
+  }
   e.yn = n
   return n
+}
+
+# Whether it is a list, dict or set whose loops have an await in them.
+fn is_waiting(e) {
+  return e.k in ["listcomp", "setcomp", "dictcomp"] and e.scope.awaits
 }
 
 fn count_block(stmts) {
@@ -5948,7 +6006,7 @@ fn count_statement(s) {
     if has(s, "pre") {
       n += count_block(s.pre)
     }
-  } else if k == "with" {
+  } else if k == "with" or k == "in scope" {
     n += count_block(s.body)
   } else if k == "try" {
     n += count_block(s.body) + count_block(s.els) + count_block(s.fin)
@@ -5965,6 +6023,9 @@ fn count_here(s) {
   n = 0
   for x in own_parts(s) {
     n += count(x)
+  }
+  if (s.k == "for" or s.k == "with") and s.wait {
+    n += 1
   }
   return n
 }
@@ -6007,6 +6068,9 @@ fn own_parts(s) {
   if k == "with" {
     return map(s.items, x => x.e)
   }
+  if k == "add to" {
+    return filter([s.key, s.e], x => x != nil)
+  }
   return []
 }
 
@@ -6024,6 +6088,12 @@ fn yields_apart(f, s) {
       push(out, {k: "expr", e: flat(f, s.e, out), a: s.a, z: s.z})
     }
     return out
+  }
+  if k == "for" and s.wait {
+    return async_for(f, s, out)
+  }
+  if k == "with" and s.wait {
+    return async_with(f, s, out)
   }
   t = copy_of(s)
   if k == "return" {
@@ -6068,6 +6138,11 @@ fn yields_apart(f, s) {
     t.e = flat(f, s.e, out)
   } else if k == "del" {
     t.items = map(s.items, x => flat(f, x, out))
+  } else if k == "add to" {
+    if s.key != nil {
+      t.key = pinned(f, flat(f, s.key, out), out)
+    }
+    t.e = flat(f, s.e, out)
   } else if k == "with" {
     # The other items are inside of the first one.
     first = s.items[1]
@@ -6088,6 +6163,172 @@ fn own_yield(e, x, place) {
     what = "yield to"
   }
   return {k: what, node: e, e: x, place: place, a: e.a, z: e.z, yn: 1}
+}
+
+# The statement that keeps the value of e.
+fn setting(place, e) {
+  return {k: "set", place: place, e: e, a: e.a, z: e.z}
+}
+
+fn runtime(name, args, e) {
+  return {k: "runtime", name: name, args: args, a: e.a, z: e.z, yn: 0}
+}
+
+fn value_at(e, n) {
+  return {k: "value", n: n, a: e.a, z: e.z, yn: 0}
+}
+
+# async for x in y: while there is one more, wait for it and give it to x.
+fn async_for(f, s, out) {
+  e = s.iter
+  y = flat(f, e, out)
+  it = lasting(f)
+  push(out, setting(it, runtime("waiting.aiter", [y], e)))
+  v = lasting(f)
+  # Python shows the whole statement for what goes wrong in a round.
+  next = own_yield({k: "anext", a: s.a, z: s.z}, held_at(e, it), v)
+  taken = {k: "assign", targets: [s.target], e: held_at(e, v), a: s.target.a, z: s.target.z}
+  c = {k: "there", place: v, a: e.a, z: e.z, yn: 0}
+  push(out, {k: "while", c: c, pre: [next], body: [taken] + s.body, els: s.els, a: s.a, z: s.z})
+  return out
+}
+
+# async with x as y, as statements:
+#   exit = …; y = await enter(x); fine = True
+#   try:
+#     try: …
+#     except:
+#       fine = False
+#       if not await exit(the exception): raise
+#   finally:
+#     if fine: await exit(None)
+fn async_with(f, s, out) {
+  first = s.items[1]
+  e = first.e
+  x = flat(f, e, out)
+  v = lasting(f)
+  push(out, setting(v, runtime("waiting.enter", [x], e)))
+  exit = lasting(f)
+  push(out, setting(exit, runtime("waiting.exit_of", [], e)))
+  wait = {k: "await", a: e.a, z: e.z, place: place_number(f, e)}
+  push(out, own_yield(wait, held_at(e, v), v))
+  fine = lasting(f)
+  push(out, setting(fine, value_at(e, TRUE)))
+  stmts = []
+  if first.l != nil {
+    push(stmts, {k: "assign", targets: [first.l], e: held_at(e, v), a: first.l.a, z: first.l.z})
+  }
+  if len(s.items) > 1 {
+    inner = copy_of(s)
+    inner.items = s.items[2..len(s.items)]
+    push(stmts, inner)
+  } else {
+    stmts += s.body
+  }
+  done = lasting(f)
+  dealt = [
+    setting(fine, value_at(e, FALSE)),
+    own_yield(wait, runtime("waiting.leave_with", [held_at(e, exit)], e), done),
+    {k: "if", c: held_at(e, done), body: [], els: [{k: "raise", e: nil, from: nil, a: e.a, z: e.z}], a: e.a, z: e.z}
+  ]
+  within = {k: "try", body: stmts, handlers: [{type: nil, name: nil, body: dealt, a: e.a, z: e.z}], els: [], fin: nil, star: false, a: s.a, z: s.z}
+  end = own_yield(wait, runtime("waiting.leave", [held_at(e, exit)], e), nil)
+  fin = [{k: "if", c: held_at(e, fine), body: [end], els: [], a: e.a, z: e.z}]
+  push(out, {k: "try", body: [within], handlers: [], els: [], fin: fin, star: false, a: s.a, z: s.z})
+  return out
+}
+
+# The loops of [x for … in … if …] as statements around the statement
+# `inner`. `first` is what the outermost one goes through.
+fn as_loops(e, first, inner) {
+  s = inner
+  for i in 0..len(e.fors) - 1 {
+    part = e.fors[len(e.fors) - i]
+    for j in 0..len(part.ifs) - 1 {
+      c = part.ifs[len(part.ifs) - j]
+      s = {k: "if", c: c, body: [s], els: [], a: c.a, z: c.z}
+    }
+    iter = part.iter
+    if i == len(e.fors) - 1 {
+      iter = first
+    }
+    s = {k: "for", target: part.target, iter: iter, body: [s], els: [], wait: part.wait, a: iter.a, z: iter.z}
+    if part.wait {
+      s.a = e.a
+      s.z = e.z
+    }
+  }
+  return s
+}
+
+# A list, dict or set whose loops have an await in them, as statements.
+fn made_by_waiting(f, e, out) {
+  first = pinned(f, flat(f, e.fors[1].iter, out), out)
+  place = lasting(f)
+  key = nil
+  value = nil
+  if e.k == "dictcomp" {
+    made = {k: "dict", ks: [], vs: [], a: e.a, z: e.z}
+    key = e.key
+    value = e.value
+  } else {
+    made = {k: "set", items: [], a: e.a, z: e.z}
+    if e.k == "listcomp" {
+      made.k = "list"
+    }
+    value = e.e
+  }
+  push(out, setting(place, made))
+  add = {k: "add to", of: e, place: place, key: key, e: value, a: e.a, z: e.z}
+  push(out, {k: "in scope", scope: e.scope, body: [as_loops(e, first, add)], a: e.a, z: e.z})
+  return held_at(e, place)
+}
+
+fn add_to(f, s) {
+  x = nil
+  if s.key != nil {
+    x = keep(f, s.key)
+  }
+  y = keep(f, s.e)
+  if s.of.k != "listcomp" {
+    note(f, s.of)
+  }
+  gen.local_get(f, s.place)
+  if x != nil {
+    give(f, x)
+  }
+  give(f, y)
+  if s.of.k == "listcomp" {
+    gen.call_rt(f, "core.lpush")
+  } else if x != nil {
+    rt(f, "dicts.set")
+  } else {
+    rt(f, "sets.add")
+  }
+  op(f, wasm.DROP)
+}
+
+# Statements with the variables of a comprehension, which last here.
+fn in_scope(f, s) {
+  pending = f.pending
+  old = f.s
+  f.s = s.scope
+  mine = filter(s.scope.locals, v => v.k == "local")
+  for v in mine {
+    f.places[v.id] = lasting(f)
+  }
+  here = guard(f, pending)
+  for v in mine {
+    i64c(f, MISSING)
+    if v.boxed {
+      gen.call_rt(f, "core.cell_new")
+    }
+    gen.local_set(f, f.places[v.id])
+  }
+  end_guard(f, here)
+  f.pending = pending
+  body(f, s.body)
+  f.s = old
 }
 
 fn held_at(e, place) {
@@ -6149,6 +6390,9 @@ fn flat(f, e, out) {
     n = len(e.ops)
     second = {k: "cmp", l: y, ops: e.ops[2..n], items: e.items[2..n], a: e.a, z: e.z}
     return flat(f, {k: "and", items: [first, second], a: e.a, z: e.z}, out)
+  }
+  if is_waiting(e) {
+    return made_by_waiting(f, e, out)
   }
   kids = children(e)
   last = 0

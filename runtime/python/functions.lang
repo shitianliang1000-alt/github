@@ -1443,14 +1443,6 @@ fn b_build_class(args, named) {
   not_supported("__build_class__()")
 }
 
-fn b_aiter(args, named) {
-  not_supported("aiter()")
-}
-
-fn b_anext(args, named) {
-  not_supported("anext()")
-}
-
 fn b_copyright() {
   not_supported("copyright()")
 }

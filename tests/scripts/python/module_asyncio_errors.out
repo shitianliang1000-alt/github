@@ -1,0 +1,51 @@
+bad1 TypeError: object int can't be used in 'await' expression
+bad2 TypeError: 'async for' requires an object with __aiter__ method, got list
+bad3 TypeError: '_io.TextIOWrapper' object does not support the asynchronous context manager protocol
+bad4 TypeError: 'async_generator' object is not iterable
+bad5 TypeError: object async_generator can't be used in 'await' expression
+bad6 TypeError: 'async for' requires an object with __aiter__ method, got int
+bad7 TypeError: object V can't be used in 'await' expression
+bad8 TypeError: __await__() returned non-iterator of type 'int'
+bad9 TypeError: 'async for' received an object from __aiter__ that does not implement __anext__: int
+bad10 TypeError: 'async for' received an invalid object from __anext__: int
+bad11 TypeError: 'E' object does not support the asynchronous context manager protocol (missed __aexit__ method)
+bad12 TypeError: 'async with' received an object from __aenter__ that does not implement __await__: int
+bad13 TypeError: 'async with' received an object from __aexit__ that does not implement __await__: int
+bad14 TypeError: 'G' object does not support the context manager protocol
+bad15 TypeError: 'async with' received an object from __aexit__ that does not implement __await__: int
+TypeError: 'coroutine' object is not an iterator
+TypeError: can't send non-None value to a just-started coroutine
+StopIteration: 1
+RuntimeError: cannot reuse already awaited coroutine
+RuntimeError: cannot reuse already awaited coroutine
+TypeError: 'coroutine' object is not iterable
+TypeError: 'coroutine' object is not iterable
+TypeError: object of type 'coroutine' has no len()
+ValueError: t
+-> None
+RuntimeError: cannot reuse already awaited coroutine
+TypeError: 'async_generator' object is not an iterator
+TypeError: 'async_generator' object is not iterable
+TypeError: can't send non-None value to a just-started async generator
+TypeError: 'int' object is not an async iterable
+TypeError: 'int' object is not an async iterator
+-> True
+StopIteration: 1
+RuntimeError: cannot reuse already awaited __anext__()/asend()
+RuntimeError: cannot reuse already awaited __anext__()/asend()
+RuntimeError: cannot reuse already awaited coroutine
+RuntimeError: coroutine raised StopIteration
+1
+RuntimeError: async generator raised StopAsyncIteration
+None
+StopIteration()
+-> None
+<function f at  f function
+TypeError: cannot 'yield from' a coroutine object in a non-coroutine generator
+TypeError: Value after * must be an iterable, not coroutine
+Task cannot await on itself: <Task pending name
+RuntimeError: Task got bad yield: 5
+--- errors
+module_asyncio_errors.py:75: RuntimeWarning: coroutine 'f' was never awaited
+  yield from f()
+RuntimeWarning: Enable tracemalloc to get the object allocation traceback

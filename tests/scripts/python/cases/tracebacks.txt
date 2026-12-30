@@ -715,3 +715,81 @@ Traceback (most recent call last):
     b == 2
       ^^
 SyntaxError: only one =
+=== a coroutine that nobody waits for
+import asyncio
+async def save(name):
+    print("saved", name)
+async def main():
+    save("a.txt")
+    await save("b.txt")
+    asyncio.sleep(1)
+asyncio.run(main())
+print("end")
+---
+saved b.txt
+end
+--- errors
+case.py:5: RuntimeWarning: coroutine 'save' was never awaited
+  save("a.txt")
+RuntimeWarning: Enable tracemalloc to get the object allocation traceback
+case.py:7: RuntimeWarning: coroutine 'sleep' was never awaited
+  asyncio.sleep(1)
+RuntimeWarning: Enable tracemalloc to get the object allocation traceback
+=== an exception through several await
+async def inner(x):
+    return 1 / x
+async def middle(x):
+    async with Room():
+        return await inner(x)
+class Room:
+    async def __aenter__(self): return self
+    async def __aexit__(self, *args): pass
+async def numbers():
+    yield 1
+    raise ValueError("no more")
+async def outer():
+    async for n in numbers():
+        print(n)
+    return n
+def run(c):
+    try:
+        c.send(None)
+    except StopIteration as e:
+        return e.value
+try:
+    run(outer())
+except ValueError:
+    import traceback
+    traceback.print_exc()
+run(middle(0))
+---
+1
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 22, in <module>
+    run(outer())
+    ~~~^^^^^^^^^
+  File "case.py", line 18, in run
+    c.send(None)
+    ~~~~~~^^^^^^
+  File "case.py", line 13, in outer
+    async for n in numbers():
+        print(n)
+  File "case.py", line 11, in numbers
+    raise ValueError("no more")
+ValueError: no more
+Traceback (most recent call last):
+  File "case.py", line 26, in <module>
+    run(middle(0))
+    ~~~^^^^^^^^^^^
+  File "case.py", line 18, in run
+    c.send(None)
+    ~~~~~~^^^^^^
+  File "case.py", line 5, in middle
+    return await inner(x)
+           ^^^^^^^^^^^^^^
+  File "case.py", line 2, in inner
+    return 1 / x
+           ~~^~~
+ZeroDivisionError: division by zero
+--- exit 1

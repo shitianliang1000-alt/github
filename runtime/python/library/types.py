@@ -8,11 +8,12 @@ __all__ = ["AsyncGeneratorType", "BuiltinFunctionType", "BuiltinMethodType",
            "MemberDescriptorType", "MethodDescriptorType", "MethodType",
            "MethodWrapperType", "ModuleType", "NoneType",
            "NotImplementedType", "SimpleNamespace", "TracebackType",
-           "UnionType", "WrapperDescriptorType", "get_original_bases",
+           "UnionType", "WrapperDescriptorType", "coroutine", "get_original_bases",
            "new_class", "prepare_class", "resolve_bases"]
 
-from _lang import (BuiltinFunctionType, CellType, CodeType, EllipsisType,
-                   FrameType, FunctionType, GeneratorType, GenericAlias,
+from _lang import (AsyncGeneratorType, BuiltinFunctionType, CellType,
+                   CodeType, CoroutineType, EllipsisType, FrameType,
+                   FunctionType, GeneratorType, GenericAlias,
                    MethodDescriptorType, MethodType, ModuleType, NoneType,
                    NotImplementedType, PropertyType, TracebackType, UnionType)
 
@@ -25,18 +26,43 @@ MemberDescriptorType = PropertyType
 GetSetDescriptorType = PropertyType
 
 
-class CoroutineType:
-    """Lang has no async def yet."""
+class _Awaited:
+    """A generator that `await` takes."""
 
-    def __init__(self):
-        raise TypeError("cannot create 'coroutine' instances")
+    def __init__(self, gen):
+        self._gen = gen
+
+    def send(self, value):
+        return self._gen.send(value)
+
+    def throw(self, *error):
+        return self._gen.throw(*error)
+
+    def close(self):
+        return self._gen.close()
+
+    def __next__(self):
+        return next(self._gen)
+
+    def __iter__(self):
+        return self._gen
+
+    __await__ = __iter__
 
 
-class AsyncGeneratorType:
-    """Lang has no async def yet."""
+def coroutine(func):
+    """Makes the generators of a function something that `await` takes."""
+    if not callable(func):
+        raise TypeError("types.coroutine() expects a callable")
 
-    def __init__(self):
-        raise TypeError("cannot create 'async_generator' instances")
+    def wrapped(*args, **kwargs):
+        x = func(*args, **kwargs)
+        return _Awaited(x) if isinstance(x, GeneratorType) else x
+
+    for name in ("__module__", "__name__", "__qualname__", "__doc__"):
+        setattr(wrapped, name, getattr(func, name))
+    wrapped.__wrapped__ = func
+    return wrapped
 
 
 class MappingProxyType:

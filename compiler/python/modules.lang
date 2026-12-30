@@ -28,6 +28,7 @@ let MODULES = {
     CellType: {type: "cell"}, CodeType: {type: "code"},
     EllipsisType: {type: "ellipsis"}, FrameType: {type: "frame"},
     FunctionType: {type: "function"}, GeneratorType: {type: "generator"},
+    CoroutineType: {type: "coroutine"}, AsyncGeneratorType: {type: "async_generator"},
     GenericAlias: {type: "types.GenericAlias"},
     MethodDescriptorType: {type: "method_descriptor"},
     MethodType: {type: "method"}, ModuleType: {type: "module"},

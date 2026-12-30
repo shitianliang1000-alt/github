@@ -200,7 +200,7 @@ fn of(v) {
   if k == kinds.TYPE {
     return load(v + 40)
   }
-  if k == kinds.ITER or k == kinds.GENERATOR or k == kinds.FILE {
+  if k == kinds.ITER or k == kinds.GENERATOR or k == kinds.FILE or k == kinds.WAITING {
     return at(load32(v + 4))
   }
   return load(OF_KIND + 8 * k)

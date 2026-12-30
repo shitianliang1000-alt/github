@@ -32,19 +32,6 @@ Traceback (most recent call last):
   File "case.py", line 1, in <module>
     import numpy
 ModuleNotFoundError: No module named 'numpy'
-=== async def
-print("before")
-async def f():
-    await g()
----
-before
---- errors
-Traceback (most recent call last):
-  File "case.py", line 2, in <module>
-    async def f():
-        await g()
-NotImplementedError: async def is not supported by Lang yet
---- exit 1
 === except*
 print("before")
 try:

@@ -935,6 +935,29 @@ fn is_shown(i) {
   return i >= A_LINE - 1 and i <= A_LINE + 1 or i >= Z_LINE - 1 and i <= Z_LINE + 1
 }
 
+# A warning about a place of the program, with its line.
+fn warning(info, place, text) {
+  SB = core.sb_new()
+  file = file_of(info, place)
+  line = line_of(info, place)
+  write(load(file))
+  write(":")
+  number(line)
+  write(": ")
+  write(text)
+  end_line()
+  if load(file + 8) != 0 {
+    read_lines(file, line, line)
+    if MANY_LINES > 0 {
+      cut = spaces_at_start(0)
+      write("  ")
+      core.sb_chars(SB, load(LINES) + 4 * cut, load(LINES + 8) - cut)
+      end_line()
+    }
+  }
+  return texts.done(SB)
+}
+
 fn add_one_line(i) {
   write("    ")
   n = load(LINES + 24 * i + 8)

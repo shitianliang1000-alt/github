@@ -438,6 +438,7 @@ fn statement(p, out) {
     push(out, decorated(p))
   } else if k == "async" {
     a = p.t
+    p.s.has_async = true
     advance(p)
     if p.t.k == "def" {
       push(out, definition(p, a, [], true))

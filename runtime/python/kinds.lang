@@ -88,6 +88,9 @@ let UNBOUND = 53
 let THING = 54
 # How instances look: see types.lang.
 let SHAPE = 60
+# A coroutine or an asynchronous generator: a generator that `for` does not go
+# through. bit_and(kind, 31) is that of GENERATOR.
+let WAITING = 61
 let KINDS = 64
 
 # The types, in the order in which compiler/python/library.lang lists them.

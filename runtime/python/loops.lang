@@ -824,11 +824,26 @@ fn unpack_rest(v, n, m) {
 
 # ---------------------------------------------------------------- generators
 
+# What the steps of an asynchronous generator return for a yield, with the
+# value in RESULT: everything else is meant for those who run it, because an
+# await gives it.
+let GIVEN = 8
+
+# The place of the steps of what __anext__ and asend give (see waiting.lang).
+var STEPS = 0
+
+fn steps_are(place) {
+  STEPS = place
+}
+
 # A generator with room for n variables. Its code starts when somebody wants
 # the first value.
 fn generator(type, place, info, n) {
   g = core.alloc(64 + 8 * n)
   store32(g, kinds.GENERATOR)
+  if type != kinds.GENERATOR_TYPE {
+    store32(g, kinds.WAITING)
+  }
   store32(g + 4, type)
   store(g + 8, place)
   store(g + 16, 0)
@@ -843,6 +858,30 @@ fn generator(type, place, info, n) {
   return g
 }
 
+# The coroutines that have not started yet, the last one that was made first
+# (see coroutine in waiting.lang). Until it starts, a coroutine has the one
+# made before it at +56, the one made after it at +48, and where it was made
+# at +32.
+var NOT_STARTED = 0
+# The place of what tells about those that are left at the end, or 0.
+var TELL = 0
+
+fn starts(g) {
+  older = load(g + 56)
+  newer = load(g + 48)
+  if newer == 0 {
+    NOT_STARTED = older
+  } else {
+    store(newer + 56, older)
+  }
+  if older != 0 {
+    store(older + 48, newer)
+  }
+  store(g + 32, 0)
+  store(g + 48, 0)
+  store(g + 56, 0)
+}
+
 # Lets a generator go on with a value that is sent to it, or an exception (0
 # for none): what it yields, or MISSING when it has ended.
 fn resume(g, v, error) {
@@ -852,12 +891,25 @@ fn resume(g, v, error) {
   }
   if state == DONE {
     RESULT = kinds.NONE
+    if load32(g + 4) == kinds.COROUTINE_TYPE {
+      what = "coroutine"
+      if load(g + 8) == STEPS {
+        what = "__anext__()/asend()"
+        if load(g + 80) != 0 {
+          what = "aclose()/athrow()"
+        }
+      }
+      errors.fail3(kinds.RUNTIME_ERROR, "cannot reuse already awaited ", what, "")
+    }
     if error != 0 {
       throw error
     }
     return kinds.MISSING
   }
   if state == 0 {
+    if load(g + 32) != 0 {
+      starts(g)
+    }
     if error != 0 {
       store(g + 16, DONE)
       throw error
@@ -875,11 +927,19 @@ fn resume(g, v, error) {
     return call_table(load(g + 8), g)
   } catch e {
     store(g + 16, DONE)
+    what = 0
     if errors.is_a(e, kinds.STOP_ITERATION) {
+      what = " raised StopIteration"
+    } else if load32(g + 4) == kinds.ASYNC_GENERATOR_TYPE {
+      if errors.is_a(e, kinds.STOP_ASYNC_ITERATION) {
+        what = " raised StopAsyncIteration"
+      }
+    }
+    if what != 0 {
       errors.caught(e, frame + 8)
       errors.back_to(frame, handling)
       errors.handle(old)
-      n = errors.make(kinds.RUNTIME_ERROR, errors.tuple1(text_raised(g)))
+      n = errors.make(kinds.RUNTIME_ERROR, errors.tuple1(texts.join2(kind_name(g), what)))
       r = errors.record_of(n)
       store32(r + 4, 1)
       store(r + 24, e)
@@ -889,13 +949,6 @@ fn resume(g, v, error) {
     throw e
   }
   return kinds.MISSING
-}
-
-fn text_raised(g) {
-  sb = core.sb_new()
-  texts.add(sb, kind_name(g))
-  texts.add(sb, " raised StopIteration")
-  return texts.done(sb)
 }
 
 fn kind_name(g) {
@@ -920,7 +973,8 @@ fn g_send(g, v) {
   return r
 }
 
-fn g_throw(g, type, v, trace) {
+# The exception for throw(type, v).
+fn to_throw(type, v) {
   if v != kinds.MISSING and v != kinds.NONE and types.is_type(type) {
     if errors.is_error(v) {
       type = v
@@ -928,8 +982,11 @@ fn g_throw(g, type, v, trace) {
       type = calls.call1(type, v)
     }
   }
-  e = errors.as_error(type, "exceptions must be classes or instances deriving from BaseException, not that")
-  r = resume(g, kinds.NONE, e)
+  return errors.as_error(type, "exceptions must be classes or instances deriving from BaseException, not that")
+}
+
+fn g_throw(g, type, v, trace) {
+  r = resume(g, kinds.NONE, to_throw(type, v))
   if r == kinds.MISSING {
     errors.stop_iteration(RESULT)
   }
@@ -942,6 +999,9 @@ fn g_close(g) {
     return kinds.NONE
   }
   if state == 0 {
+    if load(g + 32) != 0 {
+      starts(g)
+    }
     store(g + 16, DONE)
     return kinds.NONE
   }
@@ -975,7 +1035,7 @@ fn pass_on(g, it) {
   store(g + 24, kinds.NONE)
   if error != 0 {
     store(g + 32, 0)
-    if load32(it) == kinds.GENERATOR {
+    if bit_and(load32(it), 31) == kinds.GENERATOR {
       if errors.is_a(error, kinds.GENERATOR_EXIT) {
         g_close(it)
         throw error
@@ -990,15 +1050,44 @@ fn pass_on(g, it) {
     }
     throw error
   }
+  if bit_and(load32(it), 31) == kinds.GENERATOR {
+    return resume(it, v, 0)
+  }
   if v == kinds.NONE {
     RESULT = kinds.NONE
     return next(it)
   }
-  if load32(it) == kinds.GENERATOR {
-    return resume(it, v, 0)
-  }
   f = types.get(it, "send")
   return calls.call1(f, v)
+}
+
+# The iterator that `yield from v` goes through.
+fn iter_inside(v) {
+  if bit_and(v, 7) == 0 and below(8, v) {
+    if load32(v) == kinds.WAITING and load32(v + 4) == kinds.COROUTINE_TYPE {
+      errors.fail(kinds.TYPE_ERROR, "cannot 'yield from' a coroutine object in a non-coroutine generator")
+    }
+  }
+  return unwrapped(iter(v))
+}
+
+# What __await__ of a coroutine gives is an iterator. What is sent and thrown
+# goes to the coroutine itself.
+fn m_await(c) {
+  return new(kinds.ITER_TYPE, place_in_table(next_of_waiting), c, 0)
+}
+
+fn next_of_waiting(it) {
+  return resume(load(it + 16), kinds.NONE, 0)
+}
+
+fn unwrapped(it) {
+  if load32(it) == kinds.ITER {
+    if load(it + 8) == place_in_table(next_of_waiting) {
+      return load(it + 16)
+    }
+  }
+  return it
 }
 
 # What comes after a yield: an exception that was thrown into the generator,
@@ -1023,12 +1112,31 @@ fn finish(g, v) {
 
 # await v: what is gone through until it has a result.
 fn of_await(v) {
-  if load32(v) == kinds.GENERATOR and bit_and(v, 3) == 0 {
-    return v
+  if bit_and(v, 7) == 0 and below(8, v) {
+    if load32(v) == kinds.WAITING and load32(v + 4) == kinds.COROUTINE_TYPE {
+      return v
+    }
   }
   f = types.special(v, "__await__")
   if f == kinds.MISSING {
     errors.fail_for("object ", v, " can't be used in 'await' expression")
   }
-  return iter(ops.call_own0(f, v))
+  it = ops.call_own0(f, v)
+  if not is_iterator(it) {
+    if types.of(it) == types.at(kinds.COROUTINE_TYPE) {
+      errors.fail(kinds.TYPE_ERROR, "__await__() returned a coroutine")
+    }
+    errors.fail_for("__await__() returned non-iterator of type '", it, "'")
+  }
+  return unwrapped(iter(it))
+}
+
+# Whether `await v` works.
+fn can_wait_for(v) {
+  if bit_and(v, 7) == 0 and below(8, v) {
+    if load32(v) == kinds.WAITING {
+      return load32(v + 4) == kinds.COROUTINE_TYPE
+    }
+  }
+  return types.special(v, "__await__") != kinds.MISSING
 }

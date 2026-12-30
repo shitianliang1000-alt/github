@@ -551,7 +551,13 @@ fn c_flags(c) {
   if texts.contains(load(info + 48), "<locals>") {
     n += 16
   }
-  if bit_and(flags, calls.GENERATOR) != 0 {
+  if bit_and(flags, calls.COROUTINE) != 0 {
+    if bit_and(flags, calls.GENERATOR) != 0 {
+      n += 512
+    } else {
+      n += 128
+    }
+  } else if bit_and(flags, calls.GENERATOR) != 0 {
     n += 32
   }
   return core.small(n)
@@ -625,6 +631,9 @@ fn set_name_of(g, v, offset, problem) {
 }
 
 fn g_yieldfrom(g) {
+  if load(g + 16) == 0 {
+    return kinds.NONE
+  }
   return or_none(load(g + 56))
 }
 

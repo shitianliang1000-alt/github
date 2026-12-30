@@ -9,6 +9,7 @@ import "dicts"
 import "errors"
 import "files"
 import "kinds"
+import "loops"
 import "ops"
 import "show"
 import "signals"
@@ -101,6 +102,9 @@ fn leave(code) {
       files.write_text(files.STDERR, texts.join2(t, ":\n"))
       report(errors.caught(e, errors.FRAMES + 8))
     }
+  }
+  if loops.TELL != 0 {
+    call_table(loops.TELL, 0)
   }
   end_quickly(code)
 }
