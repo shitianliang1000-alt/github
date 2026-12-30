@@ -42,7 +42,7 @@ function inFolder(variable, name) {
 const [which, page, picture] = process.argv.slice(2);
 const browser = BROWSERS[which];
 if (!browser || !page) {
-  console.error(`usage: node tests/browsers.mjs ${Object.keys(BROWSERS).join("|")} PAGE.html [PICTURE.png]`);
+  console.error(`usage: node tests/browsers.mjs ${Object.keys(BROWSERS).join("|")} PAGE.html|http://… [PICTURE.png]`);
   process.exit(2);
 }
 
@@ -95,7 +95,7 @@ async function inWindow(work) {
 
 const checks = {
   async "the page starts from a file"() {
-    await ask("POST", at("/url"), { url: pathToFileURL(resolve(page)).href });
+    await ask("POST", at("/url"), { url: /^https?:/.test(page) ? page : pathToFileURL(resolve(page)).href });
     await until("document.body.classList.contains('moving')", "the beginning of the page");
   },
   async "a program runs while it is written"() {
