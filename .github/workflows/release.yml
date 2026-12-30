@@ -19,6 +19,7 @@ on:
       - bootstrap/pack.mjs
       - bootstrap/packages/**
       - tests/browsers.mjs
+      - tests/serve.mjs
       - host/**
   workflow_dispatch:
 
@@ -69,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -85,7 +86,7 @@ jobs:
         run: |
           # The builds, and the installer, from a server on this computer.
           cp install.sh dist/
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist >server.log 2>&1 &
+          node tests/serve.mjs dist 8765 >server.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           curl -fs -o /dev/null --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/install.sh || { cat server.log; exit 1; }
@@ -116,7 +117,7 @@ jobs:
         run: |
           # The builds, and the installer, from a server on this computer.
           Copy-Item install.ps1 dist/
-          $server = Start-Process -FilePath python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'dist' -PassThru -NoNewWindow -RedirectStandardOutput server.out -RedirectStandardError server.err
+          $server = Start-Process -FilePath node -ArgumentList 'tests/serve.mjs', 'dist', '8765' -PassThru -NoNewWindow -RedirectStandardOutput server.out -RedirectStandardError server.err
           try {
             curl.exe -fs -o NUL --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/install.ps1
             if ($LASTEXITCODE) { Get-Content server.err; throw 'The server did not start' }
@@ -149,8 +150,10 @@ jobs:
 
             # A download that does not match its checksum is not installed.
             New-Item -ItemType Directory -Path dist/bad | Out-Null
-            Copy-Item dist/osumium-windows-x64.zip dist/bad/
-            Set-Content -Path dist/bad/osumium-windows-x64.zip.sha256 -Value ('0' * 64)
+            foreach ($file in Get-ChildItem dist/osumium-windows-*.zip) {
+              Copy-Item $file dist/bad/
+              Set-Content -Path "dist/bad/$($file.Name).sha256" -Value ('0' * 64)
+            }
             $env:OSUMIUM_DOWNLOAD_BASE = 'http://127.0.0.1:8765/bad'
             $env:OSUMIUM_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'osumium-bad'
             $env:OSUMIUM_MESSAGES = 'en'
@@ -214,7 +217,7 @@ jobs:
           node tests/browsers.mjs safari "$page"
 
       - name: Install the .exe on Windows
-        if: runner.os == 'Windows'
+        if: matrix.os == 'windows-latest'
         shell: pwsh
         run: |
           $osumium = Join-Path $env:LOCALAPPDATA 'osumium'
