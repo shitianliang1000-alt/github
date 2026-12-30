@@ -2,6 +2,9 @@
 # output compares the same on Windows as on Linux and macOS.
 * text=auto eol=lf
 
-# For GitHub, .os is the ending of another language, 1C Enterprise. As long as
-# it does not know Osumium, it should not count these files as that one.
-*.os linguist-detectable=false
+# GitHub does not know Osumium yet, so it cannot say what this repository is
+# written in: it takes .os for another language, 1C Enterprise, and without
+# those files it says "Python 72%", which are the scripts of the tests and the
+# modules that Python scripts import. Nothing is better than a wrong picture.
+# This line can go once GitHub knows Osumium.
+* linguist-detectable=false
