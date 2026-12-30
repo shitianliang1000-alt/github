@@ -1,6 +1,7 @@
 """Variables that have another value in each context. A task of asyncio has a
 context of its own, a copy of the one in which it was made."""
 
+import _lang
 from collections.abc import Mapping
 
 __all__ = ("Context", "ContextVar", "Token", "copy_context")
@@ -56,8 +57,17 @@ class Context(Mapping):
         return f"<_contextvars.Context object at {id(self):#x}>"
 
 
-# The context that is used now.
+# The context that is used now, in this thread.
 _now = [Context()]
+
+
+def _swap(context):
+    old = _now[0]
+    _now[0] = context
+    return old
+
+
+_lang.each_thread(_swap, Context)
 
 
 def _check_key(var):

@@ -10,7 +10,9 @@
 //
 // After that, names of tests to run only those: python, c, values, imports …
 // With "--collect 7", programs in Python take back what they no longer need
-// at every seventh thing that they make (runtime/heap.lang).
+// at every seventh thing that they make (runtime/heap.lang). With "--turns 3",
+// another thread goes on at every third place where that can happen, instead
+// of every 5 milliseconds.
 //
 // tests/scripts/python and tests/scripts/c have whole programs, each with
 // what it prints in a .out file. After a line "--- errors" come the errors,
@@ -42,7 +44,9 @@
 // command.txt is about how the command itself is used.
 //
 // A file that starts with "not as a module" in a comment needs what only an
-// executable has: signals of the system.
+// executable has: signals of the system. One that starts with "needs threads"
+// can run as a module only where Node.js lets a module wait for something
+// (version 25 and newer).
 //
 // A file that starts with "only lang" in a comment is about something that
 // Python and gcc do in another way. With --write, results that are missing
@@ -79,6 +83,7 @@ function wholePrograms(language, end) {
       input: existsSync(out.replace(/out$/, "in")) ? out.replace(/out$/, "in") : null,
       want: existsSync(out) ? readFileSync(out, "utf8") : null,
       noModule: /^# not as a module\b/.test(readFileSync(file, "utf8")),
+      threads: /^# needs threads\b/.test(readFileSync(file, "utf8")),
     };
   });
 }
@@ -93,7 +98,7 @@ function textFiles(language, kind) {
 }
 
 function onlyLang(lines) {
-  return /^(#|\/\/) only lang\b/.test(lines[0]);
+  return /^(#|\/\/) (needs threads, )?only lang\b/.test(lines[0]);
 }
 
 function casesOf(source, end) {
@@ -333,12 +338,12 @@ function runnerFor(options) {
 
 if (!isMainThread) {
   const module = new WebAssembly.Module(readFileSync(workerData));
-  parentPort.on("message", ({ args, folder }) => {
+  parentPort.on("message", async ({ args, folder }) => {
     const texts = { 1: [], 2: [] };
     const write = (fd, data) => texts[fd].push(data);
     let code;
     try {
-      code = runWithNode(module, { args, name: workerData, write, folder });
+      code = await runWithNode(module, { args, name: workerData, write, folder });
     } catch (e) {
       texts[2].push(new TextEncoder().encode(String(e?.stack ?? e)));
       code = 1;
@@ -441,13 +446,16 @@ async function main() {
     command: null, with: null, write: false, many: Math.min(availableParallelism(), 8), runtime: join(root, "runtime"),
   };
   const names = [];
+  const changes = [];
   const words = process.argv.slice(2);
   while (words.length) {
     const w = words.shift();
     if (w === "--with") options.with = words.shift();
     else if (w === "--write") options.write = true;
-    else if (w === "--collect") {
-      options.runtime = runtimeWith(collecting(/^\d+$/.test(words[0] ?? "") ? words.shift() : "7"));
+    else if (w === "--turns") {
+      changes.push(["python/signals.lang", "OFTEN", /^\d+$/.test(words[0] ?? "") ? words.shift() : "3"]);
+    } else if (w === "--collect") {
+      changes.push(...collecting(/^\d+$/.test(words[0] ?? "") ? words.shift() : "7"));
     }
     else if (!options.command && !options.with) options.command = w;
     else names.push(w);
@@ -457,9 +465,10 @@ async function main() {
       + "       node tests/scripts.mjs --with python3 [names]");
     process.exit(2);
   }
+  if (changes.length) options.runtime = runtimeWith(changes);
   const only = options.with === "gcc" ? "c" : options.with ? "python" : null;
   const tests = collect().filter((t) => (!only || (t.language === only && !t.onlyLang))
-    && !(t.noModule && options.command?.endsWith(".wasm"))
+    && !((t.noModule || (t.threads && !WebAssembly.Suspending)) && options.command?.endsWith(".wasm"))
     && (names.length === 0 || names.some((n) => [t.language, t.topic, t.kind].includes(n))));
   if (tests.length === 0) throw new Error("there is no such test");
   const runner = runnerFor(options);

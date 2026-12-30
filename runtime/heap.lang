@@ -120,6 +120,15 @@ var FRAME_BLOCKS = 0
 # Where the frames ended before rt_room.
 var BEFORE = 0
 
+# The threads of a program in Python (python/modules/threads.lang), or 0: at
+# the start of each is the address of the next one. Then comes, for all but the
+# one that runs, where its stack ends now, as the system knows it (+8), and
+# where it began (+16). In a module these are FRAMES and FIRST_FRAMES, and then
+# there are FRAME_BLOCKS (+24) and PIECES (+32).
+var STACKS = 0
+# How many threads wait in functions that are BUSY.
+var HELD = 0
+
 # ---------------------------------------------------------------- taking memory
 
 # `start` is the first place that is free.
@@ -403,7 +412,7 @@ fn now_and_then() {
 # The compiler makes something else of a call of this: "if DUE is 1, store
 # what is still needed in the frame, and then call it" (compiler/frames.lang).
 fn rt_rest() {
-  if BUSY == 0 {
+  if BUSY + HELD == 0 {
     DUE = 0
     collect()
   }
@@ -456,19 +465,31 @@ fn alone() {
   BUSY = 0
 }
 
-fn look_at_frames() {
+# The first piece for the frames of a new thread: what FRAMES and so on are
+# for it goes to p.
+fn new_frames(p) {
+  block = core.alloc_plain(2 * FRAMES_SIZE + 16)
+  store(block, 0)
+  first = bit_and(block + 8 + FRAMES_SIZE - 1, -FRAMES_SIZE)
+  store(first, 0)
+  store(first + 8, 0)
+  store(p, first + 16)
+  store(p + 8, first)
+  store(p + 16, block)
+  store(p + 24, 1)
+}
+
+fn look_at_frames(block, end, first) {
   # The blocks with the frames.
-  block = FRAME_BLOCKS
   while block != 0 {
     store(TO_DO, block)
     look_at_all(TO_DO, TO_DO + 8)
     block = load(block)
   }
-  end = FRAMES
   while 1 == 1 {
     piece = bit_and(end, -FRAMES_SIZE)
     look_at_all(piece + 16, end)
-    if piece == FIRST_FRAMES {
+    if piece == first {
       return 0
     }
     end = load(piece)
@@ -484,7 +505,7 @@ fn collect() {
   }
   if NATIVE == 1 {
     stack = save_registers(TO_DO)
-    if stack < linux.GUARD_AT + linux.GUARD {
+    if below(stack - real(linux.ROOM), linux.SPARE) {
       # The program's stack is full, and this runs on the spare one.
       return 0
     }
@@ -513,7 +534,19 @@ fn collect() {
       mark(MAP_BLOCK, core.PLAIN + FOUND)
     }
     look_at_all(LIMIT, save_variables(LIMIT))
-    look_at_frames()
+    look_at_frames(FRAME_BLOCKS, FRAMES, FIRST_FRAMES)
+  }
+  thread = STACKS
+  while thread != 0 {
+    now = load(thread + 8)
+    if now != 0 {
+      if NATIVE == 1 {
+        look_at_all(now - real(0), load(thread + 16))
+      } else {
+        look_at_frames(load(thread + 24), now, load(thread + 16))
+      }
+    }
+    thread = load(thread)
   }
   # The program's data, and in the interactive mode what was there before.
   follow(0, core.DATA_END)

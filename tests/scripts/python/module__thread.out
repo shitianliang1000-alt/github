@@ -1,0 +1,10 @@
+<class '_thread.lock'> True False
+<class 'int'>
+[(1, 5, True)]
+TypeError: first arg must be callable
+TypeError: 2nd arg must be a tuple
+TypeError: optional 3rd arg must be a dictionary
+[(1, 5, True), 'leaves']
+['_DummyThread', 'x']
+9223372036.0 <class 'RuntimeError'> 0 True
+end

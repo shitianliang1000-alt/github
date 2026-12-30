@@ -7,7 +7,8 @@ import {
 } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { basename, dirname, join, parse, resolve, sep } from "node:path";
-import { isInside, notes, open } from "./lang.mjs";
+import { setFlagsFromString } from "node:v8";
+import { hasThreads, isInside, notes, open } from "./lang.mjs";
 import { SIGNALS, nodeSystem, withPath } from "./system.mjs";
 
 // Shows bytes on the screen (1) or among the errors (2).
@@ -128,6 +129,16 @@ class Next {
 // to be started anew, in one that has.
 export class NeedsRoom extends Next {}
 
+// When nobody reads what a program writes any more (`lang a.lang | head`), it
+// ends as if the system had ended it: with the number that the shell has for
+// the signal SIGPIPE.
+const isClosed = (e) => e.code === "EPIPE" || e.code === "ECONNRESET";
+const CLOSED = 128 + 13;
+
+const stacks = (megabytes) => {
+  setFlagsFromString(`--wasm-stack-switching-stack-size=${1024 * megabytes}`);
+};
+
 // Runs a module, and returns what `open` in lang.mjs does. A program that it
 // makes and starts (the lang command does) runs here too, in its place, and is
 // the one that this returns.
@@ -140,20 +151,24 @@ export function openWithNode(module, {
 } = {}) {
   // Programs in Lang get paths with /, on Windows too.
   name = name.replaceAll(sep, "/");
-  const world = { write, byLine, files: disk(folder) };
+  const world = { write, byLine, files: disk(folder), stacks };
   const opened = (program) => {
     for (;;) {
-      if (flat && notes(program.module).deep === true) throw new NeedsRoom(program);
+      const threads = hasThreads(program.module);
+      if (flat && !threads && notes(program.module).deep === true) throw new NeedsRoom(program);
       try {
-        return open(program.module, { ...world, name: program.name, args: program.args });
+        const found = open(program.module, { ...world, name: program.name, args: program.args });
+        if (!threads) return found;
+        const code = found.code.catch((e) => {
+          if (isClosed(e)) return CLOSED;
+          throw e;
+        });
+        return { ...found, code };
       } catch (e) {
         if (e instanceof Next && !(e instanceof NeedsRoom)) {
           program = e.program;
-        } else if (e.code === "EPIPE" || e.code === "ECONNRESET") {
-          // When nobody reads what a program writes any more (`lang a.lang |
-          // head`), it ends as if the system had ended it: with the number
-          // that the shell has for the signal SIGPIPE.
-          return { code: 128 + 13 };
+        } else if (isClosed(e)) {
+          return { code: CLOSED };
         } else {
           throw e;
         }
@@ -225,7 +240,7 @@ export function openWithNode(module, {
 }
 
 // The same for a program without windows: returns the number that it ends
-// with.
+// with, or a promise of it.
 export function runWithNode(module, options) {
   return openWithNode(module, options).code;
 }

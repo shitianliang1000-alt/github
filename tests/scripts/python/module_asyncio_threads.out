@@ -1,0 +1,23 @@
+[(0, 'asyncio'), (1, 'asyncio'), (4, 'asyncio'), (9, 'asyncio')]
+True
+(25, 'asyncio')
+(36, 'mine')
+(49, 'mine')
+caught bad
+3
+event
+too late
+main
+3 concurrent.futures._base
+KeyError 'k'
+True True
+False False
+none 28
+first 28
+[Decimal('0.3333333333333333333333333333'), Decimal('0.3333333333333333333333333333')]
+[[Decimal('0.333'), Decimal('0.333'), Decimal('0.333')], [Decimal('0.333'), Decimal('0.333'), Decimal('0.333')], [Decimal('0.333'), Decimal('0.333'), Decimal('0.333')]]
+MainThread INFO here
+T1 WARNING there
+MainThread ERROR x
+R ERROR y
+[(True, 'MainThread'), (True, 'R')]

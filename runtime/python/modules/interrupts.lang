@@ -12,6 +12,9 @@ import "system"
 # What happens when signal n comes: 0 what usually happens, 1 nothing, and
 # otherwise this function is called.
 fn set(n, f) {
+  if signals.ELSEWHERE == 1 {
+    errors.value_error("signal only works in main thread of the main interpreter")
+  }
   n = system.number(n)
   how = 2
   if f == core.small(0) {

@@ -97,6 +97,10 @@ fn sleep(seconds) {
     errors.value_error("sleep length must be non-negative")
   }
   core.out_flush()
+  if signals.SLEEP != 0 {
+    call_table(signals.SLEEP, n)
+    return kinds.NONE
+  }
   p = core.alloc(16)
   end = clock(1) + n
   while n > 0 {

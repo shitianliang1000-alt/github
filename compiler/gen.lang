@@ -234,7 +234,7 @@ fn empty_program(as_native) {
     collects: true, saver: nil,
     # Whether it has windows, and where the page for them is, and what opens
     # it.
-    windows: false, hidden: {}, page: 0, open_page: 0,
+    windows: false, threads: false, hidden: {}, page: 0, open_page: 0,
     # The files of the runtime that have statements to run at the start:
     # tables of names, for example.
     starts: [],
@@ -285,9 +285,13 @@ fn empty_program(as_native) {
 # anything has a place in the module.
 fn more_host(c) {
   if not c.native {
-    c.host = tables.HOST + tables.MORE_HOST
+    more = tables.MORE_HOST
+    if c.threads {
+      more = more + tables.THREADS_HOST
+    }
+    c.host = tables.HOST + more
     c.n_imports = len(c.host)
-    for h in tables.MORE_HOST {
+    for h in more {
       type_of(c, "i", h[2])
     }
   }
@@ -441,8 +445,12 @@ fn save_variables(c) {
   op(f, wasm.ADD)
 }
 
-# What the host calls in a program with windows (see runtime/page.lang).
+# What the host calls in a program with windows (see runtime/page.lang), or with
+# threads.
 fn window_exports(c) {
+  if c.threads {
+    return ["py.m_threads.rt_thread"]
+  }
   if c.windows {
     return ["page.rt_room", "page.rt_answer", "page.rt_windows"]
   }

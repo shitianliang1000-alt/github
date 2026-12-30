@@ -513,6 +513,7 @@ fn fill(f) {
   if has(f, WRITES) {
     flush(f)
   }
+  signals.before_reading(load(f + 16))
   n = system(0, load(f + 16), real(first + left), room - left)
   while n == -4 {
     signals.look()
@@ -735,6 +736,7 @@ fn read_all(f) {
         break
       }
     } else {
+      signals.before_reading(load(f + 16))
       n = system(0, load(f + 16), real(load(f + 72)), left)
       if n < 0 {
         if n != -4 {

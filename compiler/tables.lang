@@ -13,6 +13,9 @@ let HOST = [
 # number of what the program wants, and where it is in memory (see
 # runtime/host.lang).
 let MORE_HOST = [["system", 2]]
+# And one for those with threads: to go on with another one, given its number
+# and that of this one (see runtime/python/modules/threads.lang).
+let THREADS_HOST = [["change", 2]]
 
 # The built-in functions: for each number of arguments, the runtime
 # function that does it ("any": all the arguments, as one list).
@@ -360,7 +363,8 @@ let NATIVE = {
 let NATIVE_OPS = {
   real: 245, on_fault: 246, move_bytes: 247, fill_bytes: 248,
   ask_processor: 250, kept_registers: 251, save_registers: 239,
-  start_thread: 238, take_and_add: 237, return_place: 235
+  start_thread: 238, take_and_add: 237, return_place: 235, switch_stack: 234,
+  function_code: 233
 }
 
 # The runtime functions for expressions that cannot fail: the program need

@@ -154,6 +154,7 @@ fn wait(child, block) {
   how = 1
   if block == kinds.TRUE {
     how = 0
+    signals.before_the_end(system.number(child))
   }
   r = system(61, system.number(child), real(status), how, 0)
   while r == -4 {
@@ -187,7 +188,7 @@ fn ready(read, write, limit) {
     }
   }
   core.out_flush()
-  r = system(7, real(p), n + m, system.number(limit))
+  r = signals.poll(p, n + m, system.number(limit))
   found = lists.new(4)
   if r == -4 {
     signals.look()

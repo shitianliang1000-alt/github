@@ -1,6 +1,7 @@
 """Numbers with as many decimal digits as one wants, for money and the like:
 0.1 is exactly 0.1. After the General Decimal Arithmetic Specification."""
 
+import _lang
 import _specs
 
 __all__ = [
@@ -2600,9 +2601,20 @@ def _first_context():
 
 
 DefaultContext = _first_context()
+# The context that counts now, in this thread.
 _current = _first_context()
 _QUIET = _first_context()
 _QUIET._traps = 0
+
+
+def _swap(context):
+    global _current
+    old = _current
+    _current = context
+    return old
+
+
+_lang.each_thread(_swap, _first_context)
 
 
 def __getattr__(name):

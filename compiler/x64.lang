@@ -527,6 +527,30 @@ fn begin_thread(out, m) {
   out[at] = len(out) - at
 }
 
+# Goes on with the stack whose end is in `other`, and leaves that of this one
+# at m. On both are, from their ends on, the registers that every function leaves
+# as they were, and the address of the code to go on with.
+fn switch_stack(out, m, other) {
+  # lea rax, [rip + n]: what comes after all this
+  push(out, 0x48)
+  push(out, 0x8D)
+  push(out, 0x05)
+  le32(out, 0)
+  at = len(out)
+  save(out, RAX)
+  for r in [RBX, RBP, 12, 13, 14, 15] {
+    save(out, r)
+  }
+  store(out, m, RSP)
+  move(out, RSP, other)
+  for r in [15, 14, 13, 12, RBP, RBX] {
+    restore(out, r)
+  }
+  back(out)
+  # It is far less than 128 bytes.
+  out[at - 3] = len(out) - at
+}
+
 fn never(out) {
   push(out, 0x0F)
   push(out, 0x0B)

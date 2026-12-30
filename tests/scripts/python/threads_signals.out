@@ -1,0 +1,9 @@
+join interrupted True
+event interrupted True
+lock interrupted True
+queue interrupted True
+sleep interrupted True
+loop interrupted True
+signal 10 MainThread
+False
+signal only works in main thread of the main interpreter

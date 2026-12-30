@@ -7,6 +7,8 @@ asks that future to queue it again. The calls are made in the order in which
 they were queued, as in Python: programs show the same lines in the same
 order."""
 
+import _lang
+import _threads
 import heapq
 import time as _time
 from asyncio.exceptions import (
@@ -119,6 +121,19 @@ def _name_of_callback(f, args=()):
 # The loop that runs now, and the one of get_event_loop.
 _running = None
 _usual = None
+# Whether set_event_loop has been called, or it is not the first thread.
+_is_set = False
+
+
+def _swap(values):
+    """Each thread has its own ones."""
+    global _running, _usual, _is_set, _current
+    old = _running, _usual, _is_set, _current
+    _running, _usual, _is_set, _current = values
+    return old
+
+
+_lang.each_thread(_swap, lambda: (None, None, True, None))
 
 
 class AbstractEventLoop:
@@ -134,6 +149,10 @@ class BaseEventLoop(AbstractEventLoop):
         self._debug = False
         self._exception_handler = None
         self._task_factory = None
+        # The thread that runs it, or 0; and the threads that work for it.
+        self._thread = 0
+        self._default_executor = None
+        self._has_no_executor = False
 
     def __repr__(self):
         return (f"<{type(self).__name__} running={self.is_running()} "
@@ -153,7 +172,10 @@ class BaseEventLoop(AbstractEventLoop):
         return handle
 
     def call_soon_threadsafe(self, callback, *args, context=None):
-        return self.call_soon(callback, *args, context=context)
+        handle = self.call_soon(callback, *args, context=context)
+        if self._thread:
+            _threads.wake(self._thread)
+        return handle
 
     def call_later(self, delay, callback, *args, context=None):
         if delay is None:
@@ -198,10 +220,10 @@ class BaseEventLoop(AbstractEventLoop):
             if timers:
                 wait = timers[0]._when - self.time()
                 if wait > 0:
-                    _time.sleep(wait)
+                    _threads.pause(int(wait * 1000000000) + 1)
             else:
-                # Nothing will happen any more, but Ctrl+C ends it.
-                _time.sleep(86400)
+                # Until another thread calls call_soon_threadsafe, or for ever.
+                _threads.pause(-1)
         end = self.time() + 1e-09
         while timers and timers[0]._when < end:
             self._ready.append(heapq.heappop(timers))
@@ -218,6 +240,7 @@ class BaseEventLoop(AbstractEventLoop):
         if _running is not None:
             raise RuntimeError("Cannot run the event loop while another loop is running")
         _running = self
+        self._thread = _threads.me()
         try:
             while True:
                 self._turn()
@@ -226,6 +249,7 @@ class BaseEventLoop(AbstractEventLoop):
         finally:
             self._stopping = False
             _running = None
+            self._thread = 0
 
     def run_until_complete(self, future):
         self._check_closed()
@@ -266,6 +290,10 @@ class BaseEventLoop(AbstractEventLoop):
         self._closed = True
         self._ready.clear()
         self._scheduled.clear()
+        self._has_no_executor = True
+        if self._default_executor is not None:
+            self._default_executor.shutdown(wait=False)
+            self._default_executor = None
 
     def get_debug(self):
         return self._debug
@@ -277,30 +305,28 @@ class BaseEventLoop(AbstractEventLoop):
         pass
 
     async def shutdown_default_executor(self, timeout=None):
-        pass
+        self._has_no_executor = True
+        if self._default_executor is not None:
+            self._default_executor.shutdown(wait=True)
 
     def set_default_executor(self, executor):
+        from concurrent.futures import ThreadPoolExecutor
+        if not isinstance(executor, ThreadPoolExecutor):
+            raise TypeError("executor must be ThreadPoolExecutor instance")
         self._default_executor = executor
 
     def run_in_executor(self, executor, func, *args):
-        """Lang has one thread: the function runs now, and the others wait."""
+        """Has another thread call the function."""
         self._check_closed()
-        future = self.create_future()
-        if executor is not None:
-            inner = executor.submit(func, *args)
-            error = inner.exception()
-            if error is None:
-                future.set_result(inner.result())
-            else:
-                future.set_exception(error)
-            return future
-        try:
-            result = func(*args)
-        except Exception as error:
-            future.set_exception(error)
-        else:
-            future.set_result(result)
-        return future
+        if executor is None:
+            executor = self._default_executor
+            if self._has_no_executor:
+                raise RuntimeError("Executor shutdown has been called")
+            if executor is None:
+                from concurrent.futures import ThreadPoolExecutor
+                executor = ThreadPoolExecutor(thread_name_prefix="asyncio")
+                self._default_executor = executor
+        return wrap_future(executor.submit(func, *args), loop=self)
 
     def add_signal_handler(self, sig, callback, *args):
         import signal
@@ -385,16 +411,21 @@ def get_event_loop():
     global _usual
     if _running is not None:
         return _running
+    if _usual is None and not _is_set:
+        import warnings
+        warnings.warn("There is no current event loop", DeprecationWarning, stacklevel=2)
+        set_event_loop(EventLoop())
     if _usual is None:
-        _usual = EventLoop()
+        raise RuntimeError(f"There is no current event loop in thread {_lang.thread()[1]!r}.")
     return _usual
 
 
 def set_event_loop(loop):
-    global _usual
+    global _usual, _is_set
     if loop is not None and not isinstance(loop, AbstractEventLoop):
         raise TypeError(f"loop must be an instance of AbstractEventLoop or None, not '{type(loop).__name__}'")
     _usual = loop
+    _is_set = True
 
 
 def new_event_loop():
@@ -585,19 +616,6 @@ def _tell_unseen(loop):
 
 def isfuture(obj):
     return getattr(obj, "_asyncio_future_blocking", None) is not None
-
-
-def wrap_future(future, *, loop=None):
-    """A future of concurrent.futures, for `await`."""
-    if isfuture(future):
-        return future
-    new = (get_event_loop() if loop is None else loop).create_future()
-    error = future.exception()
-    if error is None:
-        new.set_result(future.result())
-    else:
-        new.set_exception(error)
-    return new
 
 
 # ------------------------------------------------------------ tasks
@@ -813,10 +831,83 @@ def ensure_future(coro_or_future, *, loop=None):
     return loop.create_task(x)
 
 
+def _copy(source, target):
+    """What one future has found is what the other one is going to give. One
+    of them may be of concurrent.futures."""
+    if source.cancelled():
+        target.cancel()
+        return
+    error = source.exception()
+    if error is None:
+        target.set_result(source.result())
+        return
+    from concurrent import futures
+    if type(error) is futures.CancelledError:
+        error = CancelledError(*error.args)
+    elif type(error) is futures.InvalidStateError:
+        error = InvalidStateError(*error.args)
+    target.set_exception(error)
+
+
+def wrap_future(future, *, loop=None):
+    """A future of a loop for one of concurrent.futures."""
+    if isfuture(future):
+        return future
+    from concurrent import futures
+    assert isinstance(future, futures.Future), \
+        f"concurrent.futures.Future is expected, got {future!r}"
+    if loop is None:
+        loop = get_event_loop()
+    mine = loop.create_future()
+
+    def found():
+        if not mine.cancelled():
+            _copy(future, mine)
+
+    def is_done(_):
+        if not loop.is_closed():
+            loop.call_soon_threadsafe(found)
+
+    def is_cancelled(_):
+        if mine.cancelled():
+            future.cancel()
+
+    mine.add_done_callback(is_cancelled)
+    future.add_done_callback(is_done)
+    return mine
+
+
 def run_coroutine_threadsafe(coro, loop):
+    """For another thread than that of the loop: a future of
+    concurrent.futures."""
     if not iscoroutine(coro):
         raise TypeError("A coroutine object is required")
-    return ensure_future(coro, loop=loop)
+    from concurrent import futures
+    future = futures.Future()
+
+    def begin():
+        try:
+            task = ensure_future(coro, loop=loop)
+        except BaseException as error:
+            if future.set_running_or_notify_cancel():
+                future.set_exception(error)
+            raise
+
+        def is_done(_):
+            if task.cancelled():
+                future.cancel()
+            if future.set_running_or_notify_cancel():
+                _copy(task, future)
+
+        def is_cancelled(_):
+            if future.cancelled():
+                loop.call_soon_threadsafe(task.cancel)
+
+        task.add_done_callback(is_done)
+        future.add_done_callback(is_cancelled)
+
+    loop.call_soon_threadsafe(begin)
+    return future
 
 
 # ------------------------------------------------------------ waiting

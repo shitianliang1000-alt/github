@@ -1,0 +1,14 @@
+the end of the file
+from the pool
+late, but there
+at exit
+--- errors
+Traceback (most recent call last):
+  File "threads_end.py", line 26, in <module>
+    last(2)
+    ~~~~^^^
+  File "threads_end.py", line 17, in last
+    return [1, 2][x]
+           ~~~~~~^^^
+IndexError: list index out of range
+--- exit 1

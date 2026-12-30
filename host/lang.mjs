@@ -231,7 +231,16 @@ export function pageSystem({
 // interactive mode hands on to the next one.
 const FOR_ALL = [35, 228, 318, 1003, 1012, 1013, 1014];
 
-// Runs a compiled module and returns the number it stops with.
+// Whether this engine can leave a function of a module where it waits, and go
+// on with it later. Programs with threads need that.
+const CAN_WAIT = typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
+
+// Whether the program has threads that can go on in turn here.
+export const hasThreads = (module) => CAN_WAIT
+  && WebAssembly.Module.imports(module).some(({ name }) => name === "change");
+
+// Runs a compiled module and returns the number it stops with, or for a
+// program with threads a promise of it.
 //   args   what the program gets from args()
 //   name   what the program is called, or where its file is
 //   write  called with 1 (output) or 2 (errors) and the bytes to show
@@ -251,6 +260,8 @@ const FOR_ALL = [35, 228, 318, 1003, 1012, 1013, 1014];
 //   input  for a web page: the lines that input() gets, one after the other
 //   system  called with the number of what the program wants besides, and how
 //          to read what it is given: see system.mjs
+//   stacks  for a program with threads: called with how many megabytes the
+//          stacks should have that are made from now on
 export function run(module, options) {
   return open(module, options).code;
 }
@@ -267,7 +278,7 @@ export function open(
   module,
   {
     args = [], name = "", write, byLine = false, files = inMemory(), input = [],
-    system = pageSystem({ input, write }),
+    system = pageSystem({ input, write }), stacks = () => {},
   },
 ) {
   const argBytes = args.map((a) => encoder.encode(a));
@@ -412,6 +423,32 @@ export function open(
     },
   };
 
+  // Threads (runtime/python/modules/threads.lang), by their numbers: what lets
+  // each of those that wait go on.
+  const waiting = new Map();
+  const threads = hasThreads(module);
+  let give = null;
+  const goOn = (number) => {
+    const resume = waiting.get(number);
+    waiting.delete(number);
+    if (resume) {
+      resume(1);
+    } else {
+      // A new one. When it ends, it says who goes on.
+      Promise.resolve().then(WebAssembly.promising(exports.thread)).then((next) => goOn(Number(next)), give);
+    }
+  };
+  // Goes on with one thread, and leaves the other one waiting.
+  lang.change = () => 0;
+  if (threads) {
+    lang.change = new WebAssembly.Suspending((number, from) => (number === -1
+      ? 1
+      : new Promise((resolve) => {
+        waiting.set(from, resolve);
+        goOn(number);
+      })));
+  }
+
   const instance = new WebAssembly.Instance(module, { lang });
   const { exports } = instance;
   memory = exports.memory;
@@ -440,6 +477,20 @@ export function open(
       }
     }
   };
+
+  if (threads) {
+    // What ends one of them ends the program.
+    const ended = new Promise((resolve, reject) => {
+      give = reject;
+      stacks(256);
+      WebAssembly.promising(exports._start)().then(resolve, reject);
+      stacks(16);
+    });
+    const code = ended.then(() => 0, (e) => guard(() => {
+      throw e;
+    }) ?? 0);
+    return { name, code, windows: false, size: memory.buffer.byteLength };
+  }
 
   let code = guard(() => exports._start());
   const windows = code === null && exports.windows?.() === 1n;

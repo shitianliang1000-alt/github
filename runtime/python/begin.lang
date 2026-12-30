@@ -20,6 +20,8 @@ import "types"
 # What the program wants to be called at the end, or 0: a list of tuples
 # (function, arguments, dict with names).
 var AT_END = 0
+# With threads: what waits for them when the statements have ended, or 0.
+var WAIT = 0
 # Whether somebody has pressed Ctrl+C, and nothing has dealt with it.
 var INTERRUPTED = 0
 
@@ -87,6 +89,13 @@ fn code_of(v) {
 }
 
 fn leave(code) {
+  if WAIT != 0 {
+    try {
+      calls.call0(WAIT)
+    } catch e {
+      report(errors.caught(e, errors.FRAMES + 8))
+    }
+  }
   while AT_END != 0 {
     n = load32(AT_END + 4)
     if n == 0 {

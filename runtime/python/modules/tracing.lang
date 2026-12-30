@@ -45,6 +45,26 @@ fn caller(depth) {
   return kinds.NONE
 }
 
+# What a warning is about that a function gives with `stacklevel=depth`: 1 is
+# that function itself, 2 the one that called it. Here the functions of library
+# modules count, too, but the line is always one of the program.
+fn warned(depth) {
+  n = ops.plain(ops.index(depth))
+  p = errors.FRAME - 8
+  while p > errors.FRAMES {
+    if load(p) != 0 {
+      n -= 1
+      if n <= 0 {
+        if is_own(load32(p), load32(p + 4)) {
+          return about(load32(p), load32(p + 4))
+        }
+      }
+    }
+    p -= 8
+  }
+  return kinds.NONE
+}
+
 # All functions of the program that are running, the first one first.
 fn stack() {
   list = lists.new(8)

@@ -288,8 +288,11 @@ for (const [way, start] of Object.entries(ways)) {
     await page.until("!document.querySelector('dialog')", "the end of the large view");
     same(await page.get("document.activeElement.firstChild.alt"), "A lake", "the focus");
 
-    // Black lines need something light behind them.
+    // Black lines need something light behind them. The page finds that out
+    // when it has the picture.
     await page.dark(true);
+    await page.until(`Array.from(document.images).find((one) => one.alt === "A line")
+      .closest(".picture").classList.contains("paper")`, "the paper of the line");
     same(await page.get(`["A line", "A lake"].map((name) => getComputedStyle(
       Array.from(document.images).find((one) => one.alt === name)).backgroundColor)`),
     ["rgb(255, 255, 255)", "rgba(0, 0, 0, 0)"], "the paper");

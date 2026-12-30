@@ -1,5 +1,6 @@
 """Notes about what a program does, with their importance and time."""
 
+import _lang
 import os
 import sys
 import time
@@ -97,8 +98,7 @@ class LogRecord:
         self.created = now / 1000000000
         self.msecs = now % 1000000000 // 1000000 + 0.0
         self.relativeCreated = (now - _startTime) / 1000000
-        self.thread = _identity() if logThreads else None
-        self.threadName = "MainThread" if logThreads else None
+        self.thread, self.threadName = _lang.thread() if logThreads else (None, None)
         self.processName = "MainProcess" if logMultiprocessing else None
         self.process = os.getpid() if logProcesses else None
         self.taskName = None
@@ -112,10 +112,6 @@ class LogRecord:
         if self.args:
             text = text % self.args
         return text
-
-
-def _identity():
-    return 1
 
 
 _factory = LogRecord
@@ -486,19 +482,21 @@ def getHandlerNames():
 
 
 class _Lock:
-    """There is only one thread."""
+    """While a handler writes, no other thread goes on."""
 
     def acquire(self, *args):
+        _lang.hold()
         return True
 
     def release(self):
-        pass
+        _lang.let_go()
 
     def __enter__(self):
+        _lang.hold()
         return True
 
     def __exit__(self, *args):
-        pass
+        _lang.let_go()
 
 
 class Handler(Filterer):
@@ -1142,8 +1140,8 @@ def disable(level=CRITICAL):
 
 def shutdown(handlerList=_all):
     for h in reversed(handlerList[:]):
+        h.acquire()
         try:
-            h.acquire()
             h.flush()
             h.close()
         except (OSError, ValueError):
@@ -1151,6 +1149,8 @@ def shutdown(handlerList=_all):
         except Exception:
             if raiseExceptions:
                 raise
+        finally:
+            h.release()
 
 
 _warnings_showwarning = None

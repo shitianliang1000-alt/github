@@ -8,6 +8,8 @@ import "../../core"
 import "../calls"
 import "../errors"
 import "../kinds"
+import "../lists"
+import "../signals"
 import "../types"
 
 # The values of these attributes: a tuple.
@@ -117,6 +119,41 @@ fn init(slots) {
     }
     calls.call_all(types.get(o, "__post_init__"), t, 0)
   }
+  return kinds.NONE
+}
+
+# Variables of library modules that are others in each thread: a list of tuples
+# of two functions, or 0. The first one sets such a variable and returns what
+# it was, and the second one makes what a new thread has there.
+var EACH = 0
+
+fn each_thread(swap, make) {
+  if EACH == 0 {
+    EACH = lists.new(4)
+  }
+  core.lpush(EACH, errors.tuple2(swap, make))
+  return kinds.NONE
+}
+
+# The number and the name of the thread that runs (threads.lang), or 0.
+var THREAD = 0
+var THREAD_NAME = 0
+
+fn thread() {
+  if THREAD_NAME == 0 {
+    return errors.tuple2(core.small(1), "MainThread")
+  }
+  return errors.tuple2(core.small(THREAD), THREAD_NAME)
+}
+
+# Until `let_go`, no other thread goes on unless this one waits.
+fn hold() {
+  signals.HOLD = signals.HOLD + 1
+  return kinds.NONE
+}
+
+fn let_go() {
+  signals.HOLD = signals.HOLD - 1
   return kinds.NONE
 }
 

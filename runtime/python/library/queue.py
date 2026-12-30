@@ -1,14 +1,16 @@
-"""Queues. Programs in Lang do one thing after the other, so nobody else can
-fill an empty queue while somebody waits for it: then this is said."""
+"""Queues, through which threads hand things to each other."""
 
-import time
+from collections import deque
+from heapq import heappop, heappush
+from threading import Condition, Lock
+from time import monotonic as _time
 
 __all__ = ["Empty", "Full", "ShutDown", "Queue", "PriorityQueue", "LifoQueue",
            "SimpleQueue"]
 
 
 class Empty(Exception):
-    pass
+    __module__ = "_queue"
 
 
 class Full(Exception):
@@ -19,25 +21,21 @@ class ShutDown(Exception):
     pass
 
 
-def _wait(timeout, error, what):
-    if timeout is None:
-        raise RuntimeError(f"{what}: this would wait forever, because "
-                           "programs in Lang have only one thread")
-    if timeout < 0:
-        raise ValueError("'timeout' must be a non-negative number")
-    time.sleep(timeout)
-    raise error
-
-
 class Queue:
     def __init__(self, maxsize=0):
         self.maxsize = maxsize
         self._init(maxsize)
+        # Whoever looks at the queue or changes it has this lock.
+        self.mutex = Lock()
+        self.not_empty = Condition(self.mutex)
+        self.not_full = Condition(self.mutex)
+        self.all_tasks_done = Condition(self.mutex)
         self.unfinished_tasks = 0
         self.is_shutdown = False
 
+    # What other kinds of queues do in another way.
+
     def _init(self, maxsize):
-        from collections import deque
         self.queue = deque()
 
     def _qsize(self):
@@ -50,55 +48,92 @@ class Queue:
         return self.queue.popleft()
 
     def qsize(self):
-        return self._qsize()
+        with self.mutex:
+            return self._qsize()
 
     def empty(self):
-        return not self._qsize()
+        with self.mutex:
+            return not self._qsize()
 
     def full(self):
+        with self.mutex:
+            return self._is_full()
+
+    def _is_full(self):
         return 0 < self.maxsize <= self._qsize()
 
-    def put(self, item, block=True, timeout=None):
-        if self.is_shutdown:
-            raise ShutDown
-        if self.full():
-            if not block:
-                raise Full
-            _wait(timeout, Full, "put() into a full queue")
-        self._put(item)
-        self.unfinished_tasks += 1
+    def _is_empty(self):
+        return not self._qsize()
 
-    def get(self, block=True, timeout=None):
-        if not self._qsize():
+    def _wait_while(self, holds, condition, block, timeout, error):
+        """Until holds() is false, or for so long; then the error."""
+        if not block:
+            raise error
+        if timeout is not None:
+            if timeout < 0:
+                raise ValueError("'timeout' must be a non-negative number")
+            end = _time() + timeout
+        while holds():
+            if timeout is None:
+                condition.wait()
+            else:
+                left = end - _time()
+                if left <= 0:
+                    raise error
+                condition.wait(left)
+            if self.is_shutdown and (error is Full or holds()):
+                raise ShutDown
+
+    def put(self, item, block=True, timeout=None):
+        with self.not_full:
             if self.is_shutdown:
                 raise ShutDown
-            if not block:
-                raise Empty
-            _wait(timeout, Empty, "get() from an empty queue")
-        return self._get()
+            if self.maxsize > 0 and self._is_full():
+                self._wait_while(self._is_full, self.not_full, block, timeout, Full)
+            self._put(item)
+            self.unfinished_tasks += 1
+            self.not_empty.notify()
+
+    def get(self, block=True, timeout=None):
+        with self.not_empty:
+            if not self._qsize():
+                if self.is_shutdown:
+                    raise ShutDown
+                self._wait_while(self._is_empty, self.not_empty, block, timeout, Empty)
+            item = self._get()
+            self.not_full.notify()
+            return item
 
     def put_nowait(self, item):
-        self.put(item, False)
+        return self.put(item, block=False)
 
     def get_nowait(self):
-        return self.get(False)
+        return self.get(block=False)
 
     def task_done(self):
-        if self.unfinished_tasks <= 0:
-            raise ValueError("task_done() called too many times")
-        self.unfinished_tasks -= 1
+        with self.all_tasks_done:
+            if self.unfinished_tasks <= 0:
+                raise ValueError("task_done() called too many times")
+            self.unfinished_tasks -= 1
+            if not self.unfinished_tasks:
+                self.all_tasks_done.notify_all()
 
     def join(self):
-        if self.unfinished_tasks:
-            _wait(None, None, "join() of a queue with unfinished tasks")
+        with self.all_tasks_done:
+            while self.unfinished_tasks:
+                self.all_tasks_done.wait()
 
     def shutdown(self, immediate=False):
-        self.is_shutdown = True
-        if immediate:
-            while self._qsize():
-                self._get()
-                if self.unfinished_tasks > 0:
-                    self.unfinished_tasks -= 1
+        with self.mutex:
+            self.is_shutdown = True
+            if immediate:
+                while self._qsize():
+                    self._get()
+                    if self.unfinished_tasks > 0:
+                        self.unfinished_tasks -= 1
+                self.all_tasks_done.notify_all()
+            self.not_empty.notify_all()
+            self.not_full.notify_all()
 
 
 class PriorityQueue(Queue):
@@ -108,11 +143,9 @@ class PriorityQueue(Queue):
         self.queue = []
 
     def _put(self, item):
-        from heapq import heappush
         heappush(self.queue, item)
 
     def _get(self):
-        from heapq import heappop
         return heappop(self.queue)
 
 
@@ -127,30 +160,34 @@ class LifoQueue(Queue):
 
 
 class SimpleQueue:
+    __module__ = "_queue"
+
     def __init__(self):
-        from collections import deque
-        self._queue = deque()
+        self._items = deque()
+        self._has_some = Condition(Lock())
 
     def put(self, item, block=True, timeout=None):
-        self._queue.append(item)
+        with self._has_some:
+            self._items.append(item)
+            self._has_some.notify()
 
     def get(self, block=True, timeout=None):
-        if timeout is not None and timeout < 0:
+        if block and timeout is not None and timeout < 0:
             raise ValueError("'timeout' must be a non-negative number")
-        if not self._queue:
-            if not block:
-                raise Empty
-            _wait(timeout, Empty, "get() from an empty queue")
-        return self._queue.popleft()
+        with self._has_some:
+            if not self._items:
+                if not block or not self._has_some.wait_for(self.qsize, timeout):
+                    raise Empty
+            return self._items.popleft()
 
     def put_nowait(self, item):
-        self._queue.append(item)
+        self.put(item)
 
     def get_nowait(self):
         return self.get(False)
 
     def empty(self):
-        return not self._queue
+        return not self._items
 
     def qsize(self):
-        return len(self._queue)
+        return len(self._items)

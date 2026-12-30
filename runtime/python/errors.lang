@@ -40,6 +40,8 @@ let MOST_DEPTH = 1000000
 var FRAMES = 0
 var FRAME = 0
 var DEPTH = 0
+# A thread may have less room than the program itself (modules/threads.lang).
+var DEEPEST = 1000000
 # The exception that an except or finally block is dealing with, or 0.
 var HANDLING = 0
 
@@ -60,6 +62,9 @@ fn allow(n) {
 }
 
 fn room_for(n) {
+  if n > DEEPEST {
+    n = DEEPEST
+  }
   return FRAMES + 8 * n + 16
 }
 

@@ -39,6 +39,8 @@ let MODULES = {
     values_of: "m_making.values_of e o names",
     data_init: "m_making.data_init t *args",
     at_end: "m_making.at_end o functions",
+    each_thread: "m_making.each_thread e set make", thread: "m_making.thread n",
+    hold: "m_making.hold n", let_go: "m_making.let_go n",
     real_name: "codecs.real_name o encoding"
   },
   _regex: {
@@ -101,6 +103,8 @@ let MODULES = {
     exit: "functions.b_exit e status?",
     getrecursionlimit: "m_sys.getrecursionlimit n",
     setrecursionlimit: "m_sys.setrecursionlimit o limit",
+    getswitchinterval: "m_sys.getswitchinterval n",
+    setswitchinterval: "m_sys.setswitchinterval o interval",
     getsizeof: "m_sys.getsizeof t object default?",
     getdefaultencoding: "m_sys.utf_8 n",
     getfilesystemencoding: "m_sys.utf_8 n",
@@ -108,8 +112,6 @@ let MODULES = {
     intern: "m_sys.intern o string", getrefcount: "m_sys.getrefcount o object",
     set_int_max_str_digits: "m_sys.set_int_max_str_digits t maxdigits",
     get_int_max_str_digits: "m_sys.get_int_max_str_digits n",
-    getswitchinterval: "m_sys.getswitchinterval n",
-    setswitchinterval: "m_sys.ignore_one o interval",
     settrace: "m_sys.ignore_one o function",
     setprofile: "m_sys.ignore_one o function", gettrace: "m_sys.nothing_there n",
     _getframe: "m_sys.no_frame e depth?",
@@ -166,7 +168,7 @@ let MODULES = {
     leave: "m_system.leave o code", strerror: "m_system.strerror o code"
   },
   _traces: {
-    caller: "m_tracing.caller o depth", stack: "m_tracing.stack n",
+    caller: "m_tracing.caller o depth", warned: "m_tracing.warned o depth", stack: "m_tracing.stack n",
     steps: "m_tracing.steps o traceback",
     last_lines: "m_tracing.last_lines o exception",
     text_of: "m_tracing.text_of o exception",
@@ -188,6 +190,14 @@ let MODULES = {
     wait: "m_processes.wait e child block",
     ready: "m_processes.ready e read write limit",
     run: "m_processes.run e words names folder input ways shell limit"
+  },
+  _threads: {
+    start: "m_threads.start e function name", can_start: "m_threads.can_start n", me: "m_threads.me n",
+    pause: "m_threads.pause o time", wake: "m_threads.b_wake o thread",
+    set_name: "m_threads.set_name e thread name",
+    stack_size: "m_threads.stack_size n",
+    set_stack_size: "m_threads.set_stack_size o size",
+    at_end: "m_threads.at_end o function", report: "m_threads.report o error"
   },
   _binary: {
     from_float: "m_binary.from_float e x size",
@@ -249,13 +259,13 @@ let FIRST = {
 let FILES = [
   "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making",
   "regex", "system", "hashes", "tracing", "binary", "processes",
-  "interrupts", "evaluated"
+  "interrupts", "evaluated", "threads"
 ]
 let USES = {
   _lang: ["making"], _regex: ["regex"], _string: ["string"], _os: ["system"],
   _digests: ["digests", "hashes"], _traces: ["tracing"], _evaluated: ["evaluated"],
   _binary: ["math", "binary"], _processes: ["system", "processes"],
-  _signals: ["system", "processes", "interrupts"],
+  _signals: ["system", "processes", "interrupts"], _threads: ["system", "making", "threads"],
   sys: ["records", "sys"], time: ["records", "strptime", "time"],
   random: ["digests", "random"]
 }

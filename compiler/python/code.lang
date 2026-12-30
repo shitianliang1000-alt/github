@@ -67,6 +67,7 @@ fn new_state(units, own, runtime_dir, as_native) {
   c = gen.new_program(runtime_dir, as_native)
   c.needs = permissions.everything()
   c.collects = true
+  c.threads = not as_native and "_threads" in own
   gen.more_host(c)
   for name in RUNTIME {
     c.ids[gen.join_path(runtime_dir, "python/" + name + ".lang")] = "py." + name
@@ -3226,14 +3227,25 @@ fn keep_iterator(f, e, later = false) {
 
 # At the start of each round of a loop: somebody may have pressed Ctrl+C.
 # Functions look for it when they are called (enter_frame).
+# In a module, others may go on after many rounds.
 fn look_for_signals(f, e) {
-  if not f.c.native {
+  if f.c.native {
+    gen.global_get(f, gen.global(f.c, "core.ROOM_FOR_CALLS"))
+  } else if f.c.threads {
+    rounds = gen.global(f.c, "py.signals.ROUNDS")
+    gen.global_get(f, rounds)
+    gen.i64c(f, -1)
+    op(f, wasm.ADD)
+    gen.global_set(f, rounds)
+    gen.global_get(f, rounds)
+  } else {
     return nil
   }
-  gen.global_get(f, gen.global(f.c, "core.ROOM_FOR_CALLS"))
   gen.op(f, wasm.EQZ)
   gen.open(f, "if", wasm.IF, wasm.NOTHING)
-  gen.op(f, native.RARE)
+  if f.c.native {
+    gen.op(f, native.RARE)
+  }
   now = f.now
   note(f, e)
   rt(f, "signals.look")

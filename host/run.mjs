@@ -43,7 +43,7 @@ const run = async ({ module, name, args }) => {
       const { showWindows } = await import("./serve.mjs");
       process.exitCode = await showWindows(program);
     } else {
-      process.exitCode = program.code;
+      process.exitCode = await program.code;
     }
   } catch (e) {
     if (!(e instanceof NeedsRoom)) throw e;

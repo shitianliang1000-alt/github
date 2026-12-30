@@ -13,6 +13,7 @@ import "../lists"
 import "../ops"
 import "../sets"
 import "../show"
+import "../signals"
 import "../texts"
 import "../trace"
 import "../types"
@@ -194,6 +195,29 @@ fn setrecursionlimit(limit) {
   return kinds.NONE
 }
 
+fn getswitchinterval() {
+  return core.pack(bits(0.000001 * to_float(signals.INTERVAL)))
+}
+
+fn setswitchinterval(interval) {
+  n = arith.number(interval)
+  if n == kinds.MISSING {
+    errors.fail_for("must be real number, not ", interval, "")
+  }
+  x = as_float(arith.point(n))
+  if not (x > 0.0) {
+    errors.value_error("switch interval must be strictly positive")
+  }
+  signals.INTERVAL = 1000000000
+  if x < 1000 {
+    signals.INTERVAL = truncate(1000000 * x)
+  }
+  if signals.INTERVAL < 1 {
+    signals.INTERVAL = 1
+  }
+  return kinds.NONE
+}
+
 # How many bytes Python needs for an object.
 fn getsizeof(v, otherwise) {
   x = types.inside(v)
@@ -329,10 +353,6 @@ fn set_int_max_str_digits(most) {
 
 fn get_int_max_str_digits() {
   return core.small(show.MOST_DIGITS)
-}
-
-fn getswitchinterval() {
-  return core.pack(bits(0.005))
 }
 
 fn ignore_one(v) {

@@ -75,11 +75,11 @@ def warn(message, category=None, stacklevel=1, source=None, *,
     if not (isinstance(category, type) and issubclass(category, Warning)):
         raise TypeError("category must be a Warning subclass, not "
                         f"'{type(category).__name__}'")
-    found = _traces.caller(max(stacklevel, 1))
+    found = _traces.warned(max(stacklevel, 1))
     while found and skip_file_prefixes and \
             found[0].startswith(tuple(skip_file_prefixes)):
         stacklevel += 1
-        found = _traces.caller(max(stacklevel, 1))
+        found = _traces.warned(max(stacklevel, 1))
     if found is None:
         warn_explicit(message, category, "<sys>", 0, "sys",
                       _seen.setdefault("<sys>", {}), source=source)

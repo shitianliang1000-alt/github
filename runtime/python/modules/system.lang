@@ -442,6 +442,7 @@ fn shell(command, variables) {
       files.fail(child, kinds.MISSING)
     }
     store(words, 0)
+    signals.before_the_end(child)
     while system(61, child, real(words), 0, 0) == -4 {
     }
     return core.small(load32(words))

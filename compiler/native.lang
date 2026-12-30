@@ -44,6 +44,11 @@ let START_THREAD = 238
 let TAKE_AND_ADD = 237
 # Where the stack has the address that the function returns to.
 let RETURN_PLACE = 235
+# Goes on with another stack, and notes where this one ends now: this returns
+# when something goes on with this one again.
+let SWITCH_STACK = 234
+# The address of the code of a function in the table.
+let FUNCTION_CODE = 233
 # Arithmetic that goes to the end of a block when the result does not fit.
 let ADD_OR_LEAVE = 241
 let SUB_OR_LEAVE = 242
@@ -192,10 +197,11 @@ fn effects(leaves) {
       takes = 1
     } else if b == wasm.GLOBAL_GET or b == ON_FAULT or b == KEPT_REGISTERS or b == RETURN_PLACE {
       result = true
-    } else if b == SAVE_REGISTERS or b == START_THREAD {
+    } else if b == SAVE_REGISTERS or b == START_THREAD or b == FUNCTION_CODE {
       takes = 1
       result = true
-    } else if b == ADD_OR_LEAVE or b == SUB_OR_LEAVE or b == MUL_OR_LEAVE or b == TAKE_AND_ADD {
+    } else if (b == ADD_OR_LEAVE or b == SUB_OR_LEAVE or b == MUL_OR_LEAVE or b == TAKE_AND_ADD
+        or b == SWITCH_STACK) {
       takes = 2
       result = true
     }
@@ -476,11 +482,12 @@ fn scan(s) {
       }
       push(stack, nil)
       calls = 1
-    } else if b == KEPT_REGISTERS or b == SAVE_REGISTERS or b == START_THREAD or b == TAKE_AND_ADD {
+    } else if (b == KEPT_REGISTERS or b == SAVE_REGISTERS or b == START_THREAD or b == TAKE_AND_ADD
+        or b == SWITCH_STACK or b == FUNCTION_CODE) {
       if b != KEPT_REGISTERS {
         used(pop(stack), p)
       }
-      if b == TAKE_AND_ADD {
+      if b == TAKE_AND_ADD or b == SWITCH_STACK {
         used(pop(stack), p)
       }
       push(stack, nil)
@@ -1744,6 +1751,10 @@ fn step(s, b, a) {
     start_thread(s)
   } else if b == TAKE_AND_ADD {
     take_and_add(s)
+  } else if b == SWITCH_STACK {
+    switch_stack(s)
+  } else if b == FUNCTION_CODE {
+    function_code(s)
   } else if b == KEPT_REGISTERS {
     back = before_call(s, 0)
     x64.move_number(s.code, x64.RCX, 0)
@@ -3082,6 +3093,23 @@ fn take_and_add(s) {
   arrange(s, [{into: x64.RDI, e: s.stack[n - 1]}, {into: x64.RAX, e: s.stack[n]}])
   x64.take_and_add(s.code, x64.place(x64.RDI, -1, 0, s.layout.memory), x64.RAX)
   after_call(s, 2, back, true)
+}
+
+# Two numbers: where in memory to note the end of this stack, and what was
+# noted for the other one.
+fn switch_stack(s) {
+  back = before_call(s, 2)
+  n = len(s.stack)
+  arrange(s, [{into: x64.RDI, e: s.stack[n - 1]}, {into: x64.RSI, e: s.stack[n]}])
+  x64.switch_stack(s.code, x64.place(x64.RDI, -1, 0, s.layout.memory), x64.RSI)
+  after_call(s, 2, back, true)
+}
+
+fn function_code(s) {
+  back = before_call(s, 1)
+  arrange(s, [{into: x64.RAX, e: s.stack[len(s.stack)]}])
+  x64.load(s.code, x64.RAX, x64.place(-1, x64.RAX, 3, s.layout.table))
+  after_call(s, 1, back, true)
 }
 
 fn save_registers(s) {
