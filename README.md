@@ -1,5 +1,3 @@
-<img src="editors/vscode/assets/icon.svg" width="112" height="112" alt="">
-
 # Osumium
 
 **誰でも読めて、安心して実行できるプログラミング言語**
