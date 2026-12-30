@@ -60,7 +60,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        # macos-latest (arm64) frequently times out at 15 min waiting for a hosted runner due to capacity constraints.
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-26-intel, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
