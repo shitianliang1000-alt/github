@@ -1506,3 +1506,48 @@ print(hash(3), next(4), object(5))
   1:7-1:11 becomes "has"
 1:16-1:20 error name: 'next' is never defined
 1:25-1:31 error name: 'object' is never defined
+
+=== logarithms and ATAN2 from Python, JavaScript and Excel
+? mend en
+print(ln(10), LN(10), log10(100), LOG10(100), log2(8), LOG2(8))
+print(math.log10(100), Math.log10(100), math.log2(8), Math.log2(8))
+print(LOG(100, 10), ATAN2(1, 2))
+---
+12 changes
+print(log(10), log(10), log(100, 10), log(100, 10), log(8, 2), log(8, 2))
+print(log(100, 10), log(100, 10), log(8, 2), log(8, 2))
+print(log(100, 10), atan2(2, 1))
+
+=== LOG and ATAN2 explain the difference
+? problems en
+print(LOG(100))
+print(ATAN2(1, 2))
+---
+1:7-1:15 error name: 'LOG' is never defined
+  log(100) is the natural logarithm; for base 10 (as in Excel's LOG), write log(100, 10)
+2:7-2:18 error name: 'ATAN2' is never defined
+  atan2(y, x) takes y first, the reverse of Excel's ATAN2(x, y): write atan2(2, 1)
+  2:7-2:18 becomes "atan2(2, 1)"
+
+=== LOG and ATAN2 in Japanese
+? problems ja
+表示(LOG(100))
+表示(ATAN2(1, 2))
+---
+1:4-1:12 error 名前: 「LOG」という名前はどこにも定義されていません
+  対数(100) は自然対数です。常用対数（Excel の LOG）なら 対数(100, 10) と書きます
+2:4-2:15 error 名前: 「ATAN2」という名前はどこにも定義されていません
+  atan2(y, x) は y が先で、Excel の ATAN2(x, y) とは逆です。atan2(2, 1) と書きます
+  2:4-2:15 becomes "atan2(2, 1)"
+
+=== ln, log10 and log2 without one argument still give the right hint
+? problems en
+print(ln(), log10(100, 10), log2(8, 2))
+---
+1:7-1:9 error name: 'ln' is never defined
+  in Lang this is written: log(x)
+1:13-1:18 error name: 'log10' is never defined
+  in Lang this is written: log(x, 10)
+1:29-1:33 error name: 'log2' is never defined
+  in Lang this is written: log(x, 2)
+

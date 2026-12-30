@@ -5198,3 +5198,19 @@ ko: 이 글을 모두 복사해 AI에게 주고, 이어서 프로그램이 할 �
 es: este texto es para una IA: cópialo entero y escribe debajo lo que debe hacer el programa
 fr: ce texte est pour une IA : copiez-le en entier et écrivez en dessous ce que le programme doit faire
 pt: este texto é para uma IA: copie-o inteiro e escreva embaixo o que o programa deve fazer
+
+en: {} is the natural logarithm; for base 10 (as in Excel's LOG), write {}
+ja: {} は自然対数です。常用対数（Excel の LOG）なら {} と書きます
+zh: {} 是自然对数；以 10 为底的对数（如 Excel 的 LOG）请写作 {}
+ko: {}는 자연로그입니다. 상용로그(Excel의 LOG)라면 {}로 쓰세요
+es: {} es el logaritmo natural; para base 10 (como LOG en Excel), escribe {}
+fr: {} est le logarithme naturel ; pour la base 10 (comme LOG dans Excel), écrivez {}
+pt: {} é o logaritmo natural; para base 10 (como LOG no Excel), escreva {}
+
+en: {} takes y first, the reverse of Excel's ATAN2(x, y): write {}
+ja: {} は y が先で、Excel の ATAN2(x, y) とは逆です。{} と書きます
+zh: {} 先写 y，与 Excel 的 ATAN2(x, y) 顺序相反；请写作 {}
+ko: {}는 y가 먼저로, Excel의 ATAN2(x, y)와 순서가 반대입니다. {}로 쓰세요
+es: {} recibe primero y, al revés que ATAN2(x, y) en Excel: escribe {}
+fr: {} prend y en premier, à l'inverse de ATAN2(x, y) dans Excel : écrivez {}
+pt: {} recebe y primeiro, ao contrário de ATAN2(x, y) no Excel: escreva {}
