@@ -212,6 +212,13 @@ let MODULES = {
     crc32: "m_hashes.crc32 e data start",
     adler32: "m_hashes.adler32 e data start"
   },
+  _zlib: {
+    packer: "m_deflate.new e level wbits memory strategy dictionary",
+    pack: "m_deflate.pack e state data flush",
+    copy: "m_deflate.copy o state",
+    unpacker: "m_inflate.new e wbits dictionary",
+    unpack: "m_inflate.unpack e state data most"
+  },
   _string: {
     ascii_letters: {text: LETTERS + CAPITALS}, ascii_lowercase: {text: LETTERS},
     ascii_uppercase: {text: CAPITALS}, digits: {text: DIGITS},
@@ -257,13 +264,13 @@ let FIRST = {
 # The files in ../../runtime/python/modules, those that a module needs when
 # that is not the one with its name, and the modules that others need.
 let FILES = [
-  "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making",
-  "regex", "system", "hashes", "tracing", "binary", "processes",
+  "math", "sys", "time", "string", "random", "records", "strptime", "deflate", "digests", "making",
+  "regex", "system", "hashes", "inflate", "tracing", "binary", "processes",
   "interrupts", "evaluated", "threads"
 ]
 let USES = {
   _lang: ["making"], _regex: ["regex"], _string: ["string"], _os: ["system"],
-  _digests: ["digests", "hashes"], _traces: ["tracing"], _evaluated: ["evaluated"],
+  _digests: ["digests", "hashes"], _zlib: ["digests", "hashes", "deflate", "inflate"], _traces: ["tracing"], _evaluated: ["evaluated"],
   _binary: ["math", "binary"], _processes: ["system", "processes"],
   _signals: ["system", "processes", "interrupts"], _threads: ["system", "making", "threads"],
   sys: ["records", "sys"], time: ["records", "strptime", "time"],

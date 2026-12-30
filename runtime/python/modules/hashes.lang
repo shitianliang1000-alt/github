@@ -858,9 +858,10 @@ fn crc32(data, start) {
 
 fn adler32(data, start) {
   b = bytes.want(data)
-  p = load(b + 16)
-  n = load32(b + 4)
-  x = bit_and(core.untag(start), LOW)
+  return core.small(adler_of(load(b + 16), load32(b + 4), bit_and(core.untag(start), LOW)))
+}
+
+fn adler_of(p, n, x) {
   low = bit_and(x, 65535)
   high = shift_right_u(x, 16)
   at = 0
@@ -877,5 +878,5 @@ fn adler32(data, start) {
     high = high mod 65521
     at = last
   }
-  return core.small(high * 65536 + low)
+  return high * 65536 + low
 }
