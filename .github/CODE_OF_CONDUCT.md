@@ -1,4 +1,4 @@
-# 行動のきまり / Code of conduct
+# Code of conduct
 
 [日本語](#日本語) · [English](#english)
 
