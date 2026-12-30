@@ -1,0 +1,16 @@
+Columns: ['Name ', 'Email', 'Signup Date', 'Age', 'Country']
+Row 3: duplicate of ('John Doe', 'john.doe@example.com')
+Row 5: invalid email 'bob(at)example.com'; invalid date '2023-13-45'
+Row 6: missing name
+name,email,signup_date,age,country
+John Doe,john.doe@example.com,2023-01-15,34,US
+Jane Smith,jane@example.com,2023-02-15,,UK
+Anna Müller,anna@example.de,2023-03-20,,DE
+
+total...............  6
+invalid.............  2
+duplicates..........  1
+OrderedDict({'duplicates': 1, 'invalid': 2, 'total': 6})
+{'age': None}
+Average age: 34.0
+350 days

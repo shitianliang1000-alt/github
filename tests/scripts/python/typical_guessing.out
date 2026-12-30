@@ -1,0 +1,10 @@
+=== Number Guessing Game ===
+What is your name? Hello, Ada Lovelace!
+I'm thinking of a number between 1 and 100.
+Your guess: Too high!
+Your guess: Please enter a valid number.
+Your guess: Please enter a number between 1 and 100.
+Your guess: Too low!
+Your guess: Too low!
+Your guess: Correct! You needed 4 attempts.
+Play again? (y/n) Thanks for playing! Best score: 4, average: 4.0

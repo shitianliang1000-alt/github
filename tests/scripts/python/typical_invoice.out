@@ -1,0 +1,25 @@
+                         INVOICE #00042                         
+================================================================
+Customer:   ACME GmbH
+            Main Street 1
+            12345 Berlin
+Date:       20.02.2024
+Due:        05.03.2024
+----------------------------------------------------------------
+Description                     Qty       Price          Total
+----------------------------------------------------------------
+Consulting, on site,...           3      120.50         361.50
+Laptop                            2    1,249.99       2,249.98
+Cable                            10        3.33          33.33
+----------------------------------------------------------------
+                                       Subtotal       2,644.81
+                                        VAT 19%         502.51
+                                          TOTAL       3,147.32
+================================================================
+Thank you for your business! Please pay within 14 days without
+deduction to the account that is given below.
+{'description': 'Laptop', 'quantity': 2, 'unit_price': Decimal('1249.99'), 'discount': Decimal('0.10')}
+Customer(name='ACME GmbH', address='Main Street 1\n12345 Berlin', vat_id='DE123456789')
+True
+Invoice(number=42, customer=Customer(name='ACME GmbH', address='Main Street 1\n12345 Berlin', vat_id='DE123456789'), issued=datetime.date(2024, 2, 20)
+0.3333333333333333333333333333 2.68 2.66 0.30000000000000004

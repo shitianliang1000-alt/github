@@ -1,0 +1,73 @@
+$ todo add Buy milk -p high
+Added task #1: Buy milk
+-> 0
+$ todo add Pay bills --due 2024-04-30
+Added task #2: Pay bills
+-> 0
+$ todo add Call mom -d 2024-05-03 -p low
+Added task #3: Call mom
+-> 0
+$ todo list
+[ ]   1 HIGH   Buy milk
+[ ]   2 MEDIUM Pay bills (due 2024-04-30, overdue by 1 day)
+[ ]   3 LOW    Call mom (due 2024-05-03, in 2 days)
+-> 0
+$ todo done 1
+Completed: Buy milk
+-> 0
+$ todo done 9
+No task with id 9
+-> 1
+$ todo list --all
+[✓]   1 HIGH   Buy milk
+[ ]   2 MEDIUM Pay bills (due 2024-04-30, overdue by 1 day)
+[ ]   3 LOW    Call mom (due 2024-05-03, in 2 days)
+-> 0
+$ todo delete 2
+Deleted.
+-> 0
+$ todo list
+[ ]   3 LOW    Call mom (due 2024-05-03, in 2 days)
+-> 0
+$ todo delete 77
+exit error: no task with id 77
+$ todo add x -d tomorrow
+exit 2
+$ todo add x -p urgent
+exit 2
+$ todo
+exit 2
+$ todo -h
+usage: todo [-h] COMMAND ...
+
+Simple command line to-do list. Tasks are stored in a JSON file.
+
+positional arguments:
+  COMMAND
+    add       add a new task
+    list      list tasks
+    done      done a task
+    delete    delete a task
+
+options:
+  -h, --help  show this help message and exit
+exit 0
+$ todo add -h
+usage: todo add [-h] [-p {high,medium,low}] [-d YYYY-MM-DD] title
+
+positional arguments:
+  title
+
+options:
+  -h, --help            show this help message and exit
+  -p, --priority {high,medium,low}
+  -d, --due YYYY-MM-DD
+exit 0
+2024-05-08
+--- errors
+usage: todo add [-h] [-p {high,medium,low}] [-d YYYY-MM-DD] title
+todo add: error: argument -d/--due: not a valid date: 'tomorrow'
+usage: todo add [-h] [-p {high,medium,low}] [-d YYYY-MM-DD] title
+todo add: error: argument -p/--priority: invalid choice: 'urgent' (choose from 'high', 'medium', 'low')
+usage: todo [-h] COMMAND ...
+todo: error: the following arguments are required: COMMAND

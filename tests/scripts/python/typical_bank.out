@@ -1,0 +1,15 @@
+SavingsAccount #1001 of Alice: 1,198.25
+CheckingAccount #1002 of Bob: 50.50
+SavingsAccount(owner='Alice', balance=1198.25) 3 [('deposit', 250), ('withdraw', -75.25), ('deposit', 23.5)]
+Declined: Insufficient funds: balance 50.50, requested 200.00 | missing 149.5
+ValueError - Deposit must be positive
+AttributeError - balance is read-only, use deposit() or withdraw()
+TypeError - Can't instantiate abstract class Account without an implementation for abstract method 'available'
+AttributeError - 'SavingsAccount' object has no attribute '__balance'
+AttributeError - 'SavingsAccount' object has no attribute 'closed'
+TypeError - '>' not supported between instances of 'str' and 'float'
+TypeError - SavingsAccount.__init__() missing 1 required positional argument: 'owner'
+Alice False True Bob True
+Python Bank Python Bank Account True False
+{'owner': 'Bob', '_Account__balance': 50.5, 'id': 1002, '_history': [], 'overdraft': 100} True no rate True 1198.25
+Raised when an account has not enough money. available ['add_interest', 'available', 'balance', 'bank_name', 'deposit', 'from_string', 'id', 'is_valid_amount', 'owner', 'rate', 'withdraw']

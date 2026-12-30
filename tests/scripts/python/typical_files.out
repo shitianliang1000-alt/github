@@ -1,0 +1,35 @@
+DEBUG: Skipping .hidden
+DEBUG: Skipping Documents
+INFO: [DRY RUN] data.xyz -> Others/data.xyz
+INFO: [DRY RUN] notes.txt -> Documents/notes_1.txt
+INFO: [DRY RUN] notes2.md -> Documents/notes2.md
+INFO: [DRY RUN] photo.JPG -> Images/photo.JPG
+INFO: [DRY RUN] script.py -> Code/script.py
+INFO: [DRY RUN] song.mp3 -> Music/song.mp3
+DEBUG: Skipping .hidden
+DEBUG: Skipping Documents
+INFO: Moved data.xyz -> Others/data.xyz
+INFO: Moved notes.txt -> Documents/notes_1.txt
+INFO: Moved notes2.md -> Documents/notes2.md
+INFO: Moved photo.JPG -> Images/photo.JPG
+INFO: Moved script.py -> Code/script.py
+INFO: Moved song.mp3 -> Music/song.mp3
+Code: 1 file(s): script.py
+Documents: 2 file(s): notes_1.txt, notes2.md
+Images: 1 file(s): photo.JPG
+Music: 1 file(s): song.mp3
+Others: 1 file(s): data.xyz
+.hidden
+Code
+Code/script.py
+Documents
+Documents/notes.txt
+Documents/notes2.md
+Documents/notes_1.txt
+Images
+Images/photo.JPG
+Music
+Music/song.mp3
+Others
+Others/data.xyz
+Total size: 157 bytes = 0.15 KB

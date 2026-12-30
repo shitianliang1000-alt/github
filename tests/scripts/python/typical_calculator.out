@@ -1,0 +1,20 @@
+calc> = 7
+calc> = 9
+calc> = 512
+calc> = -4
+calc> = 2.5
+calc> = 1
+calc> = 5
+calc> = 25
+calc> = 7
+calc> Error: division by zero
+calc> Error (ParseError): unexpected end
+calc> Error (ParseError): missing )
+calc> Error (ParseError): unknown function foo
+calc> Error (ParseError): unknown variable y
+calc> Error (ParseError): unexpected 2
+calc> Error (ValueError): math domain error
+calc> = 1
+calc> calc> = 1500
+calc> Error (ParseError): unexpected '$'
+calc> Bye!

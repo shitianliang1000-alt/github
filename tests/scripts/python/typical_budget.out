@@ -1,0 +1,25 @@
+Created sample file 'expenses.csv'
+Loaded 9 expenses.
+Expense(2024-01-05, 'Food', 54.30) Expense(2024-03-15, 'Rent', 850.00)
+
+Expenses by category
+==================================================
+Rent                   2,550.00   92.4% ██████████████████
+Food                     128.25    4.6% 
+Transport                 58.40    2.1% 
+Entertainment             24.00    0.9% 
+--------------------------------------------------
+Total                  2,760.65
+
+Expenses by month
+==================================================
+March 2024               937.05   33.9% ██████
+January 2024             916.80   33.2% ██████
+February 2024            906.80   32.8% ██████
+--------------------------------------------------
+Total                  2,760.65
+
+Biggest expense: January rent (850.00) on Monday, 15 January 2024
+Average expense: 306.74
+--- errors
+Warning: skipping line 11: could not convert string to float: 'not a number'

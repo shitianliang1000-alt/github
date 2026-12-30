@@ -1,0 +1,31 @@
+[database] {'host': 'localhost', 'port': '5432', 'name': 'app_test', 'environment': 'test', 'debug': 'no', 'timeout': '30'}
+[mail] {'from': 'shop@example.com', 'debug': 'yes', 'recipients': 'ann@example.com, bob@example.com', 'timeout': '30'}
+5433 nobody True 30.0 app_test
+port: 5432 None
+Dear Ann,
+
+your order #0001 of 01 Mar 2024 has been shipped.
+Total: $12.50
+
+Dear Bob,
+
+your order #0002 of 02 Mar 2024 has been shipped.
+Total: $1,999.00
+
+Dear X,
+
+your order #$order of $date has been shipped.
+Total: $${total}
+
+2024-03-09T22:00:00-05:00 2024-03-10 12:00 JST 1710039600.0
+2024-03-10T02:00:00-05:00 2024-03-10 16:00 JST 1710054000.0
+2024-03-10T04:00:00-04:00 2024-03-10 17:00 JST 1710057600.0
+3 days until new year; Sunday is day 364, week 52 datetime.IsoCalendarDate(year=2024, week=52, weekday=7)
+Age: 34 | next monday: 2024-12-30
+Indented|  text|here
+* The quick brown fox jumps
+  over the lazy dog and runs
+  away from the angry bear.
+1 day, 2:03:04.500000 93784.5 1563 0:00:59 -1 day, 23:00:00 2024-01-01 10:00:00+02:00
+Sun Mar 31 00:00:00 2024 0001-01-01 00:00:00 9999-12-31 2024-02-29 19:05:00
+ValueError: day is out of range for month
