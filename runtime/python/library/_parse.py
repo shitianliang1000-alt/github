@@ -119,6 +119,9 @@ class _Tokens:
         self.i = 0
         self.line = 1
         self.base = 0
+        # The first character that Python has in its hands: it takes the next
+        # line to them as long as it is in a token.
+        self.held = 0
         # The brackets that are open, the f-strings that this is inside of,
         # and how far the open blocks are moved in.
         self.open = []
@@ -209,7 +212,9 @@ class _Tokens:
             if c == "\\":
                 col = i - self.base
                 if cs[i + 1] == "\n" and i + 1 < size:
-                    self.next_line(i + 1)
+                    self.i = i + 2
+                    self.line += 1
+                    self.base = i + 2
                     if self.i >= size:
                         if self.open:
                             self.finish(field)
@@ -217,8 +222,10 @@ class _Tokens:
                         self.line -= 1
                         self.stop("SyntaxError", "unexpected EOF while parsing", self.line, col + 1, -2, True)
                     continue
+                col = i - self.held
                 if i + 1 < size:
                     col += 1
+                col = min(col, len(self.lines[self.line - 1]) + 1)
                 self.stop(
                     "SyntaxError", "unexpected character after line continuation character",
                     self.line, col, -1, True)
@@ -279,6 +286,8 @@ class _Tokens:
         self.i = i + 1
         self.line += 1
         self.base = i + 1
+        if not self.inside:
+            self.held = i + 1
 
     def indent(self):
         """At the start of a line: how far it is moved in, and the tokens that
@@ -577,11 +586,13 @@ class _Tokens:
         out = ""
         # The start of what is not in `out` yet.
         start = self.i
+        # For Python what comes after a part in { } is not in the { } any more.
+        is_first = is_spec
         while True:
             i = self.i
             c = cs[i]
             if i >= size or c == "\n" and len(end) == 1:
-                if is_spec and len(end) == 1 and i < size:
+                if is_first and len(end) == 1 and i < size:
                     self.stop(
                         "SyntaxError",
                         "f-string: newlines are not allowed in format specifiers for single quoted f-strings",
@@ -611,7 +622,7 @@ class _Tokens:
             if c == "\n":
                 self.next_line(i)
                 continue
-            if (c == "{" or c == "}") and cs[i + 1] == c and not is_spec:
+            if (c == "{" and not is_first or c == "}" and not is_spec) and cs[i + 1] == c:
                 # {{ is a {.
                 out += cs[start:i + 1]
                 self.i = start = i + 2
@@ -634,7 +645,7 @@ class _Tokens:
             self.open.append(("{", self.line, i - self.base))
             self.add("{", "{", i)
             self.lex(len(self.open))
-            if self.bad is None and self.found[-1].k == "!":
+            while self.bad is None and self.found[-1].k == "!":
                 # What comes next is a name, and then : or }.
                 self.lex(len(self.open))
             if self.bad is not None:
@@ -651,6 +662,7 @@ class _Tokens:
             first_col = self.i - self.base
             out = ""
             start = self.i
+            is_first = False
         out += cs[start:self.i]
         if out:
             self.f_part(out, first, first_col, raw)
@@ -711,6 +723,16 @@ def _name_of(e):
     return _NAMES[type(e)]
 
 
+def _is_place(e):
+    # Whether a value can be put there: into a name, a part of something, or
+    # several of these.
+    if type(e) is List or type(e) is Tuple:
+        return all([_is_place(x) for x in e.elts])
+    if type(e) is Starred:
+        return _is_place(e.value)
+    return type(e) in (Name, Attribute, Subscript)
+
+
 def _bad_target(e, in_for):
     """The part of what gets a value that cannot, or None."""
     k = type(e)
@@ -756,7 +778,6 @@ class _Parser:
         self.n = len(self.toks) - 1
         self.failed = 0
         self.error = None
-        self.far = 0
         self.again = False
         self.second = False
         self.memo = {}
@@ -768,8 +789,9 @@ class _Parser:
     # Moving on
 
     def go(self, at):
-        self.at = at
-        self.t = self.toks[at]
+        if self.failed < 2:
+            self.at = at
+            self.t = self.toks[at]
 
     def advance(self):
         if self.at == self.n:
@@ -780,9 +802,12 @@ class _Parser:
             self.most = self.at
         if self.second and self.t.k == "bad" and self.failed == 0:
             # Python reads a token when it needs one, and stops here.
-            self.failed = 2
-            self.error = self.x.bad
-            self.go(self.n)
+            self.stop(self.x.bad)
+
+    def stop(self, bad):
+        self.go(self.n)
+        self.failed = 2
+        self.error = bad
 
     def next_kind(self):
         if self.at + 1 > self.n:
@@ -797,35 +822,33 @@ class _Parser:
             i -= 1
         return self.toks[i if i > 0 else 0]
 
-    def look(self):
-        # Python has seen the tokens up to this one.
-        if self.far < self.at < self.n:
-            self.far = self.at
-
     def miss(self):
         """This token does not fit."""
         if self.failed == 0:
             self.failed = 1
-            self.look()
             self.go(self.n)
         return _BAD
 
     def found(self, a, z, text):
         """A mistake was found, from the token or node a to z."""
         if self.failed == 0:
-            self.look()
-            self.failed = 2
             line, col = self.start_of(a)
             end_line, end_col = self.end_of(z)
-            self.error = _Bad("SyntaxError", text, line, col, end_line, end_col)
-            self.go(self.n)
+            self.stop(_Bad("SyntaxError", text, line, col, end_line, end_col))
         return _BAD
 
     def found_there(self, text):
         """The same at the last token that was seen."""
-        self.look()
-        t = self.toks[self.far]
+        t = self.toks[self.most]
         return self.found(t, t, text)
+
+    def found_from(self, a, text):
+        """The same from the token a to where the reader is."""
+        t = self.toks[self.most]
+        if self.failed == 0:
+            line, col = self.start_of(a)
+            self.stop(_Bad("SyntaxError", text, line, col, t.end_line, t.end_col - 1))
+        return _BAD
 
     def need(self, k):
         if self.t.k == k:
@@ -971,7 +994,7 @@ class _Parser:
     def explain(self, rule):
         """Finds out what is wrong with what does not fit."""
         bad = self.x.bad
-        far = self.far
+        far = self.most
         if self.failed == 1 and self.toks[far].k != "bad":
             self.failed = 0
             self.again = True
@@ -982,7 +1005,7 @@ class _Parser:
         if self.error is bad and bad is not None:
             return bad
         t = self.toks[far]
-        if self.failed != 2 and self.toks[self.far].k != "bad":
+        if self.failed != 2 and self.toks[self.most].k != "bad":
             if t.k == "indent":
                 return _Bad("IndentationError", "unexpected indent", t.line, t.end_col - 1, t.line, -2)
             if t.k == "dedent":
@@ -991,7 +1014,7 @@ class _Parser:
         # it was reached, and a bracket that is open to the end only when it
         # is on a line before this one.
         if bad is not None:
-            t2 = self.toks[self.far]
+            t2 = self.toks[self.most]
             if t2.k == "bad" or bad.wins == "always":
                 return bad
             if bad.wins == "weak" and self.x.open:
@@ -999,7 +1022,6 @@ class _Parser:
             if bad.wins == "later" and t2.line > bad.line:
                 # Not when Python has already seen the end.
                 x = self.x
-                t2 = self.toks[self.most]
                 if t2.end_line < len(x.lines) or t2.end_col < len(x.lines[-1]):
                     return bad
         if self.failed == 2:
@@ -1143,6 +1165,8 @@ class _Parser:
                 if self.failed > 0:
                     return e
             self.go(at)
+            if self.starts_fixed():
+                return self.expression()
             e = self.attempt(self.bits_or)
             if self.failed > 0:
                 return e
@@ -1155,15 +1179,28 @@ class _Parser:
                     if type(e) is Name and a.k == "name":
                         return self.found(
                             a, b, "invalid syntax. Maybe you meant '==' or ':=' instead of '='?")
-                    is_fixed = type(e) is Constant and (e.value is None or e.value is True or e.value is False)
-                    if type(e) not in (List, Tuple, GeneratorExp) and not is_fixed:
-                        return self.found(
-                            e, e, "cannot assign to " + _name_of(e) + " here. Maybe you meant '==' instead of '='?")
+                    return self.found(
+                        e, e, "cannot assign to " + _name_of(e) + " here. Maybe you meant '==' instead of '='?")
             self.go(at)
         e = self.expression()
         if self.t.k == ":=":
             return self.miss()
         return e
+
+    def starts_fixed(self):
+        """Whether a list, a tuple, a generator, True, False or None starts
+        here."""
+        a = self.t
+        if a.k == "None" or a.k == "True" or a.k == "False":
+            return True
+        if a.k != "(" and a.k != "[":
+            return False
+        at = self.at
+        e = self.attempt(self.atom)
+        if self.failed > 0:
+            return True
+        self.go(at)
+        return type(e) in (List, Tuple, GeneratorExp) and self.start_of(e) == self.start_of(a)
 
     def disjunction(self):
         if self.second:
@@ -1213,8 +1250,8 @@ class _Parser:
             k = self.t.k
             if k == "not":
                 if self.next_kind() != "in":
-                    if self.at >= self.far and self.failed == 0:
-                        self.far = self.at + 1
+                    if self.at >= self.most and self.failed == 0:
+                        self.most = self.at + 1
                     break
                 self.advance()
                 k = "not in"
@@ -1270,16 +1307,16 @@ class _Parser:
                 else:
                     self.go(at)
 
-    def factor(self):
+    def factor(self, after_sign=False):
         a = self.t
         if a.k in _UNARY:
             self.advance()
-            if self.again and self.t.k == "not":
+            if self.again and self.t.k == "not" and not after_sign:
                 t = self.t
-                e = self.attempt(self.inversion)
-                if self.failed == 0 and e is not None:
-                    return self.found(t, e, "'not' after an operator must be parenthesized")
-            e = self.factor()
+                self.advance()
+                e = self.factor()
+                return self.found(t, e, "'not' after an operator must be parenthesized")
+            e = self.factor(True)
             return self.made(UnaryOp(_UNARY[a.k](), e), a)
         e = self.awaited()
         if self.t.k != "**":
@@ -1309,9 +1346,10 @@ class _Parser:
         # is a comprehension, and sees the mistakes in it.
         at = self.at
         self.advance()
-        while self.attempt(self.star_named_expression) is not None and self.failed == 0:
-            if not self.accept(","):
-                break
+        self.look_at_star("")
+        e = self.attempt(self.star_named_expression)
+        if e is not None and self.failed == 0:
+            self.attempt(lambda: self.more_items(e, "]"))
         if self.failed == 0:
             self.go(at)
 
@@ -1393,9 +1431,10 @@ class _Parser:
                 step = self.expression()
         return self.made(Slice(lo, hi, step), a)
 
-    def arguments(self):
+    def arguments(self, later=False):
         """What is between ( and ) of a call: the arguments, those with names,
-        and whether the only one is a generator without brackets."""
+        and whether the only one is a generator without brackets. `later`: only
+        what comes after an argument that is in the wrong place."""
         args = []
         kws = []
         is_bare = False
@@ -1403,7 +1442,7 @@ class _Parser:
         while self.t.k != ")" and self.failed == 0:
             a = self.t
             if a.k == "*":
-                args.append(self.star_argument(a, kws))
+                args.append(self.star_argument(a, kws, later))
             elif a.k == "**":
                 self.advance()
                 e = self.expression()
@@ -1413,10 +1452,10 @@ class _Parser:
                 self.advance()
                 sign = self.t
                 self.advance()
-                if self.again and (self.t.k == "," or self.t.k == ")"):
+                if self.again and not later and (self.t.k == "," or self.t.k == ")"):
                     self.found(a, sign, "expected argument value expression")
                 e = self.expression()
-                if self.again and self.t.k == "for" and self.failed == 0:
+                if self.again and not later and self.t.k == "for" and self.failed == 0:
                     if self.attempt(self.comprehension) is not None and self.failed == 0:
                         self.found(a, sign, "invalid syntax. Maybe you meant '==' or ':=' instead of '='?")
                 kws.append(self.made(keyword(a.v, e), a))
@@ -1439,7 +1478,12 @@ class _Parser:
                         if self.at == start + 1 or self.toks[self.at - 1].k == a.k:
                             self.found(a, self.t, "cannot assign to " + a.k)
                     self.found(e, self.t, 'expression cannot contain assignment, perhaps you meant "=="?')
-                if self.t.k == "for" or self.t.k == "async":
+                if self.t.k == "async" and self.next_kind() != "for":
+                    # Python looks at what follows only when a generator can
+                    # be here.
+                    if self.at == self.most and (self.again or not args and not kws):
+                        self.most += 1
+                elif (self.t.k == "for" or self.t.k == "async") and not later:
                     if (args or kws) and not self.again:
                         self.miss()
                         break
@@ -1450,19 +1494,33 @@ class _Parser:
                         if self.again:
                             f = fors[-1]
                             z = f.ifs[-1] if f.ifs else f.iter
+                            if not args and not kws:
+                                # Python looks at the other arguments first.
+                                self.advance()
+                                self.arguments(True)
+                                if self.failed == 1:
+                                    self.failed = 0
                             self.found(e, z, "Generator expression must be parenthesized")
                         self.miss()
                         break
                     e = self.made(GeneratorExp(e, fors), a)
                     is_bare = True
                 if kws:
-                    self.after_keywords(kws)
+                    self.after_keywords(kws, later)
                 args.append(e)
             if not self.accept(","):
                 break
+        if self.again and not later and self.t.k == "for":
+            # As in f(a, b, **c for d in e): Python shows the last of a and b.
+            fors = self.attempt(self.comprehension)
+            if fors is not None and self.failed == 0 and len(args) > 1:
+                f = fors[-1]
+                self.found(
+                    args[-1], f.ifs[-1] if f.ifs else f.iter,
+                    "Generator expression must be parenthesized")
         return args, kws, is_bare
 
-    def star_argument(self, a, kws):
+    def star_argument(self, a, kws, later):
         self.advance()
         if self.again:
             e = self.attempt(self.expression)
@@ -1473,13 +1531,14 @@ class _Parser:
         self.no_value_for(a, "iterable argument unpacking")
         for x in kws:
             if x.arg is None:
-                if self.again and self.failed == 0:
+                if self.again and not later and self.failed == 0:
                     i = self.at
                     while self.toks[i].line > a.line or self.toks[i].line == a.line and self.toks[i].col >= a.col:
                         i -= 1
-                    self.found(
-                        self.toks[i], self.last(),
-                        "iterable argument unpacking follows keyword argument unpacking")
+                    while self.accept(",") and self.accept("*"):
+                        self.attempt(self.expression)
+                    self.found_from(
+                        self.toks[i], "iterable argument unpacking follows keyword argument unpacking")
                 elif self.failed == 0:
                     self.miss()
         return self.made(Starred(e, Load()), a)
@@ -1492,22 +1551,19 @@ class _Parser:
                 self.found(a, b, "cannot assign to " + what)
             self.miss()
 
-    def after_keywords(self, kws):
+    def after_keywords(self, kws, later):
         # An argument without a name after those with names.
-        if self.again:
+        if self.again and not later:
             text = "positional argument follows keyword argument"
             for x in kws:
                 if x.arg is None:
                     text += " unpacking"
                     break
             # The place is after the arguments that follow.
-            while self.accept(",") and self.t.k != ")":
-                if self.t.k == "*" or self.t.k == "**":
-                    self.advance()
-                if self.attempt(self.expression) is None or self.failed > 0:
-                    break
-                if self.accept("="):
-                    self.attempt(self.expression)
+            if self.accept(","):
+                self.arguments(True)
+                if self.failed == 1:
+                    self.failed = 0
             self.found_there(text)
         self.go(self.at - 1)
         self.miss()
@@ -1524,18 +1580,22 @@ class _Parser:
     def comprehension(self):
         """for … in … if …, one or more."""
         fors = []
+        if self.t.k == "async" and self.next_kind() != "for":
+            self.advance()
+            self.miss()
+            return fors
         while self.t.k == "for" or self.t.k == "async" and self.next_kind() == "for":
             wait = self.accept("async")
             self.advance()
             at = self.at
-            target = self.target_list() if self.again else self.partly(self.target_list)
+            target = self.attempt(self.target_list) if self.again else self.partly(self.target_list)
             if self.failed == 0:
-                if target is None:
+                if target is None and not self.again:
                     self.go(at)
                     target = self.target_list()
-                elif self.t.k != "in":
+                elif target is not None and self.t.k != "in" and self.toks[at].k != "*":
                     self.found_there("'in' expected after for-loop variables")
-            if self.failed == 0 and _bad_target(target, True) is not None:
+            if self.failed == 0 and (target is None or not _is_place(target)):
                 if self.again:
                     self.go(at)
                     e = self.attempt(self.star_expressions)
@@ -1553,6 +1613,18 @@ class _Parser:
                 break
             fors.append(comprehension(_stored(target), iter_, ifs, int(wait)))
         return fors
+
+    def is_second_star(self, in_lambda, close):
+        """Whether a parameter without a value, or a comma, comes after this
+        *."""
+        at = self.at
+        self.advance()
+        fits = self.t.k == ","
+        if self.t.k == "name":
+            self.attempt(lambda: self.parameter(in_lambda))
+            fits = self.t.k == "," or self.t.k == close
+        self.go(at)
+        return fits and self.failed == 0
 
     def parameters(self, close):
         """The parameters of a lambda, or of a function up to )."""
@@ -1587,7 +1659,7 @@ class _Parser:
                     self.found(self.t, self.t, "expected comma between / and *")
             elif t.k == "*":
                 if star is not None:
-                    if self.again:
+                    if self.again and self.is_second_star(in_lambda, close):
                         self.found(t, t, "* argument may appear only once")
                     self.miss()
                     break
@@ -1730,11 +1802,12 @@ class _Parser:
             self.advance()
             e = self.attempt(self.expression)
             if e is not None and self.failed == 0:
+                z = self.last()
                 if self.t.k == "for" or self.t.k == "async":
                     if self.attempt(self.comprehension) is not None and self.failed == 0:
-                        self.found(t, e, "iterable unpacking cannot be used in comprehension")
+                        self.found(t, z, "iterable unpacking cannot be used in comprehension")
                 elif close == ")" and self.t.k == ")":
-                    self.found(t, e, "cannot use starred expression here")
+                    self.found(t, z, "cannot use starred expression here")
             elif self.failed == 0:
                 self.found_there("Invalid star expression")
             if self.failed == 0:
@@ -1828,8 +1901,10 @@ class _Parser:
                 self.advance()
                 ks.append(None)
                 vs.append(self.bits_or())
-                if self.again and self.t.k in ("for", "async") and self.failed == 0:
-                    return self.found(t, t, "dict unpacking cannot be used in dict comprehension")
+                if self.again and len(ks) == 1 and self.t.k in ("for", "async") and self.failed == 0:
+                    if self.attempt(self.comprehension) is not None and self.t.k == "}":
+                        return self.found(t, t, "dict unpacking cannot be used in dict comprehension")
+                    self.miss()
             else:
                 ks.append(self.expression())
                 vs.append(self.dict_value())
@@ -1846,7 +1921,7 @@ class _Parser:
         """A pair of a dictionary that is not the first one does not fit:
         Python looks at once for what is missing, and not only when it reads
         again."""
-        was = self.again, self.second, self.far
+        was = self.again, self.second
         self.again = False
         self.second = True
         self.failed = 0
@@ -1858,18 +1933,15 @@ class _Parser:
             if self.t.k != ":":
                 if self.failed == 0:
                     line, col = self.end_of(e)
-                    self.look()
-                    self.failed = 2
-                    self.error = _Bad(
-                        "SyntaxError", "':' expected after dictionary key", line, col - 1, line, -1)
-                    self.go(self.n)
+                    self.stop(_Bad(
+                        "SyntaxError", "':' expected after dictionary key", line, col - 1, line, -1))
             else:
                 self.look_at_value()
-        self.again, self.second, self.far = was
+        self.again, self.second = was
         return self.miss()
 
     def dict_value(self):
-        if self.again and self.t.k == ":":
+        if self.t.k == ":":
             self.look_at_value()
         self.need(":")
         return self.expression()
@@ -1887,8 +1959,7 @@ class _Parser:
             t = self.t
             self.advance()
             if self.attempt(self.bits_or) is not None and self.failed == 0:
-                self.look()
-                self.found(t, self.toks[self.far], "cannot use a starred expression in a dictionary value")
+                self.found_from(t, "cannot use a starred expression in a dictionary value")
             if self.failed == 0:
                 self.go(at)
 
@@ -1932,12 +2003,16 @@ class _Parser:
             if kind is not None and kind != this_kind:
                 is_mixed = True
             kind = this_kind
-            self.advance()
-            if t.k == "fstart":
+            if t.k != "fstart":
+                parts.append((t, self.decoded(t, kind == "bytes")))
+                self.advance()
+            else:
                 is_f = True
+                self.advance()
+                first = len(parts)
                 while self.t.k != "fend" and self.failed == 0:
                     if self.t.k == "ftext":
-                        parts.append((self.t, self.decoded(self.t, False)))
+                        parts.append((self.t, None))
                         self.advance()
                     elif self.t.k == "{":
                         self.field(parts)
@@ -1945,9 +2020,13 @@ class _Parser:
                         self.miss()
                 if self.failed > 0:
                     return self.miss()
+                # Python looks at the texts when it has seen the end.
+                end = self.toks[self.most]
+                for i in range(first, len(parts)):
+                    x = parts[i]
+                    if type(x) is tuple and x[1] is None:
+                        parts[i] = (x[0], self.decoded(x[0], False, end))
                 self.advance()
-            else:
-                parts.append((t, self.decoded(t, kind == "bytes")))
         if self.failed > 0:
             return _BAD
         if is_mixed:
@@ -2073,19 +2152,22 @@ class _Parser:
         out.append(lines[z.line - 1][:z.col])
         return "\n".join(out)
 
-    def decoded(self, t, is_bytes):
-        """What a text in the program stands for."""
+    def decoded(self, t, is_bytes, place=None):
+        """What a text in the program stands for. `place`: where mistakes are
+        shown, if not there."""
         text = t.v
+        if place is None:
+            place = t
         if is_bytes and not text.isascii():
             self.found(t, t, "bytes can only contain ASCII literal characters")
             return b""
         if not t.raw and "\\" in text:
-            text = self.unescaped(t, text, is_bytes)
+            text = self.unescaped(t, text, is_bytes, place)
         if is_bytes:
             return text.encode("latin-1")
         return text
 
-    def unescaped(self, t, text, is_bytes):
+    def unescaped(self, t, text, is_bytes, place):
         out = []
         n = len(text)
         start = 0
@@ -2115,13 +2197,13 @@ class _Parser:
                     i += 1
                 if i < first + 2 + size:
                     if is_bytes:
-                        self.found(t, t, "(value error) invalid \\x escape at position " + str(first))
+                        self.found(place, place, "(value error) invalid \\x escape at position " + str(first))
                     else:
-                        self.cannot_decode(t, text, first, i, "truncated \\" + ch + "X" * size + " escape")
+                        self.cannot_decode(place, text, first, i, "truncated \\" + ch + "X" * size + " escape")
                     return ""
                 v = int(text[first + 2:i], 16)
                 if v > 0x10FFFF:
-                    self.cannot_decode(t, text, first, i, "illegal Unicode character")
+                    self.cannot_decode(place, text, first, i, "illegal Unicode character")
                     return ""
                 out.append(chr(v))
             elif ch == "N" and not is_bytes:
@@ -2129,7 +2211,7 @@ class _Parser:
                 if text[i:i + 1] != "{" or end < i + 2:
                     if text[i:i + 1] == "{":
                         i = i + 1 if end >= 0 else n
-                    self.cannot_decode(t, text, first, i, "malformed \\N character escape")
+                    self.cannot_decode(place, text, first, i, "malformed \\N character escape")
                     return ""
                 raise NotImplementedError("Lang does not know characters by their names yet: use \\u and their number")
             else:
@@ -2137,7 +2219,6 @@ class _Parser:
                     self.x.notes.append((t.line, "invalid escape sequence '\\" + ch + "'"))
                 out.append("\\" + ch)
             start = i
-
 
     def cannot_decode(self, t, text, first, end, what):
         # For Python a letter that is not in ASCII is \\U and its number.

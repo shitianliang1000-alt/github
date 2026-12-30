@@ -72,3 +72,16 @@ for a in [(), ("1",), ("1", "x"), ("1", "x", "eval"), ("1", "x", "foo"), (5, "x"
     except BaseException as x: print(type(x).__name__, "|", x)
 c = compile("a + b.c(d, e=f) + [x.y for x in z if w][0]", "file name", "eval"); print(c.co_names, c.co_name, c.co_filename, c.co_firstlineno, c.co_argcount, c.co_varnames, c.co_flags, c.co_nlocals, c.co_freevars); print(eval(c, {"a": 1, "b": type("B", (), {"c": staticmethod(lambda d, e: d + e)}), "d": 2, "f": 3, "z": [type("Y", (), {"y": 7})], "w": 1}))
 t(c); t(c, {}, {}); print(repr(compile("1", "q", "eval"))[:20])
+
+# Braces in the formats of formats: Python's own reader and that of eval.
+x = 5; y = ">"; w = 10; z = 3
+class F:
+    def __format__(self, spec): return "<" + spec + ">"
+f = F()
+print(f"{f:{y}{{z}}}|")
+print(f"{f:a{{z}}}|")
+print(f"{f:{y}{w}{z}}|{x:{y}{w}}|{x:{'<'}{w}}|")
+print(f"{f:{y!r:>{w}}}|")
+print(f"{f:%Y-%m-%d {w}:{z}}|")
+print(eval("f'{f:{y}{{z}}}|'"))
+print(eval("f'{f:a{{z}}}|'"))

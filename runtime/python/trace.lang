@@ -742,8 +742,9 @@ fn add_frame(info, place, line) {
   }
 }
 
-# Reads the lines from a to b of a file: 16 bytes for each, where its
-# characters are and how many, without spaces at the end.
+# Reads the lines from a to b of a file: 24 bytes for each, where its
+# characters are, how many, without spaces at the end, and the text that they
+# are in, so that it stays in memory.
 fn read_lines(file, a, b) {
   p = load(file + 8)
   end = p + load(file + 16)
@@ -754,7 +755,7 @@ fn read_lines(file, a, b) {
     }
     p += 1
   }
-  LINES = core.alloc(16 * (b - a + 1))
+  LINES = core.alloc(24 * (b - a + 1))
   MANY_LINES = 0
   while n <= b and p <= end {
     q = p
@@ -772,8 +773,9 @@ fn read_lines(file, a, b) {
       }
       size -= 1
     }
-    store(LINES + 16 * MANY_LINES, texts.chars(t))
-    store(LINES + 16 * MANY_LINES + 8, size)
+    store(LINES + 24 * MANY_LINES, texts.chars(t))
+    store(LINES + 24 * MANY_LINES + 8, size)
+    store(LINES + 24 * MANY_LINES + 16, t)
     MANY_LINES += 1
     n += 1
     p = q + 1
@@ -781,8 +783,8 @@ fn read_lines(file, a, b) {
 }
 
 fn spaces_at_start(i) {
-  p = load(LINES + 16 * i)
-  n = load(LINES + 16 * i + 8)
+  p = load(LINES + 24 * i)
+  n = load(LINES + 24 * i + 8)
   k = 0
   while k < n {
     c = load32(p + 4 * k)
@@ -800,10 +802,10 @@ fn margin() {
   k = -1
   first = 0
   for i in 0..<MANY_LINES {
-    if load(LINES + 16 * i + 8) == 0 {
+    if load(LINES + 24 * i + 8) == 0 {
       continue
     }
-    p = load(LINES + 16 * i)
+    p = load(LINES + 24 * i)
     m = spaces_at_start(i)
     if k < 0 {
       k = m
@@ -827,9 +829,9 @@ fn margin() {
 
 # How much room the first n characters of a line take on the screen.
 fn width(i, n) {
-  p = load(LINES + 16 * i)
-  if n > load(LINES + 16 * i + 8) {
-    n = load(LINES + 16 * i + 8)
+  p = load(LINES + 24 * i)
+  if n > load(LINES + 24 * i + 8) {
+    n = load(LINES + 24 * i + 8)
   }
   w = 0
   for j in 0..<n {
@@ -858,9 +860,9 @@ var Z_COLUMN = 0
 fn add_code(p, line) {
   cut = margin()
   for i in 0..<MANY_LINES {
-    if load(LINES + 16 * i + 8) > 0 {
-      store(LINES + 16 * i, load(LINES + 16 * i) + 4 * cut)
-      store(LINES + 16 * i + 8, load(LINES + 16 * i + 8) - cut)
+    if load(LINES + 24 * i + 8) > 0 {
+      store(LINES + 24 * i, load(LINES + 24 * i) + 4 * cut)
+      store(LINES + 24 * i + 8, load(LINES + 24 * i + 8) - cut)
     }
   }
   last = MANY_LINES - 1
@@ -911,8 +913,8 @@ fn positive(n) {
 }
 
 fn is_blank(i, k) {
-  p = load(LINES + 16 * i)
-  n = load(LINES + 16 * i + 8)
+  p = load(LINES + 24 * i)
+  n = load(LINES + 24 * i + 8)
   while k < n {
     if not letters.is_space(load32(p + 4 * k)) {
       return false
@@ -935,8 +937,8 @@ fn is_shown(i) {
 
 fn add_one_line(i) {
   write("    ")
-  n = load(LINES + 16 * i + 8)
-  core.sb_chars(SB, load(LINES + 16 * i), n)
+  n = load(LINES + 24 * i + 8)
+  core.sb_chars(SB, load(LINES + 24 * i), n)
   end_line()
   if MARKS == 0 {
     return 0

@@ -1,6 +1,9 @@
 """eval and compile for texts that a program makes or gets while it runs: the
 tree of an expression (_parse.py) becomes functions, one for each node, that
-call each other. Statements other than expressions are not there yet."""
+call each other. Statements other than expressions are not there yet.
+
+As in Python, such a text can do all that the program can: give eval only
+texts whose maker is trusted, and read data with ast.literal_eval."""
 
 import builtins
 import sys
@@ -72,12 +75,13 @@ class _Scope:
     """What names mean while the functions are made. kind: 0 for the
     expression itself, 1 for a lambda, 2 for a generator, and 3 for the other
     comprehensions, which are a part of what is around them. own: its
-    variables, asked: those that := made in it."""
+    variables, asked: those that := made in it, node: the comprehension."""
 
-    __slots__ = ("kind", "up", "code", "own", "asked", "full")
+    __slots__ = ("kind", "up", "code", "own", "asked", "full", "node")
 
-    def __init__(self, kind, up, code, full=""):
+    def __init__(self, kind, up, code, full="", node=None):
         self.kind = kind
+        self.node = node
         self.up = up
         self.code = code
         self.own = {}
@@ -284,7 +288,7 @@ def _named(node, scope):
         owner = owner.up
         far += 1
     if name == "__debug__":
-        _wrong(node, scope, "cannot assign to __debug__")
+        _wrong(node.target, scope, "cannot assign to __debug__")
     value = _make(node.value, scope)
     if owner.kind == 0:
         _note_name(name, scope)
@@ -740,7 +744,7 @@ def _comprehension(node, scope):
     kind = type(node)
     is_generator = kind is GeneratorExp
     first = _make_iter(node.generators[0], scope)
-    inner = _Scope(2 if is_generator else 3, scope, scope.code)
+    inner = _Scope(2 if is_generator else 3, scope, scope.code, "", node)
     if is_generator:
         around = scope
         while around.kind == 3:
@@ -854,16 +858,20 @@ def _each_later(env, clauses, i, items, item):
 def _yield(node, scope):
     what = "'yield from'" if type(node) is YieldFrom else "'yield'"
     if scope.kind > 1:
-        kinds = {2: "generator expression", 3: "comprehension"}
-        _wrong(node, scope, "'yield' inside " + kinds[scope.kind])
+        kinds = {
+            GeneratorExp: "generator expression", ListComp: "list comprehension",
+            SetComp: "set comprehension", DictComp: "dict comprehension"}
+        _wrong(node, scope, "'yield' inside " + kinds[type(scope.node)])
     if scope.kind == 0:
         _wrong(node, scope, what + " outside function")
     raise NotImplementedError("Lang has no yield in expressions for eval yet")
 
 
 def _await(node, scope):
-    while scope.kind == 3:
-        scope = scope.up
+    if scope.kind == 3:
+        _wrong(scope.node, scope, "asynchronous comprehension outside of an asynchronous function")
+    if scope.kind == 2:
+        raise NotImplementedError("await is not supported by Lang yet")
     if scope.kind == 0:
         _wrong(node, scope, "'await' outside function")
     _wrong(node, scope, "'await' outside async function")

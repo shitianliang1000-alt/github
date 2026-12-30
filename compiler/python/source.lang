@@ -39,7 +39,7 @@ let SIGNS = {
   "^": "^", "@": "@", "!": "!", "==": "==", "!=": "!=", "<=": "<=",
   ">=": ">=", "<<": "<<", ">>": ">>", "**": "**", "+=": "+=", "-=": "-=",
   "*=": "*=", "/=": "/=", "%=": "%=", "&=": "&=", "|=": "|=", "^=": "^=",
-  "//": "//", "@=": "@=", "->": "->", ":=": ":=", "<>": "<>",
+  "//": "//", "@=": "@=", "->": "->", ":=": ":=",
   "<<=": "<<=", ">>=": ">>=", "**=": "**=", "//=": "//=", "...": "..."
 }
 let CLOSES = {"(": ")", "[": "]", "\{": "}"}
@@ -144,9 +144,10 @@ fn tokens(s, text) {
   }
   x = {
     s: s, text: text, cs: cs, size: len(cs), found: [], bad: nil,
-    # Where this is: the character, its line, and the one before the line's
-    # first.
-    i: 1, line: 1, base: 0,
+    # Where this is: the character, its line, the one before the line's first,
+    # and the one before the first that Python has in its hands: it takes the
+    # next line to them as long as it is in a token.
+    i: 1, line: 1, base: 0, held: 0,
     # The brackets that are open: {sign, line, col}, the f-strings that this
     # is inside of: {quote, quotes}, and how far the open blocks are moved in.
     open: [], inside: [], marks: [0], tabs: [0]
@@ -169,13 +170,15 @@ fn add(x, k, v, from) {
 
 # Something is wrong that the grammar cannot tell. The first one counts. If
 # there is also something in front of it that does not fit the grammar, it
-# is said when `wins` is "always" and not when it is "never" (then it is
-# weak, or in an f-string).
+# is said when `wins` is "always" and not when it is "weak" or "never" (in
+# an f-string).
 fn stop(x, kind, text, line, col, weak = false) {
   if x.bad == nil {
     wins = "always"
-    if weak or len(x.inside) > 0 {
+    if len(x.inside) > 0 {
       wins = "never"
+    } else if weak {
+      wins = "weak"
     }
     x.bad = {
       kind: kind, text: text, line: line, col: col, end_line: line, end_col: col + 1, wins: wins
@@ -214,7 +217,7 @@ fn lex(x, field) {
     }
     x.i = i
     if i > x.size {
-      finish(x, field)
+      finish(x, field, comment)
       break
     }
     if starts_name(c) {
@@ -253,9 +256,8 @@ fn lex(x, field) {
     }
     if c == 10 {
       if len(x.open) > 0 or field != nil {
-        x.i = i + 1
-        x.line += 1
-        x.base = i
+        comment = 0
+        next_line(x, i)
         continue
       }
       n = len(x.found)
@@ -264,11 +266,10 @@ fn lex(x, field) {
         if comment == 0 {
           comment = i
         }
+        x.i = i + 1
         add(x, "newline", "", comment)
       }
-      x.i = i + 1
-      x.line += 1
-      x.base = i
+      next_line(x, i)
       fresh = true
       continue
     }
@@ -287,15 +288,33 @@ fn lex(x, field) {
         x.line += 1
         x.base = i + 1
         if x.i > x.size {
-          stop(x, "SyntaxError", "unexpected EOF while parsing", x.line - 1, len(x.s.lines[x.line - 1]), true)
+          if len(x.open) > 0 {
+            finish(x, field, 0)
+            break
+          }
+          line = x.s.lines[x.line - 1]
+          col = len(line)
+          if trim(line) == "\\" and is_new(x) {
+            # Nowhere.
+            col = -1
+          }
+          stop(x, "SyntaxError", "unexpected EOF while parsing", x.line - 1, col, true)
         }
         continue
       }
       if i + 1 > x.size {
-        stop(x, "SyntaxError", "unexpected EOF while parsing", x.line, i - x.base, true)
+        if len(x.open) > 0 {
+          finish(x, field, 0)
+          break
+        }
+        col = i - x.base
+        if trim(x.s.lines[x.line]) == "\\" and is_new(x) {
+          col = -1
+        }
+        stop(x, "SyntaxError", "unexpected EOF while parsing", x.line, col, true)
         continue
       }
-      stop(x, "SyntaxError", "unexpected character after line continuation character", x.line, i - x.base, true)
+      stop(x, "SyntaxError", "unexpected character after line continuation character", x.line, i - x.held, true)
       continue
     }
     # A sign.
@@ -367,6 +386,22 @@ fn lex(x, field) {
   }
 }
 
+# Whether a statement starts here.
+fn is_new(x) {
+  n = len(x.found)
+  return n == 0 or x.found[n].k in ["newline", "indent", "dedent"]
+}
+
+# The line ends at character i, and not in a token.
+fn next_line(x, i) {
+  x.i = i + 1
+  x.line += 1
+  x.base = i
+  if len(x.inside) == 0 {
+    x.held = i
+  }
+}
+
 fn pop_open(x, field) {
   if len(x.open) == 0 or field != nil and len(x.open) <= field {
     return nil
@@ -432,6 +467,8 @@ fn indent(x) {
     # The same with tabs that are one place wide: if the two ways to count
     # disagree about a line, it is not clear what it belongs to.
     other = 0
+    # Where a \ is among these spaces, the first one says how far.
+    held = 0
     while true {
       c = cs[i]
       if c == 32 {
@@ -443,10 +480,27 @@ fn indent(x) {
       } else if c == 12 {
         col = 0
         other = 0
+      } else if c == 92 {
+        if held == 0 {
+          held = col
+        }
+        if cs[i + 1] != 10 or i + 1 >= x.size {
+          # The reader of tokens says what is wrong with it.
+          x.i = i
+          return true
+        }
+        i += 1
+        x.line += 1
+        x.base = i
+        x.held = i
       } else {
         break
       }
       i += 1
+    }
+    if held > 0 {
+      col = held
+      other = held
     }
     if c == 35 {
       while i <= x.size and cs[i] != 10 {
@@ -464,9 +518,7 @@ fn indent(x) {
     if c != 10 {
       break
     }
-    x.i = i + 1
-    x.line += 1
-    x.base = i
+    next_line(x, i)
   }
   x.i = i
   n = len(x.marks)
@@ -515,19 +567,11 @@ fn mixed(x) {
   stop(x, "TabError", "inconsistent use of tabs and spaces in indentation", x.line, 0, true)
 }
 
-# The end of the program.
-fn finish(x, field) {
+# The end of the program: `comment` is where the one in the last line is.
+fn finish(x, field, comment) {
   if len(x.open) > 0 {
-    b = x.open[len(x.open)]
     if x.bad == nil {
-      wins = "later"
-      if len(x.inside) > 0 {
-        wins = "never"
-      }
-      x.bad = {
-        kind: "SyntaxError", text: "'" + b.sign + "' was never closed", line: b.line, col: b.col,
-        end_line: b.line, end_col: b.col + 1, wins: wins
-      }
+      x.bad = never_closed(x)
     }
     push(x.found, new_token("bad", "", x.line, 0, x.line, 0))
     return nil
@@ -535,7 +579,11 @@ fn finish(x, field) {
   n = len(x.found)
   if n > 0 and not (x.found[n].k in ["newline", "dedent", "indent"]) {
     # The last line has no end of line.
-    t = new_token("newline", "", x.line, x.size - x.base, x.line, x.size - x.base + 1)
+    from = x.size
+    if comment > 0 {
+      from = comment - 1
+    }
+    t = new_token("newline", "", x.line, from - x.base, x.line, x.size - x.base + 1)
     push(x.found, t)
   } else if x.line > 1 and x.size == x.base {
     x.line -= 1
@@ -545,6 +593,18 @@ fn finish(x, field) {
     push(x.found, new_token("dedent", "", x.line, -1, x.line, -1))
   }
   push(x.found, new_token("end", "", x.line, -1, x.line, -1))
+}
+
+fn never_closed(x) {
+  b = x.open[len(x.open)]
+  wins = "later"
+  if len(x.inside) > 0 {
+    wins = "never"
+  }
+  return {
+    kind: "SyntaxError", text: "'" + b.sign + "' was never closed", line: b.line, col: b.col,
+    end_line: b.line, end_col: b.col + 1, wins: wins
+  }
 }
 
 # ---------------------------------------------------------------- numbers
@@ -640,7 +700,7 @@ fn number(x) {
     add(x, "num", x.text[from..x.i - 1], from)
     return nil
   }
-  if not has_point and c == 48 and whole > from + 1 {
+  if not has_point and c == 48 and whole > from + 1 and cs[i] != 101 and cs[i] != 69 {
     # 007: zeros in front are only for the number 0.
     j = from
     while cs[j] == 48 or cs[j] == 95 {
@@ -698,14 +758,17 @@ fn number_ends(x, name) {
   cs = x.cs
   i = x.i
   c = cs[i]
-  if not goes_on(c) {
+  if c > 127 or not goes_on(c) {
     return true
   }
-  for w in ["and", "else", "for", "if", "in", "is", "not", "or"] {
+  for w in ["if", "in", "is", "and", "else", "for", "not", "or"] {
     n = len(w)
     if i + n - 1 <= x.size and x.text[i..i + n - 1] == w {
-      note(x.s, len(x.found) + 1, x.line, "invalid " + name + " literal")
-      return true
+      after = cs[i + n]
+      if c == 105 or after < 128 and not goes_on(after) {
+        note(x.s, len(x.found) + 1, x.line, "invalid " + name + " literal")
+        return true
+      }
     }
   }
   stop_here(x, "invalid " + name + " literal")
@@ -732,6 +795,7 @@ fn string(x, i, prefix) {
   base = x.base
   i += quotes
   start = i
+  has_escaped = false
   while true {
     c = cs[i]
     if i > x.size or c == 10 and quotes == 1 {
@@ -741,7 +805,11 @@ fn string(x, i, prefix) {
         stop(x, "SyntaxError", "f-string: expecting '}'", line, from - base - 1)
         return nil
       }
-      never_ends(x, "", quotes, line, from - base - 1)
+      ending = ""
+      if has_escaped and quotes == 1 {
+        ending = "; perhaps you escaped the end quote?"
+      }
+      never_ends(x, "", quotes, line, from - base - 1, ending)
       return nil
     }
     if c == quote and (quotes == 1 or cs[i + 1] == quote and cs[i + 2] == quote) {
@@ -753,6 +821,9 @@ fn string(x, i, prefix) {
         continue
       }
       c = cs[i]
+      if c == quote {
+        has_escaped = true
+      }
     }
     if c == 10 {
       x.line += 1
@@ -772,7 +843,7 @@ fn string(x, i, prefix) {
 }
 
 # The program or the line ended inside of a text.
-fn never_ends(x, kind, quotes, line, col) {
+fn never_ends(x, kind, quotes, line, col, ending = "") {
   # The last line that has something.
   last = len(x.s.lines)
   if last > 1 and x.s.lines[last] == "" {
@@ -784,7 +855,7 @@ fn never_ends(x, kind, quotes, line, col) {
   } else if x.line < last {
     last = x.line
   }
-  stop(x, "SyntaxError", text + kind + "string literal (detected at line " + last + ")", line, col)
+  stop(x, "SyntaxError", text + kind + "string literal (detected at line " + last + ")" + ending, line, col)
 }
 
 fn f_string(x, i, prefix, quote, more) {
@@ -815,11 +886,13 @@ fn f_text(x, quote, more, line, col, is_spec) {
   out = []
   # The start of what is not in `out` yet.
   start = from
+  # For Python what comes after a part in \{ } is not in the \{ } any more.
+  is_first = is_spec
   while true {
     i = x.i
     c = cs[i]
     if i > x.size or c == 10 and more.quotes == 1 {
-      if is_spec and more.quotes == 1 {
+      if is_first and more.quotes == 1 {
         stop(x, "SyntaxError", "f-string: newlines are not allowed in format specifiers for single quoted f-strings",
           x.line, i - x.base - 1)
         return nil
@@ -860,7 +933,7 @@ fn f_text(x, quote, more, line, col, is_spec) {
       x.i = i + 1
       continue
     }
-    if (c == 123 or c == 125) and cs[i + 1] == c and not is_spec {
+    if (c == 123 and not is_first or c == 125 and not is_spec) and cs[i + 1] == c {
       # {{ is a {.
       push(out, x.text[start..i])
       x.i = i + 2
@@ -888,7 +961,7 @@ fn f_text(x, quote, more, line, col, is_spec) {
     push(x.open, {sign: "\{", line: x.line, col: i - x.base - 1})
     add(x, "\{", "\{", i)
     lex(x, len(x.open))
-    if x.bad == nil and x.found[len(x.found)].k == "!" {
+    while x.bad == nil and x.found[len(x.found)].k == "!" {
       # What comes next is a name, and then : or }.
       lex(x, len(x.open))
     }
@@ -912,6 +985,7 @@ fn f_text(x, quote, more, line, col, is_spec) {
     base = x.base
     out = []
     start = from
+    is_first = false
   }
   if x.i > start or len(out) > 0 {
     push(out, x.text[start..x.i - 1])
