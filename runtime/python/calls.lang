@@ -62,6 +62,8 @@ let LIKE_PYTHON = 6
 # A function that has a hidden object in front of its arguments: messages
 # count it.
 let HIDDEN = 128
+# One that was made while the program runs: see modules/evaluated.lang.
+let MADE = 512
 
 # The places in the program where an attribute is used: each has the address
 # of the one before it at +32, and this is the last one.

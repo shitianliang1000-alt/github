@@ -130,6 +130,37 @@ fn add_error_text(sb, e) {
       return 0
     }
   }
+  if types.is_part_of(t, types.at(kinds.SYNTAX_ERROR)) {
+    add_text(sb, load(r + 48))
+    file = load(load(r + 56) + 8)
+    line = load(load(r + 56) + 16)
+    has_file = types.kind(file) == kinds.TEXT
+    has_line = bit_and(line, 1) == 1 or types.kind(line) == kinds.BIG
+    if has_file or has_line {
+      texts.add(sb, " (")
+      if has_file {
+        start = 0
+        for i in 0..<texts.size(file) {
+          if texts.at(file, i) == 47 {
+            start = i + 1
+          }
+        }
+        texts.add(sb, texts.part(file, start, texts.size(file) - start))
+        if has_line {
+          texts.add(sb, ", ")
+        }
+      }
+      if has_line {
+        texts.add(sb, "line ")
+        if bit_and(line, 1) == 0 {
+          line = core.small(-1)
+        }
+        core.sb_int(sb, core.untag(line))
+      }
+      core.sb_char(sb, 41)
+    }
+    return 0
+  }
   if types.is_part_of(t, types.at(kinds.BASE_EXCEPTION_GROUP)) and n == 2 {
     add_text(sb, load(args + 8))
     k = ops.length(load(args + 16))
@@ -151,10 +182,6 @@ fn add_error_text(sb, e) {
     } else {
       add_text(sb, load(args + 8))
     }
-    return 0
-  }
-  if types.is_part_of(t, types.at(kinds.SYNTAX_ERROR)) {
-    add_text(sb, load(args + 8))
     return 0
   }
   if n == 5 {

@@ -95,16 +95,21 @@ fn helper(p, a, z, name, args, kws) {
 }
 
 fn with_helpers(p, body) {
+  return with_names(body, "typing", values(p.helpers))
+}
+
+# The statements with an import statement in front of them, but behind what
+# has to be the first in a file.
+fn with_names(body, module, names) {
   n = 0
   for s in body {
-    if s.k == "expr" and n == 0 or s.k == "from" and s.up == 0 and s.module == "__future__" {
+    if s.k == "expr" and s.e.k == "str" and n == 0 or s.k == "from" and s.up == 0 and s.module == "__future__" {
       n += 1
     } else {
       break
     }
   }
-  names = values(p.helpers)
-  x = {k: "from", a: names[1].a, z: names[1].z, module: "typing", up: 0, names: names}
+  x = {k: "from", a: names[1].a, z: names[1].z, module: module, up: 0, names: names}
   return body[1..n] + [x] + body[n + 1..len(body)]
 }
 
@@ -2374,6 +2379,7 @@ fn in_curly(p) {
     return {k: "dict", a: a, z: last(p), ks: ks, vs: vs}
   }
   if p.t.k != "**" {
+    is_named = p.t.k == "name" and next_kind(p) == ":="
     e = star_named_expression(p)
     if p.t.k != ":" {
       if p.t.k == "for" or p.t.k == "async" {
@@ -2388,7 +2394,7 @@ fn in_curly(p) {
       need(p, "}")
       return {k: "set", a: a, z: last(p), items: items}
     }
-    if e.k == "star" or e.k == "walrus" {
+    if e.k == "star" or is_named {
       return miss(p)
     }
     v = dict_value(p)

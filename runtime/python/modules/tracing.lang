@@ -11,16 +11,16 @@ import "../ops"
 import "../texts"
 import "../trace"
 
-fn is_own(place) {
-  return load(trace.file_of(place) + 8) != 0
+fn is_own(info, place) {
+  return load(trace.file_of(info, place) + 8) != 0
 }
 
 # (path, line, name of the function, variables of the file)
 fn about(info, place) {
-  file = trace.file_of(place)
+  file = trace.file_of(info, place)
   t = errors.tuple(4)
   store(t + 8, load(file))
-  store(t + 16, core.small(trace.line_of(place)))
+  store(t + 16, core.small(trace.line_of(info, place)))
   store(t + 24, load(info + 40))
   store(t + 32, load(file + 24))
   return t
@@ -33,7 +33,7 @@ fn caller(depth) {
   p = errors.FRAME
   while p > errors.FRAMES {
     if load(p) != 0 {
-      if is_own(load32(p + 4)) {
+      if is_own(load32(p), load32(p + 4)) {
         n -= 1
         if n <= 0 {
           return about(load32(p), load32(p + 4))
@@ -51,7 +51,7 @@ fn stack() {
   p = errors.FRAMES + 8
   while p <= errors.FRAME {
     if load(p) != 0 {
-      if is_own(load32(p + 4)) {
+      if is_own(load32(p), load32(p + 4)) {
         core.lpush(list, about(load32(p), load32(p + 4)))
       }
     }
@@ -66,7 +66,7 @@ fn stack_text() {
   p = errors.FRAMES + 8
   while p <= errors.FRAME {
     if load(p) != 0 {
-      if is_own(load32(p + 4)) {
+      if is_own(load32(p), load32(p + 4)) {
         texts.add(sb, trace.short_text(load32(p), load32(p + 4)))
       }
     }
@@ -81,8 +81,9 @@ fn steps(tb) {
   list = lists.new(8)
   while tb != kinds.NONE and tb != 0 {
     place = load32(tb + 4)
-    if is_own(place) {
-      core.lpush(list, step(load(tb + 16), place))
+    info = load(tb + 16)
+    if is_own(info, place) {
+      core.lpush(list, step(info, place))
     }
     tb = load(tb + 8)
   }
@@ -90,10 +91,14 @@ fn steps(tb) {
 }
 
 fn step(info, place) {
-  file = trace.file_of(place)
-  p = trace.PLACES + 20 * place
-  from = load32(p)
-  last = load32(p + 4)
+  file = trace.file_of(info, place)
+  from = 4096 * trace.line_of(info, place)
+  last = from
+  if not trace.is_made(info) {
+    p = trace.PLACES + 20 * place
+    from = load32(p)
+    last = load32(p + 4)
+  }
   t = errors.tuple(8)
   store(t + 8, load(file))
   store(t + 16, core.small(shift_right(from, 12)))

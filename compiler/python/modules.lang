@@ -171,6 +171,11 @@ let MODULES = {
     text_of: "m_tracing.text_of o exception",
     stack_text: "m_tracing.stack_text n"
   },
+  _evaluated: {
+    add: "m_evaluated.add e exception shape line variables names usual",
+    function: "m_evaluated.new e body shape values named variables",
+    generator: "m_evaluated.as_generator e generator shape variables"
+  },
   _signals: {
     beside: "m_processes.beside n", set: "m_interrupts.set e n f",
     timer: "m_interrupts.timer e which first again",
@@ -243,11 +248,11 @@ let FIRST = {
 let FILES = [
   "math", "sys", "time", "string", "random", "records", "strptime", "digests", "making",
   "regex", "system", "hashes", "tracing", "binary", "processes",
-  "interrupts"
+  "interrupts", "evaluated"
 ]
 let USES = {
   _lang: ["making"], _regex: ["regex"], _string: ["string"], _os: ["system"],
-  _digests: ["digests", "hashes"], _traces: ["tracing"],
+  _digests: ["digests", "hashes"], _traces: ["tracing"], _evaluated: ["evaluated"],
   _binary: ["math", "binary"], _processes: ["system", "processes"],
   _signals: ["system", "processes", "interrupts"],
   sys: ["records", "sys"], time: ["records", "strptime", "time"],
@@ -386,14 +391,20 @@ fn thing(t, name) {
 }
 
 # What a name of a module is, or nil.
+# These are words of the language, and names in builtins too.
+let WORDS = {None: 0, False: 2, True: 4}
+
 fn item(module, name) {
   if module == "builtins" {
+    if has(WORDS, name) {
+      return {value: WORDS[name]}
+    }
     how = get(library.known(), name)
+    if how == nil {
+      return nil
+    }
     if how == "constant" {
       return {constant: name}
-    }
-    if how == nil or how == "special" {
-      return nil
     }
     return {same: name}
   }
@@ -402,7 +413,8 @@ fn item(module, name) {
 
 fn names_in(module) {
   if module == "builtins" {
-    return keys(library.known())
+    # Those with a point in front are for the compiler alone.
+    return keys(WORDS) + filter(keys(library.known()), x => not starts_with(x, "."))
   }
   return keys(MODULES[module])
 }

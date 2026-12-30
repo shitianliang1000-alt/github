@@ -13,6 +13,9 @@
 # and the dict with its variables. A module that Python brings has no text
 # here, and is not seen in a traceback, as most of them are written in C
 # there.
+#
+# What eval runs has no places: the number of one is the line, and what FILES
+# has for other files is behind the record of the function (calls.MADE).
 
 import "../core"
 import "calls"
@@ -79,8 +82,7 @@ fn text_of(e) {
 fn text_of_frame(info, place) {
   old = SB
   SB = core.sb_new()
-  p = PLACES + 20 * place
-  add_frame(info, place, p, shift_right(load32(p), 12))
+  add_frame(info, place, line_of(info, place))
   t = texts.done(SB)
   SB = old
   return t
@@ -90,8 +92,8 @@ fn text_of_frame(info, place) {
 fn short_text(info, place) {
   old = SB
   SB = core.sb_new()
-  file = file_of(place)
-  line = line_of(place)
+  file = file_of(info, place)
+  line = line_of(info, place)
   add_frame_line(info, file, line)
   read_lines(file, line, line)
   if MANY_LINES > 0 {
@@ -259,16 +261,15 @@ fn add_members(e, depth) {
 
 # The name of the type with its module, and the message.
 fn add_last(e) {
-  add_type(SB, types.of(e))
   if types.is_a(e, kinds.SYNTAX_ERROR) {
-    write(": ")
-  }
-  t = message(e)
-  if texts.size(t) > 0 {
-    if not types.is_a(e, kinds.SYNTAX_ERROR) {
+    add_mistake(e)
+  } else {
+    add_type(SB, types.of(e))
+    t = message(e)
+    if texts.size(t) > 0 {
       write(": ")
+      write(t)
     }
-    write(t)
   }
   add_suggestion(e)
   end_line()
@@ -281,6 +282,102 @@ fn add_last(e) {
       }
     }
   }
+}
+
+# A SyntaxError shows where the mistake is in the text that was read.
+fn add_mistake(e) {
+  r = errors.record_of(e)
+  place = load(r + 56)
+  file = load(place + 8)
+  line = load(place + 16)
+  if line != kinds.NONE {
+    write("  File \"")
+    if ops.truth(file) {
+      show.add_text(SB, file)
+    } else {
+      write("<string>")
+    }
+    write("\", line ")
+    show.add_text(SB, line)
+    end_line()
+  }
+  t = load(place + 32)
+  if texts.is_text(t) {
+    add_mistake_line(t, load(place + 24), line, load(place + 40), load(place + 48))
+  }
+  add_type(SB, types.of(e))
+  write(": ")
+  if ops.truth(load(r + 48)) {
+    show.add_text(SB, load(r + 48))
+  } else {
+    write("<no detail available>")
+  }
+  if line == kinds.NONE and file != kinds.NONE {
+    write(" (")
+    show.add_text(SB, file)
+    core.sb_char(SB, 41)
+  }
+}
+
+fn add_mistake_line(t, offset, line, last, last_offset) {
+  n = texts.size(t)
+  while n > 0 {
+    if texts.at(t, n - 1) != 10 {
+      break
+    }
+    n -= 1
+  }
+  cut = 0
+  while cut < n {
+    c = texts.at(t, cut)
+    if c != 32 and c != 10 and c != 12 {
+      break
+    }
+    cut += 1
+  }
+  write("    ")
+  write(texts.part(t, cut, n - cut))
+  end_line()
+  if bit_and(offset, 1) == 0 {
+    return 0
+  }
+  a = core.untag(offset)
+  z = a
+  if line == last {
+    if bit_and(last_offset, 1) == 1 and last_offset != 1 {
+      z = core.untag(last_offset)
+    }
+  } else {
+    z = n + 1
+  }
+  if texts.size(t) > 0 {
+    if a > texts.size(t) {
+      a = n + 1
+    }
+    if z > texts.size(t) {
+      z = n + 1
+    }
+  }
+  if a >= z or z < 0 {
+    z = a + 1
+  }
+  if a - 1 < cut {
+    return 0
+  }
+  write("    ")
+  i = cut
+  while i < a - 1 and i < n {
+    c = texts.at(t, i)
+    if not letters.is_space(c) {
+      c = 32
+    }
+    core.sb_char(SB, c)
+    i += 1
+  }
+  for i in a..<z {
+    core.sb_char(SB, 94)
+  }
+  end_line()
 }
 
 fn add_type(sb, t) {
@@ -328,7 +425,10 @@ fn add_suggestion(e) {
   found = 0
   last = load(r + 16)
   if last != 0 {
-    while load(last + 8) != 0 {
+    if is_name {
+      last = last_shown(last)
+    }
+    while load(last + 8) != 0 and not is_name {
       last = load(last + 8)
     }
   }
@@ -336,12 +436,14 @@ fn add_suggestion(e) {
     if last == 0 {
       return 0
     }
-    names = load(load(last + 16) + 104)
+    info = load(last + 16)
+    names = load(info + 104)
     if names != 0 {
       suggest.look(name, names + 8, load32(names + 4))
     }
-    look_in_dict(name, load(file_of(load32(last + 4)) + 24))
-    if BUILTINS != 0 {
+    file = file_of(info, load32(last + 4))
+    look_in_dict(name, load(file + 24))
+    if BUILTINS != 0 and (not is_made(info) or load(file + 16) != 0) {
       suggest.look(name, BUILTINS + 8, load32(BUILTINS + 4))
     }
   } else if is_import {
@@ -368,6 +470,18 @@ fn add_suggestion(e) {
       }
     }
   }
+}
+
+# The last step of a traceback that is seen in it, or 0.
+fn last_shown(t) {
+  found = 0
+  while t != 0 {
+    if load(file_of(load(t + 16), load32(t + 4)) + 8) != 0 {
+      found = t
+    }
+    t = load(t + 8)
+  }
+  return found
 }
 
 fn look_in_dict(name, d) {
@@ -524,12 +638,22 @@ fn sorted_names(d) {
 
 # ---------------------------------------------------------------- frames
 
-fn file_of(place) {
+fn is_made(info) {
+  return bit_and(load32(info + 68), calls.MADE) != 0
+}
+
+fn file_of(info, place) {
+  if is_made(info) {
+    return info + calls.INFO_SIZE
+  }
   return FILES + 32 * load32(PLACES + 20 * place + 16)
 }
 
 # The line of a place.
-fn line_of(place) {
+fn line_of(info, place) {
+  if is_made(info) {
+    return place
+  }
   return shift_right(load32(PLACES + 20 * place), 12)
 }
 
@@ -544,13 +668,18 @@ fn add_frames(t) {
   count = 0
   while t != 0 {
     place = load32(t + 4)
-    if load(file_of(place) + 8) == 0 {
+    info = load(t + 16)
+    if load(file_of(info, place) + 8) == 0 {
       t = load(t + 8)
       continue
     }
-    info = load(t + 16)
-    p = PLACES + 20 * place
-    line = shift_right(load32(p), 12)
+    line = line_of(info, place)
+    if is_made(info) {
+      # Each time it is another record.
+      if is_like(info, last_info) {
+        info = last_info
+      }
+    }
     if info != last_info or line != last_line {
       add_repeated(count)
       count = 0
@@ -559,11 +688,21 @@ fn add_frames(t) {
     }
     count += 1
     if count <= SAME_LINES {
-      add_frame(info, place, p, line)
+      add_frame(info, place, line)
     }
     t = load(t + 8)
   }
   add_repeated(count)
+}
+
+fn is_like(info, other) {
+  if other == 0 {
+    return false
+  }
+  if not is_made(other) {
+    return false
+  }
+  return texts.equal(load(info + 40), load(other + 40)) and texts.equal(load(info + 120), load(other + 120))
 }
 
 fn add_repeated(count) {
@@ -589,9 +728,13 @@ fn add_frame_line(info, file, line) {
   end_line()
 }
 
-fn add_frame(info, place, p, line) {
-  file = file_of(place)
+fn add_frame(info, place, line) {
+  file = file_of(info, place)
   add_frame_line(info, file, line)
+  if is_made(info) {
+    return 0
+  }
+  p = PLACES + 20 * place
   last = shift_right(load32(p + 4), 12)
   read_lines(file, line, last)
   if MANY_LINES > 0 {

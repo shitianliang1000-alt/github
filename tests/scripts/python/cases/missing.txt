@@ -61,22 +61,14 @@ Traceback (most recent call last):
         pass
 NotImplementedError: except* is not supported by Lang yet
 --- exit 1
-=== eval
-print(eval("1 + 1"))
----
-Traceback (most recent call last):
-  File "case.py", line 1, in <module>
-    print(eval("1 + 1"))
-          ^^^^
-NotImplementedError: eval() is not supported by Lang yet
 === exec
 exec("x = 1")
 ---
 Traceback (most recent call last):
   File "case.py", line 1, in <module>
     exec("x = 1")
-    ^^^^
-NotImplementedError: exec() is not supported by Lang yet
+    ~~~~^^^^^^^^^
+NotImplementedError: Lang reads only expressions while a program runs, not statements yet: '='
 === an encoding whose name the program does not write
 for number in (932, 1252, 65001):
     print("é".encode("cp" + str(number), "replace"))

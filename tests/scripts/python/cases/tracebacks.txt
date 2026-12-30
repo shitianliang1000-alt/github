@@ -600,3 +600,118 @@ ValueError: deep
 from outside
 helper.py:9 helper note with a place
 case.py:12 case <module> here
+=== eval: something fails in the text
+def f(x):
+    return eval("1 / x")
+print(eval("f(2) + 1"))
+eval("[f(y) for y in (1, 0)]")
+---
+1.5
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 4, in <module>
+    eval("[f(y) for y in (1, 0)]")
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 1, in <module>
+  File "case.py", line 2, in f
+    return eval("1 / x")
+  File "<string>", line 1, in <module>
+ZeroDivisionError: division by zero
+--- exit 1
+=== eval: functions and generators of the text
+half = eval("lambda x: 1 / x")
+print(half(2))
+try:
+    half(0)
+except ZeroDivisionError as e:
+    print(e)
+sum(eval("(half(y) for y in (1, 0))"))
+---
+0.5
+division by zero
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 7, in <module>
+    sum(eval("(half(y) for y in (1, 0))"))
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 1, in <genexpr>
+  File "<string>", line 1, in <lambda>
+ZeroDivisionError: division by zero
+--- exit 1
+=== eval: the text is not right
+def value(text):
+    return eval(text)
+try:
+    value("1 +")
+except SyntaxError as e:
+    print(e, e.lineno, e.offset, e.filename)
+value("(1, 2 3)")
+---
+invalid syntax (<string>, line 1) 1 0 <string>
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 7, in <module>
+    value("(1, 2 3)")
+    ~~~~~^^^^^^^^^^^^
+  File "case.py", line 2, in value
+    return eval(text)
+  File "<string>", line 1
+    (1, 2 3)
+        ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+--- exit 1
+=== eval: a name that is not there
+number = 5
+print(eval("number + 1"))
+eval("numbr + 1")
+---
+6
+--- errors
+Traceback (most recent call last):
+  File "case.py", line 3, in <module>
+    eval("numbr + 1")
+    ~~~~^^^^^^^^^^^^^
+  File "<string>", line 1, in <module>
+NameError: name 'numbr' is not defined. Did you mean: 'number'?
+--- exit 1
+=== eval: a module that is not there
+eval("math.sqrt(2)")
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    eval("math.sqrt(2)")
+    ~~~~^^^^^^^^^^^^^^^^
+  File "<string>", line 1, in <module>
+NameError: name 'math' is not defined. Did you forget to import 'math'?
+=== eval: the line of a text with several
+eval("""(1,
+ [2,
+  3 / 0])""")
+---
+Traceback (most recent call last):
+  File "case.py", line 1, in <module>
+    eval("""(1,
+    ~~~~^^^^^^^
+     [2,
+     ^^^
+      3 / 0])""")
+      ^^^^^^^^^^^
+  File "<string>", line 3, in <module>
+ZeroDivisionError: division by zero
+=== a SyntaxError that the program makes itself
+def check(line, number):
+    if "==" in line:
+        raise SyntaxError("only one =", ("settings.txt", number, line.index("=") + 1, line, number, line.index("=") + 3))
+check("a = 1", 1)
+check("b == 2", 2)
+---
+Traceback (most recent call last):
+  File "case.py", line 5, in <module>
+    check("b == 2", 2)
+    ~~~~~^^^^^^^^^^^^^
+  File "case.py", line 3, in check
+    raise SyntaxError("only one =", ("settings.txt", number, line.index("=") + 1, line, number, line.index("=") + 3))
+  File "settings.txt", line 2
+    b == 2
+      ^^
+SyntaxError: only one =

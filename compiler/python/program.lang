@@ -95,6 +95,7 @@ fn read_unit(p, m, s, text) {
   push(p.units, u)
   push(p.open, u)
   u.tree = parser.parse(s, text)
+  with_eval(p, u)
   u.imports = []
   imports_in(u.tree.body, u.imports)
   for x in u.imports {
@@ -109,6 +110,40 @@ fn read_unit(p, m, s, text) {
   look_at(p, u, u.tree.body, {})
   u.w = names.resolve(s, u.tree, p.known)
   pop(p.open)
+}
+
+# A file that uses eval, exec or compile gets what the library has for them
+# (_eval.py), under names that nobody can write.
+fn with_eval(p, u) {
+  found = {}
+  runs_texts(u.tree.body, found)
+  if found == {} {
+    return nil
+  }
+  given = []
+  for name in keys(found) {
+    for part in library.IN_LIBRARY[name] {
+      push(given, {name: part, id: "." + part, a: found[name].a, z: found[name].z})
+    }
+  }
+  u.has_eval = true
+  p.whole = true
+  u.tree.body = parser.with_names(u.tree.body, "_eval", given)
+}
+
+fn runs_texts(x, found) {
+  if type(x) == "list" {
+    for one in x {
+      runs_texts(one, found)
+    }
+  } else if type(x) == "map" and not has(x, "end_line") {
+    if get(x, "k") == "name" and has(library.IN_LIBRARY, x.id) {
+      found[x.id] = x
+    }
+    for key, part in x {
+      runs_texts(part, found)
+    }
+  }
 }
 
 # All import statements in the order in which they are written.
@@ -162,6 +197,10 @@ fn import_statement(p, u, x) {
   for n in x.names {
     n.steps = steps(p, u, n.name)
     m = n.steps[-1]
+    if get(u, "has_eval", false) and is_library(m) {
+      # A text can ask for anything of it.
+      want_all(p, m.unit)
+    }
     if m.k != "lost" {
       if n.id == nil {
         u.modules[split(n.name, ".")[1]] = n.steps[1]
@@ -260,12 +299,18 @@ fn find_module(p, u, name) {
       return m
     }
   }
-  if has(p.mods, name) {
-    m = p.mods[name]
+  # Files of the library that only the library itself knows are not those that
+  # a program may have under the same names.
+  key = name
+  if starts_with(name, "_") and (u.library or split(name, ".")[1] == "_eval") {
+    key = "." + name
+  }
+  if has(p.mods, key) {
+    m = p.mods[key]
   } else {
-    m = look_for(p, name)
+    m = look_for(p, key)
     if m.k != "lost" {
-      p.mods[name] = m
+      p.mods[key] = m
     }
   }
   if m.k == "unit" {
@@ -280,13 +325,23 @@ fn find_module(p, u, name) {
       read_unit(p, m, s, read_text(m.path))
     }
     # What this file needs, that needs too.
-    u.needs[m.name] = m.unit
+    u.needs[key] = m.unit
   }
   return m
 }
 
 fn look_for(p, name) {
   last = last_part(name)
+  if starts_with(name, ".") {
+    if name != "." + last {
+      # These have no parts that are modules.
+      return lost(name)
+    }
+    if has(modules.MODULES, last) {
+      return {k: "own", name: last}
+    }
+    return in_library(look_in(p, p.library, last, last))
+  }
   if not contains(name, ".") {
     m = lost(name)
     if not has(modules.FIRST, name) {

@@ -246,45 +246,69 @@ fn g_subgroup(e, how) {
   return load(g_split(e, how) + 8)
 }
 
-# A SyntaxError has its place in a tuple: (file, line, column, text, end
-# line, end column).
+# Where the mistake of a SyntaxError is: see errors.lang.
 fn place_part(e, i) {
-  args = e_args(e)
-  if load32(args + 4) < 2 {
-    return kinds.NONE
-  }
-  t = load(args + 16)
-  if types.kind(t) != kinds.TUPLE {
-    return kinds.NONE
-  }
-  if i < load32(t + 4) {
-    return load(t + 8 + 8 * i)
-  }
-  return kinds.NONE
+  return load(load(errors.record_of(e) + 56) + 8 + 8 * i)
+}
+
+fn set_place_part(e, i, v) {
+  store(load(errors.record_of(e) + 56) + 8 + 8 * i, v)
 }
 
 fn y_filename(e) {
   return place_part(e, 0)
 }
 
+fn set_y_filename(e, v) {
+  set_place_part(e, 0, v)
+}
+
 fn y_lineno(e) {
   return place_part(e, 1)
+}
+
+fn set_y_lineno(e, v) {
+  set_place_part(e, 1, v)
 }
 
 fn y_offset(e) {
   return place_part(e, 2)
 }
 
+fn set_y_offset(e, v) {
+  set_place_part(e, 2, v)
+}
+
 fn y_text(e) {
   return place_part(e, 3)
+}
+
+fn set_y_text(e, v) {
+  set_place_part(e, 3, v)
 }
 
 fn y_end_lineno(e) {
   return place_part(e, 4)
 }
 
+fn set_y_end_lineno(e, v) {
+  set_place_part(e, 4, v)
+}
+
 fn y_end_offset(e) {
   return place_part(e, 5)
+}
+
+fn set_y_end_offset(e, v) {
+  set_place_part(e, 5, v)
+}
+
+fn y_how(e) {
+  return place_part(e, 6)
+}
+
+fn set_y_how(e, v) {
+  set_place_part(e, 6, v)
 }
 
 # ---------------------------------------------------------------- numbers
@@ -433,7 +457,7 @@ fn t_next(t) {
 }
 
 fn t_lineno(t) {
-  return core.small(trace.line_of(load32(t + 4)))
+  return core.small(trace.line_of(load(t + 16), load32(t + 4)))
 }
 
 fn t_frame(t) {
@@ -458,11 +482,11 @@ fn frame_at(p) {
 }
 
 fn f_lineno(f) {
-  return core.small(trace.line_of(load32(f + 4)))
+  return core.small(trace.line_of(load(f + 8), load32(f + 4)))
 }
 
 fn f_globals(f) {
-  return load(trace.file_of(load32(f + 4)) + 24)
+  return load(trace.file_of(load(f + 8), load32(f + 4)) + 24)
 }
 
 fn f_locals(f) {
@@ -538,7 +562,11 @@ fn c_varnames(c) {
 }
 
 fn c_filename(c) {
-  return load(trace.FILES + 32 * load32(load(c + 8) + 100))
+  info = load(c + 8)
+  if trace.is_made(info) {
+    return load(trace.file_of(info, 0))
+  }
+  return load(trace.FILES + 32 * load32(info + 100))
 }
 
 # ---------------------------------------------------------------- generators, cells, views
@@ -563,6 +591,37 @@ fn g_code(g) {
   store(c, kinds.CODE)
   store(c + 8, load(g + 40))
   return c
+}
+
+fn g_name(g) {
+  return load(load(g + 40) + 40)
+}
+
+fn g_qualname(g) {
+  return load(load(g + 40) + 48)
+}
+
+fn set_g_name(g, v) {
+  set_name_of(g, v, 40, "__name__ must be set to a string object")
+}
+
+fn set_g_qualname(g, v) {
+  set_name_of(g, v, 48, "__qualname__ must be set to a string object")
+}
+
+# A record of its own for this one: the others keep their names.
+fn set_name_of(g, v, offset, problem) {
+  if not texts.is_text(v) {
+    errors.type_error(problem)
+  }
+  info = core.alloc(calls.INFO_SIZE + 32)
+  n = calls.INFO_SIZE
+  if bit_and(load32(load(g + 40) + 68), calls.MADE) != 0 {
+    n += 32
+  }
+  mem_copy(info, load(g + 40), n)
+  store(info + offset, v)
+  store(g + 40, info)
 }
 
 fn g_yieldfrom(g) {

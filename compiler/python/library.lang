@@ -182,12 +182,26 @@ let FUNCTIONS = {
   vars: "functions.b_vars e object?"
 }
 
-# Built-in functions that need to know more than their arguments, or that a
-# program which is read before it runs does not have.
+# Built-in functions that need to know more than their arguments, or that are
+# not there yet: what they are when they are not called by their names. Those
+# with a point in front are for calls that the compiler makes itself.
 let SPECIAL = {
-  globals: true, locals: true, eval: true, exec: true, compile: true,
-  breakpoint: true, help: true, __import__: true, __build_class__: true,
-  aiter: true, anext: true, copyright: true, credits: true, license: true
+  globals: "functions.b_globals n", locals: "functions.b_locals n",
+  eval: "functions.b_eval t *args **named", exec: "functions.b_exec t *args **named",
+  compile: "functions.b_compile t *args **named",
+  breakpoint: "functions.b_breakpoint t *args **named",
+  help: "functions.b_help t *args **named",
+  __import__: "functions.b_import t *args **named",
+  __build_class__: "functions.b_build_class t *args **named",
+  aiter: "functions.b_aiter t *args **named", anext: "functions.b_anext t *args **named",
+  copyright: "functions.b_copyright n", credits: "functions.b_credits n",
+  license: "functions.b_license n",
+  ".globals": "", ".locals": ""
+}
+# These are in _eval.py: where a call of them goes, and what they are as
+# values: a function that gives it when it gets the variables of the file.
+let IN_LIBRARY = {
+  eval: ["eval_in", "eval_for"], exec: ["exec_in", "exec_for"], compile: ["compile"]
 }
 let CONSTANTS = {Ellipsis: true, NotImplemented: true, __debug__: true}
 
@@ -397,9 +411,9 @@ let THINGS = {
   indices: "slice fields.s_indices o length",
 
   # functions, methods, generators and properties
-  __name__: "builtin_function_or_method,method_descriptor fields.b_name a; property,classmethod,staticmethod fields.d_name a",
+  __name__: "builtin_function_or_method,method_descriptor fields.b_name a; property,classmethod,staticmethod fields.d_name a; generator,coroutine,async_generator fields.g_name a fields.set_g_name",
   __doc__: "property,classmethod,staticmethod fields.d_doc a",
-  __qualname__: "builtin_function_or_method,method_descriptor fields.b_qualname a",
+  __qualname__: "builtin_function_or_method,method_descriptor fields.b_qualname a; generator,coroutine,async_generator fields.g_qualname a fields.set_g_qualname",
   __self__: "method fields.second a; builtin_function_or_method fields.b_self a",
   __func__: "method,classmethod,staticmethod fields.first a",
   __wrapped__: "classmethod,staticmethod fields.first a",
@@ -451,18 +465,19 @@ let THINGS = {
   add_note: "BaseException fields.e_add_note o note",
   errno: "OSError fields.e_first a fields.set_e_first",
   strerror: "OSError fields.e_second a fields.set_e_second",
-  filename: "OSError fields.e_third a fields.set_e_third; SyntaxError fields.y_filename a",
+  filename: "OSError fields.e_third a fields.set_e_third; SyntaxError fields.y_filename a fields.set_y_filename",
   filename2: "OSError fields.e_fourth a fields.set_e_fourth",
   value: "StopIteration fields.e_first a fields.set_e_first",
   code: "SystemExit fields.e_first a fields.set_e_first",
   obj: "AttributeError fields.e_third a fields.set_e_third",
   msg: "ImportError,SyntaxError fields.e_first a fields.set_e_first",
   path: "ImportError fields.e_third a fields.set_e_third",
-  lineno: "SyntaxError fields.y_lineno a",
-  offset: "SyntaxError fields.y_offset a",
-  text: "SyntaxError fields.y_text a",
-  end_lineno: "SyntaxError fields.y_end_lineno a",
-  end_offset: "SyntaxError fields.y_end_offset a",
+  lineno: "SyntaxError fields.y_lineno a fields.set_y_lineno",
+  offset: "SyntaxError fields.y_offset a fields.set_y_offset",
+  text: "SyntaxError fields.y_text a fields.set_y_text",
+  end_lineno: "SyntaxError fields.y_end_lineno a fields.set_y_end_lineno",
+  end_offset: "SyntaxError fields.y_end_offset a fields.set_y_end_offset",
+  print_file_and_line: "SyntaxError fields.y_how a fields.set_y_how",
   encoding: "UnicodeDecodeError,UnicodeEncodeError fields.u_encoding a; _io.TextIOWrapper,_io.StringIO files.a_encoding a",
   object: "UnicodeDecodeError,UnicodeEncodeError fields.u_object a",
   end: "UnicodeDecodeError,UnicodeEncodeError fields.u_end a",

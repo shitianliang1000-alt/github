@@ -1391,8 +1391,79 @@ fn b_exit(code) {
   errors.raise(e)
 }
 
-# eval(), exec() and compile(), since programs are read before they run, and
-# what is not there yet: async def, except*
+# The special functions when they are values: they do not know where they are
+# called, or are not there yet.
+fn b_globals() {
+  at = errors.FRAME
+  while at > errors.FRAMES {
+    if load(at) != 0 {
+      file = trace.file_of(load32(at), load32(at + 4))
+      if load(file + 8) != 0 {
+        return load(file + 24)
+      }
+    }
+    at -= 8
+  }
+  return dicts.new()
+}
+
+fn b_locals() {
+  only_called("locals()")
+}
+
+fn b_eval(args, named) {
+  only_called("eval()")
+}
+
+fn b_exec(args, named) {
+  only_called("exec()")
+}
+
+fn b_compile(args, named) {
+  only_called("compile()")
+}
+
+fn only_called(name) {
+  errors.fail3(kinds.NOT_IMPLEMENTED_ERROR, "", name, " has to be called by its name in Lang")
+}
+
+fn b_breakpoint(args, named) {
+  not_supported("breakpoint()")
+}
+
+fn b_help(args, named) {
+  not_supported("help()")
+}
+
+fn b_import(args, named) {
+  not_supported("__import__()")
+}
+
+fn b_build_class(args, named) {
+  not_supported("__build_class__()")
+}
+
+fn b_aiter(args, named) {
+  not_supported("aiter()")
+}
+
+fn b_anext(args, named) {
+  not_supported("anext()")
+}
+
+fn b_copyright() {
+  not_supported("copyright()")
+}
+
+fn b_credits() {
+  not_supported("credits()")
+}
+
+fn b_license() {
+  not_supported("license()")
+}
+
+# What is not there yet: the functions above, async def, except*
 fn not_supported(name) {
   errors.fail3(kinds.NOT_IMPLEMENTED_ERROR, "", name, " is not supported by Lang yet")
 }

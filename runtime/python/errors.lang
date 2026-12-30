@@ -11,6 +11,9 @@
 #   +24  __cause__, +32 __context__ (0: none), +40 __notes__ (0, or a list)
 #   +48  what some kinds have more: value, code, errno …
 #   +56  strerror, name …, +64 filename, obj, path …, +72 filename2
+#        A SyntaxError has the place of the mistake there: a tuple with the
+#        file, the line, the column, the text, the last line and column, and
+#        print_file_and_line.
 #
 # What a function was doing when something was raised is in the frames: a
 # record of 8 bytes for each function that runs, with the address of what is
@@ -21,6 +24,7 @@ import "arith"
 import "calls"
 import "dicts"
 import "kinds"
+import "lists"
 import "show"
 import "signals"
 import "texts"
@@ -426,6 +430,26 @@ fn named(e, args) {
     if n > 0 {
       store(r + 48, load(args + 8))
     }
+    place = tuple(7)
+    for i in 0..<7 {
+      store(place + 8 + 8 * i, kinds.NONE)
+    }
+    if n == 2 {
+      parts = lists.to_tuple(load(args + 16))
+      many = load32(parts + 4)
+      if many < 4 or many > 6 {
+        most = "most 6"
+        if many < 4 {
+          most = "least 4"
+        }
+        fail5(kinds.TYPE_ERROR, "function takes at ", most, " arguments (", show.text(core.small(many)), " given)")
+      }
+      if many == 5 {
+        type_error("end_offset must be provided when end_lineno is provided")
+      }
+      mem_copy(place + 8, parts + 8, 8 * many)
+    }
+    store(r + 56, place)
   }
 }
 

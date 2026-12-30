@@ -254,7 +254,7 @@ fn look_for_changes(g, u) {
   }
   for scope in u.w.scopes {
     for x in scope.uses {
-      if x.name in ["globals", "vars", "exec", "eval"] {
+      if x.name in ["globals", "locals", "vars", "exec", "eval"] {
         if x.n.v.k == "builtin" {
           g.dynamic = true
         }
@@ -676,6 +676,10 @@ fn write_tables(g) {
 fn write_suggestions(g) {
   c = g.c
   missing = []
+  if any(g.units, u => u.name == "_eval") {
+    # The texts of eval can name any.
+    missing = filter(split(modules.STANDARD, " "), x => x != "")
+  }
   for u in g.units {
     for name in keys(u.w.unknown) {
       if modules.is_standard(name) and not (name in missing) {
@@ -1253,18 +1257,29 @@ fn builtin_value(f, e, name) {
   if kind == "type" {
     data.use_type(g, name)
     gen.i64c(f, data.type_at(g, g.type_numbers[name]))
-  } else if kind == "function" {
+  } else if has(library.IN_LIBRARY, name) and not f.u.library {
+    from_library(f, e, name)
+  } else if kind == "function" or kind == "special" {
     gen.i64c(f, data.function_value(g, name))
   } else if name == "Ellipsis" {
     gen.i64c(f, data.ellipsis(g))
   } else if name == "NotImplemented" {
     gen.i64c(f, data.not_implemented(g))
-  } else if name == "__debug__" {
-    gen.i64c(f, TRUE)
   } else {
-    note(f, e)
-    gen.i64c(f, data.text(g, name + "()"))
-    gen.call_rt(f, "py.functions.not_supported")
+    gen.i64c(f, TRUE)
+  }
+}
+
+# One of the functions of _eval.py, whose names program.lang has given to the
+# file with a point in front.
+fn from_library(f, e, name) {
+  part = library.IN_LIBRARY[name][-1]
+  x = {k: "name", a: e.a, z: e.z, id: "." + part, v: f.u.w.top.vars["." + part]}
+  if part == name {
+    load_name(f, x)
+  } else {
+    here = {k: "name", a: e.a, z: e.z, id: ".globals", v: {k: "builtin", name: ".globals"}}
+    expr(f, {k: "call", a: e.a, z: e.z, f: x, args: [{k: "call", a: e.a, z: e.z, f: here, args: [], kws: []}], kws: []})
   }
 }
 
@@ -2997,13 +3012,28 @@ fn place_of_super(f, e) {
 
 # Functions that need to know where they are called.
 fn special_call(f, e, name, simple) {
-  if name == "globals" and len(e.args) == 0 {
+  if ends_with(name, "globals") and len(e.args) == 0 and len(e.kws) == 0 {
     data.use_all_names(f.g)
     i64c(f, f.u.dict)
     return true
   }
-  if name == "locals" and len(e.args) == 0 {
+  if ends_with(name, "locals") and len(e.args) == 0 and len(e.kws) == 0 {
     names_here(f)
+    return true
+  }
+  if has(library.IN_LIBRARY, name) and not f.u.library {
+    part = library.IN_LIBRARY[name][1]
+    args = e.args
+    if part != name {
+      args = map([".globals", ".locals"], x => {
+        k: "call", a: e.a, z: e.z, args: [], kws: [],
+        f: {k: "name", a: e.a, z: e.z, id: x, v: {k: "builtin", name: x}}
+      }) + args
+    }
+    one = e + {}
+    one.f = {k: "name", a: e.f.a, z: e.f.z, id: "." + part, v: f.u.w.top.vars["." + part]}
+    one.args = args
+    expr(f, one)
     return true
   }
   return false
@@ -3011,19 +3041,33 @@ fn special_call(f, e, name, simple) {
 
 # A dict with the variables that there are here.
 fn names_here(f) {
-  if f.ns != nil {
-    gen.local_get(f, f.ns)
-    return nil
-  }
   scope = f.s.code
-  if scope.k == "module" {
-    i64c(f, f.u.dict)
+  # The variables of the comprehensions around this place, the outermost
+  # first.
+  inner = []
+  at = f.s
+  while at.k == "comp" {
+    inner = values(at.vars) + inner
+    at = at.parent
+  }
+  if f.ns == nil and scope.k != "module" {
+    # Those that other functions see too come last, as in Python.
+    hidden = map(inner, v => v.name)
+    mine = filter(scope.locals, v => v.scope.k != "comp")
+    shared = filter(filter(mine, v => v.boxed and not v.param) + scope.free, v => not (v.name in hidden))
+    inner = filter(mine, v => not v.boxed or v.param) + inner + shared
+  } else if inner == [] {
+    if f.ns != nil {
+      gen.local_get(f, f.ns)
+    } else {
+      i64c(f, f.u.dict)
+    }
     return nil
   }
   d = gen.temp(f)
   rt(f, "dicts.new")
   gen.local_set(f, d)
-  for v in scope.locals + scope.free {
+  for v in inner {
     if v.k == "local" {
       gen.local_get(f, d)
       i64c(f, data.text(f.g, v.name))
@@ -3539,6 +3583,31 @@ fn while_loop(f, s) {
     over = label(f, "else")
     gen.open(f, over, wasm.BLOCK, wasm.NOTHING)
   }
+  pending = f.pending
+  before_else(f, s, over, () => while_rounds(f, s, out, over, again))
+  if els {
+    gen.close(f)
+    f.pending = pending
+    body(f, s.els)
+    f.dead = false
+  }
+  gen.close(f)
+  f.now = 0
+}
+
+# The rounds of a loop. When a generator has a yield in the else part and is
+# on its way there, it goes past them.
+fn before_else(f, s, over, make_it) {
+  if not f.pending or count_block(s.els) == 0 {
+    make_it()
+    return nil
+  }
+  made = aside(f, make_it)
+  jump_between(f, made.last + 1, 1000000, over)
+  add_code(f, made)
+}
+
+fn while_rounds(f, s, out, over, again) {
   gen.open(f, again, wasm.LOOP, wasm.NOTHING)
   gen.rest_point(f, 0)
   b = gen.loop_start(f)
@@ -3565,14 +3634,6 @@ fn while_loop(f, s) {
   }
   gen.close(f)
   gen.loop_end(f, b)
-  if els {
-    gen.close(f)
-    f.pending = pending
-    body(f, s.els)
-    f.dead = false
-  }
-  gen.close(f)
-  f.now = 0
 }
 
 fn for_loop(f, s) {
@@ -3602,9 +3663,22 @@ fn for_loop(f, s) {
     over = label(f, "else")
     gen.open(f, over, wasm.BLOCK, wasm.NOTHING)
   }
+  before_else(f, s, over, () => for_rounds(f, s, numbers, it, out, over, again))
+  if els {
+    gen.close(f)
+    f.pending = pending
+    body(f, s.els)
+    f.dead = false
+  }
+  gen.close(f)
+  f.now = 0
+}
+
+fn for_rounds(f, s, numbers, it, out, over, again) {
   gen.open(f, again, wasm.LOOP, wasm.NOTHING)
   gen.rest_point(f, 0)
   b = gen.loop_start(f)
+  pending = f.pending
   here = guard(f, pending)
   look_for_signals(f, s.iter)
   if numbers == nil {
@@ -3622,14 +3696,6 @@ fn for_loop(f, s) {
   }
   gen.close(f)
   gen.loop_end(f, b)
-  if els {
-    gen.close(f)
-    f.pending = pending
-    body(f, s.els)
-    f.dead = false
-  }
-  gen.close(f)
-  f.now = 0
 }
 
 # for x in range(a, b, step), when the step is known: numbers of the usual
@@ -5496,6 +5562,9 @@ fn yield_all(f, e, x, place) {
   gen.close(f)
   gen.close(f)
   gen.loop_end(f, b)
+  # That there is no more is not what this generator gives.
+  i64c(f, NONE)
+  gen.local_set(f, f.result)
   gen.global_get(f, gen.global(f.c, "py.loops.RESULT"))
   if place == nil {
     op(f, wasm.DROP)

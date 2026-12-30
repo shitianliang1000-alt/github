@@ -1,0 +1,481 @@
+BinOp(expr left, operator op, expr right) ('left', 'op', 'right') ('lineno', 'col_offset', 'end_lineno', 'end_col_offset') ('left', 'op', 'right') (<class 'ast.BinOp'>, <class 'ast.expr'>, <class 'ast.AST'>, <class 'object'>)
+None
+Load arguments(arg* posonlyargs, arg* args, arg? vararg, arg* kwonlyargs, expr* kw_defaults, arg? kwarg, expr* defaults) comprehension(expr target, expr iter, expr* ifs, int is_async)
+    TypeError BinOp constructor takes at most 3 positional arguments
+    TypeError BinOp got multiple values for argument 'left'
+    {'left': 1}
+    ['keys', 'values']
+    {'id': 'a', 'ctx': <ast.Load
+    {'value': 1}
+    None
+    AttributeError 'Constant' object has no attribute 'lineno'
+    None
+    3
+    ['args', 'defaults', 'kw_defaults', 'kwonlyargs', 'posonlyargs']
+    2
+    AttributeError 'Constant' object has no attribute 'value'
+    AttributeError 'BinOp' object has no attribute 'left'
+    {'ctx': <ast.Load
+    TypeError AST constructor takes at most 0 positional arguments
+    1
+    TypeError Load constructor takes at most 0 positional arguments
+    <ast.Constant
+    Constant(value=5)
+    5
+    a
+    True
+    False
+    True
+    True
+    True
+    TypeError expr constructor takes at most 0 positional arguments
+    <ast.expr_context
+    BinOp(left=Name(id='a', ctx=Load()), op=Add(), right=Constant(value=1))
+    BinOp(Name('a', Load()), Add(), Constant(1))
+    Call(func=Name(id='f', ctx=Load()), args=[Name(id='a', ctx=Load()), Starred(value=Name(id='b', ctx=Load()), ctx=Load())], keywords=[keyword(arg='k', value=Constant(value=1)), keyword(value=Name(id='d', ctx=Load()))])
+    Call(Name('f', Load()), [Name('a', Load()), Starred(Name('b', Load()), Load())], [keyword('k', Constant(1)), keyword(value=Name('d', Load()))])
+    ListComp(elt=Name(id='x', ctx=Load()), generators=[comprehension(target=Name(id='x', ctx=Store()), iter=Name(id='y', ctx=Load()), ifs=[Compare(left=Name(id='x', ctx=Load()), ops=[Gt()], comparators=[Constant(value=1)])], is_async=0)])
+    ListComp(Name('x', Load()), [comprehension(Name('x', Store()), Name('y', Load()), [Compare(Name('x', Load()), [Gt()], [Constant(1)])], 0)])
+    Lambda(args=arguments(posonlyargs=[arg(arg='a')], args=[arg(arg='b')], vararg=arg(arg='c'), kwonlyargs=[arg(arg='d'), arg(arg='e')], kw_defaults=[None, Constant(value=2)], kwarg=arg(arg='f'), defaults=[Constant(value=1)]), body=Constant(value=0))
+    Lambda(arguments([arg('a')], [arg('b')], arg('c'), [arg('d'), arg('e')], [None, Constant(2)], arg('f'), [Constant(1)]), Constant(0))
+    Subscript(value=Name(id='a', ctx=Load()), slice=Slice(lower=Constant(value=1), upper=Constant(value=2)), ctx=Load())
+    Subscript(Name('a', Load()), Slice(Constant(1), Constant(2)), Load())
+    Subscript(value=Name(id='a', ctx=Load()), slice=Tuple(elts=[Slice(lower=Constant(value=1), upper=Constant(value=2), step=Constant(value=3)), Slice()], ctx=Load()), ctx=Load())
+    Subscript(Name('a', Load()), Tuple([Slice(Constant(1), Constant(2), Constant(3)), Slice()], Load()), Load())
+    JoinedStr(values=[FormattedValue(value=Name(id='a', ctx=Load()), conversion=114, format_spec=JoinedStr(values=[Constant(value='>'), FormattedValue(value=Name(id='w', ctx=Load()), conversion=-1)])), Constant(value=' b')])
+    JoinedStr([FormattedValue(Name('a', Load()), 114, JoinedStr([Constant('>'), FormattedValue(Name('w', Load()), -1)])), Constant(' b')])
+    Tuple(ctx=Load())
+    Tuple([], Load())
+    List(ctx=Load())
+    List([], Load())
+    Dict()
+    Dict()
+    Dict(keys=[None, Constant(value=1)], values=[Name(id='a', ctx=Load()), Constant(value=2)])
+    Dict([None, Constant(1)], [Name('a', Load()), Constant(2)])
+    Constant(value='a', kind='u')
+    Constant('a', 'u')
+    Attribute(value=Name(id='a', ctx=Load()), attr='b', ctx=Load())
+    Attribute(Name('a', Load()), 'b', Load())
+    UnaryOp(op=USub(), operand=Constant(value=1))
+    UnaryOp(USub(), Constant(1))
+    Compare(left=Name(id='a', ctx=Load()), ops=[Lt(), LtE()], comparators=[Name(id='b', ctx=Load()), Name(id='c', ctx=Load())])
+    Compare(Name('a', Load()), [Lt(), LtE()], [Name('b', Load()), Name('c', Load())])
+    IfExp(test=Name(id='b', ctx=Load()), body=Name(id='a', ctx=Load()), orelse=Name(id='c', ctx=Load()))
+    IfExp(Name('b', Load()), Name('a', Load()), Name('c', Load()))
+    Yield()
+    Yield()
+    BoolOp(op=Or(), values=[BoolOp(op=And(), values=[Name(id='x', ctx=Load()), Name(id='y', ctx=Load())]), UnaryOp(op=Not(), operand=Name(id='z', ctx=Load()))])
+    BoolOp(Or(), [BoolOp(And(), [Name('x', Load()), Name('y', Load())]), UnaryOp(Not(), Name('z', Load()))])
+    Call(func=Name(id='f', ctx=Load()))
+    Call(Name('f', Load()))
+    Set(elts=[Constant(value=1)])
+    Set([Constant(1)])
+    Constant(value=Ellipsis)
+    Constant(Ellipsis)
+    Constant(value=None)
+    Constant(None)
+    Constant(value=b'a')
+    Constant(b'a')
+    Constant(value=1j)
+    Constant(1j)
+    List(elts=[Starred(value=Name(id='a', ctx=Load()), ctx=Load())], ctx=Load())
+    List([Starred(Name('a', Load()), Load())], Load())
+    NamedExpr(target=Name(id='x', ctx=Store()), value=Constant(value=5))
+    NamedExpr(Name('x', Store()), Constant(5))
+Call(
+  func=Name(id='f', ctx=Load()),
+  args=[
+    Name(id='a', ctx=Load()),
+    List(
+      elts=[
+        Constant(value=1),
+        Constant(value=2)],
+      ctx=Load())],
+  keywords=[
+    keyword(
+      arg='k',
+      value=Attribute(
+        value=Name(id='b', ctx=Load()),
+        attr='c',
+        ctx=Load()))])
+Call(
+	func=Name(
+		id='f',
+		ctx=Load(),
+		lineno=1,
+		col_offset=0,
+		end_lineno=1,
+		end_col_offset=1),
+	args=[
+		Name(
+			id='a',
+			ctx=Load(),
+			lineno=1,
+			col_offset=2,
+			end_lineno=1,
+			end_col_offset=3)],
+	lineno=1,
+	col_offset=0,
+	end_lineno=1,
+	end_col_offset=4)
+List(elts=[], ctx=Load())
+Lambda(args=arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[]), body=Constant(value=0))
+Module(body=[Expr(value=Name(id='a', ctx=Load())), Expr(value=Constant(value=1)), Expr(value=Name(id='b', ctx=Load()))])
+Module()
+    TypeError expected AST, got 'int'
+    BinOp(left=Name(id='a', ctx=Load()))
+    Constant(value=None)
+    Constant(value=None, kind='u')
+    Return()
+    Return()
+    arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])
+'1'
+    1
+' 1'
+    1
+'\t[1]'
+    [1]
+'-1'
+    -1
+'+1'
+    1
+'--1'
+    ValueError malformed node or string on line 1: <ast.UnaryOp
+'1+2'
+    ValueError malformed node or string on line 1: <ast.BinOp
+'1+2j'
+    (1+2j)
+'-1-2j'
+    (-1-2j)
+'1j+2'
+    ValueError malformed node or string on line 1: <ast.BinOp
+'2j+1j'
+    ValueError malformed node or string on line 1: <ast.BinOp
+'True'
+    True
+'-True'
+    ValueError malformed node or string on line 1: <ast.Constant
+'None'
+    None
+'...'
+    Ellipsis
+"'a' 'b'"
+    'ab'
+"b'a'"
+    b'a'
+"f'a'"
+    ValueError malformed node or string on line 1: <ast.JoinedStr
+"f'{1}'"
+    ValueError malformed node or string on line 1: <ast.JoinedStr
+"[1, 'a', (2, 3), {4: 5}, {6}]"
+    [1, 'a', (2, 3), {4: 5}, {6}]
+'set()'
+    set()
+'set([])'
+    ValueError malformed node or string on line 1: <ast.Call
+'{**{}}'
+    ValueError malformed node or string: None
+'{1: 2, 1: 3}'
+    {1: 3}
+'a'
+    ValueError malformed node or string on line 1: <ast.Name
+'a.b'
+    ValueError malformed node or string on line 1: <ast.Attribute
+'(1, 2,)'
+    (1, 2)
+'[x for x in y]'
+    ValueError malformed node or string on line 1: <ast.ListComp
+'1 if 2 else 3'
+    ValueError malformed node or string on line 1: <ast.IfExp
+"{'a': [1, -2.5e3]}"
+    {'a': [1, -2500.0]}
+'\n1'
+    1
+'1\n'
+    1
+''
+    SyntaxError invalid syntax (<unknown>, line 0)
+'1 2'
+    SyntaxError invalid syntax (<unknown>, line 1)
+'[1, *[2]]'
+    ValueError malformed node or string on line 1: <ast.Starred
+'1_000'
+    1000
+'0x1f'
+    31
+"'\\n'"
+    '\n'
+'{[]: 1}'
+    TypeError unhashable type: 'list'
+'{[]}'
+    TypeError unhashable type: 'list'
+'lambda: 0'
+    ValueError malformed node or string on line 1: <ast.Lambda
+'1 < 2'
+    ValueError malformed node or string on line 1: <ast.Compare
+'not True'
+    ValueError malformed node or string on line 1: <ast.UnaryOp
+'~1'
+    ValueError malformed node or string on line 1: <ast.UnaryOp
+"'%s' % 1"
+    ValueError malformed node or string on line 1: <ast.BinOp
+'\x00'
+    SyntaxError source code string cannot contain null bytes
+"'''a\nb'''"
+    'a\nb'
+'  # c'
+    SyntaxError invalid syntax (<unknown>, line 1)
+'1 # c'
+    1
+'1e400'
+    inf
+'-0.0'
+    -0.0
+'1+True'
+    ValueError malformed node or string on line 1: <ast.Constant
+'(1)+(2j)'
+    (1+2j)
+'((1))'
+    1
+'()'
+    ()
+'['
+    SyntaxError '[' was never closed (<unknown>, line 1)
+'1;2'
+    SyntaxError invalid syntax (<unknown>, line 1)
+    ValueError malformed node or string: 5
+    5
+    ValueError malformed node or string: b'5'
+    ValueError malformed node or string: None
+    ValueError malformed node or string: <ast.Module
+    ValueError malformed node or string: <ast.Name
+    TypeError compile() arg 1 must be a string, bytes or AST object
+    ValueError compile() mode must be 'exec', 'eval', 'single' or 'func_type'
+    SyntaxError invalid syntax (x, line 1)
+    SyntaxError source code string cannot contain null bytes
+    <ast.Module
+    SyntaxError (unicode error) 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte (<unknown>, line 1)
+    TypeError expected str, bytes or os.PathLike object, not int
+    <ast.Module
+    <ast.Module
+    <ast.Module
+['Module', 'Expr', 'Expr', 'Call', 'Name', 'Name', 'Name', 'keyword', 'Load', 'Load', 'Load', 'List', 'Constant', 'Constant', 'Load']
+[('func', 'Name'), ('args', 'list'), ('keywords', 'list')]
+['Name', 'Name', 'keyword']
+name a
+num 1
+str x
+const None
+const True
+dots
+bytes b'y'
+num 2.5
+num 1j
+name b
+g Expression
+g BinOp
+g Name
+g Load
+g Add
+C 1
+name q
+1
+Expression(body=BinOp(left=Subscript(value=Name(id='data', ctx=Load()), slice=Constant(value='a'), ctx=Load(), lineno=1, col_offset=0, end_lineno=1, end_col_offset=1), op=Add(), right=Call(func=Subscript(value=Name(id='data', ctx=Load()), slice=Constant(value='f'), ctx=Load(), lineno=1, col_offset=4, end_lineno=1, end_col_offset=5), args=[Subscript(value=Name(id='data', ctx=Load()), slice=Constant(value='b'), ctx=Load(), lineno=1, col_offset=6, end_lineno=1, end_col_offset=7), Constant(value=1, lineno=1, col_offset=12, end_lineno=1, end_col_offset=13)], lineno=1, col_offset=4, end_lineno=1, end_col_offset=14), lineno=1, col_offset=0, end_lineno=1, end_col_offset=14))
+Expression(body=List(elts=[Constant(value=1)], ctx=Load()))
+Expression(body=BinOp(left=Name(id='a', ctx=Load(), lineno=1, col_offset=0, end_lineno=1, end_col_offset=0), op=Add(), right=Constant(value=1, lineno=5, col_offset=7, end_lineno=1, end_col_offset=0), lineno=1, col_offset=0, end_lineno=1, end_col_offset=0))
+Module(body=[Expr(value=Name(id='a', ctx=Load(), lineno=4, col_offset=0, end_lineno=4, end_col_offset=1), lineno=4, col_offset=0, end_lineno=4, end_col_offset=1), Expr(value=Name(id='b', ctx=Load(), lineno=5, col_offset=0, end_lineno=5, end_col_offset=1), lineno=5, col_offset=0, end_lineno=5, end_col_offset=1)])
+    'é + (a +\n   b * c) + d'
+    'a +\n   b * c'
+    '      a +\n   b * c'
+    None
+    'a\nb\nc'
+    None
+    None
+    TypeError 'Name' can't have docstrings
+    'a\n   b\n   c'
+'a ** -b' -> a ** (-b)
+'(-a) ** b' -> (-a) ** b
+'-a ** b' -> -a ** b
+'- -a' -> --a
+'not not a' -> not not a
+'not (a and b)' -> not (a and b)
+'~a ** b' -> ~a ** b
+'a ** b ** c' -> a ** b ** c
+'(a ** b) ** c' -> (a ** b) ** c
+'a - (b - c)' -> a - (b - c)
+'a - b - c' -> a - b - c
+'(a, b)' -> (a, b)
+'()' -> ()
+'(a,)' -> (a,)
+'a[1, 2]' -> a[1, 2]
+'a[(1,)]' -> a[1,]
+'a[()]' -> a[()]
+'a[1:2, ::3]' -> a[1:2, ::3]
+'a[*b]' -> a[*b,]
+'a[*b, c]' -> a[*b, c]
+'a[(yield)]' -> a[(yield)]
+'1 .real' -> 1 .real
+'1.0.real' -> 1.0.real
+'1j.real' -> 1j.real
+'(1).x' -> 1 .x
+'(-1).x' -> (-1).x
+'f(x for x in y)' -> f((x for x in y))
+'f((x for x in y), z)' -> f((x for x in y), z)
+'f(*a, b, *c, d=1, **e)' -> f(*a, b, *c, d=1, **e)
+"{**a, 'b': 1}" -> {**a, 'b': 1}
+'{1, 2}' -> {1, 2}
+'{*()}' -> {*()}
+'{*a, 1}' -> {*a, 1}
+'{}' -> {}
+'[x for x in y if z if w for a, b in c]' -> [x for x in y if z if w for a, b in c]
+'[(x, y) for (x, y) in z]' -> [(x, y) for x, y in z]
+'{a: b for a in c}' -> {a: b for a in c}
+'{a for a in b}' -> {a for a in b}
+'(x for x in y)' -> (x for x in y)
+'[x async for x in y]' -> [x async for x in y]
+'(x := 5)' -> (x := 5)
+'f(x := 5)' -> f((x := 5))
+'[x := 5, 6]' -> [(x := 5), 6]
+'x[y := 5]' -> x[(y := 5)]
+'{(x := 5): 6}' -> {(x := 5): 6}
+'(yield)' -> (yield)
+'(yield 1)' -> (yield 1)
+'(yield 1, 2)' -> (yield (1, 2))
+'(yield from x)' -> (yield from x)
+'await x' -> await x
+'await x ** 2' -> await x ** 2
+'(await x).y' -> (await x).y
+'-await x' -> -await x
+'lambda: 0' -> lambda: 0
+'lambda x: x' -> lambda x: x
+'lambda x, /, y=1, *, z, w=2, **k: x' -> lambda x, /, y=1, *, z, w=2, **k: x
+'lambda *a, b: a' -> lambda *a, b: a
+'(lambda: 0)()' -> (lambda: 0)()
+'lambda: (yield)' -> lambda: (yield)
+'lambda: (x, y)' -> lambda: (x, y)
+'a if b else c' -> a if b else c
+'a if b else c if d else e' -> a if b else c if d else e
+'(a if b else c) if d else e' -> (a if b else c) if d else e
+'a if (b if c else d) else e' -> a if (b if c else d) else e
+'(lambda: 0) if a else b' -> (lambda: 0) if a else b
+'a or b and c' -> a or (b and c)
+'(a or b) and c' -> (a or b) and c
+'a and (b and c)' -> a and (b and c)
+'a < b < c' -> a < b < c
+'(a < b) < c' -> (a < b) < c
+'a < (b < c)' -> a < (b < c)
+'a not in b' -> a not in b
+'a is not b' -> a is not b
+'not a in b' -> not a in b
+'(not a) in b' -> (not a) in b
+'a ' -> a
+' b ^ c & d << e + f * g' !! IndentationError unexpected indent (<unknown>, line 1)
+'((a ' !! SyntaxError '(' was never closed (<unknown>, line 1)
+' b) ^ c) & d' !! IndentationError unexpected indent (<unknown>, line 1)
+'a @ b // c % d' -> a @ b // c % d
+"'a' 'b'" -> 'ab'
+"u'a'" -> u'a'
+"b'a'" -> b'a'
+"'a\\nb'" -> 'a\nb'
+'"it\'s"' -> "it's"
+'\'\'\'a"b\'c\'\'\'' -> 'a"b\'c'
+'1e400' -> 1e309
+'-1e400' -> -1e309
+'1e400j' -> 1e309j
+'1.5' -> 1.5
+'1e100' -> 1e+100
+'0x10' -> 16
+'...' -> ...
+'None' -> None
+'True' -> True
+'(1, 2).x' -> (1, 2).x
+'[1].x' -> [1].x
+"'a'.x" -> 'a'.x
+"f'a'.x" -> f'a'.x
+'x.y.z' -> x.y.z
+'x().y' -> x().y
+'x[1].y' -> x[1].y
+'(a + b).c' -> (a + b).c
+'(a + b)[c]' -> (a + b)[c]
+'(a + b)()' -> (a + b)()
+'*a, b' !! SyntaxError invalid syntax (<unknown>, line 1)
+'[*a, b]' -> [*a, b]
+'f(*a or b)' -> f(*(a or b))
+'f(*(a if b else c))' -> f(*(a if b else c))
+'[*a ' !! SyntaxError '[' was never closed (<unknown>, line 1)
+' b]' !! IndentationError unexpected indent (<unknown>, line 1)
+'(*a, b)' -> (*a, b)
+'a[b:c, d]' -> a[b:c, d]
+'a[b, c:d]' -> a[b, c:d]
+'a[lambda: 0]' -> a[lambda: 0]
+'a[lambda x: x: 5]' -> a[lambda x: x:5]
+'{a: lambda: 0}' -> {a: lambda: 0}
+'[a for a in b if (lambda: 0)]' -> [a for a in b if (lambda: 0)]
+'[a for a in (b if c else d)]' -> [a for a in (b if c else d)]
+'[a for a in (lambda: 0)]' -> [a for a in (lambda: 0)]
+'a == (b := 5)' -> a == (b := 5)
+'not (yield)' -> not (yield)
+'(not a) + b' -> (not a) + b
+'-(a + b)' -> -(a + b)
+'(-a) + b' -> -a + b
+'-a * b' -> -a * b
+'(a * b) ** c' -> (a * b) ** c
+'a ** (b * c)' -> a ** (b * c)
+'2 ** -1' -> 2 ** (-1)
+'(2 ** -1) ** 3' -> (2 ** (-1)) ** 3
+'+a' -> +a
+'+-a' -> +-a
+'- (1)' -> -1
+'-1 ** 2' -> -1 ** 2
+'(1).real' -> 1 .real
+'1_000' -> 1000
+'0b11' -> 3
+"'\\x00\\u3042é😀'" -> '\x00あé😀'
+"'\\\\'" -> '\\'
+=====
+"f'{x}'" -> f'{x}'
+"f'a{x}b'" -> f'a{x}b'
+"f'{x!r:>5}'" -> f'{x!r:>5}'
+"f'{x:{y}}'" -> f'{x:{y}}'
+"f'{x:{y}.{z}f}'" -> f'{x:{y}.{z}f}'
+"f'{{a}}'" -> f'{{a}}'
+'f\'{x["a"]}\'' -> f"{x['a']}"
+'f"{x[\'a\']}"' -> f"{x['a']}"
+'f\'{"a"}\'' -> f"{'a'}"
+"f'it''s {x}'" -> f'its {{x}}'
+'f"it\'s {x}"' -> f"it's {x}"
+'f\'\'\'it\'s "{x}"\'\'\'' -> f'''it's "{x}"'''
+"f'{x=}'" -> f'x={x!r}'
+"f'a\\nb{x}'" -> f'a\nb{x}'
+"f'a\\\\b{x}'" -> f'a\\b{x}'
+"f'{(lambda: 0)}'" -> f'{(lambda: 0)}'
+"f'{(x, y)}'" -> f'{(x, y)}'
+"f'{x, y}'" -> f'{(x, y)}'
+"f'{ {1: 2} }'" -> f'{ {1: 2}}'
+"f'{ {1} }'" -> f'{ {1}}'
+"f'{x!s}{y!a}'" -> f'{x!s}{y!a}'
+'f\'{f"{x}"}\'' -> f"{f'{x}'}"
+'f\'{f"{f\\"{x}\\"}"}\'' !! SyntaxError unexpected character after line continuation character (<unknown>, line 1)
+"f'{a if b else c}'" -> f'{(a if b else c)}'
+"f'{(a := 5)}'" -> f'{(a := 5)}'
+"f'{a:=5}'" -> f'{a:=5}'
+"f''" -> f''
+"f'a' 'b'" -> f'ab'
+"'a' f'{b}' 'c'" -> f'a{b}c'
+"f'{x:\\n}'" -> f'{x:\n}'
+"f'{x:{{}}}'" -> f'{x:{ {}}}'
+"f'{x!r:^{w}}'" -> f'{x!r:^{w}}'
+"f'\\''" -> f"'"
+'f\'\\\'"\'' -> f''''"'''
+'f\'\\\'"{x}\'' -> f''''"{x}'''
+'f\'\\\'"{x}\\n\'' -> f''''"{x}\n'''
+"f'{chr(10)}\\t'" -> f'{chr(10)}\t'
+'f\'{"\\n"}\'' -> f"{'\n'}"
+"f'{1 .real}'" -> f'{1 .real}'
+"f'{-1:5}'" -> f'{-1:5}'
+"f'{yield}'" -> f'{(yield)}'
+"f'{x:a{y!r}b}'" -> f'{x:a{y!r}b}'
+"f'é\\x00{x}'" -> f'é\x00{x}'
+'f\'{"é"}\'' -> f"{'é'}"
+'f\'{"it\\\'s"}\'' -> f"""{"it's"}"""
+'f\'{x}\' f"{y}\'s"' -> f"{x}{y}'s"

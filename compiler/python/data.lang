@@ -354,7 +354,7 @@ fn builtin_object(g, info) {
 # One of the functions that every program knows, as a value.
 fn function_value(g, name) {
   if not has(g.functions, name) {
-    r = library.read(library.FUNCTIONS[name], false)
+    r = library.read(get(library.FUNCTIONS, name, get(library.SPECIAL, name)), false)
     g.functions[name] = builtin_object(g, builtin_info(g, r, name, name, 0, "builtins"))
   }
   return g.functions[name]
