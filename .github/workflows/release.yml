@@ -211,7 +211,7 @@ jobs:
           # Safari is open now, and its driver starts one of its own.
           killall Safari || true
           sudo safaridriver --enable
-          node tests/browsers.mjs safari "$page" pictures/safari.png
+          node tests/browsers.mjs safari "$page"
 
       - name: Install the .exe on Windows
         if: runner.os == 'Windows'
@@ -251,88 +251,6 @@ jobs:
           foreach ($left in $osumium, $link, $entry) { if (Test-Path $left) { throw "$left is still there" } }
           if ((Get-UserPath) -ne $long) { throw "PATH is: $(Get-UserPath)" }
 
-      - name: Pictures of the windows on macOS
-        if: always() && runner.os == 'macOS'
-        continue-on-error: true
-        run: |
-          set -x
-          mkdir -p pictures
-          spctl --status || true
-          app=$HOME/Applications/Osumium.app
-          page="$HOME/Library/Application Support/Osumium/playground.html"
-          shot() { screencapture -x "pictures/$1.png" || true; }
-          killall UserNotificationCenter || true
-          killall Safari || true; sleep 2
-          open "$app"; sleep 5; shot app-5; sleep 10; shot app-15
-          perl -e 'alarm 10; exec @ARGV' osascript -e 'tell application "System Events" to keystroke "r" using command down' || true
-          sleep 8; shot app-again
-          printf '<!DOCTYPE html><title>Plain</title><h1>A plain page</h1><p>Some text</p>' >"$HOME/Downloads/plain.html"
-          node -e '
-            const { readFileSync, writeFileSync } = require("fs");
-            const [, page, to] = process.argv, text = readFileSync(page, "utf8");
-            writeFileSync(`${to}/no-style.html`, text.replace(/<style>[^]*?<\/style>/, ""));
-            writeFileSync(`${to}/no-script.html`, text.replace(/<script id="script">[^]*<\/script>/, ""));
-          ' "$page" "$HOME/Downloads"
-          for p in plain no-style no-script; do open "$HOME/Downloads/$p.html"; sleep 8; shot $p; done
-          killall Safari || true
-          spctl --assess --type execute -vv "$app" || true
-          hdiutil attach dist/osumium-macos.dmg
-          open /Volumes/Osumium; sleep 5; screencapture -x pictures/image.png || true
-          for l in en ja; do
-            defaults write -g AppleLanguages -array $l
-            rm -rf "$HOME/.osumium" "$HOME/Library/Application Support/Osumium/asked"
-            ("$app/Contents/MacOS/Osumium" &) ; sleep 6; screencapture -x pictures/ask-$l.png || true
-            pkill osascript || true; sleep 1
-          done
-          echo done >"$HOME/Library/Application Support/Osumium/asked"
-          sudo spctl --global-enable || true
-          spctl --status || true
-          xattr -w com.apple.quarantine '0081;00000000;Safari;' "$app"
-          (open "$app" &) ; sleep 8; screencapture -x pictures/gatekeeper.png || true
-          set +x
-          for p in app-5 app-15 app-again plain no-style no-script safari image ask-en ask-ja gatekeeper; do
-            [ -f "pictures/$p.png" ] || continue
-            sips -Z 1100 -s format jpeg -s formatOptions 45 "pictures/$p.png" --out "$RUNNER_TEMP/$p.jpg" >/dev/null || continue
-            echo "=====BEGIN $p"; base64 -b 100 -i "$RUNNER_TEMP/$p.jpg"; echo "=====END $p"
-          done
-      - name: Pictures of the installer on Windows
-        if: runner.os == 'Windows'
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          New-Item -ItemType Directory -Force pictures | Out-Null
-          function Save-Picture($name) {
-            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-            $bmp.Save((Join-Path $PWD "pictures\$name.png"))
-          }
-          foreach ($l in 1033, 1041, 2052, 1042, 1034, 1036, 1046) {
-            $p = Start-Process -PassThru -FilePath dist\osumium-windows-x64.exe -ArgumentList "/LANG=$l"
-            Start-Sleep 4
-            (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null
-            Save-Picture "$l-1"
-            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-            if ($l -eq 1033) { Start-Sleep 1; Save-Picture "$l-2" }
-            Start-Sleep 12
-            Save-Picture "$l-3"
-            Stop-Process -Id $p.Id -Force
-          }
-          # The middle of each picture, small, in the log.
-          $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
-          $set = New-Object System.Drawing.Imaging.EncoderParameters 1
-          $set.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), ([long]55)
-          foreach ($file in Get-ChildItem pictures\*-*.png) {
-            $whole = [System.Drawing.Bitmap]::FromFile($file.FullName)
-            $w = [Math]::Min(560, $whole.Width); $h = [Math]::Min(450, $whole.Height)
-            $part = $whole.Clone((New-Object System.Drawing.Rectangle (($whole.Width - $w) / 2), (($whole.Height - $h) / 2), $w, $h), $whole.PixelFormat)
-            $memory = New-Object System.IO.MemoryStream
-            $part.Save($memory, $codec, $set)
-            "=====BEGIN $($file.BaseName)"
-            [Convert]::ToBase64String($memory.ToArray(), 'InsertLineBreaks')
-            "=====END $($file.BaseName)"
-          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
