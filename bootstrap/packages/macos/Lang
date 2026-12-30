@@ -1,0 +1,150 @@
+#!/bin/sh
+# What runs when somebody opens Lang.app. It opens the playground, a page that
+# works by itself in the browser. The first time it also asks whether the lang
+# command is wanted for the Terminal; install.sh then puts it into ~/.lang,
+# out of the archives that are in the app.
+#
+#     Lang --install     puts the command there without a question
+#
+# Everything is in functions that run from the last line.
+
+version=@VERSION@
+here=$(cd -P "$(dirname "$0")/../Resources" && pwd)
+data="$HOME/Library/Application Support/Lang"
+
+pick_language() {
+  lang=$(defaults read -g AppleLanguages 2>/dev/null |
+    sed -n 's/^ *"\{0,1\}\([a-z][a-z]\).*/\1/p' | sed -n 1p)
+  case $lang in
+    ja | zh | ko | es | fr | pt) ;;
+    *) lang=en ;;
+  esac
+}
+
+# (French writes its apostrophe as ’, which is meant.)
+# shellcheck disable=SC1112
+text() {
+  case $1.$lang in
+    ask.en) t='Do you also want the lang command for the Terminal?
+
+It goes into the folder .lang in your home folder. The playground works without it.' ;;
+    ask.ja) t='ターミナルで使う lang コマンドも入れますか？
+
+ホームフォルダーの .lang に入ります。プレイグラウンドは、これがなくても使えます。' ;;
+    ask.zh) t='要同时安装在终端中使用的 lang 命令吗？
+
+它会放在个人文件夹的 .lang 中。不安装也能使用在线试用页面。' ;;
+    ask.ko) t='터미널에서 쓰는 lang 명령도 설치할까요?
+
+홈 폴더의 .lang에 들어갑니다. 플레이그라운드는 이것이 없어도 쓸 수 있습니다.' ;;
+    ask.es) t='¿Quieres también el comando lang para la Terminal?
+
+Se guarda en la carpeta .lang de tu carpeta de inicio. La página para escribir programas funciona sin él.' ;;
+    ask.fr) t='Voulez-vous aussi la commande lang pour le Terminal ?
+
+Elle va dans le dossier .lang de votre dossier de départ. La page où écrire des programmes fonctionne sans elle.' ;;
+    ask.pt) t='Você também quer o comando lang para o Terminal?
+
+Ele fica na pasta .lang da sua pasta pessoal. A página para escrever programas funciona sem ele.' ;;
+    yes.en) t='Install' ;;
+    yes.ja) t='入れる' ;;
+    yes.zh) t='安装' ;;
+    yes.ko) t='설치' ;;
+    yes.es) t='Instalar' ;;
+    yes.fr) t='Installer' ;;
+    yes.pt) t='Instalar' ;;
+    no.en) t='Not Now' ;;
+    no.ja) t='今はしない' ;;
+    no.zh) t='以后再说' ;;
+    no.ko) t='나중에' ;;
+    no.es) t='Ahora no' ;;
+    no.fr) t='Plus tard' ;;
+    no.pt) t='Agora não' ;;
+    done.en) t='The lang command is installed. It works in every Terminal window that you open from now on:
+
+lang hello.lang' ;;
+    done.ja) t='lang コマンドが入りました。これから開くターミナルのウインドウで使えます。
+
+lang hello.lang' ;;
+    done.zh) t='lang 命令已安装。在之后新打开的终端窗口中可以使用：
+
+lang hello.lang' ;;
+    done.ko) t='lang 명령이 설치되었습니다. 지금부터 여는 터미널 윈도우에서 쓸 수 있습니다.
+
+lang hello.lang' ;;
+    done.es) t='El comando lang está instalado. Funciona en las ventanas de Terminal que abras a partir de ahora:
+
+lang hello.lang' ;;
+    done.fr) t='La commande lang est installée. Elle fonctionne dans les fenêtres du Terminal que vous ouvrirez désormais :
+
+lang hello.lang' ;;
+    done.pt) t='O comando lang está instalado. Ele funciona nas janelas do Terminal que você abrir a partir de agora:
+
+lang hello.lang' ;;
+    failed.en) t='The lang command could not be installed.' ;;
+    failed.ja) t='lang コマンドを入れられませんでした。' ;;
+    failed.zh) t='未能安装 lang 命令。' ;;
+    failed.ko) t='lang 명령을 설치하지 못했습니다.' ;;
+    failed.es) t='No se pudo instalar el comando lang.' ;;
+    failed.fr) t='La commande lang n’a pas pu être installée.' ;;
+    failed.pt) t='Não foi possível instalar o comando lang.' ;;
+  esac
+}
+
+# ask TEXT BUTTON …: a small window; prints the button that was pressed. The
+# last one is the usual one.
+ask() {
+  osascript - "$here/Lang.icns" "$@" <<'END'
+on run all
+  tell current application to activate
+  set answer to display dialog (item 2 of all) with title "Lang" buttons (items 3 thru -1 of all) default button (item -1 of all) with icon (POSIX file (item 1 of all))
+  return button returned of answer
+end run
+END
+}
+
+install() {
+  : "${SHELL:=/bin/zsh}"
+  LANG_DOWNLOAD_BASE=$here LANG_MESSAGES=$lang SHELL=$SHELL sh "$here/install.sh"
+}
+
+# Whether the command is missing or older than the one in here, and nobody
+# has been asked yet.
+wants_command() {
+  there=$("$HOME/.lang/bin/lang" --version 2>/dev/null | sed 's/^[^0-9]*//')
+  [ "$there" != "$version" ] &&
+    [ "$(printf '%s\n%s\n' "$there" "$version" | sort -V | tail -n 1)" = "$version" ] &&
+    [ "$(cat "$data/asked" 2>/dev/null)" != "$version" ]
+}
+
+main() {
+  pick_language
+  if [ "${1:-}" = --install ]; then
+    install
+    return
+  fi
+  mkdir -p "$data"
+  if wants_command; then
+    echo "$version" >"$data/asked"
+    text yes && yes=$t
+    text no && no=$t
+    text ask
+    if [ "$(ask "$t" "$no" "$yes")" = "$yes" ]; then
+      if said=$(install 2>&1); then
+        text done
+      else
+        text failed
+        t="$t
+
+$said"
+      fi
+      ask "$t" OK >/dev/null
+    fi
+  fi
+  # A copy, which stays where it is when the app is moved or was opened
+  # straight from the disk image.
+  cp -X "$here/playground.html" "$data/playground.html"
+  open "$data/playground.html"
+}
+
+main "$@"

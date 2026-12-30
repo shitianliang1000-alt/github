@@ -17,7 +17,8 @@
 #                               it needs goes into lib/lang beside that folder
 #     LANG_NO_MODIFY_PATH=1     leave the startup files of the shell alone
 #     LANG_MESSAGES=ja          the language of the messages: en ja zh ko es fr pt
-#     LANG_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test
+#     LANG_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test; or
+#                               a folder on this computer
 #
 # To remove Lang, delete ~/.lang, and the line under "# Lang" in the
 # startup file of your shell.
@@ -269,6 +270,12 @@ pick_tools() {
 
 # fetch URL FILE
 fetch() {
+  case $1 in
+    /*)
+      cp "$1" "$2"
+      return
+      ;;
+  esac
   case $fetcher in
     curl) curl -fsSL --retry 2 -o "$2" "$1" ;;
     wget) wget -q -O "$2" "$1" ;;
