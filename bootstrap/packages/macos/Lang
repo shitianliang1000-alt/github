@@ -33,7 +33,7 @@ It goes into the folder .lang in your home folder. The playground works without 
 ホームフォルダーの .lang に入ります。プレイグラウンドは、これがなくても使えます。' ;;
     ask.zh) t='要同时安装在终端中使用的 lang 命令吗？
 
-它会放在个人文件夹的 .lang 中。不安装也能使用在线试用页面。' ;;
+它会放在个人文件夹的 .lang 中。不安装也能使用试用页面。' ;;
     ask.ko) t='터미널에서 쓰는 lang 명령도 설치할까요?
 
 홈 폴더의 .lang에 들어갑니다. 플레이그라운드는 이것이 없어도 쓸 수 있습니다.' ;;

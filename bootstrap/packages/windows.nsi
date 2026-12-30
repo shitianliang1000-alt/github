@@ -70,7 +70,7 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "The Lang contributors, MIT or Apache-2
 !define GAP "$\r$\n$\r$\n"
 LangString WELCOME ${LANG_ENGLISH} "Lang is a programming language that everyone can read: you write programs in your own words, with money and units in them.${GAP}This installs the lang command and the playground, a page in your browser where programs run while you write them. It is for you alone, and needs no administrator."
 LangString WELCOME ${LANG_JAPANESE} "Lang は、だれでも読めるプログラミング言語です。お金や単位の入ったプログラムを、自分の言葉で書けます。${GAP}lang コマンドと、書くそばから動くページ「プレイグラウンド」が入ります。あなただけのために入り、管理者の権限は要りません。"
-LangString WELCOME ${LANG_SIMPCHINESE} "Lang 是人人都能读懂的编程语言：用自己的语言编写带有金额和单位的程序。${GAP}将安装 lang 命令，以及在浏览器中边写边运行的在线试用页面。只为您本人安装，不需要管理员权限。"
+LangString WELCOME ${LANG_SIMPCHINESE} "Lang 是人人都能读懂的编程语言：用自己的语言编写带有金额和单位的程序。${GAP}将安装 lang 命令，以及在浏览器中边写边运行的试用页面。只为您本人安装，不需要管理员权限。"
 LangString WELCOME ${LANG_KOREAN} "Lang은 누구나 읽을 수 있는 프로그래밍 언어입니다. 금액과 단위가 들어간 프로그램을 자기 말로 쓸 수 있습니다.${GAP}lang 명령과, 쓰는 대로 바로 실행되는 브라우저 페이지 ‘플레이그라운드’가 설치됩니다. 본인에게만 설치되며 관리자 권한은 필요 없습니다."
 LangString WELCOME ${LANG_SPANISH} "Lang es un lenguaje de programación que cualquiera puede leer: escribes programas con tus propias palabras, con dinero y unidades.${GAP}Se instalan el comando lang y una página para tu navegador en la que los programas se ejecutan mientras los escribes. Es solo para ti y no hace falta ser administrador."
 LangString WELCOME ${LANG_FRENCH} "Lang est un langage de programmation que chacun peut lire : vous écrivez des programmes avec vos propres mots, avec de l’argent et des unités.${GAP}La commande lang est installée, ainsi qu’une page pour votre navigateur où les programmes s’exécutent pendant que vous les écrivez. C’est pour vous seul, sans droits d’administrateur."
@@ -78,7 +78,7 @@ LangString WELCOME ${LANG_PORTUGUESEBR} "Lang é uma linguagem de programação 
 
 LangString FINISHED ${LANG_ENGLISH} "Lang is installed.${GAP}“Lang” in the Start menu opens the playground.${GAP}In a terminal that you open from now on, there is also the lang command:${GAP}    lang hello.lang"
 LangString FINISHED ${LANG_JAPANESE} "Lang が入りました。${GAP}スタートメニューの「Lang」で、プレイグラウンドが開きます。${GAP}これから開くターミナルでは、lang コマンドも使えます。${GAP}    lang hello.lang"
-LangString FINISHED ${LANG_SIMPCHINESE} "Lang 已安装。${GAP}“开始”菜单中的“Lang”会打开在线试用页面。${GAP}在之后新打开的终端中，还可以使用 lang 命令：${GAP}    lang hello.lang"
+LangString FINISHED ${LANG_SIMPCHINESE} "Lang 已安装。${GAP}“开始”菜单中的“Lang”会打开试用页面。${GAP}在之后新打开的终端中，还可以使用 lang 命令：${GAP}    lang hello.lang"
 LangString FINISHED ${LANG_KOREAN} "Lang이 설치되었습니다.${GAP}시작 메뉴의 ‘Lang’을 누르면 플레이그라운드가 열립니다.${GAP}지금부터 여는 터미널에서는 lang 명령도 쓸 수 있습니다.${GAP}    lang hello.lang"
 LangString FINISHED ${LANG_SPANISH} "Lang está instalado.${GAP}«Lang», en el menú Inicio, abre la página en la que puedes escribir y ejecutar programas.${GAP}En las terminales que abras a partir de ahora tienes también el comando lang:${GAP}    lang hello.lang"
 LangString FINISHED ${LANG_FRENCH} "Lang est installé.${GAP}« Lang », dans le menu Démarrer, ouvre la page où vous écrivez et exécutez des programmes.${GAP}Dans les terminaux que vous ouvrirez désormais, il y a aussi la commande lang :${GAP}    lang hello.lang"

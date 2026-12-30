@@ -87,7 +87,14 @@ node host/run.mjs --allow build/lang.wasm hello.lang
 `node bootstrap/pack.mjs dist` で、配るものができます。コンピューターの種類ごとのまとまりで、
 [install.sh](../install.sh) と [install.ps1](../install.ps1) が、合うものをダウンロードします。x86-64 の
 Linux 用には `build/lang` とそれに必要なものが、ほかの種類には `build/lang.wasm` とそれを動かす Node.js が
-入っています。
+入っています。開いて入れるファイルもできます。Windows の `.exe`（NSIS が要ります。`apt install nsis`）、
+Debian と Ubuntu の `.deb`、プレイグラウンドです。プレイグラウンドは、先に `node web/build.mjs` で作っておきます。
+`node bootstrap/pack.mjs dist deb` のように書くと、名前を書いたものだけを作ります。macOS の `.dmg` は、
+`dist` の中のものを使って Mac で作ります。
+
+```sh
+sh bootstrap/packages/macos/pack.sh dist
+```
 
 ## 中身
 

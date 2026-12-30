@@ -71,7 +71,24 @@ $ lang --allow 家計簿.lang
 
 ## はじめかた
 
-ターミナルに 1 行貼り付けるだけで入ります。ほかに入れておくものはありません。
+入れかたは 2 つあります。どちらも、ほかに入れておくものはありません。
+
+### ファイルを開いて入れる
+
+| コンピューター | ダウンロード | 入れかた |
+|---|---|---|
+| Windows 10・11（x64） | [lang-windows-x64.exe](https://github.com/shitianliang1000-alt/github/releases/latest/download/lang-windows-x64.exe) | 開いて、画面のとおりに進みます |
+| macOS 13.5 以降（Apple シリコン・Intel） | [lang-macos.dmg](https://github.com/shitianliang1000-alt/github/releases/latest/download/lang-macos.dmg) | 開いて、Lang を Applications に入れ、入れた Lang を開きます |
+| Debian・Ubuntu（x64） | [lang-linux-x64.deb](https://github.com/shitianliang1000-alt/github/releases/latest/download/lang-linux-x64.deb) | `sudo apt install ./lang-linux-x64.deb` |
+
+「Lang」を開くと、書くそばから動くページ「[プレイグラウンド](#ブラウザで試す)」がブラウザに出ます。ターミナルでは `lang` コマンドが使えます。macOS では、はじめて開いたときに、コマンドも入れるかどうかを聞きます。
+
+ファイルには、まだ開発元の署名がありません。そのため Windows と macOS は、はじめて開くときに止めて確かめます。
+
+- **Windows:** 「Windows によって PC が保護されました」と出たら、「詳細情報」を押し、「実行」を押します。
+- **macOS:** 「完了」を押してから、「システム設定」の「プライバシーとセキュリティ」を開き、下の方の「このまま開く」を押します（[Apple の説明](https://support.apple.com/ja-jp/guide/mac-help/mh40616/mac)）。
+
+### ターミナルに 1 行貼り付けて入れる
 
 macOS・Linux:
 
@@ -87,13 +104,13 @@ irm https://raw.githubusercontent.com/shitianliang1000-alt/github/main/install.p
 
 このコンピューター用にできあがっている lang を GitHub のリリースからダウンロードし、SHA-256 のチェックサムで確かめてから `~/.lang`（Windows では `%LOCALAPPDATA%\lang`）に置いて、PATH に加えます。Linux と Windows は x64 と ARM64、macOS は Apple シリコンと Intel のどちらでも使えます。x64 の Linux では 2 MB ほどです。ほかでは、lang を動かす Node.js も一緒に入るので、50 MB ほどになります。メッセージはコンピューターの言語で出ます。[install.sh](install.sh) と [install.ps1](install.ps1) は短いので、実行する前に中身を読めます。消し方も先頭に書いてあります。
 
-ソースから作ることもできます。Python 3 と Node.js があれば、クローンしたフォルダで `sh bootstrap/build.sh` とすると、`build/lang`（x64 の Linux 用）と `build/lang.wasm` ができます（[くわしく](bootstrap/README.ja.md)）。
+### 使ってみる
 
 ```bash
 lang
 ```
 
-で対話モードが始まります。1 行ずつ試せて、`:help 表示` のように関数の説明も読めます。
+で対話モードが始まります。1 行ずつ試せて、`:help 表示` のように関数の説明も読めます。ソースから作ることもできます。Python 3 と Node.js があれば、クローンしたフォルダで `sh bootstrap/build.sh` とすると、`build/lang`（x64 の Linux 用）と `build/lang.wasm` ができます（[くわしく](bootstrap/README.ja.md)）。
 
 | コマンド | すること |
 |---|---|
@@ -111,7 +128,7 @@ lang
 
 ### ブラウザで試す
 
-[web/](web/README.md) のプレイグラウンドは、ブラウザの中だけで動くページです。左にプログラムを書くと、右の結果が書いているそばから変わります。画面のあるプログラムも同じです。何が書けるか分からないときは、「部品」から絵で選べば、カーソルの場所に入ります。「例」の「AI に書いてもらう…」では、AI に渡す文章をコピーして、答えを貼り付けられます。言葉の候補やまちがいの直し方が出て、どの言葉で書いたプログラムかは自動で見分けます。プログラムはどこにも送られません。ページの文も 7 つの言語で表示でき、見る人のブラウザの言語で、その言語で書いた例とともに開きます。`sh bootstrap/build.sh` でコンパイラを作ったあと、`node web/build.mjs` で、そのまま配れる 1 つの HTML ファイルができます。
+[web/](web/README.md) のプレイグラウンドは、ブラウザの中だけで動くページです。左にプログラムを書くと、右の結果が書いているそばから変わります。画面のあるプログラムも同じです。何が書けるか分からないときは、「部品」から絵で選べば、カーソルの場所に入ります。「例」の「AI に書いてもらう…」では、AI に渡す文章をコピーして、答えを貼り付けられます。言葉の候補やまちがいの直し方が出て、どの言葉で書いたプログラムかは自動で見分けます。プログラムはどこにも送られません。ページの文も 7 つの言語で表示でき、見る人のブラウザの言語で、その言語で書いた例とともに開きます。全体が 1 つの HTML ファイルなので、[lang-playground.html](https://github.com/shitianliang1000-alt/github/releases/latest/download/lang-playground.html) をダウンロードして開くだけで、何も入れずに使えます。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/playground-ja-dark.png">

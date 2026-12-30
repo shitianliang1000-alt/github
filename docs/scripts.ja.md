@@ -132,11 +132,25 @@ Lang のまちがいです。[教えてください](https://github.com/shitianl
 **Python**
 
 - 関数、クラス、例外、ジェネレータ、内包表記、`match`、`with`、デコレータ、f文字列、大きな整数、
-  複素数、`bytes`、集合、ファイル、`input()`、ほかの `.py` ファイルやフォルダの `import`。
+  複素数、`bytes`、集合、ファイル、`input()`、`async` と `await`、ほかの `.py` ファイルやフォルダの
+  `import`。
 - 数、文字列、リスト、タプル、辞書、集合、`bytes` のメソッドは、全部あります。
-- モジュールは `math` の全部と、`sys` `time` `string` `random` のよく使うもの。
-  **ほかの標準モジュールは、これから増やします**。
-- まだできないもの: `async def`、`except*`、`eval` `exec` `compile`、`breakpoint` と `help`、
+- モジュールは、次のものなどがあります。
+
+  | 使いみち | モジュール |
+  |---|---|
+  | データとファイル | `csv` `json` `configparser` `os` `os.path` `pathlib` `shutil` `glob` `fnmatch` `tempfile` `io` `struct` `base64` `binascii` `codecs` `zlib` |
+  | 数 | `math` `statistics` `decimal` `fractions` `random` `secrets` `numbers` |
+  | 日付と時刻 | `datetime` `calendar` `zoneinfo` `time` `timeit` |
+  | 文字列 | `re` `string` `textwrap` `difflib` `unicodedata` `html` `shlex` `pprint` `reprlib` `urllib.parse` |
+  | プログラムの部品 | `collections` `itertools` `functools` `operator` `heapq` `bisect` `copy` `enum` `dataclasses` `typing` `types` `abc` `contextlib` `weakref` `inspect` `ast` |
+  | 同時に動かす、ほかのプログラムを動かす | `asyncio` `threading` `queue` `concurrent.futures` `contextvars` `subprocess` `signal` |
+  | コマンドとテスト | `argparse` `getopt` `getpass` `logging` `warnings` `traceback` `unittest` `unittest.mock` `platform` `sys` `atexit` |
+  | チェックサム | `hashlib` `hmac` `uuid` |
+
+- まだできないもの: `gzip` `zipfile` `xml` `html.parser` `pickle` `tomllib` `locale` `sqlite3`
+  `multiprocessing` `tkinter` と、`socket` や `urllib.request` のようにネットワークを使うモジュール。
+  `except*`、文の `exec` と `eval`（式はできます）、`breakpoint` と `help`、
   pip で入れるパッケージ（NumPy など）。
 
 **C**（C17 と、gcc の書き方の多く）
@@ -154,15 +168,24 @@ Lang のまちがいです。[教えてください](https://github.com/shitianl
 - `python3` や gcc で作ったプログラムと同じく、ファイルの読み書きに許可を求めません。
   動かしてよいプログラムだけを動かしてください。
 - `math` の計算は、最後の1桁が python3 と違うことがあります。
-- 使い終わったメモリは、まだ返しません。長く動かして大量に作るプログラムには向きません。
-- 最初の 1 回と、書き換えたあとは、コンパイルするので、始まるまでに C で約 0.03 秒、Python で約 0.2 秒かかります。[2 回目からはすぐ始まります](guide.ja.md#2-回目からはすぐ始まる)。
+- Python と同じく、スレッドは一度に 1 つずつ動きます。macOS・Windows・ARM64 では Node.js が
+  スクリプトを動かすので、スレッドには Node.js 25 以降が要ります。ダウンロードした Lang には
+  入っています。
+- `asyncio` でネットワークは使えません。
+- `__del__` は呼ばれません。使わなくなったジェネレータも閉じないので、その中の `finally` は
+  動きません。ファイルは `with` で開くのが安心です。
+- `encoding=` を書かないファイルは、どのコンピューターでも UTF-8 です。`"cp932"` のような
+  ほかの文字コードは、スクリプトに名前を書けば使えます。
+- エラーの「Traceback」では、Python に付いているモジュールの中の行を省きます。
+- 最初の 1 回と、書き換えたあとは、コンパイルするので、始まるまでに C で約 0.03 秒、Python で約 0.2 秒、モジュールをたくさん使うスクリプトでは 1 秒ほどかかります。[2 回目からはすぐ始まります](guide.ja.md#2-回目からはすぐ始まる)。
 
 ## どう確かめているか
 
 [`tests/scripts`](../tests/scripts) に、小さなプログラムと、python3 と gcc での結果があります。
 `tests/scripts.mjs` がそれを動かして、画面への出力、エラー、終了の番号が同じかを確かめます。
 このページの例も、同じようにテストしています。まだできないものがどんなエラーになるかは、
-`missing.txt` にあります。
+`missing.txt` にあります。多くのモジュールは、でたらめに作ったプログラムやデータでも、
+python3 と比べました。
 
 ```sh
 node tests/scripts.mjs build/lang

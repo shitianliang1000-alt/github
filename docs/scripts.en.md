@@ -139,14 +139,28 @@ come closer to the model. [Permissions](spec.en.md#permissions) are only for
 
 - Functions, classes, exceptions, generators, comprehensions, `match`,
   `with`, decorators, f-strings, whole numbers of any size, complex numbers,
-  `bytes`, sets, files, `input()`, and `import` of other `.py` files and
-  folders.
+  `bytes`, sets, files, `input()`, `async` and `await`, and `import` of other
+  `.py` files and folders.
 - All methods of numbers, texts, lists, tuples, dictionaries, sets and
   `bytes`.
-- All of the module `math`, and the usual parts of `sys`, `time`, `string`
-  and `random`. **Other standard modules are being added.**
-- Not yet: `async def`, `except*`, `eval`, `exec` and `compile`,
-  `breakpoint` and `help`, and packages from pip such as NumPy.
+- These modules, among others:
+
+  | For | Modules |
+  |---|---|
+  | data and files | `csv` `json` `configparser` `os` `os.path` `pathlib` `shutil` `glob` `fnmatch` `tempfile` `io` `struct` `base64` `binascii` `codecs` `zlib` |
+  | numbers | `math` `statistics` `decimal` `fractions` `random` `secrets` `numbers` |
+  | dates and times | `datetime` `calendar` `zoneinfo` `time` `timeit` |
+  | texts | `re` `string` `textwrap` `difflib` `unicodedata` `html` `shlex` `pprint` `reprlib` `urllib.parse` |
+  | parts of programs | `collections` `itertools` `functools` `operator` `heapq` `bisect` `copy` `enum` `dataclasses` `typing` `types` `abc` `contextlib` `weakref` `inspect` `ast` |
+  | several things at once, and other programs | `asyncio` `threading` `queue` `concurrent.futures` `contextvars` `subprocess` `signal` |
+  | commands and tests | `argparse` `getopt` `getpass` `logging` `warnings` `traceback` `unittest` `unittest.mock` `platform` `sys` `atexit` |
+  | checksums | `hashlib` `hmac` `uuid` |
+
+- Not yet: the modules `gzip`, `zipfile`, `xml`, `html.parser`, `pickle`,
+  `tomllib`, `locale`, `sqlite3`, `multiprocessing`, `tkinter` and all that
+  need a network, such as `socket` and `urllib.request`; `except*`; `exec`
+  and `eval` of statements (expressions work); `breakpoint` and `help`; and
+  packages from pip such as NumPy.
 
 **C** (C17 and much of what gcc adds to it)
 
@@ -166,11 +180,20 @@ Some differences are good to know:
 - As with python3 and programs made by gcc, nobody is asked before files are
   read or written. Run only programs that may do so.
 - The last digit of calculations from `math` can differ from python3's.
-- Memory that is no longer used is not given back yet, so programs that run
-  for long and make very much are not for this version.
+- As in Python, only one thread runs at a time. On macOS, Windows and ARM64,
+  where Node.js runs the script, threads need Node.js 25 or newer; the Lang
+  that you download has it.
+- `asyncio` has no network.
+- `__del__` is never called, and a generator that nobody uses any more is not
+  closed: what stands in its `finally` does not run. Files are best closed
+  with `with`.
+- Files without `encoding=` are UTF-8 on every computer. Other encodings,
+  such as `"cp932"`, work when the script writes their name.
+- In a traceback, the lines inside of Python's own modules are left out.
 - The first time, and after a change, the program is compiled. It takes about
-  0.03 seconds for C and 0.2 seconds for Python until it starts. [The second
-  time starts at once](guide.en.md#the-second-time-starts-at-once).
+  0.03 seconds for C and 0.2 seconds for Python until it starts, and up to a
+  second for scripts that use many modules. [The second time starts at
+  once](guide.en.md#the-second-time-starts-at-once).
 
 ## How this is checked
 
@@ -178,7 +201,8 @@ Some differences are good to know:
 gcc make of them. `tests/scripts.mjs` runs them and compares the output, the
 errors and the number that the program ends with. The examples on this page
 are tested in the same way. `missing.txt` shows the errors for what is not
-there yet.
+there yet. Many modules were also compared with python3 on programs, patterns
+and data made at random.
 
 ```sh
 node tests/scripts.mjs build/lang

@@ -2,11 +2,11 @@
  "title": {
   "en": "Lang playground",
   "ja": "Lang プレイグラウンド",
-  "zh": "Lang 在线试用",
+  "zh": "试用 Lang",
   "ko": "Lang 플레이그라운드",
-  "es": "Lang: pruébalo en línea",
-  "fr": "Lang : essayez-le en ligne",
-  "pt": "Lang: experimente on-line"
+  "es": "Prueba Lang",
+  "fr": "Essayez Lang",
+  "pt": "Experimente o Lang"
  },
  "about": {
   "en": "A programming language you write in your own words, with exact numbers, that shows what a program will do before it runs",

@@ -92,7 +92,15 @@ further out; `--runtime folder` names another one.
 for each kind of computer. [install.sh](../install.sh) and
 [install.ps1](../install.ps1) fetch the right one. For Linux on x86-64 it has
 `build/lang` and what that needs, for the others `build/lang.wasm` and the
-Node.js that runs it.
+Node.js that runs it. It also makes the files that people open: the `.exe`
+for Windows (this needs NSIS, `apt install nsis`), the `.deb` for Debian and
+Ubuntu, and the playground, which `node web/build.mjs` has to build before.
+`node bootstrap/pack.mjs dist deb` makes only what is named. The `.dmg` for
+macOS is made on a Mac, from what is in `dist`:
+
+```sh
+sh bootstrap/packages/macos/pack.sh dist
+```
 
 ## The parts
 

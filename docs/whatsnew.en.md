@@ -4,9 +4,9 @@
 
 Every version of Lang gets a section here: what is new, which mistakes were mended, and [which meanings changed](compatibility.en.md#when-a-meaning-has-to-change), with what to write instead.
 
-## 0.1.0 (not released yet)
+## 0.1.0
 
-This is the first version. Until it is released, this section can still change.
+This is the first version.
 
 ### In short
 
@@ -38,7 +38,7 @@ The [specification](spec.en.md) says exactly what a program means, and the page 
 ### The tools
 
 - **`lang`** runs and tests programs, finds mistakes without running them, explains what a program does, translates it, and mends it. Messages show the place and say what to write instead. Without a file it runs one line at a time. A program that has not changed [starts at once](guide.en.md#the-second-time-starts-at-once).
-- **Installing** [takes one line](../README.en.md#getting-started). Nothing else is needed.
+- **Installing**: open [an `.exe` for Windows, a `.dmg` for macOS or a `.deb` for Debian and Ubuntu](../README.en.md#open-a-file), or [paste one line into a terminal](../README.en.md#paste-one-line-into-a-terminal). Nothing else is needed.
 - **[Programs from an AI](ai.en.md)**: `lang help ai` prints a text that teaches Lang to an AI that does not know it yet, for programs in any of the seven languages. You ask it for a program and not for the answer, so your own data, such as bank statements, need not be given to it. The playground and VS Code copy the text, too.
 - **[The playground](../web/README.md)** is one HTML file that works inside the browser alone. The result changes while you write, and programs with windows run too. You can put a window together from drawings of its parts. It suggests words, mends mistakes, and finds out by itself which language a program is in. Nothing you write is sent anywhere.
 - **[The extension for VS Code](../editors/vscode/README.md)** colors programs, lists the parts and words to choose from, suggests words and says what they do, underlines mistakes and mends them, and runs, tests and translates programs. A program with windows opens them beside it, and they change as you change the program. It works without the `lang` command, too.
@@ -55,7 +55,7 @@ The `lang` command, the compiler inside it and everything that programs need whi
 - Its programs can have [windows](windows.en.md), made in a few lines: fields, buttons, tables, charts, [photos and drawings](windows.en.md#pictures). They have the [standard design of the device](windows.en.md#the-look-of-each-device) that they are opened on: iPhone, Mac, Windows, Android or Linux, by day and on a dark screen. A program can choose its [colors](windows.en.md#colors), or [a design of its own](windows.en.md#design): colors by their code, fonts, sizes, corners, shadows and spaces. `lang build split.lang split.html` makes one page of it, to give to others.
 - For these, [a block can follow a call](spec.en.md#blocks-after-calls): `button "Add" { … }`. It works with functions of your own, too.
 - [Matrices and vectors](matrices.en.md) are there for statistics and AI. The same page compares them with NumPy.
-- It runs [programs written in Python and C](scripts.en.md) too, just like that: `lang prices.py`, `lang mean.c`. Errors come in the words of that language, and neither Python nor a C compiler is needed.
+- It runs [programs written in Python and C](scripts.en.md) too, just like that: `lang prices.py`, `lang mean.c`. Errors come in the words of that language, and neither Python nor a C compiler is needed. More than 80 of Python's standard modules are there, such as `csv`, `json`, `datetime`, `re`, `pathlib`, `asyncio`, `threading` and `unittest` ([what works, and what does not yet](scripts.en.md#what-works-and-what-does-not-yet)).
 
 It cannot do everything yet: it makes executables for Linux only, for one ([what is still missing](../bootstrap/README.md#what-the-compiler-does-not-do-yet)).
 
