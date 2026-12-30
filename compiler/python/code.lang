@@ -28,6 +28,7 @@ import "../native"
 import "../permissions"
 import "../wasm"
 import "data"
+import "encodings"
 import "library"
 import "modules"
 import "names"
@@ -38,7 +39,7 @@ let TRUE = 4
 let MISSING = 6
 # The files of the runtime.
 let RUNTIME = [
-  "arith", "begin", "bytes", "calls", "classes", "codecs", "contexts",
+  "arith", "begin", "bytes", "calls", "charsets", "classes", "codecs", "contexts",
   "dicts", "errors", "fields", "files", "format", "functions", "generics",
   "imports", "kinds", "letters", "lists", "loops", "methods", "ops", "patterns", "sets",
   "show", "signals", "strings", "suggest", "texts", "trace", "types"
@@ -63,7 +64,7 @@ let COMPARE_NUMBER = {"==": 0, "!=": 1, "<": 2, "<=": 3, ">": 4, ">=": 5}
 fn new_state(units, own, runtime_dir, as_native) {
   c = gen.new_program(runtime_dir, as_native)
   c.needs = permissions.everything()
-  c.collects = false
+  c.collects = true
   gen.more_host(c)
   for name in RUNTIME {
     c.ids[gen.join_path(runtime_dir, "python/" + name + ".lang")] = "py." + name
@@ -117,6 +118,16 @@ fn new_state(units, own, runtime_dir, as_native) {
     begin.links.host = host
     start.links.host = host
   }
+  if c.collects {
+    heap = gen.join_path(runtime_dir, "heap.lang")
+    gen.load(c, heap, "heap")
+    for m in c.order {
+      if m.raw {
+        m.links.heap = heap
+        m.links.linux = gen.join_path(runtime_dir, "linux.lang")
+      }
+    }
+  }
   c.runtime = false
   gen.tell_files(c)
   g.module = {
@@ -160,6 +171,7 @@ fn compile(p, runtime_dir, as_native) {
   g.mods = p.mods
   g.texts = p.texts
   g.whole = p.whole
+  encodings.write(g, p, runtime_dir)
   c = g.c
   for u in units {
     look_for_changes(g, u)
@@ -3171,6 +3183,7 @@ fn comp_loop(f, e, i, it, r) {
   again = label(f, "loop")
   gen.open(f, out, wasm.BLOCK, wasm.NOTHING)
   gen.open(f, again, wasm.LOOP, wasm.NOTHING)
+  gen.rest_point(f, 0)
   b = gen.loop_start(f)
   # A generator that goes on is at its yield in the innermost loop.
   pending = f.pending
@@ -3527,6 +3540,7 @@ fn while_loop(f, s) {
     gen.open(f, over, wasm.BLOCK, wasm.NOTHING)
   }
   gen.open(f, again, wasm.LOOP, wasm.NOTHING)
+  gen.rest_point(f, 0)
   b = gen.loop_start(f)
   pending = f.pending
   here = guard(f, pending)
@@ -3589,6 +3603,7 @@ fn for_loop(f, s) {
     gen.open(f, over, wasm.BLOCK, wasm.NOTHING)
   }
   gen.open(f, again, wasm.LOOP, wasm.NOTHING)
+  gen.rest_point(f, 0)
   b = gen.loop_start(f)
   here = guard(f, pending)
   look_for_signals(f, s.iter)
@@ -5463,6 +5478,7 @@ fn yield_all(f, e, x, place) {
   again = label(f, "loop")
   gen.open(f, out, wasm.BLOCK, wasm.NOTHING)
   gen.open(f, again, wasm.LOOP, wasm.NOTHING)
+  gen.rest_point(f, 0)
   b = gen.loop_start(f)
   here = guard(f, pending)
   note(f, e)

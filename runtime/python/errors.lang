@@ -41,7 +41,7 @@ var HANDLING = 0
 
 fn begin() {
   # Memory that is not used costs nothing.
-  FRAMES = core.alloc(8 * MOST_DEPTH + 512)
+  FRAMES = core.alloc_plain(8 * MOST_DEPTH + 512)
   FRAME = FRAMES
   store(FRAMES, 0)
   allow(USUAL_DEPTH)

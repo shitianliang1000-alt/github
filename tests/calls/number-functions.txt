@@ -67,7 +67,21 @@ bit_not(-6) → 5
 bit_and(9223372036854775807, 4611686018427387904) → 4611686018427387904
 bit_xor(-9223372036854775808, 1) → -9223372036854775807
 bit_not(9223372036854775807) → -9223372036854775808
-bit_and(9223372036854775808, 1) → error[type]: argument 1 of bit_and must be a whole number (got number)
+bit_and(9223372036854775808, 1) → 0
+bit_or(2^100, 1) → 1267650600228229401496703205377
+bit_and(2^100 + 5, 2^64 - 1) → 5
+bit_xor(2^100, 2^100 + 2^70) → 1180591620717411303424
+bit_xor(2^100, 2^100) → 0
+bit_and(-1, 2^64 + 3) → 18446744073709551619
+bit_and(-(2^70), 2^70 + 2^65 + 7) → 1180591620717411303424
+bit_or(-(2^70), 2^64) → -1162144876643701751808
+bit_xor(-1, 2^64) → -18446744073709551617
+bit_xor(-(2^64), -(2^65)) → 18446744073709551616
+bit_not(2^64) → -18446744073709551617
+bit_not(-(2^64)) → 18446744073709551615
+bit_not(-4611686018427387904) → 4611686018427387903
+bit_and(1/3, 1) → error[type]: argument 1 of bit_and must be a whole number (got number)
+bit_or(4611686018427387904, 1) → 4611686018427387905
 bit_and(1, "a") → error[type]: argument 2 of bit_and must be a whole number (got string)
 bit_and(1) → error[type]: bit_and takes 2 arguments (1 given)
 shift_left(1, 10) → 1024

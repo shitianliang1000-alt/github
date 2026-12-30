@@ -1009,7 +1009,7 @@ fn function_own(f, name) {
     return load(f + 16)
   }
   if name == "__kwdefaults__" {
-    return kinds.NONE
+    return named_values(f)
   }
   if name == "__dict__" {
     return function_dict(f)
@@ -1037,7 +1037,48 @@ fn function_own(f, name) {
   return kinds.MISSING
 }
 
+# The usual values of parameters that are only given by name: a dict.
+fn named_values(f) {
+  values = load(f + 24)
+  if values == 0 {
+    return kinds.NONE
+  }
+  info = load(f + 8)
+  names = load(info + 80) + 8 + 8 * load32(info + 60)
+  d = dicts.new()
+  some = false
+  for i in 0..<load32(values + 4) {
+    if load(values + 8 + 8 * i) != kinds.MISSING {
+      dicts.set_name(d, load(names + 8 * i), load(values + 8 + 8 * i))
+      some = true
+    }
+  }
+  if some {
+    return d
+  }
+  return kinds.NONE
+}
+
+fn set_named_values(f, d) {
+  info = load(f + 8)
+  n = load32(info + 64)
+  names = load(info + 80) + 8 + 8 * load32(info + 60)
+  values = errors.tuple(n)
+  for i in 0..<n {
+    v = kinds.MISSING
+    if d != kinds.NONE {
+      v = dicts.get_name(d, load(names + 8 * i))
+    }
+    store(values + 8 + 8 * i, v)
+  }
+  store(f + 24, values)
+}
+
 fn set_function_own(f, name, v) {
+  if name == "__kwdefaults__" {
+    set_named_values(f, v)
+    return 0
+  }
   if name == "__defaults__" {
     if v == kinds.NONE {
       v = 0

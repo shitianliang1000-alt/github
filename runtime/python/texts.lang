@@ -4,7 +4,8 @@
 #   TEXT   +4 how many characters, +8 its hash (0: not known), +12 the
 #          characters, 4 bytes each
 #   VIEW   the same at +4 and +8, +16 where the characters are, +24 the
-#          buffer that they are in
+#          buffer or the text that they are in: +16 alone would not keep it,
+#          because it need not be a multiple of 8 (../heap.lang)
 #
 # A buffer is +0 where its used part ends, +8 where it ends, and the
 # characters. When something is added to a long text that is the last one in
@@ -41,7 +42,7 @@ fn at(t, i) {
 }
 
 fn new(n) {
-  t = core.alloc(12 + 4 * n)
+  t = core.alloc_plain(12 + 4 * n)
   store32(t, kinds.TEXT)
   store32(t + 4, n)
   store32(t + 8, 0)
@@ -77,13 +78,11 @@ fn part(t, i, n) {
   }
   if n > LONG {
     # A view on the characters of t: they never change.
-    v = core.alloc(32)
-    store32(v, kinds.VIEW)
-    store32(v + 4, n)
-    store32(v + 8, 0)
-    store(v + 16, chars(t) + 4 * i)
-    store(v + 24, 0)
-    return v
+    place = t
+    if load32(t) == kinds.VIEW {
+      place = load(t + 24)
+    }
+    return view(place, chars(t) + 4 * i, n)
   }
   return from(chars(t) + 4 * i, n)
 }
@@ -197,10 +196,11 @@ fn join2(a, b) {
   }
   p = chars(a)
   if load32(a) == kinds.VIEW {
+    # A text there starts with an odd number, which is no address.
     buffer = load(a + 24)
     end = p + 4 * na
-    if buffer != 0 {
-      if load(buffer) == end and end + 4 * nb <= load(buffer + 8) {
+    if load(buffer) == end {
+      if end + 4 * nb <= load(buffer + 8) {
         mem_copy(end, chars(b), 4 * nb)
         store(buffer, end + 4 * nb)
         return view(buffer, p, n)
@@ -213,7 +213,7 @@ fn join2(a, b) {
     mem_copy(t + 12 + 4 * na, chars(b), 4 * nb)
     return t
   }
-  buffer = core.alloc(16 + 8 * n)
+  buffer = core.alloc_plain(16 + 8 * n)
   mem_copy(buffer + 16, p, 4 * na)
   mem_copy(buffer + 16 + 4 * na, chars(b), 4 * nb)
   store(buffer, buffer + 16 + 4 * n)

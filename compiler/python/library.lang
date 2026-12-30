@@ -414,6 +414,7 @@ let THINGS = {
   close: "generator,coroutine loops.g_close n; " + ALL_FILES + " files.m_close n",
   gi_running: "generator fields.g_running a",
   gi_frame: "generator fields.g_frame a",
+  gi_suspended: "generator fields.g_suspended a",
   gi_code: "generator fields.g_code a",
   gi_yieldfrom: "generator fields.g_yieldfrom a",
   cell_contents: "cell fields.cell_contents a",
@@ -433,6 +434,9 @@ let THINGS = {
   co_firstlineno: "code fields.c_firstlineno a",
   co_argcount: "code fields.c_argcount a",
   co_kwonlyargcount: "code fields.c_kwonlyargcount a",
+  co_posonlyargcount: "code fields.c_posonlyargcount a",
+  co_flags: "code fields.c_flags a",
+  co_nlocals: "code fields.c_nlocals a",
   co_varnames: "code fields.c_varnames a",
   co_filename: "code fields.c_filename a",
 

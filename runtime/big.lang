@@ -242,6 +242,91 @@ fn divide(x, y) {
 }
 
 # x * 2^k.
+# What `bitwise` does with two bits.
+let AND = 0
+let OR = 1
+let XOR = 2
+
+# Two whole numbers, bit by bit. Before the first bit of a negative one there
+# are ones without end, as if the processor could write it.
+fn bitwise(op, x, y) {
+  a = to_big(x, 0)
+  b = to_big(y, 1)
+  n = size(a)
+  m = size(b)
+  if n < m {
+    a = b
+    b = to_big(x, 0)
+    n = m
+    m = size(b)
+  }
+  if neg_of(a) + neg_of(b) == 0 {
+    if op == AND {
+      r = new(m, 0)
+      for i in 0..<m {
+        store32(r + 16 + 4 * i, bit_and(digit(a, i), digit(b, i)))
+      }
+      return finish(r)
+    }
+    r = new(n, 0)
+    mem_copy(r + 16, a + 16, 4 * n)
+    for i in 0..<m {
+      p = digit(a, i)
+      if op == OR {
+        p = bit_or(p, digit(b, i))
+      } else {
+        p = bit_xor(p, digit(b, i))
+      }
+      store32(r + 16 + 4 * i, p)
+    }
+    return finish(r)
+  }
+  # With one digit more for the sign.
+  n += 1
+  v = core.alloc_plain(4 * n)
+  w = core.alloc_plain(4 * n)
+  to_twos(v, a, n)
+  to_twos(w, b, n)
+  r = new(n, 0)
+  for i in 0..<n {
+    p = load32(v + 4 * i)
+    q = load32(w + 4 * i)
+    if op == AND {
+      p = bit_and(p, q)
+    } else if op == OR {
+      p = bit_or(p, q)
+    } else {
+      p = bit_xor(p, q)
+    }
+    store32(r + 16 + 4 * i, p)
+  }
+  if digit(r, n - 1) >= 2147483648 {
+    store32(r + 8, 1)
+    turn(r + 16, n)
+  }
+  return finish(r)
+}
+
+# The n lowest digits of a number, a negative one the way the processor
+# writes it.
+fn to_twos(p, v, n) {
+  k = size(v)
+  mem_copy(p, v + 16, 4 * k)
+  mem_fill(p + 4 * k, 0, 4 * (n - k))
+  if neg_of(v) == 1 {
+    turn(p, n)
+  }
+}
+
+fn turn(p, n) {
+  more = 1
+  for i in 0..<n {
+    x = bit_xor(load32(p + 4 * i), MASK) + more
+    store32(p + 4 * i, x)
+    more = shift_right(x, 32)
+  }
+}
+
 fn shift_up(x, k) {
   a = to_big(x, 0)
   n = size(a)

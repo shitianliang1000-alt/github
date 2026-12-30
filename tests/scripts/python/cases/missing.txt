@@ -77,3 +77,18 @@ Traceback (most recent call last):
     exec("x = 1")
     ^^^^
 NotImplementedError: exec() is not supported by Lang yet
+=== an encoding whose name the program does not write
+for number in (932, 1252, 65001):
+    print("é".encode("cp" + str(number), "replace"))
+---
+Traceback (most recent call last):
+  File "case.py", line 2, in <module>
+    print("é".encode("cp" + str(number), "replace"))
+          ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+LookupError: unknown encoding: cp932 (Lang takes in only the encodings whose names the program writes)
+=== an encoding whose name comes from the command line
+import sys
+number = len(sys.argv) + 931
+print("日本".encode("cp" + str(number)))
+---
+b'\x93\xfa\x96{'

@@ -393,7 +393,7 @@ fn variables() {
     n = system(1001)
     for i in 0..<n {
       size = system(1002, i, 0, 0)
-      p = core.alloc(size + 1)
+      p = core.alloc_plain(size + 1)
       system(1002, i, p, size)
       core.lpush(l, text_at(p, size))
     }
@@ -404,11 +404,14 @@ fn variables() {
 # The addresses of texts with a 0 at the end, and a 0 after them.
 fn addresses(l) {
   n = load32(l + 4)
-  p = core.alloc(8 * n + 8)
+  p = core.alloc(16 * n + 8)
+  mem_fill(p, 0, 16 * n + 8)
   for i in 0..<n {
-    store(p + 8 * i, real(files.path_of(core.lget(l, i))))
+    q = files.path_of(core.lget(l, i))
+    store(p + 8 * i, real(q))
+    # What the system knows it by would not keep it (../../heap.lang).
+    store(p + 8 * n + 8 + 8 * i, q)
   }
-  store(p + 8 * n, 0)
   return p
 }
 
@@ -424,8 +427,10 @@ fn shell(command, variables) {
   if NATIVE == 1 {
     words = core.alloc(32)
     sh = files.path_of("/bin/sh")
-    store(words, real(files.path_of("sh")))
-    store(words + 8, real(files.path_of("-c")))
+    name = files.path_of("sh")
+    way = files.path_of("-c")
+    store(words, real(name))
+    store(words + 8, real(way))
     store(words + 16, real(p))
     store(words + 24, 0)
     child = system(57)

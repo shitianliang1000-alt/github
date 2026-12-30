@@ -170,6 +170,10 @@ fn alloc(size) {
     if ALWAYS > 0 {
       heap.now_and_then()
     }
+    if size == 0 {
+      # The last 8 bytes of nothing would be those of what is before it.
+      size = 16
+    }
     size = bit_and(size + 15, -16)
     p = HEAP
     HEAP = p + size
@@ -1925,6 +1929,14 @@ fn rt_want_list(v, name) {
 }
 
 # The same for functions on the 64 bits of a number.
+fn want_whole(v, i, name) {
+  n = numbers.as_whole(v)
+  if bit_and(n, 1) == 0 and not is_obj(n, T_BIG) {
+    fail_arg(i, name, said("a whole number"), v)
+  }
+  return n
+}
+
 fn want_bits(v, i, name) {
   n = numbers.as_whole(v)
   if bit_and(n, 1) == 1 {
@@ -5210,28 +5222,32 @@ fn b_bit_and(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return bit_and(a, b)
   }
-  x = want_bits(a, 1, named("bit_and"))
-  return number(bit_and(x, want_bits(b, 2, named("bit_and"))))
+  a = want_whole(a, 1, named("bit_and"))
+  return big.bitwise(big.AND, a, want_whole(b, 2, named("bit_and")))
 }
 
 fn b_bit_or(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return bit_or(a, b)
   }
-  x = want_bits(a, 1, named("bit_or"))
-  return number(bit_or(x, want_bits(b, 2, named("bit_or"))))
+  a = want_whole(a, 1, named("bit_or"))
+  return big.bitwise(big.OR, a, want_whole(b, 2, named("bit_or")))
 }
 
 fn b_bit_xor(a, b) {
   if bit_and(bit_and(a, b), 1) == 1 {
     return bit_xor(a, b) + 1
   }
-  x = want_bits(a, 1, named("bit_xor"))
-  return number(bit_xor(x, want_bits(b, 2, named("bit_xor"))))
+  a = want_whole(a, 1, named("bit_xor"))
+  return big.bitwise(big.XOR, a, want_whole(b, 2, named("bit_xor")))
 }
 
 fn b_bit_not(a) {
-  return number(bit_xor(want_bits(a, 1, named("bit_not")), -1))
+  a = want_whole(a, 1, named("bit_not"))
+  if bit_and(a, 1) == 1 {
+    return small(-1 - untag(a))
+  }
+  return op_sub(op_neg(a), small(1))
 }
 
 # How far to shift: from 0 to MAX_SHIFT.

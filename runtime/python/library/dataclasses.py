@@ -242,10 +242,13 @@ def _make_init(cls, found, frozen):
     if hasattr(cls, "__post_init__"):
         after = tuple([places[f.name] for f in found
                        if f._field_type is _INITVAR])
-    return data_init(
+    init = data_init(
         ("__init__", cls.__qualname__ + ".__init__", cls.__module__),
         ("self", *places), len(plain) + 1, tuple(given), more, MISSING,
         fields, after, frozen, _MADE)
+    init.__annotations__ = types = {f.name: f.type for f in plain + named}
+    types["return"] = None
+    return init
 
 
 def _named(cls, function, name):

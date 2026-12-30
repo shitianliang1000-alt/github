@@ -1,8 +1,9 @@
 # raw
 # Texts as bytes and bytes as texts: UTF-8, UTF-16, UTF-32, ASCII and
-# Latin-1.
+# Latin-1. The others are in charsets.lang.
 
 import "../core"
+import "charsets"
 import "errors"
 import "kinds"
 import "ops"
@@ -20,6 +21,11 @@ let UTF_16_BE = 7
 let UTF_32 = 8
 let UTF_32_LE = 9
 let UTF_32_BE = 10
+let UNICODE_ESCAPE = 11
+let RAW_UNICODE_ESCAPE = 12
+# Higher numbers are the addresses of records in charsets.lang. The compiler
+# makes this 1 when the program may use one of those, or an escape.
+let MORE = 0
 
 # What to do with what cannot be read or written.
 let STRICT = 0
@@ -77,7 +83,56 @@ fn number_of(name) {
   if texts.equal(t, "utf32be") {
     return UTF_32_BE
   }
+  if MORE == 1 {
+    r = charsets.find(t)
+    if r != 0 {
+      return r
+    }
+    if texts.equal(t, "unicodeescape") {
+      return UNICODE_ESCAPE
+    }
+    if texts.equal(t, "rawunicodeescape") {
+      return RAW_UNICODE_ESCAPE
+    }
+  }
+  if LEFT_OUT != 0 {
+    if texts.contains(LEFT_OUT, texts.join2(" ", texts.join2(t, " "))) {
+      errors.fail3(kinds.LOOKUP_ERROR, "unknown encoding: ", name, " (Lang takes in only the encodings whose names the program writes)")
+    }
+  }
   errors.fail3(kinds.LOOKUP_ERROR, "unknown encoding: ", name, "")
+}
+
+# The names of encodings that Lang has and the program does not, or 0.
+var LEFT_OUT = 0
+
+# The name that Python itself gives an encoding.
+fn real_name(name) {
+  code = number_of(name)
+  if code == UTF_8_SIG {
+    return "utf-8-sig"
+  }
+  if code == LATIN_1 {
+    return "iso8859-1"
+  }
+  if code == UTF_16 {
+    return "utf-16"
+  }
+  if code == UTF_32 {
+    return "utf-32"
+  }
+  if MORE == 1 {
+    if code > RAW_UNICODE_ESCAPE {
+      return load(code + 56)
+    }
+    if code == UNICODE_ESCAPE {
+      return "unicode-escape"
+    }
+    if code == RAW_UNICODE_ESCAPE {
+      return "raw-unicode-escape"
+    }
+  }
+  return shown_name(code)
 }
 
 fn way_of(name) {
@@ -127,6 +182,17 @@ fn shown_name(code) {
   if code == UTF_32_BE {
     return "utf-32-be"
   }
+  if MORE == 1 {
+    if code > RAW_UNICODE_ESCAPE {
+      return load(code + 8)
+    }
+    if code == UNICODE_ESCAPE {
+      return "unicodeescape"
+    }
+    if code == RAW_UNICODE_ESCAPE {
+      return "rawunicodeescape"
+    }
+  }
   return "utf-8"
 }
 
@@ -135,6 +201,9 @@ fn shown_name(code) {
 # What is being read or written now: a mistake in it shows it.
 var START = 0
 var HOW_MANY = 0
+# How str.encode or bytes.decode was told to do it, when the message says so
+# too, or 0.
+var ASKED = 0
 
 # A mistake. The exception has the encoding, all that was to be read or
 # written, where it is wrong, and why.
@@ -145,7 +214,7 @@ fn fail(type, code, i, j, reason) {
     b = core.alloc(32)
     store(b, kinds.BYTES + shift_left(HOW_MANY, 32))
     store(b + 8, 0)
-    store(b + 16, core.alloc(HOW_MANY + 8))
+    store(b + 16, core.alloc_plain(HOW_MANY + 8))
     store(b + 24, HOW_MANY)
     mem_copy(load(b + 16), START, HOW_MANY)
     store(args + 16, b)
@@ -155,8 +224,19 @@ fn fail(type, code, i, j, reason) {
   store(args + 24, core.small(i))
   store(args + 32, core.small(j))
   store(args + 40, reason)
-  e = errors.make(type, args)
-  errors.raise(errors.prepare(e, args))
+  e = errors.prepare(errors.make(type, args), args)
+  if ASKED != 0 {
+    word = "encoding with '"
+    if type == kinds.UNICODE_DECODE_ERROR {
+      word = "decoding with '"
+    }
+    note = texts.join2(texts.join2(word, ASKED), "' codec failed")
+    ASKED = 0
+    list = core.list_new(1)
+    core.lpush(list, note)
+    store(errors.record_of(e) + 40, list)
+  }
+  errors.raise(e)
 }
 
 # What str gives for such an exception.
@@ -205,6 +285,14 @@ fn decode(p, n, code, way) {
       }
     }
     code = UTF_8
+  }
+  if MORE == 1 {
+    if code > RAW_UNICODE_ESCAPE {
+      return charsets.decode(p, n, code, way)
+    }
+    if code > UTF_32_BE {
+      return charsets.unescaped(p, n, code == RAW_UNICODE_ESCAPE, way)
+    }
   }
   if code >= UTF_16 {
     return decode_wide(p, n, code, way)
@@ -302,27 +390,36 @@ fn decode(p, n, code, way) {
   return texts.done(sb)
 }
 
-# k bytes from the i-th on make no character.
+# k bytes from the i-th on make no character. Answers how many of them have
+# been dealt with.
 fn bad_byte(sb, p, i, k, code, way, reason) {
   if way == IGNORE {
-    return 0
+    return k
   }
   if way == REPLACE {
     core.sb_char(sb, 65533)
-    return 0
+    return k
   }
   if way == BACKSLASH {
     for j in 0..<k {
       texts.add(sb, "\\x")
       show.add_hex(sb, load8(p + i + j), 2)
     }
-    return 0
+    return k
   }
   if way == ESCAPE {
-    for j in 0..<k {
-      core.sb_char(sb, 0xDC00 + load8(p + i + j))
+    j = 0
+    while j < k and j < 4 {
+      b = load8(p + i + j)
+      if b < 128 {
+        break
+      }
+      core.sb_char(sb, 0xDC00 + b)
+      j += 1
     }
-    return 0
+    if j > 0 {
+      return j
+    }
   }
   fail(kinds.UNICODE_DECODE_ERROR, code, i, i + k, reason)
 }
@@ -352,8 +449,8 @@ fn decode_wide(p, n, code, way) {
   sb = core.sb_new()
   while i < n {
     if i + size > n {
-      bad_byte(sb, p, i, n - i, code, way, "truncated data")
-      break
+      i += bad_byte(sb, p, i, n - i, code, way, "truncated data")
+      continue
     }
     c = wide_at(p + i, size, turned)
     if size == 2 and c >= 0xD800 and c < 0xE000 {
@@ -367,17 +464,16 @@ fn decode_wide(p, n, code, way) {
       }
       if way == PASS {
         core.sb_char(sb, c)
+        i += 2
       } else if c < 0xDC00 and i + 4 > n {
-        bad_byte(sb, p, i, n - i, code, way, "unexpected end of data")
+        i += bad_byte(sb, p, i, n - i, code, way, "unexpected end of data")
       } else {
-        bad_byte(sb, p, i, 2, code, way, "illegal encoding")
+        i += bad_byte(sb, p, i, 2, code, way, "illegal encoding")
       }
-      i += 2
       continue
     }
     if size == 4 and (c > 0x10FFFF or c >= 0xD800 and c < 0xE000) {
-      bad_byte(sb, p, i, 4, code, way, "code point not in range(0x110000)")
-      i += 4
+      i += bad_byte(sb, p, i, 4, code, way, "code point not in range(0x110000)")
       continue
     }
     core.sb_char(sb, c)
@@ -410,10 +506,18 @@ fn encode(t, code, way) {
   n = texts.size(t)
   START = p
   HOW_MANY = n
+  if MORE == 1 {
+    if code > RAW_UNICODE_ESCAPE {
+      return charsets.encode(p, n, code, way)
+    }
+    if code > UTF_32_BE {
+      return charsets.escaped(p, n, code == RAW_UNICODE_ESCAPE)
+    }
+  }
   if code >= UTF_16 {
     return encode_wide(p, n, code, way)
   }
-  out = core.alloc(4 * n + 8)
+  out = core.alloc_plain(4 * n + 8)
   k = 0
   if code == UTF_8_SIG {
     store8(out, 239)
@@ -441,17 +545,9 @@ fn encode(t, code, way) {
       store8(out + k, 63)
       k += 1
     } else if way == BACKSLASH or way == XML {
-      sb = core.sb_new()
-      if way == XML {
-        texts.add(sb, "&#")
-        core.sb_int(sb, c)
-        texts.add(sb, ";")
-      } else {
-        show.add_code(sb, c)
-      }
-      r = texts.done(sb)
+      r = described(c, way)
       m = texts.size(r)
-      more = core.alloc(4 * (n - i) + k + 2 * m + 16)
+      more = core.alloc_plain(4 * (n - i) + k + 2 * m + 16)
       mem_copy(more, out, k)
       out = more
       for j in 0..<m {
@@ -473,6 +569,19 @@ fn encode(t, code, way) {
   }
   SIZE = k
   return out
+}
+
+# A character in signs that every encoding has.
+fn described(c, way) {
+  sb = core.sb_new()
+  if way == XML {
+    texts.add(sb, "&#")
+    core.sb_int(sb, c)
+    texts.add(sb, ";")
+  } else {
+    show.add_code(sb, c)
+  }
+  return texts.done(sb)
 }
 
 fn put_utf_8(out, k, c) {
@@ -510,7 +619,7 @@ fn encode_wide(p, n, code, way) {
   if code >= UTF_32 {
     size = 4
   }
-  out = core.alloc(4 * n + 8)
+  out = core.alloc_plain(4 * n + 8)
   k = 0
   if code == UTF_16 or code == UTF_32 {
     k = put_wide(out, k, 0xFEFF, size, false)

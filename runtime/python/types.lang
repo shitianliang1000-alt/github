@@ -206,6 +206,20 @@ fn of(v) {
   return load(OF_KIND + 8 * k)
 }
 
+# What type() says: a method of a built-in type that waits for its arguments
+# is a built-in function there.
+fn told_of(v) {
+  t = of(v)
+  if t == at(kinds.METHOD_TYPE) {
+    if kind(v) == kinds.BOUND {
+      if kind(load(v + 8)) == kinds.BUILTIN {
+        return at(kinds.BUILTIN_TYPE)
+      }
+    }
+  }
+  return t
+}
+
 fn name_of(v) {
   return load(of(v) + 8)
 }

@@ -17,6 +17,7 @@
 //   2
 //
 // With "at most" before the number, there is no more memory than that for it.
+// The programs in python.txt are written in Python.
 
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -75,12 +76,12 @@ function withLimit(module, limit) {
 }
 
 // Compiles a program and gives what it has shown and how much memory it had.
-async function execute(program, folder, most) {
+async function execute(program, folder, most, name) {
   const out = join(folder, asModule ? "main.wasm" : "main");
   // At the end it waits, so that somebody can look at its memory.
-  writeFileSync(join(folder, "main.lang"), asModule || most ? program : `${program}\ninput()\n`);
+  writeFileSync(join(folder, name), asModule || most ? program : `${program}\ninput()\n`);
   const [first, ...rest] = start;
-  const { status, stderr } = spawnSync(first, [...rest, "build", "main.lang", "-o", out], {
+  const { status, stderr } = spawnSync(first, [...rest, "build", name, "-o", out], {
     cwd: folder, encoding: "utf8",
   });
   if (status !== 0) return { text: stderr, used: 0 };
@@ -130,7 +131,7 @@ const files = readdirSync(join(here, "memory")).filter((f) => f.endsWith(".txt")
 for (const file of files.filter((f) => topics.length === 0 || topics.includes(basename(f, ".txt")))) {
   const path = join(here, "memory", file);
   for (const { name, limit, most, program, wanted } of testsOf(path)) {
-    const { text, used } = await execute(program, folder, most ? limit : 0);
+    const { text, used } = await execute(program, folder, most ? limit : 0, file === "python.txt" ? "main.py" : "main.lang");
     const got = text.trimEnd();
     const right = got === wanted && used <= limit;
     console.log(`${right ? "ok  " : "FAIL"} ${name}: ${used.toFixed(0)} of ${limit} MB`);

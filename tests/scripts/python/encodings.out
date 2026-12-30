@@ -1,0 +1,158 @@
+shift_jis 7718d93a36688832853a55d733c0a326 af1b5dff930c01e8869e16436dee7374
+cp932 76422361e1ab1a6734e8d294039f5cd4 1640cd0a080611c852a06918a1f0fd66
+euc_jp 383261a3ac6c7ca139a1f7e578308b24 00530c661b715791fc84981b2ba3200e
+gb2312 510e49e52d3529016f1414545aa7ef0d 1fb1c8509a207ed87a4e3337dc2ea069
+gbk 2618c7ed3268f8189ea4226335d0acd6 17cdd8403ad3ed2d23ee1a5aefd0a3fe
+gb18030 8ddd6425184e024c00e4ac2c57e4df9f 3b725ca5fe34d3c35065e3aa03ba767e
+big5 8cb5236bd72bed5e463b9579e08f099f 24927592e94f748cc31299aa3d92068b
+cp950 6a16db6dc1afc2cc0de548b93c870479 61aa46833e017de484a1ab80db51777d
+euc_kr 35fe5e6383d994197eec2a07962131e3 100ef6aa4b9017f35bf902d1d8b0ed8f
+cp949 79d6e293fe7c3d1eb81d48e6698c6467 e7916626e6bf38ba139fabca3159acc4
+cp1250 2d1368db333219cca0536d9ffa65c8b6 fd2192ab161925216a58c43b44bcd294
+cp1251 819812ab6fc323c1485daf2d64146e44 5918935180a74433b613388935562afb
+cp1252 7c2f1f7d688bc6781a925ae9fd7bdb03 eb35c33ab5aa16b8b4be3592a5c4dcdc
+cp1253 ddffaf98dad9dfa1f4d78a61bffe0eb4 9383314e36bc22fe5de7bc148eede37d
+cp1254 2aaad4c99a104d72ff6d0316b13bec37 108a5059dc36a74e723807f9b9343d82
+cp1255 8a7abd4de1794aed42572c06b7107278 ffe56fc8a42f089fa833a8371b280db5
+cp1256 ed0b665ed028740a1d1e68b0322d8e79 13bb4cb8c0e161d8a816c302fcf5898a
+cp1257 f63eb07675951fe47ce8f5b7f8d91687 0868490860864831dbffa7bb91c1ccc0
+cp1258 5592c4cf14f13bd05c70adea7db40320 c16aad6e387022afdceff88212151f52
+iso8859_2 aa4ca617abc46c3eb1f9d19cc8c4d415 7c73cda26d7adb05f4b2631391923c9d
+iso8859_3 3749a843ef0e20371bd30ca39c4f9187 343f51c38e79251d37b043c2ab509f2d
+iso8859_4 3cef79b0f89642af1b0c6535c4a3fcaf 8ad38e3f63f16573183a2726ae67df0a
+iso8859_5 85316649ab0ced9b7e26079b444cfa69 3cdc5f53f8edc082701bea8da353f561
+iso8859_6 ec46be951fc1637c3f19a594a1ee5704 0249d5b4d8bf365ff134e37a3bae994d
+iso8859_7 191585e55a4b72229413be799c9b04cb 57ab19752c7679f33e86e3c10995a4d1
+iso8859_8 fc2ed7149b24d18a9697b2f7dfdfb6b4 ea052c42557bba67879ae9981bb692cb
+iso8859_9 f21cab456ae5494455a4a86f39cb805a 29edb8cc3f65a4091cef0fd52458558c
+iso8859_10 32a0ec85891ba1cd1985a57fafe4c554 5d1d0d317f2d88505495c0f43630632f
+iso8859_11 04304d2f22cf58092be28fb5c5c66576 24fbd85282d972ebd0d4af00abb6f834
+iso8859_13 8ac0debec9de431a22e7800e96866c01 e0b99005a97dd805503a5bb37c965124
+iso8859_14 03c481a0e2d51987ec8547a70d96b3ef 367d9285db86c7765f63c5f8dac86d65
+iso8859_15 d1aff3fb860c27caefe813d32be5e362 472e151e3acb646a2c3e976c022b7604
+iso8859_16 46eb664e394a0b2fde179a136335c1bd d5b9bb942714fac0515c6b6fc143ebd4
+cp437 c33ba5ff1cf7cebee346ced18f9b24f9 266e17586e82bd7ad32d6a2de8ffbe69
+cp720 b5ff95a24b22fb44fdbd33d3256b55b7 5c9345369e9748597c45ac8cfa56ef8e
+cp737 62e45a1cec57918091525f17409bcb21 8ad0f0e4c2e84d46ab0b1b1b3a0a5455
+cp775 015382a9a9b97cbda999b72dc6a46c61 f6a5171f7c789c22d4af6d83d619241a
+cp850 4c7169ee1392fbe0a0b2317e3fad3e82 a2e3e2d58a6d0abe9146f94c3244988c
+cp852 c857df223a2edbf545b208b6e757070f b0f9df7eab1323b88ff3905502847d06
+cp855 8052684fd7ba81629c4bc4aba63887b6 dd96210205b6879dc926b3401de7a5f9
+cp856 07c71423f3068c57d8676ebf30a6ba83 344172080af9ea6bfa563dbce3e26165
+cp857 40148c1494323026c3fd89342a9e3191 45374a438b4a931775481887e988edf2
+cp858 efdc53f54f3104e044947b9243330758 433533662bf291346f8fb1fe88d75f4c
+cp860 d898e183178b09ffa2f1189979b94910 41d26c2265689594215e5bf2eef1851d
+cp861 c525ae9e4305b63e4ffd5a24a4437363 9e570dd15dd742dbcb352ba5ba7697e3
+cp862 f82548c2fef076d7190de0d4fb74c44a 85682ad187aa2b78fdf5768141165528
+cp863 ffe19e7c977df132e12b8f28cecb87d0 0f8859ccd4d247860fb21959d7b2caeb
+cp865 ceaf82328f079b677bc1fb829d789f6f 52d4a9767c06297e59c23367ab4b1377
+cp866 f2b847e8ba5ae032aa5f9ef13ee64160 afadea9ec3cade4ac326af0a2f6d19ed
+cp869 343c3a896a8f9d26d3f556c5380ae84c f29e2f6fccdd55f8930434193652a049
+cp874 7485c8bd456c3a3eb32325c74861746c 06dd1a0134efaa6dbe95bd2b4661e025
+cp1125 9c2f519e94538a8828529c7a06b6a18e 5ed5b6bf1c6d75a117f002040fff07c5
+koi8_r 4ea2d220fc3940bf2d6a13a2f07c650d 6e13766ad04da51e4d4845d19fa5fac6
+koi8_t 303f7e74d2c25b5544fed253a5f6c688 c9a4141d5ca294a5b739bcbf6402560c
+koi8_u 841e2505d20e20a58fa249c20daa802d 143964d8ba946da7ea88ab251141d489
+kz1048 3c28bc1d132f611a9ae678c7bce687c7 75370d7adb95781a5ccbb1448f183a7d
+mac_cyrillic ba062727baf66218d25f61cf3887755a 43e35e528a550eba490bcf45306bc360
+mac_greek c3302584714b0ad120b294bea0d6bdee d694172be8f4562a259a0f22988dc751
+mac_iceland 215e9e50d67d2b9dd72fb9a260f0c476 c259f75fbf672c1a9c80e666c224bdac
+mac_latin2 8239360d384b048be906d32714732607 76a5592be6587ee8f28b9d2145aacbf6
+mac_roman cc86d1500ccf16fe1cb800b51ea38179 ca138054e5bdf3eb916efd5206171128
+mac_turkish 421c0e2f2e8c6b9dc9c8251911428837 48bfdbe86596f97a72770b76c8920083
+ptcp154 074a37c5ee7b0c7dcf80033a6d2b3631 ac82bec942962417c3710139a7aa2c6d
+tis_620 72944d356baf88263814d63f9bfda987 79324e3cc6fadf2b61a68a356f40fbeb
+hp_roman8 c758e94600f6bef2d8380e376d291d45 5e76c80286f1fe49ea9e2b452961deaf
+palmos e031bf614ee19e1630e30d86ee5ffed4 6c9aa76cadcd64d4140474396ca377f6
+b7871ec6e4b4b9ac73ea666baeb7ce4a
+05c1c680068f17d53dd01ba56daa16ee
+c5a2221678ac54a60c4da7171f09ebbe
+똠 c7d1a4d4a4a8a4c7a4b1a4d4a4b2a4cea4aa c7d18c6394ee
+cp932 replace ['93fa967b8cea874081608160', '834ac53f3f', '928695b63f3f', '3f3f3f3f', '3f78', '']
+cp932 ignore ['93fa967b8cea874081608160', '834ac5', '928695b6', '', '78', '']
+cp932 backslashreplace ['93fa967b8cea874081608160', '834ac55c75323061635c786539', '928695b65c75323061635c553030303230626237', '5c75643535635c75616436645c75633562345c7562363230', '5c756463383178', '']
+cp932 xmlcharrefreplace ['93fa967b8cea874081608160', '834ac52623383336343b26233233333b', '928695b62623383336343b26233133343037313b', '262335343632303b262334343339373b262335303631323b262334363632343b', '262335363434393b78', '']
+cp932 surrogateescape ['93fa967b8cea874081608160', "'cp932' codec can't encode character '\\u20ac' in position 2: illegal multibyte sequence", "'cp932' codec can't encode character '\\u20ac' in position 2: illegal multibyte sequence", "'cp932' codec can't encode character '\\ud55c' in position 0: illegal multibyte sequence", '8178', '']
+cp932 b'ab\x81' ["'ab\\ufffd'", "'ab'", "'ab\\\\x81'", "'ab\\udc81'"] "'cp932' codec can't decode byte 0x81 in position 2: incomplete multibyte sequence"
+cp932 b'\x81\xff\xffz' ["'\\ufffd\\uf8f3\\uf8f3z'", "'\\uf8f3\\uf8f3z'", "'\\\\x81\\uf8f3\\uf8f3z'", "'\\udc81\\uf8f3\\uf8f3z'"] "'cp932' codec can't decode byte 0x81 in position 0: illegal multibyte sequence"
+cp932 b'\x8f\xa1\xe9\n' ["'\\u5347\\ufffd\\n'", "'\\u5347\\n'", "'\\u5347\\\\xe9\\n'", "'\\u5347\\udce9\\n'"] "'cp932' codec can't decode byte 0xe9 in position 2: illegal multibyte sequence"
+cp932 b'\xfd\xfe\xff' ["'\\uf8f1\\uf8f2\\uf8f3'", "'\\uf8f1\\uf8f2\\uf8f3'", "'\\uf8f1\\uf8f2\\uf8f3'", "'\\uf8f1\\uf8f2\\uf8f3'"] '\uf8f1\uf8f2\uf8f3'
+euc_jp replace ['c6fccbdcb8ec3fa1c13f', 'a5ab8ec53f8fabb1', 'c3e6cab83f3f', '3f3f3f3f', '3f78', '']
+euc_jp ignore ['c6fccbdcb8eca1c1', 'a5ab8ec58fabb1', 'c3e6cab8', '', '78', '']
+euc_jp backslashreplace ['c6fccbdcb8ec5c7532343630a1c15c7566663565', 'a5ab8ec55c75323061638fabb1', 'c3e6cab85c75323061635c553030303230626237', '5c75643535635c75616436645c75633562345c7562363230', '5c756463383178', '']
+euc_jp xmlcharrefreplace ['c6fccbdcb8ec2623393331323ba1c1262336353337343b', 'a5ab8ec52623383336343b8fabb1', 'c3e6cab82623383336343b26233133343037313b', '262335343632303b262334343339373b262335303631323b262334363632343b', '262335363434393b78', '']
+euc_jp surrogateescape ["'euc_jp' codec can't encode character '\\u2460' in position 3: illegal multibyte sequence", "'euc_jp' codec can't encode character '\\u20ac' in position 2: illegal multibyte sequence", "'euc_jp' codec can't encode character '\\u20ac' in position 2: illegal multibyte sequence", "'euc_jp' codec can't encode character '\\ud55c' in position 0: illegal multibyte sequence", '8178', '']
+euc_jp b'ab\x81' ["'ab\\ufffd'", "'ab'", "'ab\\\\x81'", "'ab\\udc81'"] "'euc_jp' codec can't decode byte 0x81 in position 2: incomplete multibyte sequence"
+euc_jp b'\x81\xff\xffz' ["'\\ufffd\\ufffd\\ufffdz'", "'z'", "'\\\\x81\\\\xff\\\\xffz'", "'\\udc81\\udcff\\udcffz'"] "'euc_jp' codec can't decode byte 0x81 in position 0: illegal multibyte sequence"
+euc_jp b'\x8f\xa1\xe9\n' ["'\\ufffd\\u2642\\n'", "'\\u2642\\n'", "'\\\\x8f\\u2642\\n'", "'\\udc8f\\u2642\\n'"] "'euc_jp' codec can't decode byte 0x8f in position 0: illegal multibyte sequence"
+euc_jp b'\xfd\xfe\xff' ["'\\ufffd\\ufffd\\ufffd'", "''", "'\\\\xfd\\\\xfe\\\\xff'", "'\\udcfd\\udcfe\\udcff'"] "'euc_jp' codec can't decode byte 0xfd in position 0: illegal multibyte sequence"
+gbk replace ['c8d5b1bed55aa2d93fa1ab', 'a5ab3f3fa8a6', 'd6d0cec43f3f', '3f3f3f3f', '3f78', '']
+gbk ignore ['c8d5b1bed55aa2d9a1ab', 'a5aba8a6', 'd6d0cec4', '', '78', '']
+gbk backslashreplace ['c8d5b1bed55aa2d95c7533303163a1ab', 'a5ab5c75666638355c7532306163a8a6', 'd6d0cec45c75323061635c553030303230626237', '5c75643535635c75616436645c75633562345c7562363230', '5c756463383178', '']
+gbk xmlcharrefreplace ['c8d5b1bed55aa2d9262331323331363ba1ab', 'a5ab262336353431333b2623383336343ba8a6', 'd6d0cec42623383336343b26233133343037313b', '262335343632303b262334343339373b262335303631323b262334363632343b', '262335363434393b78', '']
+gbk surrogateescape ["'gbk' codec can't encode character '\\u301c' in position 4: illegal multibyte sequence", "'gbk' codec can't encode character '\\uff85' in position 1: illegal multibyte sequence", "'gbk' codec can't encode character '\\u20ac' in position 2: illegal multibyte sequence", "'gbk' codec can't encode character '\\ud55c' in position 0: illegal multibyte sequence", '8178', '']
+gbk b'ab\x81' ["'ab\\ufffd'", "'ab'", "'ab\\\\x81'", "'ab\\udc81'"] "'gbk' codec can't decode byte 0x81 in position 2: incomplete multibyte sequence"
+gbk b'\x81\xff\xffz' ["'\\ufffd\\ufffd\\ufffdz'", "'z'", "'\\\\x81\\\\xff\\\\xffz'", "'\\udc81\\udcff\\udcffz'"] "'gbk' codec can't decode byte 0x81 in position 0: illegal multibyte sequence"
+gbk b'\x8f\xa1\xe9\n' ["'\\u5f59\\ufffd\\n'", "'\\u5f59\\n'", "'\\u5f59\\\\xe9\\n'", "'\\u5f59\\udce9\\n'"] "'gbk' codec can't decode byte 0xe9 in position 2: illegal multibyte sequence"
+gbk b'\xfd\xfe\xff' ["'\\ufffd\\ufffd\\ufffd'", "''", "'\\\\xfd\\\\xfe\\\\xff'", "'\\udcfd\\udcfe\\udcff'"] "'gbk' codec can't decode byte 0xfd in position 0: illegal multibyte sequence"
+gb18030 replace ['c8d5b1bed55aa2d98139a431a1ab', 'a5ab84319933a2e3a8a6', 'd6d0cec4a2e39534b235', '833684338237f4308332eb358239d637', '3f78', '']
+gb18030 ignore ['c8d5b1bed55aa2d98139a431a1ab', 'a5ab84319933a2e3a8a6', 'd6d0cec4a2e39534b235', '833684338237f4308332eb358239d637', '78', '']
+gb18030 backslashreplace ['c8d5b1bed55aa2d98139a431a1ab', 'a5ab84319933a2e3a8a6', 'd6d0cec4a2e39534b235', '833684338237f4308332eb358239d637', '5c756463383178', '']
+gb18030 xmlcharrefreplace ['c8d5b1bed55aa2d98139a431a1ab', 'a5ab84319933a2e3a8a6', 'd6d0cec4a2e39534b235', '833684338237f4308332eb358239d637', '262335363434393b78', '']
+gb18030 surrogateescape ['c8d5b1bed55aa2d98139a431a1ab', 'a5ab84319933a2e3a8a6', 'd6d0cec4a2e39534b235', '833684338237f4308332eb358239d637', '8178', '']
+gb18030 b'ab\x81' ["'ab\\ufffd'", "'ab'", "'ab\\\\x81'", "'ab\\udc81'"] "'gb18030' codec can't decode byte 0x81 in position 2: incomplete multibyte sequence"
+gb18030 b'\x81\xff\xffz' ["'\\ufffd\\ufffd\\ufffdz'", "'z'", "'\\\\x81\\\\xff\\\\xffz'", "'\\udc81\\udcff\\udcffz'"] "'gb18030' codec can't decode byte 0x81 in position 0: illegal multibyte sequence"
+gb18030 b'\x8f\xa1\xe9\n' ["'\\u5f59\\ufffd\\n'", "'\\u5f59\\n'", "'\\u5f59\\\\xe9\\n'", "'\\u5f59\\udce9\\n'"] "'gb18030' codec can't decode byte 0xe9 in position 2: illegal multibyte sequence"
+gb18030 b'\xfd\xfe\xff' ["'\\ue467\\ufffd'", "'\\ue467'", "'\\ue467\\\\xff'", "'\\ue467\\udcff'"] "'gb18030' codec can't decode byte 0xff in position 2: incomplete multibyte sequence"
+big5 replace ['a4e9a5bbbb79c7e93f3f', 'c7433f3f3f', 'a4a4a4e53f3f', '3f3f3f3f', '3f78', '']
+big5 ignore ['a4e9a5bbbb79c7e9', 'c743', 'a4a4a4e5', '', '78', '']
+big5 backslashreplace ['a4e9a5bbbb79c7e95c75333031635c7566663565', 'c7435c75666638355c75323061635c786539', 'a4a4a4e55c75323061635c553030303230626237', '5c75643535635c75616436645c75633562345c7562363230', '5c756463383178', '']
+big5 xmlcharrefreplace ['a4e9a5bbbb79c7e9262331323331363b262336353337343b', 'c743262336353431333b2623383336343b26233233333b', 'a4a4a4e52623383336343b26233133343037313b', '262335343632303b262334343339373b262335303631323b262334363632343b', '262335363434393b78', '']
+big5 surrogateescape ["'big5' codec can't encode character '\\u301c' in position 4: illegal multibyte sequence", "'big5' codec can't encode character '\\uff85' in position 1: illegal multibyte sequence", "'big5' codec can't encode character '\\u20ac' in position 2: illegal multibyte sequence", "'big5' codec can't encode character '\\ud55c' in position 0: illegal multibyte sequence", '8178', '']
+big5 b'ab\x81' ["'ab\\ufffd'", "'ab'", "'ab\\\\x81'", "'ab\\udc81'"] "'big5' codec can't decode byte 0x81 in position 2: incomplete multibyte sequence"
+big5 b'\x81\xff\xffz' ["'\\ufffd\\ufffd\\ufffdz'", "'z'", "'\\\\x81\\\\xff\\\\xffz'", "'\\udc81\\udcff\\udcffz'"] "'big5' codec can't decode byte 0x81 in position 0: illegal multibyte sequence"
+big5 b'\x8f\xa1\xe9\n' ["'\\ufffd\\u22bf\\n'", "'\\u22bf\\n'", "'\\\\x8f\\u22bf\\n'", "'\\udc8f\\u22bf\\n'"] "'big5' codec can't decode byte 0x8f in position 0: illegal multibyte sequence"
+big5 b'\xfd\xfe\xff' ["'\\ufffd\\ufffd\\ufffd'", "''", "'\\\\xfd\\\\xfe\\\\xff'", "'\\udcfd\\udcfe\\udcff'"] "'big5' codec can't decode byte 0xfd in position 0: illegal multibyte sequence"
+cp949 replace ['eceddce2e5dea8e73fa2a6', 'abab3fa2e63f', 'f1e9d9fea2e63f', 'c7d1b1b9beee8c63', '3f78', '']
+cp949 ignore ['eceddce2e5dea8e7a2a6', 'ababa2e6', 'f1e9d9fea2e6', 'c7d1b1b9beee8c63', '78', '']
+cp949 backslashreplace ['eceddce2e5dea8e75c7533303163a2a6', 'abab5c7566663835a2e65c786539', 'f1e9d9fea2e65c553030303230626237', 'c7d1b1b9beee8c63', '5c756463383178', '']
+cp949 xmlcharrefreplace ['eceddce2e5dea8e7262331323331363ba2a6', 'abab262336353431333ba2e626233233333b', 'f1e9d9fea2e626233133343037313b', 'c7d1b1b9beee8c63', '262335363434393b78', '']
+cp949 surrogateescape ["'cp949' codec can't encode character '\\u301c' in position 4: illegal multibyte sequence", "'cp949' codec can't encode character '\\uff85' in position 1: illegal multibyte sequence", "'cp949' codec can't encode character '\\U00020bb7' in position 3: illegal multibyte sequence", 'c7d1b1b9beee8c63', '8178', '']
+cp949 b'ab\x81' ["'ab\\ufffd'", "'ab'", "'ab\\\\x81'", "'ab\\udc81'"] "'cp949' codec can't decode byte 0x81 in position 2: incomplete multibyte sequence"
+cp949 b'\x81\xff\xffz' ["'\\ufffd\\ufffd\\ufffdz'", "'z'", "'\\\\x81\\\\xff\\\\xffz'", "'\\udc81\\udcff\\udcffz'"] "'cp949' codec can't decode byte 0x81 in position 0: illegal multibyte sequence"
+cp949 b'\x8f\xa1\xe9\n' ["'\\ub8ea\\ufffd\\n'", "'\\ub8ea\\n'", "'\\ub8ea\\\\xe9\\n'", "'\\ub8ea\\udce9\\n'"] "'cp949' codec can't decode byte 0xe9 in position 2: illegal multibyte sequence"
+cp949 b'\xfd\xfe\xff' ["'\\u8a70\\ufffd'", "'\\u8a70'", "'\\u8a70\\\\xff'", "'\\u8a70\\udcff'"] "'cp949' codec can't decode byte 0xff in position 2: incomplete multibyte sequence"
+windows-1252 replace ['3f3f3f3f3f3f', '3f3f80e9', '3f3f803f', '3f3f3f3f', '3f78', '']
+windows-1252 ignore ['', '80e9', '80', '', '78', '']
+windows-1252 backslashreplace ['5c75363565355c75363732635c75386139655c75323436305c75333031635c7566663565', '5c75333061625c756666383580e9', '5c75346532645c7536353837805c553030303230626237', '5c75643535635c75616436645c75633562345c7562363230', '5c756463383178', '']
+windows-1252 xmlcharrefreplace ['262332363038353b262332363431323b262333353438363b2623393331323b262331323331363b262336353337343b', '262331323435393b262336353431333b80e9', '262332303031333b262332353939313b8026233133343037313b', '262335343632303b262334343339373b262335303631323b262334363632343b', '262335363434393b78', '']
+windows-1252 surrogateescape ["'charmap' codec can't encode characters in position 0-5: character maps to <undefined>", "'charmap' codec can't encode characters in position 0-1: character maps to <undefined>", "'charmap' codec can't encode characters in position 0-1: character maps to <undefined>", "'charmap' codec can't encode characters in position 0-3: character maps to <undefined>", '8178', '']
+windows-1252 b'ab\x81' ["'ab\\ufffd'", "'ab'", "'ab\\\\x81'", "'ab\\udc81'"] "'charmap' codec can't decode byte 0x81 in position 2: character maps to <undefined>"
+windows-1252 b'\x81\xff\xffz' ["'\\ufffd\\xff\\xffz'", "'\\xff\\xffz'", "'\\\\x81\\xff\\xffz'", "'\\udc81\\xff\\xffz'"] "'charmap' codec can't decode byte 0x81 in position 0: character maps to <undefined>"
+windows-1252 b'\x8f\xa1\xe9\n' ["'\\ufffd\\xa1\\xe9\\n'", "'\\xa1\\xe9\\n'", "'\\\\x8f\\xa1\\xe9\\n'", "'\\udc8f\\xa1\\xe9\\n'"] "'charmap' codec can't decode byte 0x8f in position 0: character maps to <undefined>"
+windows-1252 b'\xfd\xfe\xff' ["'\\xfd\\xfe\\xff'", "'\\xfd\\xfe\\xff'", "'\\xfd\\xfe\\xff'", "'\\xfd\\xfe\\xff'"] '\xfd\xfe\xff'
+iso8859-15 replace ['3f3f3f3f3f3f', '3f3fa4e9', '3f3fa43f', '3f3f3f3f', '3f78', '']
+iso8859-15 ignore ['', 'a4e9', 'a4', '', '78', '']
+iso8859-15 backslashreplace ['5c75363565355c75363732635c75386139655c75323436305c75333031635c7566663565', '5c75333061625c7566663835a4e9', '5c75346532645c7536353837a45c553030303230626237', '5c75643535635c75616436645c75633562345c7562363230', '5c756463383178', '']
+iso8859-15 xmlcharrefreplace ['262332363038353b262332363431323b262333353438363b2623393331323b262331323331363b262336353337343b', '262331323435393b262336353431333ba4e9', '262332303031333b262332353939313ba426233133343037313b', '262335343632303b262334343339373b262335303631323b262334363632343b', '262335363434393b78', '']
+iso8859-15 surrogateescape ["'charmap' codec can't encode characters in position 0-5: character maps to <undefined>", "'charmap' codec can't encode characters in position 0-1: character maps to <undefined>", "'charmap' codec can't encode characters in position 0-1: character maps to <undefined>", "'charmap' codec can't encode characters in position 0-3: character maps to <undefined>", '8178', '']
+iso8859-15 b'ab\x81' ["'ab\\x81'", "'ab\\x81'", "'ab\\x81'", "'ab\\x81'"] 'ab\x81'
+iso8859-15 b'\x81\xff\xffz' ["'\\x81\\xff\\xffz'", "'\\x81\\xff\\xffz'", "'\\x81\\xff\\xffz'", "'\\x81\\xff\\xffz'"] '\x81\xff\xffz'
+iso8859-15 b'\x8f\xa1\xe9\n' ["'\\x8f\\xa1\\xe9\\n'", "'\\x8f\\xa1\\xe9\\n'", "'\\x8f\\xa1\\xe9\\n'", "'\\x8f\\xa1\\xe9\\n'"] '\x8f\xa1\xe9\n'
+iso8859-15 b'\xfd\xfe\xff' ["'\\xfd\\xfe\\xff'", "'\\xfd\\xfe\\xff'", "'\\xfd\\xfe\\xff'", "'\\xfd\\xfe\\xff'"] '\xfd\xfe\xff'
+b"\\n\\t\\x41\\101\\u3042\\U0001f600\\\\\\'" "\n\tAA\u3042\U0001f600\\'" "\\n\\t\\x41\\101\u3042\U0001f600\\\\\\'"
+b'\\x4' "'unicodeescape' codec can't decode bytes in position 0-2: truncated \\xXX escape" '\\x4'
+b'\\u12' "'unicodeescape' codec can't decode bytes in position 0-3: truncated \\uXXXX escape" "'rawunicodeescape' codec can't decode bytes in position 0-3: truncated \\uXXXX escape"
+b'\\U00110000' "'unicodeescape' codec can't decode bytes in position 0-9: illegal Unicode character" "'rawunicodeescape' codec can't decode bytes in position 0-9: \\Uxxxxxxxx out of range"
+b'end\\' "'unicodeescape' codec can't decode byte 0x5c in position 3: \\ at end of string" 'end\\'
+b'caf\xe9' 'caf\xe9' 'caf\xe9'
+b'\\xe9\\n\\t\\r\\\\\\u3042\\U0001f600\\x00~' b'\xe9\n\\u3042\\U0001f600'
+UnicodeDecodeError('cp932', b'abc\x81', 3, 4, 'incomplete multibyte sequence') ["decoding with 'cp932' codec failed"] cp932 3 4 incomplete multibyte sequence
+--- errors
+Traceback (most recent call last):
+  File "encodings.py", line 67, in <module>
+    print("가".encode("cp932"))
+          ~~~~~~~~~~~^^^^^^^^^
+UnicodeEncodeError: 'cp932' codec can't encode character '\uac00' in position 0: illegal multibyte sequence
+encoding with 'cp932' codec failed
+--- exit 1

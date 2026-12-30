@@ -9,6 +9,8 @@
 //   node tests/scripts.mjs --with gcc                 tests are right, or gcc
 //
 // After that, names of tests to run only those: python, c, values, imports …
+// With "--collect 7", programs in Python take back what they no longer need
+// at every seventh thing that they make (runtime/heap.lang).
 //
 // tests/scripts/python and tests/scripts/c have whole programs, each with
 // what it prints in a .out file. After a line "--- errors" come the errors,
@@ -56,6 +58,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { runWithNode } from "../host/node.mjs";
+import { collecting, runtimeWith } from "./changed.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
@@ -285,7 +288,7 @@ function runnerFor(options) {
   const command = resolve(options.command);
   // The messages of a compiler for C have the name as it was typed.
   const args = (file, more) => [
-    ...(more ?? ["--lang", "none"]), "--runtime", join(root, "runtime"),
+    ...(more ?? ["--lang", "none"]), "--runtime", options.runtime,
     file.endsWith(".c") ? basename(file) : file,
   ];
   if (!command.endsWith(".wasm")) {
@@ -357,7 +360,7 @@ async function runTest(test, runner) {
       test.got = "";
       const [first, ...rest] = runner.command;
       for (const { words } of test.calls) {
-        const { out, err, code } = await execute(first, [...rest, "--runtime", join(root, "runtime"), ...words], folder);
+        const { out, err, code } = await execute(first, [...rest, "--runtime", runner.runtime, ...words], folder);
         const text = (out + err).replaceAll(`${folder}/`, "");
         test.got += `$ lang ${words.join(" ")}\n${text}${code ? `exit ${code}\n` : ""}`;
       }
@@ -434,13 +437,18 @@ function keep(tests) {
 }
 
 async function main() {
-  const options = { command: null, with: null, write: false, many: Math.min(availableParallelism(), 8) };
+  const options = {
+    command: null, with: null, write: false, many: Math.min(availableParallelism(), 8), runtime: join(root, "runtime"),
+  };
   const names = [];
   const words = process.argv.slice(2);
   while (words.length) {
     const w = words.shift();
     if (w === "--with") options.with = words.shift();
     else if (w === "--write") options.write = true;
+    else if (w === "--collect") {
+      options.runtime = runtimeWith(collecting(/^\d+$/.test(words[0] ?? "") ? words.shift() : "7"));
+    }
     else if (!options.command && !options.with) options.command = w;
     else names.push(w);
   }
@@ -455,6 +463,7 @@ async function main() {
     && (names.length === 0 || names.some((n) => [t.language, t.topic, t.kind].includes(n))));
   if (tests.length === 0) throw new Error("there is no such test");
   const runner = runnerFor(options);
+  runner.runtime = options.runtime;
   let next = 0;
   await Promise.all(Array.from({ length: options.many }, async () => {
     while (next < tests.length) await runTest(tests[next++], runner);

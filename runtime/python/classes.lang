@@ -482,7 +482,7 @@ fn construct0(t) {
 
 fn construct1(t, a) {
   if t == types.at(kinds.TYPE_TYPE) {
-    return types.of(a)
+    return types.told_of(a)
   }
   f = simple_init(t)
   if f != 0 {
@@ -905,7 +905,7 @@ fn class_from(meta, p, n, names) {
 fn b_type(args, named) {
   n = load32(args + 4)
   if n == 1 and dicts.count(named) == 0 {
-    return types.of(load(args + 8))
+    return types.told_of(load(args + 8))
   }
   if n != 3 {
     errors.type_error("type() takes 1 or 3 arguments")
@@ -1261,7 +1261,8 @@ fn b_isinstance(v, t) {
 fn is_instance(v, t) {
   k = types.kind(t)
   if k == kinds.TYPE {
-    if types.of(v) == t {
+    own = types.told_of(v)
+    if own == t {
       return true
     }
     if load(t + 40) != types.at(kinds.TYPE_TYPE) {
@@ -1269,11 +1270,11 @@ fn is_instance(v, t) {
       if types.kind(f) == kinds.FUNCTION {
         return ops.truth(calls.call2(f, t, v))
       }
-      if functions.is_like(types.of(v), t) {
+      if functions.is_like(own, t) {
         return true
       }
     }
-    return types.is_part_of(types.of(v), t)
+    return types.is_part_of(own, t)
   }
   if k == kinds.TUPLE {
     for i in 0..<load32(t + 4) {

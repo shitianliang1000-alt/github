@@ -47,12 +47,12 @@
 
 import { execFile, execFileSync, spawn } from "node:child_process";
 import {
-  cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
+  mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from "node:fs";
-
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { collecting, runtimeWith } from "./changed.mjs";
 import { characters, visible } from "./characters.mjs";
 import {
   isMainThread, parentPort, Worker, workerData,
@@ -270,20 +270,6 @@ function together(tests) {
   }];
 }
 
-// A copy of the runtime with other numbers in it: [[file, name, value], …].
-function runtimeWith(changes) {
-  const copy = mkdtempSync(join(tmpdir(), "lang-runtime-"));
-  cpSync(join(root, "runtime"), copy, { recursive: true });
-  for (const [name, constant, value] of changes) {
-    const file = join(copy, name);
-    const text = readFileSync(file, "utf8");
-    const line = new RegExp(`^let ${constant} = \\d+$`, "m");
-    if (!line.test(text)) throw new Error(`${name} has no ${constant}`);
-    writeFileSync(file, text.replace(line, `let ${constant} = ${value}`));
-  }
-  return copy;
-}
-
 // Runs every test and puts what it printed in its got.
 async function runAll(tests, options) {
   let next = 0;
@@ -396,10 +382,7 @@ async function main() {
     else if (arg === "--native") options.native = args.shift();
     else if (arg === "--width") changes.push(["linux.lang", "MOST_WIDTH", args.shift()]);
     else if (arg === "--collect") {
-      const often = /^\d+$/.test(args[0] ?? "") ? args.shift() : "7";
-      changes.push(["core.lang", "ALWAYS", often], ["linux.lang", "TO_DO_SIZE", "256"]);
-      // The same for modules, whose map is small at first.
-      changes.push(["heap.lang", "TO_DO_SIZE", "256"], ["heap.lang", "FIRST_COVERED", "65536"]);
+      changes.push(...collecting(/^\d+$/.test(args[0] ?? "") ? args.shift() : "7"));
     }
     else if (arg === "--threads") changes.push(["matrix.lang", "WORTH", 1], ["matrix.lang", "LONG", 1]);
     else if (arg === "--write") options.write = true;

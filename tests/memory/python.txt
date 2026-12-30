@@ -1,0 +1,76 @@
+Programs in Python take memory back too.
+
+=== 30 MB: texts that a loop makes, some 600 MB
+total = 0
+for i in range(6_000_000):
+    s = str(i) + " is a number"
+    total += len(s)
+print(total)
+---
+112888890
+
+=== 30 MB: objects that methods make, some 400 MB
+class Point:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def plus(self, other):
+        return Point(self.x + other.x, self.y + other.y)
+
+p = Point(0, 0)
+for i in range(4_000_000):
+    p = p.plus(Point(1, 2))
+print(p.x, p.y)
+---
+4000000 8000000
+
+=== 130 MB: lists of lists, made anew again and again
+rows = [[i, str(i)] for i in range(100_000)]
+for k in range(40):
+    rows = [[n + 1, text] for n, text in rows]
+rows.sort(key=lambda row: -row[0])
+print(rows[0], len(rows))
+---
+[100039, '99999'] 100000
+
+=== 30 MB: a function with a loop that a runtime function calls
+def weight(n):
+    parts = []
+    for k in range(20):
+        parts.append(str(n) * 3)
+    return len(parts[n % 20])
+
+kept = [str(i) for i in range(1000)]
+for k in range(200):
+    kept = sorted(kept, key=lambda t: weight(int(t)))
+print(kept[0], kept[-1], len(kept))
+---
+0 999 1000
+
+=== 30 MB: a generator, and errors that are caught
+def pieces():
+    for i in range(1_500_000):
+        yield [i, "a" * (i % 50)]
+
+lost = 0
+for n, text in pieces():
+    try:
+        if n % 3 == 0:
+            raise ValueError(f"not {n}: {text}")
+    except ValueError as e:
+        lost += len(str(e)) % 2
+print(lost)
+---
+250000
+
+=== 60 MB: the rows of a CSV file
+import csv, io
+text = "name,price\n" + "".join(f"thing {i},{i * 3}\n" for i in range(20_000))
+total = 0
+for k in range(20):
+    for row in csv.DictReader(io.StringIO(text)):
+        total += int(row["price"])
+print(total)
+---
+11999400000

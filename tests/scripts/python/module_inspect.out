@@ -1,0 +1,162 @@
+(a, b=2, *args, c, d: int = 5, **kw) -> 'str' | [('a', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, True), ('b', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, True), ('args', 'VAR_POSITIONAL', 'variadic positional', True, True), ('c', 'KEYWORD_ONLY', 'keyword-only', True, True), ('d', 'KEYWORD_ONLY', 'keyword-only', False, False), ('kw', 'VAR_KEYWORD', 'variadic keyword', True, True)]
+(a, /, b: int, c: Optional[str] = None, *, d=<built-in function print>) | [('a', 'POSITIONAL_ONLY', 'positional-only', True, True), ('b', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, False), ('c', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, False), ('d', 'KEYWORD_ONLY', 'keyword-only', False, True)]
+(x: int, y='z') | [('x', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, False), ('y', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, True)]
+(x: int, y='z') | [('x', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, False), ('y', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, True)]
+(self, n: float = 1.5) -> bool | [('self', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, True), ('n', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, False)]
+(n: float = 1.5) -> bool | [('n', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, False)]
+(*things) | [('things', 'VAR_POSITIONAL', 'variadic positional', True, True)]
+(q, r=[]) | [('q', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, True), ('r', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, True)]
+() | []
+(x: int, y: float = 0.5, tags: list[str] = None) -> None | [('x', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, False), ('y', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, False), ('tags', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, False)]
+(p, q=1) | [('p', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, True), ('q', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, True)]
+(f) | [('f', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, True)]
+(n, m=2) | [('n', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, True), ('m', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, True)]
+(b=2, *args, c=5, d: int = 5, **kw) -> 'str' | [('b', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, True), ('args', 'VAR_POSITIONAL', 'variadic positional', True, True), ('c', 'KEYWORD_ONLY', 'keyword-only', False, True), ('d', 'KEYWORD_ONLY', 'keyword-only', False, False), ('kw', 'VAR_KEYWORD', 'variadic keyword', True, True)]
+(b: int, c: Optional[str] = None, *, d=<built-in function print>) | [('b', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, False), ('c', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', False, False), ('d', 'KEYWORD_ONLY', 'keyword-only', False, True)]
+(b: int, *, c: Optional[str] = 'a', d=<built-in function print>) | [('b', 'POSITIONAL_OR_KEYWORD', 'positional or keyword', True, False), ('c', 'KEYWORD_ONLY', 'keyword-only', False, False), ('d', 'KEYWORD_ONLY', 'keyword-only', False, True)]
+<Signature (a, b=2, *args, c, d: int = 5, **kw) -> 'str'> <Parameter "d: int = 5"> str <class 'inspect._empty'> <_ParameterKind.POSITIONAL_ONLY: 0> <class 'inspect._empty'>
+(*args, **kwargs)
+<BoundArguments (a=1, c=3)> (1,) {'c': 3} {'a': 1, 'c': 3} -> {'a': 1, 'b': 2, 'args': (), 'c': 3, 'd': 5, 'kw': {}} (1, 2) {'c': 3, 'd': 5}
+<BoundArguments (a=1, c=3)> (1,) {'c': 3} {'a': 1, 'c': 3} -> {'a': 1, 'b': 2, 'args': (), 'c': 3, 'd': 5, 'kw': {}} (1, 2) {'c': 3, 'd': 5}
+TypeError: missing a required argument: 'b'
+TypeError: got an unexpected keyword argument 'c'
+<BoundArguments (a=1, b=2, args=(3, 4), c=5, kw={'z': 6})> (1, 2, 3, 4) {'c': 5, 'z': 6} {'a': 1, 'b': 2, 'args': (3, 4), 'c': 5, 'kw': {'z': 6}} -> {'a': 1, 'b': 2, 'args': (3, 4), 'c': 5, 'd': 5, 'kw': {'z': 6}} (1, 2, 3, 4) {'c': 5, 'd': 5, 'z': 6}
+<BoundArguments (a=1, b=2, args=(3, 4), c=5, kw={'z': 6})> (1, 2, 3, 4) {'c': 5, 'z': 6} {'a': 1, 'b': 2, 'args': (3, 4), 'c': 5, 'kw': {'z': 6}} -> {'a': 1, 'b': 2, 'args': (3, 4), 'c': 5, 'd': 5, 'kw': {'z': 6}} (1, 2, 3, 4) {'c': 5, 'd': 5, 'z': 6}
+TypeError: multiple values for argument 'c'
+TypeError: too many positional arguments
+TypeError: missing a required argument: 'a'
+<BoundArguments ()> () {} {} -> {'b': 2, 'args': (), 'd': 5, 'kw': {}} () {'b': 2, 'args': (), 'd': 5}
+TypeError: missing a required argument: 'a'
+TypeError: missing a required argument: 'n'
+TypeError: missing a required argument: 'c'
+<BoundArguments (a=1)> (1,) {} {'a': 1} -> {'a': 1, 'b': 2, 'args': (), 'd': 5, 'kw': {}} (1, 2) {'d': 5}
+TypeError: missing a required argument: 'b'
+<BoundArguments (n=1)> (1,) {} {'n': 1} -> {'n': 1, 'm': 2} (1, 2) {}
+TypeError: multiple values for argument 'a'
+TypeError: multiple values for argument 'a'
+TypeError: got an unexpected keyword argument 'a'
+TypeError: got an unexpected keyword argument 'a'
+<BoundArguments (a=1, c=2, d=3)> (1,) {'c': 2, 'd': 3} {'a': 1, 'c': 2, 'd': 3} -> {'a': 1, 'b': 2, 'args': (), 'c': 2, 'd': 3, 'kw': {}} (1, 2) {'c': 2, 'd': 3}
+<BoundArguments (a=1, c=2, d=3)> (1,) {'c': 2, 'd': 3} {'a': 1, 'c': 2, 'd': 3} -> {'a': 1, 'b': 2, 'args': (), 'c': 2, 'd': 3, 'kw': {}} (1, 2) {'c': 2, 'd': 3}
+TypeError: missing a required positional-only argument: 'a'
+TypeError: missing a required argument: 'n'
+<BoundArguments (a=1, b=5, c=2)> (1, 5) {'c': 2} {'a': 1, 'b': 5, 'c': 2} -> {'a': 1, 'b': 5, 'args': (), 'c': 2, 'd': 5, 'kw': {}} (1, 5) {'c': 2, 'd': 5}
+<BoundArguments (a=1, b=5, c=2)> (1, 5) {'c': 2} {'a': 1, 'b': 5, 'c': 2} -> {'a': 1, 'b': 5, 'args': (), 'c': 2, 'd': 5, 'kw': {}} (1, 5) {'c': 2, 'd': 5}
+TypeError: missing a required positional-only argument: 'a'
+TypeError: missing a required argument: 'n'
+FullArgSpec(args=['a', 'b'], varargs='args', varkw='kw', defaults=(2,), kwonlyargs=['c', 'd'], kwonlydefaults={'d': 5}, annotations={'return': 'str', 'd': <class 'int'>})
+FullArgSpec(args=['self', 'n'], varargs=None, varkw=None, defaults=(1.5,), kwonlyargs=[], kwonlydefaults=None, annotations={'return': <class 'bool'>, 'n': <class 'float'>})
+FullArgSpec(args=['n', 'm'], varargs=None, varkw=None, defaults=(2,), kwonlyargs=[], kwonlydefaults=None, annotations={})
+'Says something.\n\n  With more\nlines.' Base does it. Base does it. Method of Base. Method of Base. None The value.
+def plain(a, b=2, *args, c, d: int = 5, **kw) -> "str":
+    """Says something.
+
+        With more
+      lines.
+    """
+    x = 1  # not the end
+
+    # neither is this
+    def inner():
+        return {
+            "a": 1,
+        }
+    return """text
+over lines"""
+====
+def only(a, /, b: int, c: Optional[str] = None, *, d=print): return a
+====
+    def method(self, n: float = 1.5) -> bool:
+        "Method of Base."
+        return True
+====
+class Child(Base):
+    def method(self, n=2):
+        return False
+====
+@dataclass
+class Point:
+    x: int
+    y: float = 0.5
+    tags: list[str] = None
+====
+@deco
+def decorated(p, q=1):
+    "Decorated."
+    return p
+====
+square = lambda n, m=2: n ** m
+====
+    @property
+    def value(self):
+        """The value."""
+        return 1
+====
+(['    @classmethod\n', '    def make(cls, *things):\n', '        pass\n'], 42) # A comment before it.
+# And another one.
+ None
+['gen', 'helper', 'limit', 'make', 'method', 'value'] ['__init__', 'gen', 'helper', 'method'] ['__init__', 'gen', 'make', 'method']
+['isfunction', 'isroutine']
+['isclass']
+[]
+['ismethod', 'isroutine']
+['ismethod', 'isroutine']
+['isbuiltin', 'isroutine']
+['isbuiltin', 'isroutine']
+['isroutine', 'ismethoddescriptor']
+['ismodule']
+['isgenerator']
+['isfunction', 'isroutine']
+[]
+['isdatadescriptor']
+[]
+['isfunction', 'isroutine', 'isgeneratorfunction']
+['isgeneratorfunction']
+['isclass']
+('who', 'caller', 'caller', 'who', 120, ['    return who()\n'])
+1 123 <module> ['    1 / 0\n'] 0
+GEN_CREATED 1 GEN_SUSPENDED [] GEN_CLOSED
+first
+second
+  third (<class '__main__.Child'>, <class '__main__.Base'>, <class 'object'>) True __main__ b {'a': 1, 'b': 2, 'args': (3,), 'kw': {'e': 5}, 'c': 4, 'd': 5}
+(a, /, *, b: int = 5) -> list[int] () -> int
+ValueError wrong parameter order: keyword-only parameter before positional-only parameter
+ValueError '1a' is not a valid parameter name
+ValueError value 9 is not a valid Parameter.kind
+ValueError variadic keyword parameters cannot have default values
+TypeError 5 is not a callable object
+ValueError duplicate parameter name: 'a'
+ValueError non-default argument follows default argument
+TypeError module, class, method, function, traceback, frame, or code object was expected, got int
+True False True {'b': <class 'int'>, 'c': typing.Optional[str]} {'x': <class 'int'>, 'y': <class 'float'>, 'tags': list[str]}
+(a, b) (z) (t, u=1) () ()
+bind TypeError: missing a required keyword-only argument: 'c'
+bind_partial <BoundArguments ()>
+bind TypeError: missing a required argument: 'a'
+bind_partial <BoundArguments ()>
+bind TypeError: missing a required positional-only argument: 'a'
+bind_partial TypeError: missing a required positional-only argument: 'a'
+bind TypeError: missing a required argument: 'b'
+bind_partial <BoundArguments (a=1)>
+bind TypeError: missing a required positional-only argument: 'a'
+bind_partial TypeError: missing a required positional-only argument: 'a'
+bind TypeError: got some positional-only arguments passed as keyword arguments: 'a'
+bind_partial TypeError: got some positional-only arguments passed as keyword arguments: 'a'
+bind <BoundArguments (k={'a': 1})>
+bind_partial <BoundArguments (k={'a': 1})>
+bind TypeError: missing a required positional-only argument: 'a'
+bind_partial TypeError: missing a required positional-only argument: 'a'
+bind TypeError: multiple values for argument 'a'
+bind_partial TypeError: multiple values for argument 'a'
+bind TypeError: too many positional arguments
+bind_partial TypeError: too many positional arguments
+bind TypeError: too many positional arguments
+bind_partial TypeError: too many positional arguments
+bind TypeError: got an unexpected keyword argument 'b'
+bind_partial TypeError: got an unexpected keyword argument 'b'
+bind TypeError: missing a required argument: 'b'
+bind_partial <BoundArguments (a=1, r=(2, 3))>
+bind TypeError: missing a required argument: 'c'
+bind_partial <BoundArguments (a=1, d=5)>
+bind TypeError: got some positional-only arguments passed as keyword arguments: 'b'
+bind_partial TypeError: got some positional-only arguments passed as keyword arguments: 'b'

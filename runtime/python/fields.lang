@@ -505,6 +505,34 @@ fn c_kwonlyargcount(c) {
   return core.small(load32(load(c + 8) + 64))
 }
 
+fn c_posonlyargcount(c) {
+  return core.small(load32(load(c + 8) + 72))
+}
+
+fn c_nlocals(c) {
+  return core.small(load32(load(load(c + 8) + 104) + 4))
+}
+
+# The bits as Python has them: 3 for a function with variables of its own.
+fn c_flags(c) {
+  info = load(c + 8)
+  flags = load32(info + 68)
+  n = 3
+  if bit_and(flags, calls.REST) != 0 {
+    n += 4
+  }
+  if bit_and(flags, calls.OTHERS) != 0 {
+    n += 8
+  }
+  if texts.contains(load(info + 48), "<locals>") {
+    n += 16
+  }
+  if bit_and(flags, calls.GENERATOR) != 0 {
+    n += 32
+  }
+  return core.small(n)
+}
+
 fn c_varnames(c) {
   return load(load(c + 8) + 104)
 }
@@ -517,6 +545,10 @@ fn c_filename(c) {
 
 fn g_running(g) {
   return core.truth(load(g + 16) == -2)
+}
+
+fn g_suspended(g) {
+  return core.truth(load(g + 16) > 0)
 }
 
 fn g_frame(g) {

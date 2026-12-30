@@ -1,0 +1,33 @@
+cp932 b'\x96\xbc\x91O,\x8b\xe0\x8az,\x94\xf5\x8dl\r\n\x8eR\x93c \x89\xd4\x8eq,"1,200",\x87@\x87\x8a\r\n\x8d\xb2\x93\xa1,980,\x83J\x81[\x83h\x81`\r\n'
+[['名前', '金額', '備考'], ['山田 花子', '1,200', '①㈱'], ['佐藤', '980', 'カード～']] cp932 strict
+['名前,金額,備考', '山田 花子,"1,200",①㈱', '佐藤,980,カード～']
+'名前,金額' ',備考\n' '山田 花子,"1,200",①㈱\n佐藤,980,カード～\n'
+shift_jis b'\x96\xbc\x91O,\x8b\xe0\x8az,\x94\xf5\x8dl\r\n\x8eR\x93c \x89\xd4\x8eq,"1,200",??\r\n\x8d\xb2\x93\xa1,980,\x83J\x81[\x83h?\r\n'
+[['名前', '金額', '備考'], ['山田 花子', '1,200', '??'], ['佐藤', '980', 'カード?']] shift_jis strict
+['名前,金額,備考', '山田 花子,"1,200",??', '佐藤,980,カード?']
+'名前,金額' ',備考\n' '山田 花子,"1,200",??\n佐藤,980,カード?\n'
+euc-jp b'\xcc\xbe\xc1\xb0,\xb6\xe2\xb3\xdb,\xc8\xf7\xb9\xcd\r\n\xbb\xb3\xc5\xc4 \xb2\xd6\xbb\xd2,"1,200",??\r\n\xba\xb4\xc6\xa3,980,\xa5\xab\xa1\xbc\xa5\xc9?\r\n'
+[['名前', '金額', '備考'], ['山田 花子', '1,200', '??'], ['佐藤', '980', 'カード?']] euc-jp strict
+['名前,金額,備考', '山田 花子,"1,200",??', '佐藤,980,カード?']
+'名前,金額' ',備考\n' '山田 花子,"1,200",??\n佐藤,980,カード?\n'
+utf-8-sig b'\xef\xbb\xbf\xe5\x90\x8d\xe5\x89\x8d,\xe9\x87\x91\xe9\xa1\x8d,\xe5\x82\x99\xe8\x80\x83\r\n\xe5\xb1\xb1\xe7\x94\xb0 \xe8\x8a\xb1\xe5\xad\x90,"1,200",\xe2\x91\xa0\xe3\x88\xb1\r\n\xe4\xbd\x90\xe8\x97'
+[['名前', '金額', '備考'], ['山田 花子', '1,200', '①㈱'], ['佐藤', '980', 'カード～']] utf-8-sig strict
+['名前,金額,備考', '山田 花子,"1,200",①㈱', '佐藤,980,カード～']
+'名前,金額' ',備考\n' '山田 花子,"1,200",①㈱\n佐藤,980,カード～\n'
+utf-16 b'\xff\xfe\rTMR,\x00\xd1\x91M\x98,\x00\x99P\x03\x80\r\x00\n\x00q\\0u \x00\xb1\x82P[,\x00"\x001\x00,\x002\x000\x000\x00"\x00,\x00`$12\r\x00\n\x00PO'
+[['名前', '金額', '備考'], ['山田 花子', '1,200', '①㈱'], ['佐藤', '980', 'カード～']] utf-16 strict
+['名前,金額,備考', '山田 花子,"1,200",①㈱', '佐藤,980,カード～']
+'名前,金額' ',備考\n' '山田 花子,"1,200",①㈱\n佐藤,980,カード～\n'
+utf-8 UnicodeDecodeError 'utf-8' codec can't decode byte 0x88 in position 0: invalid start byte | utf-8 0 1 invalid start byte b'\x88\xea\x8ds'
+cp932 ['一行目', '二行目', '三行目']
+ascii UnicodeDecodeError 'ascii' codec can't decode byte 0x88 in position 0: ordinal not in range(128) | ascii 0 1 ordinal not in range(128) b'\x88\xea\x8ds'
+euc_jp UnicodeDecodeError 'euc_jp' codec can't decode byte 0x88 in position 0: illegal multibyte sequence | euc_jp 0 1 illegal multibyte sequence b'\x88\xea\x8ds'
+gbk ['堦峴栚', '擇峴栚', '嶰峴栚']
+('cp932', '一行目\n二行目\n三行目\n')
+gbk {'what': '项目', 'price': '12,50'} 11
+gb18030 {'what': '食品😀', 'price': '12,50'} 15
+cp949 {'what': '항목', 'price': '12,50'} 11
+euc-kr {'what': '식비', 'price': '12,50'} 11
+big5 {'what': '項目', 'price': '12,50'} 11
+cp1252 {'what': 'café €', 'price': '12,50'} 13
+cp1251 {'what': 'Еда', 'price': '12,50'} 10

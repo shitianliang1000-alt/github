@@ -37,7 +37,8 @@ let MODULES = {
     UnionType: {type: "types.UnionType"},
     values_of: "m_making.values_of e o names",
     data_init: "m_making.data_init t *args",
-    at_end: "m_making.at_end o functions"
+    at_end: "m_making.at_end o functions",
+    real_name: "codecs.real_name o encoding"
   },
   _regex: {
     find: "m_regex.find t *args",

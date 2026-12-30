@@ -221,7 +221,7 @@ fn path_of(name) {
     p = load(v + 16)
     n = load32(v + 4)
   }
-  q = core.alloc(n + 8)
+  q = core.alloc_plain(n + 8)
   mem_copy(q, p, n)
   store8(q + n, 0)
   for i in 0..<n {
@@ -488,7 +488,7 @@ fn fill(f) {
   room = load(f + 152)
   if room == 0 {
     room = ROOM
-    p = core.alloc(room)
+    p = core.alloc_plain(room)
     store(f + 56, p)
     store(f + 64, p)
     store(f + 72, p)
@@ -499,7 +499,7 @@ fn fill(f) {
   left = load(f + 72) - next
   if left * 2 > room {
     # A line longer than that.
-    p = core.alloc(room * 4)
+    p = core.alloc_plain(room * 4)
     mem_copy(p, next, left)
     store(f + 56, p)
     store(f + 152, room * 4)
@@ -719,7 +719,7 @@ fn read_all(f) {
     if system(5, load(f + 16), real(about)) == 0 {
       size = load(about + 48)
       if size > ROOM and size < 1099511627776 and load(f + 152) == 0 {
-        p = core.alloc(size + 64)
+        p = core.alloc_plain(size + 64)
         store(f + 56, p)
         store(f + 64, p)
         store(f + 72, p)
@@ -941,7 +941,7 @@ fn put(f, p, n) {
     store(f + 64, load(f + 72))
   }
   if load(f + 80) == 0 {
-    store(f + 80, core.alloc(MANY))
+    store(f + 80, core.alloc_plain(MANY))
   }
   used = load(f + 88)
   if used + n > MANY {
@@ -1524,7 +1524,7 @@ fn memory_write(f, v) {
   at = load(f + 128)
   if at + n > load(f + 120) {
     room = 2 * (at + n) + 64
-    q = core.alloc(u * room)
+    q = core.alloc_plain(u * room)
     mem_copy(q, load(f + 104), u * size)
     store(f + 104, q)
     store(f + 120, room)

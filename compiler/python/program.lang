@@ -17,6 +17,7 @@
 # and `sub` of its names is the module a.b for "from a import b" when there is
 # one.
 
+import "encodings"
 import "library"
 import "messages"
 import "modules"
@@ -39,11 +40,20 @@ fn read_program(s, text, at, windows) {
     # the program writes, the methods that wait for theirs, those whose turn
     # it is, the classes, and whether they are all needed.
     said: {}, waiting: {}, turn: [], classes: [], whole: false,
+    # Whether it asks the person at the keyboard.
+    asks: false,
     # The names in texts.
-    texts: {}
+    texts: {},
+    # The encodings with tables that the program names, with their files, the
+    # names of all (when needed), and whether it uses some name that is not
+    # written where it is used.
+    encodings: {}, known_encodings: nil, open_encoding: false
   }
   read_unit(p, {name: "__main__", k: "unit", unit: nil, package: "", folder: nil}, s, text)
   choose_methods(p)
+  if p.open_encoding and asks_outside(p) {
+    encodings.take_all(p)
+  }
   for u in p.units {
     if u.library {
       u.tree.body = filter(u.tree.body, x => x.is_kept)
@@ -52,6 +62,12 @@ fn read_program(s, text, at, windows) {
     }
   }
   return p
+}
+
+# Can the program get words from the command line, the keyboard, a file of
+# settings or the environment?
+fn asks_outside(p) {
+  return p.asks or any(["argparse", "getopt", "optparse", "json", "configparser", "tomllib"], x => has(p.mods, x))
 }
 
 fn folder_of(path) {
@@ -486,6 +502,9 @@ fn look_at(p, u, x, hidden) {
   }
   k = get(x, "k")
   if k == "name" or k == "attr" {
+    if not u.library and (k == "attr" and x.name in OUTSIDE or k == "name" and x.id in OUTSIDE) {
+      p.asks = true
+    }
     m = module_of(p, u, x, hidden)
     if m != nil and is_library(m) {
       # Somebody gets the whole module.
@@ -532,6 +551,9 @@ fn look_at(p, u, x, hidden) {
       p.texts[x.name] = true
     }
   } else if k == "call" and not u.library {
+    if encodings.is_open(x) {
+      p.open_encoding = true
+    }
     f = last_name(x.f)
     if f in ["attrgetter", "methodcaller"] and not all(x.args, y => y.k == "str") {
       p.whole = true
@@ -570,6 +592,8 @@ fn look_at(p, u, x, hidden) {
 # runtime can say what happened should it need one of them after all.
 
 # These find attributes by names that can be made while the program runs.
+# What gives a program words that are not written in it.
+let OUTSIDE = ["argv", "environ", "getenv", "input", "stdin"]
 let GETTERS = ["getattr", "hasattr", "setattr", "delattr"]
 let BY_NAME = GETTERS + ["dir", "vars", "globals", "locals"]
 # The runtime itself calls these.
@@ -617,6 +641,7 @@ fn say(p, name) {
 
 # The names in a text: getattr(x, "year"), attrgetter("a.b"), "\{0.year}".
 fn say_text(p, u, text) {
+  encodings.note(p, text)
   if len(text) > 2000 {
     return nil
   }

@@ -27,7 +27,7 @@ fn new(kind, n) {
   store32(b, kind)
   store32(b + 4, n)
   store(b + 8, 0)
-  store(b + 16, core.alloc(n + 8))
+  store(b + 16, core.alloc_plain(n + 8))
   store(b + 24, n + 8)
   return b
 }
@@ -129,13 +129,26 @@ fn want_encoding(v, name, place, what) {
 fn decode(b, encoding, how) {
   code = codecs.number_of(want_encoding(encoding, "decode", 1, "encoding"))
   way = codecs.way_of(want_encoding(how, "decode", 2, "errors"))
-  return codecs.decode(load(b + 16), load32(b + 4), code, way)
+  ask(code, encoding)
+  t = codecs.decode(load(b + 16), load32(b + 4), code, way)
+  codecs.ASKED = 0
+  return t
+}
+
+# Python does these five itself; for the others it looks somewhere else, and
+# its messages have one line more.
+fn ask(code, encoding) {
+  if code != codecs.UTF_8 and code != codecs.ASCII and code != codecs.LATIN_1 and code != codecs.UTF_16 and code != codecs.UTF_32 {
+    codecs.ASKED = encoding
+  }
 }
 
 fn encode(t, encoding, how) {
   code = codecs.number_of(want_encoding(encoding, "encode", 1, "encoding"))
   way = codecs.way_of(want_encoding(how, "encode", 2, "errors"))
+  ask(code, encoding)
   p = codecs.encode(t, code, way)
+  codecs.ASKED = 0
   b = core.alloc(32)
   store32(b, kinds.BYTES)
   store32(b + 4, codecs.SIZE)

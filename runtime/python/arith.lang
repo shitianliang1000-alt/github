@@ -671,56 +671,13 @@ fn bitwise(op, a, b) {
     }
     return bit_or(bit_xor(a, b), 1)
   }
-  # As many digits of 32 bits as both need, with one for the sign.
-  a = big.to_big(a, 0)
-  b = big.to_big(b, 1)
-  n = big.size(a)
-  if big.size(b) > n {
-    n = big.size(b)
+  if op == AND {
+    return big.bitwise(big.AND, a, b)
   }
-  n += 1
-  x = core.alloc(4 * n)
-  y = core.alloc(4 * n)
-  to_twos(x, a, n)
-  to_twos(y, b, n)
-  r = big.new(n, 0)
-  for i in 0..<n {
-    p = load32(x + 4 * i)
-    q = load32(y + 4 * i)
-    if op == AND {
-      p = bit_and(p, q)
-    } else if op == OR {
-      p = bit_or(p, q)
-    } else {
-      p = bit_xor(p, q)
-    }
-    store32(r + 16 + 4 * i, p)
+  if op == OR {
+    return big.bitwise(big.OR, a, b)
   }
-  if load32(r + 16 + 4 * (n - 1)) >= 2147483648 {
-    store32(r + 8, 1)
-    turn(r + 16, n)
-  }
-  return big.finish(r)
-}
-
-# The n lowest digits of a number whose negative ones are written the way
-# the processor does.
-fn to_twos(p, v, n) {
-  k = big.size(v)
-  mem_copy(p, v + 16, 4 * k)
-  mem_fill(p + 4 * k, 0, 4 * (n - k))
-  if big.neg_of(v) == 1 {
-    turn(p, n)
-  }
-}
-
-fn turn(p, n) {
-  more = 1
-  for i in 0..<n {
-    x = bit_xor(load32(p + 4 * i), 4294967295) + more
-    store32(p + 4 * i, x)
-    more = shift_right(x, 32)
-  }
+  return big.bitwise(big.XOR, a, b)
 }
 
 # ---------------------------------------------------------------- comparing
