@@ -42,22 +42,26 @@ GitHub の開発者は 2 億 2500 万人を超えました。それでも、ほ�
 2026-12-12,パン屋,食費,640円
 ```
 
-**1. プログラムを書くor作ってもらう** （[これ](docs/ai.ja.md)）を参考にAIなどに頼みます。もちろん、自分で書いてもかまいません。
+**1. プログラムを書くor作ってもらう** 
+[これ](docs/ai.ja.md)を参考にAIなどに頼みます。もちろん、自分で書いてもかまいません。自分で書く場合は[これ](docs/spec.ja.md)を参考にしてください
 
-**2. 読む。** できたプログラムです。
+**2. 読む。** 
+AIで作られたコードでもある程度母国語で理解できるのがこの言語の特徴です。もしAIによってバックドアなどが仕込まれていた場合でも自分で確認することができます。例えば先ほどの料金明細の例でのプログラムです。
 
 ```osumium file=家計簿.os
 # 今月の支出を費目ごとに合計して、多い順に並べる
+# 「必要」は英語で言うrequire(許可を得る)の意味
 必要 ファイル.読む "./data"
 
 明細 = CSV読込("./data/家計簿.csv")
+# =>とは左側の「行」を取得し「行の費目を取得するという意味
 費目ごと = グループ分け(明細, 行 => 行.費目, 行たち => 合計(行たち.金額))
 
 表(並べ替えた(費目ごと, 金額 => 金額, "降順"))
 表示("合計:", 合計(費目ごと))
 ```
 
-**3. 確かめる。** 何をするプログラムなのかは、動かす前に分かります。
+**3. 確かめる。** 権限など使用するものが確認として出るため、確認ができます。例えば以下の通りです。
 
 ```text
 $ osumium explain 家計簿.os
@@ -75,7 +79,7 @@ $ osumium explain 家計簿.os
   0 件（osumium test 家計簿.os で実行）
 ```
 
-**4. 動かす。** 計算をするのは、AI ではなく自分のコンピューターです。明細はどこにも送られません。
+**4. 動かす。** 
 
 ```text
 $ osumium --allow 家計簿.os
@@ -96,8 +100,8 @@ $ osumium --allow 家計簿.os
 | コンピューター | ダウンロード | 入れかた |
 |---|---|---|
 | Windows 10・11（x64） | [osumium-windows-x64.exe](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-windows-x64.exe) | 開いて、画面のとおりに進みます |
-| macOS 13.5 以降（Apple シリコン・Intel） | [osumium-macos.dmg](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-macos.dmg) | 開いて、Osumium を Applications に入れ、入れた Osumium を開きます |
-| Debian・Ubuntu（x64） | [osumium-linux-x64.deb](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-linux-x64.deb) | `sudo apt install ./osumium-linux-x64.deb` |
+| macOS 13.5 以降（Apple Mシリーズ・Intel） | [osumium-macos.dmg](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-macos.dmg) | 開いて、Osumium を Applications に入れ、入れた Osumium を開きます |
+| Linux(Debian系)（x64） | [osumium-linux-x64.deb](https://github.com/shitianliang1000-alt/osumium/releases/latest/download/osumium-linux-x64.deb) | `sudo apt install ./osumium-linux-x64.deb` |
 
 「Osumium」を開くと、書くそばから動くページ「[プレイグラウンド](#ブラウザで試す)」がブラウザに出ます。ターミナルでは `osumium` コマンドが使えます。macOS では、はじめて開いたときに、コマンドも入れるかどうかを聞きます。
 
