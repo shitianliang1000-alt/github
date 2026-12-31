@@ -1141,6 +1141,23 @@ These forms are other ways to write what is described above. They mean exactly t
 
 **Sentences** in Japanese and Korean name the values first, each with a particle, and the function last: `「こんにちは」を表示する`, `果物 に 「みかん」 を 追加する`, `"안녕"을 출력하세요`. The values are given in the order in which they stand. For the functions that put something into something, or take it out, the particles decide instead, so that `果物 に 「みかん」 を 追加する` and `「みかん」 を 果物 に 追加する` both mean `追加(果物, 「みかん」)`.
 
+**Comparing in a Japanese sentence.** Two values can be compared as `点が60以上なら { … }` says it, with `は` in the place of `が` too, and with or without spaces.
+
+| written | means |
+|---|---|
+| `点が60以上`, `点が60以下` | `点 >= 60`, `点 <= 60` |
+| `点が60未満`, `点が60より小さい` (`少ない`, `低い`) | `点 < 60` |
+| `点が60より大きい` (`多い`, `高い`), `点が60を超える` | `点 > 60` |
+| `締切が2027-01-01より前`, `より後` | `締切 < 2027-01-01`, `締切 > 2027-01-01` |
+| `締切が2027-01-01以前`, `以降` | `締切 <= 2027-01-01`, `締切 >= 2027-01-01` |
+| `点が60なら`, `点が60でなければ` | `点 == 60 なら`, `点 != 60 なら` |
+| `点が60以上80未満` | `60 <= 点 < 80` |
+| `点が60以上かつ欠席が3以下` | `点 >= 60 かつ 欠席 <= 3` |
+
+After it stand `なら`, `の場合`, `ければ` or `たら` (if), or `間` (while). When the program has no name such as `点`, that is an error.
+
+**Joined, ordered and divided.** In Japanese a verb that ends in `〜して` gives its result to the next one: `点数を並べ替えて表示する` is `表示(並べ替えた(点数))`. `多い順に`, `大きい順に` and `新しい順に` sort with `"降順"`, `少ない順に`, `小さい順に` and `古い順に` without it, and `点の多い順に` sorts by the column `点`. A statement such as `数を多い順に並べる` sorts `数` itself. `明細の金額を費目ごとに合計する` is `グループ分け(明細, 行 => 行.費目, 仲間 => 合計(仲間.金額))`. `"./家計簿.csv" を読み込む` reads a file in the way that the end of its name says. `"./data" を読む許可が必要` is `必要 ファイル.読む "./data"`, and `"./out" に書く許可が必要` is `必要 ファイル.書く "./out"`. `時刻を表示する` shows the time of day.
+
 **What a [block](#blocks-after-calls) is for** can come first in Japanese, when it is a text: `「お茶」枠 { … }` and `「お茶」の枠 { … }` mean `枠 「お茶」 { … }`, for a function `枠` of the program.
 
 A name that the program defines always comes first, before all of this.

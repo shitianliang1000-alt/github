@@ -26,6 +26,65 @@ Programs here are written in Osumium (files named *.os).
 Run `osumium help ai` before you write one, and `osumium check FILE` after that.
 ```
 
+## An AI on your own computer
+
+There is a way without copying and pasting. Say after `osumium write` what you want, in ordinary words:
+
+```sh
+osumium write "show me the times table for 7"
+```
+
+The AI writes the program, Osumium checks it, and then you see this (the program is an example, written for this page):
+
+```text
+asking the AI (ollama run --think=false osumium)…
+An AI wrote this program. Read it before you run it:
+
+# The times table for 7
+for n in 1..9 {
+    print("7 × {n} = {7 * n}")
+}
+
+<AI> (4 lines, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  • prints to the screen
+  network: never (Osumium has no network access)
+
+■ Tests
+  0
+
+Run it? [y/N]
+```
+
+What an AI answers may be wrong, above all when the model is small. So this is what Osumium does:
+
+- Words that it can read by itself do not go to an AI.
+- When there are mistakes in the answer, it tells the AI where they are, and lets it write the program up to three times. If mistakes remain, the answer is not used.
+- Before anything runs, it always shows the program and what it could do, and asks. `--allow` does not skip this.
+- With `-o table.os` it saves the program. From then on, `osumium table.os` does the same every time, without an AI.
+
+Write a longer wish into a file, and use `osumium write wish.txt`. For a CSV file, write where it is, and copy the line with the names of its columns. The AI gets only the words that you wrote and the [text below](#the-text-for-the-ai), not what is in your CSV files.
+
+### Setting it up
+
+Install [Ollama](https://ollama.com/download), and run these three lines once in a terminal. The model takes about 3.4 GB, and the computer should have 8 GB of memory or more.
+
+```sh
+ollama pull qwen3.5:4b
+printf 'FROM qwen3.5:4b\nPARAMETER num_ctx 16384\n' > Modelfile
+ollama create osumium -f Modelfile
+```
+
+The second line says how much the AI can read at once. With what Ollama takes by itself, the text below may be cut off. On Windows, write the two lines `FROM qwen3.5:4b` and `PARAMETER num_ctx 16384` into a file named `Modelfile`, and run the first and the third line.
+
+From then on, `osumium write` and `osumium fix --ai` ask this model, which is named `osumium`. It runs on your computer, so what you write does not leave it. With less memory, take `qwen3.5:2b`, and with more, `qwen3.5:9b`.
+
+For another AI, set the environment variable `OSUMIUM_AI` to a command that reads a question and prints an answer. It is used first. With an AI on the internet, such as `claude -p`, your words are sent there.
+
 ## An example
 
 You could ask like this:

@@ -192,6 +192,9 @@ fn token(lx, c) {
     if lx.mistake != nil {
       return nil
     }
+    if most == nil {
+      most = before_amount(lx)
+    }
     word = word_at(lx, most)
     keyword = get(lx.keywords, word)
     if keyword == nil {
@@ -318,6 +321,30 @@ fn quoted_name(lx) {
 # nor read as natural wording.
 fn is_quoted(src, start) {
   return start < len(src) and usual(src[start + 1]) == QUOTE
+}
+
+# 割合が0.5以上, 締切が2027-01-01より前: how long the word is that a number or a date
+# follows without a space, when it has signs in it that no name has. nil when
+# the whole word is one.
+fn before_amount(lx) {
+  k = 1
+  while at(lx, k) != "" and is_in_name(at(lx, k)) {
+    if is_digit(at(lx, k)) and at(lx, k - 1) in ["が", "は", "を", "に", "と"] {
+      size = 1
+      while is_digit(at(lx, k + size)) {
+        size += 1
+      }
+      mark = at(lx, k + size)
+      if is_digit(at(lx, k + size + 1)) and (mark in [".", ","] or
+          size == 4 and mark in ["-", "年"]) {
+        return k
+      }
+      k += size
+    } else {
+      k += 1
+    }
+  }
+  return nil
 }
 
 # The word at this place, or its first `most` characters.

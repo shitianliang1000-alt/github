@@ -58,12 +58,11 @@ x = (1 + 2
 
 === a missing space after a keyword
 ? problems ja
-点 = 5
-もし点 > 3 なら { 表示(点) }
+もしdone { 表示(1) }
 ---
-2:1-2:4 error 名前: 「もし点」という名前はどこにも定義されていません
-  「もし」と「点」の間に空白が必要かもしれません
-  2:1-2:4 becomes "もし 点"
+1:1-1:7 error 名前: 「もしdone」という名前はどこにも定義されていません
+  「もし」と「done」の間に空白が必要かもしれません
+  1:1-1:7 becomes "もし done"
 
 === a function without its parentheses, and a remainder
 ? problems en

@@ -118,7 +118,7 @@ sh bootstrap/packages/macos/pack.sh dist
 | `compiler/checking.os` | `osumium check` と `osumium fix`（`language/` を使う） |
 | `compiler/diff.os` | ファイルの新旧で違うところ |
 | `compiler/testing.os` | `osumium test`。テストのあるファイルごとに、コマンドをもう一度始める |
-| `compiler/asking.os` | `osumium fix --ai`。AI に何を聞き、答えをどう扱うか |
+| `compiler/asking.os` | `osumium fix --ai` と `osumium write`。どの AI に何を聞き、答えをどう扱うか |
 | `compiler/session.os` | 対話モード。入力ごとにコマンドをもう一度始めて、それまでの入力を知っている（でも、もう一度は動かさない）プログラムにする |
 | `compiler/usage.os` | `osumium --help` と、使い方がまちがっているときの言葉 |
 | `compiler/scripts.os` | `osumium` コマンドで動かす Python と C のプログラム |

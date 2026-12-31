@@ -3025,21 +3025,101 @@ es: se reescribió la forma natural de la manera habitual
 fr: la formulation naturelle a été réécrite de la manière habituelle
 pt: a forma natural foi reescrita do jeito habitual
 
-en: OSUMIUM_AI is not set
-ja: OSUMIUM_AI が設定されていません
-zh: 没有设置 OSUMIUM_AI
-ko: OSUMIUM_AI가 설정되어 있지 않습니다
-es: OSUMIUM_AI no está definida
-fr: OSUMIUM_AI n'est pas définie
-pt: OSUMIUM_AI não está definida
+en: there is no AI to ask: OSUMIUM_AI is not set, and Ollama has no model named {}
+ja: 聞ける AI がありません: OSUMIUM_AI が設定されておらず、Ollama に {} という名前のモデルもありません
+zh: 没有可以询问的 AI：没有设置 OSUMIUM_AI，Ollama 中也没有名为 {} 的模型
+ko: 물어볼 AI가 없습니다: OSUMIUM_AI가 설정되어 있지 않고, Ollama에 {}라는 이름의 모델도 없습니다
+es: no hay ninguna IA a la que preguntar: OSUMIUM_AI no está definida y Ollama no tiene ningún modelo llamado {}
+fr: il n'y a pas d'IA à interroger : OSUMIUM_AI n'est pas définie et Ollama n'a pas de modèle nommé {}
+pt: não há IA para perguntar: OSUMIUM_AI não está definida e o Ollama não tem um modelo chamado {}
 
-en: set it to a command that reads a question and prints the answer, e.g. OSUMIUM_AI="claude -p" or a local model
-ja: 質問を読んで答えを出力するコマンドを設定してください（例: OSUMIUM_AI="claude -p"、または手元で動くモデル）
-zh: 请把它设为一个读入问题并输出答案的命令，例如 OSUMIUM_AI="claude -p" 或本地模型
-ko: 질문을 읽고 답을 출력하는 명령으로 설정하십시오. 예: OSUMIUM_AI="claude -p" 또는 로컬 모델
-es: ponle un comando que lea una pregunta e imprima la respuesta, p. ej. OSUMIUM_AI="claude -p" o un modelo local
-fr: donnez-lui une commande qui lit une question et affiche la réponse, par ex. OSUMIUM_AI="claude -p" ou un modèle local
-pt: defina-a como um comando que lê uma pergunta e imprime a resposta, por ex. OSUMIUM_AI="claude -p" ou um modelo local
+en: how to set one up on this computer: {}
+ja: このコンピューターに用意する方法: {}
+zh: 如何在这台电脑上准备一个：{}
+ko: 이 컴퓨터에 준비하는 방법: {}
+es: cómo preparar una en este ordenador: {}
+fr: comment en installer une sur cet ordinateur : {}
+pt: como preparar uma neste computador: {}
+
+en: the AI wrote no program, but this:
+ja: AI はプログラムを書かず、こう答えました:
+zh: AI 没有写程序，而是这样回答：
+ko: AI가 프로그램을 쓰지 않고 이렇게 답했습니다:
+es: la IA no escribió un programa, sino esto:
+fr: l'IA n'a pas écrit de programme, mais ceci :
+pt: a IA não escreveu um programa, mas isto:
+
+en: Osumium can read this as it is, so no AI was asked.
+ja: このままで Osumium が読めるので、AI には聞いていません。
+zh: Osumium 可以直接读懂这段文字，所以没有询问 AI。
+ko: 이대로 Osumium이 읽을 수 있으므로 AI에게 묻지 않았습니다.
+es: Osumium puede leer esto tal como está, así que no se preguntó a ninguna IA.
+fr: Osumium peut lire ceci tel quel, donc aucune IA n'a été interrogée.
+pt: O Osumium consegue ler isto como está, por isso nenhuma IA foi consultada.
+
+en: An AI wrote this program. Read it before you run it:
+ja: AI が書いたプログラムです。動かす前に読んでください:
+zh: 这个程序是 AI 写的。运行之前请先读一遍：
+ko: AI가 쓴 프로그램입니다. 실행하기 전에 읽어 보십시오:
+es: Este programa lo escribió una IA. Léelo antes de ejecutarlo:
+fr: Une IA a écrit ce programme. Lisez-le avant de l'exécuter :
+pt: Uma IA escreveu este programa. Leia-o antes de executá-lo:
+
+en: Run it? [y/N]
+ja: 動かしますか？ [y/N]
+zh: 要运行吗？[y/N]
+ko: 실행할까요? [y/N]
+es: ¿Ejecutarlo? [y/N]
+fr: L'exécuter ? [y/N]
+pt: Executar? [y/N]
+
+en: The program was not run. To keep it, write -o and a name for the file.
+ja: プログラムは動かしていません。残しておくには、-o とファイルの名前を付けてください。
+zh: 程序没有运行。要保留它，请加上 -o 和文件名。
+ko: 프로그램을 실행하지 않았습니다. 남겨 두려면 -o와 파일 이름을 붙이십시오.
+es: El programa no se ejecutó. Para guardarlo, escribe -o y un nombre de archivo.
+fr: Le programme n'a pas été exécuté. Pour le garder, écrivez -o et un nom de fichier.
+pt: O programa não foi executado. Para guardá-lo, escreva -o e um nome de arquivo.
+
+en: The program was not run. To run it: osumium {}
+ja: プログラムは動かしていません。動かすには: osumium {}
+zh: 程序没有运行。要运行它：osumium {}
+ko: 프로그램을 실행하지 않았습니다. 실행하려면: osumium {}
+es: El programa no se ejecutó. Para ejecutarlo: osumium {}
+fr: Le programme n'a pas été exécuté. Pour l'exécuter : osumium {}
+pt: O programa não foi executado. Para executá-lo: osumium {}
+
+en: What should the program do?
+ja: 何をするプログラムですか？
+zh: 这个程序要做什么？
+ko: 무엇을 하는 프로그램입니까?
+es: ¿Qué debe hacer el programa?
+fr: Que doit faire le programme ?
+pt: O que o programa deve fazer?
+
+en: -o needs another file: your words are in {}
+ja: -o には別のファイルを書いてください。{} には、あなたの言葉が入っています
+zh: -o 需要另一个文件：{} 里是您写的话
+ko: -o에는 다른 파일을 쓰십시오. {}에는 쓰신 말이 들어 있습니다
+es: -o necesita otro archivo: tus palabras están en {}
+fr: -o demande un autre fichier : vos mots sont dans {}
+pt: -o precisa de outro arquivo: suas palavras estão em {}
+
+en: say what the program should do, as in: osumium write {}
+ja: プログラムにしてほしいことを書いてください。例: osumium write {}
+zh: 请写出程序要做什么，例如：osumium write {}
+ko: 프로그램이 할 일을 쓰십시오. 예: osumium write {}
+es: di qué debe hacer el programa, por ejemplo: osumium write {}
+fr: dites ce que le programme doit faire, par exemple : osumium write {}
+pt: diga o que o programa deve fazer, por exemplo: osumium write {}
+
+en: show the times table for 7
+ja: 7 の段の九九を表示して
+zh: 显示 7 的乘法表
+ko: 7단 구구단을 보여 줘
+es: muestra la tabla del 7
+fr: affiche la table de 7
+pt: mostre a tabuada do 7
 
 en: ✓ nothing to fix
 ja: ✓ 直すところはありません
@@ -3861,6 +3941,14 @@ es: IDIOMA
 fr: LANGUE
 pt: IDIOMA
 
+en: WORDS
+ja: 言葉
+zh: 话
+ko: 말
+es: PALABRAS
+fr: MOTS
+pt: PALAVRAS
+
 en: FOLDER
 ja: フォルダ
 zh: 文件夹
@@ -3900,6 +3988,14 @@ ko: 실행하지 않고 잘못을 찾습니다. 파일을 적지 않으면 이 �
 es: busca errores sin ejecutar nada, en estos archivos o en todos los programas de esta carpeta
 fr: cherche les erreurs sans rien exécuter, dans ces fichiers ou dans tous les programmes de ce dossier
 pt: procura erros sem executar nada, nestes arquivos ou em todos os programas desta pasta
+
+en: makes a program of ordinary words (or of a file with them) with an AI on your computer, shows it and what it could do, and asks before it runs; -o also saves it
+ja: ふつうの言葉（または、それを書いたファイル）を、手元の AI でプログラムにします。プログラムと、それにできることを見せて、動かす前にたずねます。-o で保存もします
+zh: 用您电脑上的 AI 把平常的话（或写有这些话的文件）变成程序，显示程序和它能做的事，运行之前先询问；-o 同时保存
+ko: 평소에 쓰는 말(또는 그것을 적은 파일)을 컴퓨터의 AI로 프로그램으로 만듭니다. 프로그램과 할 수 있는 일을 보여 주고, 실행하기 전에 묻습니다. -o는 저장도 합니다
+es: convierte palabras corrientes (o un archivo con ellas) en un programa con una IA de tu ordenador, lo muestra junto con lo que podría hacer y pregunta antes de ejecutarlo; -o además lo guarda
+fr: fait un programme à partir de mots ordinaires (ou d'un fichier qui les contient) avec une IA de votre ordinateur, le montre avec ce qu'il pourrait faire et demande avant de l'exécuter ; -o l'enregistre aussi
+pt: faz um programa a partir de palavras comuns (ou de um arquivo com elas) com uma IA no seu computador, mostra-o e o que ele poderia fazer, e pergunta antes de executar; -o também o salva
 
 en: mends mistakes and shows what changes: --write saves it, -o writes it to another file, --standard also writes natural wording the usual way, --ai asks an AI to mend the rest (the command in OSUMIUM_AI)
 ja: まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファイルに書きます。--standard は、自然な書き方もいつもの書き方に直します。--ai は、残りを AI に直させます（OSUMIUM_AI のコマンドを使います）
@@ -5198,3 +5294,37 @@ ko: 이 글을 모두 복사해 AI에게 주고, 이어서 프로그램이 할 �
 es: este texto es para una IA: cópialo entero y escribe debajo lo que debe hacer el programa
 fr: ce texte est pour une IA : copiez-le en entier et écrivez en dessous ce que le programme doit faire
 pt: este texto é para uma IA: copie-o inteiro e escreva embaixo o que o programa deve fazer
+
+# ── Japanese that compares, orders and joins in words ────────────
+
+en: a word that compares (以上, 未満, より大きい …)
+ja: 比べる言葉（以上・未満・より大きい など）
+zh: 比较的词（以上, 未満, より大きい …）
+ko: 비교하는 말(以上, 未満, より大きい …)
+es: una palabra que compare (以上, 未満, より大きい …)
+fr: un mot qui compare (以上, 未満, より大きい …)
+pt: uma palavra que compare (以上, 未満, より大きい …)
+
+en: what to '{}' is missing
+ja: 何を「{}」のかが書かれていません
+zh: 没有写要“{}”什么
+ko: 무엇을 '{}'할지 적혀 있지 않습니다
+es: falta decir qué hay que «{}»
+fr: il manque ce qu'il faut « {} »
+pt: falta dizer o que “{}”
+
+en: '{}' needs a verb of its own
+ja: 「{}」には、それだけの動詞が必要です
+zh: “{}”需要有自己的动词
+ko: '{}'에는 따로 동사가 필요합니다
+es: «{}» necesita su propio verbo
+fr: « {} » a besoin de son propre verbe
+pt: “{}” precisa de um verbo só para si
+
+en: the name of the file does not show how to read it
+ja: ファイルの名前が書かれていないので、読み方が決められません
+zh: 从文件名看不出该怎样读取
+ko: 파일 이름만으로는 어떻게 읽을지 알 수 없습니다
+es: el nombre del archivo no indica cómo leerlo
+fr: le nom du fichier ne dit pas comment le lire
+pt: o nome do arquivo não mostra como lê-lo

@@ -121,6 +121,7 @@ starts the interactive mode: try one line at a time, and read about any function
 | `osumium check file.os` | find mistakes without running (undefined names, missing permissions, …) |
 | `osumium explain file.os` | explain what a program does (permissions, effects, units, tests) |
 | `osumium fix file.os` | mend mistakes (misspelled names, missing permissions, …; `--ai` asks an AI too) |
+| `osumium write "what it should do"` | make a program of ordinary words with an AI on your computer ([setting it up](docs/ai.en.md#an-ai-on-your-own-computer)) |
 | `osumium translate file.os --to ja` | translate to ja, en, zh, ko, es, fr or pt |
 | `osumium eval "1500 W * 3 h -> kWh"` | calculate right away |
 | `osumium help sort` | read about a function or keyword |

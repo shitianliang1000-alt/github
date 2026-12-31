@@ -252,6 +252,35 @@ fn color_word(d, word, at, called, out) {
     }
     return nil
   }
+  # 点が60以上なら, 並べ替えて表示する: words that compare, order or join.
+  if any(word, languages.has_kana) {
+    # を is never a part of a name that nobody defines (parser.split_objects).
+    before = split(word, "を")[1]
+    if len(before) < len(word) and before != "" {
+      color_word(d, before, at, called, out)
+      color_word(d, word[len(before) + 1..len(word)], at + len(before), called, out)
+      return nil
+    }
+    pieces = natural.split_phrase(word, d.own, "start")
+    if pieces == nil {
+      pieces = natural.split_phrase(word, d.own, "particle")
+    }
+    if pieces != nil {
+      for piece in pieces {
+        size = piece.end - piece.start
+        color = get(PIECES, piece.kind)
+        if natural.is_comparing(piece.val) {
+          color = "p"
+        }
+        if color != nil {
+          push(out, [at + piece.start, at + piece.end, color])
+        } else if size < len(word) {
+          color_word(d, word[piece.start + 1..piece.end], at + piece.start, called, out)
+        }
+      }
+      return nil
+    }
+  }
   # 변수를: a name with its particle.
   particle = natural.trailing_particle(word)
   if particle != nil {
@@ -263,6 +292,9 @@ fn color_word(d, word, at, called, out) {
     }
   }
 }
+
+# The colors of what natural.split_phrase finds, by the kind of token.
+let PIECES = {num: "n", kw: "k", money: "n", date: "n"}
 
 # The color of a whole word: "" when it has none, nil when the word is not
 # one that Osumium or the program knows.
