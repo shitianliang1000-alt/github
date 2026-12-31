@@ -1342,14 +1342,14 @@ $ osumium fix oops.os
 to save the changes: osumium fix oops.os --write
 ```
 
-With `--ai`, an AI tries to mend the mistakes that are left. You choose the AI with the environment variable `OSUMIUM_AI`: any command that reads a question and prints an answer will do, such as `claude -p` or a model that runs on your own computer.
+With `--ai`, an AI tries to mend the mistakes that are left. Without more, that is [an AI on your own computer](ai.en.md#an-ai-on-your-own-computer), which is downloaded the first time (about 3 GB). You can choose another one with the environment variable `OSUMIUM_AI`: any command that reads a question and prints an answer will do, such as `claude -p` or a model that runs on your own computer.
 
 ```text
 $ export OSUMIUM_AI="claude -p"
 $ osumium fix oops.os --ai
 ```
 
-Osumium does not take the AI's word for it. It checks the answer and throws it away if mistakes remain, and it tells you if the answer asks for more permissions than the program did. The program is handed to the `OSUMIUM_AI` command, so for a program that should stay private, use a model that runs on your own computer. In Windows PowerShell, write `$env:OSUMIUM_AI = "claude -p"`. Osumium never uses an AI unless you pass `--ai`.
+Osumium does not take the AI's word for it. It checks the answer and throws it away if mistakes remain, and it tells you if the answer asks for more permissions than the program did. The program is handed to the `OSUMIUM_AI` command, so for a program that should stay private, use a model that runs on your own computer. In Windows PowerShell, write `$env:OSUMIUM_AI = "claude -p"`. Osumium never uses an AI unless you pass `--ai` or use [`osumium write`](ai.en.md#an-ai-on-your-own-computer).
 
 `osumium explain` says what a program does: the permissions it asks for, what it does with files and the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you ([how to ask, and what to look at](ai.en.md)).
 

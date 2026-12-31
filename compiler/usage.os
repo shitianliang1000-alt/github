@@ -8,7 +8,7 @@ import "../runtime/widths"
 import "common"
 import "speak"
 
-let VERSION = "0.1.0"
+let VERSION = "0.1.1"
 
 let CODES = join(speak.LANGUAGES, " ")
 let SUM = "\"1500 W * 3 h -> kWh\""
@@ -25,10 +25,10 @@ let COMMANDS = [
   ["check", "[FILES]",
     "looks for mistakes without running, in these files or in all programs in this folder", []],
   ["fix", "FILE [--write] [-o OUTPUT] [--standard] [--ai]",
-    "mends mistakes and shows what changes: --write saves it, -o writes it to another file, --standard also writes natural wording the usual way, --ai asks an AI to mend the rest (the command in OSUMIUM_AI)",
+    "mends mistakes and shows what changes: --write saves it, -o writes it to another file, --standard also writes natural wording the usual way, --ai asks an AI to mend the rest",
     []],
   ["write", "WORDS [-o OUTPUT]",
-    "makes a program of ordinary words (or of a file with them) with an AI on your computer, shows it and what it could do, and asks before it runs; -o also saves it",
+    "makes a program of ordinary words (or of a file with them) with an AI on your computer (about 3 GB, downloaded the first time), shows it and what it could do, and asks before it runs; -o also saves it",
     []],
   ["test", "[FILES]", "runs the tests of these files, or of all programs in this folder", []],
   ["explain", "FILE", "tells what a program would do, before it runs", []],

@@ -429,7 +429,7 @@ fn write_program(o) {
   look = text => check.look_at(text, common.system_language(), common.asked(o))
   c = look(wanted)
   text = wanted
-  if len(c.problems) + len(c.warnings) == 0 {
+  if len(c.problems) + len(c.warnings) == 0 and explain.knows_units(c) {
     complain(messages.say("Osumium can read this as it is, so no AI was asked."))
   } else {
     common.speak_to_user(o)

@@ -6,7 +6,7 @@
 //
 // VS Code can open the folder at once:
 //   code --extensionDevelopmentPath=editors/vscode/dist
-// and this packs it into one file, osumium-0.1.0.vsix:
+// and this packs it into one file, osumium-0.1.1.vsix:
 //   cd editors/vscode/dist && npx @vscode/vsce@4.1.1 package --no-dependencies
 
 import { execFileSync } from "node:child_process";

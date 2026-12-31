@@ -1,7 +1,7 @@
 ; The installer for Windows. bootstrap/pack.mjs makes it, on Linux too, with
 ; NSIS (https://nsis.sourceforge.io):
 ;
-;   makensis -DVERSION=0.1.0 -DOUT=FILE.exe -DFROM=FOLDER -DPAGE=FILE.html
+;   makensis -DVERSION=0.1.1 -DOUT=FILE.exe -DFROM=FOLDER -DPAGE=FILE.html
 ;            -DICON=FILE.ico -DSIDE=FILE.bmp windows.nsi
 ;
 ; It puts Osumium where install.ps1 puts it, for the person who runs it, and so
@@ -169,6 +169,8 @@ Section Uninstall
   Delete "$SMPROGRAMS\Osumium.lnk"
   DeleteRegKey HKCU "${ENTRY}"
   RMDir /r "$INSTDIR\cache"
+  ; The AI that `osumium write` has downloaded.
+  RMDir /r "$INSTDIR\ai"
   RMDir /r "$INSTDIR\lib\osumium"
   RMDir "$INSTDIR\lib"
   Delete "$INSTDIR\bin\osumium.exe"

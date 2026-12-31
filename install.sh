@@ -20,8 +20,8 @@
 #     OSUMIUM_DOWNLOAD_BASE=URL    where the files are, for a mirror or a test; or
 #                                  a folder on this computer
 #
-# To remove Osumium, delete ~/.osumium, and the line under "# Osumium" in the
-# startup file of your shell.
+# To remove Osumium, delete ~/.osumium (`osumium write` keeps its AI there, too),
+# and the line under "# Osumium" in the startup file of your shell.
 #
 # Everything is in functions that run from the last line, so a download
 # cut short runs nothing.

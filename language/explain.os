@@ -165,6 +165,14 @@ fn about_function(f) {
 
 # ---------------------------------------------------------------- units
 
+# Whether every unit in a program is one that Osumium knows. Any other word
+# after a number is a unit of the program's own, and in ordinary words that is
+# seldom meant: 7の段の九九 is no amount.
+fn knows_units(c) {
+  strange = filter(units_in(c), name => name != "%" and not units.is_known(name))
+  return len(strange) == 0
+}
+
 # The units in a program as they are written, each of them once.
 fn units_in(c) {
   # Each with its place. In `1500 W -> kWh` the target comes last.
