@@ -3,10 +3,10 @@ import concurrent.futures, io, re, sys, time, threading, os
 from concurrent.futures import *
 from concurrent import futures
 
-def shown(x): return re.sub(r"0x[0-9a-f]+", "0x…", repr(x))
+def shown(x): return re.sub(r"0x[0-9a-f]{5,}", "0x…", repr(x))
 def attempt(f, *a, **k):
     try: print(shown(f(*a, **k)))
-    except BaseException as e: print(type(e).__name__ + ":", re.sub(r"0x[0-9a-f]+", "0x…", str(e)))
+    except BaseException as e: print(type(e).__name__ + ":", re.sub(r"0x[0-9a-f]{5,}", "0x…", str(e)))
 def square(x): time.sleep(0.002); return x * x
 def fails(x): raise ValueError(f"no {x}")
 

@@ -6,7 +6,7 @@ class T(unittest.TestCase):
     def test_c(self): 1 / 0
 class U(unittest.TestCase):
     def test_u(self): pass
-def clean(x): return re.sub(r"in [0-9.]+s", "in Ns", re.sub("0x[0-9a-f]+", "0x…", str(x)))
+def clean(x): return re.sub(r"in [0-9.]+s", "in Ns", re.sub("0x[0-9a-f]{5,}", "0x…", str(x)))
 s = unittest.TestLoader().loadTestsFromTestCase(T); print(s, s.countTestCases(), len(list(s)))
 r = unittest.TestResult(); s.run(r); print(r, r.wasSuccessful(), r.testsRun, [str(t) for t, e in r.failures + r.errors], s.countTestCases(), list(s))
 print(r.failures[0][1]); print(len(r.collectedDurations), r.shouldStop)
