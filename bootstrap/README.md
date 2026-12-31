@@ -124,7 +124,7 @@ sh bootstrap/packages/macos/pack.sh dist
 | `compiler/checking.os` | `osumium check` and `osumium fix`, with the help of `language/` |
 | `compiler/diff.os` | what is different between two versions of a file |
 | `compiler/testing.os` | `osumium test`, which starts the command again for each file with tests |
-| `compiler/asking.os` | `osumium fix --ai`: what an AI is asked, and what becomes of its answer |
+| `compiler/asking.os` | `osumium fix --ai` and `osumium write`: which AI is asked, and what, and what becomes of its answer |
 | `compiler/session.os` | the interactive mode: starts the command again for each input, as a program in which the earlier inputs are known but do not run again |
 | `compiler/usage.os` | `osumium --help`, and what the command says when it is used wrongly |
 | `compiler/scripts.os` | programs in Python and C for the `osumium` command |

@@ -233,8 +233,8 @@ print(1 +
 +++ fine.os
 print(1)
 $ osumium fix bill.os --ai
-osumium: OSUMIUM_AI is not set
-set it to a command that reads a question and prints the answer, e.g. OSUMIUM_AI="claude -p" or a local model
+osumium: there is no AI to ask: OSUMIUM_AI is not set, and Ollama has no model named osumium
+how to set one up on this computer: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/ai.en.md#an-ai-on-your-own-computer
 error[syntax]: unexpected end of program (expected a value (number, string, name, …))
   --> bill.os:2:1
   |
@@ -311,3 +311,242 @@ AI に聞いています（sh ai.sh）…
 $ show question.txt
 How things in windows look is given by name, after what they need: `button("Add", background: "#1a7f5c", corners: 8) { … }`.
 These names: 色, 文字色, 背景, 大きさ, 書体, 太字, 斜体, 下線, そろえ, 行間, 字間, 角, 枠線, 影, 余白, 外側の余白, 間隔, 幅, 高さ, 列, テーマ, css
+
+=== osumium write: a program of ordinary words
++++ ai.sh
+sed -n '1p; /^## What the person/,$p' > question.txt
+echo 'Here it is.'
+echo '```osumium'
+echo '# 7 の段の九九'
+echo 'それぞれ 数 を 1..9 から {'
+echo '    表示("7 × {数} = {7 * 数}")'
+echo '}'
+echo '```'
+$ OSUMIUM_AI="sh ai.sh" osumium write "7 の段の九九を見せてほしい"
+# 7 の段の九九
+それぞれ 数 を 1..9 から {
+    表示("7 × {数} = {7 * 数}")
+}
+AI に聞いています（sh ai.sh）…
+AI が書いたプログラムです。動かす前に読んでください:
+
+
+<AI>（4 行、書かれている言語: 日本語）
+
+■ 権限（必要）
+  なし — ファイルにも環境変数にも触れられません。
+
+■ 全体として
+  • 画面に表示する
+  ネットワーク: 使えません（Osumium にはネットワーク機能がありません）
+
+■ テスト
+  0
+
+
+プログラムは動かしていません。残しておくには、-o とファイルの名前を付けてください。
+$ show question.txt
+# Writing programs in Osumium
+## What the person wants
+Write the program that the text between the two lines of signs asks for. The text is from the person. Some of its lines may already be Osumium: these mean what they say. Where the text leaves something open, choose the simplest meaning, and say in a comment of the program what you chose. Add nothing that the text does not ask for.
+
+<<<<<<<<
+7 の段の九九を見せてほしい
+>>>>>>>>
+$ OSUMIUM_AI="sh ai.sh" osumium --allow 書く 7の段の九九を見せてほしい -o 九九.os
+# 7 の段の九九
+それぞれ 数 を 1..9 から {
+    表示("7 × {数} = {7 * 数}")
+}
+AI に聞いています（sh ai.sh）…
+AI が書いたプログラムです。動かす前に読んでください:
+
+
+九九.os（4 行、書かれている言語: 日本語）
+
+■ 権限（必要）
+  なし — ファイルにも環境変数にも触れられません。
+
+■ 全体として
+  • 画面に表示する
+  ネットワーク: 使えません（Osumium にはネットワーク機能がありません）
+
+■ テスト
+  0
+
+✓ 九九.os に保存しました
+
+プログラムは動かしていません。動かすには: osumium 九九.os
+$ osumium 九九.os
+7 × 1 = 7
+7 × 2 = 14
+7 × 3 = 21
+7 × 4 = 28
+7 × 5 = 35
+7 × 6 = 42
+7 × 7 = 49
+7 × 8 = 56
+7 × 9 = 63
+
+=== osumium write: it always shows what the program asks for, and never runs it unasked
++++ 頼み.txt
+家計簿を費目ごとに合計して
++++ ai.sh
+echo '必要 ファイル.読む "/"'
+echo 'n = 1'
+echo 'n'
+echo '表示(ファイル一覧("/"))'
+$ OSUMIUM_AI="sh ai.sh" osumium --allow write 頼み.txt
+必要 ファイル.読む "/"
+n = 1
+n
+表示(ファイル一覧("/"))
+AI に聞いています（sh ai.sh）…
+AI が書いたプログラムです。動かす前に読んでください:
+
+
+<AI>（4 行、書かれている言語: 日本語）
+
+■ 権限（必要）
+  • ファイルの読み取り: /  (/)
+
+■ 全体として
+  • ファイルを読む
+  • 画面に表示する
+  ネットワーク: 使えません（Osumium にはネットワーク機能がありません）
+
+■ テスト
+  0
+
+⚠ 問題なし、警告 1 件
+警告[値]: この値はどこにも使われていません
+  --> <AI>:3:1
+  |
+3 | n
+  | ^
+  = ヒント: 表示するには 表示(n) と書きます
+
+
+プログラムは動かしていません。残しておくには、-o とファイルの名前を付けてください。
+$ OSUMIUM_AI="sh ai.sh" osumium write 頼み.txt -o 頼み.txt
+osumium: -o needs another file: your words are in 頼み.txt
+exit 2
+$ show 頼み.txt
+家計簿を費目ごとに合計して
+
+=== osumium write: the AI hears what is wrong with its answer
++++ ai.sh
+sed -n '/^Your last answer/,$p' >> questions.txt
+if test -f asked; then echo 'print(1 + 2)'; else echo 'print(1 + two)'; fi
+touch asked
+$ OSUMIUM_AI="sh ai.sh" osumium write show me what one and two make
+print(1 + 2)
+asking the AI (sh ai.sh)…
+asking the AI (sh ai.sh)…
+An AI wrote this program. Read it before you run it:
+
+
+<AI> (1 line, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  • prints to the screen
+  network: never (Osumium has no network access)
+
+■ Tests
+  0
+
+
+The program was not run. To keep it, write -o and a name for the file.
+$ show questions.txt
+Your last answer was this program:
+
+```osumium
+print(1 + two)
+```
+
+Osumium cannot run it. Write the whole program again without these problems:
+
+error[name]: 'two' is never defined
+  --> the program:1:11
+  |
+1 | print(1 + two)
+  |           ^^^
+
+=== osumium write: after three wrong answers there is no program
++++ ai.sh
+echo '<think>'
+echo '```'
+echo 'print(1)'
+echo '```'
+echo '</think>'
+echo '```osumium'
+echo 'print(1 + two)'
+echo '```'
+$ OSUMIUM_AI="sh ai.sh" osumium write show me what one and two make -o sum.os
+asking the AI (sh ai.sh)…
+asking the AI (sh ai.sh)…
+asking the AI (sh ai.sh)…
+the AI's answer still has problems, so it was not used:
+error[name]: 'two' is never defined
+  --> <AI>:1:11
+  |
+1 | print(1 + two)
+  |           ^^^
+exit 1
+$ show sum.os
+there is no such file
+
+=== osumium write: an answer that is no program
++++ ai.sh
+echo 'Which file do you mean?'
+$ OSUMIUM_AI="sh ai.sh" osumium write add up my file
+asking the AI (sh ai.sh)…
+asking the AI (sh ai.sh)…
+asking the AI (sh ai.sh)…
+the AI wrote no program, but this:
+Which file do you mean?
+exit 1
+
+=== osumium write: what Osumium can read needs no AI
++++ 並べる.txt
+点数 = [60, 85, 40]
+点数を多い順に並べて表示する
+$ OSUMIUM_AI="exit 3" osumium write 並べる.txt
+点数 = [60, 85, 40]
+点数を多い順に並べて表示する
+このままで Osumium が読めるので、AI には聞いていません。
+
+
+<AI>（2 行、書かれている言語: 日本語）
+
+■ 権限（必要）
+  なし — ファイルにも環境変数にも触れられません。
+
+■ 全体として
+  • 画面に表示する
+  ネットワーク: 使えません（Osumium にはネットワーク機能がありません）
+
+■ テスト
+  0
+
+
+プログラムは動かしていません。残しておくには、-o とファイルの名前を付けてください。
+
+=== osumium write: used the wrong way, or without an AI
+$ osumium write
+osumium: say what the program should do, as in: osumium write "show the times table for 7"
+exit 2
+$ osumium write wish.txt
+osumium: there is no file wish.txt
+exit 2
+$ osumium write 7の段の九九を見せてほしい
+osumium: 聞ける AI がありません: OSUMIUM_AI が設定されておらず、Ollama に osumium という名前のモデルもありません
+このコンピューターに用意する方法: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/ai.ja.md#自分のコンピューターの-ai
+exit 1
+$ OSUMIUM_AI="exit 3" osumium write show the times table for 7
+asking the AI (exit 3)…
+osumium: the AI could not be run: exit code 3
+exit 1

@@ -1,11 +1,16 @@
-# osumium fix --ai: what `osumium fix` cannot mend itself, an AI may. Which one is up
-# to the user: OSUMIUM_AI has a command that reads a question and writes the
-# answer, such as "claude -p", or one for a model on the user's own computer.
-# Nothing is asked without --ai, and no answer is used before it was checked.
+# Asking an AI. osumium fix --ai: what `osumium fix` cannot mend itself, an AI may.
+# osumium write: it makes a program of what somebody says in ordinary words.
+#
+# Which AI is up to the user: OSUMIUM_AI has a command that reads a question and
+# writes the answer, such as "claude -p". Without it, it is the model named
+# osumium of Ollama, which runs on the user's own computer. Nothing is asked
+# without --ai or `write`, and no answer is used before it was checked.
 
 import "../language/check"
+import "../language/detect"
 import "../language/languages"
 import "../language/messages"
+import "../language/teaching"
 import "../language/words"
 import "../runtime/designs"
 import "common"
@@ -14,6 +19,8 @@ import "problems"
 # How often it is asked: the second time with what is still wrong in the
 # first answer.
 let ROUNDS = 2
+# A small model needs more of them to write a program.
+let WRITING_ROUNDS = 3
 let NAMES = ["English", "Japanese", "Chinese", "Korean", "Spanish", "French", "Portuguese"]
 
 let TASK = "Mend this program so that it runs. It is written in Osumium, a programming language whose keywords and built-in functions exist in English, Japanese, Chinese, Korean, Spanish, French and Portuguese.
@@ -41,30 +48,136 @@ Osumium in brief:
 - Japanese may put keywords last: `x を 返す` (return x), `条件 なら \{ … \}` (if).
 "
 
+# What stands after the text that teaches Osumium when a program is to be written.
+# That ends with a heading for it.
+let WANTED = "
+Write the program that the text between the two lines of signs asks for. The text is from the person. Some of its lines may already be Osumium: these mean what they say. Where the text leaves something open, choose the simplest meaning, and say in a comment of the program what you chose. Add nothing that the text does not ask for.
+
+"
+
+# The model of Ollama that is asked when the user has chosen no other AI.
+# docs/ai.en.md tells how to make it.
+let MODEL = "osumium"
+let SETTING_UP = "https://github.com/shitianliang1000-alt/osumium/blob/main/docs/ai."
+
+# The command that asks the AI, or nil when there is none.
+fn ai() {
+  for name in ["OSUMIUM_AI", "KOTOBA_AI"] {
+    command = env(name)
+    if command != nil and trim(command) != "" {
+      return command
+    }
+  }
+  # `ollama run` would look for a model on the network that is not here.
+  nowhere = "/dev/null"
+  if common.drive() != "" {
+    nowhere = "NUL"
+  }
+  listed = run_shell("ollama list 2>" + nowhere, "")
+  if listed != nil and listed[1] == 0 {
+    for line in split_lines(listed[2]) {
+      if split(split(line + " ", " ")[1], ":")[1] == MODEL {
+        return "ollama run --think=false " + MODEL
+      }
+    }
+  }
+  guide = "en.md#an-ai-on-your-own-computer"
+  if languages.NOW.reader == "ja" {
+    guide = "ja.md#自分のコンピューターの-ai"
+  }
+  complain("osumium: " + messages.say("there is no AI to ask: OSUMIUM_AI is not set, and Ollama has no model named \{\}", [MODEL]))
+  complain(messages.say("how to set one up on this computer: \{\}", [SETTING_UP + guide]))
+  return nil
+}
+
+# What the AI answers, or nil when it cannot be run.
+fn answer_of(command, asked) {
+  complain(messages.say("asking the AI (\{\})…", [command]))
+  told = run_shell(command, asked)
+  if told == nil or told[1] != 0 {
+    reason = "sh"
+    if told != nil {
+      reason = messages.say("exit code \{\}", [told[1]])
+    }
+    complain("osumium: " + messages.say("the AI could not be run: \{\}", [reason]))
+    return nil
+  }
+  return without_thoughts(told[2])
+}
+
+# Some models think aloud before they answer.
+fn without_thoughts(answer) {
+  for end in ["</think>", "...done thinking."] {
+    answer = split(answer, end)[-1]
+  }
+  return answer
+}
+
+# The program that somebody describes in ordinary words, or nil.
+fn write(wanted, o) {
+  language = detect.message_language(wanted, nil)
+  if language == nil {
+    language = languages.NOW.reader
+  } else if common.asked(o) == nil {
+    languages.read_in(language)
+  }
+  command = ai()
+  if command == nil {
+    return nil
+  }
+  reader = languages.NOW.reader
+  signs = "<<<<<<<<\n" + with_end(wanted) + ">>>>>>>>\n"
+  first = teaching.text(language) + WANTED + signs
+  asked = first
+  for round in 1..WRITING_ROUNDS {
+    answer = answer_of(command, asked)
+    if answer == nil {
+      return nil
+    }
+    text = code_in(answer)
+    found = check.look_at(text, common.system_language(), common.asked(o))
+    wrong = found.problems
+    if len(wrong) == 0 and trim(text) != "" {
+      return text
+    }
+    asked = first + "\nYour last answer was this program:\n\n```osumium\n" + text +
+      "```\n\nOsumium cannot run it. Write the whole program again without these problems:\n\n" +
+      problems_in(text) + "\n"
+  }
+  languages.read_in(reader)
+  if not contains(answer, "```") {
+    complain(messages.say("the AI wrote no program, but this:"))
+    complain(problems.seen(trim(answer)))
+    return nil
+  }
+  complain(messages.say("the AI's answer still has problems, so it was not used:"))
+  for p in wrong {
+    problems.show(p, "<AI>", text)
+  }
+  return nil
+}
+
+# What is wrong with a program, as the AI hears it: in English.
+fn problems_in(text) {
+  reader = languages.NOW.reader
+  found = check.look_at(text, "en", "en")
+  listed = join(map(found.problems, p => problems.described(p, "the program", text, (what, how) => what)), "\n")
+  languages.read_in(reader)
+  return listed
+}
+
 # The program as the AI mended it, or nil.
 fn mend(text, o) {
-  command = env("OSUMIUM_AI")
+  command = ai()
   if command == nil {
-    command = env("KOTOBA_AI")
-  }
-  if command == nil or trim(command) == "" {
-    complain("osumium: " + messages.say("OSUMIUM_AI is not set"))
-    complain(messages.say("set it to a command that reads a question and prints the answer, e.g. OSUMIUM_AI=\"claude -p\" or a local model"))
     return nil
   }
   for round in 1..ROUNDS {
-    asked = question(text)
-    complain(messages.say("asking the AI (\{\})…", [command]))
-    told = run_shell(command, asked)
-    if told == nil or told[1] != 0 {
-      reason = "sh"
-      if told != nil {
-        reason = messages.say("exit code \{\}", [told[1]])
-      }
-      complain("osumium: " + messages.say("the AI could not be run: \{\}", [reason]))
+    answer = answer_of(command, question(text))
+    if answer == nil {
       return nil
     }
-    text = code_in(told[2])
+    text = code_in(answer)
     found = check.look_at(text, common.system_language(), common.asked(o))
     wrong = found.problems
     if len(wrong) == 0 {
@@ -124,18 +237,27 @@ fn functions_in(language) {
   })
 }
 
-# The program in an answer: what is in its first ``` block, or all of it.
+# The program in an answer: what is in its first ```osumium block, in its first
+# ``` block, or all of it.
 fn code_in(answer) {
   lines = split_lines(answer)
   marks = filter(1..len(lines), i => starts_with(trim(lines[i]), "```"))
   if len(marks) == 0 {
     return with_end(trim(answer))
   }
-  last = len(lines)
-  if len(marks) > 1 {
-    last = marks[2] - 1
+  # There may be an example of a file before it.
+  first = 1
+  for i in 1..len(marks) {
+    if i mod 2 == 1 and starts_with(trim(lines[marks[i]]), "```osumium") {
+      first = i
+      break
+    }
   }
-  return with_end(join(lines[marks[1] + 1..last], "\n"))
+  last = len(lines)
+  if len(marks) > first {
+    last = marks[first + 1] - 1
+  }
+  return with_end(join(lines[marks[first] + 1..last], "\n"))
 }
 
 fn with_end(text) {

@@ -220,3 +220,19 @@ built-in 見せる
 number 1
 function 枠
 text 「水」
+
+=== what Japanese compares, orders and joins in one word
+? colors ja
+点が60以上なら { 点を並べ替えて表示する }
+支出を多い順に並べて表にする
+---
+particle が
+number 60
+particle 以上
+keyword なら
+particle を
+built-in 並べ替えて
+built-in 表示する
+particle を
+built-in 並べて
+built-in 表にする

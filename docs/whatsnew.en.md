@@ -4,6 +4,11 @@
 
 Every version of Osumium gets a section here: what is new, which mistakes were mended, and [which meanings changed](compatibility.en.md#when-a-meaning-has-to-change), with what to write instead.
 
+## The next version
+
+- **Japanese closer to how people write it.** Conditions such as `点が60以上なら`, steps such as `点数を並べ替えて表示する`, orders such as `多い順に`, sums for each of something such as `費目ごとに合計する`, and permissions such as `「./data」を読む許可が必要` run as they are. They mean the same as the usual form, which `osumium fix --standard` shows ([more](guide.ja.md#自然な書き方), in Japanese).
+- **A program from ordinary words.** `osumium write "show me the times table for 7"` lets an AI on your own computer write the program, checks it, shows it with what it could do, and asks before it runs ([setting it up](ai.en.md#an-ai-on-your-own-computer)). `osumium fix --ai` can use the same AI.
+
 ## 0.1.0
 
 This is the first version.

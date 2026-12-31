@@ -17,6 +17,9 @@
 #                                     also writes natural wording the usual way,
 #                                     and --ai asks the AI of OSUMIUM_AI to mend the
 #                                     rest)
+#   osumium write WORDS [-o FILE]     has an AI on this computer write a program
+#                                     from ordinary words (or from a file with
+#                                     them), shows it, and asks before it runs
 #   osumium test [FILES]              runs the `test` blocks of these files, or of
 #                                     all programs in this folder
 #   osumium explain FILE              tells what a program would do, without
@@ -55,6 +58,7 @@ import "../language/messages" as messages
 import "../language/rewrite" as rewrite
 import "../language/teaching" as teaching
 import "../language/tree" as tree
+import "asking"
 import "cache"
 import "checking"
 import "common"
@@ -76,6 +80,7 @@ let COMMANDS = {
   test: "test", "テスト": "test",
   check: "check", "チェック": "check", "確認": "check",
   fix: "fix", "直す": "fix", "修正": "fix",
+  write: "write", "書く": "write", "書いて": "write",
   explain: "explain", "説明": "explain",
   help: "help", "ヘルプ": "help",
   eval: "eval", "計算": "eval",
@@ -99,6 +104,7 @@ let ALONE = {
 # in from somewhere else.
 let CODE = "<eval>"
 let TYPED = "<stdin>"
+let WRITTEN = "<AI>"
 
 # What people answer when a program may run, in lower case.
 let YES = [
@@ -180,7 +186,7 @@ fn read_words(words) {
     o.todo = nil
   } else if o.todo == "eval" {
     mistaken(o, "osumium eval needs something to calculate, as in: osumium eval \{\}", [usage.SUM])
-  } else if not (o.todo in ["check", "test", "help"]) {
+  } else if not (o.todo in ["check", "test", "help", "write"]) {
     mistaken(o, "osumium \{\} needs the name of a file. See osumium --help", [o.todo])
   }
   # Whoever says nothing about what to do gets the interactive mode.
@@ -401,12 +407,90 @@ fn explain_file(o) {
     problems.show(c.problems[1], file, text)
     exit(1)
   }
-  print(explain.report(c, {
+  print(report_on(c, file,
+    count => messages.say("\{\} (run with: osumium test \{\})", [count, file]),
+    counts => messages.say("\{\} and \{\} (see: osumium check \{\})", counts + [file])))
+}
+
+fn report_on(c, file, how_test, found) {
+  return explain.report(c, {
     name: file, load: common.text_if_there, folder: tree.before_name(file),
-    where: shown_folder,
-    how_test: count => messages.say("\{\} (run with: osumium test \{\})", [count, file]),
-    found: counts => messages.say("\{\} and \{\} (see: osumium check \{\})", counts + [file])
-  }))
+    where: shown_folder, how_test: how_test, found: found
+  })
+}
+
+# ---------------------------------------------------------------- writing
+
+# Makes a program of ordinary words. It is always shown before it runs, with
+# what it asks for, and it only runs when somebody at a terminal says so: --allow is about
+# programs that the user knows, and nobody knows this one.
+fn write_program(o) {
+  wanted = words_wanted(o)
+  look = text => check.look_at(text, common.system_language(), common.asked(o))
+  c = look(wanted)
+  text = wanted
+  if len(c.problems) + len(c.warnings) == 0 {
+    complain(messages.say("Osumium can read this as it is, so no AI was asked."))
+  } else {
+    common.speak_to_user(o)
+    text = asking.write(wanted, o)
+    if text == nil {
+      exit(1)
+    }
+    c = look(text)
+    complain(messages.say("An AI wrote this program. Read it before you run it:"))
+  }
+  complain("")
+  print(problems.seen(trim(text)))
+  complain("")
+  name = o.out
+  if name == nil {
+    name = WRITTEN
+  }
+  complain(report_on(c, name, count => str(count), counts => messages.listed(counts)))
+  for warning in c.warnings {
+    problems.show(warning, name, text)
+  }
+  complain("")
+  if o.out != nil {
+    checking.save(text, o)
+  }
+  answer = ask(messages.say("Run it? [y/N]") + " ")
+  if answer != nil and lower(trim(answer)) in YES {
+    # What it asks for has just been shown.
+    o.allow = true
+    run_text(name, text, false, o, runtime_folder(o.runtime))
+  }
+  if answer == nil {
+    complain("")
+  }
+  if o.out == nil {
+    complain(messages.say("The program was not run. To keep it, write -o and a name for the file."))
+  } else {
+    complain(messages.say("The program was not run. To run it: osumium \{\}", [o.out]))
+  }
+}
+
+# The words that say what the program is to do: those after `write`, what is in
+# the file with this name, or what is typed then.
+fn words_wanted(o) {
+  wanted = join(o.files, " ")
+  if len(o.files) == 0 {
+    if is_terminal(0) {
+      wanted = ask(messages.say("What should the program do?") + " ")
+    } else {
+      wanted = all_typed()
+    }
+  } else if len(o.files) == 1 and (is_file(o.file) or ends_with(o.file, ".os") or ends_with(o.file, ".txt")) {
+    if o.out != nil and real_folder(o.out) == real_folder(o.file) {
+      wrong("-o needs another file: your words are in \{\}", [o.file])
+    }
+    wanted = common.text_of(o.file)
+  }
+  if wanted == nil or trim(wanted) == "" {
+    wrong("say what the program should do, as in: osumium write \{\}", ["\"" + messages.say("show the times table for 7") + "\""])
+  }
+  return wanted
 }
 
 # ---------------------------------------------------------------- translating
@@ -515,6 +599,10 @@ if o.todo == "translate" {
 }
 if o.todo == "explain" {
   explain_file(o)
+  exit(0)
+}
+if o.todo == "write" {
+  write_program(o)
   exit(0)
 }
 if o.todo == "fix" {

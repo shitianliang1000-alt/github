@@ -18,7 +18,9 @@
 #   合計 を 返す                       return
 #
 # and so are sentences, which name things first and say at the end what to do
-# with them: 「こんにちは」を表示する.
+# with them: 「こんにちは」を表示する. They can compare in words (点が60以上なら), do
+# one thing after the other (数を並べ替えて表示する) and say how (多い順に, 費目ごとに);
+# "./data" を 読む許可が必要 is a needs line.
 #
 # A call that is a statement can have a block after it: button("Add") \{ … },
 # row \{ … }, 「追加」ボタン \{ … }. The block is its last argument in order, a
@@ -52,7 +54,7 @@ let MONEY_WORDS = ["hundred", "thousand", "million", "billion", "trillion"]
 # them and those of this text.
 fn parse(src, toks, keywords, known = {}) {
   own = known + names.defined_in(toks)
-  p = reader(src, split_objects(src, toks, own, keywords), keywords, own)
+  p = reader(src, split_words(src, toks, own, keywords), keywords, own)
   tree = program(p)
   return {tree: tree, mistake: p.mistake, info: p.info, own: own}
 }
@@ -71,10 +73,16 @@ fn parse(src, toks, keywords, known = {}) {
 #   blocks       where the names of functions are that have only a block after
 #                them: row \{ … }
 #   possessives  {start, end, left, member}: 人の名前
+#   phrases      {start, end, parts}: Japanese that says in words what other
+#                languages write with signs and calls, and what to write for it.
+#                The parts are texts, pieces of the program {start, end}, and
+#                {fn}, {verb}, {kw} and {permission}, which have a name in each
+#                language; {ja} is a text for Japanese only
+#   commas       where a comma after なら is, [start, end]
 fn new_info() {
   return {
     postfix: [], overrides: {}, bodies: {}, returns: {}, units: {},
-    sentences: [], commands: [], blocks: {}, possessives: []
+    sentences: [], commands: [], blocks: {}, possessives: [], phrases: [], commas: []
   }
 }
 
@@ -91,12 +99,112 @@ fn reader(src, toks, keywords, own) {
   }
 }
 
-# The particle を never belongs to a word that the program does not define:
-# 合計を返す reads as 合計 を 返す.
-fn split_objects(src, toks, own, keywords) {
+# The tokens with Japanese words taken apart that are written together.
+fn split_words(src, toks, own, keywords) {
   if not ("ja" in keywords.languages) {
     return toks
   }
+  return split_phrases(src, split_objects(src, toks, own, keywords), own, keywords)
+}
+
+# 点が60以上なら reads as 点 が 60 以上 なら, and 並べ替えて表示する as 並べ替えて 表示する
+# (see natural.split_phrase).
+fn split_phrases(src, toks, own, keywords) {
+  out = lexer.new_tokens()
+  for i, k in toks.kinds {
+    v = toks.vals[i]
+    start = toks.starts[i]
+    pieces = nil
+    if k == "name" and may_be_phrase(src, toks, i, own) {
+      keyword = natural.joining(v)
+      if keyword != nil {
+        k = "kw"
+        v = keyword
+      } else {
+        pieces = natural.split_phrase(v, own, before_word(out))
+      }
+    }
+    if pieces == nil {
+      lexer.add(out, k, v, start, toks.ends[i], toks.spaced[i])
+    } else {
+      last = toks.ends[i]
+      for n, piece in pieces {
+        lexer.add(out, piece.kind, piece.val, lexer.after_letters(src, start, last, v, piece.start),
+          lexer.after_letters(src, start, last, v, piece.end), n == 1 and toks.spaced[i])
+      }
+    }
+  }
+  return out
+}
+
+# Whether a word can be one that natural.os takes apart: no name that means
+# something already, and none that nothing has to define, such as the name of a
+# part or of an argument.
+fn may_be_phrase(src, toks, i, own) {
+  word = toks.vals[i]
+  if has(own, word) or not any(word, languages.has_kana) or lexer.is_quoted(src, toks.starts[i]) or
+      languages.canonical(word) != nil or languages.is_constant(word) {
+    return false
+  }
+  if names.sign_at(toks, i - 1) == "." or names.sign_at(toks, i + 1) in [":", "(", "=", "=>"] {
+    return false
+  }
+  if i > 1 and toks.kinds[i - 1] == "num" and units.is_known(word) {
+    return false
+  }
+  return natural.resolve(word, own) == nil or natural.joining(word) != nil
+}
+
+# What stands before the next word, for natural.split_phrase.
+fn before_word(toks) {
+  count = len(toks.kinds)
+  if count == 0 {
+    return "start"
+  }
+  k = toks.kinds[count]
+  v = toks.vals[count]
+  if k == "num" {
+    return "number"
+  }
+  if k in ["money", "date", "text"] {
+    return "value"
+  }
+  if k == "kw" {
+    if v in ["true", "false", "nil", "self"] {
+      return "value"
+    }
+    if v in ["を", "in"] {
+      return "particle"
+    }
+    return "start"
+  }
+  if k == "op" {
+    if v in [")", "]"] {
+      return "value"
+    }
+    return "start"
+  }
+  if k != "name" {
+    return "start"
+  }
+  if v in ["が", "は"] {
+    return "topic"
+  }
+  if v == "より" {
+    return "than"
+  }
+  if natural.is_particle(v) {
+    return "particle"
+  }
+  if natural.goes_on(v) or natural.manner(v) != nil {
+    return "going"
+  }
+  return "value"
+}
+
+# The particle を never belongs to a word that the program does not define:
+# 合計を返す reads as 合計 を 返す.
+fn split_objects(src, toks, own, keywords) {
   out = lexer.new_tokens()
   for i, k in toks.kinds {
     v = toks.vals[i]
@@ -615,6 +723,7 @@ fn starts_map(p) {
 # What comes after `then`. Another if needs a block (or parentheses) there:
 # nobody can see whose else it is in `if a then if b then x else y`.
 fn then_part(p) {
+  skip_comma(p)
   start = p.i
   made = way(p)
   if len(made) == 1 and made[1].k == "if" and not get(made[1], "gives", false) and
@@ -631,7 +740,16 @@ fn else_part(p) {
     p.i = back
     return nil
   }
+  skip_comma(p)
   return way(p)
+}
+
+# 点が60以上なら、「合格」を表示する: Japanese has a comma there.
+fn skip_comma(p) {
+  if is_at(p, ",") {
+    push(p.info.commas, [start_here(p), p.toks.ends[p.i]])
+    advance(p)
+  }
 }
 
 # Where an if stands for a value, there has to be one in any case.
@@ -888,6 +1006,10 @@ fn expression_statement(p) {
   if is_kw(p, "then") {
     return then_rest(p, e)
   }
+  permission = permission_said(p, e)
+  if permission != nil {
+    return needs_said(p, e, permission)
+  }
   if is_kw(p, "の間") {
     words = 1
     if kw_at(p, 1, "repeat") {
@@ -922,11 +1044,11 @@ fn expression_statement(p) {
   s = node("expr", e.start)
   s.e = e
   if is_kw(p, "を") and not kw_at(p, 1, "return") {
-    s.e = sentence(p, e)
+    s.e = sentence(p, e, false)
   } else if function_follows(p, e) {
     s.e = text_first(p, e)
   } else if sentence_follows(p, e) {
-    s.e = sentence(p, e)
+    s.e = sentence(p, e, false)
   } else if e.k == "name" and value_follows(p) {
     s.e = command(p, e)
   } else if is_kw(p, "を") or is_kw(p, "return") {
@@ -943,6 +1065,19 @@ fn expression_statement(p) {
     check_in_function(p, first)
     s.k = "return"
     s.value = e
+    return s
+  }
+  if s.e.k in ["assign", "block", "import"] {
+    # 数 を 多い順に 並べる: the sentence is a statement of another kind.
+    return s.e
+  }
+  if is_kw(p, "return") and p.mistake == nil {
+    # 数を並べ替えて返す
+    note_postfix(p, "return", e, 1)
+    advance(p)
+    check_in_function(p, first)
+    s.k = "return"
+    s.value = s.e
     return s
   }
   if is_at(p, "\{") and takes_block(p, s.e) {
@@ -1040,7 +1175,8 @@ fn ends_after(p, k) {
   while kind_at(p, k) == "name" and natural.is_helper(val_at(p, k)) {
     k += 1
   }
-  return is_end(kind_at(p, k), val_at(p, k))
+  # 点が60以上なら「合格」を表示する でなければ …
+  return is_end(kind_at(p, k), val_at(p, k)) or kw_at(p, k, "else")
 }
 
 # The particle at the parser: nil, or {role, verb}, where `verb` is the one
@@ -1113,6 +1249,10 @@ fn sentence_follows(p, e) {
   if at_end(p) {
     return false
   }
+  if manner_of(p, e) != nil {
+    # 費目ごとに 明細の金額 を 合計する
+    return true
+  }
   items = []
   take_apart(p, e, items)
   return len(items) > 1 and has(items[-1], "role")
@@ -1120,50 +1260,632 @@ fn sentence_follows(p, e) {
 
 fn sentence_or(p, e) {
   if sentence_follows(p, e) {
-    return sentence(p, e)
+    return sentence(p, e, true)
   }
   return e
 }
 
 # A call written as a sentence, whose first thing is `first`: リスト に 5 を
-# 追加する, "안녕"을 출력하세요.
-fn sentence(p, first) {
+# 追加する, "안녕"을 출력하세요. Japanese can do more with what comes out: 数を
+# 多い順に並べて表示する. `gives` is whether its value is needed. A sentence that is
+# a statement can also be an assignment or a block of several calls.
+fn sentence(p, first, gives) {
   items = []
-  take_apart(p, first, items)
-  verb = nil
-  while verb == nil {
-    if not has(items[-1], "role") {
+  take_item(p, first, items)
+  # What comes before the last call because it gives nothing: 果物に「みかん」を
+  # 追加して 表示する.
+  done = []
+  e = nil
+  parts = nil
+  single = true
+  while true {
+    verb = verb_here(p, first, items)
+    if verb == nil {
+      return first
+    }
+    if not verb.more {
+      while kind(p) == "name" and natural.is_helper(val(p)) {
+        advance(p)
+      }
+    }
+    if single and not verb.more and is_plain_call(p, items, verb, gives) {
+      return call_of(p, first, items, verb)
+    }
+    single = false
+    made = said(p, first, items, verb, gives or verb.more)
+    if made == nil or p.mistake != nil {
+      return first
+    }
+    e = made.e
+    parts = made.parts
+    if not verb.more {
+      break
+    }
+    eat(p, ",")
+    if is_kw(p, "return") {
+      break
+    }
+    if made.changes == nil {
+      items = [{value: e, parts: parts}, {role: "object"}]
+    } else if gives or not (made.changes.k in ["name", "text", "num"]) {
+      wrong(p, verb.start, verb.end,
+        messages.say("'\{\}' gives no value, so nothing can be calculated with it", [verb.name]))
+      return first
+    } else {
+      push(done, {e: e, parts: parts})
+      items = [{value: made.changes}, {role: "object"}]
+    }
+  }
+  if len(done) > 0 {
+    all = map(done, part => statement_of(part.e)) + [statement_of(e)]
+    e = {k: "block", body: all, start: first.start, end: e.end}
+    parts = ["\{ "] + join_parts(map(done, part => part.parts) + [parts], "; ") + [" \}"]
+  }
+  finish(p, e)
+  if is_kw(p, "return") {
+    parts = parts + [{ja: " を"}]
+  }
+  push(p.info.phrases, {start: first.start, end: e.end, parts: parts})
+  return e
+}
+
+fn statement_of(e) {
+  if e.k in ["assign", "block", "import"] {
+    return e
+  }
+  return {k: "expr", e: e, start: e.start, end: e.end}
+}
+
+# Reads up to the next verb, which is a node with its name and `more`: whether
+# something else follows it (並べて 表示する). What comes before it goes to
+# `items`. nil after a mistake.
+fn verb_here(p, first, items) {
+  while true {
+    if not has(items[-1], "role") and not has(items[-1], "manner") {
       particle = particle_here(p)
       if particle == nil {
         unexpected(p,
           messages.say("a particle (を, に, と, 을/를 …) or the end of the line"))
-        return first
+        return nil
       }
       push(items, {role: particle.role})
       if particle.verb != nil {
         end = p.toks.ends[p.i]
         verb = name_node(particle.verb, end - len(particle.verb), end)
+        verb.more = false
+        advance(p)
+        return verb
       }
       advance(p)
     }
-    if verb == nil {
-      if kind(p) == "name" and not natural.is_particle(val(p)) and
-          (ends_after(p, 1) or sign_at(p, 1, "\{")) {
-        verb = name_node(val(p), start_here(p), p.toks.ends[p.i])
-        advance(p)
-      } else if at_end(p) {
-        wrong_at(p, before(p), messages.say("the function to call is missing at the end"),
-          messages.say("for example: \{\}", [sentence_example()]))
-        return first
-      } else {
-        take_apart(p, expression(p), items)
-      }
+    verb = name_node(token_text(p, p.i), start_here(p), p.toks.ends[p.i])
+    if kind(p) == "name" {
+      verb.name = val(p)
+    }
+    verb.more = false
+    if kind(p) == "name" and not natural.is_particle(val(p)) and
+        (ends_after(p, 1) or sign_at(p, 1, "\{")) {
+      advance(p)
+      return verb
+    }
+    if is_kw(p, "import") and ends_after(p, 1) {
+      # 読み込む
+      advance(p)
+      return verb
+    }
+    if kind(p) == "name" and natural.goes_on(val(p)) and natural.is_verb(val(p), p.own) and
+        not (has(p.own, val(p)) and natural.is_particle(str(val_at(p, 1)))) {
+      verb.more = true
+      advance(p)
+      return verb
+    }
+    if at_end(p) {
+      wrong_at(p, before(p), messages.say("the function to call is missing at the end"),
+        messages.say("for example: \{\}", [sentence_example()]))
+      return nil
+    }
+    take_item(p, expression(p), items)
+    if p.mistake != nil {
+      return nil
     }
   }
-  while kind(p) == "name" and natural.is_helper(val(p)) {
+}
+
+# A thing of a sentence, or how it is done: 多い順に, 費目ごとに.
+fn take_item(p, e, items) {
+  found = manner_of(p, e)
+  if found == nil and e.k == "name" and kind(p) == "name" and
+      val(p) in natural.EACH + natural.IN_ORDER {
+    # 費目 ごとに
+    found = natural.manner(e.name + val(p))
     advance(p)
   }
-  return call_of(p, first, items, verb)
+  if found != nil {
+    push(items, {manner: found, start: e.start, end: p.toks.ends[before(p)]})
+  } else {
+    take_apart(p, e, items)
+  }
+}
+
+# What natural.manner says about 多い順に, and also about 金額 の 多い順に.
+fn manner_of(p, e) {
+  if e.k == "name" {
+    if has(p.own, e.name) or lexer.is_quoted(p.src, e.start) {
+      return nil
+    }
+    return natural.manner(e.name)
+  }
+  if e.k == "field" and e.a.k == "name" {
+    found = natural.manner(e.name)
+    if found == nil or found.k == "reverse" {
+      return nil
+    }
+    column = split(e.a.name, "の")
+    if found.by != nil {
+      column = column + found.by
+    }
+    return found + {by: column}
+  }
+  return nil
+}
+
+# The built-in function that a word stands for, by its English name; nil when
+# it is one of the program's or none.
+fn built_in(p, word) {
+  if has(p.own, word) {
+    return nil
+  }
+  known = languages.canonical(word)
+  if known == nil {
+    reading = natural.resolve(word, p.own)
+    if reading != nil and not reading.own {
+      known = reading.name
+    }
+  }
+  return known
+}
+
+# Whether a sentence is a call of the function at its end, with the things in
+# it as its arguments.
+fn is_plain_call(p, items, verb, gives) {
+  if any(items, item => has(item, "manner")) {
+    return false
+  }
+  if has(p.own, verb.name) {
+    return true
+  }
+  known = built_in(p, verb.name)
+  return not (known == nil and natural.is_form_of(verb.name, natural.LOADING)) and
+    not (known == "sort" and gives)
+}
+
+# ------------------------------------- what is done, one thing after another
+
+# The parameters of the functions that a phrase stands for: 行 => 行.費目.
+let ROW = "行"
+let PART = "仲間"
+let ITEM = "並べる値"
+# Functions that make one value of many.
+let REDUCING = ["sum", "avg", "median", "min", "max", "count", "len", "any", "all", "first", "last"]
+# Those that give nothing, with the argument that the next verb is about: after
+# 果物 に 「みかん」 を 追加して it is 果物.
+let CHANGING = {
+  push: 1, insert: 1, remove: 1, shuffle: 1, print: 1, show_big: 1, table: 1, write_text: 2,
+  append_text: 2, write_bytes: 2, write_csv: 2
+}
+
+fn span_of(node) {
+  return {start: node.start, end: node.end}
+}
+
+fn join_parts(lists, between) {
+  out = []
+  for i, parts in lists {
+    if i > 1 {
+      push(out, between)
+    }
+    out = out + parts
+  }
+  return out
+}
+
+# A call that a phrase stands for. Its name is one that means the built-in
+# function in this program.
+fn call_made(p, english, args, place) {
+  name = english
+  for language in ["ja"] + languages.words.LANGUAGES {
+    if not has(p.own, languages.name_in(english, language)) {
+      name = languages.name_in(english, language)
+      break
+    }
+  }
+  return {
+    k: "call", f: name_node(name, place.start, place.end), args: args, start: place.start,
+    end: place.end
+  }
+}
+
+# x => x.a.b, and what it is written like.
+fn function_made(name, make, place) {
+  e = make(name_node(name, place.start, place.end))
+  return {
+    k: "lambda", params: [name], defaults: [nil],
+    body: [{k: "expr", e: e, start: place.start, end: place.end}], start: place.start,
+    end: place.end
+  }
+}
+
+fn column_of(e, column) {
+  for name in column {
+    e = {k: "field", a: e, name: name, start: e.start, end: e.end}
+  }
+  return e
+}
+
+fn column_function(name, column, place) {
+  return {
+    e: function_made(name, x => column_of(x, column), place),
+    parts: [name + " => " + join([name] + column, ".")]
+  }
+}
+
+# What a verb with its things does: {e, parts, changes}, where `changes` is
+# what the next verb is about when this one gives nothing. nil after a mistake.
+fn said(p, first, items, verb, gives) {
+  ways = filter(items, item => has(item, "manner"))
+  things = filter(items, item => not has(item, "manner"))
+  if len(ways) > 1 {
+    m = ways[2]
+    wrong(p, m.start, m.end,
+      messages.say("'\{\}' needs a verb of its own", [written(p, m.start, m.end)]),
+      messages.say("for example: \{\}", ["費目ごとに 合計して 多い順に 並べる"]))
+    return nil
+  }
+  args = ordered_args(p, first, things, verb)
+  if args == nil {
+    return nil
+  }
+  place = span_of(verb)
+  known = built_in(p, verb.name)
+  if known == nil and not has(p.own, verb.name) and natural.is_form_of(verb.name, natural.LOADING) {
+    return loaded(p, args, verb, gives)
+  }
+  if len(ways) == 0 {
+    if known == "sort" and gives {
+      return sorted_call(p, args[1], nil, place)
+    }
+    return named_call(p, args, verb, known)
+  }
+  manner = ways[1].manner
+  if len(args) == 0 {
+    wrong(p, first.start, first.end, messages.say("what to '\{\}' is missing", [verb.name]))
+    return nil
+  }
+  # What is put in order is what stands with を.
+  at = index_of(map(args, arg => arg.role), "object")
+  if at == nil {
+    at = 1
+  }
+  if manner.k == "each" {
+    made = each_part(p, args[at], manner.by, verb, known)
+    if made == nil or made.whole {
+      return made
+    }
+  } else if manner.k == "reverse" {
+    made = {
+      e: call_made(p, "reverse", [args[at].value], place),
+      parts: [{fn: "reverse"}, "("] + args[at].parts + [")"], changes: nil
+    }
+  } else {
+    made = sorted_call(p, args[at], manner, place)
+  }
+  if manner.k != "each" and known in ["sort", "sorted", "reverse"] {
+    target = args[at].value
+    if not gives and target.k in ["name", "field", "index"] and not has(args[at], "made") {
+      # 数 を 多い順に 並べる
+      made.e = {
+        k: "assign", target: target, op: nil, value: made.e, start: target.start, end: verb.end
+      }
+      made.parts = args[at].parts + [" = "] + made.parts
+    }
+    return made
+  }
+  args[at] = args[at] + {value: made.e, parts: made.parts}
+  return named_call(p, args, verb, known)
+}
+
+fn named_call(p, args, verb, known) {
+  e = {k: "call", f: verb, args: map(args, arg => arg.value), start: verb.start, end: verb.end}
+  parts = [{verb: verb.name}, "("] + join_parts(map(args, arg => arg.parts), ", ") + [")"]
+  changes = nil
+  if known != nil and has(CHANGING, known) and len(args) >= CHANGING[known] {
+    changes = args[CHANGING[known]].value
+  }
+  return {e: e, parts: parts, changes: changes}
+}
+
+# A sorted copy: 並べ替えた(支出, 並べる値 => 並べる値, "降順"). The function makes
+# a map come in the order of its values, not of its keys.
+fn sorted_call(p, arg, way, place) {
+  given = [arg.value]
+  parts = [{fn: "sorted"}, "("] + arg.parts
+  if way != nil {
+    if way.by == nil {
+      by = {e: function_made(ITEM, x => x, place), parts: [ITEM + " => " + ITEM]}
+    } else {
+      by = column_function(ROW, way.by, place)
+    }
+    push(given, by.e)
+    parts = parts + [", "] + by.parts
+    if way.down {
+      push(given, {k: "text", v: "降順", start: place.start, end: place.end})
+      push(parts, ", \"降順\"")
+    }
+  }
+  return {e: call_made(p, "sorted", given, place), parts: parts + [")"], changes: nil}
+}
+
+# 明細の金額 を 費目ごとに 合計する: グループ分け(明細, 行 => 行.費目, 仲間 =>
+# 合計(仲間.金額)). `whole` is whether that is all the verb does.
+fn each_part(p, arg, column, verb, known) {
+  place = span_of(verb)
+  rows = arg.value
+  row_parts = arg.parts
+  amount = []
+  while rows.k == "field" and not has(arg, "made") {
+    # 明細の金額: the rows are 明細.
+    amount = [rows.name] + amount
+    rows = rows.a
+    row_parts = [span_of(rows)]
+  }
+  key = column_function(ROW, column, place)
+  given = [rows, key.e]
+  parts = [{fn: "group"}, "("] + row_parts + [", "] + key.parts
+  dividing = known == nil and natural.is_form_of(verb.name, natural.DIVIDING) or known == "group"
+  if known == nil and not has(p.own, verb.name) and natural.is_form_of(verb.name, natural.ADDING_UP) {
+    known = "sum"
+  }
+  reducing = known in REDUCING or known == nil and not dividing
+  if reducing {
+    if known == "count" {
+      known = "len"
+    }
+    if known != "len" and len(amount) == 0 and known != nil {
+      wrong(p, rows.start, verb.end, messages.say("what to '\{\}' is missing", [verb.name]),
+        messages.say("for example: \{\}", [written(p, rows.start, rows.end) + "の金額 を " +
+          join(column, "の") + "ごとに " + verb.name]))
+      return nil
+    }
+    if known == "len" {
+      amount = []
+    }
+    inside = x => {
+      if known == nil {
+        f = verb
+      } else {
+        f = call_made(p, known, [], place).f
+      }
+      return {
+        k: "call", f: f, args: [column_of(x, amount)], start: place.start, end: place.end
+      }
+    }
+    push(given, function_made(PART, inside, place))
+    name = {verb: verb.name}
+    if known != nil {
+      name = {fn: known}
+    }
+    parts = parts + [", " + PART + " => ", name, "(" + join([PART] + amount, ".") + ")"]
+  } else if len(amount) > 0 {
+    by = column_function(PART, amount, place)
+    push(given, by.e)
+    parts = parts + [", "] + by.parts
+  }
+  return {
+    e: call_made(p, "group", given, place), parts: parts + [")"], changes: nil,
+    whole: reducing or dividing
+  }
+}
+
+# "./data/家計簿.csv" を 読み込む: the name of the file says how. A program is
+# imported.
+fn loaded(p, args, verb, gives) {
+  place = span_of(verb)
+  file = args[1].value
+  name = nil
+  if file.k == "text" {
+    name = file.v
+  } else if file.k == "interp" and has(file.parts[-1], "lit") {
+    name = file.parts[-1].lit
+  }
+  if name == nil or not contains(name, ".") or len(args) > 1 {
+    wrong(p, verb.start, verb.end,
+      messages.say("the name of the file does not show how to read it"),
+      messages.say("write \{\} or \{\}",
+        [languages.named("read_csv") + "(…)", languages.named("read_text") + "(…)"]))
+    return nil
+  }
+  ending = lower(split(name, ".")[-1])
+  if ending == "os" and file.k == "text" and not gives {
+    e = {k: "import", path: name, alias: nil, start: file.start, end: verb.end}
+    return {e: e, parts: [{kw: "import"}, " "] + args[1].parts, changes: nil}
+  }
+  english = "read_text"
+  if ending in ["csv", "tsv"] {
+    english = "read_csv"
+  }
+  e = call_made(p, english, [file], place)
+  parts = [{fn: english}, "("] + args[1].parts + [")"]
+  if ending == "json" {
+    e = call_made(p, "json_parse", [e], place)
+    parts = [{fn: "json_parse"}, "("] + parts + [")"]
+  }
+  return {e: e, parts: parts, changes: nil}
+}
+
+# ------------------------------------------- comparing in words
+
+# Whether the parser is at this word, and the program has no such name.
+fn at_word(p, word) {
+  return kind(p) == "name" and val(p) == word and not has(p.own, word) and
+    not lexer.is_quoted(p.src, start_here(p))
+}
+
+# 点 が 60 以上, 点 が 60 より 大きい, 天気 が 「雨」: what is compared is `first`,
+# and the parser is at が.
+fn compared(p, first) {
+  advance(p)
+  other = conversion(p)
+  sign = compared_by(p)
+  tail = []
+  if sign == nil {
+    if is_kw(p, "else") {
+      # 天気が「雨」でなければ is not the else of anything.
+      p.toks.vals[p.i] = "then"
+      sign = "!="
+      tail = [{ja: " " + languages.spelled_in("then", "ja")}]
+    } else if kind(p) == "kw" and val(p) in ["then", "の間", "and", "or"] or is_at(p, ")") {
+      sign = "=="
+    } else {
+      unexpected(p, messages.say("a word that compares (以上, 未満, より大きい …)"),
+        messages.say("for example: \{\}", ["点が60以上なら \{ … \}"]))
+      return first
+    }
+  }
+  e = {k: "cmp", items: [first, other], ops: [sign], start: first.start, end: 0}
+  parts = [span_of(first), " " + sign + " ", span_of(other)]
+  if sign in [">=", ">", "<=", "<"] and (at_word(p, "で") or kind(p) == "num") {
+    # 80以上90未満, 80以上で90未満
+    if at_word(p, "で") {
+      advance(p)
+    }
+    last = conversion(p)
+    second = compared_by(p)
+    if second == nil {
+      unexpected(p, messages.say("a word that compares (以上, 未満, より大きい …)"))
+      return first
+    }
+    turned = {">=": "<=", ">": "<", "<=": ">=", "<": ">"}[sign]
+    e = {k: "cmp", items: [other, first, last], ops: [turned, second], start: first.start, end: 0}
+    parts = [
+      span_of(other), " " + turned + " ", span_of(first), " " + second + " ", span_of(last)
+    ]
+  }
+  finish(p, e)
+  end = e.end
+  if len(tail) > 0 {
+    end = p.toks.ends[p.i]
+  }
+  push(p.info.phrases, {start: e.start, end: end, parts: parts + tail})
+  return e
+}
+
+# The words after what something is compared with, as the sign they stand for;
+# nil when there are none.
+fn compared_by(p) {
+  if is_kw(p, "を") and kind_at(p, 1) == "name" and has(natural.PASSES, val_at(p, 1)) {
+    advance(p)
+    sign = natural.PASSES[val(p)]
+    advance(p)
+    return sign
+  }
+  if kind(p) != "name" {
+    return nil
+  }
+  word = val(p)
+  if word == "より大きい" {
+    # 60超
+    advance(p)
+    return ">"
+  }
+  if has(natural.COMPARES, word) {
+    advance(p)
+    return natural.COMPARES[word]
+  }
+  if word == "より" and kind_at(p, 1) == "name" and natural.size_word(val_at(p, 1)) != nil {
+    advance(p)
+    sign = natural.size_word(val(p))
+    advance(p)
+    return sign
+  }
+  if word in ["と", "に"] and kind_at(p, 1) == "name" and has(natural.SAME, val_at(p, 1)) {
+    advance(p)
+    sign = natural.SAME[val(p)]
+    advance(p)
+    return sign
+  }
+  return nil
+}
+
+# ------------------------------------------- permissions and moments in words
+
+# "./data" を 読む許可が必要: the permission that the rest of the statement asks
+# for, or nil.
+fn permission_said(p, e) {
+  if not (e.k == "text" or e.k == "name" and e.name in ["ファイル", "環境変数"]) or at_end(p) {
+    return nil
+  }
+  told = ""
+  k = 0
+  while not is_end(kind_at(p, k), val_at(p, k)) {
+    if not (kind_at(p, k) in ["name", "kw"]) {
+      return nil
+    }
+    told += token_text(p, min(p.i + k, p.last))
+    k += 1
+  }
+  permission = natural.permission_asked(told)
+  if permission != nil and e.k == "name" and e.name == "環境変数" {
+    return "env"
+  }
+  return permission
+}
+
+fn needs_said(p, e, permission) {
+  s = node("needs", e.start)
+  if p.functions > 0 or p.blocks > 0 {
+    wrong(p, e.start, e.end, messages.say("\{\} must be written at the top level of the file",
+      [languages.spelled("needs")]))
+  }
+  while not at_end(p) {
+    advance(p)
+  }
+  s.permission = permission
+  s.folder = nil
+  parts = [{kw: "needs"}, " ", {permission: permission}]
+  if e.k == "text" {
+    s.folder = e.v
+    parts = parts + [" ", span_of(e)]
+  }
+  finish(p, s)
+  push(p.info.phrases, {start: s.start, end: s.end, parts: parts})
+  return s
+}
+
+# 今の時刻, 今日の日付: what they are is `which` (see natural.MOMENTS).
+fn moment(p, which, start, end) {
+  place = {start: start, end: end}
+  if which == "today" {
+    e = call_made(p, "today", [], place)
+    parts = [{fn: "today"}, "()"]
+  } else {
+    part = "文字列"
+    if which == "weekday" {
+      part = "曜日"
+    }
+    e = {k: "field", a: call_made(p, "now", [], place), name: part, start: start, end: end}
+    parts = [{fn: "now"}, "()." + part]
+    if which == "clock" {
+      # The time in 2026-12-31 09:30:00
+      e = {
+        k: "index", a: e,
+        b: joined("range", "..", number_node("12", start, end), number_node("16", start, end)),
+        start: start, end: end
+      }
+      push(parts, "[12..16]")
+    }
+  }
+  push(p.info.phrases, {start: start, end: end, parts: parts})
+  return e
 }
 
 fn sentence_example() {
@@ -1173,12 +1895,13 @@ fn sentence_example() {
   return "x を " + languages.name_in("print", "ja")
 }
 
-# The call that a sentence stands for: things and particles take turns in
-# `items`.
-fn call_of(p, first, items, verb) {
+# The things of a sentence in the order in which the function at its end takes
+# them, each with its `role` and `parts`: things and particles take turns in
+# `items`. nil after a mistake.
+fn ordered_args(p, first, items, verb) {
   args = []
-  roles = []
   want_value = true
+  shows = built_in(p, verb.name) in natural.SHOWING
   for item in items {
     if has(item, "role") == want_value {
       if want_value {
@@ -1187,33 +1910,47 @@ fn call_of(p, first, items, verb) {
         wrong(p, item.value.start, item.value.end,
           messages.say("a particle (を, に, と, 을/를 …) is missing before this"))
       }
-      return first
+      return nil
     }
     if want_value {
-      push(args, item.value)
+      e = item.value
+      if shows and e.k == "name" and not lexer.is_quoted(p.src, e.start) {
+        # 時刻を表示する shows the time, not the function.
+        which = get(natural.SHOWN_MOMENTS, str(built_in(p, e.name)))
+        if which != nil {
+          e = moment(p, which, e.start, e.end)
+        }
+      }
+      arg = {value: e, parts: [span_of(e)], role: ""}
+      if has(item, "parts") {
+        arg.parts = item.parts
+        arg.made = true
+      }
+      push(args, arg)
     } else {
-      push(roles, item.role)
+      args[-1].role = item.role
     }
     want_value = not want_value
   }
   # Some functions have an order of their own for the things their particles
   # mark: 5 を リスト に 追加する is push(リスト, 5).
-  if not has(p.own, verb.name) {
-    known = languages.canonical(verb.name)
-    if known == nil {
-      reading = natural.resolve(verb.name, p.own)
-      if reading != nil and not reading.own {
-        known = reading.name
-      }
-    }
-    order = nil
-    if known != nil {
-      order = natural.arrange(known, roles)
-    }
+  known = built_in(p, verb.name)
+  if known != nil {
+    order = natural.arrange(known, map(args, arg => arg.role))
     if order != nil {
-      args = map(order, i => args[i])
+      return map(order, i => args[i])
     }
   }
+  return args
+}
+
+# The call that a sentence stands for.
+fn call_of(p, first, items, verb) {
+  given = ordered_args(p, first, items, verb)
+  if given == nil {
+    return first
+  }
+  args = map(given, arg => arg.value)
   e = {k: "call", f: verb, args: args, start: first.start, end: 0}
   finish(p, e)
   push(p.info.sentences, {
@@ -1275,6 +2012,9 @@ fn named_value(p, inside) {
 # is not one.
 fn possessive(p, word, start) {
   cuts = natural.split_no(word, p.own)
+  if cuts == nil {
+    cuts = natural.split_no(word, p.own, true)
+  }
   if cuts == nil {
     return nil
   }
@@ -1357,6 +2097,9 @@ fn compares(p) {
 # a < b, and a < b < c.
 fn comparison(p) {
   first = conversion(p)
+  if at_word(p, "が") or at_word(p, "は") {
+    return compared(p, first)
+  }
   if is_kw(p, "not") and kw_at(p, 1, "in") {
     # x not in xs
     advance(p)
@@ -1670,7 +2413,14 @@ fn value_here(p) {
       e.body = function_body(p)
       return finish(p, e)
     }
-    if contains(v, "の") and not is_name(p, v) and not lexer.is_quoted(p.src, start) {
+    if is_name(p, v) or not any(v, languages.has_kana) or lexer.is_quoted(p.src, start) or
+        natural.manner(v) != nil {
+      return name_node(v, start, end)
+    }
+    if has(natural.MOMENTS, v) and not is_at(p, "(") {
+      return moment(p, natural.MOMENTS[v], start, end)
+    }
+    if contains(v, "の") {
       e = possessive(p, v, start)
       if e != nil {
         return e
@@ -1899,7 +2649,7 @@ fn code_in_text(p, start, end) {
     wrong(p, m.start, m.end, m.message, m.hint)
     return node("nil", start)
   }
-  sub = reader(p.src, split_objects(p.src, found.toks, p.own, p.keywords), p.keywords, p.own)
+  sub = reader(p.src, split_words(p.src, found.toks, p.own, p.keywords), p.keywords, p.own)
   sub.info = p.info
   sub.functions = p.functions
   sub.methods = p.methods
@@ -2079,7 +2829,7 @@ fn unit_follows(p) {
   }
   word = val(p)
   # 5 と 表示する, 3 に: these are particles, not units.
-  if (natural.is_particle(word) or natural.is_helper(word)) and
+  if (natural.is_particle(word) or natural.is_helper(word) or natural.is_comparing(word)) and
       not lexer.is_quoted(p.src, p.toks.starts[p.i]) {
     return false
   }

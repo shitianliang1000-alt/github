@@ -46,7 +46,7 @@ fn translate(src, into, load, folder, standard = false) {
   }
   own = names.defined_in(found.toks)
   runs = []
-  add_runs(src, parser.split_objects(src, found.toks, own, keywords), own, keywords, runs)
+  add_runs(src, parser.split_words(src, found.toks, own, keywords), own, keywords, runs)
   known = names_of_program(parsed.tree, load, folder)
   properties = properties_in(parsed.tree, own)
   # The words of the result decide which keywords it has, so names that need
@@ -56,7 +56,7 @@ fn translate(src, into, load, folder, standard = false) {
     t = {
       src: src, to: into, own: own, known: known, info: parsed.info, properties: properties,
       keywords: languages.keywords_in(used), langs: used, skip: {},
-      commands: {}, edits: []
+      commands: {}, edits: [], standard: standard
     }
     out = with_pragma(write(t, runs, standard), into)
     more = filter(detect.languages_of(out), l => not (l in used))
@@ -77,7 +77,7 @@ fn add_runs(src, toks, own, keywords, runs) {
     for part in toks.vals[i] {
       if part[1] == "code" {
         inner = lexer.tokenize(src, part[2], part[3], keywords)
-        split_up = parser.split_objects(src, inner.toks, own, keywords)
+        split_up = parser.split_words(src, inner.toks, own, keywords)
         add_runs(src, split_up, own, keywords, runs)
       }
     }
@@ -288,7 +288,15 @@ fn apply(t) {
   out = []
   last = ""
   pos = 0
-  for e in in_order(t.edits) {
+  edits = in_order(t.edits)
+  # The words that go, by where they start.
+  gone = {}
+  for e in edits {
+    if e.text == "" {
+      gone[e.start] = true
+    }
+  }
+  for e in edits {
     if e.start < pos {
       continue
     }
@@ -308,7 +316,8 @@ fn apply(t) {
       last = e.text[-1]
     }
     pos = e.end
-    if new and ends_word(e.text) and pos < len(src) and lexer.is_in_name(src[pos + 1]) {
+    if new and ends_word(e.text) and pos < len(src) and lexer.is_in_name(src[pos + 1]) and
+        not has(gone, pos) {
       push(out, " ")
       last = " "
     }
@@ -367,6 +376,29 @@ fn write(t, runs, standard) {
       }
     }
   }
+  # Comparing and ordering in words becomes signs and calls.
+  phrases = []
+  if standard or t.to != "ja" {
+    phrases = t.info.phrases
+  }
+  for phrase in phrases {
+    leaves = filter(phrase.parts, part => type(part) == "map" and has(part, "start"))
+    for toks in runs {
+      for i, kind in toks.kinds {
+        a = toks.starts[i]
+        b = toks.ends[i]
+        if a >= phrase.start and b <= phrase.end and
+            not any(leaves, x => a >= x.start and b <= x.end) {
+          t.skip[a] = true
+        }
+      }
+    }
+  }
+  if standard or t.to != "ja" {
+    for comma in t.info.commas {
+      set(t, comma[1], comma[2], "")
+    }
+  }
   # Forms of Japanese with the keyword last become forms with it first.
   if t.to != "ja" {
     for p in t.info.postfix {
@@ -384,9 +416,10 @@ fn write(t, runs, standard) {
   }
   # Inner parts first, so that an outer one takes their new text. の is
   # Japanese: it stays when translating into Japanese.
-  parts = map(sentences, s => {sentence: true, it: s})
+  parts = map(sentences, s => {write: rewrite_sentence, it: s})
   if standard or t.to != "ja" {
-    parts = parts + map(t.info.possessives, p => {sentence: false, it: p})
+    parts = parts + map(t.info.possessives, p => {write: rewrite_possessive, it: p})
+    parts = parts + map(phrases, p => {write: rewrite_phrase, it: p})
   }
   order = []
   by_key = {}
@@ -397,11 +430,8 @@ fn write(t, runs, standard) {
   }
   for key in sorted(order) {
     part = by_key[key]
-    if part.sentence {
-      rewrite_sentence(t, part.it)
-    } else {
-      rewrite_possessive(t, part.it)
-    }
+    rewrite = part.write
+    rewrite(t, part.it)
   }
   if standard {
     # print "hi" → print("hi")
@@ -488,6 +518,10 @@ fn keyword_at(t, toks, i, keyword) {
   e = toks.ends[i]
   text = t.src[s + 1..e]
   if languages.keyword_in(text, t.to) == keyword {
+    return nil
+  }
+  if t.to == "ja" and not t.standard and (languages.has_kana(text) or text in ["間", "時", "場合"]) {
+    # の場合, and the ければ of 大きければ
     return nil
   }
   if t.to == "ja" {
@@ -813,6 +847,35 @@ fn rewrite_possessive(t, p) {
   text = edited(t, p.left.start, p.left.end) + "." + member
   drop_edits(t, p.start, p.end)
   set(t, p.start, p.end, text)
+}
+
+# 点が60以上 as 点 >= 60, 数を多い順に並べる as 数 = sorted(…): what the parser says
+# that it stands for.
+fn rewrite_phrase(t, p) {
+  out = []
+  for part in p.parts {
+    if type(part) == "string" {
+      push(out, part)
+    } else if has(part, "start") {
+      push(out, edited(t, part.start, part.end))
+    } else if has(part, "fn") {
+      push(out, name_text(t, builtin_name(t, part.fn)))
+    } else if has(part, "verb") {
+      name = function_name(t, part.verb)
+      if name == nil {
+        name = part.verb
+      }
+      push(out, name_text(t, name))
+    } else if has(part, "kw") {
+      push(out, keyword_text(t, part.kw))
+    } else if has(part, "permission") {
+      push(out, permissions.name_of(part.permission, t.to))
+    } else if t.to == "ja" {
+      push(out, part.ja)
+    }
+  }
+  drop_edits(t, p.start, p.end)
+  set(t, p.start, p.end, join(out))
 }
 
 # Turns on the keywords of the new language, with a `# lang:` line where the
