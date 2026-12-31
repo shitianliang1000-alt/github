@@ -46,4 +46,4 @@ body:
     attributes:
       label: バージョンとコンピューター / Version and computer
       description: "`osumium --version` が出すものと、Windows・macOS・Linux のどれか / what `osumium --version` says, and Windows, macOS or Linux"
-      placeholder: osumium 0.1.0, Windows 11
+      placeholder: osumium 0.1.1, Windows 11

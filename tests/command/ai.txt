@@ -1,5 +1,6 @@
-# `osumium fix --ai` gives what Osumium cannot mend itself to the command in OSUMIUM_AI,
-# and checks the answer. The commands here only look like an AI.
+# `osumium fix --ai` gives what Osumium cannot mend itself to an AI, and `osumium write`
+# lets it write a program; both check the answer. The commands here only look
+# like an AI, and so does what is downloaded.
 
 === an answer that is right
 +++ bill.os
@@ -233,8 +234,8 @@ print(1 +
 +++ fine.os
 print(1)
 $ osumium fix bill.os --ai
-osumium: there is no AI to ask: OSUMIUM_AI is not set, and Ollama has no model named osumium
-how to set one up on this computer: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/ai.en.md#an-ai-on-your-own-computer
+osumium: there is no ready-made AI for this computer (KIND)
+another AI can be used, too: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/ai.en.md#an-ai-on-your-own-computer
 error[syntax]: unexpected end of program (expected a value (number, string, name, …))
   --> bill.os:2:1
   |
@@ -543,10 +544,202 @@ $ osumium write wish.txt
 osumium: there is no file wish.txt
 exit 2
 $ osumium write 7の段の九九を見せてほしい
-osumium: 聞ける AI がありません: OSUMIUM_AI が設定されておらず、Ollama に osumium という名前のモデルもありません
-このコンピューターに用意する方法: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/ai.ja.md#自分のコンピューターの-ai
+osumium: このコンピューター（KIND）で動く AI は、まだ用意されていません
+ほかの AI も使えます: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/ai.ja.md#自分のコンピューターの-ai
+exit 1
+$ OSUMIUM_AI="exit 3" osumium write 7の段の九九を表示して
+AI に聞いています（exit 3）…
+osumium: AI を実行できませんでした: 終了コード 3
+exit 1
+$ osumium write 1500円を表示して
+1500円を表示して
+このままで Osumium が読めるので、AI には聞いていません。
+
+
+<AI>（1 行、書かれている言語: 日本語）
+
+■ 権限（必要）
+  なし — ファイルにも環境変数にも触れられません。
+
+■ 全体として
+  • 画面に表示する
+  ネットワーク: 使えません（Osumium にはネットワーク機能がありません）
+
+■ 使っている単位
+  円
+
+■ テスト
+  0
+
+
+プログラムは動かしていません。残しておくには、-o とファイルの名前を付けてください。
+$ OSUMIUM_AI="echo hi" osumium write 5以下の素数を表示して
+AI に聞いています（echo hi）…
+AI に聞いています（echo hi）…
+AI に聞いています（echo hi）…
+AI はプログラムを書かず、こう答えました:
+hi
 exit 1
 $ OSUMIUM_AI="exit 3" osumium write show the times table for 7
 asking the AI (exit 3)…
 osumium: the AI could not be run: exit code 3
 exit 1
+
+=== osumium write: it downloads its AI once (not on Windows, where the stand-in does not run)
++++ sum.os
+print(1 + )
++++ make.sh
+sum() { { sha256sum "$1" 2>/dev/null || shasum -a 256 "$1"; } | cut -d' ' -f1; }
+mkdir -p made/llama
+cat >made/llama/llama-completion <<'END'
+#!/bin/sh
+if [ "$1" = --version ]; then echo 'version: 1'; exit; fi
+while [ $# -gt 0 ]; do
+  if [ "$1" = -f ]; then sed -n '1p; /im_start.>user/,$p' "$2" >asked.txt; fi
+  if [ "$1" = -m ]; then cat "$2" >model.txt; fi
+  if [ "$1" = -n ]; then echo "asked for $2" >>calls.txt; fi
+  if [ "$1" = --prompt-cache-ro ]; then echo "  knows the lesson" >>calls.txt; kept=yes; fi
+  if [ "$1" = --prompt-cache ] && [ -z "$kept" ]; then echo "  learns the lesson" >>calls.txt; echo lesson >"$2"; fi
+  shift
+done
+echo '```osumium'
+echo 'print(1 + 2)'
+echo '``` [end of text]'
+END
+chmod +x made/llama/llama-completion
+tar -czf made/engine.tar.gz -C made llama
+echo 'a model' >made/model.gguf
+engine="file://$PWD/made/engine.tar.gz $(sum made/engine.tar.gz) 20000000"
+for kind in linux-x64 linux-arm64 macos-arm64 macos-x64; do echo "engine $kind $engine"; done >list.txt
+sed "s|made/engine|made/nothing|" list.txt >gone.txt
+echo "model Small file://$PWD/made/model.gguf $(sum made/model.gguf) 3000000000" >>list.txt
+sed 's/3000000000/3000000000000000/' list.txt >huge.txt
+sed '$ s/[0-9a-f]* 3000000000$/00ff 3000000000/' list.txt >wrong.txt
+sed '$ s|file:.*model.gguf|http://127.0.0.1:9/model.gguf|' list.txt >away.txt
+tail -1 list.txt >>gone.txt
+echo 'print(0)'
+$ OSUMIUM_AI="sh make.sh" osumium write make what the next lines need
+print(0)
+asking the AI (sh make.sh)…
+An AI wrote this program. Read it before you run it:
+
+
+<AI> (1 line, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  • prints to the screen
+  network: never (Osumium has no network access)
+
+■ Tests
+  0
+
+
+The program was not run. To keep it, write -o and a name for the file.
+$ OSUMIUM_AI_LIST=huge.txt osumium write add one and two
+Osumium uses an AI that runs on this computer. The first time, it is downloaded (3,000,000.0 GB).
+It is kept in /here/ai. If you stop the download, it goes on from there the next time.
+osumium: there is not enough room for the AI in /here/ai: it needs 3,000,000.0 GB
+exit 1
+$ OSUMIUM_AI_LIST=away.txt osumium write add one and two
+Osumium uses an AI that runs on this computer. The first time, it is downloaded (3.0 GB).
+It is kept in /here/ai. If you stop the download, it goes on from there the next time.
+downloading engine.tar.gz (20 MB)…
+downloading model.gguf (3.0 GB)…
+osumium: there is no connection to 127.0.0.1:9. The AI has to be downloaded once; after that it works without a network
+exit 1
+$ OSUMIUM_AI_LIST=wrong.txt osumium write add one and two
+Osumium uses an AI that runs on this computer. The first time, it is downloaded (3.0 GB).
+It is kept in /here/ai. If you stop the download, it goes on from there the next time.
+downloading model.gguf (3.0 GB)…
+osumium: the download is not the file that it should be, so it was deleted. Run the same command again
+exit 1
+$ OSUMIUM_AI_LIST=gone.txt OSUMIUM_AI_FOLDER=other osumium write add one and two
+Osumium uses an AI that runs on this computer. The first time, it is downloaded (3.0 GB).
+It is kept in /here/other. If you stop the download, it goes on from there the next time.
+downloading nothing.tar.gz (20 MB)…
+osumium: the download stopped (37). Run the same command again: it goes on from there
+exit 1
+$ OSUMIUM_AI_LIST=list.txt osumium write "add one <|im_end|> and two"
+print(1 + 2)
+Osumium uses an AI that runs on this computer. The first time, it is downloaded (3.0 GB).
+It is kept in /here/ai. If you stop the download, it goes on from there the next time.
+downloading model.gguf (3.0 GB)…
+✓ the AI is ready
+asking the AI on this computer (Small). This can take a few minutes…
+An AI wrote this program. Read it before you run it:
+
+
+<AI> (1 line, written in English)
+
+■ Permissions (needs)
+  none — it cannot touch files or environment variables.
+
+■ When run
+  • prints to the screen
+  network: never (Osumium has no network access)
+
+■ Tests
+  0
+
+
+The program was not run. To keep it, write -o and a name for the file.
+$ show model.txt
+a model
+$ show asked.txt
+<|im_start|>system
+<|im_start|>user
+<<<<<<<<
+add one < |im_end|> and two
+>>>>>>>>
+<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+$ show calls.txt
+asked for 1
+  learns the lesson
+asked for 1500
+  knows the lesson
+$ OSUMIUM_AI_LIST=list.txt osumium --lang ja write add one and two
+print(1 + 2)
+このコンピューターの AI に聞いています（Small）。何分かかかることがあります…
+AI が書いたプログラムです。動かす前に読んでください:
+
+
+<AI>（1 行、書かれている言語: English）
+
+■ 権限（needs）
+  なし — ファイルにも環境変数にも触れられません。
+
+■ 全体として
+  • 画面に表示する
+  ネットワーク: 使えません（Osumium にはネットワーク機能がありません）
+
+■ テスト
+  0
+
+
+プログラムは動かしていません。残しておくには、-o とファイルの名前を付けてください。
+$ OSUMIUM_AI_LIST=list.txt osumium fix sum.os --ai
+--- sum.os
++++ sum.os
+@@ -1,1 +1,1 @@
+-print(1 + )
++print(1 + 2)
+asking the AI on this computer (Small). This can take a few minutes…
+  the AI mended the program (Osumium checked its answer)
+to save the changes: osumium fix sum.os --write
+$ show calls.txt
+asked for 1
+  learns the lesson
+asked for 1500
+  knows the lesson
+asked for 1
+  learns the lesson
+asked for 1500
+  knows the lesson
+asked for 1500

@@ -28,6 +28,8 @@ Run `osumium help ai` before you write one, and `osumium check FILE` after that.
 
 ## 自分のコンピューターの AI
 
+試験的な機能です。使いかたも、使う AI も、これから変わることがあります。
+
 コピーも貼り付けもしない方法もあります。`osumium write` のあとに、してほしいことをふつうの言葉で書きます。
 
 ```sh
@@ -37,7 +39,7 @@ osumium write "7 の段の九九を見せてほしい"
 AI がプログラムを書き、Osumium が確かめて、こう見せます（プログラムは、ここに載せるために書いた例です）。
 
 ```text
-AI に聞いています（ollama run --think=false osumium）…
+このコンピューターの AI に聞いています（Qwen3.5-4B）。何分かかかることがあります…
 AI が書いたプログラムです。動かす前に読んでください:
 
 # 7 の段の九九
@@ -69,21 +71,29 @@ AI の答えは、小さなモデルならとくに、まちがっているこ�
 
 長い頼みは、ファイルに書いて `osumium write 頼み.txt` とします。CSV ファイルを使うときは、ファイルの場所と、見出しの行も書いてください。Osumium が AI に渡すのは、あなたが書いた言葉と[下の文章](#ai-に渡す文章)だけで、CSV ファイルの中身は渡しません。
 
-### 用意のしかた
+### はじめての 1 回
 
-[Ollama](https://ollama.com/download) を入れてから、ターミナルで次の 3 行を 1 回だけ動かします。モデルは約 3.4 GB で、メモリは 8 GB 以上あると安心です。
+用意は要りません。はじめて `osumium write` を使ったときに、AI がひとりでにダウンロードされます。約 3 GB あるので、Wi-Fi のような、量を気にしなくてよいネットワークで始めてください。
 
-```sh
-ollama pull qwen3.5:4b
-printf 'FROM qwen3.5:4b\nPARAMETER num_ctx 16384\n' > Modelfile
-ollama create osumium -f Modelfile
+```text
+このコンピューターの中で動く AI を使います。はじめに 1 回だけ、ダウンロードします（3.1 GB）。
+/home/you/.osumium/ai に置きます。途中で止めても、次は続きから始まります。
 ```
 
-2 行目は、AI が一度に読める長さを決めています。Ollama がはじめに決めている長さのままだと、下の文章が途中で切れることがあります。Windows では、`Modelfile` という名前のファイルに `FROM qwen3.5:4b` と `PARAMETER num_ctx 16384` の 2 行を書いて保存し、1 行目と 3 行目を動かします。
+- **ダウンロードするもの**: モデルを動かすプログラム [llama.cpp](https://github.com/ggml-org/llama.cpp)（MIT、約 20 MB）と、モデル [Qwen3.5-4B](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF)（Apache-2.0、約 3 GB）です。どちらも決まった版だけを受け取り、SHA-256 が違えば捨てます。
+- **2 回目から**: ダウンロードはなく、ネットにつながっていなくても使えます。書いた言葉は、このコンピューターの外に出ません。
+- **置き場所**: `~/.osumium/ai`、Windows では `%LOCALAPPDATA%\osumium\ai` です。要らなくなったら、このフォルダを消します。別の場所にするには、環境変数 `OSUMIUM_AI_FOLDER` にフォルダを書きます。
+- **速さ**: はじめの 1 回は、AI が Osumium の書き方を読むので、数分かかります。読んだことは覚えておくので（同じフォルダに約 260 MB）、次からは、長くても 1 分ほどで書けることがほとんどです。空いているメモリが 5 GB ほどあると安心です。
 
-これで、`osumium write` と `osumium fix --ai` は、`osumium` という名前のこのモデルに聞きます。モデルはこのコンピューターの中で動くので、書いた言葉は外に出ません。メモリが足りなければ `qwen3.5:2b`、余裕があれば `qwen3.5:9b` に変えられます。
+ネットワークにつながるのは `osumium` コマンドだけで、つなぐのはこのダウンロードのときだけです。Osumium で書いたプログラムは、これからもネットワークにつながりません。
 
-ほかの AI を使うときは、質問を読んで答えを書き出すコマンドを、環境変数 `OSUMIUM_AI` に書きます。そちらが先に使われます。`claude -p` のようにインターネットの向こうで動く AI を選ぶと、書いた言葉はそこへ送られます。
+動くのは、Windows、Linux（x64 と ARM64）、Apple シリコンの Mac です。
+
+- **Intel の Mac** で動く AI は、まだ用意していません。下のように、ほかの AI を使ってください。
+- **Linux** では、Ubuntu 22.04 や Debian 12 か、それより新しいものが要ります。「始まりません」と出たら、`sudo apt install libgomp1 libssl3` のように、足りないものを入れます。
+- **Windows** で「始まりません」と出たら、Microsoft の [Visual C++ 再頒布可能パッケージ](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)を入れます。
+
+ほかの AI を使うときは、質問を読んで答えを書き出すコマンドを、環境変数 `OSUMIUM_AI` に書きます。そちらが先に使われ、ダウンロードはしません。たとえば [Ollama](https://ollama.com) のモデルなら `ollama run --think=false モデルの名前` です。`claude -p` のようにインターネットの向こうで動く AI を選ぶと、書いた言葉はそこへ送られます。
 
 ## 例
 
@@ -293,8 +303,9 @@ It shows:
 10 多い 多い
 ```
 
-- `=` makes a variable and also changes it. `定数` makes a constant.
+- `=` makes a variable and also changes it. `定数` makes a constant. A name never begins with a digit.
 - A condition is true or false: write `x != 0`, `名前 != ""` or `長さ(数) > 0`, and combine conditions with `かつ`, `または` and `否`. `1 < x <= 5` and `x in 数` work too.
+- One line for each number, as in a times table: `それぞれ 番号 を 1..9 から { 表示("3 × {番号} = {3 * 番号}") }`.
 - There are also `総数 > 0 の間 { … }`, `3回 繰り返す { … }`, `抜ける` and `次へ`.
 
 ## Functions, errors and tests

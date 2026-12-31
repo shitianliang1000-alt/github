@@ -26,7 +26,7 @@ These can change in any version. A program should not depend on them.
 
 ## When a meaning has to change
 
-A version has three numbers, such as `0.1.0`. The third grows when only mistakes are mended. The second grows when there is something new.
+A version has three numbers, such as `0.1.0`. The third grows when mistakes are mended, or when something small is added that leaves the meaning of existing programs as it is. The second grows when much is new.
 
 - **Before 1.0.0 (now)**: a meaning can change when the second number grows. [What's new](whatsnew.en.md) lists every such change, with what to write instead.
 - **From 1.0.0 on**: as long as the first number stays, programs that worked keep working. If a meaning has to change after all, it happens like this:

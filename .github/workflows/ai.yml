@@ -1,0 +1,74 @@
+name: The AI
+
+# `osumium write` downloads an AI the first time that somebody uses it
+# (compiler/engine.os). This does so on every kind of computer that there is
+# one for, lets it write programs, and looks at what they do (tests/ai.mjs).
+# That takes 3 GB for each, so it only runs when this has changed.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/ai.yml
+      - compiler/asking.os
+      - compiler/engine.os
+      - language/teaching.txt
+      - tests/ai.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the osumium command
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          # The first steps of bootstrap/build.sh, without the tests.
+          mkdir -p build
+          python3 bootstrap/osumium0.py compiler/core.os compiler/core.os build/stage1.wasm
+          node host/run.mjs --allow build/stage1.wasm compiler/core.os build/stage2.wasm
+          node host/run.mjs --allow build/stage2.wasm compiler/core.os build/stage3.wasm
+          node host/run.mjs --allow build/stage3.wasm compiler/main.os build/osumium.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osumium.wasm
+          path: build/osumium.wasm
+          if-no-files-found: error
+
+  ask:
+    name: Ask it on ${{ matrix.os }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: osumium.wasm
+          path: build
+      # The Macs here only have a stand-in for a graphics processor, and it takes
+      # about half a second for each word. Without it, the AI uses the processor.
+      - if: matrix.os == 'macos-latest'
+        run: echo LLAMA_ARG_DEVICE=none >> "$GITHUB_ENV"
+      - name: Let it write programs
+        timeout-minutes: 30
+        run: node tests/ai.mjs build/osumium.wasm

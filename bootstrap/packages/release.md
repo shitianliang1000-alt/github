@@ -1,6 +1,14 @@
-Osumium は、だれでも読めるプログラミング言語です。お金・単位・日付・CSV ファイルの計算を自分の言葉で書いて、まちがいに気づきながら動かせます。これが最初のリリースです。
+Osumium は、だれでも読めるプログラミング言語です。お金・単位・日付・CSV ファイルの計算を自分の言葉で書いて、まちがいに気づきながら動かせます。
 
-Osumium is a programming language that everyone can read. You write calculations with money, units, dates and CSV files in your own words, and mistakes are noticed before they do harm. This is the first release.
+Osumium is a programming language that everyone can read. You write calculations with money, units, dates and CSV files in your own words, and mistakes are noticed before they do harm.
+
+## 0.1.1 で新しいこと · New in 0.1.1
+
+- **ふつうの日本語にもっと近い文で書けます。** `点が60以上なら`、`点数を並べ替えて表示する`、`支出を多い順に並べて表にする`、`時刻を表示する` などが、そのまま動きます（[書き方](https://github.com/@REPO@/blob/@TAG@/docs/guide.ja.md#自然な書き方)）。
+- **ふつうの言葉からプログラムを作れます（試験的）。** `osumium write "7 の段の九九を見せてほしい"` と頼むと、自分のコンピューターの中で動く AI がプログラムを書きます。AI は、はじめて使うときに自動でダウンロードされます（約 3 GB）。Osumium をインストールしただけでは、ダウンロードされません。AI の答えはまちがうことがあるので、動かす前にプログラムを見せてたずねます。Intel の Mac で動く AI は、まだありません（[くわしく](https://github.com/@REPO@/blob/@TAG@/docs/ai.ja.md#自分のコンピューターの-ai)）。
+
+- **Japanese closer to how people write it.** Sentences such as `点が60以上なら` (if the points are 60 or more) and `点数を並べ替えて表示する` (sort the points and show them) run as they are.
+- **A program from ordinary words (experimental).** Ask `osumium write "show me the times table for 7"`, and an AI on your own computer writes the program. The AI is downloaded by itself the first time that you use it (about 3 GB), not when you install Osumium. It can be wrong, so you see the program and are asked before it runs. There is no AI for Macs with Intel yet ([more](https://github.com/@REPO@/blob/@TAG@/docs/ai.en.md#an-ai-on-your-own-computer)).
 
 ## ダウンロード · Download
 

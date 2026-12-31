@@ -3025,21 +3025,157 @@ es: se reescribió la forma natural de la manera habitual
 fr: la formulation naturelle a été réécrite de la manière habituelle
 pt: a forma natural foi reescrita do jeito habitual
 
-en: there is no AI to ask: OSUMIUM_AI is not set, and Ollama has no model named {}
-ja: 聞ける AI がありません: OSUMIUM_AI が設定されておらず、Ollama に {} という名前のモデルもありません
-zh: 没有可以询问的 AI：没有设置 OSUMIUM_AI，Ollama 中也没有名为 {} 的模型
-ko: 물어볼 AI가 없습니다: OSUMIUM_AI가 설정되어 있지 않고, Ollama에 {}라는 이름의 모델도 없습니다
-es: no hay ninguna IA a la que preguntar: OSUMIUM_AI no está definida y Ollama no tiene ningún modelo llamado {}
-fr: il n'y a pas d'IA à interroger : OSUMIUM_AI n'est pas définie et Ollama n'a pas de modèle nommé {}
-pt: não há IA para perguntar: OSUMIUM_AI não está definida e o Ollama não tem um modelo chamado {}
+en: Osumium uses an AI that runs on this computer. The first time, it is downloaded ({}).
+ja: このコンピューターの中で動く AI を使います。はじめに 1 回だけ、ダウンロードします（{}）。
+zh: Osumium 使用在这台电脑上运行的 AI。第一次使用时需要下载（{}）。
+ko: 이 컴퓨터에서 실행되는 AI를 사용합니다. 처음 한 번만 내려받습니다 ({}).
+es: Osumium usa una IA que funciona en este ordenador. La primera vez se descarga ({}).
+fr: Osumium utilise une IA qui tourne sur cet ordinateur. La première fois, elle est téléchargée ({}).
+pt: O Osumium usa uma IA que funciona neste computador. Na primeira vez, ela é baixada ({}).
 
-en: how to set one up on this computer: {}
-ja: このコンピューターに用意する方法: {}
-zh: 如何在这台电脑上准备一个：{}
-ko: 이 컴퓨터에 준비하는 방법: {}
-es: cómo preparar una en este ordenador: {}
-fr: comment en installer une sur cet ordinateur : {}
-pt: como preparar uma neste computador: {}
+en: It is kept in {}. If you stop the download, it goes on from there the next time.
+ja: {} に置きます。途中で止めても、次は続きから始まります。
+zh: 它保存在 {}。如果中途停止下载，下次会从那里继续。
+ko: {}에 보관합니다. 도중에 멈춰도 다음에는 이어서 받습니다.
+es: Se guarda en {}. Si detienes la descarga, la próxima vez continúa desde ahí.
+fr: Elle est gardée dans {}. Si vous arrêtez le téléchargement, il reprendra là la prochaine fois.
+pt: Ela fica em {}. Se você parar o download, da próxima vez ele continua de onde parou.
+
+en: downloading {} ({})…
+ja: {} をダウンロードしています（{}）…
+zh: 正在下载 {}（{}）…
+ko: {} 내려받는 중 ({})…
+es: descargando {} ({})…
+fr: téléchargement de {} ({})…
+pt: baixando {} ({})…
+
+en: ✓ the AI is ready
+ja: ✓ AI の用意ができました
+zh: ✓ AI 已准备好
+ko: ✓ AI가 준비되었습니다
+es: ✓ la IA está lista
+fr: ✓ l'IA est prête
+pt: ✓ a IA está pronta
+
+en: asking the AI on this computer ({}). This can take a few minutes…
+ja: このコンピューターの AI に聞いています（{}）。何分かかかることがあります…
+zh: 正在询问这台电脑上的 AI（{}）。可能需要几分钟…
+ko: 이 컴퓨터의 AI에게 묻는 중입니다 ({}). 몇 분 걸릴 수 있습니다…
+es: preguntando a la IA de este ordenador ({}). Puede tardar unos minutos…
+fr: question posée à l'IA de cet ordinateur ({}). Cela peut prendre quelques minutes…
+pt: perguntando à IA deste computador ({}). Isso pode levar alguns minutos…
+
+en: there is no ready-made AI for this computer ({})
+ja: このコンピューター（{}）で動く AI は、まだ用意されていません
+zh: 还没有适用于这台电脑（{}）的现成 AI
+ko: 이 컴퓨터({})에서 바로 쓸 수 있는 AI가 아직 없습니다
+es: todavía no hay una IA lista para este ordenador ({})
+fr: il n'y a pas encore d'IA prête pour cet ordinateur ({})
+pt: ainda não há uma IA pronta para este computador ({})
+
+en: another AI can be used, too: {}
+ja: ほかの AI も使えます: {}
+zh: 也可以使用其他 AI：{}
+ko: 다른 AI도 쓸 수 있습니다: {}
+es: también se puede usar otra IA: {}
+fr: on peut aussi utiliser une autre IA : {}
+pt: também é possível usar outra IA: {}
+
+en: cannot write in {}
+ja: {} に書き込めません
+zh: 无法写入 {}
+ko: {}에 쓸 수 없습니다
+es: no se puede escribir en {}
+fr: impossible d'écrire dans {}
+pt: não é possível gravar em {}
+
+en: there is not enough room for the AI in {}: it needs {}
+ja: AI を置く場所が {} に足りません。{} 要ります
+zh: {} 中空间不足，放不下 AI：需要 {}
+ko: {}에 AI를 둘 공간이 부족합니다. {} 필요합니다
+es: no hay espacio para la IA en {}: necesita {}
+fr: il n'y a pas assez de place pour l'IA dans {} : il faut {}
+pt: não há espaço para a IA em {}: ela precisa de {}
+
+en: the program that runs the AI could not be unpacked in {}
+ja: AI を動かすプログラムを {} に取り出せませんでした
+zh: 无法在 {} 中解压运行 AI 的程序
+ko: AI를 실행하는 프로그램을 {}에 풀지 못했습니다
+es: no se pudo desempaquetar en {} el programa que ejecuta la IA
+fr: le programme qui fait tourner l'IA n'a pas pu être décompressé dans {}
+pt: não foi possível descompactar em {} o programa que executa a IA
+
+en: the program that runs the AI does not start on this computer
+ja: AI を動かすプログラムが、このコンピューターでは始まりません
+zh: 运行 AI 的程序无法在这台电脑上启动
+ko: AI를 실행하는 프로그램이 이 컴퓨터에서 시작되지 않습니다
+es: el programa que ejecuta la IA no arranca en este ordenador
+fr: le programme qui fait tourner l'IA ne démarre pas sur cet ordinateur
+pt: o programa que executa a IA não inicia neste computador
+
+en: what it needs, and how to use another AI: {}
+ja: 要るものと、ほかの AI の使いかた: {}
+zh: 它需要什么，以及如何使用其他 AI：{}
+ko: 필요한 것과 다른 AI를 쓰는 방법: {}
+es: qué necesita y cómo usar otra IA: {}
+fr: ce qu'il lui faut, et comment utiliser une autre IA : {}
+pt: do que ele precisa e como usar outra IA: {}
+
+en: the download cannot be checked: sha256sum, shasum and openssl are all missing
+ja: ダウンロードしたものを確かめられません（sha256sum、shasum、openssl のどれもありません）
+zh: 无法校验下载的文件：sha256sum、shasum 和 openssl 都不存在
+ko: 내려받은 파일을 확인할 수 없습니다. sha256sum, shasum, openssl이 모두 없습니다
+es: no se puede comprobar la descarga: faltan sha256sum, shasum y openssl
+fr: impossible de vérifier le téléchargement : sha256sum, shasum et openssl sont tous absents
+pt: não é possível verificar o download: sha256sum, shasum e openssl estão todos ausentes
+
+en: the download is not the file that it should be, so it was deleted. Run the same command again
+ja: ダウンロードしたものが、あるはずのファイルと違うので消しました。もう一度、同じコマンドを動かしてください
+zh: 下载的文件与应有的文件不符，已删除。请再次运行同一命令
+ko: 내려받은 파일이 있어야 할 파일과 달라서 지웠습니다. 같은 명령을 다시 실행하십시오
+es: la descarga no es el archivo que debería ser, así que se borró. Ejecuta otra vez el mismo comando
+fr: le fichier téléchargé n'est pas celui attendu, il a donc été supprimé. Relancez la même commande
+pt: o arquivo baixado não é o que deveria ser, por isso foi apagado. Execute o mesmo comando de novo
+
+en: downloading needs curl or wget
+ja: ダウンロードには curl か wget が必要です
+zh: 下载需要 curl 或 wget
+ko: 내려받으려면 curl이나 wget이 필요합니다
+es: para descargar se necesita curl o wget
+fr: le téléchargement nécessite curl ou wget
+pt: para baixar, é preciso ter curl ou wget
+
+en: there is no connection to {}. The AI has to be downloaded once; after that it works without a network
+ja: {} につながりません。AI は 1 回だけダウンロードが要ります。そのあとは、ネットにつながっていなくても使えます
+zh: 无法连接到 {}。AI 需要下载一次；之后没有网络也能使用
+ko: {}에 연결할 수 없습니다. AI는 한 번만 내려받으면 되고, 그다음에는 네트워크 없이도 쓸 수 있습니다
+es: no hay conexión con {}. La IA se descarga una sola vez; después funciona sin red
+fr: pas de connexion à {}. L'IA doit être téléchargée une fois ; ensuite elle fonctionne sans réseau
+pt: não há conexão com {}. A IA precisa ser baixada uma vez; depois funciona sem rede
+
+en: the download could not be written in {}. Is the disk full?
+ja: ダウンロードしたものを {} に書き込めませんでした。ディスクがいっぱいではありませんか
+zh: 无法把下载的内容写入 {}。磁盘满了吗？
+ko: 내려받은 것을 {}에 쓰지 못했습니다. 디스크가 가득 찼습니까?
+es: no se pudo escribir la descarga en {}. ¿Está lleno el disco?
+fr: le téléchargement n'a pas pu être écrit dans {}. Le disque est-il plein ?
+pt: não foi possível gravar o download em {}. O disco está cheio?
+
+en: {} does not give out the file now. Try again later
+ja: {} から、いまはファイルを受け取れません。あとでもう一度試してください
+zh: {} 现在不提供该文件。请稍后再试
+ko: {}에서 지금은 파일을 받을 수 없습니다. 나중에 다시 해 보십시오
+es: {} no entrega el archivo ahora. Inténtalo más tarde
+fr: {} ne donne pas le fichier pour l'instant. Réessayez plus tard
+pt: {} não está fornecendo o arquivo agora. Tente de novo mais tarde
+
+en: the download stopped ({}). Run the same command again: it goes on from there
+ja: ダウンロードが途中で止まりました（{}）。もう一度、同じコマンドを動かすと、続きから始まります
+zh: 下载中断（{}）。再次运行同一命令，会从那里继续
+ko: 내려받기가 멈췄습니다 ({}). 같은 명령을 다시 실행하면 이어서 받습니다
+es: la descarga se detuvo ({}). Ejecuta otra vez el mismo comando y continuará desde ahí
+fr: le téléchargement s'est arrêté ({}). Relancez la même commande : il reprendra là
+pt: o download parou ({}). Execute o mesmo comando de novo: ele continua de onde parou
 
 en: the AI wrote no program, but this:
 ja: AI はプログラムを書かず、こう答えました:
@@ -3989,21 +4125,21 @@ es: busca errores sin ejecutar nada, en estos archivos o en todos los programas 
 fr: cherche les erreurs sans rien exécuter, dans ces fichiers ou dans tous les programmes de ce dossier
 pt: procura erros sem executar nada, nestes arquivos ou em todos os programas desta pasta
 
-en: makes a program of ordinary words (or of a file with them) with an AI on your computer, shows it and what it could do, and asks before it runs; -o also saves it
-ja: ふつうの言葉（または、それを書いたファイル）を、手元の AI でプログラムにします。プログラムと、それにできることを見せて、動かす前にたずねます。-o で保存もします
-zh: 用您电脑上的 AI 把平常的话（或写有这些话的文件）变成程序，显示程序和它能做的事，运行之前先询问；-o 同时保存
-ko: 평소에 쓰는 말(또는 그것을 적은 파일)을 컴퓨터의 AI로 프로그램으로 만듭니다. 프로그램과 할 수 있는 일을 보여 주고, 실행하기 전에 묻습니다. -o는 저장도 합니다
-es: convierte palabras corrientes (o un archivo con ellas) en un programa con una IA de tu ordenador, lo muestra junto con lo que podría hacer y pregunta antes de ejecutarlo; -o además lo guarda
-fr: fait un programme à partir de mots ordinaires (ou d'un fichier qui les contient) avec une IA de votre ordinateur, le montre avec ce qu'il pourrait faire et demande avant de l'exécuter ; -o l'enregistre aussi
-pt: faz um programa a partir de palavras comuns (ou de um arquivo com elas) com uma IA no seu computador, mostra-o e o que ele poderia fazer, e pergunta antes de executar; -o também o salva
+en: makes a program of ordinary words (or of a file with them) with an AI on your computer (about 3 GB, downloaded the first time), shows it and what it could do, and asks before it runs; -o also saves it
+ja: ふつうの言葉（または、それを書いたファイル）を、手元の AI（はじめに約 3 GB をダウンロードします）でプログラムにします。プログラムと、それにできることを見せて、動かす前にたずねます。-o で保存もします
+zh: 用您电脑上的 AI（第一次使用时下载，约 3 GB）把平常的话（或写有这些话的文件）变成程序，显示程序和它能做的事，运行之前先询问；-o 同时保存
+ko: 평소에 쓰는 말(또는 그것을 적은 파일)을 컴퓨터의 AI(처음에 약 3 GB를 내려받습니다)로 프로그램으로 만듭니다. 프로그램과 할 수 있는 일을 보여 주고, 실행하기 전에 묻습니다. -o는 저장도 합니다
+es: convierte palabras corrientes (o un archivo con ellas) en un programa con una IA de tu ordenador (unos 3 GB, que se descargan la primera vez), lo muestra junto con lo que podría hacer y pregunta antes de ejecutarlo; -o además lo guarda
+fr: fait un programme à partir de mots ordinaires (ou d'un fichier qui les contient) avec une IA de votre ordinateur (environ 3 Go, téléchargés la première fois), le montre avec ce qu'il pourrait faire et demande avant de l'exécuter ; -o l'enregistre aussi
+pt: faz um programa a partir de palavras comuns (ou de um arquivo com elas) com uma IA no seu computador (cerca de 3 GB, baixados na primeira vez), mostra-o e o que ele poderia fazer, e pergunta antes de executar; -o também o salva
 
-en: mends mistakes and shows what changes: --write saves it, -o writes it to another file, --standard also writes natural wording the usual way, --ai asks an AI to mend the rest (the command in OSUMIUM_AI)
-ja: まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファイルに書きます。--standard は、自然な書き方もいつもの書き方に直します。--ai は、残りを AI に直させます（OSUMIUM_AI のコマンドを使います）
-zh: 改正错误并显示改动：--write 保存，-o 写到另一个文件，--standard 还会把自然的说法改成通常的写法，--ai 让 AI 改正其余的错误（使用 OSUMIUM_AI 中的命令）
-ko: 잘못을 고치고 바뀌는 곳을 보여 줍니다. --write는 저장하고, -o는 다른 파일에 씁니다. --standard는 자연스러운 표현도 보통 쓰는 방식으로 바꿉니다. --ai는 나머지를 AI에게 고치게 합니다 (OSUMIUM_AI의 명령을 씁니다)
-es: corrige los errores y muestra lo que cambia: --write lo guarda, -o lo escribe en otro archivo, --standard pasa además las frases naturales a la forma habitual, --ai pide a una IA que corrija el resto (el comando de OSUMIUM_AI)
-fr: corrige les erreurs et montre ce qui change : --write l'enregistre, -o l'écrit dans un autre fichier, --standard écrit aussi les tournures naturelles de la façon habituelle, --ai demande à une IA de corriger le reste (la commande de OSUMIUM_AI)
-pt: corrige os erros e mostra o que muda: --write salva, -o grava em outro arquivo, --standard também escreve as frases naturais do modo habitual, --ai pede a uma IA que corrija o resto (o comando em OSUMIUM_AI)
+en: mends mistakes and shows what changes: --write saves it, -o writes it to another file, --standard also writes natural wording the usual way, --ai asks an AI to mend the rest
+ja: まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファイルに書きます。--standard は、自然な書き方もいつもの書き方に直します。--ai は、残りを AI に直させます
+zh: 改正错误并显示改动：--write 保存，-o 写到另一个文件，--standard 还会把自然的说法改成通常的写法，--ai 让 AI 改正其余的错误
+ko: 잘못을 고치고 바뀌는 곳을 보여 줍니다. --write는 저장하고, -o는 다른 파일에 씁니다. --standard는 자연스러운 표현도 보통 쓰는 방식으로 바꿉니다. --ai는 나머지를 AI에게 고치게 합니다
+es: corrige los errores y muestra lo que cambia: --write lo guarda, -o lo escribe en otro archivo, --standard pasa además las frases naturales a la forma habitual, --ai pide a una IA que corrija el resto
+fr: corrige les erreurs et montre ce qui change : --write l'enregistre, -o l'écrit dans un autre fichier, --standard écrit aussi les tournures naturelles de la façon habituelle, --ai demande à une IA de corriger le reste
+pt: corrige os erros e mostra o que muda: --write salva, -o grava em outro arquivo, --standard também escreve as frases naturais do modo habitual, --ai pede a uma IA que corrija o resto
 
 en: runs the tests of these files, or of all programs in this folder
 ja: ファイルの中のテストを動かします。ファイルを書かなければ、このフォルダのすべてのプログラムのテストを動かします

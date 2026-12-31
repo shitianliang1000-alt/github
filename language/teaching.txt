@@ -145,8 +145,9 @@ print(‹total›, ‹word›, ‹answer›)
 10 ‹many› ‹many›
 ```
 
-- `=` makes a variable and also changes it. ⟦let⟧ makes a constant.
+- `=` makes a variable and also changes it. ⟦let⟧ makes a constant. A name never begins with a digit.
 - A condition is true or false: write `x != 0`, `‹name› != ""` or ⟦len(‹numbers›) > 0⟧, and combine conditions with ⟦and⟧, ⟦or⟧ and ⟦not⟧. `1 < x <= 5` and ⟦x in ‹numbers›⟧ work too.
+- One line for each number, as in a times table: ⟦for ‹number› in 1..9 { print("3 × {‹number›} = {3 * ‹number›}") }⟧.
 - There are also ⟦while ‹total› > 0 { … }⟧, ⟦repeat 3 { … }⟧, ⟦break⟧ and ⟦continue⟧.
 
 ## Functions, errors and tests

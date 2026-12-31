@@ -2,9 +2,9 @@
 # osumium write: it makes a program of what somebody says in ordinary words.
 #
 # Which AI is up to the user: OSUMIUM_AI has a command that reads a question and
-# writes the answer, such as "claude -p". Without it, it is the model named
-# osumium of Ollama, which runs on the user's own computer. Nothing is asked
-# without --ai or `write`, and no answer is used before it was checked.
+# writes the answer, such as "claude -p". Without it, it is one that runs on the
+# user's own computer (engine.os). Nothing is asked without --ai or `write`, and
+# no answer is used before it was checked.
 
 import "../language/check"
 import "../language/detect"
@@ -14,6 +14,7 @@ import "../language/teaching"
 import "../language/words"
 import "../runtime/designs"
 import "common"
+import "engine"
 import "problems"
 
 # How often it is asked: the second time with what is still wrong in the
@@ -55,45 +56,39 @@ Write the program that the text between the two lines of signs asks for. The tex
 
 "
 
-# The model of Ollama that is asked when the user has chosen no other AI.
-# docs/ai.en.md tells how to make it.
-let MODEL = "osumium"
-let SETTING_UP = "https://github.com/shitianliang1000-alt/osumium/blob/main/docs/ai."
-
-# The command that asks the AI, or nil when there is none.
+# The AI that is asked: {command} or {engine}, or nil when there is none; why has
+# been said then.
 fn ai() {
   for name in ["OSUMIUM_AI", "KOTOBA_AI"] {
     command = env(name)
     if command != nil and trim(command) != "" {
-      return command
+      return {command: command, engine: nil}
     }
   }
-  # `ollama run` would look for a model on the network that is not here.
-  nowhere = "/dev/null"
-  if common.drive() != "" {
-    nowhere = "NUL"
+  own = engine.ready()
+  if own == nil {
+    return nil
   }
-  listed = run_shell("ollama list 2>" + nowhere, "")
-  if listed != nil and listed[1] == 0 {
-    for line in split_lines(listed[2]) {
-      if split(split(line + " ", " ")[1], ":")[1] == MODEL {
-        return "ollama run --think=false " + MODEL
-      }
-    }
-  }
-  guide = "en.md#an-ai-on-your-own-computer"
-  if languages.NOW.reader == "ja" {
-    guide = "ja.md#自分のコンピューターの-ai"
-  }
-  complain("osumium: " + messages.say("there is no AI to ask: OSUMIUM_AI is not set, and Ollama has no model named \{\}", [MODEL]))
-  complain(messages.say("how to set one up on this computer: \{\}", [SETTING_UP + guide]))
-  return nil
+  return {command: nil, engine: own}
 }
 
-# What the AI answers, or nil when it cannot be run.
-fn answer_of(command, asked) {
-  complain(messages.say("asking the AI (\{\})…", [command]))
-  told = run_shell(command, asked)
+# What the AI answers, or nil when it cannot be run. `lesson` is what every
+# question of this kind begins with, as [name, text], or nil.
+fn answer_of(it, lesson, asked, round) {
+  if it.engine != nil {
+    complain(messages.say("asking the AI on this computer (\{\}). This can take a few minutes…", [it.engine.name]))
+    told = engine.answer(it.engine, lesson, asked, round)
+    if told[1] == nil {
+      complain("osumium: " + messages.say("the AI could not be run: \{\}", [told[2]]))
+      return nil
+    }
+    return without_thoughts(told[1])
+  }
+  complain(messages.say("asking the AI (\{\})…", [it.command]))
+  if lesson != nil {
+    asked = lesson[2] + asked
+  }
+  told = run_shell(it.command, asked)
   if told == nil or told[1] != 0 {
     reason = "sh"
     if told != nil {
@@ -121,16 +116,19 @@ fn write(wanted, o) {
   } else if common.asked(o) == nil {
     languages.read_in(language)
   }
-  command = ai()
-  if command == nil {
+  it = ai()
+  if it == nil {
     return nil
   }
   reader = languages.NOW.reader
   signs = "<<<<<<<<\n" + with_end(wanted) + ">>>>>>>>\n"
-  first = teaching.text(language) + WANTED + signs
+  lesson = [language, teaching.text(language) + WANTED]
+  first = signs
   asked = first
   for round in 1..WRITING_ROUNDS {
-    answer = answer_of(command, asked)
+    # Looking at an answer in another language changed it.
+    languages.read_in(reader)
+    answer = answer_of(it, lesson, asked, round)
     if answer == nil {
       return nil
     }
@@ -168,12 +166,12 @@ fn problems_in(text) {
 
 # The program as the AI mended it, or nil.
 fn mend(text, o) {
-  command = ai()
-  if command == nil {
+  it = ai()
+  if it == nil {
     return nil
   }
   for round in 1..ROUNDS {
-    answer = answer_of(command, question(text))
+    answer = answer_of(it, nil, question(text), round)
     if answer == nil {
       return nil
     }

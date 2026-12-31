@@ -169,7 +169,7 @@ async function testShell() {
     const first = await install(home, linux);
     want(first.code === 0, first.all);
     want(first.out.includes("Downloading Osumium for linux-x64…"), first.all);
-    want(first.out.includes(`Installed Osumium 0.1.0 in ${home}/.osumium/bin`), first.all);
+    want(first.out.includes(`Installed Osumium 0.1.1 in ${home}/.osumium/bin`), first.all);
     want(first.out.includes("Try it:"), first.all);
     want(osumium(join(home, ".osumium/bin/osumium"), "eval", "1500 W * 3 h -> kWh") === "4.5 kWh", "4.5 kWh");
     want(count(join(home, ".zshrc")) === 1, "one line in .zshrc");

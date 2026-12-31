@@ -2,7 +2,7 @@
 
 === how the command is used
 $ osumium --help
-Osumium 0.1.0
+Osumium 0.1.1
 
   osumium FILE [ARGUMENTS]
       runs a program: .os, .py or .c
@@ -18,11 +18,11 @@ Osumium 0.1.0
   osumium fix FILE [--write] [-o OUTPUT] [--standard] [--ai]
       mends mistakes and shows what changes: --write saves it, -o writes it
       to another file, --standard also writes natural wording the usual way,
-      --ai asks an AI to mend the rest (the command in OSUMIUM_AI)
+      --ai asks an AI to mend the rest
   osumium write WORDS [-o OUTPUT]
       makes a program of ordinary words (or of a file with them) with an AI
-      on your computer, shows it and what it could do, and asks before it
-      runs; -o also saves it
+      on your computer (about 3 GB, downloaded the first time), shows it and
+      what it could do, and asks before it runs; -o also saves it
   osumium test [FILES]
       runs the tests of these files, or of all programs in this folder
   osumium explain FILE
@@ -53,7 +53,7 @@ Options, to be written before FILE:
 Exit codes: 1 a mistake or a failed test, 2 used the wrong way, 3 not allowed
 The guide: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/guide.en.md
 $ osumium --lang ja help
-Osumium 0.1.0
+Osumium 0.1.1
 
   osumium ファイル [引数…]
       プログラムを動かします（.os、.py、.c）
@@ -69,11 +69,11 @@ Osumium 0.1.0
   osumium fix ファイル [--write] [-o 出力] [--standard] [--ai]
       まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファ
       イルに書きます。--standard は、自然な書き方もいつもの書き方に直しま
-      す。--ai は、残りを AI に直させます（OSUMIUM_AI のコマンドを使います）
+      す。--ai は、残りを AI に直させます
   osumium write 言葉 [-o 出力]
-      ふつうの言葉（または、それを書いたファイル）を、手元の AI でプログラムに
-      します。プログラムと、それにできることを見せて、動かす前にたずねま
-      す。-o で保存もします
+      ふつうの言葉（または、それを書いたファイル）を、手元の AI（はじめに約 3
+      GB をダウンロードします）でプログラムにします。プログラムと、それにでき
+      ることを見せて、動かす前にたずねます。-o で保存もします
   osumium test [ファイル…]
       ファイルの中のテストを動かします。ファイルを書かなければ、このフォルダの
       すべてのプログラムのテストを動かします
@@ -128,8 +128,7 @@ $ osumium --lang es help fix run
 osumium fix ARCHIVO [--write] [-o SALIDA] [--standard] [--ai]
   corrige los errores y muestra lo que cambia: --write lo guarda, -o lo
   escribe en otro archivo, --standard pasa además las frases naturales a la
-  forma habitual, --ai pide a una IA que corrija el resto (el comando de
-  OSUMIUM_AI)
+  forma habitual, --ai pide a una IA que corrija el resto
 
 osumium ARCHIVO [ARGUMENTOS]
   ejecuta un programa: .os, .py o .c

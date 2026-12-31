@@ -67,8 +67,10 @@ const start = program.endsWith(".wasm")
 const env = {
   ...process.env, LANG: "C", LC_ALL: "C", TZ: "UTC", OSUMIUM_TEST: "a value of the environment",
   OSUMIUM_CACHE: "off",
+  // No test downloads an AI from the network (tests/ai.mjs does).
+  OSUMIUM_AI_LIST: "nowhere.txt", OSUMIUM_AI_FOLDER: "ai",
 };
-for (const name of ["OSUMIUM_MESSAGES", "KOTOBA_LANG", "FORCE_COLOR", "NO_COLOR"]) delete env[name];
+for (const name of ["OSUMIUM_MESSAGES", "KOTOBA_LANG", "FORCE_COLOR", "NO_COLOR", "OSUMIUM_AI", "KOTOBA_AI"]) delete env[name];
 
 // A line of a test file as a person reads it: with "" around words with
 // spaces.
@@ -159,7 +161,9 @@ function show(name, folder) {
 // The folders of a test as the tests write them. The top is C:/ on Windows.
 function shortened(text, folder) {
   const names = [[folder, "/here"], [dirname(folder), "/around"], [`(${parse(folder).root}`, "(/"]];
-  return names.reduce((t, [path, name]) => t.replaceAll(path.replaceAll("\\", "/"), name), text);
+  return names.reduce((t, [path, name]) => t.replaceAll(path.replaceAll("\\", "/"), name), text)
+    // The kind of this computer.
+    .replace(/([(（])(linux|macos|windows)-(x64|arm64)([)）])/g, "$1KIND$4");
 }
 
 async function runTest(test) {

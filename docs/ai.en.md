@@ -28,6 +28,8 @@ Run `osumium help ai` before you write one, and `osumium check FILE` after that.
 
 ## An AI on your own computer
 
+This is experimental: how it is used, and which AI it is, may still change.
+
 There is a way without copying and pasting. Say after `osumium write` what you want, in ordinary words:
 
 ```sh
@@ -37,7 +39,7 @@ osumium write "show me the times table for 7"
 The AI writes the program, Osumium checks it, and then you see this (the program is an example, written for this page):
 
 ```text
-asking the AI (ollama run --think=false osumium)…
+asking the AI on this computer (Qwen3.5-4B). This can take a few minutes…
 An AI wrote this program. Read it before you run it:
 
 # The times table for 7
@@ -69,21 +71,29 @@ What an AI answers may be wrong, above all when the model is small. So this is w
 
 Write a longer wish into a file, and use `osumium write wish.txt`. For a CSV file, write where it is, and copy the line with the names of its columns. The AI gets only the words that you wrote and the [text below](#the-text-for-the-ai), not what is in your CSV files.
 
-### Setting it up
+### The first time
 
-Install [Ollama](https://ollama.com/download), and run these three lines once in a terminal. The model takes about 3.4 GB, and the computer should have 8 GB of memory or more.
+There is nothing to set up. The first time that you use `osumium write`, the AI is downloaded by itself. It has about 3 GB, so begin on a network where that does not matter, such as Wi-Fi.
 
-```sh
-ollama pull qwen3.5:4b
-printf 'FROM qwen3.5:4b\nPARAMETER num_ctx 16384\n' > Modelfile
-ollama create osumium -f Modelfile
+```text
+Osumium uses an AI that runs on this computer. The first time, it is downloaded (3.1 GB).
+It is kept in /home/you/.osumium/ai. If you stop the download, it goes on from there the next time.
 ```
 
-The second line says how much the AI can read at once. With what Ollama takes by itself, the text below may be cut off. On Windows, write the two lines `FROM qwen3.5:4b` and `PARAMETER num_ctx 16384` into a file named `Modelfile`, and run the first and the third line.
+- **What is downloaded:** [llama.cpp](https://github.com/ggml-org/llama.cpp), the program that runs models (MIT, about 20 MB), and the model [Qwen3.5-4B](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF) (Apache-2.0, about 3 GB). Osumium takes one fixed version of each, and throws away what does not have the right SHA-256.
+- **From the second time on** nothing is downloaded, and it works without a network. What you write does not leave your computer.
+- **Where it is:** `~/.osumium/ai`, or `%LOCALAPPDATA%\osumium\ai` on Windows. Delete this folder when you no longer want it. To keep it elsewhere, set the environment variable `OSUMIUM_AI_FOLDER` to a folder.
+- **How fast it is:** the first program takes some minutes, because the AI reads how Osumium is written. It keeps what it has read (about 260 MB in the same folder), so the next ones mostly take less than a minute. About 5 GB of free memory is good to have.
 
-From then on, `osumium write` and `osumium fix --ai` ask this model, which is named `osumium`. It runs on your computer, so what you write does not leave it. With less memory, take `qwen3.5:2b`, and with more, `qwen3.5:9b`.
+Only the `osumium` command uses the network, and only for this download. Programs written in Osumium still cannot reach any network.
 
-For another AI, set the environment variable `OSUMIUM_AI` to a command that reads a question and prints an answer. It is used first. With an AI on the internet, such as `claude -p`, your words are sent there.
+There is an AI for Windows, for Linux (x64 and ARM64) and for Macs with Apple silicon.
+
+- **Macs with Intel** have none yet. Use another AI there, as below.
+- **Linux** has to be Ubuntu 22.04, Debian 12 or something newer. If it “does not start”, install what is missing, as in `sudo apt install libgomp1 libssl3`.
+- **Windows:** if it “does not start”, install Microsoft's [Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
+
+For another AI, set the environment variable `OSUMIUM_AI` to a command that reads a question and prints an answer. It is used first, and nothing is downloaded. For a model of [Ollama](https://ollama.com), that is `ollama run --think=false NAME`. With an AI on the internet, such as `claude -p`, your words are sent there.
 
 ## An example
 
@@ -293,8 +303,9 @@ rice expensive
 10 many many
 ```
 
-- `=` makes a variable and also changes it. `let` makes a constant.
+- `=` makes a variable and also changes it. `let` makes a constant. A name never begins with a digit.
 - A condition is true or false: write `x != 0`, `name != ""` or `len(numbers) > 0`, and combine conditions with `and`, `or` and `not`. `1 < x <= 5` and `x in numbers` work too.
+- One line for each number, as in a times table: `for number in 1..9 { print("3 × {number} = {3 * number}") }`.
 - There are also `while total > 0 { … }`, `repeat 3 { … }`, `break` and `continue`.
 
 ## Functions, errors and tests

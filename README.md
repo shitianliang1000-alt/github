@@ -141,7 +141,7 @@ osumium
 | `osumium check ファイル.os` | 実行せずに間違いを探す（定義されていない名前、権限の宣言漏れなど） |
 | `osumium explain ファイル.os` | 何をするプログラムかを説明する（権限・作用・単位・テスト） |
 | `osumium fix ファイル.os` | 間違いを直す（名前の書き間違い、権限の宣言漏れなど。`--ai` で AI にも頼める） |
-| `osumium write "してほしいこと"` | ふつうの言葉を、手元の AI でプログラムにする（[用意のしかた](docs/ai.ja.md#自分のコンピューターの-ai)） |
+| `osumium write "してほしいこと"` | ふつうの言葉を、手元の AI でプログラムにする（試験的。はじめの 1 回だけ、AI を約 3 GB ダウンロードする。[くわしく](docs/ai.ja.md#自分のコンピューターの-ai)） |
 | `osumium translate ファイル.os --to en` | ほかの言葉に訳す（ja, en, zh, ko, es, fr, pt） |
 | `osumium eval "1500 W * 3 h -> kWh"` | 式をすぐに計算する |
 | `osumium help 表示` | 関数やキーワードの説明を見る |
