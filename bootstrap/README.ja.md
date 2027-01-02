@@ -96,6 +96,8 @@ Debian と Ubuntu の `.deb`、プレイグラウンドです。プレイグラ�
 sh bootstrap/packages/macos/pack.sh dist
 ```
 
+Windows と macOS のファイルには、鍵があれば署名します。鍵の用意のしかたは [SIGNING.ja.md](SIGNING.ja.md) にあります。
+
 ## 中身
 
 | ファイル | すること |

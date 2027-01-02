@@ -24,15 +24,15 @@ Nothing else has to be installed. “Osumium” opens the playground, a page in 
 
 ### はじめて開くとき · Opening it for the first time
 
-ファイルには、まだ開発元の署名がありません。そのため Windows と macOS は、はじめて開くときに止めて確かめます。
+@windows-unsigned@ - **Windows:** 開発元の署名がまだないので、止めて確かめます。「Windows によって PC が保護されました」と出たら、「詳細情報」を押し、「実行」を押します。
+@windows-signed@ - **Windows:** 開発元の署名があります。新しい版が出てしばらくは、それでも「Windows によって PC が保護されました」と出ることがあります。「詳細情報」を押し、「発行元」に名前が出ているのを確かめてから、「実行」を押します。
+@macos-unsigned@ - **macOS:** 開発元の署名がまだないので、止めて確かめます。「完了」を押してから、「システム設定」の「プライバシーとセキュリティ」を開き、下の方の「このまま開く」を押します。
+@macos-signed@ - **macOS:** 開発元の署名があり、Apple の確認も済んでいます。インターネットからダウンロードしたものだと出たら、「開く」を押します。
 
-- **Windows:** 「Windows によって PC が保護されました」と出たら、「詳細情報」を押し、「実行」を押します。
-- **macOS:** 「完了」を押してから、「システム設定」の「プライバシーとセキュリティ」を開き、下の方の「このまま開く」を押します。
-
-The files do not carry a developer's signature yet, so Windows and macOS stop when they are opened for the first time.
-
-- **Windows:** at “Windows protected your PC”, press “More info”, then “Run anyway”.
-- **macOS:** press “Done”, open Privacy & Security in System Settings, and press “Open Anyway” further down.
+@windows-unsigned@ - **Windows:** there is no developer's signature yet, so Windows stops to ask. At “Windows protected your PC”, press “More info”, then “Run anyway”.
+@windows-signed@ - **Windows:** the developer has signed it. For some time after a new version Windows may still say “Windows protected your PC”. Press “More info”, see that “Publisher” has a name, then press “Run anyway”.
+@macos-unsigned@ - **macOS:** there is no developer's signature yet, so macOS stops to ask. Press “Done”, open Privacy & Security in System Settings, and press “Open Anyway” further down.
+@macos-signed@ - **macOS:** the developer has signed it and Apple has checked it. When macOS says that it was downloaded from the internet, press “Open”.
 
 ### ターミナルから · From a terminal
 

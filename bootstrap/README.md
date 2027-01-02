@@ -102,6 +102,10 @@ macOS is made on a Mac, from what is in `dist`:
 sh bootstrap/packages/macos/pack.sh dist
 ```
 
+What is for Windows and macOS is signed if there are keys for it, which
+[SIGNING.ja.md](SIGNING.ja.md) says how to get (in Japanese). Without them it
+is made unsigned.
+
 ## The parts
 
 | file | what it does |

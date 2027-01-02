@@ -2,7 +2,7 @@
 ; NSIS (https://nsis.sourceforge.io):
 ;
 ;   makensis -DVERSION=0.1.1 -DOUT=FILE.exe -DFROM=FOLDER -DPAGE=FILE.html
-;            -DICON=FILE.ico -DSIDE=FILE.bmp windows.nsi
+;            -DICON=FILE.ico -DSIDE=FILE.bmp [-DSIGN=COMMAND] windows.nsi
 ;
 ; It puts Osumium where install.ps1 puts it, for the person who runs it, and so
 ; asks for no rights of an administrator: the command goes to
@@ -25,6 +25,10 @@ SetCompressorDictSize 32
 
 Name "Osumium"
 OutFile "${OUT}"
+; The uninstaller is a program of its own, which Windows asks about too.
+!ifdef SIGN
+  !uninstfinalize '${SIGN} "%1"' = 0
+!endif
 InstallDir "$LOCALAPPDATA\osumium"
 RequestExecutionLevel user
 BrandingText "Osumium ${VERSION}"

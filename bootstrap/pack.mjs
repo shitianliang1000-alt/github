@@ -33,6 +33,10 @@
 // The disk image for macOS can only be made on a Mac, out of two archives and
 // the page: packages/macos/pack.sh.
 //
+// What is for Windows is signed if there is something to sign with
+// (packages/sign.mjs). OUT then has the file signed-windows.txt as well, which
+// says so to release.yml and is not for anyone to download.
+//
 // This runs on Linux. Node.js comes from nodejs.org: its version and the
 // checksums of its files are below. For new ones look into SHASUMS256.txt
 // there. To make osumium.exe, this has to run with the same version.
@@ -48,6 +52,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { bmp, ico } from "./packages/icon.mjs";
+import { prepare, sign } from "./packages/sign.mjs";
 
 const NODE = "26.15.1";
 const SYSTEMS = {
@@ -103,8 +108,15 @@ if (!out || unknown.length > 0) {
 }
 
 const work = mkdtempSync(join(tmpdir(), "osumium-pack-"));
+let signer = null;
 try {
   mkdirSync(out, { recursive: true });
+  rmSync(resolve(out, "signed-windows.txt"), { force: true });
+  if (wanted.length === 0 || wanted.some((target) => target === "exe" || target.startsWith("windows"))) {
+    signer = prepare(work);
+    console.log({ real: "Signing for Windows", trial: "Signing for Windows, as a trial" }[signer] ?? "Not signing for Windows");
+    if (signer) writeFileSync(resolve(out, "signed-windows.txt"), `${signer}\n`);
+  }
   for (const target of wanted.length > 0 ? wanted : TARGETS) (PACKAGES[target] ?? pack)(target);
 } finally {
   rmSync(work, { recursive: true });
@@ -267,8 +279,12 @@ function packWindows() {
   const file = "osumium-windows-x64.exe";
   execFileSync("makensis", [
     "-V2", "-WX", `-DVERSION=${version}`, `-DOUT=${resolve(out, file)}`, `-DFROM=${folder}`, `-DPAGE=${thePage()}`,
-    `-DICON=${icon}`, `-DSIDE=${side}`, join(root, "bootstrap/packages/windows.nsi"),
+    `-DICON=${icon}`, `-DSIDE=${side}`,
+    // NSIS signs the uninstaller on the way, before it goes into the installer.
+    ...(signer ? [`-DSIGN="${process.execPath}" "${join(root, "bootstrap/packages/sign.mjs")}"`] : []),
+    join(root, "bootstrap/packages/windows.nsi"),
   ], { stdio: ["ignore", "inherit", "inherit"] });
+  if (signer) sign(resolve(out, file));
   finish(file);
 }
 
@@ -299,6 +315,7 @@ function putInside(node, output) {
   if (process.versions.node !== NODE) {
     throw new Error(`osumium.exe can only be made with Node.js ${NODE}, and this is ${process.versions.node}`);
   }
+  takeSignatureOff(node);
   const main = join(work, "inside.cjs");
   const settings = join(work, "inside.json");
   writeFileSync(main, INSIDE);
@@ -306,4 +323,22 @@ function putInside(node, output) {
     main, executable: node, output, disableExperimentalSEAWarning: true, useSnapshot: false, useCodeCache: false,
   }));
   execFileSync(process.execPath, ["--build-sea", settings], { stdio: ["ignore", "ignore", "inherit"] });
+  if (signer) sign(output);
+}
+
+// Node.js is signed by those who make it. That signature is not good any more
+// once something else is inside, and being in the middle of the file by then, it
+// keeps ours out. It is the last thing in the file, and the header has its
+// place and its size: https://learn.microsoft.com/windows/win32/debug/pe-format
+function takeSignatureOff(file) {
+  const bytes = readFileSync(file);
+  const header = bytes.readUInt32LE(0x3c) + 24;
+  if (bytes.readUInt16LE(header) !== 0x20b) throw new Error(`${file} is not a 64-bit program for Windows`);
+  const entry = header + 112 + 4 * 8;
+  const start = bytes.readUInt32LE(entry);
+  const size = bytes.readUInt32LE(entry + 4);
+  if (size === 0) return;
+  if (start + size !== bytes.length) throw new Error(`the signature of ${file} is not at its end`);
+  bytes.fill(0, entry, entry + 8);
+  writeFileSync(file, bytes.subarray(0, start));
 }
