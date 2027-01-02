@@ -373,7 +373,7 @@ fn reader(src, toks, own, keywords, guessing, every) {
   r = {
     src: src, toks: toks, own: own, keywords: keywords, guessing: guessing, every: every,
     out: lexer.new_tokens(), close: {}, labels: {}, places: [], mistake: nil,
-    functions: names.after(toks, "fn"), parameters: {}, inside: 0
+    functions: names.after(toks, "fn"), parameters: {}, inside: 0, unborn: nil
   }
   for short, word in PARAMETERS {
     name = word
@@ -537,6 +537,9 @@ fn one_statement(r, i, end, open) {
       target = r.toks.vals[at - 1]
     }
     label = nil
+    if target != nil and r.toks.vals[at] == "=" and is_unborn(r, target) {
+      r.unborn = target
+    }
     if open {
       if not attempt(r, at + 1, end, BOOK.doing, true) {
         copy_all(r, at + 1, end)
@@ -544,6 +547,7 @@ fn one_statement(r, i, end, open) {
     } else {
       label = value(r, at + 1, end)
     }
+    r.unborn = nil
     if target != nil {
       r.labels[target] = label
     }
@@ -559,6 +563,14 @@ fn one_statement(r, i, end, open) {
   } else if open or not attempt(r, i, end, BOOK.values, false) {
     copy_all(r, i, end)
   }
+}
+
+# Whether the program gives this name for the first time here, and it reads as
+# something of another name: 点数の平均 = 点数の平均. What is after the = is then
+# that, because the name has no value yet.
+fn is_unborn(r, name) {
+  return contains(name, "の") and any(1..len(name) - 1, k => name[k] == "の" and has(r.own, name[1..k - 1])) and
+    len(filter(1..len(r.out.kinds), k => r.out.kinds[k] == "name" and r.out.vals[k] == name)) < 2
 }
 
 # The place of the = of an assignment, or nil.
@@ -698,7 +710,8 @@ fn attempt(r, i, end, forms, open) {
       push(twins, way)
     }
   }
-  if best == nil or not (line.commas or r.every) and is_known(best.made) and not is_hidden(r, best.made) {
+  if best == nil or not (line.commas or r.every or r.unborn != nil) and is_known(best.made) and
+      not is_hidden(r, best.made) {
     return false
   }
   place = {start: r.toks.starts[i], end: r.toks.ends[end - 1]}
@@ -747,7 +760,7 @@ fn may_be_sentence(r, i, end) {
   for k in i..end - 1 {
     kind = r.toks.kinds[k]
     word = r.toks.vals[k]
-    if kind == "name" and not has(r.own, word) and (any(word, languages.has_kana) or
+    if kind == "name" and (word == r.unborn or not has(r.own, word)) and (any(word, languages.has_kana) or
         any(["以上", "以下", "未満"], start => starts_with(word, start))) {
       return true
     }
@@ -1302,7 +1315,7 @@ fn operands(line, i) {
     word = text[i..end]
     calls = end < len(text) and line.offs[end + 1] == 0 and solid_at(line, end + 1).kind == "("
     how = get(r.own, word)
-    if how != nil and how != "key" and not is_particle(line, i, end) {
+    if how != nil and how != "key" and (calls or word != r.unborn) and not is_particle(line, i, end) {
       add(end + 1, [[i, end]], {calls: calls}, no_cost() + {names: [[i, end - i + 1]]})
     } else if word in CONSTANTS or has(natural.MOMENTS, word) {
       add(end + 1, [[i, end]], {}, no_cost() + {names: [[i, end - i + 1]]})

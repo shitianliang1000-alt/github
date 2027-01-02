@@ -190,19 +190,20 @@ Write the program in Japanese sentences where this page has one, and with functi
 }
 合格した点数 = クラスの点数から、60以上のものだけを取り出す
 クラスの合計点 = クラスの点数を合計する
-「合格は{合格した点数の件数}人、合計は{クラスの合計点}点です」と表示する
+「合格は{合格した点数の件数}人、合計は{クラスの合計点}点、平均は{クラスの点数の平均}点です」と表示する
 ```
 
 ```text
 72点は合格です
 45点は不合格です
 90点は合格です
-合格は2人、合計は207点です
+合格は2人、合計は207点、平均は69点です
 ```
 
 - Use the sentences as they stand here, and change only the names, the numbers and the texts in them. Other wording may not be understood.
 - A text stands in `「…」`, and `{…}` in it shows a value. A name stands in a sentence as it is, without `{…}`.
-- Give names that say what they are, such as `今月の支出合計`. They can have `の` in them, but no `を` and no `、`, and they never begin with a digit.
+- Give names that say what they are, such as `今月の支出合計`. They can have `の` in them, but no `を` and no `、`. A name never begins with a digit: `あとの日付 = 今日 + 100日`, and not `100日後の日付 = …`.
+- Calculate with signs and not with words: `合計 / 人数`, `単価 * 個数`, `値段 - 20%`, `開始日 + 100日`.
 - `{ … }` holds what is repeated or done on a condition, each step in a line of its own.
 - After `点数で場合分けする {` come lines such as `80以上なら「優」`, `60以上80未満なら「良」`, `100なら「満点」` and, as the last one, `それ以外なら「不可」`.
 
