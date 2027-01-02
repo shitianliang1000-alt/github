@@ -55,7 +55,7 @@ attempt(lambda: list(as_completed([ex.submit(nap, 0.05), ex.submit(nap, 0.001)],
 attempt(lambda: list(ex.map(nap, [0.001, 0.05], timeout=0.01)))
 attempt(lambda: list(ex.map(fails, [1, 2])))
 it = ex.map(lambda a, b: a + b, [1, 2, 3], [10, 20]); print(next(it), next(it)); attempt(next, it)
-with ThreadPoolExecutor(3) as other: print([f.result() for f in as_completed([other.submit(nap, t) for t in (0.09, 0.03, 0.06)])])
+with ThreadPoolExecutor(3) as other: print([f.result() for f in as_completed([other.submit(nap, t) for t in (0.9, 0.3, 0.6)])])
 ex.shutdown(wait=False); print("not waited")
 ex = ThreadPoolExecutor(1); ex.submit(nap, 0.01); x = ex.submit(nap, 1); ex.shutdown(cancel_futures=True); print(shown(x))
 

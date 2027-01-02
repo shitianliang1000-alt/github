@@ -29,7 +29,7 @@ TimeoutError:
 ValueError: no 1
 11 22
 StopIteration: 
-[0.03, 0.06, 0.09]
+[0.3, 0.6, 0.9]
 not waited
 <Future at 0x… state=cancelled>
 W_0
