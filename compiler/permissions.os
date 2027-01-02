@@ -4,10 +4,14 @@
 #   needs files.write "folder"
 #   needs env
 #
-# The compiler looks whether the program declares what it uses. The osumium
-# command asks the person before the program runs (main.os). While it runs,
-# every path is followed to where it really leads, and has to be in a folder
-# that was declared: an executable looks itself (../runtime/linux.os), and
+# A program that says nothing about files can use all of them, and nobody is
+# asked. One that says something can use only the folders that it names, and
+# only for what it names them for.
+#
+# The compiler looks whether the program declares what else it uses. The osumium
+# command asks the person before a program runs that wants more than files
+# (main.os). While it runs, every path is followed to where it really leads, and
+# has to be in a folder that was declared: an executable looks itself (../runtime/linux.os), and
 # for a WebAssembly module its host does (../host/osumium.mjs).
 
 import "../language/unseen"
@@ -73,6 +77,21 @@ fn declared(stmts, file, trusted) {
   return found
 }
 
+# Whether a program says itself which files it uses.
+fn about_files(declared) {
+  return any(declared, need => need.use in [READ, WRITE, EVERYTHING])
+}
+
+# The functions of the runtime that open files, by what they do with them.
+let OPENING = {
+  "core.b_read_bytes": READ, "core.b_file_exists": READ, "encodings.b_read_text": READ,
+  "encodings.b_read_lines": READ, "csv.b_read_csv": READ, "csv.b_read_csv_with": READ,
+  "world.b_list_files": READ, "world.b_list_files_in": READ, "windows.b_image": READ,
+  "windows.b_image_about": READ,
+  "core.b_write_text": WRITE, "core.b_write_bytes": WRITE, "csv.b_write_csv": WRITE,
+  "csv.b_write_csv_with": WRITE, "world.b_append_text": WRITE
+}
+
 # What a program written in Python or C may use: it cannot declare anything.
 fn everything() {
   return [{use: EVERYTHING, folder: nil}]
@@ -92,6 +111,9 @@ fn use_called(name) {
 fn check(names, declared, file) {
   for e in names {
     use = get(FUNCTIONS, e.name)
+    if use in [READ, WRITE] and not about_files(declared) {
+      use = nil
+    }
     if use != nil and not any(declared, d => d.use == use) {
       line = "needs " + USES[use].name
       if USES[use].folder {

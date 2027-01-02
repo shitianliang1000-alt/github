@@ -2,7 +2,7 @@
 
 # Osumium
 
-**A programming language anyone can read, and anyone can run safely**
+**A programming language anyone can read, and look through before running it**
 
 [日本語](README.md) · [Guide](docs/guide.en.md) · [Let an AI write it](docs/ai.en.md) · [Functions and keywords](docs/reference.md) · [Design](docs/design.en.md)
 
@@ -11,7 +11,7 @@ Osumium is made for the small programs of every day: calculations with money, un
 - **Write in your own language.** Osumium speaks English, 日本語, 中文, 한국어, Español, Français and Português. `osumium translate` turns a program into any of the others, and error messages come in all seven.
 - **Exact numbers.** `0.1 + 0.2` is `0.3`. Money adds up to the cent.
 - **Units and dates.** Watts times hours is energy; kilometres over hours is speed. Adding `5 km + 3 kg` is an error, not a number.
-- **Safe to run.** A program declares at the top which files it reads or writes, and it can do nothing else. There is no network access at all.
+- **Look first, then run.** `osumium explain` says which files a program reads and writes, before it runs. You can also settle which folders it can use. There is no network access at all.
 
 ## From start to end: household accounts
 
@@ -32,9 +32,7 @@ date,shop,category,amount
 
 ```osumium file=expenses.os
 # What was spent in each category, the largest amount first
-needs files.read "./data"
-
-rows = read_csv("./data/expenses.csv")
+rows = read_csv("data/expenses.csv")
 totals = group(rows, row => row.category, part => sum(part.amount))
 
 table(sorted(totals, amount => amount, "desc"))
@@ -45,10 +43,10 @@ print("Together:", sum(totals))
 
 ```text
 $ osumium explain expenses.os
-expenses.os (8 lines, written in English)
+expenses.os (6 lines, written in English)
 
-■ Permissions (needs)
-  • read files: ./data  (/home/you/project/data)
+■ Files and environment variables
+  • read files: data/expenses.csv
 
 ■ When run
   • reads files
@@ -62,14 +60,14 @@ expenses.os (8 lines, written in English)
 **4. Run.** Your computer does the adding up, not the AI, and your expenses are sent nowhere.
 
 ```text
-$ osumium --allow expenses.os
+$ osumium expenses.os
 food    $80.35
 fun     $19.00
 travel   $8.40
 Together: $107.75
 ```
 
-In a terminal, `osumium expenses.os` shows the permissions that the program asks for, and waits for your yes. `--allow` gives them without a question.
+A program that reads and writes files runs as it is: there is no line to write for that, and no question. Look at a program from somebody else with `osumium explain` first. You can also [settle which folders it can use](docs/guide.en.md#settling-the-folders).
 
 ## Getting started
 
@@ -118,16 +116,16 @@ starts the interactive mode: try one line at a time, and read about any function
 |---|---|
 | `osumium file.os` | run a program |
 | `osumium test` | run the `test` blocks (every file in the folder) |
-| `osumium check file.os` | find mistakes without running (undefined names, missing permissions, …) |
-| `osumium explain file.os` | explain what a program does (permissions, effects, units, tests) |
-| `osumium fix file.os` | mend mistakes (misspelled names, missing permissions, …; `--ai` asks an AI too) |
+| `osumium check file.os` | find mistakes without running (undefined names, units that do not fit, …) |
+| `osumium explain file.os` | explain what a program does (files, effects, units, tests) |
+| `osumium fix file.os` | mend mistakes (misspelled names, forgotten brackets, …; `--ai` asks an AI too) |
 | `osumium write "what it should do"` | make a program of ordinary words with an AI on your computer (experimental; the first time, it downloads the AI, about 3 GB; [more](docs/ai.en.md#an-ai-on-your-own-computer)) |
 | `osumium translate file.os --to ja` | translate to ja, en, zh, ko, es, fr or pt |
 | `osumium eval "1500 W * 3 h -> kWh"` | calculate right away |
 | `osumium help sort` | read about a function or keyword |
 | `osumium help ai` | print the text that teaches an AI Osumium ([how to use it](docs/ai.en.md)) |
 
-Exit codes: 0 success, 1 an error or a failing test, 2 wrong usage, 3 permission not given.
+Exit codes: 0 success, 1 an error or a failing test, 2 wrong usage, 3 when the answer was not yes for a program that reads environment variables.
 
 ### Try it in the browser
 
@@ -247,23 +245,25 @@ window "Split the bill" {
 
 The program above is all of “Split the bill”. The results change while somebody types, and Osumium takes care of the layout. Buttons and sliders have [the design of the device](docs/windows.en.md#the-look-of-each-device) that the window is opened on, be it an iPhone (as in the pictures), Android, a Mac or Windows. A photo or a drawing is one line more. And [the design is up to you](docs/windows.en.md#design), if you like: colors by their code such as `"#24504b"`, fonts, sizes, corners and spaces ([a calculator](examples/windows/calculator.os)). The other window is a [recipe for pancakes](examples/windows/pancakes.os): it says how much of everything is needed for the number of people. A window opens in the browser, or becomes one HTML file to give to others ([programs with windows](docs/windows.en.md)).
 
-### Safe to run
+### Look first, then run
 
-A program can do only what its `needs` lines at the top say. Reaching outside a folder with `../`, or writing a file that was never declared, stops it. A program that forgot to declare a permission is caught before it runs:
+`osumium explain` says which files a program reads and writes, before it runs. There are no functions for the network, so a program cannot send anywhere what it has read.
+
+To settle which folders a program can use, write a `needs` line at the top. Reaching outside of the folder stops the program:
 
 ```osumium file=diary.os
-print(read_text("./diary.txt"))
+needs files.read "diary"
+print(read_text("../secret.txt"))
 ```
 
 ```text
 $ osumium diary.os
-error[permission]: using read_text requires declaring a permission (read files)
-  --> diary.os:1:7
+error[permission]: '../secret.txt' is outside the folders where this program may read files
+  --> diary.os:2:7
   |
-1 | print(read_text("./diary.txt"))
-  |       ^^^^^^^^^
-  = hint: add at the top of the file: needs files.read "."
-not run: 1 problem found.
+2 | print(read_text("../secret.txt"))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = hint: only diary is allowed; to use another folder, add needs files.read "folder"
 ```
 
 Tests that find mistakes in a calculation can stand in the program as well ([guide](docs/guide.en.md#tests)).
@@ -283,7 +283,7 @@ Sources: [GitHub Blog — Octoverse 2026](https://github.blog/news-insights/octo
 
 ## Learn more
 
-- [Guide](docs/guide.en.md): numbers, units, text, lists, conditions and `match`, loops, functions, classes, errors, tests, files and permissions, translation, everyday words, `osumium fix`
+- [Guide](docs/guide.en.md): numbers, units, text, lists, conditions and `match`, loops, functions, classes, errors, tests, files, translation, everyday words, `osumium fix`
 - [Let an AI write it](docs/ai.en.md): the text that teaches an AI Osumium, and what to look at before you run a program
 - [Functions and keywords](docs/reference.md): their names in seven languages, with tested examples
 - [Units](docs/units.md): their signs, and their names in seven languages

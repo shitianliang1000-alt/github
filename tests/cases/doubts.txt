@@ -96,7 +96,7 @@ error[type]: 'n' is a text: 'input' gives what somebody types as a text
 人数 = 入力("何人？")
 表示(12000円 / 人数)
 ---
-エラー[型]: 「人数」は文字列です。「入力」は、打ち込まれたものを文字列で返します
+エラー[型]: 「人数」は文字です。「入力」は、打ち込まれたものを文字で返します
   line 2
 === without a name of its own
 print(input("How many? ") - 1)

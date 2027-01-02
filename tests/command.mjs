@@ -323,13 +323,12 @@ function programsAreKept() {
   run("a kept program that is damaged", ["a.os"], "120\n[]\n", true);
 
   // It asks for its permissions every time, in the language of the program.
-  save("b.os", '必要 ファイル.読む "."\n表示(ファイル読込("b.txt"))\n');
-  save("b.txt", "7");
-  const asks = `このプログラムは次の権限を求めています:\n  • ファイルの読み取り: .  (${folder.replaceAll("\\", "/")})\n`
-    + "許可する場合は --allow を付けて実行してください。\n3";
+  save("b.os", '必要 環境変数\n表示(環境変数("OSUMIUM_TEST"))\n');
+  const asks = "このプログラムは、次のことをしようとしています:\n  • 環境変数の読み取り\n"
+    + "動かしてよければ、--allow を付けてもう一度動かしてください。\n3";
   run("a program with permissions", ["b.os"], asks, true);
   run("its permissions the second time", ["b.os"], asks, false);
-  run("when they are given", ["--allow", "b.os"], "7\n", false);
+  run("when they are given", ["--allow", "b.os"], "a value of the environment\n", false);
 
   // Mistakes and warnings come every time.
   save("c.os", "print(1 +\n");

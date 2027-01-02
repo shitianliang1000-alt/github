@@ -36,6 +36,7 @@ import "lexer"
 import "messages"
 import "names"
 import "natural"
+import "sentences"
 import "../runtime/units"
 
 # A larger power of a unit is a mistake.
@@ -53,10 +54,42 @@ let MONEY_WORDS = ["hundred", "thousand", "million", "billion", "trillion"]
 # interactive mode the names in `known` have been defined before; `own` has
 # them and those of this text.
 fn parse(src, toks, keywords, known = {}) {
+  found = parsed(src, toks, keywords, known, false)
+  if found.mistake == nil {
+    return found
+  }
+  # Perhaps a name in a sentence is not defined: then that is what is wrong.
+  other = parsed(src, toks, keywords, known, true)
+  if other.mistake == nil {
+    return other
+  }
+  # 1から10, which no sentence has.
+  for place in toks.between {
+    if found.mistake.start >= place[1] and found.mistake.start <= place[2] {
+      found.mistake = {
+        message: messages.say("'\{\}' is not a number", [src[place[1] + 1..place[2]]]),
+        hint: messages.say("if it is text, put it in quotes: \{\}", ["\"" + src[place[1] + 1..place[2]] + "\""]),
+        start: place[1], end: place[2]
+      }
+      break
+    }
+  }
+  return found
+}
+
+fn parsed(src, toks, keywords, known, guessing) {
   own = known + names.defined_in(toks)
-  p = reader(src, split_words(src, toks, own, keywords), keywords, own)
+  read = sentences.read(src, toks, own, keywords, guessing)
+  own = read.own
+  p = reader(src, split_words(src, read.toks, own + names.defined_in(read.toks), keywords), keywords, own)
+  p.own = own + names.defined_in(read.toks)
+  p.guessing = guessing
+  if read.mistake != nil {
+    p.mistake = read.mistake
+    p.i = p.last
+  }
   tree = program(p)
-  return {tree: tree, mistake: p.mistake, info: p.info, own: own}
+  return {tree: tree, mistake: p.mistake, info: p.info, own: own, sentences: read.places}
 }
 
 # What a translation needs besides the tree, by where things start:
@@ -360,6 +393,10 @@ fn unexpected(p, wanted, hint = nil) {
   # x = 1,500 and {x: 1,500}
   if refuse_comma(p, p.i) or refuse_comma(p, p.i - 1) {
     return nil
+  }
+  # 「)」を書いてください: a sign alone is hard to see between kana.
+  if languages.NOW.reader == "ja" and wanted in ["(", ")", "[", "]", "\{", "}", ":", "=", "=>", ","] {
+    wanted = "「" + wanted + "」"
   }
   if kind(p) == "eof" {
     message = messages.say("unexpected end of program (expected \{\})", [wanted])
@@ -1892,7 +1929,7 @@ fn sentence_example() {
   if languages.NOW.writer == "ko" {
     return "x 를 " + languages.name_in("print", "ko")
   }
-  return "x を " + languages.name_in("print", "ja")
+  return "「こんにちは」と表示する"
 }
 
 # The things of a sentence in the order in which the function at its end takes
@@ -2649,7 +2686,15 @@ fn code_in_text(p, start, end) {
     wrong(p, m.start, m.end, m.message, m.hint)
     return node("nil", start)
   }
-  sub = reader(p.src, split_words(p.src, found.toks, p.own, p.keywords), p.keywords, p.own)
+  read = sentences.read_value(p.src, found.toks, p.own, p.keywords, p.guessing)
+  if read.mistake != nil {
+    m = read.mistake
+    wrong(p, m.start, m.end, m.message, m.hint)
+    return node("nil", start)
+  }
+  own = p.own + names.defined_in(read.toks)
+  sub = reader(p.src, split_words(p.src, read.toks, own, p.keywords), p.keywords, own)
+  sub.guessing = p.guessing
   sub.info = p.info
   sub.functions = p.functions
   sub.methods = p.methods

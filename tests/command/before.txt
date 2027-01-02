@@ -70,12 +70,12 @@ old
 +++ bill.os
 print(1 +
 $ KOTOBA_LANG="ja" osumium eval "1 + nothing"
-エラー[名前]: 「nothing」という名前はどこにも定義されていません
+エラー[名前]: 「nothing」という名前は、まだ作られていません
   --> <eval>:1:5
   |
 1 | 1 + nothing
   |     ^^^^^^^
-1 件の問題があるため実行しませんでした。
+問題が 1 件あるので、まだ動かしていません。
 exit 1
 $ KOTOBA_LANG="ja" OSUMIUM_MESSAGES="fr" osumium eval "1 + nothing"
 erreur[nom]: « nothing » n'est défini nulle part

@@ -1,6 +1,6 @@
 """Styles of formatters: what is refused, and what comes out."""
 import logging, itertools, random
-r = logging.LogRecord("a.b", 30, "/x/y.py", 12, "m %s", (1,), None, "f"); r.thing = {"k": [1, 2]}; r.n = 3.14159; r.w = 9
+r = logging.LogRecord("a.b", 30, "/x/y.py", 12, "m %s", (1,), None, "f"); r.thing = {"k": [1, 2]}; r.n = 3.14159; r.w = 9; r.created = 1790000000.0
 def t(fmt, style, **k):
     try: f = logging.Formatter(fmt, style=style, **k)
     except Exception as e: return "new", type(e).__name__, str(e)

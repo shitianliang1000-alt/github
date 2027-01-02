@@ -45,7 +45,7 @@ Osumium in brief:
 - Lists and texts begin at 1: `xs[1]` is the first item, `xs[-1]` the last.
 - Numbers are exact. A unit follows a number: `5 km`, `3 h`, `€1.65/kWh`; `->` converts.
 - `%` is percent; the remainder of a division is `mod`.
-- Files and environment variables need a `needs` line at the top: `needs files.read \"./data\"`.
+- Files need no permission. `env(name)` needs the line `needs env` at the top.
 - Japanese may put keywords last: `x を 返す` (return x), `条件 なら \{ … \}` (if).
 "
 

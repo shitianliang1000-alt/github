@@ -72,15 +72,16 @@ After the list come any of these:
 | `write(fd, bytes)` | gets each line at once; `fd` is 1 for usual output and 2 for error messages |
 
 You get `{ code, output, files }`. `code` is 0 when all went well, 1 after an
-error or a test that failed, and 3 when the program needs a permission.
+error or a test that failed, and 3 when the program reads environment
+variables and nobody has said that it may.
 `output` is all that was shown, and `files` has what the program wrote, as
 bytes by name.
 
 These rules hold for the programs:
 
-- They can use only the files that you give them, in the folders that they
-  declare with `needs`. `osumium` does not run such a program until you allow it:
-  `osumium(["--allow", "hello.os"], { files })`.
+- They can use only the files that you give them, and with `needs files.…` lines
+  only those in the folders that these name. A program with the line `needs env`
+  does not run until you allow it: `osumium(["--allow", "hello.os"], { files })`.
 - `sleep()` does not wait, since the output comes back when the program ends.
 - A program runs until it ends. For one that may not, use a worker and stop it
   from outside, [as below](#limiting-what-a-program-can-do).
@@ -100,9 +101,6 @@ python3 bootstrap/osumium0.py compiler/core.os hello.os hello.wasm
 Say this is `hello.os`:
 
 ```osumium
-needs files.read "."
-needs files.write "."
-
 for name in args() {
   print("Hello, {name}!")
 }
@@ -131,9 +129,8 @@ const code = run(module, {
 
 It is the same in Node.js, but for the module:
 `WebAssembly.compile(await readFile("hello.wasm"))`. For real files there is
-[host/run.mjs](../host/run.mjs), which runs a module as it is. It shows which
-folders the program asks for, and runs it once you add `--allow`:
-`node host/run.mjs --allow hello.wasm Hanako`.
+[host/run.mjs](../host/run.mjs), which runs a module as it is:
+`node host/run.mjs hello.wasm Hanako`.
 
 `run` takes the following, and returns the exit code, 0 for success:
 
@@ -147,12 +144,13 @@ folders the program asks for, and runs it once you add `--allow`:
 ### Limiting what a program can do
 
 All that a module can use is what you give to `run`: hand a program you do not
-trust only the files it may see, with `inMemory`. Of those it gets only the
-ones in the folders that the program declares in its `needs` lines; for
+trust only the files it may see, with `inMemory`. When the program has
+`needs files.…` lines, it gets only those in the folders of these lines; for
 anything else it gets the same error as with the `osumium` command.
 
 - `notes(module).needs` (`notes` is in `osumium.mjs` too) is what the program
-  declares, such as `[["files.read", "."]]`, for example to show it to
+  uses, such as `[["files.read", "data"]]`, or `[["files.read", "/"]]` when that
+  can be any file, for example to show it to
   somebody first. It is what the maker of the module says, so look at it
   before you hand over files that matter.
 - `run` compares folders and names as text. If you give it files of your own
@@ -215,9 +213,10 @@ length.
 
 What the last four return is below 0 when something is wrong: minus the
 number that Linux has for the error (-2 when there is no such file, -13 when
-the system does not allow it), or -10000 when the program does not declare
-the folder. Your functions have to see to that: the custom section `osumium` of
-the module says as JSON what the program declares, for example
+the system does not allow it), or -10000 when the program cannot use
+that folder. Your functions have to see to that: the custom section `osumium` of
+the module says as JSON what the program can use, and the folder `"/"` means any
+file, for example
 `{"deep": false, "needs": [["files.read", "."], ["env"]]}`. (`deep` is
 whether it may call functions many levels deep, so that it needs a large
 stack.)

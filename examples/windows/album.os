@@ -1,7 +1,5 @@
 # An album of the photos in a folder: put your own there.
 
-needs files.read "photos"
-
 photos = filter(list_files("photos"), file => ends_with(lower(file), ".jpg"))
 
 window "Album" {

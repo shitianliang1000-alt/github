@@ -12,7 +12,7 @@ for the format.
 5:4-5:5
 関数 倍(x)
   2倍にします
-'倍' は 2 行目で定義されています
+'倍' は 2 行目で作られています
 
 === a function of Osumium, for a reader of Japanese
 ? help ja
@@ -22,6 +22,7 @@ for the format.
 表示(a, b, …)
   値を空白で区切って表示し、改行します
   例: 表示("total:", 3 kg)  → total: 3 kg
+  文での書き方: 「こんにちは」と表示する / 点数を表示する
   名前: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
   ほかの言い方: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
 
@@ -36,17 +37,27 @@ print(a, b, …)
   names: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
   other words: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
 
-=== a function that needs a permission
+=== a function for files
 ? help en
 read_text‸("a.txt")
 ---
 1:1-1:10
 read_text(path)
   reads a whole file as text (UTF-8, Shift_JIS or UTF-16)
-  needs a `needs files.read` line at the top of the program
   example: read_text("./data/memo.txt")
   names: read_text (English), ファイル読込 (日本語), 读取文件 (中文), 파일읽기 (한국어), leer_archivo (Español), lire_fichier (Français), ler_arquivo (Português)
   other words: read_file, readFile, 読む
+
+=== a function that needs a permission
+? help en
+env‸("HOME")
+---
+1:1-1:4
+env(name)
+  an environment variable (nil if it is not set)
+  needs a `needs env` line at the top of the program
+  example: env("HOME")
+  names: env (English), 環境変数 (日本語), 环境变量 (中文), 환경변수 (한국어)
 
 === a unit
 ? help en
@@ -81,8 +92,9 @@ x = 3 ‸万円
 関数 f(x) { x を 返‸す }
 ---
 1:15-1:17
-「返す」はキーワードです: return (English), 返す / 戻す (日本語), 返回 (中文), 반환 (한국어), devolver / retornar (Español), retourner / renvoyer (Français), retornar / devolver (Português)
+「返す」はOsumiumの文を作る言葉です: return (English), 返す / 戻す (日本語), 返回 (中文), 반환 (한국어), devolver / retornar (Español), retourner / renvoyer (Français), retornar / devolver (Português)
   例: 関数 double(x) { x * 2 を 返す }
+  文での書き方: 金額を返す
 
 === a variable
 ? help en
@@ -101,7 +113,7 @@ len(x)
   the number of characters or items
   example: len("こんにちは")  → 5
   names: len (English), 長さ (日本語), 长度 (中文), 길이 (한국어), longitud (Español), longueur (Français), tamanho (Português)
-  other words: length, size, strlen, COUNTA, 件数, 個数, 要素数, 文字数, 大きさ, サイズ, 長度, 大小, 个数, 個數, 크기, 개수, tamaño, largo, taille, comprimento
+  other words: length, size, strlen, COUNTA, 件数, 個数, 人数, 要素数, 文字数, 大きさ, サイズ, 長度, 大小, 个数, 個數, 크기, 개수, tamaño, largo, taille, comprimento
 
 === nothing to say
 ? help en

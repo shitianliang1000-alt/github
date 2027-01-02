@@ -22,16 +22,16 @@ English keywords and function names work in every program. The words of the othe
 | `return` | `返す` / `戻す` | `返回` | `반환` | `devolver` / `retornar` | `retourner` / `renvoyer` | `retornar` / `devolver` |
 | `if` | `もし` | `如果` | `만약` | `si` | `si` | `se` |
 | `then` | `なら` / `ならば` | `那么` / `那麼` / `则` / `則` | `이면` / `라면` | `entonces` | `alors` | `então` / `entao` |
-| `else` | `でなければ` / `それ以外` | `否则` / `否則` | `아니면` | `sino` | `sinon` | `senão` / `senao` |
+| `else` | `そうでなければ` / `でなければ` / `それ以外` | `否则` / `否則` | `아니면` | `sino` | `sinon` | `senão` / `senao` |
 | `while` | — | `当` / `當` | `동안` | `mientras` | `tantque` / `tant_que` | `enquanto` |
 | — | `の間` / `のあいだ` | — | — | — | — | — |
 | `repeat` | `繰り返す` / `繰り返し` / `くりかえす` | `重复` / `重複` | `반복` | `repetir` | `répéter` / `repeter` | `repetir` |
 | `for` | `それぞれ` / `各` | `对于` / `對於` | `각각` | `para` | `pour` | `para` |
 | `in` | `から` | `在` | `에서` | `en` | `dans` | `em` |
 | — | `を` | — | — | — | — | — |
-| `true` | `真` / `はい` | `真` | `참` | `verdadero` | `vrai` | `verdadeiro` |
-| `false` | `偽` / `いいえ` | `假` | `거짓` | `falso` | `faux` | `falso` |
-| `nil` / `null` | `無` / `なし` / `無し` | `空` | `없음` | `nulo` | `nul` | `nulo` |
+| `true` | `はい` / `真` | `真` | `참` | `verdadero` | `vrai` | `verdadeiro` |
+| `false` | `いいえ` / `偽` | `假` | `거짓` | `falso` | `faux` | `falso` |
+| `nil` / `null` | `なし` / `無` / `無し` | `空` | `없음` | `nulo` | `nul` | `nulo` |
 | `and` | `かつ` | `并且` / `並且` / `且` | `그리고` | — | `et` | — |
 | `or` | `または` | `或者` / `或` | `또는` | — | `ou` | `ou` |
 | `not` | `否` | `非` / `不是` | `아님` | `no` | `non` | `não` / `nao` |
@@ -52,15 +52,15 @@ English keywords and function names work in every program. The words of the othe
 | `match` | `場合分け` | `匹配` | `분기` | `según` / `segun` | `selon` | `escolha` |
 | `finally` | `最後に` | `最终` / `最終` | `마지막으로` | `finalmente` | `finalement` | `finalmente` |
 
-日本語は語順に合わせて書けます: `もし 点 >= 60 なら { … }`、`x * 2 を 返す`、`3回 繰り返す { … }`、`それぞれ x を xs から { … }`。`なら` と `を` は省いてもかまいません。while にあたる単語はなく、条件の後ろに `の間` を付けて `点 < 100 の間 { … }` と書きます。1文字の言葉（スペイン語の y・o、ポルトガル語の e）は変数名とぶつかりやすいのでキーワードにしていません。代わりに `and`・`or` を使います。
+日本語は、`点が60以上なら { … }` や `果物の一覧から果物を1つずつ取り出して、次を繰り返す { … }` のような文で書けます（[文の書き方](guide.ja.md#文の書き方)）。上の言葉を記号と一緒に使って、`もし 点 >= 60 なら { … }`、`x * 2 を 返す`、`3回 繰り返す { … }`、`それぞれ x を xs から { … }` とも書けます。while にあたる単語はなく、条件の後ろに `の間` を付けて `点 < 100 の間 { … }` と書きます。1文字の言葉（スペイン語の y・o、ポルトガル語の e）は変数名とぶつかりやすいのでキーワードにしていません。代わりに `and`・`or` を使います。
 
-Japanese follows Japanese word order: `もし 点 >= 60 なら { … }`, `x * 2 を 返す`, `3回 繰り返す { … }`, `それぞれ x を xs から { … }`; `なら` and `を` may be left out. There is no word for *while*: put `の間` after the condition, as in `点 < 100 の間 { … }`. One-letter words (Spanish *y* and *o*, Portuguese *e*) are not keywords, because they clash with variable names; write `and` and `or` instead.
+Japanese can be written in sentences, such as `点が60以上なら { … }` (if the score is 60 or more) or `1秒待つ` (wait for a second); the guide in Japanese [lists them](guide.ja.md#文の書き方). With signs, the keywords follow Japanese word order: `もし 点 >= 60 なら { … }`, `x * 2 を 返す`, `3回 繰り返す { … }`, `それぞれ x を xs から { … }`; `なら` and `を` may be left out. There is no word for *while*: put `の間` after the condition, as in `点 < 100 の間 { … }`. One-letter words (Spanish *y* and *o*, Portuguese *e*) are not keywords, because they clash with variable names; write `and` and `or` instead.
 
 ## 組み込み関数 / Built-in functions
 
-🔒 の付いた関数は、プログラムの先頭で権限を宣言したときだけ使えます（例: `必要 ファイル.読む "./data"`、英語では `needs files.read "./data"`）。宣言のない使い方は、実行する前に `osumium check` が見つけます。
+🔒 の付いた関数は、ファイルか環境変数を使います。ファイルは、そのまま読み書きできます。プログラムの先頭に `必要 ファイル.読む "./data"`（英語では `needs files.read "./data"`）のような行を書くと、書いたフォルダの中だけを、書いた使い方だけで使えるようになります。環境変数を読むには、いつも `必要 環境変数`（`needs env`）の行が必要です。
 
-Functions marked 🔒 can only be used when the program declares the permission at the top (e.g. `needs files.read "./data"`); `osumium check` finds any use that lacks one before the program runs.
+Functions marked 🔒 touch files or environment variables. Files can be read and written as they are. With a line such as `needs files.read "./data"` at the top, a program can use only the folders that such lines name, and only in the way they say. Environment variables always need the line `needs env`.
 
 `osumium help 関数名` でも同じ説明を読めます（どの言語の名前でも）。/ `osumium help NAME` shows the same text, for a name in any language.
 
@@ -70,7 +70,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 |---|---|---|---|---|
 | `print(a, b, …)` | 値を空白で区切って表示し、改行します | shows values separated by spaces, then starts a new line | `print("total:", 3 kg)` | `total: 3 kg` |
 | `table(rows)` | 辞書のリスト（CSV を読んだものなど）を表にします。画面の中ではその部品になり、ほかでは列をそろえた文字で表示します | shows a list of maps, such as a CSV file that was read, as a table: a part of the window in a window, and text with straight columns elsewhere | `table([{name: "tea", price: $3}])` |  |
-| `input(prompt?)` | キーボードから1行読みます（入力が終わっていれば nil） | reads one line from the keyboard (nil when the input has ended) | `name = input("Name? ")` |  |
+| `input(prompt?)` | キーボードから1行読みます（入力が終わっていれば「なし」） | reads one line from the keyboard (nil when the input has ended) | `name = input("Name? ")` |  |
 | `exit(code?)` | プログラムを終えます（終了コードは省略すると 0） | stops the program (exit code 0 unless given) | `exit(1)` |  |
 | `sleep(time)` | 指定した時間だけ待ちます（単位のない数は秒） | waits for a while (a plain number means seconds) | `sleep(500 ms)` |  |
 | `args()` | コマンドラインでファイル名のあとに書いた言葉（osumium run 合計.os 3 4 なら ["3", "4"]） | the words written after the file name on the command line (osumium run sum.os 3 4 gives ["3", "4"]) | `args()` |  |
@@ -80,11 +80,11 @@ Functions marked 🔒 can only be used when the program declares the permission 
 
 | 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
 |---|---|---|---|---|
-| `len(x)` | 文字数・要素の数 | the number of characters or items | `len("こんにちは")` | `5` |
+| `len(x)` | 文字数・リストの件数 | the number of characters or items | `len("こんにちは")` | `5` |
 | `type(x)` | 値の種類: number, quantity, percent, date, string, list, map, bool, nil, function | the kind of value: number, quantity, percent, date, string, list, map, bool, nil, function | `type(3 kg)` | `"quantity"` |
-| `str(x)` | 文字列にします | turns a value into text | `str(0.1 + 0.2)` | `"0.3"` |
-| `num(text, decimal?)` | 文字列を数にします（"1,500円" "$12.50" "25%" "1時間30分" も読めます。数でなければエラーです）。小数点がカンマの "1.500,50 €" には、"," を渡します | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error). For "1.500,50 €", with a comma before the decimals, give it "," | `num("1,500円")` | `1500円` |
-| `unit(x)` | 単位を文字列で返します | the unit, as text | `unit(31円/kWh)` | `"円/kWh"` |
+| `str(x)` | 文字にします | turns a value into text | `str(0.1 + 0.2)` | `"0.3"` |
+| `num(text, decimal?)` | 文字を数にします（"1,500円" "$12.50" "25%" "1時間30分" も読めます。数でなければエラーです）。小数点がカンマの "1.500,50 €" には、"," を渡します | reads a number from text ("1,500", "$12.50", "25%" and "1 h 30 min" work; anything that is no number is an error). For "1.500,50 €", with a comma before the decimals, give it "," | `num("1,500円")` | `1500円` |
+| `unit(x)` | 単位を文字で返します | the unit, as text | `unit(31円/kWh)` | `"円/kWh"` |
 | `value(x, unit?)` | 単位を外した数（unit を渡すと、その単位に換算してから） | the number without its unit (converted to unit first, if given) | `value(1.5 km, "m")` | `1500` |
 | `approx(x)` | 近似値（浮動小数点数）にします。速くなりますが誤差が出ます | makes a number approximate (floating point): faster, but it can be slightly off | `approx(1 / 3)` | `0.333333333333` |
 | `exact(x)` | 正確な数に戻します | makes a number exact again | `exact(approx(0.1)) == 0.1` | `true` |
@@ -112,16 +112,16 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `gcd(a, b, …)` | 最大公約数 | the greatest common divisor | `gcd(12, 18)` | `6` |
 | `lcm(a, b, …)` | 最小公倍数 | the least common multiple | `lcm(4, 6)` | `12` |
 | `factorial(n)` | 階乗（n × (n−1) × … × 1。大きくても正確です） | n × (n−1) × … × 1, exactly, however large | `factorial(20)` | `2432902008176640000` |
-| `hex(n)` | 16 進数で書いた文字列 | the number written in hexadecimal, as text | `hex(255)` | `"0xff"` |
-| `bin(n)` | 2 進数で書いた文字列 | the number written in binary, as text | `bin(10)` | `"0b1010"` |
-| `oct(n)` | 8 進数で書いた文字列 | the number written in octal, as text | `oct(8)` | `"0o10"` |
+| `hex(n)` | 16 進数で書いた文字 | the number written in hexadecimal, as text | `hex(255)` | `"0xff"` |
+| `bin(n)` | 2 進数で書いた文字 | the number written in binary, as text | `bin(10)` | `"0b1010"` |
+| `oct(n)` | 8 進数で書いた文字 | the number written in octal, as text | `oct(8)` | `"0o10"` |
 | `bit_and(a, b)` | ビットごとの AND | bitwise AND | `bit_and(0b1100, 0b1010)` | `8` |
 | `bit_or(a, b)` | ビットごとの OR | bitwise OR | `bit_or(0b1100, 0b1010)` | `14` |
 | `bit_xor(a, b)` | ビットごとの XOR | bitwise XOR (exclusive or) | `bit_xor(0b1100, 0b1010)` | `6` |
 | `bit_not(a)` | すべてのビットを反転します（-a - 1 になります） | flips every bit (gives -a - 1) | `bit_not(5)` | `-6` |
 | `shift_left(a, n)` | 左に n ビットずらします（a × 2ⁿ） | shifts left by n bits (a × 2ⁿ) | `shift_left(1, 10)` | `1024` |
 | `shift_right(a, n)` | 右に n ビットずらします（2ⁿ で割って切り捨て） | shifts right by n bits (divides by 2ⁿ, rounding down) | `shift_right(1024, 3)` | `128` |
-| `format(x, digits?, decimal?)` | 3桁ごとに区切った文字列にします（digits は小数点以下の桁数）。"," を渡すと "1.234,50" のように、小数点をカンマにします。日付には "yyyy/mm/dd"、時間には "h:mm" のように書き方を渡します。"000" なら 7 は 007 になります | text with thousands separators (digits: places after the point). With "," as the last argument it is "1.234,50", with a comma before the decimals. For a date it takes how to write it, "yyyy/mm/dd", and for hours "h:mm". With "000", 7 is 007 | `format(1234567.891, 2)` | `"1,234,567.89"` |
+| `format(x, digits?, decimal?)` | 3桁ごとに区切った文字にします（digits は小数点以下の桁数）。"," を渡すと "1.234,50" のように、小数点をカンマにします。日付には "yyyy/mm/dd"、時間には "h:mm" のように書き方を渡します。"000" なら 7 は 007 になります | text with thousands separators (digits: places after the point). With "," as the last argument it is "1.234,50", with a comma before the decimals. For a date it takes how to write it, "yyyy/mm/dd", and for hours "h:mm". With "000", 7 is 007 | `format(1234567.891, 2)` | `"1,234,567.89"` |
 | `random()` | 0 以上 1 未満の乱数 | a random number from 0 up to (not including) 1 | `random()` |  |
 | `random_int(a, b)` | a 以上 b 以下の整数の乱数 | a random whole number from a to b | `random_int(1, 6)` |  |
 | `choice(list)` | ランダムに1つ選びます | picks one item at random | `choice(["rock", "paper", "scissors"])` |  |
@@ -129,7 +129,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 
 ### リスト / Lists
 
-`sum`、`avg`、`median`、`min`、`max`、`count`、`any`、`all`、`map`、`filter`、`sorted`、`first`、`last` には、辞書も渡せます。渡した関数は、値とキーを受け取ります（[くわしく](spec.ja.md#関数)）。
+`sum`、`avg`、`median`、`min`、`max`、`count`、`any`、`all`、`map`、`filter`、`sorted`、`first`、`last` には、辞書も渡せます。渡した関数は、値と名前を受け取ります（[くわしく](spec.ja.md#関数)）。
 
 `sum`, `avg`, `median`, `min`, `max`, `count`, `any`, `all`, `map`, `filter`, `sorted`, `first` and `last` take a map too, and a function that you give them gets the value and its key ([more](spec.en.md#functions)).
 
@@ -138,42 +138,42 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `push(list, x, …)` | 末尾に追加します | adds items to the end | `xs = [1, 2]; push(xs, 3); xs` | `[1, 2, 3]` |
 | `pop(list, i?)` | 最後（または i 番目）を取り除いて返します | removes and returns the last item (or the i-th) | `pop([1, 2, 3])` | `3` |
 | `insert(list, i, x)` | i 番目に x を入れます | puts x at position i | `xs = ["a", "c"]; insert(xs, 2, "b"); xs` | `["a", "b", "c"]` |
-| `remove(list, i) / remove(map, key)` | i 番目（辞書ならそのキー）を取り除いて返します | removes and returns the i-th item (or a map's key) | `remove(["a", "b", "c"], 1)` | `"a"` |
+| `remove(list, i) / remove(map, key)` | i 番目（辞書ならその名前）を取り除いて返します | removes and returns the i-th item (or a map's key) | `remove(["a", "b", "c"], 1)` | `"a"` |
 | `sort(list, f?, order?)` | その場で並べ替えます。f は比べる値、"降順" で大きい順（"desc"、"descendente" など、どの言葉でも書けます） | sorts in place; f gives the value to compare, and "desc" puts the largest first (in any language: "降順", "descendente", "décroissant", …) | `xs = [3, 1, 2]; sort(xs); xs` | `[1, 2, 3]` |
-| `sorted(list, f?, order?)` | 並べ替えた新しいリスト。辞書なら、キーの順か、f(値, キー) の順に並べ替えた新しい辞書 | a sorted copy; for a map a new map, in the order of its keys or of f(value, key) | `sorted({tea: 300, rice: 900}, price => price, "desc")` | `{rice: 900, tea: 300}` |
-| `reverse(x)` | 逆順にしたもの（文字列にも使えます） | a reversed copy (works on text too) | `reverse([1, 2, 3])` | `[3, 2, 1]` |
-| `map(list, f)` | 各要素に f を使った結果のリスト | applies f to every item | `map([1, 2, 3], x => x * 2)` | `[2, 4, 6]` |
-| `filter(list, f)` | f が真になる要素だけを残します | keeps the items for which f is true | `filter([1, 2, 3, 4], x => x mod 2 == 0)` | `[2, 4]` |
-| `reduce(list, f, start?)` | f(それまでの結果, 要素) で1つにまとめます | combines the items with f(result so far, item) | `reduce([1, 2, 3, 4], (a, b) => a * b)` | `24` |
-| `sum(list, f?)` | 合計（単位つきの値も足せます。文字列や無が混じっているとエラーです） | the total (quantities with units work; a text or nil among the values is an error) | `sum([1200円, 800円, 1500円])` | `3500円` |
+| `sorted(list, f?, order?)` | 並べ替えた新しいリスト。辞書なら、名前の順か、f(値, 名前) の順に並べ替えた新しい辞書 | a sorted copy; for a map a new map, in the order of its keys or of f(value, key) | `sorted({tea: 300, rice: 900}, price => price, "desc")` | `{rice: 900, tea: 300}` |
+| `reverse(x)` | 逆順にしたもの（文字にも使えます） | a reversed copy (works on text too) | `reverse([1, 2, 3])` | `[3, 2, 1]` |
+| `map(list, f)` | 1つずつ f に渡した結果のリスト | applies f to every item | `map([1, 2, 3], x => x * 2)` | `[2, 4, 6]` |
+| `filter(list, f)` | f が「はい」を返すものだけを残します | keeps the items for which f is true | `filter([1, 2, 3, 4], x => x mod 2 == 0)` | `[2, 4]` |
+| `reduce(list, f, start?)` | f(それまでの結果, 次の1つ) で1つにまとめます | combines the items with f(result so far, item) | `reduce([1, 2, 3, 4], (a, b) => a * b)` | `24` |
+| `sum(list, f?)` | 合計（単位つきの値も足せます。文字や「なし」が混じっているとエラーです） | the total (quantities with units work; a text or nil among the values is an error) | `sum([1200円, 800円, 1500円])` | `3500円` |
 | `avg(list, f?)` | 平均（合計と同じく、数だけを計算します） | the average (of numbers only, like sum) | `avg([80, 90, 100])` | `90` |
 | `median(list, f?)` | 中央値（並べたときに真ん中に来る値。個数が偶数なら、真ん中の 2 つの平均） | the median: what is in the middle when they are in order, or halfway between the two there | `median([3, 1, 9, 5])` | `4` |
 | `min(list, f?) / min(a, b, …)` | いちばん小さいもの（f を渡すとその値で比べます） | the smallest (compared by f, if given) | `min(3 m, 250 cm)` | `250 cm` |
 | `max(list, f?) / max(a, b, …)` | いちばん大きいもの | the largest | `max(["apple", "fig"], s => len(s))` | `"apple"` |
 | `count(list, x?) / count(text, part)` | 数えます（x に等しいもの、または条件 f に合うもの） | counts the items (equal to x, or for which f is true) | `count("banana", "a")` | `3` |
-| `any(list, f?)` | どれか1つでも真か | whether any item (or f(item)) is true | `any([1, 2, 3], x => x > 2)` | `true` |
-| `all(list, f?)` | すべて真か | whether every item (or f(item)) is true | `all([1, 2, 3], x => x > 0)` | `true` |
-| `first(list, n?)` | 最初の要素（n を渡すと最初の n 個。辞書なら、最初の n 組の辞書） | the first item (or the first n; of a map, a map with its first n) | `first([5, 6, 7])` | `5` |
-| `last(list, n?)` | 最後の要素（n を渡すと最後の n 個。辞書なら、最後の n 組の辞書） | the last item (or the last n; of a map, a map with its last n) | `last([5, 6, 7], 2)` | `[6, 7]` |
-| `contains(x, value)` | 含んでいるか（リスト・文字列・辞書のキー） | whether x contains value (lists, text, map keys) | `contains("Osumium", "mi")` | `true` |
+| `any(list, f?)` | 1つでも「はい」になるものがあるか | whether any item (or f(item)) is true | `any([1, 2, 3], x => x > 2)` | `true` |
+| `all(list, f?)` | すべてが「はい」になるか | whether every item (or f(item)) is true | `all([1, 2, 3], x => x > 0)` | `true` |
+| `first(list, n?)` | 最初の1つ（n を渡すと最初の n 個。辞書なら、最初の n 組の辞書） | the first item (or the first n; of a map, a map with its first n) | `first([5, 6, 7])` | `5` |
+| `last(list, n?)` | 最後の1つ（n を渡すと最後の n 個。辞書なら、最後の n 組の辞書） | the last item (or the last n; of a map, a map with its last n) | `last([5, 6, 7], 2)` | `[6, 7]` |
+| `contains(x, value)` | 含んでいるか（リスト・文字・辞書の名前） | whether x contains value (lists, text, map keys) | `contains("Osumium", "mi")` | `true` |
 | `index_of(x, value)` | 何番目にあるか（1 から数えます。なければ nil） | the position of value, counting from 1 (nil if absent) | `index_of(["a", "b", "c"], "b")` | `2` |
 | `unique(list)` | 重複を取り除きます（順番はそのまま） | drops repeated items, keeping the order | `unique([1, 2, 2, 3, 1])` | `[1, 2, 3]` |
-| `group(list, f, g?)` | f の値が同じ要素をまとめて、f の値をキーとする辞書にします。g を渡すと、まとめたリストの代わりに g(リスト) を入れます | puts the items with the same f(item) together: a map from what f gives to the list of these items. With g, it has g(list) in place of each list | `group(["apple", "kiwi", "pear"], s => len(s))` | `{"5": ["apple"], "4": ["kiwi", "pear"]}` |
+| `group(list, f, g?)` | f の値が同じものをまとめて、f の値を名前とする辞書にします。g を渡すと、まとめたリストの代わりに g(リスト) を入れます | puts the items with the same f(item) together: a map from what f gives to the list of these items. With g, it has g(list) in place of each list | `group(["apple", "kiwi", "pear"], s => len(s))` | `{"5": ["apple"], "4": ["kiwi", "pear"]}` |
 | `copy(x)` | リスト・辞書・オブジェクトの写しを作ります。写しを変えても、元は変わりません（中に入っているものは同じものです） | a copy of a list, a map or an object: changing it leaves the first one as it is (what is in them is the same) | `xs = [1, 2]; ys = copy(xs); push(ys, 3); xs` | `[1, 2]` |
-| `union(a, b)` | どちらかにある要素（重複なし、順番はそのまま） | the items in either list (no repeats, order kept) | `union([1, 2], [2, 3])` | `[1, 2, 3]` |
-| `intersection(a, b)` | 両方にある要素 | the items that are in both lists | `intersection([1, 2, 3], [2, 3, 4])` | `[2, 3]` |
-| `difference(a, b)` | a にあって b にない要素 | the items of a that are not in b | `difference([1, 2, 3], [2])` | `[1, 3]` |
-| `zip(a, b, …)` | 同じ位置の要素を組にします | pairs up the items at the same position | `zip([1, 2], ["a", "b"])` | `[[1, "a"], [2, "b"]]` |
+| `union(a, b)` | どちらかにあるもの（重複なし、順番はそのまま） | the items in either list (no repeats, order kept) | `union([1, 2], [2, 3])` | `[1, 2, 3]` |
+| `intersection(a, b)` | 両方にあるもの | the items that are in both lists | `intersection([1, 2, 3], [2, 3, 4])` | `[2, 3]` |
+| `difference(a, b)` | a にあって b にないもの | the items of a that are not in b | `difference([1, 2, 3], [2])` | `[1, 3]` |
+| `zip(a, b, …)` | 同じ位置のものを組にします | pairs up the items at the same position | `zip([1, 2], ["a", "b"])` | `[[1, "a"], [2, "b"]]` |
 | `steps(a, b, step)` | a から b までを step ずつ進む数（1 ずつなら a..b と書けます） | the numbers from a to b in steps (for steps of 1, write a..b) | `steps(0, 1, 0.25)` | `[0, 0.25, 0.5, 0.75, 1]` |
 
 ### 辞書 / Maps
 
 | 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
 |---|---|---|---|---|
-| `keys(map)` | キーのリスト | the list of keys | `keys({a: 1, b: 2})` | `["a", "b"]` |
+| `keys(map)` | 名前のリスト | the list of keys | `keys({a: 1, b: 2})` | `["a", "b"]` |
 | `values(map)` | 値のリスト | the list of values | `values({a: 1, b: 2})` | `[1, 2]` |
-| `has(map, key)` | キーがあるか | whether the key is there | `has({a: 1}, "a")` | `true` |
-| `get(map, key, default?)` | キーの値（なければ default か nil） | the value for key (default, or nil, if it is missing) | `get({a: 1}, "b", 0)` | `0` |
+| `has(map, key)` | その名前があるか | whether the key is there | `has({a: 1}, "a")` | `true` |
+| `get(map, key, default?)` | その名前の値（なければ default か「なし」） | the value for key (default, or nil, if it is missing) | `get({a: 1}, "b", 0)` | `0` |
 
 ### 文字列 / Text
 
@@ -186,7 +186,7 @@ Functions marked 🔒 can only be used when the program declares the permission 
 | `normalize(text)` | 全角の英数字・記号・空白と半角カナを、ふつうの文字にそろえます | writes full-width letters, digits, signs and spaces, and half-width kana, as the usual ones | `normalize("ＡＢＣ－１２３　ｶﾅ")` | `"ABC-123 カナ"` |
 | `split(text, sep?)` | sep で区切って分けます（省略すると空白で） | splits at sep (at spaces if omitted) | `split("a,b,c", ",")` | `["a", "b", "c"]` |
 | `split_lines(text)` | 行ごとに分けます | splits into lines | `split_lines("a\nb")` | `["a", "b"]` |
-| `join(list, sep?)` | つなげて1つの文字列にします | joins the items into one text | `join(["a", "b", "c"], "-")` | `"a-b-c"` |
+| `join(list, sep?)` | つなげて1つの文字にします | joins the items into one text | `join(["a", "b", "c"], "-")` | `"a-b-c"` |
 | `replace(text, old, new)` | old をすべて new に置き換えます | replaces every old with new | `replace("2026/12/14", "/", "-")` | `"2026-12-14"` |
 | `starts_with(text, start)` | start で始まるか | whether text starts with start | `starts_with("report.os", "report")` | `true` |
 | `ends_with(text, end)` | end で終わるか | whether text ends with end | `ends_with("photo.jpg", ".png")` | `false` |
@@ -200,33 +200,33 @@ Functions marked 🔒 can only be used when the program declares the permission 
 |---|---|---|---|---|
 | `now()` | いまの日時（year, month, day, hour, minute, second, weekday, text を持つ辞書。年・月・日・時・分・秒・曜日・文字列 など、どの言語の名前でも読めます） | the current date and time: a map with year, month, day, hour, minute, second, weekday and text, which also answers to their names in the other languages (año, 年) | `now().hour` |  |
 | `today()` | 今日の日付 | today's date | `today()` |  |
-| `date(text, order?)` | 文字列を日付にします。2026-12-29、2026/12/29、2026年12月29日 が読めます。年から始まらないものは、2つ目に並び順を書きます（"d/m/y"）。`date(2026, 12, 29)` のように数からも作れます | makes a date of a text: 2026-12-29, 2026/12/29 or 2026年12月29日. For one that does not start with the year, the second argument says the order ("d/m/y"). Numbers do as well: `date(2026, 12, 29)` | `date("29/12/2026", "d/m/y")` | `2026-12-29` |
+| `date(text, order?)` | 文字を日付にします。2026-12-29、2026/12/29、2026年12月29日 が読めます。年から始まらないものは、2つ目に並び順を書きます（"d/m/y"）。`date(2026, 12, 29)` のように数からも作れます | makes a date of a text: 2026-12-29, 2026/12/29 or 2026年12月29日. For one that does not start with the year, the second argument says the order ("d/m/y"). Numbers do as well: `date(2026, 12, 29)` | `date("29/12/2026", "d/m/y")` | `2026-12-29` |
 | `years_between(a, b)` | a から b までの満年数（年齢など） | how many whole years lie between two dates, such as an age | `years_between(1985-04-12, 2026-12-29)` | `41` |
 | `months_between(a, b)` | a から b までの満月数 | how many whole months lie between two dates | `months_between(2026-01-31, 2026-12-29)` | `10` |
-| `time(text)` | 時刻や時間の長さの文字列を、時間を単位とする数にします。17:45、午後5時45分 が読めます | makes hours of a time of day or a length of time: 17:45 or 5:45 pm | `time("17:45") - time("9:00") -> min` | `525 min` |
+| `time(text)` | 時刻や時間の長さの文字を、時間を単位とする数にします。17:45、午後5時45分 が読めます | makes hours of a time of day or a length of time: 17:45 or 5:45 pm | `time("17:45") - time("9:00") -> min` | `525 min` |
 
 ### データ形式 / Data formats
 
 | 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
 |---|---|---|---|---|
 | `json_parse(text)` | JSON を読んで値にします | reads JSON into values | `json_parse("[1, 2.5, true, null]")` | `[1, 2.5, true, nil]` |
-| `json_text(x, indent?)` | 値を JSON の文字列にします（indent は true か字下げの幅） | writes a value as JSON (indent: true or a width) | `print(json_text({a: [1, 2]}))` | `{"a":[1,2]}` |
+| `json_text(x, indent?)` | 値を JSON の文字にします（indent は「はい」か字下げの幅） | writes a value as JSON (indent: true or a width) | `print(json_text({a: [1, 2]}))` | `{"a":[1,2]}` |
 
-### ファイルと環境（権限の宣言が必要） / Files and environment (need a declared permission)
+### ファイルと環境変数 / Files and environment
 
 | 関数 / Function | 説明 | Description | 例 / Example | 結果 / Result |
 |---|---|---|---|---|
-| `read_text(path)` 🔒`files.read` | ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも） | reads a whole file as text (UTF-8, Shift_JIS or UTF-16) | `read_text("./data/memo.txt")` |  |
+| `read_text(path)` 🔒`files.read` | ファイルの中身を文字で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも） | reads a whole file as text (UTF-8, Shift_JIS or UTF-16) | `read_text("./data/memo.txt")` |  |
 | `read_lines(path)` 🔒`files.read` | ファイルを行のリストとして読みます | reads a file as a list of lines | `read_lines("./data/memo.txt")` |  |
-| `read_csv(path, decimal?)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、2026-12-29 や 2026/12/29 は日付に、007 のようなコードは文字列に、数の列の空のセルは無になります。Excel や銀行の Shift_JIS の CSV も、小数点がカンマの CSV もそのまま読めます。どちらの書き方か決まらない数があるときは、小数点の "," か "." を渡します | reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, 2026-12-29 and 2026/12/29 become dates, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are, and so do files with a comma before the decimals. Where nobody can tell how a number is meant, give it the sign before the decimals, "," or "." | `read_csv("./data/家計簿.csv")` |  |
+| `read_csv(path, decimal?)` 🔒`files.read` | CSV を読みます（1行目を見出しにした辞書のリスト）。数や金額は数に、2026-12-29 や 2026/12/29 は日付に、007 のようなコードは文字に、数の列の空のセルは「なし」になります。Excel や銀行の Shift_JIS の CSV も、小数点がカンマの CSV もそのまま読めます。どちらの書き方か決まらない数があるときは、小数点の "," か "." を渡します | reads CSV as a list of maps keyed by the header row. Numbers and amounts become numbers, 2026-12-29 and 2026/12/29 become dates, codes such as 007 stay text, and an empty cell among numbers is nil; Shift_JIS files from Excel or a bank work as they are, and so do files with a comma before the decimals. Where nobody can tell how a number is meant, give it the sign before the decimals, "," or "." | `read_csv("./data/家計簿.csv")` |  |
 | `read_bytes(path)` 🔒`files.read` | ファイルをバイト（0〜255 の数）のリストとして読みます | reads a file as a list of bytes (numbers from 0 to 255) | `read_bytes("./data/photo.png")` |  |
 | `write_text(path, text)` 🔒`files.write` | ファイルに書きます（中身を置き換えます） | writes text to a file (replacing what was there) | `write_text("./out/report.txt", "done")` |  |
 | `append_text(path, text)` 🔒`files.write` | ファイルの最後に書き足します | adds text to the end of a file | `append_text("./out/log.txt", "ok\n")` |  |
 | `write_bytes(path, bytes)` 🔒`files.write` | バイト（0〜255 の数）のリストをファイルに書きます（中身を置き換えます） | writes a list of bytes (numbers from 0 to 255) to a file, replacing what was there | `write_bytes("./out/data.bin", [0, 97, 115, 109])` |  |
-| `write_csv(path, rows, decimal?)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます（無は空のセルになります）。"," を渡すと、小数点をカンマ、セルの区切りをセミコロンにします（ヨーロッパやブラジルなどの Excel 用） | writes a list of maps (or lists) as CSV (nil becomes an empty cell). With "," the decimals have a comma and the cells are separated by semicolons, as Excel wants it in much of Europe and in Brazil | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |
+| `write_csv(path, rows, decimal?)` 🔒`files.write` | 辞書（またはリスト）のリストを CSV に書きます（「なし」は空のセルになります）。"," を渡すと、小数点をカンマ、セルの区切りをセミコロンにします（ヨーロッパやブラジルなどの Excel 用） | writes a list of maps (or lists) as CSV (nil becomes an empty cell). With "," the decimals have a comma and the cells are separated by semicolons, as Excel wants it in much of Europe and in Brazil | `write_csv("./out/total.csv", [{item: "tea", price: 300}])` |  |
 | `file_exists(path)` 🔒`files.read` | ファイルがあるか | whether the file exists | `file_exists("./data/memo.txt")` |  |
 | `list_files(folder?)` 🔒`files.read` | フォルダの中の名前（名前順） | the names in a folder, in order | `list_files("./data")` |  |
-| `env(name)` 🔒`env` | 環境変数の値（なければ nil） | an environment variable (nil if it is not set) | `env("HOME")` |  |
+| `env(name)` 🔒`env` | 環境変数の値（なければ「なし」） | an environment variable (nil if it is not set) | `env("HOME")` |  |
 
 ## 各言語での関数名 / Function names in each language
 
@@ -363,10 +363,11 @@ When calling a function, these words work too (unless the program defines the sa
 | `input` | `ask`, `prompt`, `read_line`, `readline`, `gets`, `聞く`, `尋ねる`, `受け取る`, `询问`, `詢問`, `读入`, `讀入`, `묻기`, `질문`, `입력받기`, `preguntar`, `pedir`, `demander`, `perguntar` |
 | `exit` | `quit` |
 | `sleep` | `wait`, `pause`, `待機` |
-| `len` | `length`, `size`, `strlen`, `COUNTA`, `件数`, `個数`, `要素数`, `文字数`, `大きさ`, `サイズ`, `長度`, `大小`, `个数`, `個數`, `크기`, `개수`, `tamaño`, `largo`, `taille`, `comprimento` |
+| `len` | `length`, `size`, `strlen`, `COUNTA`, `件数`, `個数`, `人数`, `要素数`, `文字数`, `大きさ`, `サイズ`, `長度`, `大小`, `个数`, `個數`, `크기`, `개수`, `tamaño`, `largo`, `taille`, `comprimento` |
 | `type` | `typeof`, `type_of` |
 | `str` | `string`, `to_string`, `toString`, `isoformat`, `toISOString` |
 | `num` | `number`, `to_number`, `parse_number`, `float`, `parse_float`, `parseFloat`, `Number` |
+| `approx` | `近似値`, `およその値` |
 | `round` | `丸める` |
 | `format` | `strftime` |
 | `random` | `rand`, `ランダム`, `랜덤` |

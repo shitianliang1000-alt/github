@@ -86,7 +86,7 @@ fr: test
 pt: teste
 
 en: thrown
-ja: 投げられたエラー
+ja: プログラムが出したエラー
 zh: 抛出
 ko: 던지기
 es: lanzado
@@ -176,7 +176,7 @@ fr: les commentaires commencent par # ; pour la division entière, écrivez {}(a
 pt: comentários começam com #; para a divisão inteira escreva {}(a / b)
 
 en: add {} at the end of the string
-ja: 文字列の最後に {} を付けてください
+ja: 最後に {} を付けて、文字の終わりを示してください
 zh: 请在字符串末尾加上 {}
 ko: 문자열 끝에 {} 기호를 붙이세요
 es: añade {} al final del texto
@@ -208,7 +208,7 @@ fr: caractère inattendu « {} »
 pt: caractere inesperado “{}”
 
 en: {} is a name; texts are written in quotes: {}
-ja: {} は名前の書き方です。文字列は引用符で囲みます: {}
+ja: {} は名前の書き方です。文字は引用符で囲みます: {}
 zh: {} 是名字的写法；文字要用引号括起来：{}
 ko: {} 형태는 이름을 쓰는 방법입니다. 문자열은 따옴표로 묶습니다: {}
 es: {} es un nombre; los textos van entre comillas: {}
@@ -224,7 +224,7 @@ fr: « et » : {} / && ; « ou » : {} / ||
 pt: “e”: {} / &&; “ou”: {} / ||
 
 en: unterminated string (missing {})
-ja: 文字列が閉じられていません（{} が見つかりません）
+ja: 文字の終わりの引用符がありません（{} が見つかりません）
 zh: 字符串没有结束（缺少 {}）
 ko: 문자열이 닫히지 않았습니다 ({} 기호가 없습니다)
 es: el texto entre comillas no está cerrado (falta {})
@@ -232,7 +232,7 @@ fr: le texte entre guillemets n'est pas fermé (il manque {})
 pt: o texto entre aspas não foi fechado (falta {})
 
 en: a {{ inside a string is never closed with }}
-ja: 文字列の中の {{ が }} で閉じられていません
+ja: 文字の中の {{ が }} で閉じられていません
 zh: 字符串中的 {{ 没有用 }} 闭合
 ko: 문자열 안의 {{ 기호가 }} 기호로 닫히지 않았습니다
 es: la llave {{ dentro del texto nunca se cierra con }}
@@ -290,7 +290,7 @@ fr: écrivez {} ou {}
 pt: escreva {} ou {}
 
 en: '{}' is a keyword and cannot be used as a name
-ja: 「{}」 は予約語なので名前には使えません
+ja: 「{}」はOsumiumが使う言葉なので、名前には使えません
 zh: “{}”是关键字，不能用作名字
 ko: '{}' 단어는 키워드여서 이름으로 쓸 수 없습니다
 es: «{}» es una palabra clave y no se puede usar como nombre
@@ -354,7 +354,7 @@ fr: cette accolade {{ n'est jamais fermée
 pt: esta chave {{ nunca é fechada
 
 en: add a }} to end the block
-ja: ブロックの最後に }} を付けてください
+ja: この {{ }} の最後に }} を付けてください
 zh: 请在代码块末尾加上 }}
 ko: 블록 끝에 }} 기호를 붙이세요
 es: añade una }} para cerrar el bloque
@@ -418,7 +418,7 @@ fr: le côté gauche doit être un nom, un élément (xs[1]) ou un champ (person
 pt: o lado esquerdo deve ser um nome, um elemento (xs[1]) ou um campo (pessoa.nome); para comparar use ==
 
 en: duplicate parameter {}
-ja: 引数 {} が2回あります
+ja: 同じ名前「{}」が2回あります
 zh: 参数 {} 重复了
 ko: 매개변수 {} 이름이 두 번 있습니다
 es: parámetro {} repetido
@@ -434,7 +434,7 @@ fr: pour le reste d'une division, écrivez 7 {} 3 (ce qui donne 1)
 pt: para o resto de uma divisão escreva 7 {} 3 (que dá 1)
 
 en: empty {{ }} in a string
-ja: {{ }} の中に式がありません
+ja: {{ }} の中に何も書かれていません
 zh: 字符串中的 {{ }} 是空的
 ko: 문자열 안의 {{ }} 안에 식이 없습니다
 es: {{ }} vacío dentro de un texto
@@ -450,7 +450,7 @@ fr: pour écrire {{ tel quel, utilisez \\{{
 pt: para escrever {{ literalmente, use \\{{
 
 en: a {{ inside a string starts an expression
-ja: 文字列の中の {{ は、式の始まりとして読まれます
+ja: 「 」の中の {{ は、名前や式の始まりとして読まれます
 zh: 字符串中的 {{ 表示表达式的开始
 ko: 문자열 안의 {{ 기호는 식의 시작으로 읽힙니다
 es: una {{ dentro de un texto empieza una expresión
@@ -466,7 +466,7 @@ fr: les exposants des unités doivent être entiers
 pt: os expoentes das unidades devem ser inteiros
 
 en: '{}' is not a valid number
-ja: 「{}」 は数として読めません
+ja: 「{}」は数として読めません
 zh: “{}”不是有效的数字
 ko: '{}' 값은 올바른 숫자가 아닙니다
 es: «{}» no es un número válido
@@ -474,7 +474,7 @@ fr: « {} » n'est pas un nombre valide
 pt: “{}” não é um número válido
 
 en: convert to a unit (a number word alone is not a unit)
-ja: 換算先には単位を書きます（万・千などの数の単語だけでは換算できません）
+ja: 直したい単位を書きます（万・千などの数の言葉だけには直せません）
 zh: 换算的目标要写单位（单独的数词，如 万、千，不是单位）
 ko: 변환 대상에는 단위를 씁니다 (만, 천 같은 수 단어만으로는 단위가 아닙니다)
 es: convierte a una unidad (una palabra numérica sola no es una unidad)
@@ -514,7 +514,7 @@ fr: une deuxième variable de boucle
 pt: uma segunda variável de laço
 
 en: a permission (e.g. files.read)
-ja: 権限の名前（例: files.read）
+ja: 使うものの名前（例: files.read）
 zh: 权限名（例如 文件.读取）
 ko: 권한 이름 (예: 파일.읽기)
 es: un permiso (p. ej., archivos.leer)
@@ -522,7 +522,7 @@ fr: une permission (p. ex. fichiers.lire)
 pt: uma permissão (ex.: arquivos.ler)
 
 en: a permission name
-ja: 権限の名前
+ja: 使うものの名前
 zh: 权限名
 ko: 권한 이름
 es: el nombre de un permiso
@@ -530,7 +530,7 @@ fr: un nom de permission
 pt: o nome de uma permissão
 
 en: a parameter name
-ja: 引数の名前
+ja: 渡す値の名前
 zh: 参数名
 ko: 매개변수 이름
 es: el nombre de un parámetro
@@ -546,7 +546,7 @@ fr: la fin de la ligne
 pt: o fim da linha
 
 en: a test name (string)
-ja: テストの名前（文字列）
+ja: テストの名前（「 」で囲んだ文字）
 zh: 测试名（字符串）
 ko: 테스트 이름 (문자열)
 es: el nombre de la prueba (un texto)
@@ -554,7 +554,7 @@ fr: un nom de test (un texte)
 pt: o nome do teste (um texto)
 
 en: a file name (string)
-ja: ファイル名（文字列）
+ja: ファイルの名前（「 」で囲んだ文字）
 zh: 文件名（字符串）
 ko: 파일 이름 (문자열)
 es: un nombre de archivo (un texto)
@@ -562,7 +562,7 @@ fr: un nom de fichier (un texte)
 pt: um nome de arquivo (um texto)
 
 en: a value (number, string, name, …)
-ja: 値（数・文字列・名前など）
+ja: 値（数・文字・名前など）
 zh: 值（数字、字符串、名字等）
 ko: 값 (숫자, 문자열, 이름 등)
 es: un valor (número, texto, nombre…)
@@ -586,7 +586,7 @@ fr: une unité
 pt: uma unidade
 
 en: unexpected end of program (expected {})
-ja: プログラムが途中で終わっています（{}が必要です）
+ja: プログラムが途中で終わっています。続きに{}を書いてください
 zh: 程序意外结束（需要 {}）
 ko: 프로그램이 도중에 끝났습니다 ({} 필요)
 es: fin inesperado del programa (se esperaba {})
@@ -594,7 +594,7 @@ fr: fin inattendue du programme (il fallait {})
 pt: fim inesperado do programa (esperava-se {})
 
 en: unexpected end of line (expected {})
-ja: 行が途中で終わっています（{}が必要です）
+ja: 行が途中で終わっています。続きに{}を書いてください
 zh: 这一行意外结束（需要 {}）
 ko: 줄이 도중에 끝났습니다 ({} 필요)
 es: fin de línea inesperado (se esperaba {})
@@ -602,7 +602,7 @@ fr: fin de ligne inattendue (il fallait {})
 pt: fim de linha inesperado (esperava-se {})
 
 en: unexpected '{}' (expected {})
-ja: ここに「{}」は書けません（{}が必要です）
+ja: ここに来るのは{1}です。「{0}」は書けません
 zh: 这里不能写“{}”（需要 {}）
 ko: 예상하지 못한 '{}' ({} 필요)
 es: «{}» inesperado (se esperaba {})
@@ -628,7 +628,7 @@ pt: para polegadas escreva {}
 # ── Checks before a program runs ─────────────────────────────────
 
 en: using {} requires declaring a permission ({})
-ja: {} を使うには権限の宣言が必要です（{}）
+ja: {} を使うには、先頭に「必要」の行を書きます（{}）
 zh: 使用 {} 需要声明权限（{}）
 ko: {} 함수를 쓰려면 권한을 선언해야 합니다 ({})
 es: usar {} requiere declarar un permiso ({})
@@ -644,7 +644,7 @@ fr: ajoutez en haut du fichier : {}
 pt: adicione no início do arquivo: {}
 
 en: '{}' is never defined
-ja: 「{}」という名前はどこにも定義されていません
+ja: 「{}」という名前は、まだ作られていません
 zh: 没有任何地方定义了“{}”
 ko: '{}' 이름은 어디에도 정의되어 있지 않습니다
 es: «{}» no está definido en ninguna parte
@@ -668,7 +668,7 @@ fr: en Osumium, cela s'écrit ainsi : {}
 pt: em Osumium isto se escreve assim: {}
 
 en: {} makes a number of a text; {} leaves out what comes after the point
-ja: {} は文字列を数にし、{} は小数点より下を切り捨てます
+ja: {} は文字を数にし、{} は小数点より下を切り捨てます
 zh: {} 把文本变成数；{} 舍去小数点后的部分
 ko: {}는 문자열을 수로 바꾸고, {}는 소수점 아래를 버립니다
 es: {} convierte un texto en número; {} quita lo que va después del punto
@@ -740,7 +740,7 @@ fr: il manque peut-être une espace entre « {} » et « {} »
 pt: talvez falte um espaço entre “{}” e “{}”
 
 en: the declared permission '{}' is never used
-ja: 宣言された権限「{}」は使われていません
+ja: 「必要」の行に書いた「{}」は使われていません
 zh: 声明的权限“{}”从未使用
 ko: '{}' 권한을 선언했지만 쓰지 않습니다
 es: el permiso declarado «{}» nunca se usa
@@ -748,7 +748,7 @@ fr: la permission déclarée « {} » n'est jamais utilisée
 pt: a permissão declarada “{}” nunca é usada
 
 en: not run: {} problem found.
-ja: {} 件の問題があるため実行しませんでした。
+ja: 問題が {} 件あるので、まだ動かしていません。
 zh: 发现 {} 个问题，没有运行。
 ko: 문제가 {}개 있어서 실행하지 않았습니다.
 es: no se ejecutó: se encontró {} problema.
@@ -756,7 +756,7 @@ fr: non exécuté : {} problème trouvé.
 pt: não executado: {} problema encontrado.
 
 en: not run: {} problems found.
-ja: {} 件の問題があるため実行しませんでした。
+ja: 問題が {} 件あるので、まだ動かしていません。
 zh: 发现 {} 个问题，没有运行。
 ko: 문제가 {}개 있어서 실행하지 않았습니다.
 es: no se ejecutó: se encontraron {} problemas.
@@ -812,7 +812,7 @@ fr: affiche à l'écran
 pt: mostra texto na tela
 
 en: uses randomness
-ja: 乱数を使う
+ja: ランダムな数を使う
 zh: 使用随机数
 ko: 난수를 사용함
 es: usa números aleatorios
@@ -828,7 +828,7 @@ fr: utilise l'horloge
 pt: usa o relógio
 
 en: may stop the program
-ja: プログラムを終了させることがある
+ja: プログラムを途中で終わらせることがある
 zh: 可能会结束程序
 ko: 프로그램을 끝낼 수 있음
 es: puede detener el programa
@@ -886,7 +886,7 @@ pt: para mostrá-lo como porcentagem, escreva {} -> %
 # ── Running a program ────────────────────────────────────────────
 
 en: {}({}) was called during the test
-ja: テストの途中で {}({}) が呼ばれました
+ja: テストの途中で {}({}) が呼び出されました
 zh: 测试过程中调用了 {}({})
 ko: 테스트 도중에 {}({}) 호출이 있었습니다
 es: se llamó a {}({}) durante la prueba
@@ -902,7 +902,7 @@ fr: donnez-lui d'abord une valeur (p. ex. {} = 0)
 pt: dê um valor a ele primeiro (ex.: {} = 0)
 
 en: declare it with {} {} = … to allow changes
-ja: 変更したいなら {} {} = … で宣言します
+ja: 変えたいなら、{} {} = … と書いて名前を付けます
 zh: 如果要修改，请用 {} {} = … 声明
 ko: 값을 바꾸려면 {} {} = … 형태로 선언합니다
 es: para poder cambiarlo, decláralo con {} {} = …
@@ -910,7 +910,7 @@ fr: pour pouvoir le modifier, déclarez-le avec {} {} = …
 pt: para poder alterá-lo, declare com {} {} = …
 
 en: the repeat count must be a whole number ≥ 0 (got {})
-ja: 繰り返す回数は 0 以上の整数にします（{} でした）
+ja: 繰り返す回数は 0 以上の整数にします（今は {} です）
 zh: 重复次数必须是 ≥ 0 的整数（这里是 {}）
 ko: 반복 횟수는 0 이상의 정수여야 합니다 (받은 값: {})
 es: el número de repeticiones debe ser un entero ≥ 0 (se recibió {})
@@ -918,7 +918,7 @@ fr: le nombre de répétitions doit être un entier ≥ 0 (reçu : {})
 pt: o número de repetições deve ser um inteiro ≥ 0 (recebido: {})
 
 en: to repeat while a condition holds, write {}
-ja: 条件が成り立つ間くり返すには「{}」と書きます
+ja: 条件が成り立つ間、繰り返すには「{}」と書きます
 zh: 要在条件成立时重复，请写成 {}
 ko: 조건이 맞는 동안 반복하려면 {} 형태로 씁니다
 es: para repetir mientras se cumpla una condición, escribe {}
@@ -926,7 +926,7 @@ fr: pour répéter tant qu'une condition est vraie, écrivez {}
 pt: para repetir enquanto uma condição for verdadeira, escreva {}
 
 en: cannot loop over the number {}
-ja: 数 {} そのものは繰り返せません
+ja: 数 {} からは、1つずつ取り出せません
 zh: 不能直接遍历数字 {}
 ko: 숫자 {} 자체로는 반복할 수 없습니다
 es: no se puede recorrer el número {}
@@ -942,7 +942,7 @@ fr: écrivez une plage comme 1..{}
 pt: escreva um intervalo como 1..{}
 
 en: cannot loop over a {} (use a list, range, map or string)
-ja: {} は繰り返しに使えません（リスト・範囲・辞書・文字列が使えます）
+ja: {} からは、1つずつ取り出せません（リスト・範囲・辞書・文字なら取り出せます）
 zh: 不能遍历{}（可以遍历列表、范围、字典或字符串）
 ko: {} 값으로는 반복할 수 없습니다 (리스트, 범위, 사전, 문자열을 쓸 수 있습니다)
 es: no se puede recorrer {} (usa una lista, un rango, un diccionario o un texto)
@@ -950,7 +950,7 @@ fr: impossible de parcourir {} (utilisez une liste, une plage, un dictionnaire o
 pt: não é possível percorrer {} (use uma lista, um intervalo, um dicionário ou um texto)
 
 en: expectation failed: {}\n    left:  {}\n    right: {}
-ja: 確認に失敗しました: {}\n    左: {}\n    右: {}
+ja: 確かめた結果が違いました: {}\n    左: {}\n    右: {}
 zh: 检查失败：{}\n    左边：{}\n    右边：{}
 ko: 확인 실패: {}\n    왼쪽:   {}\n    오른쪽: {}
 es: la comprobación falló: {}\n    izquierda: {}\n    derecha:   {}
@@ -958,7 +958,7 @@ fr: la vérification a échoué : {}\n    gauche : {}\n    droite : {}
 pt: a verificação falhou: {}\n    esquerda: {}\n    direita:  {}
 
 en: expectation failed: {}
-ja: 確認に失敗しました: {}
+ja: 確かめた結果が違いました: {}
 zh: 检查失败：{}
 ko: 확인 실패: {}
 es: la comprobación falló: {}
@@ -966,7 +966,7 @@ fr: la vérification a échoué : {}
 pt: a verificação falhou: {}
 
 en: only maps have fields to set (.{} on a {})
-ja: 項目（.{}）を設定できるのは辞書だけです（{} には設定できません）
+ja: 項目（.{}）に値を入れられるのは辞書だけです（{} には入れられません）
 zh: 只有字典可以设置字段（.{} 不能用在{}上）
 ko: 항목(.{})을 설정할 수 있는 것은 사전뿐입니다 ({} 값에는 설정할 수 없습니다)
 es: solo los diccionarios tienen campos que se puedan asignar (.{} en {})
@@ -974,7 +974,7 @@ fr: seuls les dictionnaires ont des champs modifiables (.{} sur {})
 pt: só dicionários têm campos que podem ser definidos (.{} em {})
 
 en: this is a column of the list; to change it, change its rows one by one in a loop
-ja: これはリストの列です。変えるには、繰り返しで 1 行ずつ変えます
+ja: これはリストの列です。変えるには、1 行ずつ取り出して変えます
 zh: 这是列表的一列；要修改它，请在循环里逐行修改
 ko: 이것은 리스트의 한 열입니다. 바꾸려면 반복문에서 한 행씩 바꿉니다
 es: es una columna de la lista; para cambiarla, cambia sus filas una a una en un bucle
@@ -982,7 +982,7 @@ fr: c'est une colonne de la liste ; pour la changer, changez ses lignes une à u
 pt: é uma coluna da lista; para mudá-la, mude as linhas uma a uma num laço
 
 en: cannot assign to this
-ja: ここには代入できません
+ja: ここには値を入れられません
 zh: 不能给这里赋值
 ko: 여기에는 대입할 수 없습니다
 es: no se puede asignar a esto
@@ -997,16 +997,16 @@ es: solo se pueden importar archivos .os ({})
 fr: seuls les fichiers .os peuvent être importés ({})
 pt: só arquivos .os podem ser importados ({})
 
-en: read data files with {} and friends after declaring {}
-ja: データファイルは {1} を宣言して {0} などで読みます
-zh: 数据文件请先声明 {1}，再用 {0} 等函数读取
-ko: 데이터 파일은 {1} 선언을 한 뒤 {0} 등의 함수로 읽습니다
-es: lee archivos de datos con {} y funciones similares después de declarar {}
-fr: lisez les fichiers de données avec {} et les fonctions voisines après avoir déclaré {}
-pt: leia arquivos de dados com {} e funções parecidas depois de declarar {}
+en: read data files with {} and friends
+ja: データファイルは {} などで読みます
+zh: 数据文件请用 {} 等函数读取
+ko: 데이터 파일은 {} 등의 함수로 읽습니다
+es: lee archivos de datos con {} y funciones similares
+fr: lisez les fichiers de données avec {} et les fonctions voisines
+pt: leia arquivos de dados com {} e funções parecidas
 
 en: circular import ({})
-ja: 読み込みが循環しています（{}）
+ja: ファイルがお互いを読み込んでいます（{}）
 zh: 循环导入（{}）
 ko: 가져오기가 순환합니다 ({})
 es: importación circular ({})
@@ -1022,7 +1022,7 @@ fr: impossible d'importer « {} » : {}
 pt: não é possível importar “{}”: {}
 
 en: range ends must be whole numbers (not {})
-ja: 範囲（..）の端は整数にします（{} は使えません）
+ja: 範囲（..）の始まりと終わりは整数にします（{} は使えません）
 zh: 范围（..）的两端必须是整数（不能是 {}）
 ko: 범위(..)의 양 끝은 정수여야 합니다 ({} 값은 쓸 수 없습니다)
 es: los extremos de un rango deben ser enteros (no {})
@@ -1038,7 +1038,7 @@ fr: {} n'a ni champ ni fonction nommé « {} »
 pt: {} não tem campo nem função chamado “{}”
 
 en: {} ({}) is not a function and cannot be called
-ja: {}（{}）は関数ではないので呼び出せません
+ja: {}（{}）は関数ではないので、呼び出せません
 zh: {}（{}）不是函数，不能调用
 ko: {} ({}) 값은 함수가 아니어서 호출할 수 없습니다
 es: {} ({}) no es una función y no se puede llamar
@@ -1046,7 +1046,7 @@ fr: {} ({}) n'est pas une fonction : impossible de l'appeler
 pt: não é possível chamar {} ({}): não é uma função
 
 en: anonymous function
-ja: 無名関数
+ja: 名前のない関数
 zh: 匿名函数
 ko: 이름 없는 함수
 es: función anónima
@@ -1054,7 +1054,7 @@ fr: fonction anonyme
 pt: função anônima
 
 en: is there a recursion that never stops? check the stopping condition
-ja: 終わらない再帰になっていませんか？ 止まる条件を確認してください
+ja: 関数が自分自身を呼び続けていませんか？ いつ止まるのかを確かめてください
 zh: 是否有永远不会停止的递归？请检查停止条件
 ko: 끝나지 않는 재귀가 있나요? 멈추는 조건을 확인하세요
 es: ¿hay una recursión que nunca se detiene? revisa la condición de parada
@@ -1070,7 +1070,7 @@ fr: le dictionnaire n'a pas de clé « {} »
 pt: o dicionário não tem a chave “{}”
 
 en: use {}(map, "key", default) for keys that may be missing
-ja: 無いかもしれない項目は {}(辞書, "キー", 既定値) で取り出せます
+ja: ないかもしれない項目は {}(辞書, "名前", なかったときの値) で取り出せます
 zh: 可能不存在的键可以用 {}(字典, "键", 默认值) 取出
 ko: 없을 수도 있는 키는 {}(사전, "키", 기본값) 형태로 꺼냅니다
 es: para claves que pueden faltar usa {}(diccionario, "clave", predeterminado)
@@ -1078,7 +1078,7 @@ fr: pour les clés qui peuvent manquer, utilisez {}(dictionnaire, "clé", défau
 pt: para chaves que podem faltar use {}(dicionário, "chave", padrão)
 
 en: map keys must be strings (not a {})
-ja: 辞書のキーには文字列を使います（{} は使えません）
+ja: 辞書の名前には文字を使います（{} は使えません）
 zh: 字典的键必须是字符串（不能是{}）
 ko: 사전의 키는 문자열이어야 합니다 ({} 값은 쓸 수 없습니다)
 es: las claves de un diccionario deben ser textos (no {})
@@ -1086,7 +1086,7 @@ fr: les clés d'un dictionnaire doivent être des textes (pas {})
 pt: as chaves de um dicionário devem ser textos (não {})
 
 en: positions must be whole numbers (not {})
-ja: 位置は整数で指定します（{} は使えません）
+ja: 位置は整数で書きます（{} は使えません）
 zh: 位置必须是整数（不能是 {}）
 ko: 위치는 정수로 지정합니다 ({} 값은 쓸 수 없습니다)
 es: las posiciones deben ser números enteros (no {})
@@ -1134,7 +1134,7 @@ fr: impossible d'utiliser [ ] sur {}
 pt: não é possível usar [ ] com {}
 
 en: strings cannot be changed in place
-ja: 文字列の一部は書き換えられません
+ja: 文字の一部だけを書き換えることはできません
 zh: 不能直接修改字符串的一部分
 ko: 문자열의 일부는 바꿀 수 없습니다
 es: no se puede cambiar una parte de un texto
@@ -1142,7 +1142,7 @@ fr: on ne peut pas modifier une partie d'un texte
 pt: não é possível alterar parte de um texto
 
 en: make a new string with {}(s, "old", "new")
-ja: {}(文字列, "古い", "新しい") で新しい文字列を作ります
+ja: {}(文字, "古い", "新しい") で新しい文字を作ります
 zh: 用 {}(字符串, "旧", "新") 生成新的字符串
 ko: {}(문자열, "이전", "새것") 형태로 새 문자열을 만듭니다
 es: crea un texto nuevo con {}(texto, "viejo", "nuevo")
@@ -1150,7 +1150,7 @@ fr: créez un nouveau texte avec {}(texte, "ancien", "nouveau")
 pt: crie um texto novo com {}(texto, "antigo", "novo")
 
 en: cannot assign into a {} with [ ]
-ja: {} には [ ] で代入できません
+ja: {} の中には、[ ] を使って値を入れられません
 zh: 不能用 [ ] 给{}赋值
 ko: {} 값에는 [ ] 기호로 대입할 수 없습니다
 es: no se puede asignar con [ ] dentro de {}
@@ -1174,7 +1174,7 @@ fr: « {} » n'est pas défini
 pt: “{}” não está definido
 
 en: '{}' is a constant and cannot be changed
-ja: 「{}」は定数なので変更できません
+ja: 「{}」は変えないと決めた値なので、変えられません
 zh: “{}”是常量，不能修改
 ko: '{}' 값은 상수여서 바꿀 수 없습니다
 es: «{}» es una constante y no se puede cambiar
@@ -1182,7 +1182,7 @@ fr: « {} » est une constante et ne peut pas être modifiée
 pt: “{}” é uma constante e não pode ser alterada
 
 en: '{}' is a constant ({}) and cannot be changed
-ja: 「{}」は定数（{}）なので変更できません
+ja: 「{}」は変えないと決めた値（{}）なので、変えられません
 zh: “{}”是常量（{}），不能修改
 ko: '{}' 값은 상수({})여서 바꿀 수 없습니다
 es: «{}» es una constante ({}) y no se puede cambiar
@@ -1232,7 +1232,7 @@ fr: ce calcul n'a pas de résultat défini (p. ex. la racine carrée d'un nombre
 pt: este cálculo não tem resultado definido (ex.: a raiz quadrada de um número negativo)
 
 en: different currencies: multiply by an exchange rate (e.g. $5 * 150円/$)
-ja: 通貨が違います。為替レートを掛けて換算します（例: $5 * 150円/$）
+ja: お金の種類が違います。両替の割合を掛けて直します（例: $5 * 150円/$）
 zh: 货币不同：请乘以汇率（例如 $5 * 150円/$）
 ko: 통화가 다릅니다. 환율을 곱해서 바꿉니다 (예: $5 * 150円/$)
 es: monedas distintas: multiplica por un tipo de cambio (p. ej., $5 * 150円/$)
@@ -1288,7 +1288,7 @@ fr: le nombre de répétitions doit être un entier ≥ 0 (pas {})
 pt: o número de repetições deve ser um inteiro ≥ 0 (não {})
 
 en: the string would be too long
-ja: 文字列が長くなりすぎます
+ja: 文字が長くなりすぎます
 zh: 字符串会太长
 ko: 문자열이 너무 길어집니다
 es: el texto quedaría demasiado largo
@@ -1328,7 +1328,7 @@ fr: le signe moins ne s'applique pas à {}
 pt: não é possível inverter o sinal de {}
 
 en: a {} cannot be converted to a unit
-ja: {} は単位を換算できません
+ja: {} は単位を変えられません
 zh: {}不能换算成单位
 ko: {} 값은 단위로 변환할 수 없습니다
 es: {} no se puede convertir a una unidad
@@ -1336,7 +1336,7 @@ fr: impossible de convertir {} en unité
 pt: não é possível converter {} em unidade
 
 en: {} ({}) cannot be converted to {} ({})
-ja: {}（{}）は {}（{}）に換算できません
+ja: {}（{}）は {}（{}）に直せません
 zh: {}（{}）不能换算成 {}（{}）
 ko: {} ({}) 값은 {} ({}) 단위로 변환할 수 없습니다
 es: {} ({}) no se puede convertir a {} ({})
@@ -1344,7 +1344,7 @@ fr: impossible de convertir {} ({}) en {} ({})
 pt: não é possível converter {} ({}) em {} ({})
 
 en: give the number a unit first (e.g. 5 km -> m); to attach a unit write {} * 1{}
-ja: 数に単位をつけてから換算します（例: 5 km -> m）。単位をつけるだけなら {} * 1{} と書きます
+ja: 数に単位をつけてから直します（例: 5 km -> m）。単位をつけるだけなら {} * 1{} と書きます
 zh: 先给数字加上单位再换算（例如 5 km -> m）；只想加上单位时写 {} * 1{}
 ko: 먼저 숫자에 단위를 붙인 다음 변환합니다 (예: 5 km -> m). 단위만 붙이려면 {} * 1{} 형태로 씁니다
 es: primero pon una unidad al número (p. ej., 5 km -> m); para solo añadir una unidad escribe {} * 1{}
@@ -1368,7 +1368,7 @@ fr: pour le reste, écrivez 10 {} 3
 pt: para o resto escreva 10 {} 3
 
 en: a condition must be true or false, but got {} ({})
-ja: 条件には「真」か「偽」が必要ですが、{}（{}）でした
+ja: ここには、「はい」か「いいえ」に決まることを書きます。今は{}（{}）です
 zh: 条件必须是真或假，但这里是 {}（{}）
 ko: 조건은 참이나 거짓이어야 하는데 {} ({}) 값이 왔습니다
 es: una condición debe ser verdadera o falsa, pero es {} ({})
@@ -1408,7 +1408,7 @@ fr: impossible de savoir si {} est plus grand ou plus petit que {}
 pt: não é possível saber se {} é maior ou menor que {}
 
 en: can only look for a string inside a string (not a {})
-ja: 文字列の中は文字列でだけ探せます（{} は探せません）
+ja: 文字の中は文字でだけ探せます（{} は探せません）
 zh: 在字符串中只能查找字符串（不能查找{}）
 ko: 문자열 안에서는 문자열만 찾을 수 있습니다 ({} 값은 찾을 수 없습니다)
 es: dentro de un texto solo se puede buscar un texto (no {})
@@ -1416,7 +1416,7 @@ fr: dans un texte, on ne peut chercher qu'un texte (pas {})
 pt: dentro de um texto só é possível procurar um texto (não {})
 
 en: cannot look inside a {} ('{}' works with lists, maps and strings)
-ja: {} の中は探せません（「{}」はリスト・辞書・文字列に使います）
+ja: {} の中は探せません（「{}」はリスト・辞書・文字に使います）
 zh: 无法在{}中查找（“{}”用于列表、字典和字符串）
 ko: {} 값 안에서는 찾을 수 없습니다 ('{}' 키워드는 리스트, 사전, 문자열에 씁니다)
 es: no se puede buscar dentro de {} («{}» funciona con listas, diccionarios y textos)
@@ -1424,7 +1424,7 @@ fr: impossible de chercher dans {} (« {} » fonctionne avec les listes, les dic
 pt: não é possível procurar dentro de {} (“{}” funciona com listas, dicionários e textos)
 
 en: {} is text; {} makes a number of it
-ja: {} は文字列です。{} で数にできます
+ja: {} は文字です。{} で数に直せます
 zh: {} 是字符串；用 {} 可以变成数
 ko: {} 값은 문자열입니다. {} 형태로 쓰면 숫자가 됩니다
 es: {} es un texto; {} lo convierte en número
@@ -1480,7 +1480,7 @@ fr: impossible de calculer le reste avec {} et {}
 pt: não é possível calcular o resto com {} e {}
 
 en: {} and {} cannot be raised to a power
-ja: {} と {} は累乗できません
+ja: {} を {} 乗することはできません
 zh: {}和{}不能求幂
 ko: {}, {} 값으로는 거듭제곱을 할 수 없습니다
 es: no se puede calcular una potencia con {} y {}
@@ -1530,7 +1530,7 @@ pt: não é possível subtrair um número com unidade ({}) e um número sem unid
 # ── Built-in functions ───────────────────────────────────────────
 
 en: file '{}' cannot be read as text
-ja: ファイル「{}」はテキストとして読めません
+ja: ファイル「{}」は文章として読めません
 zh: 无法将文件“{}”作为文本读取
 ko: '{}' 파일을 텍스트로 읽을 수 없습니다
 es: el archivo «{}» no se puede leer como texto
@@ -1538,7 +1538,7 @@ fr: le fichier « {} » ne peut pas être lu comme du texte
 pt: o arquivo “{}” não pode ser lido como texto
 
 en: Osumium reads UTF-8, Shift_JIS and UTF-16 text; in Excel, save it again as CSV UTF-8
-ja: 読めるのは UTF-8・Shift_JIS・UTF-16 のテキストです。Excel なら「CSV UTF-8」で保存し直します
+ja: 読めるのは UTF-8・Shift_JIS・UTF-16 の文章です。Excel なら「CSV UTF-8」で保存し直します
 zh: Osumium 能读取 UTF-8、Shift_JIS 和 UTF-16 文本；在 Excel 中请另存为“CSV UTF-8”
 ko: Osumium은 UTF-8, Shift_JIS, UTF-16 텍스트를 읽습니다. Excel에서는 'CSV UTF-8' 형식으로 다시 저장하세요
 es: Osumium lee texto en UTF-8, Shift_JIS y UTF-16; en Excel, vuelve a guardarlo como «CSV UTF-8»
@@ -1546,7 +1546,7 @@ fr: Osumium lit le texte en UTF-8, Shift_JIS et UTF-16 ; dans Excel, enregistrez
 pt: o Osumium lê texto em UTF-8, Shift_JIS e UTF-16; no Excel, salve de novo como “CSV UTF-8”
 
 en: a string
-ja: 文字列
+ja: 文字
 zh: 字符串
 ko: 문자열
 es: un texto
@@ -1586,7 +1586,7 @@ fr: une fonction
 pt: uma função
 
 en: order must be "{}" or "{}" (not "{}")
-ja: 並び順は "{}" か "{}" で指定します（"{}" は使えません）
+ja: 並べる順番は "{}" か "{}" と書きます（"{}" は使えません）
 zh: 排序方式必须是 "{}" 或 "{}"（不能是 "{}"）
 ko: 정렬 순서에는 "{}" 또는 "{}" 값을 씁니다 ("{}" 값은 쓸 수 없습니다)
 es: el orden debe ser "{}" o "{}" (no "{}")
@@ -1594,7 +1594,7 @@ fr: l'ordre doit être "{}" ou "{}" (pas "{}")
 pt: a ordem deve ser "{}" ou "{}" (não "{}")
 
 en: a function or an order
-ja: 関数か並び順
+ja: 関数か、並べる順番
 zh: 函数或排序方式
 ko: 함수나 정렬 순서
 es: una función o un orden
@@ -1610,7 +1610,7 @@ fr: une durée
 pt: uma duração
 
 en: a string, list or map
-ja: 文字列・リスト・辞書
+ja: 文字・リスト・辞書
 zh: 字符串、列表或字典
 ko: 문자열이나 리스트나 사전
 es: un texto, una lista o un diccionario
@@ -1642,7 +1642,7 @@ fr: la racine carrée de {} n'a pas d'unité
 pt: a raiz quadrada de {} não tem unidade
 
 en: the range of {} is reversed ({} > {})
-ja: {} の範囲が逆です（{} > {}）
+ja: {} の範囲は、小さいほうを先に書きます。今は {} が先で、{} があとです
 zh: {} 的范围颠倒了（{} > {}）
 ko: {} 함수의 범위가 거꾸로입니다 ({} > {})
 es: el rango de {} está al revés ({} > {})
@@ -1666,7 +1666,7 @@ fr: impossible de retirer un élément d'une liste vide
 pt: não é possível tirar nada de uma lista vazia
 
 en: cannot insert at position {} (1 to {})
-ja: 位置 {} には挿入できません（1〜{}）
+ja: 位置 {} には入れられません（1〜{} に入れられます）
 zh: 不能在位置 {} 插入（只能是 1 到 {}）
 ko: {} 위치에는 넣을 수 없습니다 (1~{})
 es: no se puede insertar en la posición {} (de 1 a {})
@@ -1682,7 +1682,7 @@ fr: une liste ou un dictionnaire
 pt: uma lista ou um dicionário
 
 en: cannot reduce an empty list without a start value
-ja: 空のリストは畳み込めません（初期値を渡します）
+ja: リストが空なので、1つの値にまとめる計算ができません。最初の値も渡してください
 zh: 没有初始值时，不能归约空列表
 ko: 빈 리스트는 초깃값 없이 합칠 수 없습니다
 es: no se puede reducir una lista vacía sin un valor inicial
@@ -1698,7 +1698,7 @@ fr: impossible de calculer la moyenne d'une liste vide
 pt: não é possível calcular a média de uma lista vazia
 
 en: the step of {} cannot be 0
-ja: {} の刻みに 0 は使えません
+ja: {} では、0 ずつ進むことはできません
 zh: {} 的步长不能是 0
 ko: {} 함수의 간격은 0일 수 없습니다
 es: el paso de {} no puede ser 0
@@ -1738,7 +1738,7 @@ fr: introuvable
 pt: não encontrado
 
 en: permission denied
-ja: アクセスが拒否されました
+ja: このファイルを使うことは許されていません
 zh: 拒绝访问
 ko: 접근이 거부되었습니다
 es: permiso denegado
@@ -1818,7 +1818,7 @@ fr: une cellule qui contient une virgule se met entre guillemets : {}
 pt: uma célula que tem uma vírgula vai entre aspas: {}
 
 en: {} takes {} argument ({} given)
-ja: {} には引数が {} 個必要です（{} 個渡されました）
+ja: {} には値を {} 個渡します。今は {} 個です
 zh: {} 需要 {} 个参数（收到 {} 个）
 ko: {} 함수에는 인수가 {}개 필요합니다 ({}개를 받았습니다)
 es: {} espera {} argumento (recibió {})
@@ -1826,7 +1826,7 @@ fr: {} attend {} argument (reçu : {})
 pt: {} espera {} argumento (recebeu {})
 
 en: {} takes {} arguments ({} given)
-ja: {} には引数が {} 個必要です（{} 個渡されました）
+ja: {} には値を {} 個渡します。今は {} 個です
 zh: {} 需要 {} 个参数（收到 {} 个）
 ko: {} 함수에는 인수가 {}개 필요합니다 ({}개를 받았습니다)
 es: {} espera {} argumentos (recibió {})
@@ -1834,7 +1834,7 @@ fr: {} attend {} arguments (reçu : {})
 pt: {} espera {} argumentos (recebeu {})
 
 en: argument {} of {} must be {} (got {})
-ja: {1} の {0} 番目の引数には{2}が必要です（{3} が渡されました）
+ja: {1} に渡す {0} 番目の値は、{2}にしてください。今は{3}です
 zh: {1} 的第 {0} 个参数必须是{2}（收到的是{3}）
 ko: {1} 함수의 {0}번째 인수로 {2} 값이 필요합니다 (받은 값: {3})
 es: el argumento {} de {} debe ser {} (se recibió {})
@@ -1842,7 +1842,7 @@ fr: l'argument {} de {} doit être {} (reçu : {})
 pt: o argumento {} de {} deve ser {} (recebido: {})
 
 en: cannot take the minimum of an empty list
-ja: 空のリストの最小は決められません
+ja: 空のリストの一番小さい値は決められません
 zh: 空列表没有最小值
 ko: 빈 리스트의 최솟값은 정할 수 없습니다
 es: una lista vacía no tiene mínimo
@@ -1850,7 +1850,7 @@ fr: une liste vide n'a pas de minimum
 pt: uma lista vazia não tem mínimo
 
 en: cannot take the maximum of an empty list
-ja: 空のリストの最大は決められません
+ja: 空のリストの一番大きい値は決められません
 zh: 空列表没有最大值
 ko: 빈 리스트의 최댓값은 정할 수 없습니다
 es: una lista vacía no tiene máximo
@@ -1858,7 +1858,7 @@ fr: une liste vide n'a pas de maximum
 pt: uma lista vazia não tem máximo
 
 en: {} takes at least {} argument ({} given)
-ja: {} には引数が {} 個以上必要です（{} 個渡されました）
+ja: {} には値を {} 個以上渡します。今は {} 個です
 zh: {} 至少需要 {} 个参数（收到 {} 个）
 ko: {} 함수에는 인수가 {}개 이상 필요합니다 ({}개를 받았습니다)
 es: {} espera al menos {} argumento (recibió {})
@@ -1866,7 +1866,7 @@ fr: {} attend au moins {} argument (reçu : {})
 pt: {} espera pelo menos {} argumento (recebeu {})
 
 en: {} takes at least {} arguments ({} given)
-ja: {} には引数が {} 個以上必要です（{} 個渡されました）
+ja: {} には値を {} 個以上渡します。今は {} 個です
 zh: {} 至少需要 {} 个参数（收到 {} 个）
 ko: {} 함수에는 인수가 {}개 이상 필요합니다 ({}개를 받았습니다)
 es: {} espera al menos {} argumentos (recibió {})
@@ -1874,7 +1874,7 @@ fr: {} attend au moins {} arguments (reçu : {})
 pt: {} espera pelo menos {} argumentos (recebeu {})
 
 en: {} takes {} to {} arguments ({} given)
-ja: {} には引数が {}〜{} 個必要です（{} 個渡されました）
+ja: {} には値を {}〜{} 個渡します。今は {} 個です
 zh: {} 需要 {} 到 {} 个参数（收到 {} 个）
 ko: {} 함수에는 인수가 {}~{}개 필요합니다 ({}개를 받았습니다)
 es: {} espera de {} a {} argumentos (recibió {})
@@ -2012,7 +2012,7 @@ fr: tension
 pt: tensão
 
 en: plain number
-ja: 単位なしの数
+ja: 単位のない数
 zh: 无单位的数
 ko: 단위 없는 수
 es: número sin unidad
@@ -2030,7 +2030,7 @@ pt: dinheiro ({})
 # ── Values and their types ───────────────────────────────────────
 
 en: nil
-ja: 無（nil）
+ja: なし（nil）
 zh: 空（nil）
 ko: 없음(nil)
 es: nulo (nil)
@@ -2038,7 +2038,7 @@ fr: nul (nil)
 pt: nulo (nil)
 
 en: bool
-ja: 真偽値
+ja: 「はい」か「いいえ」
 zh: 真假值
 ko: 참/거짓 값
 es: un valor verdadero/falso
@@ -2062,7 +2062,7 @@ fr: un pourcentage
 pt: uma porcentagem
 
 en: quantity
-ja: 単位付きの数
+ja: 単位のついた数
 zh: 带单位的数
 ko: 단위가 있는 수
 es: un número con unidad
@@ -2070,7 +2070,7 @@ fr: un nombre avec unité
 pt: um número com unidade
 
 en: string
-ja: 文字列
+ja: 文字
 zh: 字符串
 ko: 문자열
 es: un texto
@@ -2110,7 +2110,7 @@ fr: fonction
 pt: função
 
 en: builtin
-ja: 組み込み関数
+ja: はじめからある関数
 zh: 内置函数
 ko: 내장 함수
 es: función integrada
@@ -2128,7 +2128,7 @@ fr: mot inattendu
 pt: palavra inesperada
 
 en: nesting too deep
-ja: 入れ子が深すぎます
+ja: かっこの中に、かっこが何重にも入りすぎています
 zh: 嵌套太深
 ko: 중첩이 너무 깊습니다
 es: anidamiento demasiado profundo
@@ -2144,7 +2144,7 @@ fr: fin inattendue
 pt: fim inesperado
 
 en: expected a string key
-ja: キーは "…" で書きます
+ja: 名前は "…" で書きます
 zh: 键必须是用 "…" 写的字符串
 ko: 키는 "…" 형태로 씁니다
 es: se esperaba una clave entre comillas
@@ -2184,7 +2184,7 @@ fr: nombre invalide
 pt: número inválido
 
 en: unexpected character
-ja: 予期しない文字です
+ja: この文字は、ここには書けません
 zh: 意外的字符
 ko: 예상하지 못한 문자
 es: carácter inesperado
@@ -2192,7 +2192,7 @@ fr: caractère inattendu
 pt: caractere inesperado
 
 en: expected 4 hex digits
-ja: \\u の後に4桁が必要です
+ja: \\u のあとに 4 桁が必要です
 zh: \\u 后面需要 4 位十六进制数
 ko: \\u 뒤에 16진수 4자리가 필요합니다
 es: se esperaban 4 dígitos hexadecimales
@@ -2200,7 +2200,7 @@ fr: 4 chiffres hexadécimaux attendus
 pt: esperavam-se 4 dígitos hexadecimais
 
 en: invalid escape
-ja: 不正なエスケープです
+ja: 「\\」のあとに、この文字は書けません
 zh: 无效的转义
 ko: 올바르지 않은 이스케이프
 es: secuencia de escape no válida
@@ -2208,7 +2208,7 @@ fr: séquence d'échappement invalide
 pt: sequência de escape inválida
 
 en: unterminated string
-ja: 文字列が閉じていません
+ja: 文字の終わりの " がありません
 zh: 字符串没有结束
 ko: 문자열이 닫히지 않았습니다
 es: texto sin cerrar
@@ -2216,7 +2216,7 @@ fr: texte non fermé
 pt: texto não fechado
 
 en: extra characters after the value
-ja: 余分な文字があります
+ja: データが終わったあとに、余計な文字があります
 zh: 值后面有多余的字符
 ko: 값 뒤에 불필요한 문자가 있습니다
 es: caracteres de más después del valor
@@ -2224,7 +2224,7 @@ fr: caractères en trop après la valeur
 pt: caracteres a mais depois do valor
 
 en: too deeply nested for JSON
-ja: 入れ子が深すぎて JSON にできません
+ja: かっこが何重にも入りすぎて、JSON にできません
 zh: 嵌套太深，无法转为 JSON
 ko: 중첩이 너무 깊어 JSON으로 만들 수 없습니다
 es: anidamiento demasiado profundo para JSON
@@ -2274,7 +2274,7 @@ fr: lire les variables d'environnement
 pt: ler variáveis de ambiente
 
 en: unknown permission '{}'
-ja: 「{}」という権限はありません
+ja: 「{}」は、「必要」の行に書けるものではありません
 zh: 没有名为“{}”的权限
 ko: 이름이 '{}'인 권한은 없습니다
 es: no existe el permiso «{}»
@@ -2282,7 +2282,7 @@ fr: permission inconnue : « {} »
 pt: permissão desconhecida: “{}”
 
 en: available: files.read "folder", files.write "folder", env
-ja: 使える権限: files.read "フォルダ"、files.write "フォルダ"、env（日本語: ファイル.読む / ファイル.書く / 環境変数）
+ja: 書けるもの: files.read "フォルダ"、files.write "フォルダ"、env（日本語: ファイル.読む / ファイル.書く / 環境変数）
 zh: 可用的权限：文件.读取 "文件夹"、文件.写入 "文件夹"、环境变量（英文：files.read / files.write / env）
 ko: 사용할 수 있는 권한: 파일.읽기 "폴더", 파일.쓰기 "폴더", 환경변수 (영어: files.read / files.write / env)
 es: permisos disponibles: archivos.leer "carpeta", archivos.escribir "carpeta", env (en inglés: files.read / files.write)
@@ -2298,7 +2298,7 @@ fr: {} ne prend pas de dossier
 pt: {} não leva pasta
 
 en: this program has no permission to {} ({})
-ja: このプログラムには「{}」の権限がありません（{}）
+ja: このプログラムの「必要」の行に、{}は書かれていません（{}）
 zh: 此程序没有“{}”的权限（{}）
 ko: 이 프로그램에는 {} 권한이 없습니다 ({})
 es: este programa no tiene permiso para {} ({})
@@ -2306,7 +2306,7 @@ fr: ce programme n'a pas cette permission : {} ({})
 pt: este programa não tem permissão para {} ({})
 
 en: declare it at the top of the file: {} "folder"
-ja: ファイルの先頭に {} "フォルダ" と書き、実行時に許可します
+ja: ファイルの先頭に {} "フォルダ" と書きます
 zh: 请在文件开头声明：{} "文件夹"
 ko: 파일 맨 위에 선언합니다: {} "폴더"
 es: decláralo al principio del archivo: {} "carpeta"
@@ -2314,7 +2314,7 @@ fr: déclarez-la en haut du fichier : {} "dossier"
 pt: declare no início do arquivo: {} "pasta"
 
 en: '{}' is outside the folders where this program may {}
-ja: 「{}」は、{}を許可されたフォルダの外です
+ja: 「{}」は、「必要」の行に書いたフォルダの中にありません（{}）
 zh: “{}”不在此程序可以{}的文件夹中
 ko: '{}' 경로는 {} 권한이 허용된 폴더 밖에 있습니다
 es: «{}» está fuera de las carpetas donde este programa puede {}
@@ -2322,7 +2322,7 @@ fr: « {} » est en dehors des dossiers où ce programme peut {}
 pt: “{}” está fora das pastas onde este programa pode {}
 
 en: this program has no permission to read environment variables
-ja: このプログラムには環境変数を読む権限がありません
+ja: このプログラムは、環境変数を読むことを「必要」の行に書いていません
 zh: 此程序没有读取环境变量的权限
 ko: 이 프로그램에는 환경 변수 읽기 권한이 없습니다
 es: este programa no tiene permiso para leer variables de entorno
@@ -2338,7 +2338,7 @@ fr: déclarez-la en haut du fichier : {}
 pt: declare no início do arquivo: {}
 
 en: only {} is allowed; to use another folder, add {} "folder"
-ja: 許可されているのは {} の中だけです。別のフォルダを使うなら {} "フォルダ" を書き足します
+ja: 使えるのは {} の中だけです。別のフォルダを使うなら {} "フォルダ" を書き足します
 zh: 只允许 {}；要使用其他文件夹，请加上 {} "文件夹"
 ko: {} 폴더만 허용됩니다. 다른 폴더를 쓰려면 {} "폴더"를 추가합니다
 es: solo se permite la carpeta {}; para usar otra, añade {} "carpeta"
@@ -2346,7 +2346,7 @@ fr: seul le dossier {} est autorisé ; pour en utiliser un autre, ajoutez {} "do
 pt: só a pasta {} é permitida; para usar outra, adicione {} "pasta"
 
 en: only {} are allowed; to use another folder, add {} "folder"
-ja: 許可されているのは {} の中だけです。別のフォルダを使うなら {} "フォルダ" を書き足します
+ja: 使えるのは {} の中だけです。別のフォルダを使うなら {} "フォルダ" を書き足します
 zh: 只允许 {}；要使用其他文件夹，请加上 {} "文件夹"
 ko: {} 폴더만 허용됩니다. 다른 폴더를 쓰려면 {} "폴더"를 추가합니다
 es: solo se permiten las carpetas {}; para usar otra, añade {} "carpeta"
@@ -2364,7 +2364,7 @@ fr: Ce programme
 pt: Este programa
 
 en: pure: same input, same result
-ja: 計算だけ（同じ入力なら必ず同じ結果）
+ja: 計算だけ（同じ値を渡せば、いつも同じ答え）
 zh: 纯计算（输入相同，结果一定相同）
 ko: 계산만 함 (입력이 같으면 결과도 항상 같음)
 es: pura: misma entrada, mismo resultado
@@ -2459,21 +2459,29 @@ es: {} ({} líneas, escrito en: {})
 fr: {} ({} lignes, écrit en : {})
 pt: {} ({} linhas, escrito em: {})
 
-en: Permissions ({})
-ja: 権限（{}）
-zh: 权限（{}）
-ko: 권한 ({})
-es: Permisos ({})
-fr: Permissions ({})
-pt: Permissões ({})
+en: Files and environment variables
+ja: 使うファイルなど
+zh: 文件和环境变量
+ko: 파일과 환경 변수
+es: Archivos y variables de entorno
+fr: Fichiers et variables d'environnement
+pt: Arquivos e variáveis de ambiente
 
-en: none — it cannot touch files or environment variables.
-ja: なし — ファイルにも環境変数にも触れられません。
-zh: 无 — 不能访问文件或环境变量。
-ko: 없음 — 파일이나 환경 변수에 접근할 수 없습니다.
-es: ninguno — no puede tocar archivos ni variables de entorno.
-fr: aucune — il ne peut toucher ni aux fichiers ni aux variables d'environnement.
-pt: nenhuma — não pode mexer em arquivos nem em variáveis de ambiente.
+en: none — it does not touch files or environment variables.
+ja: なし — ファイルや環境変数は使いません。
+zh: 无 — 不使用文件和环境变量。
+ko: 없음 — 파일이나 환경 변수를 사용하지 않습니다.
+es: ninguno: no usa archivos ni variables de entorno.
+fr: aucune : il n'utilise ni fichiers ni variables d'environnement.
+pt: nenhuma: não usa arquivos nem variáveis de ambiente.
+
+en: files that it chooses while it runs
+ja: 動かしている間に決まるファイル
+zh: 运行时才决定的文件
+ko: 실행 중에 정해지는 파일
+es: archivos que elige mientras se ejecuta
+fr: des fichiers choisis pendant l'exécution
+pt: arquivos que escolhe durante a execução
 
 en: When run
 ja: 全体として
@@ -2508,7 +2516,7 @@ fr: Fonctions
 pt: Funções
 
 en: changes the outer variable {}
-ja: 外の変数 {} を変更する
+ja: 外の変数 {} を変える
 zh: 修改外部变量 {}
 ko: 바깥 변수 {} 값을 바꿈
 es: cambia la variable externa {}
@@ -2516,7 +2524,7 @@ fr: modifie la variable extérieure {}
 pt: altera a variável externa {}
 
 en: changes the outer variables {}
-ja: 外の変数 {} を変更する
+ja: 外の変数 {} を変える
 zh: 修改外部变量 {}
 ko: 바깥 변수 {} 값을 바꿈
 es: cambia las variables externas {}
@@ -2574,7 +2582,7 @@ pt: {} e {}
 # ── The osumium command ─────────────────────────────────────────────
 
 en: This program asks for permission to:
-ja: このプログラムは次の権限を求めています:
+ja: このプログラムは、次のことをしようとしています:
 zh: 这个程序请求以下权限：
 ko: 이 프로그램이 요청하는 권한:
 es: Este programa pide permiso para:
@@ -2582,7 +2590,7 @@ fr: Ce programme demande les permissions suivantes :
 pt: Este programa pede permissão para:
 
 en: To allow this, run again with --allow.
-ja: 許可する場合は --allow を付けて実行してください。
+ja: 動かしてよければ、--allow を付けてもう一度動かしてください。
 zh: 如果允许，请加上 --allow 重新运行。
 ko: 허용하려면 --allow를 붙여 다시 실행하세요.
 es: Para permitirlo, vuelve a ejecutarlo con --allow.
@@ -2590,7 +2598,7 @@ fr: Pour l'autoriser, relancez avec --allow.
 pt: Para permitir, execute novamente com --allow.
 
 en: Not allowed, so the program was not run.
-ja: 許可されなかったので実行しません。
+ja: 許可されなかったので、動かしていません。
 zh: 未获允许，因此没有运行程序。
 ko: 허용하지 않았으므로 프로그램을 실행하지 않았습니다.
 es: No se permitió, así que el programa no se ejecutó.
@@ -2606,7 +2614,7 @@ fr: aucun test
 pt: nenhum teste
 
 en: the file itself failed before the tests
-ja: テスト前の準備（ファイル本体）で失敗しました
+ja: テストを始める前に、テストの外に書いた部分でエラーが出ました
 zh: 在测试之前，文件本身就出错了
 ko: 테스트 전에 파일 자체에서 실패했습니다
 es: el propio archivo falló antes de las pruebas
@@ -2614,7 +2622,7 @@ fr: le fichier lui-même a échoué avant les tests
 pt: o próprio arquivo falhou antes dos testes
 
 en: --- output of this test ---
-ja: --- このテストの出力 ---
+ja: --- このテストで表示されたもの ---
 zh: --- 这个测试的输出 ---
 ko: --- 이 테스트의 출력 ---
 es: --- salida de esta prueba ---
@@ -2630,7 +2638,7 @@ fr: Aucun test trouvé.
 pt: Nenhum teste encontrado.
 
 en: '{}' is a keyword: {}
-ja: 「{}」はキーワードです: {}
+ja: 「{}」はOsumiumの文を作る言葉です: {}
 zh: “{}”是关键字：{}
 ko: '{}' 단어는 키워드입니다: {}
 es: «{}» es una palabra clave: {}
@@ -2638,7 +2646,7 @@ fr: « {} » est un mot-clé : {}
 pt: “{}” é uma palavra-chave: {}
 
 en: there is no function or keyword called '{}' (did you mean {}?)
-ja: 「{}」という関数もキーワードもありません（もしかして {}？）
+ja: 「{}」という関数も、文を作る言葉もありません（もしかして {}？）
 zh: 没有名为“{}”的函数或关键字（你是不是想找 {}？）
 ko: 이름이 '{}'인 함수나 키워드는 없습니다 (혹시 {}?)
 es: no hay ninguna función ni palabra clave llamada «{}» (¿quisiste decir {}?)
@@ -2646,7 +2654,7 @@ fr: il n'existe aucune fonction ni aucun mot-clé nommé « {} » (vouliez-vous 
 pt: não há função nem palavra-chave chamada “{}” (você quis dizer {}?)
 
 en: there is no function or keyword called '{}'
-ja: 「{}」という関数もキーワードもありません
+ja: 「{}」という関数も、文を作る言葉もありません
 zh: 没有名为“{}”的函数或关键字
 ko: 이름이 '{}'인 함수나 키워드는 없습니다
 es: no hay ninguna función ni palabra clave llamada «{}»
@@ -2654,7 +2662,7 @@ fr: il n'existe aucune fonction ni aucun mot-clé nommé « {} »
 pt: não há função nem palavra-chave chamada “{}”
 
 en: '{}' cannot be read as text (save it as UTF-8, Shift_JIS or UTF-16)
-ja: 「{}」はテキストとして読めません（UTF-8・Shift_JIS・UTF-16 で保存してください）
+ja: 「{}」は文章として読めません（UTF-8・Shift_JIS・UTF-16 で保存してください）
 zh: 无法将“{}”作为文本读取（请保存为 UTF-8、Shift_JIS 或 UTF-16）
 ko: '{}' 파일을 텍스트로 읽을 수 없습니다 (UTF-8, Shift_JIS, UTF-16 중 하나로 저장하세요)
 es: «{}» no se puede leer como texto (guárdalo como UTF-8, Shift_JIS o UTF-16)
@@ -2686,7 +2694,7 @@ fr: ✓ aucun problème trouvé ({} fichiers)
 pt: ✓ nenhum problema encontrado ({} arquivos)
 
 en: Allow? [y/N]
-ja: 許可しますか？ [y/N]
+ja: 動かしますか？ [y/N]
 zh: 允许吗？[y/N]
 ko: 허용할까요? [y/N]
 es: ¿Permitir? [s/N]
@@ -2852,7 +2860,7 @@ fr: pour utiliser le champ de l'objet, écrivez {}.{}
 pt: para usar o campo do objeto, escreva {}.{}
 
 en: parameters with a default value must come after the others
-ja: 既定値のある引数は、ほかの引数のあとに書きます
+ja: 渡さなくてもよい値は、ほかの値のあとに書きます
 zh: 有默认值的参数必须写在其他参数之后
 ko: 기본값이 있는 매개변수는 다른 매개변수 뒤에 씁니다
 es: los parámetros con valor por defecto deben ir después de los demás
@@ -2860,7 +2868,7 @@ fr: les paramètres avec une valeur par défaut doivent venir après les autres
 pt: os parâmetros com valor padrão devem vir depois dos outros
 
 en: arguments given by name (name: value) must come last
-ja: 名前付きの引数（名前: 値）は最後に書きます
+ja: 名前を付けて渡す値（名前: 値）は最後に書きます
 zh: 按名称传递的参数（名称: 值）必须写在最后
 ko: 이름을 붙인 인수(이름: 값)는 마지막에 씁니다
 es: los argumentos con nombre (nombre: valor) deben ir al final
@@ -2868,7 +2876,7 @@ fr: les arguments nommés (nom: valeur) doivent venir en dernier
 pt: os argumentos com nome (nome: valor) devem vir por último
 
 en: '{}' is given twice
-ja: 「{}」が 2 回渡されています
+ja: 「{}」を 2 回渡しています
 zh: “{}”被传了两次
 ko: '{}' 값이 두 번 주어졌습니다
 es: «{}» se da dos veces
@@ -2876,7 +2884,7 @@ fr: « {} » est donné deux fois
 pt: “{}” foi passado duas vezes
 
 en: {} has no parameter named '{}'
-ja: {} には「{}」という引数はありません
+ja: {} には「{}」という名前の値を渡せません
 zh: {} 没有名为“{}”的参数
 ko: {} 함수에는 이름이 '{}'인 매개변수가 없습니다
 es: {} no tiene ningún parámetro llamado «{}»
@@ -2884,7 +2892,7 @@ fr: {} n'a pas de paramètre nommé « {} »
 pt: {} não tem parâmetro chamado “{}”
 
 en: {} needs a value for '{}'
-ja: {} には「{}」の値が必要です
+ja: {} には「{}」の値も渡してください
 zh: {} 需要“{}”的值
 ko: {} 호출에는 '{}' 값이 필요합니다
 es: {} necesita un valor para «{}»
@@ -2900,7 +2908,7 @@ fr: {} a déjà des virgules entre les milliers : cela donnerait {}
 pt: {} já tem vírgulas entre os milhares, e isto daria {}
 
 en: {} does not take arguments by name ({}: …)
-ja: {} には名前付きの引数（{}: …）を渡せません
+ja: {} には、名前を付けた値（{}: …）を渡せません
 zh: {} 不接受按名称传递的参数（{}: …）
 ko: {} 함수에는 이름을 붙인 인수({}: …)를 줄 수 없습니다
 es: {} no acepta argumentos con nombre ({}: …)
@@ -2934,7 +2942,7 @@ fr: le cas « {} » doit venir en dernier
 pt: o caso “{}” deve vir por último
 
 en: write each case as: pattern => result
-ja: 場合はそれぞれ「パターン => 結果」の形で書きます
+ja: 場合はそれぞれ「80以上なら「優」」のように書きます
 zh: 每个分支写成：模式 => 结果
 ko: 각 경우는 '패턴 => 결과' 형태로 씁니다
 es: escribe cada caso así: patrón => resultado
@@ -2968,7 +2976,7 @@ fr: une particule (を, に, と, 을/를…) ou la fin de la ligne
 pt: uma partícula (を, に, と, 을/를…) ou o fim da linha
 
 en: the function to call is missing at the end
-ja: 最後に呼び出す関数が書かれていません
+ja: 最後に、何をするかが書かれていません
 zh: 末尾缺少要调用的函数
 ko: 끝에 호출할 함수가 없습니다
 es: falta al final la función a la que llamar
@@ -3018,7 +3026,7 @@ fr: ligne {} : « {} » → « {} »
 pt: linha {}: “{}” → “{}”
 
 en: wrote natural wording the usual way
-ja: 自然な書き方をいつもの書き方にしました
+ja: 文を、おすすめの書き方にそろえました
 zh: 已把自然写法改成常规写法
 ko: 자연스러운 표현을 일반적인 형태로 바꿨습니다
 es: se reescribió la forma natural de la manera habitual
@@ -3066,7 +3074,7 @@ fr: question posée à l'IA de cet ordinateur ({}). Cela peut prendre quelques m
 pt: perguntando à IA deste computador ({}). Isso pode levar alguns minutos…
 
 en: there is no ready-made AI for this computer ({})
-ja: このコンピューター（{}）で動く AI は、まだ用意されていません
+ja: このコンピューター（{}）で動く AI は、まだありません
 zh: 还没有适用于这台电脑（{}）的现成 AI
 ko: 이 컴퓨터({})에서 바로 쓸 수 있는 AI가 아직 없습니다
 es: todavía no hay una IA lista para este ordenador ({})
@@ -3090,7 +3098,7 @@ fr: impossible d'écrire dans {}
 pt: não é possível gravar em {}
 
 en: there is not enough room for the AI in {}: it needs {}
-ja: AI を置く場所が {} に足りません。{} 要ります
+ja: AI を置く場所が {} に足りません。{} 必要です
 zh: {} 中空间不足，放不下 AI：需要 {}
 ko: {}에 AI를 둘 공간이 부족합니다. {} 필요합니다
 es: no hay espacio para la IA en {}: necesita {}
@@ -3106,7 +3114,7 @@ fr: le programme qui fait tourner l'IA n'a pas pu être décompressé dans {}
 pt: não foi possível descompactar em {} o programa que executa a IA
 
 en: the program that runs the AI does not start on this computer
-ja: AI を動かすプログラムが、このコンピューターでは始まりません
+ja: AI を動かすプログラムが、このコンピューターでは動きません
 zh: 运行 AI 的程序无法在这台电脑上启动
 ko: AI를 실행하는 프로그램이 이 컴퓨터에서 시작되지 않습니다
 es: el programa que ejecuta la IA no arranca en este ordenador
@@ -3114,7 +3122,7 @@ fr: le programme qui fait tourner l'IA ne démarre pas sur cet ordinateur
 pt: o programa que executa a IA não inicia neste computador
 
 en: what it needs, and how to use another AI: {}
-ja: 要るものと、ほかの AI の使いかた: {}
+ja: 必要なものと、ほかの AI の使い方: {}
 zh: 它需要什么，以及如何使用其他 AI：{}
 ko: 필요한 것과 다른 AI를 쓰는 방법: {}
 es: qué necesita y cómo usar otra IA: {}
@@ -3146,7 +3154,7 @@ fr: le téléchargement nécessite curl ou wget
 pt: para baixar, é preciso ter curl ou wget
 
 en: there is no connection to {}. The AI has to be downloaded once; after that it works without a network
-ja: {} につながりません。AI は 1 回だけダウンロードが要ります。そのあとは、ネットにつながっていなくても使えます
+ja: {} につながりません。AI は最初に 1 回だけダウンロードが必要です。そのあとは、ネットにつながっていなくても使えます
 zh: 无法连接到 {}。AI 需要下载一次；之后没有网络也能使用
 ko: {}에 연결할 수 없습니다. AI는 한 번만 내려받으면 되고, 그다음에는 네트워크 없이도 쓸 수 있습니다
 es: no hay conexión con {}. La IA se descarga una sola vez; después funciona sin red
@@ -3266,20 +3274,20 @@ fr: ✓ rien à corriger
 pt: ✓ nada para corrigir
 
 en: natural wording in this program runs as it is; to write it the usual way: osumium fix {} --standard
-ja: このプログラムの自然な書き方はそのまま動きます。いつもの書き方にするには: osumium fix {} --standard
+ja: このプログラムの文はそのまま動きます。おすすめの書き方にそろえるには: osumium fix {} --standard
 zh: 这个程序里的自然写法可以直接运行；要改成常规写法：osumium fix {} --standard
 ko: 이 프로그램의 자연스러운 표현은 그대로 실행됩니다. 일반적인 형태로 바꾸려면: osumium fix {} --standard
 es: la forma natural de este programa funciona tal cual; para escribirla de la manera habitual: osumium fix {} --standard
 fr: la formulation naturelle de ce programme fonctionne telle quelle ; pour l'écrire de la manière habituelle : osumium fix {} --standard
 pt: a forma natural deste programa funciona como está; para escrevê-la do jeito habitual: osumium fix {} --standard
 
-en: careful: the new version asks for more permissions: {}
-ja: 注意: 新しい版は元より多くの権限を求めています: {}
-zh: 注意：新版本要求了更多权限：{}
-ko: 주의: 새 버전이 더 많은 권한을 요구합니다: {}
-es: cuidado: la nueva versión pide más permisos: {}
-fr: attention : la nouvelle version demande plus de permissions : {}
-pt: cuidado: a nova versão pede mais permissões: {}
+en: careful: the new version does more than the old one: {}
+ja: 注意: 新しい版は、元のプログラムより多くのことをします: {}
+zh: 注意：新版本会做原来没有做的事：{}
+ko: 주의: 새 버전은 원래 프로그램이 하지 않던 일도 합니다: {}
+es: cuidado: la nueva versión hace más cosas que la original: {}
+fr: attention : la nouvelle version fait plus de choses que l'ancienne : {}
+pt: cuidado: a nova versão faz mais coisas do que a original: {}
 
 en: ✓ saved {}
 ja: ✓ {} に保存しました
@@ -3342,7 +3350,7 @@ pt: não foi possível escrever a saída: {}
 # ── The playground's editor ──────────────────────────────────────
 
 en: '{}' is defined on line {}
-ja: '{}' は {} 行目で定義されています
+ja: '{}' は {} 行目で作られています
 zh: '{}' 在第 {} 行定义
 ko: '{}'은(는) {}번째 줄에서 정의됩니다
 es: '{}' se define en la línea {}
@@ -3564,7 +3572,7 @@ fr: fenêtre
 pt: janela
 
 en: a text, a number or an amount
-ja: 文字列・数・単位つきの数のどれか
+ja: 文字・数・単位のついた数のどれか
 zh: 文本、数字或带单位的数
 ko: 문자열, 수 또는 단위가 있는 수
 es: un texto, un número o una cantidad con unidad
@@ -3620,7 +3628,7 @@ fr: {}() ne fonctionne que dans une fenêtre
 pt: {}() só funciona em uma janela
 
 en: put it in the block of a window: {} "…" {{ {}(…) }}
-ja: 画面のブロックの中に書きます: {} 「…」 {{ {}(…) }}
+ja: 画面の {{ }} の中に書きます: {} 「…」 {{ {}(…) }}
 zh: 请写在窗口的块中：{} "…" {{ {}(…) }}
 ko: 창의 블록 안에 쓰세요: {} "…" {{ {}(…) }}
 es: escríbelo en el bloque de una ventana: {} "…" {{ {}(…) }}
@@ -3628,7 +3636,7 @@ fr: écrivez-le dans le bloc d'une fenêtre : {} "…" {{ {}(…) }}
 pt: escreva no bloco de uma janela: {} "…" {{ {}(…) }}
 
 en: {}() cannot be in the block of a button
-ja: {}() はボタンのブロックの中には置けません
+ja: {}() はボタンの {{ }} の中には置けません
 zh: {}() 不能放在按钮的块中
 ko: {}()는 버튼의 블록 안에 둘 수 없습니다
 es: {}() no puede estar en el bloque de un botón
@@ -3636,7 +3644,7 @@ fr: {}() ne peut pas être dans le bloc d'un bouton
 pt: {}() não pode ficar no bloco de um botão
 
 en: give a variable a value here, and make it appear with an if in the block of the window
-ja: ここでは変数の値を変え、画面のブロックの中の「もし」で出し分けます
+ja: ここでは変数の値を変え、画面の {{ }} の中の「もし」で出し分けます
 zh: 在这里给变量赋值，再在窗口的块中用 if 让它出现
 ko: 여기서는 변수의 값을 바꾸고, 창의 블록에서 if로 나타나게 하세요
 es: aquí da un valor a una variable y haz que aparezca con un if en el bloque de la ventana
@@ -3644,7 +3652,7 @@ fr: donnez ici une valeur à une variable et faites-le apparaître avec un if da
 pt: dê aqui um valor a uma variável e faça aparecer com um if no bloco da janela
 
 en: a block or a function
-ja: ブロックか関数
+ja: {{ }} の中身か関数
 zh: 块或函数
 ko: 블록 또는 함수
 es: un bloque o una función
@@ -3676,7 +3684,7 @@ fr: {}() n'a rien à faire quand on appuie dessus
 pt: {}() não tem nada para fazer quando é pressionado
 
 en: write what it does in a block: {} {} {{ … }}
-ja: することをブロックに書きます: {} {} {{ … }}
+ja: することを {{ }} の中に書きます: {} {} {{ … }}
 zh: 请在块中写出要做的事：{} {} {{ … }}
 ko: 할 일을 블록에 쓰세요: {} {} {{ … }}
 es: escribe lo que hace en un bloque: {} {} {{ … }}
@@ -3724,7 +3732,7 @@ fr: {}() commence par {}, qui n'est pas dans les choix
 pt: {}() começa com {}, que não está entre as opções
 
 en: {}() works only in the block of a button
-ja: {}() はボタンのブロックの中でだけ使えます
+ja: {}() はボタンの {{ }} の中でだけ使えます
 zh: {}() 只能在按钮的块中使用
 ko: {}()는 버튼의 블록 안에서만 쓸 수 있습니다
 es: {}() solo funciona en el bloque de un botón
@@ -3798,7 +3806,7 @@ fr: et {} de plus
 pt: e mais {}
 
 en: The program has ended. You can close this page.
-ja: プログラムは終わりました。このページは閉じてかまいません。
+ja: プログラムは終わりました。このページは閉じて構いません。
 zh: 程序已结束，可以关闭此页面。
 ko: 프로그램이 끝났습니다. 이 페이지를 닫아도 됩니다.
 es: El programa ha terminado. Puedes cerrar esta página.
@@ -3920,7 +3928,7 @@ pt: escolha outro nome para o valor
 # ── Limits (runtime/core.os) ─────────────────────────────────
 
 en: function calls nested too deeply
-ja: 関数の呼び出しが深くなりすぎました
+ja: 関数の中から関数を呼ぶ回数が多くなりすぎました
 zh: 函数调用嵌套太深
 ko: 함수 호출이 너무 깊어졌습니다
 es: las llamadas a funciones se anidaron demasiado
@@ -3944,7 +3952,7 @@ fr: le programme n'a plus de mémoire
 pt: o programa ficou sem memória
 
 en: is there a list or a text that grows without end?
-ja: 終わりなく大きくなるリストや文字列はありませんか？
+ja: 終わりなく大きくなるリストや文字はありませんか？
 zh: 有没有不断变大的列表或字符串？
 ko: 끝없이 커지는 리스트나 문자열이 있나요?
 es: ¿hay una lista o un texto que crece sin fin?
@@ -4054,7 +4062,7 @@ fr: SORTIE
 pt: SAÍDA
 
 en: ARGUMENTS
-ja: 引数…
+ja: 渡す値…
 zh: 参数…
 ko: 인수…
 es: ARGUMENTOS
@@ -4110,7 +4118,7 @@ fr: exécute un programme : .os, .py ou .c
 pt: executa um programa: .os, .py ou .c
 
 en: makes an executable; a page for browsers if {} ends in .html (--with puts files or a folder into the page), a module if it ends in .wasm
-ja: それだけで動くファイルを作ります。{}の名前が .html で終わればブラウザ用のページ（--with のファイルやフォルダーも中に入れます）、.wasm で終わればモジュールになります
+ja: それだけで動くファイルを作ります。{}の名前が .html で終わればブラウザ用のページ（--with のファイルやフォルダも中に入れます）、.wasm で終わればモジュールになります
 zh: 生成可执行文件；{}的名称以 .html 结尾时生成网页（--with 把文件或文件夹放进网页），以 .wasm 结尾时生成模块
 ko: 실행 파일을 만듭니다. {} 이름이 .html로 끝나면 브라우저용 페이지(--with로 파일이나 폴더도 넣습니다), .wasm으로 끝나면 모듈이 됩니다
 es: crea un ejecutable; una página para navegadores si {} termina en .html (--with pone archivos o una carpeta en la página), o un módulo si termina en .wasm
@@ -4118,7 +4126,7 @@ fr: crée un exécutable ; une page pour navigateurs si {} se termine par .html 
 pt: cria um executável; uma página para navegadores se {} terminar em .html (--with põe arquivos ou uma pasta na página), ou um módulo se terminar em .wasm
 
 en: looks for mistakes without running, in these files or in all programs in this folder
-ja: 動かさずにまちがいを探します。ファイルを書かなければ、このフォルダのすべてのプログラムを調べます
+ja: 動かさずに間違いを探します。ファイルを書かなければ、このフォルダのすべてのプログラムを調べます
 zh: 不运行，只查找错误；不写文件时，检查此文件夹中的所有程序
 ko: 실행하지 않고 잘못을 찾습니다. 파일을 적지 않으면 이 폴더의 모든 프로그램을 살펴봅니다
 es: busca errores sin ejecutar nada, en estos archivos o en todos los programas de esta carpeta
@@ -4134,7 +4142,7 @@ fr: fait un programme à partir de mots ordinaires (ou d'un fichier qui les cont
 pt: faz um programa a partir de palavras comuns (ou de um arquivo com elas) com uma IA no seu computador (cerca de 3 GB, baixados na primeira vez), mostra-o e o que ele poderia fazer, e pergunta antes de executar; -o também o salva
 
 en: mends mistakes and shows what changes: --write saves it, -o writes it to another file, --standard also writes natural wording the usual way, --ai asks an AI to mend the rest
-ja: まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファイルに書きます。--standard は、自然な書き方もいつもの書き方に直します。--ai は、残りを AI に直させます
+ja: 間違いを直し、変わるところを見せます。--write で保存し、-o で別のファイルに書きます。--standard は、文をおすすめの書き方にそろえます。--ai は、残りを AI に直させます
 zh: 改正错误并显示改动：--write 保存，-o 写到另一个文件，--standard 还会把自然的说法改成通常的写法，--ai 让 AI 改正其余的错误
 ko: 잘못을 고치고 바뀌는 곳을 보여 줍니다. --write는 저장하고, -o는 다른 파일에 씁니다. --standard는 자연스러운 표현도 보통 쓰는 방식으로 바꿉니다. --ai는 나머지를 AI에게 고치게 합니다
 es: corrige los errores y muestra lo que cambia: --write lo guarda, -o lo escribe en otro archivo, --standard pasa además las frases naturales a la forma habitual, --ai pide a una IA que corrija el resto
@@ -4174,7 +4182,7 @@ fr: écrit un programme dans une autre langue : {}
 pt: escreve um programa em outro idioma: {}
 
 en: tells about a function, a keyword, a unit or a command, by its name in any language; osumium help ai prints a text that teaches an AI to write programs in Osumium
-ja: 関数・キーワード・単位・コマンドの説明を見せます（どの言語の名前でも調べられます）。osumium help ai は、AI に Osumium の書き方を教える文章を出します
+ja: 関数・文を作る言葉・単位・コマンドの説明を見せます（どの言語の名前でも調べられます）。osumium help ai は、AI に Osumium の書き方を教える文章を出します
 zh: 说明函数、关键字、单位或命令（可以用任何一种语言的名称）。osumium help ai 输出一篇教 AI 编写 Osumium 程序的说明
 ko: 함수, 키워드, 단위, 명령을 설명합니다(어느 언어의 이름으로든 찾을 수 있습니다). osumium help ai는 AI에게 Osumium 쓰는 법을 알려 주는 글을 출력합니다
 es: explica una función, una palabra clave, una unidad o un comando, por su nombre en cualquier idioma; osumium help ai muestra un texto que enseña a una IA a escribir programas en Osumium
@@ -4190,7 +4198,7 @@ fr: Options, à écrire avant {} :
 pt: Opções, escritas antes de {}:
 
 en: the program may do what it asks for (needs), without a question
-ja: プログラムが求めること（needs）を、たずねずに許可します
+ja: 環境変数などを使うプログラムを、確かめずに動かします。ファイルの読み書きには、いつも要りません
 zh: 允许程序做它要求的事（needs），不再询问
 ko: 프로그램이 요청하는 것(needs)을 묻지 않고 허용합니다
 es: el programa puede hacer lo que pide (needs), sin preguntar
@@ -4206,7 +4214,7 @@ fr: la langue des messages : {} ; none ne montre que ce que disent Python ou gcc
 pt: o idioma das mensagens: {}; none mostra só o que Python ou gcc dizem
 
 en: where the runtime of Osumium is, if not beside the command
-ja: Osumium のプログラムが動くのに要る部品（runtime）の場所。コマンドのそばにあれば、書かなくてかまいません
+ja: Osumium のプログラムが動くのに必要な部品（runtime）の場所。コマンドのそばにあれば、書かなくて構いません
 zh: Osumium 运行时（runtime）所在的文件夹；就在命令旁边时不必写
 ko: Osumium 런타임(runtime)이 있는 폴더. 명령 옆에 있으면 쓰지 않아도 됩니다
 es: dónde está el runtime de Osumium, si no está junto al comando
@@ -4222,7 +4230,7 @@ fr: affiche la version d'Osumium
 pt: mostra a versão do Osumium
 
 en: Exit codes: 1 a mistake or a failed test, 2 used the wrong way, 3 not allowed
-ja: 終了コード: 1 まちがいやテストの失敗、2 使い方のまちがい、3 許可されなかった
+ja: 終了コード: 1 間違いやテストの失敗、2 使い方の間違い、3 許可されなかった
 zh: 退出码：1 有错误或测试失败，2 用法不对，3 未获许可
 ko: 종료 코드: 1 잘못이나 테스트 실패, 2 잘못된 사용법, 3 허용되지 않음
 es: Códigos de salida: 1 un error o una prueba fallida, 2 uso incorrecto, 3 no permitido
@@ -4342,7 +4350,7 @@ fr: il n'y a pas de mémoire pour le mode interactif
 pt: não há memória para o modo interativo
 
 en: the interactive mode has no windows: write the program in a file and run that
-ja: 対話モードではウィンドウを使えません。プログラムをファイルに書いて実行してください
+ja: 対話モードではウィンドウを使えません。プログラムをファイルに書いて動かしてください
 zh: 交互模式不能显示窗口：请把程序写进文件再运行
 ko: 대화형 모드에서는 창을 쓸 수 없습니다. 프로그램을 파일에 써서 실행하세요
 es: el modo interactivo no tiene ventanas: escribe el programa en un archivo y ejecútalo
@@ -4350,7 +4358,7 @@ fr: le mode interactif n'a pas de fenêtres : écrivez le programme dans un fich
 pt: o modo interativo não tem janelas: escreva o programa em um arquivo e execute-o
 
 en: ask for it first: {}
-ja: 先にこう入力して許可を求めます: {}
+ja: 先にこう入力します: {}
 zh: 请先输入这一行来申请权限：{}
 ko: 먼저 이렇게 입력해 권한을 요청합니다: {}
 es: pídelo antes: {}
@@ -4358,7 +4366,7 @@ fr: demandez-la d'abord : {}
 pt: peça antes: {}
 
 en: What you type runs at once and shows its value. For example:
-ja: 入力した式や文はすぐに実行され、値が表示されます。例:
+ja: 入力した式や文はすぐに動き、値が表示されます。例:
 zh: 输入的内容会立即运行并显示它的值。例如：
 ko: 입력한 내용은 바로 실행되고 값이 표시됩니다. 예:
 es: Lo que escribes se ejecuta enseguida y muestra su valor. Por ejemplo:
@@ -4406,7 +4414,7 @@ fr: cette aide
 pt: esta ajuda
 
 en: tells about a function, a keyword or a unit
-ja: 関数・キーワード・単位の説明を表示します
+ja: 関数・文を作る言葉・単位の説明を表示します
 zh: 说明一个函数、关键字或单位
 ko: 함수, 키워드, 단위를 설명합니다
 es: explica una función, una palabra clave o una unidad
@@ -4422,7 +4430,7 @@ fr: montre les unités qu'Osumium connaît
 pt: mostra as unidades que o Osumium conhece
 
 en: the language of messages and keywords: {}
-ja: メッセージとキーワードの言語を選びます: {}
+ja: メッセージと、文を作る言葉の言語を選びます: {}
 zh: 选择消息和关键字的语言：{}
 ko: 메시지와 키워드의 언어를 고릅니다: {}
 es: el idioma de los mensajes y de las palabras clave: {}
@@ -4446,7 +4454,7 @@ fr: quitte ; Ctrl+D aussi
 pt: sai; Ctrl+D também
 
 en: stops what is running
-ja: 実行中の入力を止めます
+ja: 動いているものを止めます
 zh: 停止正在运行的输入
 ko: 실행 중인 입력을 멈춥니다
 es: detiene lo que se está ejecutando
@@ -4454,7 +4462,7 @@ fr: arrête ce qui est en cours
 pt: interrompe o que está em execução
 
 en: Units are written right after a number, and -> converts them. Osumium knows:
-ja: 単位は数のすぐ後に書き、-> で変換します。使える単位:
+ja: 単位は数のすぐ後に書き、-> で直します。使える単位:
 zh: 单位紧跟在数字后面，用 -> 换算。可以使用的单位：
 ko: 단위는 숫자 바로 뒤에 쓰고 ->로 바꿉니다. 쓸 수 있는 단위:
 es: Las unidades se escriben justo después de un número, y -> las convierte. Osumium conoce:
@@ -4478,7 +4486,7 @@ fr: parts
 pt: partes
 
 en: One kind of money is never turned into another by itself.
-ja: 通貨どうしが自動で換算されることはありません。
+ja: お金の種類が自動で変わることはありません。
 zh: 不同货币之间不会自动换算。
 ko: 서로 다른 화폐는 자동으로 바뀌지 않습니다.
 es: Una moneda nunca se convierte sola en otra.
@@ -4494,7 +4502,7 @@ fr: Tout autre mot peut aussi être une unité : {}
 pt: Qualquer outra palavra também pode ser uma unidade: {}
 
 en: the interactive mode: runs what you type at once and shows its value
-ja: 対話モード: 入力した式や文をすぐに実行して値を表示します
+ja: 対話モード: 入力した式や文をすぐに動かして値を表示します
 zh: 交互模式：立即运行输入的内容并显示它的值
 ko: 대화형 모드: 입력한 내용을 바로 실행하고 값을 보여 줍니다
 es: el modo interactivo: ejecuta enseguida lo que escribes y muestra su valor
@@ -4502,7 +4510,7 @@ fr: le mode interactif : exécute aussitôt ce que vous tapez et montre sa valeu
 pt: o modo interativo: executa na hora o que você digita e mostra o seu valor
 
 en: the interactive mode also for lines from a file or another program
-ja: ファイルやほかのプログラムから来る行も、対話モードで実行します
+ja: ファイルやほかのプログラムから来る行も、対話モードで動かします
 zh: 对来自文件或其他程序的各行也使用交互模式
 ko: 파일이나 다른 프로그램에서 오는 줄도 대화형 모드로 실행합니다
 es: el modo interactivo también para líneas de un archivo o de otro programa
@@ -4630,7 +4638,7 @@ fr: l'apparence s'écrit avec un nom : {}({} : 20)
 pt: a aparência se escreve com um nome: {}({}: 20)
 
 en: true or false
-ja: 真か偽
+ja: 「はい」か「いいえ」
 zh: 真或假
 ko: 참 또는 거짓
 es: verdadero o falso
@@ -4670,7 +4678,7 @@ fr: c'est une photo au format HEIC, celui des téléphones : enregistrez-la d'ab
 pt: é uma foto no formato HEIC, como as que os celulares fazem: salve-a antes como JPEG
 
 en: this text is no drawing: there is no <svg> in it
-ja: この文字列は図ではありません。<svg> が入っていません
+ja: この文字は図ではありません。<svg> が入っていません
 zh: 这段文字不是图形：里面没有 <svg>
 ko: 이 글은 그림이 아닙니다. 안에 <svg>가 없습니다
 es: este texto no es un dibujo: no contiene ningún <svg>
@@ -4742,7 +4750,7 @@ fr: {} ne sert que pour les pages (.html)
 pt: {} só serve para páginas (.html)
 
 en: the program does not ask to read {}
-ja: プログラムは {} を読む許可を求めていません
+ja: プログラムの「必要」の行に、{} を読むことが書かれていません
 zh: 程序没有请求读取 {} 的权限
 ko: 프로그램이 {}을(를) 읽을 권한을 요청하지 않습니다
 es: el programa no pide leer {}
@@ -4790,7 +4798,7 @@ fr: supprimez-le
 pt: apague-o
 
 en: in a text, write it as {}
-ja: 文字列の中では {} と書いてください
+ja: 「 」の中では {} と書いてください
 zh: 在文本中请写成 {}
 ko: 텍스트 안에서는 {}(으)로 쓰세요
 es: en un texto, escríbelo como {}
@@ -4886,7 +4894,7 @@ fr: {} est un nombre : impossible de l'appeler
 pt: {} é um número e não pode ser chamado
 
 en: '{}' is a text: '{}' gives what somebody types as a text
-ja: 「{}」は文字列です。「{}」は、打ち込まれたものを文字列で返します
+ja: 「{}」は文字です。「{}」は、打ち込まれたものを文字で返します
 zh: “{}”是文本：“{}”把输入的内容作为文本返回
 ko: '{}'은(는) 텍스트입니다. '{}'은(는) 입력한 것을 텍스트로 돌려줍니다
 es: «{}» es un texto: «{}» devuelve como texto lo que alguien escribe
@@ -4902,7 +4910,7 @@ fr: pour un nombre, écrivez {}
 pt: para um número, escreva {}
 
 en: this calculates with texts, not with numbers: 5 {} 3 becomes {}
-ja: 数ではなく文字列の計算です。5 {} 3 は {} になります
+ja: 数ではなく文字の計算です。5 {} 3 は {} になります
 zh: 这是用文本而不是数字计算：5 {} 3 会变成 {}
 ko: 수가 아니라 텍스트로 계산합니다. 5 {} 3은(는) {}이(가) 됩니다
 es: esto calcula con textos, no con números: 5 {} 3 da {}
@@ -4966,7 +4974,7 @@ fr: pour deux valeurs, écrivez {}
 pt: para dois valores escreva {}
 
 en: {} is a text and {} a number, and these are never equal
-ja: {} は文字列で、{} は数です。文字列と数が等しくなることはありません
+ja: {} は文字で、{} は数です。文字と数が等しくなることはありません
 zh: {} 是文本，{} 是数字，它们永远不会相等
 ko: {}은(는) 텍스트이고 {}은(는) 수입니다. 텍스트와 수는 결코 같지 않습니다
 es: {} es un texto y {} un número, y nunca son iguales
@@ -5022,7 +5030,7 @@ fr: un nom ne contient pas d'espace : écrivez {}
 pt: um nome não tem espaços: escreva {}
 
 en: the text that starts in line {} has no {} at its end
-ja: {} 行目から始まる文字列に、終わりの {} がありません
+ja: {} 行目から始まる文字に、終わりの {} がありません
 zh: 从第 {} 行开始的文本末尾没有 {}
 ko: {}행에서 시작한 텍스트의 끝에 {} 기호가 없습니다
 es: al texto que empieza en la línea {} le falta {} al final
@@ -5030,7 +5038,7 @@ fr: le texte qui commence à la ligne {} n'a pas de {} à la fin
 pt: o texto que começa na linha {} não tem {} no fim
 
 en: the text that ends in line {} has no {} at its start
-ja: {} 行目で終わる文字列に、始まりの {} がありません
+ja: {} 行目で終わる文字に、始まりの {} がありません
 zh: 在第 {} 行结束的文本开头没有 {}
 ko: {}행에서 끝나는 텍스트의 앞에 {} 기호가 없습니다
 es: al texto que termina en la línea {} le falta {} al principio
@@ -5072,7 +5080,7 @@ fr: une date
 pt: uma data
 
 en: {} is text; {} makes a date of it
-ja: {} は文字列です。{} で日付にできます
+ja: {} は文字です。{} で日付に直せます
 zh: {} 是字符串；用 {} 可以变成日期
 ko: {} 값은 문자열입니다. {} 형태로 쓰면 날짜가 됩니다
 es: {} es un texto; {} lo convierte en fecha
@@ -5080,7 +5088,7 @@ fr: {} est un texte ; {} en fait une date
 pt: {} é um texto; {} faz dele uma data
 
 en: {}(…) gives the text of a date, and its parts are .year, .month, .day, .weekday and .year_month
-ja: 日付を文字列にするには {}(…)、部分を取り出すには .年 .月 .日 .曜日 .年月 を使ってください
+ja: 日付を文字に直すには {}(…)、部分を取り出すには .年 .月 .日 .曜日 .年月 を使ってください
 zh: 用 {}(…) 可以得到日期的文本，用 .年 .月 .日 .星期 .年月 可以取出各部分
 ko: 날짜의 텍스트는 {}(…)로 얻고, 각 부분은 .년 .월 .일 .요일 .연월 로 꺼냅니다
 es: {}(…) da el texto de una fecha, y sus partes son .año, .mes, .día, .día_semana y .año_mes
@@ -5088,7 +5096,7 @@ fr: {}(…) donne le texte d'une date, et ses parties sont .année, .mois, .jour
 pt: {}(…) dá o texto de uma data, e suas partes são .ano, .mês, .dia, .dia_semana e .ano_mes
 
 en: {} is a text and {} a date, and these are never equal
-ja: {} は文字列で {} は日付なので、等しくなることはありません
+ja: {} は文字で {} は日付なので、等しくなることはありません
 zh: {} 是字符串，{} 是日期，两者永远不会相等
 ko: {} 값은 문자열이고 {} 값은 날짜라서 결코 같을 수 없습니다
 es: {} es un texto y {} una fecha, y nunca son iguales
@@ -5272,7 +5280,7 @@ fr: écrivez ici une date, comme 2026-12-29
 pt: escreva aqui uma data, como 2026-12-29
 
 en: {} is a text here, not a date
-ja: ここの {} は日付ではなく文字列です
+ja: ここの {} は日付ではなく文字です
 zh: 这里的 {} 是文本，不是日期
 ko: 여기의 {}은(는) 날짜가 아니라 문자열입니다
 es: aquí {} es un texto, no una fecha
@@ -5320,7 +5328,7 @@ fr: pour une date, écrivez {}
 pt: para uma data, escreva {}
 
 en: {} is text; {} makes a time of day of it
-ja: {} は文字列です。{} とすると時刻になります
+ja: {} は文字です。{} とすると時刻になります
 zh: {} 是文本；用 {} 可以得到时刻
 ko: {}은(는) 문자열입니다. {}(으)로 시각이 됩니다
 es: {} es texto; {} lo convierte en una hora
@@ -5384,7 +5392,7 @@ fr: ici « {} » est le numéro 1, 2, 3, … et « {} » l'élément entier, com
 pt: aqui “{}” é o número 1, 2, 3, … e “{}” o item inteiro, como {}
 
 en: {}(…) gives the values of a map as a list, and {}(…) its keys
-ja: {}(…) で辞書の値、{}(…) で辞書のキーが、リストになります
+ja: {}(…) で辞書の値、{}(…) で辞書の名前が、リストになります
 zh: {}(…) 把字典的值变成列表，{}(…) 把字典的键变成列表
 ko: {}(…)은 사전의 값을, {}(…)은 사전의 키를 리스트로 만듭니다
 es: {}(…) da los valores de un diccionario como lista, y {}(…) sus claves
@@ -5392,7 +5400,7 @@ fr: {}(…) donne la liste des valeurs d'un dictionnaire, et {}(…) celle de se
 pt: {}(…) dá os valores de um dicionário como lista, e {}(…) as suas chaves
 
 en: the function gets the value of each key here, not the key
-ja: ここでは、関数に渡るのは「キー」ではなく「値」です
+ja: ここでは、関数に渡るのは「名前」ではなく「値」です
 zh: 这里传给函数的是“值”，不是“键”
 ko: 여기서 함수가 받는 것은 '키'가 아니라 '값'입니다
 es: aquí la función recibe el valor de cada clave, no la clave
@@ -5464,3 +5472,11 @@ ko: 파일 이름만으로는 어떻게 읽을지 알 수 없습니다
 es: el nombre del archivo no indica cómo leerlo
 fr: le nom du fichier ne dit pas comment le lire
 pt: o nome do arquivo não mostra como lê-lo
+
+en: there is no '{}' here, only '{}'
+ja: ここに「{}」はありません。あるのは「{}」です
+zh: 这里没有“{}”，只有“{}”
+ko: 여기에는 '{}'이(가) 없고 '{}'만 있습니다
+es: aquí no hay «{}», solo «{}»
+fr: il n'y a pas de « {} » ici, seulement « {} »
+pt: aqui não há “{}”, só “{}”

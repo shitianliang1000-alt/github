@@ -375,23 +375,10 @@ error[file]: cannot import 'nothere.os': No such file or directory
 hello
 $ osumium -i
 > read_text("note.txt")
-error[permission]: using read_text requires declaring a permission (read files)
-  --> <input>:1:1
-  |
-1 | read_text("note.txt")
-  | ^^^^^^^^^
-  = hint: ask for it first: needs files.read "."
+"hello\n"
 > needs files.read "."
-This program asks for permission to:
-  • read files: .  (/here)
-To allow this, run again with --allow.
 > read_text("note.txt")
-error[permission]: using read_text requires declaring a permission (read files)
-  --> <input>:1:1
-  |
-1 | read_text("note.txt")
-  | ^^^^^^^^^
-  = hint: ask for it first: needs files.read "."
+"hello\n"
 $ osumium --allow -i
 > needs files.read "."
 > read_text("note.txt")
@@ -596,7 +583,7 @@ $ osumium --lang ja -i
 1 | 1 / 0
   | ^^^^^
 > :help
-入力した式や文はすぐに実行され、値が表示されます。例:
+入力した式や文はすぐに動き、値が表示されます。例:
   0.1 + 0.2                 → 0.3 (小数も正確です)
   1500 W * 3 h -> kWh       → 4.5 kWh (単位つきの計算)
   $20 + 15%                 → $23
@@ -606,22 +593,23 @@ $ osumium --lang ja -i
 
 コマンド:
   :help       このヘルプ
-  :help 名前  関数・キーワード・単位の説明を表示します
+  :help 名前  関数・文を作る言葉・単位の説明を表示します
   :units      使える単位の一覧を表示します
-  :lang 言語  メッセージとキーワードの言語を選びます: en ja zh ko es fr pt
+  :lang 言語  メッセージと、文を作る言葉の言語を選びます: en ja zh ko es fr pt
   :reset      変数をすべて消します
   :quit       終了します（Ctrl+D でも終わります）
-  Ctrl+C      実行中の入力を止めます
+  Ctrl+C      動いているものを止めます
 > :q
 $ osumium -i
 > :ヘルプ 並べ替えた
 並べ替えた(list, f?, order?)
-  並べ替えた新しいリスト。辞書なら、キーの順か、f(値, キー) の順に並べ替えた新しい辞書
+  並べ替えた新しいリスト。辞書なら、名前の順か、f(値, 名前) の順に並べ替えた新しい辞書
   例: 並べ替えた({tea: 300, rice: 900}, price => price, "desc")  → {rice: 900, tea: 300}
+  文での書き方: 点数を大きい順に並べる / 明細を、金額が大きい順に並べる
   名前: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
   ほかの言い方: sort_by, sort_values, order_by, sortBy, orderBy
 > ：単位
-単位は数のすぐ後に書き、-> で変換します。使える単位:
+単位は数のすぐ後に書き、-> で直します。使える単位:
   長さ        m km cm mm μm nm ft yd mi nmi メートル キロメートル センチ ミリ
               マイクロメートル ナノメートル インチ フィート ヤード マイル
               海里 尺 寸
@@ -638,7 +626,7 @@ $ osumium -i
   データ量    B kB MB GB TB PB KiB MiB GiB TiB kbit Mbit Gbit ビット バイト
   お金        ¥ $ € £ CNY ₩ ₹ R$ 円 ドル ユーロ 元 ウォン ルピー
   割合        % パーセント 割
-通貨どうしが自動で換算されることはありません。
+お金の種類が自動で変わることはありません。
 ほかの言葉も単位になります: 3 apples + 2 apples
 > :おわり
 

@@ -189,7 +189,7 @@ fn compile(main_path, runtime_dir, as_native, trusted, front) {
   compile_start(c, start, main)
   bytes = finish(c, start)
   texts = []
-  if c.windows and c.named["windows.b_image_about"].index != nil {
+  if c.windows and is_made(c, "windows.b_image_about") {
     texts = keys(c.texts)
   }
   return {bytes: bytes, needs: asked_for, texts: texts}
@@ -390,6 +390,7 @@ fn finish(c, start) {
     }
   }
   files_addr = static_list(c, files)
+  add_files(c)
   needs_addr = needs_list(c)
   c.globals[global(c, "core.WRITTEN") + 1].init = static_list(c, c.units)
   data_end = c.data_base + len(c.data)
@@ -480,6 +481,23 @@ fn places_data(c, places) {
     data_put(c, addr + 8 * k + 4, place mod LENGTHS, 4)
   }
   return addr
+}
+
+# A program that says nothing about files can use all of them.
+fn add_files(c) {
+  if permissions.about_files(c.needs) {
+    return nil
+  }
+  for use in [permissions.READ, permissions.WRITE] {
+    if any(keys(permissions.OPENING), name => permissions.OPENING[name] == use and is_made(c, name)) {
+      push(c.needs, {use: use, folder: "/"})
+    }
+  }
+}
+
+# Whether the program has this function of the runtime.
+fn is_made(c, name) {
+  return has(c.named, name) and c.named[name].index != nil
 }
 
 # What the program may use, for the runtime: the number of each use, the

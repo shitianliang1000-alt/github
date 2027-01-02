@@ -432,7 +432,7 @@ $ OSUMIUM_MESSAGES=ja osumium 割り勘.os
 2 |   合計 / 人数
   |   ^^^^^^^^^^^
   = 関数の中: 一人分 (呼び出し 割り勘.os:10)
-  = 関数の中: 無名関数 (呼び出し 割り勘.os:10)
+  = 関数の中: 名前のない関数 (呼び出し 割り勘.os:10)
 exit 1
 $ OSUMIUM_MESSAGES=zh osumium 割り勘.os
 错误[计算]: 不能除以 0

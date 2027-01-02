@@ -621,17 +621,17 @@
   "pt": "Veja o que ele vai fazer"
  },
  "f4p": {
-  "en": "A program declares with needs any files or environment it touches, so code an AI wrote can be checked before it runs.",
-  "ja": "ファイルや環境変数に触れるなら「必要」で宣言。AI が書いたプログラムも、実行前に確かめられます。",
-  "zh": "程序要用文件或环境变量，就必须用“需要”声明。AI 写的代码也能在运行前检查。",
-  "ko": "파일이나 환경 변수를 쓰려면 ‘필요’로 선언해야 합니다. AI가 쓴 코드도 실행하기 전에 확인할 수 있습니다.",
-  "es": "Un programa declara con «necesita» los archivos o el entorno que usa, así que el código escrito por una IA se puede revisar antes de ejecutarlo.",
-  "fr": "Un programme déclare avec « nécessite » les fichiers ou l'environnement qu'il utilise : le code écrit par une IA peut être vérifié avant d'être exécuté.",
-  "pt": "Um programa declara com “precisa” os arquivos ou o ambiente que usa, então o código escrito por uma IA pode ser conferido antes de ser executado."
+  "en": "osumium explain says which files a program reads and writes, so code an AI wrote can be checked before it runs.",
+  "ja": "どのファイルを読み書きするのかを、動かす前に見られます。AI が書いたプログラムも、先に確かめられます。",
+  "zh": "运行前就能看到程序会读写哪些文件。AI 写的代码也能先检查再运行。",
+  "ko": "프로그램이 어떤 파일을 읽고 쓰는지 실행하기 전에 볼 수 있습니다. AI가 쓴 코드도 먼저 확인할 수 있습니다.",
+  "es": "Antes de ejecutarlo ves qué archivos lee y escribe un programa, así que el código escrito por una IA se puede revisar primero.",
+  "fr": "Vous voyez quels fichiers un programme lit et écrit avant de le lancer : le code écrit par une IA peut être vérifié d'abord.",
+  "pt": "Você vê quais arquivos um programa lê e grava antes de executá-lo, então o código escrito por uma IA pode ser conferido primeiro."
  },
  "s1": {
   "en": "print(\"Hello\")\n→ Hello",
-  "ja": "「こんにちは」を表示する\n→ こんにちは",
+  "ja": "「こんにちは」と表示する\n→ こんにちは",
   "zh": "打印(\"你好\")\n→ 你好",
   "ko": "출력(\"안녕하세요\")\n→ 안녕하세요",
   "es": "imprimir(\"Hola\")\n→ Hola",
@@ -640,7 +640,7 @@
  },
  "s2": {
   "en": "print(0.1 + 0.2)\n→ 0.3",
-  "ja": "表示(0.1 + 0.2)\n→ 0.3",
+  "ja": "0.1 + 0.2 を表示する\n→ 0.3",
   "zh": "打印(0.1 + 0.2)\n→ 0.3",
   "ko": "출력(0.1 + 0.2)\n→ 0.3",
   "es": "imprimir(0.1 + 0.2)\n→ 0.3",
@@ -649,7 +649,7 @@
  },
  "s3": {
   "en": "print(1500 W * 3 h -> kWh)\n→ 4.5 kWh",
-  "ja": "表示(1500 W * 3時間 -> kWh)\n→ 4.5 kWh",
+  "ja": "1500 W * 3時間 -> kWh を表示する\n→ 4.5 kWh",
   "zh": "打印(1500 W * 3小时 -> kWh)\n→ 4.5 kWh",
   "ko": "출력(1500 W * 3시간 -> kWh)\n→ 4.5 kWh",
   "es": "imprimir(1500 W * 3 h -> kWh)\n→ 4.5 kWh",
@@ -657,17 +657,17 @@
   "pt": "mostrar(1500 W * 3 h -> kWh)\n→ 4.5 kWh"
  },
  "s4": {
-  "en": "needs files.write \"data\"\nwrite_text(\"data/memo.txt\", \"Buy milk\")\n→ This program writes files in data.",
-  "ja": "必要 ファイル.書く \"data\"\nファイル書込(\"data/memo.txt\", 「牛乳を買う」)\n→ data にファイルを書き込むプログラムです。",
-  "zh": "需要 文件.写入 \"data\"\n写入文件(\"data/memo.txt\", 「买牛奶」)\n→ 这个程序会把文件写入 data。",
-  "ko": "필요 파일.쓰기 \"data\"\n파일쓰기(\"data/memo.txt\", \"우유 사기\")\n→ data에 파일을 쓰는 프로그램입니다.",
-  "es": "necesita archivos.escribir \"data\"\nescribir_archivo(\"data/memo.txt\", \"Comprar leche\")\n→ Este programa escribe archivos en data.",
-  "fr": "nécessite fichiers.écrire \"data\"\nécrire_fichier(\"data/memo.txt\", \"Acheter du lait\")\n→ Ce programme écrit des fichiers dans data.",
-  "pt": "precisa arquivos.escrever \"data\"\nescrever_arquivo(\"data/memo.txt\", \"Comprar leite\")\n→ Este programa grava arquivos em data."
+  "en": "write_text(\"data/memo.txt\", \"Buy milk\")\n→ This program writes files, so it starts when you press Run.",
+  "ja": "「牛乳を買う」を「data/memo.txt」に保存する\n→ ファイルに書き込むプログラムなので、「実行」を押すと始まります。",
+  "zh": "写入文件(\"data/memo.txt\", 「买牛奶」)\n→ 这个程序会写入文件，按“运行”才会开始。",
+  "ko": "파일쓰기(\"data/memo.txt\", \"우유 사기\")\n→ 파일에 쓰는 프로그램이라 ‘실행’을 누르면 시작합니다.",
+  "es": "escribir_archivo(\"data/memo.txt\", \"Comprar leche\")\n→ Este programa escribe archivos, así que empieza cuando pulsas Ejecutar.",
+  "fr": "écrire_fichier(\"data/memo.txt\", \"Acheter du lait\")\n→ Ce programme écrit des fichiers : il démarre quand vous appuyez sur Exécuter.",
+  "pt": "escrever_arquivo(\"data/memo.txt\", \"Comprar leite\")\n→ Este programa grava arquivos, então começa quando você aperta Executar."
  },
  "s5": {
   "en": "window \"Savings\" {\n  monthly = slider(\"Each month\", [$50, $100, $200, $400], $100)\n  show_big(\"In a year\", monthly * 12)\n}",
-  "ja": "画面 「貯金」 {\n  毎月 = スライダー(「毎月」, [5000円, 10000円, 20000円, 40000円], 10000円)\n  大きく表示(「1 年で」, 毎月 * 12)\n}",
+  "ja": "「貯金」の画面を作る {\n  毎月 = スライダー(「毎月」, [5000円, 10000円, 20000円, 40000円], 10000円)\n  大きく表示(「1 年で」, 毎月 * 12)\n}",
   "zh": "窗口 \"存钱\" {\n  每月 = 滑块(\"每月\", [200元, 500元, 1000元, 2000元], 500元)\n  放大显示(\"一年后\", 每月 * 12)\n}",
   "ko": "창 \"저금\" {\n  매달 = 슬라이더(\"매달\", [50000원, 100000원, 200000원, 400000원], 100000원)\n  크게출력(\"1년 뒤\", 매달 * 12)\n}",
   "es": "ventana \"Ahorro\" {\n  mensual = deslizador(\"Cada mes\", [50 €, 100 €, 200 €, 400 €], 100 €)\n  mostrar_grande(\"En un año\", mensual * 12)\n}",
@@ -684,13 +684,13 @@
   "pt": "Use no seu computador"
  },
  "i1p": {
-  "en": "Paste one line into a terminal, and osumium is ready. On your computer, programs can read and write your files too, when you allow it.",
-  "ja": "ターミナルに 1 行貼り付けるだけで、osumium が使えるようになります。自分のパソコンでは、許可したファイルの読み書きもできます。",
-  "zh": "在终端里粘贴一行命令，就能使用 osumium。在自己的电脑上，经你允许后，程序还能读写你的文件。",
-  "ko": "터미널에 한 줄을 붙여 넣으면 osumium을 쓸 수 있습니다. 내 컴퓨터에서는 허락하면 프로그램이 내 파일을 읽고 쓸 수도 있습니다.",
-  "es": "Pega una línea en una terminal y osumium queda listo. En tu equipo, los programas también pueden leer y escribir tus archivos, si tú lo permites.",
-  "fr": "Collez une ligne dans un terminal, et osumium est prêt. Sur votre ordinateur, les programmes peuvent aussi lire et écrire vos fichiers, si vous l'autorisez.",
-  "pt": "Cole uma linha em um terminal e o osumium fica pronto. No seu computador, os programas também podem ler e gravar seus arquivos, se você permitir."
+  "en": "Paste one line into a terminal, and osumium is ready. On your computer, programs can read and write your files too.",
+  "ja": "ターミナルに 1 行貼り付けるだけで、osumium が使えるようになります。自分のパソコンでは、ファイルの読み書きもできます。",
+  "zh": "在终端里粘贴一行命令，就能使用 osumium。在自己的电脑上，程序还能读写你的文件。",
+  "ko": "터미널에 한 줄을 붙여 넣으면 osumium을 쓸 수 있습니다. 내 컴퓨터에서는 프로그램이 내 파일을 읽고 쓸 수도 있습니다.",
+  "es": "Pega una línea en una terminal y osumium queda listo. En tu equipo, los programas también pueden leer y escribir tus archivos.",
+  "fr": "Collez une ligne dans un terminal, et osumium est prêt. Sur votre ordinateur, les programmes peuvent aussi lire et écrire vos fichiers.",
+  "pt": "Cole uma linha em um terminal e o osumium fica pronto. No seu computador, os programas também podem ler e gravar seus arquivos."
  },
  "os.unix": {
   "en": "macOS, Linux",
@@ -900,13 +900,13 @@
   "pt": "Orçamento a partir de um CSV (lê arquivos)"
  },
  "ex.natural": {
-  "en": "Natural wording (「…」を表示する)",
-  "ja": "自然な書き方（「…」を表示する）",
-  "zh": "自然写法（「…」を表示する）",
-  "ko": "자연스러운 표현 (「…」を表示する)",
-  "es": "Forma natural (「…」を表示する)",
-  "fr": "Formulation naturelle (「…」を表示する)",
-  "pt": "Forma natural (「…」を表示する)"
+  "en": "Japanese sentences (「…」と表示する)",
+  "ja": "文の書き方（「…」と表示する）",
+  "zh": "日语句子（「…」と表示する）",
+  "ko": "일본어 문장 (「…」と表示する)",
+  "es": "Frases en japonés (「…」と表示する)",
+  "fr": "Phrases en japonais (「…」と表示する)",
+  "pt": "Frases em japonês (「…」と表示する)"
  },
  "ex.library": {
   "en": "Lending library (class, match)",

@@ -33,12 +33,12 @@ property | 背景 | 背景: 「«»」 | 背景: 「#f6efe3」 | 後ろの色で
 }
 ---
 2:29-2:30
-builtin | 文字列 | 文字列(«») | 文字列(x) | 文字列にします
+builtin | 文字列 | 文字列(«») | 文字列(x) | 文字にします
 builtin | 文字一覧 | 文字一覧(«») | 文字一覧(text) | 1文字ずつのリスト
 builtin | 文字コード | 文字コード(«») | 文字コード(char) | 文字の番号（Unicode のコードポイント）
 property | 大きさ | 大きさ: «20» | 大きさ: 20 | 文字の大きさです。ふつうの文字は 16 です
 property | 字間 | 字間: «1» | 字間: 1 | 文字と文字のあいだに足すすき間です
-builtin | 長さ | 長さ(«») | 長さ(x) | 文字数・要素の数
+builtin | 長さ | 長さ(«») | 長さ(x) | 文字数・リストの件数
 
 === English names work in every program
 ? complete fr
@@ -269,7 +269,7 @@ window("Garden", background: "#e3f7ec", font: "serif", width: 560) {
 画面("Garden", 背景: "#e3f7ec", 書体: "serif", 幅: 560) {
   見出し("Tea", 大きさ: 34, 文字色: "brown", そろえ: "center")
   デザイン(ボタン, 角: 0, 行間: 1.8)
-  デザイン(大きさ: 20, 太字: 真) { 表示 "Rain" }
+  デザイン(大きさ: 20, 太字: はい) { 表示 "Rain" }
   ボタン("Water", 背景: "blue") { size = 3 }
   カード(列: 2) { 表示({size: 4, width: 2}) }
 }

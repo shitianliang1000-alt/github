@@ -12,7 +12,7 @@ test "a sum" { expect 1.5 h + 30 min == 2 h }
 $ osumium explain sales.os
 sales.os (7 lines, written in English)
 
-■ Permissions (needs)
+■ Files and environment variables
   • read files: ./data  (/here/data)
   • write files: ./out  (/here/out)
 
@@ -30,7 +30,7 @@ sales.os (7 lines, written in English)
 $ osumium --lang ja explain sales.os
 sales.os（7 行、書かれている言語: English）
 
-■ 権限（needs）
+■ 使うファイルなど
   • ファイルの読み取り: ./data  (/here/data)
   • ファイルの書き込み: ./out  (/here/out)
 
@@ -48,7 +48,7 @@ sales.os（7 行、書かれている言語: English）
 $ osumium 説明 sales.os --lang es
 sales.os (7 líneas, escrito en: English)
 
-■ Permisos (needs)
+■ Archivos y variables de entorno
   • leer archivos: ./data  (/here/data)
   • escribir archivos: ./out  (/here/out)
 
@@ -75,7 +75,7 @@ window "Hello" { print name }
 $ osumium explain all.os
 all.os (6 lines, written in English)
 
-■ Permissions (needs)
+■ Files and environment variables
   • read environment variables
 
 ■ When run
@@ -135,8 +135,8 @@ for x in [1, 2] { last = x }
 $ osumium explain functions.os
 functions.os (39 lines, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   it only computes; it does nothing outside.
@@ -206,8 +206,8 @@ class Account {
 $ osumium explain main.os
 main.os (9 lines, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  • write files: log.txt
 
 ■ When run
   • prints to the screen
@@ -238,8 +238,8 @@ fn b() { print("b") }
 $ osumium explain one.os
 one.os (2 lines, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   it only computes; it does nothing outside.
@@ -264,8 +264,8 @@ x = 1
 $ osumium explain empty.os
 empty.os (0 lines, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   it only computes; it does nothing outside.
@@ -276,8 +276,8 @@ empty.os (0 lines, written in English)
 $ osumium explain one.os
 one.os (1 line, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   it only computes; it does nothing outside.
@@ -288,8 +288,8 @@ one.os (1 line, written in English)
 $ osumium explain es.os
 es.os (2 líneas, escrito en: Español)
 
-■ Permisos (necesita)
-  ninguno — no puede tocar archivos ni variables de entorno.
+■ Archivos y variables de entorno
+  ninguno: no usa archivos ni variables de entorno.
 
 ■ Al ejecutarse
   solo calcula; no hace nada fuera del programa.
@@ -309,8 +309,8 @@ print(1 + 2)
 $ osumium explain names.os
 names.os (2 lines, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   • prints to the screen

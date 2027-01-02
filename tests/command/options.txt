@@ -11,22 +11,19 @@ $ osumium run words.os check
 ["check"]
 
 === permission is given before the file, too
-+++ note.txt
-hello
 +++ read.os
-needs files.read "."
-print(read_text("note.txt"), args())
+needs env
+print(env("OSUMIUM_TEST"), args())
 $ osumium --allow read.os
-hello
- []
+a value of the environment []
 $ osumium read.os --allow
 This program asks for permission to:
-  • read files: .  (/here)
+  • read environment variables
 --allow after the file is for the program; write it before the file: osumium --allow read.os
 exit 3
 $ osumium --lang ja read.os -y
-このプログラムは次の権限を求めています:
-  • ファイルの読み取り: .  (/here)
+このプログラムは、次のことをしようとしています:
+  • 環境変数の読み取り
 ファイル名より後の --allow はプログラムに渡されます。ファイル名の前に書いてください: osumium --allow read.os
 exit 3
 

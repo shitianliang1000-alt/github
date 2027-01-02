@@ -6,9 +6,9 @@
 // When the program has windows, they are shown in a browser, and it ends when
 // nobody has that page open any more.
 //
-// A program says in its `needs` lines which folders it uses, and gets no
-// other files. If it needs any, this shows them, and runs the program only
-// with --allow.
+// A program that says in its `needs` lines which folders it uses gets no other
+// files. If it needs more than files, this shows what, and runs the program
+// only with --allow.
 //
 // The osumium command is such a module itself (build/osumium.wasm), and runs
 // programs written in Osumium, Python and C. It has to read the program, wherever
@@ -20,18 +20,16 @@ import { readFileSync } from "node:fs";
 import { isatty } from "node:tty";
 import { isMainThread, Worker, workerData } from "node:worker_threads";
 import { notes } from "./osumium.mjs";
-import { NeedsRoom, openWithNode, visible, whereIs } from "./node.mjs";
+import { NeedsRoom, openWithNode } from "./node.mjs";
 
 // Room for calls inside calls, for programs that may need much of it.
 const DEEP_STACK_MB = 256;
 
 // What a program needs, for the person who runs it.
 const about = {
-  "files.read": (folder) => `read files: ${visible(folder)}  (${visible(whereIs(folder))})`,
-  "files.write": (folder) => `write files: ${visible(folder)}  (${visible(whereIs(folder))})`,
-  env: () => "read environment variables",
-  "programs.run": () => "start programs",
-  everything: () => "do everything that you can do: it is written in Python or C",
+  env: "read environment variables",
+  "programs.run": "start programs",
+  everything: "do everything that you can do: it is written in Python or C",
 };
 
 // Runs a program {module, name, args}. To start another thread takes longer than
@@ -66,9 +64,9 @@ if (isMainThread) {
     process.exit(2);
   }
   const module = new WebAssembly.Module(readFileSync(name));
-  const { needs } = notes(module);
+  const needs = notes(module).needs.filter(([use]) => !["files.read", "files.write"].includes(use));
   if (needs.length > 0 && !allowed) {
-    const lines = needs.map(([use, folder]) => `  • ${about[use](folder)}`);
+    const lines = needs.map(([use]) => `  • ${about[use]}`);
     console.error(
       ["This program asks for permission to:", ...lines, "To allow this, run again with --allow."].join("\n"),
     );

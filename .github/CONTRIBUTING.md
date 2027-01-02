@@ -6,12 +6,12 @@
 
 Osumium をよくしようと思ってくださって、ありがとうございます。プログラムを書かない人にもできることがあります。
 
-### まちがいを知らせる、提案する
+### 間違いを知らせる、提案する
 
-[Issues](https://github.com/shitianliang1000-alt/osumium/issues) に書いてください。日本語・English・中文・한국어・Español・Français・Português のどれでもかまいません。同じ内容がもう出ていないかを、先に検索してもらえると助かります。
+[Issues](https://github.com/shitianliang1000-alt/osumium/issues) に書いてください。日本語・English・中文・한국어・Español・Français・Português のどれでも構いません。同じ内容がもう出ていないかを、先に検索してもらえると助かります。
 
-- **まちがい** — 動かしたプログラム、出たもの、出てほしかったものがあれば、すぐ調べられます。
-- **安全にかかわるまちがい**（宣言していないファイルに触れるなど）— Issues には書かず、[SECURITY.md](SECURITY.md) の方法で知らせてください。
+- **間違い** — 動かしたプログラム、出たもの、出てほしかったものがあれば、すぐ調べられます。
+- **安全にかかわる間違い**（`必要` の行に書いていないフォルダのファイルに触れるなど）— Issues には書かず、[SECURITY.md](SECURITY.md) の方法で知らせてください。
 - **提案** — 困っていることから書いてください。どう書けたらうれしいかの例があると、よく伝わります。
 
 ### 言葉を直す
@@ -74,7 +74,7 @@ Thank you for wanting to make Osumium better. There is something to do for peopl
 Open an [issue](https://github.com/shitianliang1000-alt/osumium/issues), in English or any other of Osumium's seven languages. Please search first whether it is already there.
 
 - **A mistake**: the program you ran, what came out, and what you expected.
-- **A mistake that touches safety**, such as a program reaching files it did not declare: do not open an issue; see [SECURITY.md](SECURITY.md).
+- **A mistake that touches safety**, such as a program reaching files outside of the folders in its `needs` lines: do not open an issue; see [SECURITY.md](SECURITY.md).
 - **A suggestion**: begin with what you are trying to do. An example of how you would like to write it helps most.
 
 ### Mend the words

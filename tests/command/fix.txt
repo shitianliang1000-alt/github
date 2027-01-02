@@ -69,8 +69,7 @@ x = 3
 $ osumium fix many.os
 --- many.os
 +++ many.os
-@@ -1,5 +1,6 @@
-+必要 ファイル.読む "."
+@@ -1,5 +1,5 @@
  もし 3 > 2 { 見せる "abc" }
  print(read_text("a.txt"))
 -prnt(1)
@@ -78,17 +77,14 @@ $ osumium fix many.os
  x = 3
 -もし x = 3 { print(xx) }
 +もし x == 3 { print(x) }
-  1 行目: 「必要 ファイル.読む "."」を追加
-  4 行目: 「prnt」→「print」
-  6 行目: 「=」→「==」
-  6 行目: 「xx」→「x」
-注意: 新しい版は元より多くの権限を求めています: ファイル.読む "."
+  3 行目: 「prnt」→「print」
+  5 行目: 「=」→「==」
+  5 行目: 「xx」→「x」
 変更を保存するには: osumium fix many.os --write
 $ osumium --lang en fix many.os
 --- many.os
 +++ many.os
-@@ -1,5 +1,6 @@
-+必要 ファイル.読む "."
+@@ -1,5 +1,5 @@
  もし 3 > 2 { 見せる "abc" }
  print(read_text("a.txt"))
 -prnt(1)
@@ -96,26 +92,35 @@ $ osumium --lang en fix many.os
  x = 3
 -もし x = 3 { print(xx) }
 +もし x == 3 { print(x) }
-  line 1: added '必要 ファイル.読む "."'
-  line 4: 'prnt' → 'print'
-  line 6: '=' → '=='
-  line 6: 'xx' → 'x'
-careful: the new version asks for more permissions: ファイル.読む "."
+  line 3: 'prnt' → 'print'
+  line 5: '=' → '=='
+  line 5: 'xx' → 'x'
 to save the changes: osumium fix many.os --write
 
-=== permissions that are missing are added, and it says so
+=== the line for environment variables is added, and it says so
++++ home.os
+write_text("out/home.txt", env("HOME"))
+$ osumium fix home.os
+--- home.os
++++ home.os
+@@ -1,1 +1,2 @@
++needs env
+ write_text("out/home.txt", env("HOME"))
+  line 1: added 'needs env'
+careful: the new version does more than the old one: env
+to save the changes: osumium fix home.os --write
+
+=== files that only the new version uses
 +++ copy.os
-write_text("out/b.txt", read_text("data/a.txt"))
+write_text("out/b.txt", raed_text("data/a.txt"))
 $ osumium fix copy.os
 --- copy.os
 +++ copy.os
-@@ -1,1 +1,3 @@
-+needs files.write "out"
-+needs files.read "data"
- write_text("out/b.txt", read_text("data/a.txt"))
-  line 1: added 'needs files.write "out"'
-  line 2: added 'needs files.read "data"'
-careful: the new version asks for more permissions: files.write "out", files.read "data"
+@@ -1,1 +1,1 @@
+-write_text("out/b.txt", raed_text("data/a.txt"))
++write_text("out/b.txt", read_text("data/a.txt"))
+  line 1: 'raed_text' → 'read_text'
+careful: the new version does more than the old one: read files: data/a.txt
 to save the changes: osumium fix copy.os --write
 
 === natural wording, the usual way
@@ -153,13 +158,12 @@ $ osumium fix natural_ja.os --standard
 +++ natural_ja.os
 @@ -1,4 +1,4 @@
 -「こんにちは」を表示する
-+表示(「こんにちは」)
++「こんにちは」と表示する
  果物 = [「りんご」]
--果物に「みかん」を追加する
+ 果物に「みかん」を追加する
 -見せる 果物
-+追加(果物, 「みかん」)
 +表示(果物)
-  自然な書き方をいつもの書き方にしました
+  文を、おすすめの書き方にそろえました
 変更を保存するには: osumium fix natural_ja.os --write
 
 === changes that are far from each other
@@ -307,42 +311,18 @@ to save the changes: osumium fix strokes.os --write
 支出 = 明細の金額 を 費目ごとに 合計する
 支出 を 多い順に 並べて 表にする
 支出の合計が5000円以上なら { 「多い」を表示する }
-時刻を表示する
-今日を表示する
 $ osumium 家計簿.os
-このプログラムは次の権限を求めています:
-  • ファイルの読み取り: .  (/here)
-許可する場合は --allow を付けて実行してください。
-exit 3
+食費    8,035円
+交通費    840円
+多い
 $ osumium check 家計簿.os
 ✓ 問題は見つかりませんでした（1 ファイル）
 $ osumium fix 家計簿.os --standard
---- 家計簿.os
-+++ 家計簿.os
-@@ -1,8 +1,8 @@
- # 費目ごとに合計する
--"." を読む許可が必要
--明細 = "./家計簿.csv" を読み込む
--支出 = 明細の金額 を 費目ごとに 合計する
--支出 を 多い順に 並べて 表にする
--支出の合計が5000円以上なら { 「多い」を表示する }
--時刻を表示する
--今日を表示する
-+必要 ファイル.読む "."
-+明細 = CSV読込("./家計簿.csv")
-+支出 = グループ分け(明細, 行 => 行.費目, 仲間 => 合計(仲間.金額))
-+表(並べ替えた(支出, 並べる値 => 並べる値, "降順"))
-+支出.合計 >= 5000円 なら { 表示(「多い」) }
-+表示(現在時刻().文字列[12..16])
-+表示(今日())
-  自然な書き方をいつもの書き方にしました
-変更を保存するには: osumium fix 家計簿.os --write
+✓ 直すところはありません
 $ osumium translate 家計簿.os --to en
 # 費目ごとに合計する
 needs files.read "."
 明細 = read_csv("./家計簿.csv")
-支出 = group(明細, 行 => 行.費目, 仲間 => sum(仲間.金額))
-table(sorted(支出, 並べる値 => 並べる値, "降順"))
+支出 = group(明細, その行 => その行.費目, 集まり => sum(集まり.金額))
+table(sorted(支出, その値 => その値, "降順"))
 if 支出.合計 >= 5000円 { print(「多い」) }
-print(now().文字列[12..16])
-print(today())

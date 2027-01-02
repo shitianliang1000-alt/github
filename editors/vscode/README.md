@@ -6,14 +6,14 @@
 
 ## 日本語
 
-![書きまちがえた「表し」に下線が引かれ、「もしかして: 表示」と出ている。下の「出力」には実行した結果がある](https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/editors/vscode/assets/problem-ja.png)
+![書き間違えた「表し」に下線が引かれ、「もしかして: 表示」と出ている。下の「出力」には実行した結果がある](https://raw.githubusercontent.com/shitianliang1000-alt/osumium/main/editors/vscode/assets/problem-ja.png)
 
 名前の最後が `.os` のファイルを開くか、「ファイル」→「新しいファイル…」で「Osumium プログラム」を選ぶと始められます。
 
 - **実行** — 右上の ▷ か F5 で動きます。結果は下の「出力」に出ます。`入力()` を使うプログラムでは、答えを書く欄が開きます。
 - **画面をその場で作る** — [画面のあるプログラム](https://github.com/shitianliang1000-alt/osumium/blob/main/docs/windows.ja.md)は、プログラムの隣に画面が開きます。プログラムを書き換えると、画面もすぐ変わります。入れた値は残ったままです。
 - **部品や言葉を選んで入れる** — 右上の本のしるしを押すと、画面の部品、変えられる見た目、関数、単位、色が、説明つきで並びます。選ぶと、カーソルの場所に正しい形で入ります。「押す」「まるめる」のようなふだんの言葉でも、ひらがなのままでも探せます。
-- **まちがいを直す** — 書いているそばから、まちがいに下線が引かれ、直し方が出ます。Ctrl+.（Mac では ⌘.）で直せます。直し方の分かるものを、まとめて直すこともできます。
+- **間違いを直す** — 書いているそばから、間違いに下線が引かれ、直し方が出ます。Ctrl+.（Mac では ⌘.）で直せます。直し方の分かるものを、まとめて直すこともできます。
 - **使える言葉が分かる** — 書き始めると、続きに書ける言葉が説明つきで並びます。日本語のプログラムで `print` や `if` と打っても、`表示` や `もし` が出ます。
 - **使い方を見る** — 言葉にマウスを重ねると説明が出ます。かっこの中では、次に書くものが分かります。
 - **実行する前に確かめる** — ▷ の横のメニューから、そのプログラムが何をするのかを文章で読めます。
@@ -33,7 +33,7 @@
 
 ### ファイルを使うプログラム
 
-ファイルの読み書きなど、権限が要るプログラムは、何をしたいのかを見せて、許可をたずねてから始めます。使えるのは、プログラムがはじめに `必要` と書いた場所だけです。画面のあるプログラムのうち、ファイルに書くものは、▷ を押したときだけ始まり、書き換えただけでは始まりません。
+ファイルを読み書きするプログラムも、そのまま動きます。どのファイルを使うのかは、▷ の横のメニューの説明で先に見られます。プログラムに `必要 ファイル.…` の行があれば、そこに書いたフォルダだけを使えます。環境変数を読むプログラムは、動かす前にたずねます。画面のあるプログラムのうち、ファイルに書くものは、▷ を押したときだけ始まり、書き換えただけでは始まりません。
 
 `osumium` コマンドが入っていると、この拡張機能が見つけて、画面のないプログラムをターミナルで実行します。[入れかた](https://github.com/shitianliang1000-alt/osumium#はじめかた)は 1 行です。
 
@@ -75,7 +75,7 @@ Your programs run on this computer only. Nothing is sent anywhere.
 
 ### Programs that use files
 
-When a program needs permissions, such as reading a file, the extension shows what it asks for, and starts it when you allow that. The program can use only the places that its `needs` lines name. A program with windows that writes files starts when you press ▷, never just because you changed it.
+Programs can read and write files as they are. The explanation in the menu beside ▷ says which files these are, before you run it. With `needs files.…` lines, a program can use only the folders in them. Before a program reads environment variables, the extension asks. A program with windows that writes files starts when you press ▷, never just because you changed it.
 
 If the `osumium` command is installed, the extension finds it, and runs programs without windows in a terminal. It [takes one line to install](https://github.com/shitianliang1000-alt/osumium/blob/main/README.en.md#getting-started).
 

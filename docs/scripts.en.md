@@ -130,8 +130,8 @@ another result because of it. If that happens, it is a mistake in Osumium:
 
 The [compatibility policy](compatibility.en.md) is only about programs in
 `.os` files. What Python and C programs do can change with every version, to
-come closer to the model. [Permissions](spec.en.md#permissions) are only for
-`.os` files, too.
+come closer to the model. The lines that [settle the folders](spec.en.md#files-and-environment-variables)
+are only for `.os` files, too.
 
 ## What works, and what does not yet
 

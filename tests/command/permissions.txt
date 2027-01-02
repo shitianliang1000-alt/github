@@ -1,8 +1,45 @@
-# What a program may touch: what it declares in its needs lines, and what the
-# person who runs it agrees to. Every version of the osumium command keeps to
-# this and says it with the same words.
+# What a program may touch: any file, or only those in the folders that its
+# needs lines name, and the environment when the person who runs it agrees.
+# Every version of the osumium command keeps to this and says it with the same
+# words.
 
-=== it asks before the program runs
+=== files need no line and no question
++++ data/a.txt
+one
++++ copy.os
+write_text("out/b.txt", read_text("data/a.txt"))
+append_text("out/b.txt", "two\n")
+print(read_lines("out/b.txt"), list_files("out"), file_exists("../none.txt"))
+$ osumium copy.os
+["one", "two"] ["b.txt"] false
+$ show out/b.txt
+one
+two
+
+=== nor in Japanese, sentence by sentence
++++ data/家計簿.csv
+費目,金額
+食費,8000円
+家賃,60000円
+食費,1200円
++++ 家計簿.os
+今月の明細 = 「data/家計簿.csv」から読み込む
+費目ごとの支出 = 今月の明細を費目ごとに分け、金額を合計する
+今月の支出合計 = 今月の明細すべての金額を合計する
+費目ごとの支出を、金額が大きい順に表で表示する
+「今月の支出は合計で{今月の支出合計}です」と表示する
+食費の明細 = 今月の明細から、費目が「食費」の行だけを取り出す
+食費の明細を「out/食費.csv」に保存する
+「食費の明細は{食費の明細の件数}件です」と表示する
+$ osumium 家計簿.os
+家賃  60,000円
+食費   9,200円
+今月の支出は合計で69200円です
+食費の明細は2件です
+$ osumium eval "print(read_csv('out/食費.csv'))"
+[{費目: "食費", 金額: 8000円}, {費目: "食費", 金額: 1200円}]
+
+=== it asks before the program reads the environment
 +++ report.os
 needs files.read "./data"
 needs files.write "./out"
@@ -10,8 +47,6 @@ needs env
 print("running")
 $ osumium report.os
 This program asks for permission to:
-  • read files: ./data  (/here/data)
-  • write files: ./out  (/here/out)
   • read environment variables
 To allow this, run again with --allow.
 exit 3
@@ -28,20 +63,17 @@ running
 必要 環境変数
 表示("動きました")
 $ osumium 家計簿.os
-このプログラムは次の権限を求めています:
-  • ファイルの読み取り: ./data  (/here/data)
+このプログラムは、次のことをしようとしています:
   • 環境変数の読み取り
-許可する場合は --allow を付けて実行してください。
+動かしてよければ、--allow を付けてもう一度動かしてください。
 exit 3
 $ osumium --lang fr 家計簿.os
 Ce programme demande les permissions suivantes :
-  • lire des fichiers: ./data  (/here/data)
   • lire les variables d'environnement
 Pour l'autoriser, relancez avec --allow.
 exit 3
 $ osumium --lang 한국어 家計簿.os
 이 프로그램이 요청하는 권한:
-  • 파일 읽기: ./data  (/here/data)
   • 환경 변수 읽기
 허용하려면 --allow를 붙여 다시 실행하세요.
 exit 3
@@ -53,15 +85,24 @@ needs files.read ""
 needs files.read "data/../data/."
 needs files.read "../elsewhere"
 needs files.write "/"
-$ osumium needs.os
-This program asks for permission to:
+$ osumium explain needs.os
+needs.os (5 lines, written in English)
+
+■ Files and environment variables
   • read files: .  (/here)
   • read files: .  (/here)
   • read files: data/../data/.  (/here/data)
   • read files: ../elsewhere  (/around/elsewhere)
   • write files: /  (/)
-To allow this, run again with --allow.
-exit 3
+
+■ When run
+  it only computes; it does nothing outside.
+  network: never (Osumium has no network access)
+
+■ Tests
+  0 (run with: osumium test needs.os)
+
+⚠ no problems and 5 warnings (see: osumium check needs.os)
 
 === a folder that is a link: where it leads
 +++ secret/notes.txt
@@ -70,11 +111,19 @@ secret
 needs files.read "./pictures"
 print(read_text("pictures/notes.txt"))
 >>> pictures secret
-$ osumium needs.os
-This program asks for permission to:
+$ osumium explain needs.os
+needs.os (2 lines, written in English)
+
+■ Files and environment variables
   • read files: ./pictures  (/here/secret)
-To allow this, run again with --allow.
-exit 3
+
+■ When run
+  • reads files
+  • prints to the screen
+  network: never (Osumium has no network access)
+
+■ Tests
+  0 (run with: osumium test needs.os)
 $ osumium --allow needs.os
 secret
 
@@ -83,13 +132,22 @@ secret
 needs files.write "/\u{1b}[2K\r  • read files: ./data"
 needs files.write "./new\u{202e}abc"
 needs files.read "./a\u{200b}b"
-$ osumium needs.os
-This program asks for permission to:
+$ osumium explain needs.os
+needs.os (3 lines, written in English)
+
+■ Files and environment variables
   • write files: /\u{1b}[2K\u{d}  • read files: ./data  (/\u{1b}[2K\u{d}  • read files: ./data)
   • write files: ./new\u{202e}abc  (/here/new\u{202e}abc)
   • read files: ./a\u{200b}b  (/here/a\u{200b}b)
-To allow this, run again with --allow.
-exit 3
+
+■ When run
+  it only computes; it does nothing outside.
+  network: never (Osumium has no network access)
+
+■ Tests
+  0 (run with: osumium test needs.os)
+
+⚠ no problems and 3 warnings (see: osumium check needs.os)
 
 === files in the declared folder, and in folders in it
 +++ data/a.txt
@@ -472,7 +530,7 @@ exit 1
 $ show data
 t.csv
 
-=== nothing is declared
+=== no needs line
 +++ read.os
 print(read_text("report.txt"))
 +++ write.os
@@ -480,23 +538,13 @@ write_text("out/report.txt", "text")
 +++ env.os
 print(env("OSUMIUM_TEST"))
 $ osumium --allow read.os
-error[permission]: using read_text requires declaring a permission (read files)
+error[file]: file 'report.txt': not found
   --> read.os:1:7
   |
 1 | print(read_text("report.txt"))
-  |       ^^^^^^^^^
-  = hint: add at the top of the file: needs files.read "."
-not run: 1 problem found.
+  |       ^^^^^^^^^^^^^^^^^^^^^^^
 exit 1
 $ osumium --allow write.os
-error[permission]: using write_text requires declaring a permission (write files)
-  --> write.os:1:1
-  |
-1 | write_text("out/report.txt", "text")
-  | ^^^^^^^^^^
-  = hint: add at the top of the file: needs files.write "out"
-not run: 1 problem found.
-exit 1
 $ osumium --allow env.os
 error[permission]: using env requires declaring a permission (read environment variables)
   --> env.os:1:7
@@ -507,27 +555,27 @@ error[permission]: using env requires declaring a permission (read environment v
 not run: 1 problem found.
 exit 1
 
-=== a function that needs a permission does so wherever it is named
+=== env needs its line wherever it is named
 +++ named.os
-let f = read_text
+let f = env
 +++ method.os
-"data/a.txt".read_text()
+"HOME".env()
 $ osumium --allow named.os
-error[permission]: using read_text requires declaring a permission (read files)
+error[permission]: using env requires declaring a permission (read environment variables)
   --> named.os:1:9
   |
-1 | let f = read_text
-  |         ^^^^^^^^^
-  = hint: add at the top of the file: needs files.read "./data"
+1 | let f = env
+  |         ^^^
+  = hint: add at the top of the file: needs env
 not run: 1 problem found.
 exit 1
 $ osumium --allow method.os
-error[permission]: using read_text requires declaring a permission (read files)
+error[permission]: using env requires declaring a permission (read environment variables)
   --> method.os:1:1
   |
-1 | "data/a.txt".read_text()
-  | ^^^^^^^^^^^^^^^^^^^^^^^^
-  = hint: add at the top of the file: needs files.read "./data"
+1 | "HOME".env()
+  | ^^^^^^^^^^^^
+  = hint: add at the top of the file: needs env
 not run: 1 problem found.
 exit 1
 
@@ -554,7 +602,7 @@ $ osumium --allow env.os
 a value of the environment
 nil
 
-=== only the program that is run can ask
+=== only the program that is run keeps to folders
 +++ helper.os
 needs files.read "./data"
 fn load(name) {
@@ -566,16 +614,28 @@ print(helper.load("data/a.txt"))
 +++ data/a.txt
 the text
 $ osumium --allow main.os
-error[permission]: this program has no permission to read files (data/a.txt)
+the text
+
+=== and only it can ask for the environment
++++ helper.os
+needs env
+fn load(name) {
+  return env(name)
+}
++++ main.os
+import "helper"
+print(helper.load("OSUMIUM_TEST"))
+$ osumium --allow main.os
+error[permission]: this program has no permission to read environment variables
   --> helper.os:3:10
   |
-3 |   return read_text(name)
-  |          ^^^^^^^^^^^^^^^
-  = hint: declare it at the top of the file: needs files.read "folder"
+3 |   return env(name)
+  |          ^^^^^^^^^
+  = hint: declare it at the top of the file: needs env
   = in function: load (called at main.os:2)
 exit 1
 
-=== what an imported file does is for the program to ask for
+=== an imported file keeps to the folders of the program
 +++ helper.os
 fn load(name) {
   return read_text(name)
@@ -611,16 +671,8 @@ error[permission]: 'main.os' is outside the folders where this program may read 
   = in function: load (called at main.os:4)
 exit 1
 $ osumium --allow save.os
-error[permission]: this program has no permission to write files (data/a.txt)
-  --> helper.os:5:3
-  |
-5 |   write_text(name, text)
-  |   ^^^^^^^^^^^^^^^^^^^^^^
-  = hint: declare it at the top of the file: needs files.write "folder"
-  = in function: save (called at save.os:2)
-exit 1
 $ show data/a.txt
-the text
+changed
 $ osumium --allow home.os
 error[permission]: this program has no permission to read environment variables
   --> helper.os:8:10
@@ -631,19 +683,17 @@ error[permission]: this program has no permission to read environment variables
   = in function: home (called at home.os:2)
 exit 1
 
-=== a function that is only named needs its permission too
-+++ data/a.txt
-one
+=== env needs its line also when it is never called
 +++ app.os
-read = [read_text]
+read = [env]
 print("never called")
 $ osumium app.os
-error[permission]: using read_text requires declaring a permission (read files)
+error[permission]: using env requires declaring a permission (read environment variables)
   --> app.os:1:9
   |
-1 | read = [read_text]
-  |         ^^^^^^^^^
-  = hint: add at the top of the file: needs files.read "./data"
+1 | read = [env]
+  |         ^^^
+  = hint: add at the top of the file: needs env
 not run: 1 problem found.
 exit 1
 
@@ -703,24 +753,22 @@ one
 'other/b.txt' is outside the folders where this program may read files
 
 === a function of an imported file brings no permission with it
-+++ data/a.txt
-one
 +++ tools.os
-needs files.read "data"
-fn read_it(name) => read_text(name)
+needs env
+fn read_it(name) => env(name)
 +++ app.os
 import "tools"
 read = tools.read_it
 print("before")
-print(read("data/a.txt"))
+print(read("OSUMIUM_TEST"))
 $ osumium --allow app.os
 before
-error[permission]: this program has no permission to read files (data/a.txt)
+error[permission]: this program has no permission to read environment variables
   --> tools.os:2:21
   |
-2 | fn read_it(name) => read_text(name)
-  |                     ^^^^^^^^^^^^^^^
-  = hint: declare it at the top of the file: needs files.read "folder"
+2 | fn read_it(name) => env(name)
+  |                     ^^^^^^^^^
+  = hint: declare it at the top of the file: needs env
   = in function: read_it (called at app.os:4)
 exit 1
 

@@ -3,6 +3,7 @@
 
 import "../language/check"
 import "../language/detect"
+import "../language/explain" as explaining
 import "../language/languages"
 import "../language/mend"
 import "../language/messages"
@@ -109,10 +110,14 @@ fn fix(o) {
   }
   if difference != "" {
     print(join(map(split(problems.seen(difference), "\n"), in_color), "\n"))
-    more = new_permissions(look(old), look(text))
+    before = look(old)
+    if before.mistake != nil {
+      before = look(mended.text)
+    }
+    more = new_permissions(before, look(text))
     if len(more) > 0 {
       complain(problems.bad(messages.say(
-        "careful: the new version asks for more permissions: \{\}", [join(more, ", ")]), 2))
+        "careful: the new version does more than the old one: \{\}", [join(more, ", ")]), 2))
     }
   }
   for problem in left.warnings + left.problems {
@@ -209,14 +214,28 @@ fn usual_form(text, own, file) {
 }
 
 # What the new version asks for and the old one does not, as it is written in
-# the program. Both are what check.look_at finds out.
+# the program, and the files that only the new one uses. Both are what
+# check.look_at finds out.
 fn new_permissions(old, new) {
   before = map(needs_of(old), need => [need.what, need.folder])
   writer = languages.NOW.writer
-  return map(filter(needs_of(new), need => not ([need.what, need.folder] in before)), need => {
+  more = map(filter(needs_of(new), need => not ([need.what, need.folder] in before)), need => {
     name = permissions.name_of(need.what, writer)
     if need.folder == nil { name } else { name + " \"" + need.folder + "\"" }
   })
+  if keeps_to_folders(new) or new.mistake != nil {
+    return more
+  }
+  known = []
+  if old.mistake == nil and not keeps_to_folders(old) {
+    known = explaining.files_used(old)
+  }
+  return more + filter(explaining.files_used(new), use => not (use in known))
+}
+
+# Whether a program says in needs lines which folders it uses.
+fn keeps_to_folders(c) {
+  return any(needs_of(c), need => need.what != "env")
 }
 
 fn needs_of(c) {

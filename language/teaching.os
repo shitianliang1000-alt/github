@@ -6,11 +6,15 @@
 #   ⟦code⟧           code in a line of text
 #   %functions a b   what these functions do, one in each line
 #   %names … : a b   only their names
+#   %sentences a b   the Japanese sentences for these functions and keywords
+#   %only ja         what comes up to %end is only for this language, and its
+#                    programs are written in it; %except ja is for the others
 #
 # language/make_words.os makes language/lesson.os of it.
 
 import "languages"
 import "lesson"
+import "phrasebook"
 import "rewrite"
 import "translate"
 
@@ -24,11 +28,32 @@ fn text(language) {
   }
   out = []
   program = nil
+  # After %only: true when that is this language. After %except: false for it.
+  here = true
+  written = false
   for line in lesson.LINES {
+    if starts_with(line, "%only ") {
+      written = true
+      here = ends_with(line, " " + language)
+      continue
+    } else if starts_with(line, "%except ") {
+      here = not ends_with(line, " " + language)
+      continue
+    } else if line == "%end" {
+      written = false
+      here = true
+      continue
+    } else if not here {
+      continue
+    }
     line = with_words(line, own)
     if program != nil {
       if line == "```" {
-        push(out, program_in(join(program, "\n"), language))
+        if written {
+          out = out + program
+        } else {
+          push(out, program_in(join(program, "\n"), language))
+        }
         push(out, line)
         program = nil
       } else {
@@ -42,6 +67,11 @@ fn text(language) {
     } else if starts_with(line, "%functions ") {
       for english in split(line, " ")[2..-1] {
         push(out, about(languages.ABOUT[english], language))
+      }
+    } else if starts_with(line, "%sentences ") {
+      for name in split(line, " ")[2..-1] {
+        said = map(phrasebook.SHOWN[name], sentence => "`" + sentence + "`")
+        push(out, "- " + name + ": " + join(said, ", "))
       }
     } else if starts_with(line, "%names ") {
       parts = split(line[8..len(line)], ": ")

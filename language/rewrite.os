@@ -23,6 +23,7 @@ import "names"
 import "natural"
 import "parser"
 import "permissions"
+import "rephrase"
 import "tree"
 import "../runtime/designs"
 import "../runtime/units"
@@ -44,7 +45,30 @@ fn translate(src, into, load, folder, standard = false) {
   if parsed.mistake != nil {
     return {text: nil, mistake: parsed.mistake}
   }
-  own = names.defined_in(found.toks)
+  own = parsed.own
+  # Sentences of the phrasebook: as code for another language, in the usual words
+  # with `standard`, and else as they are.
+  kept = []
+  if "ja" in keywords.languages {
+    if standard or into != "ja" {
+      if standard {
+        src = rephrase.as_usual(src, found.toks, own, keywords)
+      } else {
+        src = rephrase.as_code(src, found.toks, own, keywords)
+      }
+      found = lexer.tokenize(src, 0, len(src), keywords)
+      if found.mistake == nil {
+        parsed = parser.parse(src, found.toks, keywords)
+      }
+      if found.mistake != nil or parsed.mistake != nil {
+        return {text: nil, mistake: first_of(found.mistake, parsed.mistake)}
+      }
+      own = parsed.own
+    }
+    if standard or into == "ja" {
+      kept = rephrase.ranges(src, found.toks, own, keywords)
+    }
+  }
   runs = []
   add_runs(src, parser.split_words(src, found.toks, own, keywords), own, keywords, runs)
   known = names_of_program(parsed.tree, load, folder)
@@ -55,7 +79,7 @@ fn translate(src, into, load, folder, standard = false) {
   while true {
     t = {
       src: src, to: into, own: own, known: known, info: parsed.info, properties: properties,
-      keywords: languages.keywords_in(used), langs: used, skip: {},
+      keywords: languages.keywords_in(used), langs: used, skip: {}, kept: kept,
       commands: {}, edits: [], standard: standard
     }
     out = with_pragma(write(t, runs, standard), into)
@@ -65,6 +89,13 @@ fn translate(src, into, load, folder, standard = false) {
     }
     used = used + more
   }
+}
+
+fn first_of(a, b) {
+  if a == nil {
+    return b
+  }
+  return a
 }
 
 # The tokens of the program and of the code in every { } of its texts.
@@ -360,10 +391,19 @@ fn write(t, runs, standard) {
       }
     }
   }
+  # Sentences that stay as they are, with the texts in them.
+  for toks in runs {
+    for i, start in toks.starts {
+      if is_kept(t, start, toks.ends[i]) {
+        t.skip[start] = true
+      }
+    }
+  }
   # Sentences to write as calls: all of them when standardizing, else those
   # whose language is not the target's. Their particles, verbs and helper
   # words are left to rewrite_sentence.
-  sentences = filter(t.info.sentences, s => standard or sentence_language(t, s) != t.to)
+  sentences = filter(t.info.sentences, s => (standard or sentence_language(t, s) != t.to) and
+    not is_kept(t, s.start, s.end))
   for s in sentences {
     for toks in runs {
       for i, kind in toks.kinds {
@@ -379,7 +419,7 @@ fn write(t, runs, standard) {
   # Comparing and ordering in words becomes signs and calls.
   phrases = []
   if standard or t.to != "ja" {
-    phrases = t.info.phrases
+    phrases = filter(t.info.phrases, p => not is_kept(t, p.start, p.end))
   }
   for phrase in phrases {
     leaves = filter(phrase.parts, part => type(part) == "map" and has(part, "start"))
@@ -396,7 +436,9 @@ fn write(t, runs, standard) {
   }
   if standard or t.to != "ja" {
     for comma in t.info.commas {
-      set(t, comma[1], comma[2], "")
+      if not is_kept(t, comma[1], comma[2]) {
+        set(t, comma[1], comma[2], "")
+      }
     }
   }
   # Forms of Japanese with the keyword last become forms with it first.
@@ -418,7 +460,7 @@ fn write(t, runs, standard) {
   # Japanese: it stays when translating into Japanese.
   parts = map(sentences, s => {write: rewrite_sentence, it: s})
   if standard or t.to != "ja" {
-    parts = parts + map(t.info.possessives, p => {write: rewrite_possessive, it: p})
+    parts = parts + map(filter(t.info.possessives, p => not is_kept(t, p.start, p.end)), p => {write: rewrite_possessive, it: p})
     parts = parts + map(phrases, p => {write: rewrite_phrase, it: p})
   }
   order = []
@@ -436,11 +478,18 @@ fn write(t, runs, standard) {
   if standard {
     # print "hi" → print("hi")
     for c in t.info.commands {
-      set(t, c[1], c[2], "(")
-      insert(t, c[3], ")")
+      if not is_kept(t, c[1], c[2]) {
+        set(t, c[1], c[2], "(")
+        insert(t, c[3], ")")
+      }
     }
   }
   return apply(t)
+}
+
+# Whether this is in a sentence that stays as it is.
+fn is_kept(t, start, end) {
+  return any(t.kept, place => start >= place[1] and end <= place[2])
 }
 
 fn keyword_text(t, keyword) {

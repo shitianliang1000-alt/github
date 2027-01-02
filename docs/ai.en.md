@@ -49,8 +49,8 @@ for n in 1..9 {
 
 <AI> (4 lines, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   • prints to the screen
@@ -120,9 +120,7 @@ date,shop,category,amount
 
 ```osumium file=expenses.os
 # Adds up the expenses of each month and each category
-needs files.read "./data"
-
-rows = read_csv("./data/expenses.csv")
+rows = read_csv("data/expenses.csv")
 
 for month, its_rows in group(rows, row => row.date.year_month) {
     print("{month}: {sum(its_rows.amount)}")
@@ -131,7 +129,7 @@ for month, its_rows in group(rows, row => row.date.year_month) {
 ```
 
 ```text
-$ osumium --allow expenses.os
+$ osumium expenses.os
 2026-11: $32.80
 food  $32.80
 2026-12: $49.55
@@ -141,7 +139,7 @@ food    $41.15
 
 ## What to look at before you run it
 
-- **The `needs` lines.** The folders in them are the only ones that the program can read or write. `osumium explain expenses.os` says in words what it can do.
+- **The files.** `osumium explain expenses.os` says which files the program reads and which it writes, without running it. Do not run a program that writes to a file you do not know. Where there is a line `needs env`, find out why.
 - **The numbers at the top.** Where the AI wrote a price or a tax rate that it believes to know, put in the one that you looked up.
 - **The totals.** The parts have to add up to the whole. If in doubt, add `print(sum(rows.amount))` and compare.
 - **The limits.** Mistakes like to hide where a number does not divide evenly, where there is nothing to add up, and at the end of a month. Ask for `test "…" { check … }` blocks, and `osumium test expenses.os` runs them ([tests](guide.en.md#tests)).
@@ -166,9 +164,10 @@ In the examples, `# →` tells what a line prints. Do not write that in your pro
 
 - Give the whole program in one ```osumium block, with a few sentences around it at most.
 - Write names, texts, comments and your sentences in the language of the person. The words of Osumium are the ones in the examples on this page.
-- Begin with a comment that says what the program does. Then come the `needs` lines (only for files), then the numbers that somebody may want to change, then the calculation, then what the program shows.
+- Begin with a comment that says what the program does. Then come the numbers that somebody may want to change, then the calculation, then what the program shows.
 - Do one step in each line, and give its result a name that says what it is.
 - Do not invent prices, rates or taxes. Put such a number at the top with the comment `# please check`, and say so below the program.
+- A program may read and write files without asking. Write only to files that the person named, or to new ones in `./out`, and never over a file that the program reads.
 - There are no packages, and no program can reach the network. Use no function that is not on this page.
 - When the person sends you an error message of Osumium, correct the program and give the whole of it again.
 
@@ -185,8 +184,6 @@ date,item,category,amount
 
 ```osumium
 # What was spent in each category, the largest amount first
-needs files.read "./data"
-
 rows = read_csv("./data/expenses.csv")
 totals = group(rows, row => row.category, part => sum(part.amount))
 
@@ -205,7 +202,7 @@ Together: $66
 - A row is a map whose keys are the names in the first line: `row.amount`, or `row["price ($)"]` where a name has more than letters and digits. `rows.amount` is the whole column.
 - A cell such as `$12` becomes a number with its unit, `2026-12-01` a date, `1,500` a number, and an empty cell `nil`. Files that write `3,20 €` and `1.250,00 €` are read as well; where the file does not show whether `1.250` is 1250 or 1.25, it is an error, and `read_csv(path, ",")` says that the comma stands before the decimals. `filter(rows, row => row.amount != nil)` leaves out the rows with an empty cell.
 - `group` puts the rows together for which the first function gives the same, and makes a map: from this value to what the second function makes of these rows. By month: `row => row.date.year_month`.
-- `write_csv("./out/totals.csv", rows)` writes a list of maps. It needs the line `needs files.write "./out"`.
+- `write_csv("./out/totals.csv", rows)` writes a list of maps.
 
 ## Numbers, units and money
 
@@ -390,7 +387,7 @@ window "To do" {
 | `let x = 1; x += 1` | `x = 1`, `x += 1`: `let` would make a constant |
 | `int(input("Age? "))` | `num(input("Age? "))` |
 | `console.log(x)` | `print(x)` |
-| `csv`, `pandas`, `open(path)` | `read_csv(path)`, with a `needs` line |
+| `csv`, `pandas`, `open(path)` | `read_csv(path)` |
 | `datetime.now()`, `new Date()` | `today()`, `now()` |
 | `import …`, `requests.get(…)`, `fetch(…)` | does not exist |
 
@@ -473,6 +470,8 @@ window "To do" {
 - `list_files(folder?)`: the names in a folder, in order
 
 These exist too, and do what their names say: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `degrees`, `radians`, `log`, `exp`, `gcd`, `lcm`, `factorial`, `hex`, `bin`, `oct`, `random`, `union`, `intersection`, `difference`, `chars`, `code_point`, `from_code_point`, `normalize`, `json_parse`, `json_text`, `read_bytes`, `write_bytes`, `env`, `args`, `sleep`, `approx`, `exact`, `bit_and`, `bit_or`, `bit_xor`, `bit_not`, `shift_left`, `shift_right`.
+
+`env` also needs the line `needs env` at the top of the program.
 
 ## What the person wants
 ````

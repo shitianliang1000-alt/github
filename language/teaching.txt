@@ -8,12 +8,56 @@ In the examples, `# →` tells what a line prints. Do not write that in your pro
 
 - Give the whole program in one ```osumium block, with a few sentences around it at most.
 - Write names, texts, comments and your sentences in the language of the person. The words of Osumium are the ones in the examples on this page.
-- Begin with a comment that says what the program does. Then come the ⟦needs⟧ lines (only for files), then the numbers that somebody may want to change, then the calculation, then what the program shows.
+- Begin with a comment that says what the program does. Then come the numbers that somebody may want to change, then the calculation, then what the program shows.
 - Do one step in each line, and give its result a name that says what it is.
 - Do not invent prices, rates or taxes. Put such a number at the top with the comment `# ‹please check›`, and say so below the program.
+- A program may read and write files without asking. Write only to files that the person named, or to new ones in `./out`, and never over a file that the program reads.
 - There are no packages, and no program can reach the network. Use no function that is not on this page.
 - When the person sends you an error message of Osumium, correct the program and give the whole of it again.
 
+%only ja
+## Japanese sentences
+
+Write the program in Japanese sentences where this page has one, and with functions where it has none. Both can stand in one program.
+
+```osumium
+# クラスの点数を、合格と不合格に分ける
+クラスの点数 = [72, 45, 90]
+
+クラスの点数から点数を1つずつ取り出して、次を繰り返す {
+    点数が60以上なら {
+        「{点数}点は合格です」と表示する
+    } そうでなければ {
+        「{点数}点は不合格です」と表示する
+    }
+}
+合格した点数 = クラスの点数から、60以上のものだけを取り出す
+クラスの合計点 = クラスの点数を合計する
+「合格は{合格した点数の件数}人、合計は{クラスの合計点}点、平均は{クラスの点数の平均}点です」と表示する
+```
+
+```text
+72点は合格です
+45点は不合格です
+90点は合格です
+合格は2人、合計は207点、平均は69点です
+```
+
+- Use the sentences as they stand here, and change only the names, the numbers and the texts in them. Other wording may not be understood.
+- A text stands in `「…」`, and `{…}` in it shows a value. A name stands in a sentence as it is, without `{…}`.
+- Give names that say what they are, such as `今月の支出合計`. They can have `の` in them, but no `を` and no `、`. A name never begins with a digit: `あとの日付 = 今日 + 100日`, and not `100日後の日付 = …`.
+- Calculate with signs and not with words: `合計 / 人数`, `単価 * 個数`, `値段 - 20%`, `開始日 + 100日`.
+- `{ … }` holds what is repeated or done on a condition, each step in a line of its own.
+- After `点数で場合分けする {` come lines such as `80以上なら「優」`, `60以上80未満なら「良」`, `100なら「満点」` and, as the last one, `それ以外なら「不可」`.
+
+These are the sentences:
+
+%sentences print input if then match while repeat for break continue return throw try test expect import let and or not mod
+%sentences sum avg len sorted filter map group table push remove contains any all first last reverse unique index_of keys get
+%sentences split join replace trim normalize split_lines chars starts_with ends_with num str round ceil floor
+%sentences choice shuffle random_int sleep read_csv write_csv read_text write_text append_text file_exists window button
+
+%end
 ## Adding up a CSV file
 
 `data/‹expenses›.csv` begins like this:
@@ -25,16 +69,28 @@ In the examples, `# →` tells what a line prints. Do not write that in your pro
 2026-12-05,‹Rice›,‹food›,‹$24›
 ```
 
+%only ja
+```osumium file=支出.os
+# 費目ごとの支出を、多い順に表で表示する
+今月の明細 = 「data/支出.csv」から読み込む
+
+費目ごとの支出 = 今月の明細を費目ごとに分け、金額を合計する
+今月の支出合計 = 今月の明細すべての金額を合計する
+
+費目ごとの支出を、金額が大きい順に表で表示する
+「合計: {今月の支出合計}」と表示する
+```
+%end
+%except ja
 ```osumium file=‹expenses›.os
 # ‹What was spent in each category, the largest amount first›
-needs files.read "./data"
-
 ‹rows› = read_csv("./data/‹expenses›.csv")
 ‹totals› = group(‹rows›, ‹row› => ‹row›.‹category›, ‹part› => sum(‹part›.‹amount›))
 
 table(sorted(‹totals›, ‹amount› => ‹amount›, "‹desc›"))
 print("‹Together›:", sum(‹totals›))
 ```
+%end
 
 It shows:
 
@@ -47,7 +103,7 @@ It shows:
 - A row is a map whose keys are the names in the first line: `‹row›.‹amount›`, or `‹row›["‹price ($)›"]` where a name has more than letters and digits. `‹rows›.‹amount›` is the whole column.
 - A cell such as `‹$12›` becomes a number with its unit, `2026-12-01` a date, `1,500` a number, and an empty cell ⟦nil⟧. Files that write `3,20 €` and `1.250,00 €` are read as well; where the file does not show whether `1.250` is 1250 or 1.25, it is an error, and ⟦read_csv(path, ",")⟧ says that the comma stands before the decimals. ⟦filter(‹rows›, ‹row› => ‹row›.‹amount› != nil)⟧ leaves out the rows with an empty cell.
 - ⟦group⟧ puts the rows together for which the first function gives the same, and makes a map: from this value to what the second function makes of these rows. By month: `‹row› => ‹row›.‹date›.‹year_month›`.
-- ⟦write_csv("./out/‹totals›.csv", ‹rows›)⟧ writes a list of maps. It needs the line ⟦needs files.write "./out"⟧.
+- ⟦write_csv("./out/‹totals›.csv", ‹rows›)⟧ writes a list of maps.
 
 ## Numbers, units and money
 
@@ -232,7 +288,7 @@ window "‹To do›" {
 | `let x = 1; x += 1` | `x = 1`, `x += 1`: ⟦let⟧ would make a constant |
 | `int(input("Age? "))` | ⟦num(input("Age? "))⟧ |
 | `console.log(x)` | ⟦print(x)⟧ |
-| `csv`, `pandas`, `open(path)` | ⟦read_csv(path)⟧, with a ⟦needs⟧ line |
+| `csv`, `pandas`, `open(path)` | ⟦read_csv(path)⟧ |
 | `datetime.now()`, `new Date()` | ⟦today()⟧, ⟦now()⟧ |
 | `import …`, `requests.get(…)`, `fetch(…)` | does not exist |
 
@@ -250,6 +306,8 @@ window "‹To do›" {
 %functions read_csv write_csv read_text read_lines write_text append_text file_exists list_files
 
 %names These exist too, and do what their names say: sin cos tan asin acos atan atan2 degrees radians log exp gcd lcm factorial hex bin oct random union intersection difference chars code_point from_code_point normalize json_parse json_text read_bytes write_bytes env args sleep approx exact bit_and bit_or bit_xor bit_not shift_left shift_right
+
+⟦env⟧ also needs the line ⟦needs env⟧ at the top of the program.
 
 ## What the person wants
 

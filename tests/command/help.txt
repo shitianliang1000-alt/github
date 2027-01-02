@@ -55,21 +55,21 @@ The guide: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/guide.
 $ osumium --lang ja help
 Osumium 0.1.1
 
-  osumium ファイル [引数…]
+  osumium ファイル [渡す値…]
       プログラムを動かします（.os、.py、.c）
   osumium
-      対話モード: 入力した式や文をすぐに実行して値を表示します
+      対話モード: 入力した式や文をすぐに動かして値を表示します
   osumium build ファイル [出力] [--with ファイル…]
       それだけで動くファイルを作ります。出力の名前が .html で終わればブラウザ
-      用のページ（--with のファイルやフォルダーも中に入れます）、.wasm で終わ
-      ればモジュールになります
+      用のページ（--with のファイルやフォルダも中に入れます）、.wasm で終われ
+      ばモジュールになります
   osumium check [ファイル…]
-      動かさずにまちがいを探します。ファイルを書かなければ、このフォルダのすべ
-      てのプログラムを調べます
+      動かさずに間違いを探します。ファイルを書かなければ、このフォルダのすべて
+      のプログラムを調べます
   osumium fix ファイル [--write] [-o 出力] [--standard] [--ai]
-      まちがいを直し、変わるところを見せます。--write で保存し、-o で別のファ
-      イルに書きます。--standard は、自然な書き方もいつもの書き方に直しま
-      す。--ai は、残りを AI に直させます
+      間違いを直し、変わるところを見せます。--write で保存し、-o で別のファイ
+      ルに書きます。--standard は、文をおすすめの書き方にそろえます。--ai は、
+      残りを AI に直させます
   osumium write 言葉 [-o 出力]
       ふつうの言葉（または、それを書いたファイル）を、手元の AI（はじめに約 3
       GB をダウンロードします）でプログラムにします。プログラムと、それにでき
@@ -84,26 +84,27 @@ Osumium 0.1.1
   osumium translate ファイル --to 言語 [-o 出力]
       プログラムを別の言語に書き換えます（en ja zh ko es fr pt）
   osumium help 名前
-      関数・キーワード・単位・コマンドの説明を見せます（どの言語の名前でも調べ
-      られます）。osumium help ai は、AI に Osumium の書き方を教える文章を出し
-      ます
+      関数・文を作る言葉・単位・コマンドの説明を見せます（どの言語の名前でも調
+      べられます）。osumium help ai は、AI に Osumium の書き方を教える文章を出
+      します
 
 オプション（ファイルの前に書きます）:
 
   --allow, -y
-      プログラムが求めること（needs）を、たずねずに許可します
+      環境変数などを使うプログラムを、確かめずに動かします。ファイルの読み書き
+      には、いつも要りません
   --lang 言語
       メッセージの言語: en ja zh ko es fr pt。none にすると、Python や gcc の
       言葉だけになります
   --runtime フォルダ
-      Osumium のプログラムが動くのに要る部品（runtime）の場所。コマンドのそば
-      にあれば、書かなくてかまいません
+      Osumium のプログラムが動くのに必要な部品（runtime）の場所。コマンドのそ
+      ばにあれば、書かなくて構いません
   -i
-      ファイルやほかのプログラムから来る行も、対話モードで実行します
+      ファイルやほかのプログラムから来る行も、対話モードで動かします
   --version, -V
       Osumium のバージョンを表示します
 
-終了コード: 1 まちがいやテストの失敗、2 使い方のまちがい、3 許可されなかった
+終了コード: 1 間違いやテストの失敗、2 使い方の間違い、3 許可されなかった
 ガイド: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/guide.ja.md
 
 === one command
@@ -168,12 +169,12 @@ $ osumium --lang en help 表示
 表示(a, b, …)
   shows values separated by spaces, then starts a new line
   example: print("total:", 3 kg)  → total: 3 kg
+  in a sentence: 「こんにちは」と表示する / 点数を表示する
   names: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
   other words: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
 $ osumium --lang ja help read_text
 read_text(path)
-  ファイルの中身を文字列で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも）
-  使うには、プログラムの先頭に「必要 ファイル.読む "フォルダ"」と書きます
+  ファイルの中身を文字で読みます（UTF-8・Shift_JIS・UTF-16 のどれでも）
   例: ファイル読込("./data/memo.txt")
   名前: read_text (English), ファイル読込 (日本語), 读取文件 (中文), 파일읽기 (한국어), leer_archivo (Español), lire_fichier (Français), ler_arquivo (Português)
   ほかの言い方: read_file, readFile, 読む
@@ -191,12 +192,14 @@ $ osumium help 表示する
 表示(a, b, …)
   値を空白で区切って表示し、改行します
   例: 表示("total:", 3 kg)  → total: 3 kg
+  文での書き方: 「こんにちは」と表示する / 点数を表示する
   名前: print (English), 表示 (日本語), 打印 (中文), 출력 (한국어), imprimir (Español), afficher (Français), mostrar (Português)
   ほかの言い方: show, display, say, echo, puts, println, output, writeln, write_line, 見せる, 出力, 書き出す, プリント, 言う, 显示, 顯示, 输出, 輸出, 展示, 보여주기, 보이기, 표시, 인쇄, 말하기, muestra, muestre, enseñar, escribir, montrer, imprimer, écrire, ecrire, exibir, exiba, escrever
 $ osumium help 並べ替えた
 並べ替えた(list, f?, order?)
-  並べ替えた新しいリスト。辞書なら、キーの順か、f(値, キー) の順に並べ替えた新しい辞書
+  並べ替えた新しいリスト。辞書なら、名前の順か、f(値, 名前) の順に並べ替えた新しい辞書
   例: 並べ替えた({tea: 300, rice: 900}, price => price, "desc")  → {rice: 900, tea: 300}
+  文での書き方: 点数を大きい順に並べる / 明細を、金額が大きい順に並べる
   名前: sorted (English), 並べ替えた (日本語), 已排序 (中文), 정렬된 (한국어), ordenado (Español), trié (Français), ordenado (Português)
   ほかの言い方: sort_by, sort_values, order_by, sortBy, orderBy
 
@@ -220,7 +223,7 @@ $ osumium help let var fn return if then else while repeat for in true false nil
 'then' is a keyword: then (English), なら / ならば (日本語), 那么 / 那麼 / 则 / 則 (中文), 이면 / 라면 (한국어), entonces (Español), alors (Français), então / entao (Português)
   example: y = if x > 3 then 10 else 5
 
-'else' is a keyword: else (English), でなければ / それ以外 (日本語), 否则 / 否則 (中文), 아니면 (한국어), sino (Español), sinon (Français), senão / senao (Português)
+'else' is a keyword: else (English), そうでなければ / でなければ / それ以外 (日本語), 否则 / 否則 (中文), 아니면 (한국어), sino (Español), sinon (Français), senão / senao (Português)
   example: if x > 3 { print("big") } else { print("small") }
 
 'while' is a keyword: while (English), の間 / のあいだ (日本語), 当 / 當 (中文), 동안 (한국어), mientras (Español), tantque / tant_que (Français), enquanto (Português)
@@ -235,13 +238,13 @@ $ osumium help let var fn return if then else while repeat for in true false nil
 'in' is a keyword: in (English), から (日本語), 在 (中文), 에서 (한국어), en (Español), dans (Français), em (Português)
   example: for x in [1, 2, 3] { print(x) }
 
-'true' is a keyword: true (English), 真 / はい (日本語), 真 (中文), 참 (한국어), verdadero (Español), vrai (Français), verdadeiro (Português)
+'true' is a keyword: true (English), はい / 真 (日本語), 真 (中文), 참 (한국어), verdadero (Español), vrai (Français), verdadeiro (Português)
   example: done = true
 
-'false' is a keyword: false (English), 偽 / いいえ (日本語), 假 (中文), 거짓 (한국어), falso (Español), faux (Français), falso (Português)
+'false' is a keyword: false (English), いいえ / 偽 (日本語), 假 (中文), 거짓 (한국어), falso (Español), faux (Français), falso (Português)
   example: done = false
 
-'nil' is a keyword: nil / null (English), 無 / なし / 無し (日本語), 空 (中文), 없음 (한국어), nulo (Español), nul (Français), nulo (Português)
+'nil' is a keyword: nil / null (English), なし / 無 / 無し (日本語), 空 (中文), 없음 (한국어), nulo (Español), nul (Français), nulo (Português)
   example: answer = nil
 
 'and' is a keyword: and (English), かつ (日本語), 并且 / 並且 / 且 (中文), 그리고 (한국어), et (Français)
@@ -304,11 +307,13 @@ osumium test [FILES]
 'finally' is a keyword: finally (English), 最後に (日本語), 最终 / 最終 (中文), 마지막으로 (한국어), finalmente (Español), finalement (Français), finalmente (Português)
   example: try { print(1 / 0) } finally { print("done") }
 $ osumium help もし の間 当 만약
-「もし」はキーワードです: if (English), もし (日本語), 如果 (中文), 만약 (한국어), si (Español), si (Français), se (Português)
-  例: もし x > 3 なら { 表示("big") } でなければ { 表示("small") }
+「もし」はOsumiumの文を作る言葉です: if (English), もし (日本語), 如果 (中文), 만약 (한국어), si (Español), si (Français), se (Português)
+  例: もし x > 3 なら { 表示("big") } そうでなければ { 表示("small") }
+  文での書き方: 点数が60以上なら { … } そうでなければ { … }
 
-「の間」はキーワードです: while (English), の間 / のあいだ (日本語), 当 / 當 (中文), 동안 (한국어), mientras (Español), tantque / tant_que (Français), enquanto (Português)
+「の間」はOsumiumの文を作る言葉です: while (English), の間 / のあいだ (日本語), 当 / 當 (中文), 동안 (한국어), mientras (Español), tantque / tant_que (Français), enquanto (Português)
   例: x < 10 の間 { x += 1 }
+  文での書き方: 残りが0より大きい間、次を繰り返す { … }
 
 “当”是关键字：while (English), の間 / のあいだ (日本語), 当 / 當 (中文), 동안 (한국어), mientras (Español), tantque / tant_que (Français), enquanto (Português)
   例如：当 x < 10 { x += 1 }
@@ -343,13 +348,13 @@ $ osumium help prnt
 osumium: there is no function or keyword called 'prnt' (did you mean print?)
 exit 2
 $ osumium --lang ja help prnt
-osumium: 「prnt」という関数もキーワードもありません（もしかして print？）
+osumium: 「prnt」という関数も、文を作る言葉もありません（もしかして print？）
 exit 2
 $ osumium help nothing_like_it
 osumium: there is no function or keyword called 'nothing_like_it'
 exit 2
 $ osumium help 並び変え
-osumium: 「並び変え」という関数もキーワードもありません（もしかして 並べ替え？）
+osumium: 「並び変え」という関数も、文を作る言葉もありません（もしかして 並べ替え？）
 exit 2
 $ osumium help sorted nothing_like_it len
 sorted(list, f?, order?)
@@ -362,7 +367,7 @@ len(x)
   the number of characters or items
   example: len("こんにちは")  → 5
   names: len (English), 長さ (日本語), 长度 (中文), 길이 (한국어), longitud (Español), longueur (Français), tamanho (Português)
-  other words: length, size, strlen, COUNTA, 件数, 個数, 要素数, 文字数, 大きさ, サイズ, 長度, 大小, 个数, 個數, 크기, 개수, tamaño, largo, taille, comprimento
+  other words: length, size, strlen, COUNTA, 件数, 個数, 人数, 要素数, 文字数, 大きさ, サイズ, 長度, 大小, 个数, 個數, 크기, 개수, tamaño, largo, taille, comprimento
 osumium: there is no function or keyword called 'nothing_like_it'
 exit 2
 $ osumium help ""

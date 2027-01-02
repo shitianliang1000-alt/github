@@ -164,24 +164,6 @@
     "fr": "{0} demande la permission de :",
     "pt": "{0} pede permissão para:"
   },
-  "readsFiles": {
-    "en": "read files in {0}",
-    "ja": "ファイルを読む: {0}",
-    "zh": "读取文件：{0}",
-    "ko": "파일 읽기: {0}",
-    "es": "leer archivos en {0}",
-    "fr": "lire des fichiers dans {0}",
-    "pt": "ler arquivos em {0}"
-  },
-  "writesFiles": {
-    "en": "write files in {0}",
-    "ja": "ファイルに書く: {0}",
-    "zh": "写入文件：{0}",
-    "ko": "파일 쓰기: {0}",
-    "es": "escribir archivos en {0}",
-    "fr": "écrire des fichiers dans {0}",
-    "pt": "gravar arquivos em {0}"
-  },
   "readsVariables": {
     "en": "read environment variables",
     "ja": "環境変数を読む",

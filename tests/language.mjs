@@ -240,6 +240,13 @@ for (const file of readdirSync(join(root, "tests/editor")).sort()) {
     out.slice(0, 2000));
 }
 
+// The Japanese sentences mean what tests/sentences.txt says.
+{
+  const out = start(compile("tests/sentences.os"), [], filesWith());
+  console.log(out.trimEnd().split("\n").at(-1));
+  check("Japanese sentences", !out.startsWith("FAIL") && !out.includes("\nFAIL"), out.slice(0, 2000));
+}
+
 // ------------------------------------------------------- the tables
 
 // Everything in the library goes into programs: the parts for windows one

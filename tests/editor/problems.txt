@@ -16,23 +16,29 @@ prnt(2)
   1:1-1:5 becomes "print"
   2:1-2:5 becomes "print"
 
-=== a function that needs a permission
+=== files need no line
 ? problems en
 print(read_text("data/a.txt"))
+write_text("out/a.txt", "a")
 ---
-1:7-1:16 error permission: using read_text requires declaring a permission (read files)
-  add at the top of the file: needs files.read "data"
-  1:1-1:1 becomes "needs files.read \"data\"\n"
+
+=== a function that needs a permission
+? problems en
+print(env("HOME"))
+---
+1:7-1:10 error permission: using env requires declaring a permission (read environment variables)
+  add at the top of the file: needs env
+  1:1-1:1 becomes "needs env\n"
 
 === the line that asks for a permission goes after the first lines
 ? problems es
 #!/usr/bin/env osumium
 # lang: es
-imprimir(leer_archivo("notas/a.txt"))
+imprimir(env("HOME"))
 ---
-3:10-3:22 error permiso: usar leer_archivo requiere declarar un permiso (leer archivos)
-  añade al principio del archivo: necesita archivos.leer "notas"
-  3:1-3:1 becomes "necesita archivos.leer \"notas\"\n"
+3:10-3:13 error permiso: usar env requiere declarar un permiso (leer variables de entorno)
+  añade al principio del archivo: necesita env
+  3:1-3:1 becomes "necesita env\n"
 
 === a permission that is asked for but never used
 ? problems en
@@ -45,7 +51,7 @@ print(1)
 ? problems ja
 x = (1 + 2
 ---
-1:10-1:11 error 書き方: プログラムが途中で終わっています（)が必要です）
+1:10-1:11 error 書き方: プログラムが途中で終わっています。続きに「)」を書いてください
   1 行目の「(」が閉じられていません
   1:11-1:11 becomes ")"
 
@@ -53,14 +59,14 @@ x = (1 + 2
 ? problems en
 表示(名)
 ---
-1:4-1:5 error 名前: 「名」という名前はどこにも定義されていません
+1:4-1:5 error 名前: 「名」という名前は、まだ作られていません
   単位として使うときは数のすぐ後に書きます（例: 5 名、€1.65/名）
 
 === a missing space after a keyword
 ? problems ja
 もしdone { 表示(1) }
 ---
-1:1-1:7 error 名前: 「もしdone」という名前はどこにも定義されていません
+1:1-1:7 error 名前: 「もしdone」という名前は、まだ作られていません
   「もし」と「done」の間に空白が必要かもしれません
   1:1-1:7 becomes "もし done"
 
@@ -75,8 +81,8 @@ x = 10 % 3
 ? problems ja
 「やあ」を
 ---
-1:5-1:6 error 書き方: 最後に呼び出す関数が書かれていません
-  例: x を 表示
+1:5-1:6 error 書き方: 最後に、何をするかが書かれていません
+  例: 「こんにちは」と表示する
 
 === a { in a text that is meant as a sign
 ? problems en
@@ -134,7 +140,7 @@ if total = 5 {
   表示("五")
 }
 ---
-1:7-1:8 error 書き方: ここに「＝」は書けません（{が必要です）
+1:7-1:8 error 書き方: ここに来るのは「{」です。「＝」は書けません
   もしかして: ==
   1:7-1:8 becomes "=="
 
@@ -274,7 +280,7 @@ si = 3
 もし = 3
 表示(もし)
 ---
-1:1-1:3 error 書き方: 「もし」 は予約語なので名前には使えません
+1:1-1:3 error 書き方: 「もし」はOsumiumが使う言葉なので、名前には使えません
   別の名前にするか、`もし` と書いてください
 
 === units in other languages
@@ -469,25 +475,19 @@ window "A" {
   もしかして: みどり
   2:5-2:9 becomes "みどり"
 
-=== pictures: a file needs a permission, a drawing none
+=== pictures: neither a file nor a drawing needs a permission
 ? problems en
 window "Pets" {
   image("photos/cats/momo.jpg")
   image("<svg viewBox='0 0 9 9'></svg>")
 }
 ---
-2:3-2:8 error permission: using image requires declaring a permission (read files)
-  add at the top of the file: needs files.read "photos/cats"
-  1:1-1:1 becomes "needs files.read \"photos/cats\"\n"
 
-=== the folder of a picture whose name is put together
+=== nor does a picture whose name is put together
 ? problems ja
 名前 = 「猫」
 画面 { 画像「写真/{名前}.jpg」 }
 ---
-2:6-2:8 error 権限: 画像 を使うには権限の宣言が必要です（ファイルの読み取り）
-  ファイルの先頭に書きます: 必要 ファイル.読む "写真"
-  1:1-1:1 becomes "必要 ファイル.読む \"写真\"\n"
 
 === what is in a variable may be a drawing
 ? problems en
@@ -507,10 +507,10 @@ window { image(dot(3)) }
 合計 = 1200円
 ひょうじ(ごうけい / 4)
 ---
-2:1-2:5 error 名前: 「ひょうじ」という名前はどこにも定義されていません
+2:1-2:5 error 名前: 「ひょうじ」という名前は、まだ作られていません
   もしかして: 表示
   2:1-2:5 becomes "表示"
-2:6-2:10 error 名前: 「ごうけい」という名前はどこにも定義されていません
+2:6-2:10 error 名前: 「ごうけい」という名前は、まだ作られていません
   もしかして: 合計
   2:6-2:10 becomes "合計"
 
@@ -548,10 +548,10 @@ print(tot⟨430⟩l)
 データ = 2
 表示(⟨529b⟩ード, デ⟨4e00⟩タ)
 ---
-3:4-3:7 error 名前: 「力ード」という名前はどこにも定義されていません
+3:4-3:7 error 名前: 「力ード」という名前は、まだ作られていません
   もしかして: カード（ここの「力」は、「カ」に似た別の文字です）
   3:4-3:7 becomes "カード"
-3:9-3:12 error 名前: 「デ一タ」という名前はどこにも定義されていません
+3:9-3:12 error 名前: 「デ一タ」という名前は、まだ作られていません
   もしかして: データ（ここの「一」は、「ー」に似た別の文字です）
   3:9-3:12 becomes "データ"
 
@@ -560,7 +560,7 @@ print(tot⟨430⟩l)
 データ = 1
 表示(デ－タ)
 ---
-2:4-2:7 error 名前: 「デ」という名前はどこにも定義されていません
+2:4-2:7 error 名前: 「デ」という名前は、まだ作られていません
   もしかして: データ
   2:4-2:7 becomes "データ"
 
@@ -661,7 +661,7 @@ print(5 % of 200)
 人数 = 入力("何人？")
 表示(12000円 / 人数, 人数 == 5)
 ---
-2:4-2:15 error 型: 「人数」は文字列です。「入力」は、打ち込まれたものを文字列で返します
+2:4-2:15 error 型: 「人数」は文字です。「入力」は、打ち込まれたものを文字で返します
   数として使うなら 数値(入力(…)) と書いてください
   1:6-1:6 becomes "数値("
   1:15-1:15 becomes ")"
@@ -710,12 +710,12 @@ fn f() {
 
 === a variable with the name of the function that made it needs a permission too
 ? problems en
-read_text = read_text("a.txt")
-print(read_text)
+env = env("HOME")
+print(env)
 ---
-1:13-1:22 error permission: using read_text requires declaring a permission (read files)
-  add at the top of the file: needs files.read "."
-  1:1-1:1 becomes "needs files.read \".\"\n"
+1:7-1:10 error permission: using env requires declaring a permission (read environment variables)
+  add at the top of the file: needs env
+  1:1-1:1 becomes "needs env\n"
 
 === but not a function of the program, nor a variable that is only shown
 ? problems en
