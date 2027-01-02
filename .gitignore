@@ -3,3 +3,9 @@
 *.vsix
 /build
 __pycache__/
+# What keys and certificates for signing come in (bootstrap/SIGNING.ja.md).
+*.certSigningRequest
+*.cer
+*.p8
+*.p12
+*.pem
