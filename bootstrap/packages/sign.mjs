@@ -26,7 +26,7 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, renameSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -69,12 +69,23 @@ export function prepare(work) {
     return "real";
   }
 
-  const [key, certificate, store] = ["trial.key", "trial.crt", "trial.p12"].map((name) => join(work, name));
+  const [settings, key, certificate, store] = ["trial.cnf", "trial.key", "trial.crt", "trial.p12"].map((name) => join(work, name));
   const quiet = { stdio: ["ignore", "ignore", "pipe"] };
+  // Windows takes no signature from a certificate that can make others, which
+  // is what openssl makes when it is not told.
+  writeFileSync(settings, `[req]
+distinguished_name = name
+x509_extensions = use
+prompt = no
+[name]
+CN = Osumium trial
+[use]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = critical, codeSigning
+`);
   execFileSync("openssl", [
-    "req", "-x509", "-newkey", "rsa:3072", "-nodes", "-keyout", key, "-out", certificate, "-days", "2",
-    "-subj", "/CN=Osumium trial", "-addext", "keyUsage=critical,digitalSignature",
-    "-addext", "extendedKeyUsage=critical,codeSigning",
+    "req", "-x509", "-newkey", "rsa:3072", "-nodes", "-days", "2", "-config", settings, "-keyout", key, "-out", certificate,
   ], quiet);
   execFileSync("openssl", ["pkcs12", "-export", "-inkey", key, "-in", certificate, "-out", store, "-passout", "pass:trial"], quiet);
   Object.assign(process.env, {
