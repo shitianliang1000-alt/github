@@ -4,9 +4,16 @@
 
 Every version of Osumium gets a section here: what is new, which mistakes were mended, and [which meanings changed](compatibility.en.md#when-a-meaning-has-to-change), with what to write instead.
 
+## The next version (not out yet)
+
+- **Japanese in sentences.** 116 things can be said in Japanese sentences, most of them in more than one way: `今月の明細を費目ごとに分け、金額を合計する` (put this month's rows together by category and add up the amounts), `果物の一覧から、重複を取り除く` (take repeats out of the list of fruit). A table [lists them all](sentences.ja.md), in Japanese. The messages in Japanese are written anew.
+- **Files can be used as they are (a change of meaning).** Reading and writing files no longer needs a line such as `needs files.read "./data"`, and Osumium no longer asks before such a program runs. A program that has these lines can use only the folders in them, as before; only the question is gone. `osumium explain` shows beforehand which files a program uses. Environment variables still need their line, and Osumium still asks ([more](spec.en.md#files-and-environment-variables)).
+- **A word that is taken.** `そうでなければ` is now a keyword (`else`). A program that has it as a name needs another one, or `` `そうでなければ` ``.
+- **Mistakes that were mended.** `1秒待つ` (wait for a second) did not wait. `点数を合計する` was an error once a variable was called `合計`.
+
 ## 0.1.1
 
-- **Japanese closer to how people write it.** Conditions such as `点が60以上なら`, steps such as `点数を並べ替えて表示する`, orders such as `多い順に`, sums for each of something such as `費目ごとに合計する`, and permissions such as `「./data」を読む許可が必要` run as they are. They mean the same as the usual form, which `osumium fix --standard` shows ([more](guide.ja.md#自然な書き方), in Japanese).
+- **Japanese closer to how people write it.** Conditions such as `点が60以上なら`, steps such as `点数を並べ替えて表示する`, orders such as `多い順に`, sums for each of something such as `費目ごとに合計する`, and permissions such as `「./data」を読む許可が必要` run as they are. They mean the same as the usual form, which `osumium fix --standard` shows ([more](guide.ja.md#文の書き方), in Japanese).
 - **A program from ordinary words (experimental).** `osumium write "show me the times table for 7"` lets an AI on your own computer write the program, checks it, shows it with what it could do, and asks before it runs. The AI is downloaded by itself the first time (about 3 GB; [more](ai.en.md#an-ai-on-your-own-computer)). `osumium fix --ai` can use the same AI.
 
 ## 0.1.0
@@ -35,7 +42,7 @@ This is the first version.
 - **What programs are made of.** Text with `{…}` inside, lists, maps, ranges, functions that are values, default and named arguments, `if` and `match` that choose a value, classes, `try … catch … finally`, programs of several files, and more than 100 [functions](reference.md) for numbers, lists, text, dates, CSV and JSON.
 - **For people who know another language.** `def`, `elif`, `for i in range(3):`, `console.log`, `x++`, `[x * 2 for x in xs]`: Osumium says what to write instead, and `osumium fix` turns a small program written like Python or JavaScript into Osumium. It also counts the positions from 1 instead of 0, so that the program does the same as before ([more](guide.en.md#if-you-know-other-programming-languages)).
 - **What was forgotten.** A bracket that nobody closed, a comma between two values, the quotation mark at the end of a text, the `{ }` of a block: the message says where it is missing, also when the program goes wrong only some lines later, and `osumium fix` puts it in. An answer of an AI can be pasted with its ` ``` ` lines and the sentences around the program.
-- **Permissions.** `needs files.read "./data"` at the top says what a program will touch. Osumium asks you before it runs, and checks every file while it runs. Nothing can reach the network ([more](spec.en.md#permissions)).
+- **Permissions.** `needs files.read "./data"` at the top says what a program will touch. Osumium asks you before it runs, and checks every file while it runs. Nothing can reach the network ([more](spec.en.md#files-and-environment-variables)).
 - **Tests.** `test "…" { expect … }` is part of the language ([more](spec.en.md#tests)).
 
 The [specification](spec.en.md) says exactly what a program means, and the page on [compatibility](compatibility.en.md) says what will stay that way.

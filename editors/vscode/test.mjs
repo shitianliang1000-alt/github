@@ -9,7 +9,7 @@
 import { execFileSync } from "node:child_process";
 import { webcrypto } from "node:crypto";
 import {
-  chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -121,7 +121,7 @@ const { providers } = editor;
   check("suggestions", items.map(about), [
     ["もし", "Keyword", "もし$0", "もし"],
     ["もし", "Snippet", "もし ${1:条件} なら {\n\t$0\n\\}", "もし"],
-    ["もし", "Snippet", "もし ${1:条件} なら {\n\t$0\n\\} でなければ {\n\t\n\\}", "もし"],
+    ["もし", "Snippet", "もし ${1:条件} なら {\n\t$0\n\\} そうでなければ {\n\t\n\\}", "もし"],
   ]);
   check("more letters can bring other words", isIncomplete, true);
 }
@@ -237,7 +237,18 @@ const command = async (name, document) => {
     ["And? milk\nAnd? tea\nWritten\n", "bread\nmilk\ntea\n"]);
 }
 {
-  const [document] = write('needs files.read "data"\nprint(read_text("data/a.txt"))\n');
+  const folder = join(temporary, "environment");
+  mkdirSync(folder);
+  const document = editor.open(`file:${join(folder, "env.os")}`,
+    'needs files.read "."\nneeds env\nprint(env("OSUMIUM_NOT_THERE"))\n');
+  const asked = `warning: env.os asks for permission to:\nread environment variables`;
+  await command("osumium.run", document);
+  check("the question before a program reads the environment", [editor.shown, editor.output], [[asked], "nil\n"]);
+  await command("osumium.run", document);
+  check("allowed once is enough", [editor.shown, editor.output], [[], "nil\n"]);
+}
+{
+  const [document] = write('name = "data/a.txt"\nprint(read_text(name))\n');
   await command("osumium.run", document);
   check("files need a folder", editor.shown, [`notice: ${text.needsFolder.en}`]);
   await command("osumium.explain", document);
@@ -254,7 +265,7 @@ const command = async (name, document) => {
   const lines = editor.shown[0].split("\n");
   check("an explanation with the files that a program imports",
     lines.filter((line) => /•/.test(line)).map((line) => line.trim()),
-    ["• writes files", "• shows windows", "• uses missing, and what that does is not known here",
+    ["• write files: a.txt", "• writes files", "• shows windows", "• uses missing, and what that does is not known here",
       "• keep(x) — writes files", "• lib/tools", "• lib/missing (cannot be read here)"]);
 }
 {
@@ -397,20 +408,17 @@ function change(document, program) {
 {
   const folder = join(temporary, "bills");
   mkdirSync(join(folder, "data"), { recursive: true });
-  const program = 'needs files.write "data"\nneeds files.read "data"\ncount = 0\nwindow "Notes" {\n'
+  const program = 'count = 0\nwindow "Notes" {\n'
     + '  button "Add" {\n    count += 1\n    append_text("data/a.txt", "one\\n")\n  }\n  print count\n}\n';
   const document = editor.open(`file:${join(folder, "notes.os")}`, program);
   await command("osumium.run", document);
-  const real = realpathSync(join(folder, "data"));
-  check("the question before a program uses files", editor.shown,
-    [`warning: notes.os asks for permission to:\nwrite files in ${real}\nread files in ${real}`]);
+  check("no question before a program uses files", editor.shown, []);
   check("a button that writes", seen(await editor.panel.ask([{ w: 1, id: "button Add" }])).at(-1), "text: 1");
   check("the file is there", readFileSync(join(folder, "data/a.txt"), "utf8"), "one\n");
   change(document, program.replace("Notes", "More"));
   await new Promise((later) => setTimeout(later, 800));
   check("half a program does not write into files", editor.panel.pushed, []);
   await command("osumium.run", document);
-  check("allowed once is enough", editor.shown, []);
   check("the windows begin anew", seen(await editor.panel.ask([])), ["More", "Add: ", "text: 0"]);
   editor.panel.dispose();
   const [untitled] = write(program);

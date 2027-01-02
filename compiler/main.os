@@ -355,19 +355,16 @@ fn count_tests(o, runtime) {
   run(gen.compile(o.file, runtime, NATIVE, false, front), o.file, [], o)
 }
 
-# Asks whether a program may do what it needs, and ends the command if not.
+# Asks whether a program may do what it needs, and ends the command if not. What
+# it does with files needs no question.
 fn approve(wanted, o) {
+  wanted = filter(wanted, need => not permissions.USES[need.use].folder)
   if len(wanted) == 0 or o.allow {
     return nil
   }
   complain(messages.say("This program asks for permission to:"))
   for need in wanted {
-    use = permissions.USES[need.use]
-    line = "  • " + messages.say(use.about)
-    if use.folder {
-      line += ": " + shown_folder(permissions.folder_of(need))
-    }
-    complain(line)
+    complain("  • " + messages.say(permissions.USES[need.use].about))
   }
   # Somebody may have written --allow after the file.
   late = o.todo == "run" and any(o.files[2..len(o.files)], word => get(ALONE, word) == "allow")

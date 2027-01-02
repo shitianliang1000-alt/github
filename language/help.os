@@ -8,6 +8,7 @@ import "draft"
 import "languages"
 import "messages"
 import "permissions"
+import "phrasebook"
 import "natural"
 import "rewrite"
 import "spelling"
@@ -205,8 +206,21 @@ fn about_keyword(keyword, word, language) {
   example = rewrite.translate(EXAMPLES[get(WITH, keyword, keyword)], language, file => nil, "").text
   # Without the line that says in which language it is.
   example = join(filter(split(example, "\n"), line => line != "" and line[1] != "#"), "\n")
-  return messages.say("'\{\}' is a keyword: \{\}", [word, join(found, ", ")]) + "\n  " +
-    messages.say("example: \{\}", [example])
+  return join([messages.say("'\{\}' is a keyword: \{\}", [word, join(found, ", ")]),
+    messages.say("example: \{\}", [example])] + sentences_with(get(SAME, word, keyword), language), "\n  ")
+}
+
+# The Japanese sentences that a function or a keyword stands for.
+fn sentences_with(name, language) {
+  shown = get(phrasebook.SHOWN, name, [])
+  if language != "ja" or len(shown) == 0 {
+    return []
+  }
+  title = "in a sentence: "
+  if languages.NOW.reader == "ja" {
+    title = "文での書き方: "
+  }
+  return [title + join(shown, " / ")]
 }
 
 # `color` is the one the word has in the editor.
@@ -314,7 +328,7 @@ fn about_function(about, language) {
   } else {
     push(lines, about.en)
   }
-  if about.permission != "" {
+  if about.permission == "env" {
     push(lines, about_permission(about.permission, japanese))
   }
   if about.example != "" {
@@ -328,6 +342,7 @@ fn about_function(about, language) {
     }
     push(lines, line)
   }
+  lines = lines + sentences_with(about.names[1], language)
   own = []
   for k, name in about.names {
     if name != "" {
@@ -381,8 +396,5 @@ fn about_permission(permission, japanese) {
     return "needs a `needs " + permission + "` line at the top of the program"
   }
   line = permissions.line_for(permission, "ja")
-  if permission != "env" {
-    line = line + " \"フォルダ\""
-  }
   return "使うには、プログラムの先頭に「" + line + "」と書きます"
 }

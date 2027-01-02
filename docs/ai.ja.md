@@ -15,11 +15,11 @@ AI に頼むのは、答えではなくプログラムです。計算はその�
 
 プレイグラウンドなら、「例」の「AI に書いてもらう…」で文章をコピーして、答えをそこに貼り付けます。プログラムだけが残り、読む CSV ファイルは、出てきたボタンで選べます。VS Code では、コマンドパレットの「Osumium: AI に Osumium を教える文章をコピー」で同じ文章をコピーできます。
 
-エラーになったら、出てきたメッセージをそのまま AI に貼り付けて、直してもらいます。名前の書きまちがいや、足りないかっこのような小さなまちがいは、`osumium fix` で直せます。
+エラーになったら、出てきたメッセージをそのまま AI に貼り付けて、直してもらいます。名前の書き間違いや、足りないかっこのような小さな間違いは、`osumium fix` で直せます。
 
 ### フォルダの中で働く AI なら
 
-自分でファイルを書いてコマンドを動かす AI（コーディングエージェント）には、文章を貼り付けなくてもかまいません。その AI が最初に読む文章に、こう書いておきます。
+自分でファイルを書いてコマンドを動かす AI（コーディングエージェント）には、文章を貼り付けなくても構いません。その AI が最初に読む文章に、こう書いておきます。
 
 ```text
 Programs here are written in Osumium (files named *.os).
@@ -43,14 +43,14 @@ AI がプログラムを書き、Osumium が確かめて、こう見せます（
 AI が書いたプログラムです。動かす前に読んでください:
 
 # 7 の段の九九
-それぞれ 数 を 1..9 から {
-    表示("7 × {数} = {7 * 数}")
+数を1から9まで1ずつ増やしながら、次を繰り返す {
+    「7 × {数} = {7 * 数}」と表示する
 }
 
 <AI>（4 行、書かれている言語: 日本語）
 
-■ 権限（必要）
-  なし — ファイルにも環境変数にも触れられません。
+■ 使うファイルなど
+  なし — ファイルや環境変数は使いません。
 
 ■ 全体として
   • 画面に表示する
@@ -62,10 +62,10 @@ AI が書いたプログラムです。動かす前に読んでください:
 動かしますか？ [y/N]
 ```
 
-AI の答えは、小さなモデルならとくに、まちがっていることがあります。そこで Osumium は、次のようにします。
+AI の答えは、小さなモデルならとくに、間違っていることがあります。そこで Osumium は、次のようにします。
 
-- 読める文だけなら、AI には聞きません。`「こんにちは」を表示する` のような[自然な書き方](guide.ja.md#自然な書き方)は、AI がなくても動きます。
-- 答えにまちがいがあれば、どこがまちがいかを AI に伝えて、3 回まで書かせます。それでも残れば、使いません。
+- 読める文だけなら、AI には聞きません。`「こんにちは」と表示する` のような[文の書き方](guide.ja.md#文の書き方)は、AI がなくても動きます。
+- 答えに間違いがあれば、どこが間違いかを AI に伝えて、3 回まで書かせます。それでも残れば、使いません。
 - 動かす前に、プログラムと、それにできることを必ず見せて、たずねます。`--allow` を付けても、これは省けません。
 - `-o 九九.os` を付けると、プログラムを保存します。次からは `osumium 九九.os` で、AI なしで、いつも同じように動きます。
 
@@ -73,7 +73,7 @@ AI の答えは、小さなモデルならとくに、まちがっているこ�
 
 ### はじめての 1 回
 
-用意は要りません。はじめて `osumium write` を使ったときに、AI がひとりでにダウンロードされます。約 3 GB あるので、Wi-Fi のような、量を気にしなくてよいネットワークで始めてください。
+用意は必要ありません。はじめて `osumium write` を使ったときに、AI が自動でダウンロードされます。約 3 GB あるので、Wi-Fi のような、量を気にしなくてよいネットワークで始めてください。
 
 ```text
 このコンピューターの中で動く AI を使います。はじめに 1 回だけ、ダウンロードします（3.1 GB）。
@@ -82,7 +82,7 @@ AI の答えは、小さなモデルならとくに、まちがっているこ�
 
 - **ダウンロードするもの**: モデルを動かすプログラム [llama.cpp](https://github.com/ggml-org/llama.cpp)（MIT、約 20 MB）と、モデル [Qwen3.5-4B](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF)（Apache-2.0、約 3 GB）です。どちらも決まった版だけを受け取り、SHA-256 が違えば捨てます。
 - **2 回目から**: ダウンロードはなく、ネットにつながっていなくても使えます。書いた言葉は、このコンピューターの外に出ません。
-- **置き場所**: `~/.osumium/ai`、Windows では `%LOCALAPPDATA%\osumium\ai` です。要らなくなったら、このフォルダを消します。別の場所にするには、環境変数 `OSUMIUM_AI_FOLDER` にフォルダを書きます。
+- **置き場所**: `~/.osumium/ai`、Windows では `%LOCALAPPDATA%\osumium\ai` です。使わなくなったら、このフォルダを消します。別の場所にするには、環境変数 `OSUMIUM_AI_FOLDER` にフォルダを書きます。
 - **速さ**: はじめの 1 回は、AI が Osumium の書き方を読むので、数分かかります。読んだことは覚えておくので（同じフォルダに約 260 MB）、次からは、長くても 1 分ほどで書けることがほとんどです。空いているメモリが 5 GB ほどあると安心です。
 
 ネットワークにつながるのは `osumium` コマンドだけで、つなぐのはこのダウンロードのときだけです。Osumium で書いたプログラムは、これからもネットワークにつながりません。
@@ -90,7 +90,7 @@ AI の答えは、小さなモデルならとくに、まちがっているこ�
 動くのは、Windows、Linux（x64 と ARM64）、Apple シリコンの Mac です。
 
 - **Intel の Mac** で動く AI は、まだ用意していません。下のように、ほかの AI を使ってください。
-- **Linux** では、Ubuntu 22.04 や Debian 12 か、それより新しいものが要ります。「始まりません」と出たら、`sudo apt install libgomp1 libssl3` のように、足りないものを入れます。
+- **Linux** では、Ubuntu 22.04 や Debian 12 か、それより新しいものが必要です。「始まりません」と出たら、`sudo apt install libgomp1 libssl3` のように、足りないものを入れます。
 - **Windows** で「始まりません」と出たら、Microsoft の [Visual C++ 再頒布可能パッケージ](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)を入れます。
 
 ほかの AI を使うときは、質問を読んで答えを書き出すコマンドを、環境変数 `OSUMIUM_AI` に書きます。そちらが先に使われ、ダウンロードはしません。たとえば [Ollama](https://ollama.com) のモデルなら `ollama run --think=false モデルの名前` です。`claude -p` のようにインターネットの向こうで動く AI を選ぶと、書いた言葉はそこへ送られます。
@@ -120,18 +120,18 @@ AI の答えは、小さなモデルならとくに、まちがっているこ�
 
 ```osumium file=家計簿.os
 # 家計簿を、月ごと・費目ごとに合計する
-必要 ファイル.読む "./data"
+家計簿の明細 = 「data/家計簿.csv」から読み込む
 
-明細 = CSV読込("./data/家計簿.csv")
-
-それぞれ 月, 行たち を グループ分け(明細, 行 => 行.日付.年月) から {
-    表示("{月}の合計: {合計(行たち.金額)}")
-    表(グループ分け(行たち, 行 => 行.費目, 同じ費目 => 合計(同じ費目.金額)))
+月ごとの明細 = グループ分け(家計簿の明細, 行 => 行.日付.年月)
+月ごとの明細から月と明細を1つずつ取り出して、次を繰り返す {
+    「{月}の合計: {明細すべての金額を合計する}」と表示する
+    費目ごとの支出 = 明細を費目ごとに分け、金額を合計する
+    費目ごとの支出を表で表示する
 }
 ```
 
 ```text
-$ osumium --allow 家計簿.os
+$ osumium 家計簿.os
 2026-11の合計: 3280円
 食費  3,280円
 2026-12の合計: 4955円
@@ -141,11 +141,11 @@ $ osumium --allow 家計簿.os
 
 ## 動かす前に見るところ
 
-- **`必要` の行。** プログラムが読み書きできるのは、ここにあるフォルダだけです。`osumium explain 家計簿.os` は、できることを言葉で説明します。
+- **使うファイル。** `osumium explain 家計簿.os` は、プログラムがどのファイルを読み、どのファイルに書くのかを、動かさずに説明します。知らないファイルに書き込んでいたら、動かさないでください。`必要 環境変数` の行があれば、なぜ必要なのかを確かめます。
 - **初めに書いてある数。** 単価や税率などの、AI が知っているつもりで書いた数があれば、自分で調べた数に直します。
-- **合計。** 分けたものを足すと、全部の合計になるはずです。気になったら `表示(合計(明細.金額))` を足して、比べます。
-- **境目。** 割り切れないとき、1 件もないとき、月の終わりは、まちがいが隠れやすいところです。`テスト "…" { 確認 … }` を書いてもらえば、`osumium test 家計簿.os` で確かめられます（[テスト](guide.ja.md#テスト)）。
-- **`osumium check 家計簿.os`。** 動かさなくても分かるまちがいを探します。`osumium 家計簿.os` も、動かす前に同じことを調べます。
+- **合計。** 分けたものを足すと、全部の合計になるはずです。気になったら `「{明細すべての金額を合計する}」と表示する` を足して、比べます。
+- **境目。** 割り切れないとき、1 件もないとき、月の終わりは、間違いが隠れやすいところです。`「…」のテスト { … }` を書いてもらえば、`osumium test 家計簿.os` で確かめられます（[テスト](guide.ja.md#テスト)）。
+- **`osumium check 家計簿.os`。** 動かさなくても分かる間違いを探します。`osumium 家計簿.os` も、動かす前に同じことを調べます。
 
 単位の合わない計算や、数のはずのところに文字があるときは、Osumium が止まって知らせます。けれども、AI が頼みを取りちがえたことまでは分かりません。結果がおかしくないか、手で計算できる小さな例で見てください。
 
@@ -166,11 +166,115 @@ In the examples, `# →` tells what a line prints. Do not write that in your pro
 
 - Give the whole program in one ```osumium block, with a few sentences around it at most.
 - Write names, texts, comments and your sentences in the language of the person. The words of Osumium are the ones in the examples on this page.
-- Begin with a comment that says what the program does. Then come the `必要` lines (only for files), then the numbers that somebody may want to change, then the calculation, then what the program shows.
+- Begin with a comment that says what the program does. Then come the numbers that somebody may want to change, then the calculation, then what the program shows.
 - Do one step in each line, and give its result a name that says what it is.
 - Do not invent prices, rates or taxes. Put such a number at the top with the comment `# 確かめてください`, and say so below the program.
+- A program may read and write files without asking. Write only to files that the person named, or to new ones in `./out`, and never over a file that the program reads.
 - There are no packages, and no program can reach the network. Use no function that is not on this page.
 - When the person sends you an error message of Osumium, correct the program and give the whole of it again.
+
+## Japanese sentences
+
+Write the program in Japanese sentences where this page has one, and with functions where it has none. Both can stand in one program.
+
+```osumium
+# クラスの点数を、合格と不合格に分ける
+クラスの点数 = [72, 45, 90]
+
+クラスの点数から点数を1つずつ取り出して、次を繰り返す {
+    点数が60以上なら {
+        「{点数}点は合格です」と表示する
+    } そうでなければ {
+        「{点数}点は不合格です」と表示する
+    }
+}
+合格した点数 = クラスの点数から、60以上のものだけを取り出す
+クラスの合計点 = クラスの点数を合計する
+「合格は{合格した点数の件数}人、合計は{クラスの合計点}点です」と表示する
+```
+
+```text
+72点は合格です
+45点は不合格です
+90点は合格です
+合格は2人、合計は207点です
+```
+
+- Use the sentences as they stand here, and change only the names, the numbers and the texts in them. Other wording may not be understood.
+- A text stands in `「…」`, and `{…}` in it shows a value. A name stands in a sentence as it is, without `{…}`.
+- Give names that say what they are, such as `今月の支出合計`. They can have `の` in them, but no `を` and no `、`, and they never begin with a digit.
+- `{ … }` holds what is repeated or done on a condition, each step in a line of its own.
+- After `点数で場合分けする {` come lines such as `80以上なら「優」`, `60以上80未満なら「良」`, `100なら「満点」` and, as the last one, `それ以外なら「不可」`.
+
+These are the sentences:
+
+- print: `「こんにちは」と表示する`, `点数を表示する`
+- input: `名前 = 「お名前は？」と聞く`
+- if: `点数が60以上なら { … } そうでなければ { … }`
+- then: `料金 = 年齢が12未満なら500円、そうでなければ1000円`
+- match: `点数で場合分けする { … }`
+- while: `残りが0より大きい間、次を繰り返す { … }`
+- repeat: `次を3回繰り返す { … }`
+- for: `一覧から果物を1つずつ取り出して、次を繰り返す { … }`, `番号を1から5まで1ずつ増やしながら、次を繰り返す { … }`
+- break: `繰り返しを終える`
+- continue: `次の回に進む`
+- return: `金額を返す`
+- throw: `「残高が足りません」というエラーを出す`
+- try: `次を試す { … } 失敗したら、理由を受け取る { … }`
+- test: `「足し算」のテスト { … }`
+- expect: `合計が267になることを確かめる`
+- import: `「道具.os」を使う`
+- let: `税率はいつも10%`
+- and: `年齢が18以上で、しかも会員なら { … }`
+- or: `年齢が60以上か、会員なら { … }`
+- not: `会員でなければ { … }`
+- mod: `点数を7で割った余り`
+- sum: `点数を合計する`, `明細すべての金額を合計する`
+- avg: `点数の平均を求める`
+- len: `明細の件数`, `文章の文字数`, `一覧が空なら { … }`
+- sorted: `点数を大きい順に並べる`, `明細を、金額が大きい順に並べる`
+- filter: `明細から、費目が「食費」の行だけを取り出す`, `点数から、60以上のものだけを取り出す`
+- map: `点数のそれぞれに5を足す`
+- group: `明細を費目ごとに分け、金額を合計する`, `明細を費目ごとに分け、件数を数える`
+- table: `明細を表で表示する`, `支出を、金額が大きい順に表で表示する`
+- push: `一覧に「もも」を追加する`
+- remove: `一覧の2番目を消す`
+- contains: `一覧に「もも」があれば { … }`, `一覧に「もも」がなければ { … }`
+- any: `点数に90以上のものがあれば { … }`
+- all: `点数がすべて40以上なら { … }`
+- first: `一覧から最初の3つを取り出す`
+- last: `一覧から最後の3つを取り出す`
+- reverse: `一覧を逆の順番に並べる`
+- unique: `一覧から、重複を取り除く`
+- index_of: `「みかん」が一覧の何番目かを調べる`
+- keys: `値段から、名前をすべて取り出す`
+- get: `値段の「もも」、なければ0円`
+- split: `文章を「、」で区切る`
+- join: `一覧を、間に「、」を入れてつなぐ`
+- replace: `文章の「雨」を「晴れ」に置き換える`
+- trim: `文章の前後の空白を取り除く`
+- normalize: `文章の全角と半角をそろえる`
+- split_lines: `文章を1行ずつに分ける`
+- chars: `文章を1文字ずつに分ける`
+- starts_with: `番号が「A」で始まるなら { … }`
+- ends_with: `番号が「29」で終わるなら { … }`
+- num: `「12」を数に直す`
+- str: `点数を文字に直す`
+- round: `長さを小数第2位まで四捨五入する`
+- ceil: `代金を100円単位で切り上げる`
+- floor: `代金を100円単位で切り捨てる`
+- choice: `一覧から、ランダムに1つ選ぶ`
+- shuffle: `一覧の順番をランダムに入れ替える`
+- random_int: `1から6までの整数から、ランダムに1つ選ぶ`
+- sleep: `1秒待つ`
+- read_csv: `「data/家計簿.csv」から読み込む`
+- write_csv: `明細を「out/食費.csv」に保存する`
+- read_text: `「日記.txt」から読み込む`
+- write_text: `文章を「日記.txt」に保存する`
+- append_text: `文章を「日記.txt」の最後に書き足す`
+- file_exists: `「日記.txt」というファイルがあれば { … }`
+- window: `「やること」の画面を作る { … }`
+- button: `「追加」ボタンが押されたら { … }`
 
 ## Adding up a CSV file
 
@@ -184,14 +288,14 @@ In the examples, `# →` tells what a line prints. Do not write that in your pro
 ```
 
 ```osumium
-# 費目ごとの支出を、多い順に表にする
-必要 ファイル.読む "./data"
+# 費目ごとの支出を、多い順に表で表示する
+今月の明細 = 「data/支出.csv」から読み込む
 
-記録 = CSV読込("./data/支出.csv")
-費目ごと = グループ分け(記録, 行 => 行.費目, 仲間 => 合計(仲間.金額))
+費目ごとの支出 = 今月の明細を費目ごとに分け、金額を合計する
+今月の支出合計 = 今月の明細すべての金額を合計する
 
-表(並べ替えた(費目ごと, 金額 => 金額, "降順"))
-表示("合計:", 合計(費目ごと))
+費目ごとの支出を、金額が大きい順に表で表示する
+「合計: {今月の支出合計}」と表示する
 ```
 
 It shows:
@@ -203,9 +307,9 @@ It shows:
 ```
 
 - A row is a map whose keys are the names in the first line: `行.金額`, or `行["単価（円）"]` where a name has more than letters and digits. `記録.金額` is the whole column.
-- A cell such as `1200円` becomes a number with its unit, `2026-12-01` a date, `1,500` a number, and an empty cell `無`. Files that write `3,20 €` and `1.250,00 €` are read as well; where the file does not show whether `1.250` is 1250 or 1.25, it is an error, and `CSV読込(path, ",")` says that the comma stands before the decimals. `絞り込み(記録, 行 => 行.金額 != 無)` leaves out the rows with an empty cell.
+- A cell such as `1200円` becomes a number with its unit, `2026-12-01` a date, `1,500` a number, and an empty cell `なし`. Files that write `3,20 €` and `1.250,00 €` are read as well; where the file does not show whether `1.250` is 1250 or 1.25, it is an error, and `CSV読込(path, ",")` says that the comma stands before the decimals. `絞り込み(記録, 行 => 行.金額 != なし)` leaves out the rows with an empty cell.
 - `グループ分け` puts the rows together for which the first function gives the same, and makes a map: from this value to what the second function makes of these rows. By month: `行 => 行.日付.年月`.
-- `CSV書込("./out/費目ごと.csv", 記録)` writes a list of maps. It needs the line `必要 ファイル.書く "./out"`.
+- `CSV書込("./out/費目ごと.csv", 記録)` writes a list of maps.
 
 ## Numbers, units and money
 
@@ -230,7 +334,7 @@ It shows:
 
 ```osumium
 開始日 = 2026-12-29
-表示(開始日 + 90日, 開始日 + 1か月, 開始日.曜日)  # → 2027-03-29 2027-01-29 火
+print(開始日 + 90日, 開始日 + 1か月, 開始日.曜日)  # → 2027-03-29 2027-01-29 火
 表示(2027-04-01 - 開始日, 開始日 < 2027-04-01)  # → 93日 true
 表示(書式(開始日, "yyyy年m月d日"))  # → 2026年12月29日
 働いた時間 = 時刻("17:30") - 時刻("9:00") - 45分
@@ -279,7 +383,7 @@ It shows:
 それぞれ 名前, 単価 を 値段 から {
     もし 単価 > 500円 なら {
         表示(名前, "高い")
-    } でなければ {
+    } そうでなければ {
         表示(名前, "安い")
     }
 }
@@ -290,8 +394,8 @@ It shows:
 それぞれ 番号 を 1..4 から {
     総数 += 番号
 }
-言葉 = もし 総数 > 5 なら { "多い" } でなければ { "少ない" }
-答え = 場合分け 総数 { 0 => "ありません", 1..5 => "少ない", でなければ => "多い" }
+言葉 = もし 総数 > 5 なら { "多い" } そうでなければ { "少ない" }
+答え = 場合分け 総数 { 0 => "ありません", 1..5 => "少ない", そうでなければ => "多い" }
 表示(総数, 言葉, 答え)
 ```
 
@@ -332,7 +436,7 @@ It shows:
 ```
 
 - For a rule with limits (tiers, discounts, rounding), always add a `テスト` with the values at the limits.
-- The parameters of a function can have values: `関数 送料(重さ, 速達 = 偽) { … }`, called `送料(250 g, 速達: 真)`.
+- The parameters of a function can have values: `関数 送料(重さ, 速達 = いいえ) { … }`, called `送料(250 g, 速達: はい)`.
 
 ## Windows
 
@@ -380,17 +484,17 @@ The block runs again whenever something changes, so the calculation is written o
 | `[x * 2 for x in xs if x > 1]` | `変換(絞り込み(xs, x => x > 1), x => x * 2)` |
 | `sorted(xs, key=lambda x: x.price, reverse=True)` | `並べ替えた(xs, x => x.price, "降順")` |
 | `x % 2`, `x ** 2`, `x // 2` | `x 余り 2`, `x ^ 2`, `切り捨て(x / 2)` |
-| `elif` | `でなければ もし` |
-| `a if c else b`, `c ? a : b` | `もし c なら { a } でなければ { b }` |
+| `elif` | `そうでなければ もし` |
+| `a if c else b`, `c ? a : b` | `もし c なら { a } そうでなければ { b }` |
 | `&&`, `\|\|`, `!c` | `かつ`, `または`, `否 c` |
-| `None`, `null`, `undefined` | `無` |
+| `None`, `null`, `undefined` | `なし` |
 | `f"{x}"`, `"Total: " + str(x)` | `"{x}"`, `"Total: {x}"` |
 | `f"{x:,.2f}"`, `x.toFixed(2)` | `書式(x, 2)` |
 | `if name:`, `if (xs.length) {` | `もし name != "" なら {`, `もし 長さ(xs) > 0 なら {` |
 | `let x = 1; x += 1` | `x = 1`, `x += 1`: `定数` would make a constant |
 | `int(input("Age? "))` | `数値(入力("Age? "))` |
 | `console.log(x)` | `表示(x)` |
-| `csv`, `pandas`, `open(path)` | `CSV読込(path)`, with a `必要` line |
+| `csv`, `pandas`, `open(path)` | `CSV読込(path)` |
 | `datetime.now()`, `new Date()` | `今日()`, `現在時刻()` |
 | `import …`, `requests.get(…)`, `fetch(…)` | does not exist |
 
@@ -473,6 +577,8 @@ The block runs again whenever something changes, so the calculation is written o
 - `ファイル一覧(folder?)`: the names in a folder, in order
 
 These exist too, and do what their names say: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `角度`, `ラジアン`, `対数`, `exp`, `最大公約数`, `最小公倍数`, `階乗`, `hex`, `bin`, `oct`, `乱数`, `和集合`, `共通部分`, `差集合`, `文字一覧`, `文字コード`, `コードの文字`, `正規化`, `JSON読込`, `JSON文字列`, `バイト読込`, `バイト書込`, `環境変数`, `コマンド引数`, `待つ`, `近似`, `正確`, `bit_and`, `bit_or`, `bit_xor`, `bit_not`, `shift_left`, `shift_right`.
+
+`環境変数` also needs the line `必要 環境変数` at the top of the program.
 
 ## What the person wants
 ````

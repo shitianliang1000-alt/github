@@ -121,10 +121,10 @@ sh bootstrap/packages/macos/pack.sh dist
 | `compiler/asking.os` | `osumium fix --ai` と `osumium write`。どの AI に何を聞き、答えをどう扱うか |
 | `compiler/engine.os` | このコンピューターの中で動く AI。はじめて使うときにダウンロードして、確かめる |
 | `compiler/session.os` | 対話モード。入力ごとにコマンドをもう一度始めて、それまでの入力を知っている（でも、もう一度は動かさない）プログラムにする |
-| `compiler/usage.os` | `osumium --help` と、使い方がまちがっているときの言葉 |
+| `compiler/usage.os` | `osumium --help` と、使い方が間違っているときの言葉 |
 | `compiler/scripts.os` | `osumium` コマンドで動かす Python と C のプログラム |
 | `compiler/reader.os` | `osumium` コマンドのために、7つの言葉で書かれたプログラムを `language/` で読む |
-| `compiler/problems.os` | まちがいを、その行といっしょに見せる |
+| `compiler/problems.os` | 間違いを、その行といっしょに見せる |
 | `compiler/python/`、`compiler/c/` | Python と C で書いたプログラムを読んで、同じ形のコードにする |
 | `runtime/core.os` | メモリ、文字列、リスト、辞書、値の表示、エラー、ファイル、組み込み関数 |
 | `runtime/big.os` | どれだけ大きくてもよい整数 |
@@ -139,9 +139,9 @@ sh bootstrap/packages/macos/pack.sh dist
 | `runtime/encodings.os` | UTF-8・UTF-16・Shift_JIS のファイルを文字列にする |
 | `runtime/csv.os`、`runtime/json.os` | 表と JSON の読み書き |
 | `runtime/calendar.os`、`runtime/dates.os` | その土地の時刻と、日付の各部分の 7 つの言語での名前 |
-| `runtime/world.os` | 動いている間に外から来るもの：打ち込まれた行、乱数、待つこと、フォルダーの中の名前 |
+| `runtime/world.os` | 動いている間に外から来るもの：打ち込まれた行、乱数、待つこと、フォルダの中の名前 |
 | `runtime/keeping.os`、`runtime/slots.os` | 対話モードで、変数の値を次の入力に渡す |
-| `runtime/tests.os` | プログラムのテストを順に動かして、まちがいを見せる |
+| `runtime/tests.os` | プログラムのテストを順に動かして、間違いを見せる |
 | `runtime/trace.os` | エラーが起きたとき、そこまでに呼ばれた関数をスタックから調べる |
 | `runtime/matrix.os` | 行列とベクトル：作る、組み合わせる、表示する、スレッドで分担する |
 | `runtime/vectors.os` | たくさんの数の計算を、2個・4個・8個ずつ行う部分 |
@@ -155,7 +155,7 @@ sh bootstrap/packages/macos/pack.sh dist
 | `host/osumium.mjs` | モジュールが外から必要とするもの（Node.js とブラウザで共通） |
 | `host/run.mjs`、`host/node.mjs`、`host/system.mjs`、`host/serve.mjs` | Node.js でモジュールを動かし、画面をブラウザに出す |
 | `bench/` | 速さを測るために、Osumium・Python・NumPy で書いたプログラム |
-| [`language/`](../language) | 7つの言葉で書かれたプログラムを読んで、エディタに答える：色分け、まちがい、候補、説明 |
+| [`language/`](../language) | 7つの言葉で書かれたプログラムを読んで、エディタに答える：色分け、間違い、候補、説明 |
 | [`editors/vscode/`](../editors/vscode) | その答えを VS Code に渡す拡張機能 |
 
 ランタイムのファイルは、`prelude.os`・`units.os`・`amounts.os`・`dates.os`・`matrices.os`・`fields.os`・
@@ -235,7 +235,7 @@ OS も同じ方法で足していけます。それまでは、WebAssembly の�
 ## コンパイラがまだできないこと
 
 - 実行ファイルを作れるのは、x86-64 の Linux だけです。ほかでは WebAssembly のモジュールとして、
-  Node.js かブラウザーで動きます。
+  Node.js かブラウザで動きます。
 - Python で書いたプログラムは、Osumium で書いたものと違って、動いている間にメモリを取り戻しません。
 
 

@@ -1,7 +1,7 @@
 # What a program needs to run, for an editor that has several ways to run it:
 #
 #   input        it asks the person at the keyboard
-#   permissions  it asks for permissions, to read files for example
+#   permissions  it asks for permissions, or uses files
 #   imports      it uses other files
 #   windows      it has windows
 
@@ -12,6 +12,8 @@ import "names"
 import "natural"
 import "windows"
 
+let OPENING = map(filter(languages.FUNCTIONS, about => about.permission in ["files.read", "files.write"] and
+  about.names[1] != "image"), about => about.names[1])
 let WINDOW_FUNCTIONS = map(windows.FUNCTIONS, about => about.names[1])
 
 fn needs_of(d) {
@@ -33,6 +35,8 @@ fn look(d, toks, found) {
       name = function_named(d, val)
       if name == "input" {
         found.input = true
+      } else if name in OPENING {
+        found.permissions = true
       } else if name in WINDOW_FUNCTIONS {
         found.windows = true
       }

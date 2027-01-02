@@ -58,12 +58,12 @@ try {
       check(`${page}: the same in Node.js`, node("node.mjs", `${inNode}
         import { osumiumCommand } from "./command.mjs";
         const osumium = osumiumCommand(module, runtime);
-        const program = 'needs files.read "."\\nneeds files.write "."\\nname = input()\\n' +
+        const program = 'name = input()\\n' +
           'write_text("b.txt", read_text("a.txt") + name)\\ntest "2 + 3" { expect 2 + 3 == 5 }\\n';
         const files = { "a.os": program, "a.txt": "Hello, " };
-        const run = osumium(["--allow", "a.os"], { files, input: ["Ada"] });
-        console.log(osumium(["a.os"], { files }).code, run.code, new TextDecoder().decode(run.files["b.txt"]));
-        console.log(osumium(["test", "--allow", "a.os"], { files }).output.includes("1 passed"),
+        const run = osumium(["a.os"], { files, input: ["Ada"] });
+        console.log(osumium(["e.os"], { files: { "e.os": "needs env" } }).code, run.code, new TextDecoder().decode(run.files["b.txt"]));
+        console.log(osumium(["test", "a.os"], { files }).output.includes("1 passed"),
           osumium(["translate", "b.os", "--to", "ja"], { files: { "b.os": "print(1)" } }).output.trim(),
           osumium(["check", "b.os"], { files: { "b.os": "pritn(1)" }, language: "ja" }).output.includes("もしかして: print"),
           osumium(["explain", "b.os"], { files: { "b.os": "print(1)" } }).code);

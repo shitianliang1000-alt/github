@@ -16,7 +16,7 @@ import { letGoOn, nameOf, node, patiently, startRun, startWorker } from "./work.
 const PAUSE_MS = 300;
 const PATIENCE_MS = 5000;
 // What a program can declare that it uses, and the words for it.
-const USES = { "files.read": "readsFiles", "files.write": "writesFiles", env: "readsVariables" };
+const USES = { "files.read": null, "files.write": null, env: "readsVariables" };
 
 let context = null;
 let output = null;
@@ -40,12 +40,16 @@ const requestOf = (document, needs) => `${document.uri} ${JSON.stringify(needs)}
 // somebody says so.
 const writes = (needs) => needs.some(([use]) => use === "files.write");
 
+// Files need no question.
+const isAllowed = (document, needs) => needs.every(([use]) => USES[use] === null)
+  || allowed.has(requestOf(document, needs));
+
 async function mayUse(document, needs) {
-  if (allowed.has(requestOf(document, needs))) return true;
+  if (isAllowed(document, needs)) return true;
   if (!needs.every(([use]) => Object.hasOwn(USES, use))) return false;
   const button = say("allow");
   const chosen = await vscode.window.showWarningMessage(say("wants", nameOf(document)), {
-    modal: true, detail: needs.map(([use, folder]) => say(USES[use], folder)).join("\n"),
+    modal: true, detail: needs.filter(([use]) => USES[use]).map(([use]) => say(USES[use])).join("\n"),
   }, button);
   if (chosen === button) allowed.add(requestOf(document, needs));
   return chosen === button;
@@ -255,7 +259,7 @@ async function follow() {
   next = here;
   const late = setTimeout(here.stop, PATIENCE_MS);
   const found = await begin(here, old.document, {
-    may: async (needs) => !writes(needs) && allowed.has(requestOf(old.document, needs)),
+    may: async (needs) => !writes(needs) && isAllowed(old.document, needs),
   });
   clearTimeout(late);
   if (next === here) next = null;

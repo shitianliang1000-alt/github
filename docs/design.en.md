@@ -15,9 +15,9 @@ Programmers are welcome too. Where their habits differ from what everyone else e
 In September 2026, AI agents opened more than 40% of the pull requests on GitHub ([Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/)). Writing code is no longer the slow part. Reading it, checking it and deciding whether to run it is. So Osumium puts these first:
 
 - **A small language.** Few concepts at its heart: numbers with units, text, lists, maps, functions, conditions, loops, errors and tests. Classes are there for keeping values together, but nothing needs them. No threads, no macros.
-- **Effects declared at the top.** A program says which folders it reads and writes. It cannot do anything else (see [Safe to run](#safe-to-run)).
-- **An explanation before running.** `osumium explain` lists the permissions a program asks for, what it does with files and the screen, the units it uses and its tests.
-- **Mistakes found without running.** `osumium check` finds undefined names, misspellings, missing permissions and similar mistakes before anything happens.
+- **Nothing hidden.** What a program does outside can be seen without running it: which files it reads and writes, and whether it reads environment variables. Nothing can reach the network (see [Look first, then run](#look-first-then-run)).
+- **An explanation before running.** `osumium explain` lists the files that a program reads and writes, what it does with the screen, the units it uses and its tests.
+- **Mistakes found without running.** `osumium check` finds undefined names, misspellings, units that do not fit and similar mistakes before anything happens.
 - **A program from the AI, not the answer.** Your own computer does the calculation with that program: it is exact, gives the same result each time, and your own data, such as your accounts, need not be given to the AI. For AIs that do not know Osumium yet there is [a text that teaches it](ai.en.md).
 
 ## Your own language
@@ -56,23 +56,28 @@ A quantity is an exact number with a unit. A unit knows its dimension (length, t
 - A word Osumium does not know becomes a unit of counting: `5 apples + 3 apples` is `8 apples`, and adding apples to oranges is an error.
 - Scale words are part of numbers: `3万円`, `1億円`, `$2.5 million`.
 
-## Safe to run
+## Look first, then run
 
-An Osumium program starts with no permissions. It can calculate and print, but it cannot touch files or environment variables unless it declares them at the top:
+An Osumium program can read and write files as it is. There is no line to write for that, and no question before it runs. For somebody who runs their own budget on their own files every month, such a line and such a question are work, and they do not make anybody read the program.
+
+What Osumium does instead is to show what is in a program before it runs:
+
+- `osumium explain` says which files a program reads and which it writes, without running it. Look at it first when somebody else, or an AI, has written the program.
+- `osumium write` always shows the program that the AI wrote, and asks before it runs: nobody has read that one yet.
+- There are no network functions at all. A program that reads a file cannot send it anywhere.
+- Environment variables can hold passwords and the like. A program that reads them needs the line `needs env`, and Osumium asks before it runs (exit code 3 when the answer is not yes).
+
+To settle which folders a program can use, write it at the top:
 
 ```text
-needs files.read "./data"
-needs files.write "./out"
-needs env
+needs files.read "data"
+needs files.write "out"
 ```
 
-- Before running, Osumium shows the requests and asks whether to allow them. `--allow` allows them in scripts. Without permission the program does not start (exit code 3).
-- Every file access is checked while the program runs. The path is resolved first, including `..` and symbolic links, and must be inside an allowed folder. The check does not depend on how the function is called, so passing `read_text` around under another name does not get past it.
-- `osumium check` reports missing declarations before the program runs. The runtime check is the guarantee; the early report is a courtesy.
-- A compiled program has in it what was declared, and is held to it as well. The specification says [who sees to it](spec.en.md#who-keeps-a-program-to-its-permissions) for each way of running a program.
-- There are no network functions at all.
+- With one such line, a program can do only what these lines say. Every file access is checked while the program runs. The path is resolved first, including `..` and symbolic links, and must be inside one of the folders. Passing `read_text` around under another name does not get past it.
+- A compiled program has these lines in it, and is held to them as well. The specification says [who sees to it](spec.en.md#who-sees-to-it) for each way of running a program.
 
-**Why declarations in the program, rather than a sandbox around it?** Because then the permissions can be read. They are written in the program's own language, they show up in a diff, and they are part of what a reviewer approves.
+**Why lines in the program, rather than a sandbox around it?** Because then they can be read. They are written in the program's own language, they show up in a diff, and they are part of what a reviewer approves.
 
 ## Familiar to people, explained to programmers
 

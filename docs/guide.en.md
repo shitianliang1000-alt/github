@@ -15,7 +15,7 @@ This guide explains how to write Osumium, step by step from the start. Every cod
 9. [Classes](#classes)
 10. [Errors](#errors)
 11. [Tests](#tests)
-12. [Files and permissions](#files-and-permissions)
+12. [Files](#files)
 13. [Importing other files](#importing-other-files)
 14. [Translating a program](#translating-a-program)
 15. [Writing in everyday words](#writing-in-everyday-words)
@@ -627,7 +627,7 @@ eggs   $2.48      1
 bread  $1.60      3
 ```
 
-`shopping.count` is a column of the table: the list `[2, 1, 3]`. For something that needs more than one column, a function says what to do with each row. `table` shows it all in straight columns. Reading a CSV file gives you a table like this (see [Files and permissions](#files-and-permissions)).
+`shopping.count` is a column of the table: the list `[2, 1, 3]`. For something that needs more than one column, a function says what to do with each row. `table` shows it all in straight columns. Reading a CSV file gives you a table like this (see [Files](#files)).
 
 ### Groups
 
@@ -1074,55 +1074,66 @@ split2.os
 
 `osumium test` without a file name runs the tests of every `.os` file in the folder. Running a program the usual way (`osumium split.os`) does not run its tests.
 
-## Files and permissions
+## Files
 
-Unless it says otherwise, an Osumium program cannot touch files or environment variables, and Osumium has no network access at all. A program that reads or writes files names the folders it uses at the top.
+A file is read or written by its name. Nothing has to be opened or closed.
+
+```osumium file=memo.os
+write_text("out/memo.txt", "buy milk\n")
+append_text("out/memo.txt", "buy eggs\n")
+for line in read_lines("out/memo.txt") {
+    print("-", line)
+}
+```
+
+```text
+$ osumium memo.os
+- buy milk
+- buy eggs
+```
+
+A folder to write in is made if it is not there yet.
+
+### Settling the folders
+
+A program can read and change your files without asking. When somebody else or an AI has written it, look at it with [`osumium explain`](#checking-before-you-run) before you run it: that says which files it uses. Osumium has no network access at all.
+
+To settle which folders a program can use, write `needs` lines at the top. With one such line, the program can use only the folders in these lines, and only in the way they say. `../` does not lead out of them either.
 
 | Write | Allows |
 |---|---|
 | `needs files.read "folder"` | reading files in that folder |
 | `needs files.write "folder"` | writing files in that folder |
-| `needs env` | reading environment variables |
-
-```osumium file=memo.os
-needs files.write "./out"
-needs files.read "./out"
-
-write_text("./out/memo.txt", "buy milk\n")
-append_text("./out/memo.txt", "buy eggs\n")
-for line in read_lines("./out/memo.txt") {
-    print("-", line)
-}
-```
-
-When you run a program that asks for permissions in a terminal, Osumium shows what it asks for and asks whether to allow it. To allow it without asking, or when nobody is there to answer, add `--allow`. Without either, it does not run.
-
-```text
-$ osumium memo.os
-This program asks for permission to:
-  • write files: ./out  (/home/you/project/out)
-  • read files: ./out  (/home/you/project/out)
-To allow this, run again with --allow.
-$ osumium --allow memo.os
-- buy milk
-- buy eggs
-```
-
-A folder to write in is made if it is not there yet. Files outside the allowed folders cannot be read or written, `../` included.
 
 ```osumium file=peek.os
-needs files.read "./out"
+needs files.read "out"
 print(read_text("../secret.txt"))
 ```
 
 ```text
-$ osumium --allow peek.os
+$ osumium peek.os
 error[permission]: '../secret.txt' is outside the folders where this program may read files
   --> peek.os:2:7
   |
 2 | print(read_text("../secret.txt"))
   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  = hint: only ./out is allowed; to use another folder, add needs files.read "folder"
+  = hint: only out is allowed; to use another folder, add needs files.read "folder"
+```
+
+### Environment variables
+
+Environment variables can hold passwords and the like. A program that reads them needs the line `needs env`, and in a terminal Osumium asks before it runs. To run it without the question, or when nobody is there to answer, add `--allow`.
+
+```osumium file=settings.os
+needs env
+print(env("HOME"))
+```
+
+```text
+$ osumium settings.os
+This program asks for permission to:
+  • read environment variables
+To allow this, run again with --allow.
 ```
 
 ### CSV files
@@ -1148,19 +1159,16 @@ date,store,sales
 ```
 
 ```osumium file=sales.os
-needs files.read "./data"
-needs files.write "./out"
-
-sales = read_csv("./data/sales.csv")
+sales = read_csv("data/sales.csv")
 print("total:", sum(sales.sales))
 
 by_store = group(sales, row => row.store, rows => sum(rows.sales))
 table(by_store)
-write_csv("./out/by_store.csv", map(keys(by_store), store => {store: store, sales: by_store[store]}))
+write_csv("out/by_store.csv", map(keys(by_store), store => {store: store, sales: by_store[store]}))
 ```
 
 ```text
-$ osumium --allow sales.os
+$ osumium sales.os
 total: $4680
 Main St  $3,700
 Station    $980
@@ -1222,7 +1230,7 @@ scores = [72, 45, 90]
 それぞれ score を scores から {
     もし score >= 60 なら {
         表示(score, "passed")
-    } でなければ {
+    } そうでなければ {
         表示(score, "failed")
     }
 }
@@ -1280,7 +1288,7 @@ hello
 
 Your own names always come first: if you write a function called `show`, that is the one called.
 
-Japanese and Korean programs can call a function in a sentence, with the function last and particles saying what each value is for: `「こんにちは」を表示する` (show "hello"), `果物に「みかん」を追加する` (add "orange" to fruit) and `"안녕"을 출력하세요` all work. The [Japanese guide](guide.ja.md#自然な書き方) has more.
+Japanese and Korean programs can call a function in a sentence, with the function last and particles saying what each value is for: `「こんにちは」を表示する` (show "hello"), `果物に「みかん」を追加する` (add "orange" to fruit) and `"안녕"을 출력하세요` all work. The [Japanese guide](guide.ja.md#文の書き方) has more, and a [table](sentences.ja.md) lists the sentences.
 
 `osumium fix --standard` shows the program written the usual way, and with `--write` it rewrites the file that way:
 
@@ -1306,7 +1314,7 @@ to save the changes: osumium fix natural.os --write
 
 ## Checking before you run
 
-`osumium check` looks for mistakes without running the program: misspelled names, missing permissions and more.
+`osumium check` looks for mistakes without running the program: misspelled names, units that do not fit and more.
 
 ```osumium file=oops.os
 total = 0
@@ -1327,7 +1335,7 @@ error[name]: 'totl' is never defined
 1 error, no warnings
 ```
 
-`osumium fix` mends what it can: misspelled names, missing permissions, a missing space after a keyword, a bracket, comma, quotation mark or `{ }` that somebody forgot, and an answer of an AI that was pasted with its ` ``` ` lines and the sentences around the program. It shows each change and rewrites the file only with `--write`; `-o other.os` saves the result to another file instead.
+`osumium fix` mends what it can: misspelled names, a missing space after a keyword, a bracket, comma, quotation mark or `{ }` that somebody forgot, and an answer of an AI that was pasted with its ` ``` ` lines and the sentences around the program. It shows each change and rewrites the file only with `--write`; `-o other.os` saves the result to another file instead.
 
 ```text
 $ osumium fix oops.os
@@ -1349,17 +1357,17 @@ $ export OSUMIUM_AI="claude -p"
 $ osumium fix oops.os --ai
 ```
 
-Osumium does not take the AI's word for it. It checks the answer and throws it away if mistakes remain, and it tells you if the answer asks for more permissions than the program did. The program is handed to the `OSUMIUM_AI` command, so for a program that should stay private, use a model that runs on your own computer. In Windows PowerShell, write `$env:OSUMIUM_AI = "claude -p"`. Osumium never uses an AI unless you pass `--ai` or use [`osumium write`](ai.en.md#an-ai-on-your-own-computer).
+Osumium does not take the AI's word for it. It checks the answer and throws it away if mistakes remain, and it tells you if the answer uses files that the program did not use, or wants to read environment variables. The program is handed to the `OSUMIUM_AI` command, so for a program that should stay private, use a model that runs on your own computer. In Windows PowerShell, write `$env:OSUMIUM_AI = "claude -p"`. Osumium never uses an AI unless you pass `--ai` or use [`osumium write`](ai.en.md#an-ai-on-your-own-computer).
 
-`osumium explain` says what a program does: the permissions it asks for, what it does with files and the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you ([how to ask, and what to look at](ai.en.md)).
+`osumium explain` says what a program does: the files it reads and writes, what it does with the screen, the units it uses and how many tests it has. Read it before you run a program an AI wrote for you ([how to ask, and what to look at](ai.en.md)).
 
 ```text
 $ osumium explain sales.os
-sales.os (9 lines, written in English)
+sales.os (6 lines, written in English)
 
-■ Permissions (needs)
-  • read files: ./data  (/home/you/project/data)
-  • write files: ./out  (/home/you/project/out)
+■ Files and environment variables
+  • read files: data/sales.csv
+  • write files: out/by_store.csv
 
 ■ When run
   • reads files
@@ -1373,7 +1381,7 @@ sales.os (9 lines, written in English)
 
 ## The second time starts at once
 
-`osumium FILE` turns the program into a form that the computer can run directly, and then runs it. It keeps what it has made, so the same program starts at once the next time. When you change the program, or a file that it imports, Osumium makes it anew by itself. It asks for permissions every time, just as before.
+`osumium FILE` turns the program into a form that the computer can run directly, and then runs it. It keeps what it has made, so the same program starts at once the next time. When you change the program, or a file that it imports, Osumium makes it anew by itself. It follows the `needs` lines every time, just as before.
 
 These files are in `~/.cache/osumium`, on Windows in `%LOCALAPPDATA%\osumium\cache`. You can delete them whenever you like: Osumium makes them again when it needs them. To keep them in another folder, name it in the environment variable `OSUMIUM_CACHE`. With `OSUMIUM_CACHE=off` nothing is kept.
 

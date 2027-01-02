@@ -34,7 +34,7 @@ error[memory]: the program ran out of memory
 ---
 エラー[メモリ]: メモリが足りなくなりました
   --> main.os:4
-  = ヒント: 終わりなく大きくなるリストや文字列はありませんか？
+  = ヒント: 終わりなく大きくなるリストや文字はありませんか？
 === at most 60 MB: enough for what is needed, but not for all that is made
 total = 0
 for i in 1..3000 {

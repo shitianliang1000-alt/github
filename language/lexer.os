@@ -65,7 +65,7 @@ let DIGITS = {"16": HEX, "8": "01234567", "2": "01"}
 let BASES = {x: "16", X: "16", o: "8", O: "8", b: "2", B: "2"}
 
 fn new_tokens() {
-  return {kinds: [], vals: [], starts: [], ends: [], spaced: []}
+  return {kinds: [], vals: [], starts: [], ends: [], spaced: [], between: []}
 }
 
 fn add(toks, kind, val, start, end, spaced) {
@@ -425,6 +425,15 @@ fn first_word(lx) {
   if not any(chars(text), is_digit) {
     return nil
   }
+  # 60以上80未満, 1から10まで: no number, but maybe a sentence.
+  size = 1
+  while not is_digit(text[size + 1]) {
+    size += 1
+  }
+  if not is_digit(text[1]) and any(BETWEEN, word => ends_with(text[1..size], word)) {
+    push(toks.between, [toks.starts[-1], lx.i + k])
+    return size
+  }
   # 17h45, but not 5h2 or 1h30m.
   timed = len(text) == 3 and is_time(text) and is_digit(text[3]) and units.is_ascii(text) and not lx.spaced
   parts = units.parts_of(text)
@@ -454,6 +463,11 @@ fn first_word(lx) {
   return nil
 }
 
+# Words between two numbers.
+let BETWEEN = [
+  "以上", "以上で", "以下", "未満", "から", "より", "と", "か", "は", "が", "を", "に", "で", "の", "へ", "まで",
+  "ずつ"
+]
 let HOURS = ["時", "时", "點", "点", "시", "h", "H"]
 let MINUTES = ["分", "분", "min", "mn", "m", ""]
 

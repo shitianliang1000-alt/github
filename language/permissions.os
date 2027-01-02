@@ -1,5 +1,6 @@
-# What a program may touch. It cannot read files, write files or look at the
-# environment unless it says so at the top:
+# What a program may touch. It can read and write files. When it says at the top
+# which folders it uses, it can use only those, and only for that; and to look at
+# the environment it has to say so:
 #
 #   needs files.read "./data"
 #   needs files.write "./out"

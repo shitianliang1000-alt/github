@@ -65,19 +65,9 @@ exit 1
 +++ note.txt
 hello
 $ osumium eval "read_text('note.txt')"
-error[permission]: using read_text requires declaring a permission (read files)
-  --> <eval>:1:1
-  |
-1 | read_text('note.txt')
-  | ^^^^^^^^^
-  = hint: add at the top of the file: needs files.read "."
-not run: 1 problem found.
-exit 1
+hello
 $ osumium eval "needs files.read '.'; read_text('note.txt')"
-This program asks for permission to:
-  • read files: .  (/here)
-To allow this, run again with --allow.
-exit 3
+hello
 $ osumium --allow eval "needs files.read '.'; read_text('note.txt')"
 hello
 

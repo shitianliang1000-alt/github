@@ -1861,7 +1861,7 @@ fn without_name(english, word, value, beside) {
   }
   if (word in REVERSE or word in ["ascending", "昇順"]) and english in ["sort", "sorted"] {
     text = ""
-    if (value in ["True", "true"] or value == languages.spelled("true")) == (word in REVERSE) {
+    if (value in ["True", "true"] or languages.keyword_in(value, languages.NOW.writer) == "true") == (word in REVERSE) {
       text = "\"" + get(DOWN, languages.NOW.writer, "desc") + "\""
     }
     return {text: text, fixes: [text]}

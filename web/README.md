@@ -7,10 +7,10 @@
 ブラウザの中だけで Osumium を動かすページです。1 つの HTML ファイルに、Osumium で書いた `osumium` コマンドが丸ごと入っています。ネットにつながっていなくても動き、プログラムはどこにも送られません。
 
 - 書いているそばから動きます。画面のあるプログラムは、入れた値を残したまま変わります。結果の右下の「見た目」で、iPhone や Windows など、ほかの端末で開いたところも見られます。
-- 「部品」を開くと、入力欄・ボタン・グラフなどの部品と、変えられる見た目が、絵で並びます。選ぶとカーソルの場所に入り、はじめに書きかえるところが選ばれています。写真は、選んだファイルがそのまま入ります。
+- 「部品」を開くと、入力欄・ボタン・グラフなどの部品と、変えられる見た目が、絵で並びます。選ぶとカーソルの場所に入り、はじめに書き換えるところが選ばれています。写真は、選んだファイルがそのまま入ります。
 - 「言葉」には、関数・書き方・単位・色が、説明と例つきで並びます。「押す」「まるめる」のようなふだんの言葉でも、7 つのどの言葉でも探せます。
 - 「例」の「AI に書いてもらう…」で、Osumium を教える文章をコピーして、いつもの AI に頼めます。答えを貼り付けると、プログラムだけが残ります。
-- 使える言葉の候補、まちがいとその直し方、関数の説明が出ます。ひらがなのまま「がめん」と打っても「画面」が出ます。
+- 使える言葉の候補、間違いとその直し方、関数の説明が出ます。ひらがなのまま「がめん」と打っても「画面」が出ます。
 - どの言葉で書いたプログラムかを、自動で見分けます。その表示から別の言葉を選ぶと、翻訳できます。
 - 「テスト」は、プログラムの中のテストを動かします。
 - 写真や CSV などのファイルを足せます。プログラムが読むファイルが足りないときは、結果に出るボタンで選べます。プログラムが読み書きするのは、ページに足したファイルだけです。
@@ -32,7 +32,7 @@ node tests/playground.mjs
 
 ### ページの中でのきまり
 
-- プログラムが使えるファイルは、ページに足したもののうち、`必要` の行で宣言したフォルダのものだけです。環境変数はありません。
+- プログラムが使えるファイルは、ページに足したものだけです。`必要 ファイル.…` の行があれば、そのうち、書いてあるフォルダのものだけになります。環境変数はありません。
 - ファイルに書き込むプログラムは、「実行」を押すまで始まりません。
 - 書いているそばから動かしたプログラムは、5 秒たっても終わらなければ止まります。「実行」を押したものは、「止める」を押すまで動き続けます。
 
@@ -66,7 +66,7 @@ The first line builds the compiler, the second the page: `web/dist/index.html`, 
 
 ### Inside the page
 
-- A program can use only files that were added to the page, and of those the ones in folders that it declares with `needs`. There are no environment variables.
+- A program can use only files that were added to the page, and with `needs files.…` lines only those in the folders of these lines. There are no environment variables.
 - One that writes files does not start until you press Run.
 - One that runs while you write is stopped when it has not ended after 5 seconds. One that you started with Run goes on until you press Stop.
 

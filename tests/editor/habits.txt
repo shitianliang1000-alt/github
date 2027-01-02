@@ -523,7 +523,7 @@ if 2 > 1 then if 3 > 1 then print(1) else print(2)
 もし 点 >= 60 {
     表示("合格")
 }
-でなければ {
+そうでなければ {
     表示("不合格")
 }
 
@@ -539,10 +539,10 @@ if 2 > 1 then if 3 > 1 then print(1) else print(2)
 2 changes
 もし 3 > 2 {
   出力("はい")
-} でなければ {
+} そうでなければ {
   出力("いいえ")
 }
-表示(無)
+表示(なし)
 
 === Python with Japanese names
 ? problems ja
@@ -551,7 +551,7 @@ for 値段 in [100, 250]:
     合計額 += 値段
 print(f"合計: {合計額:.0f}円")
 ---
-2:21-2:22 error 書き方: ここに「:」は書けません（{が必要です）
+2:21-2:22 error 書き方: ここに来るのは「{」です。「:」は書けません
   Osumium ではこう書きます: for 値段 in [100, 250] { … }
   2:21-2:22 becomes " {"
   3:14-3:14 becomes "\n}"
@@ -994,7 +994,7 @@ print(sorted(xs, "desc"), sorted(xs, x => -x), round(3.14159, 2))
 生徒 = [{名前: "ハナ", 国語: 80}]
 並べ替えた(生徒, 人 => 人.国語, 逆順: 真)
 ---
-2:22-2:27 error 型: 並べ替えた には名前付きの引数（逆順: …）を渡せません
+2:22-2:27 error 型: 並べ替えた には、名前を付けた値（逆順: …）を渡せません
   名前を付けずに、順番どおりに渡します
   2:22-2:27 becomes "\"降順\""
 
@@ -1003,7 +1003,7 @@ print(sorted(xs, "desc"), sorted(xs, x => -x), round(3.14159, 2))
 住所 = "東京都１－２"
 表示(半角(住所))
 ---
-2:4-2:6 error 名前: 「半角」という名前はどこにも定義されていません
+2:4-2:6 error 名前: 「半角」という名前は、まだ作られていません
   Osumium ではこう書きます: 正規化(text)
 
 === the largest first in other languages
@@ -1023,9 +1023,7 @@ df.to_csv("b.csv", sep=";", decimal=",", index=False)
 write_csv("c.csv", df, sep=";", decimal=",")
 print(read_csv("d.csv", thousands: ","))
 ---
-15 changes
-needs files.write "."
-needs files.read "."
+13 changes
 df = read_csv("ventas.csv", ",")
 write_csv("a.csv", df)
 write_csv("b.csv", df, ",")
@@ -1059,8 +1057,7 @@ with open("ventas.csv", newline="", encoding="utf-8") as f:
 for date, total in sorted(totals.items()):
     print(f"{date}: {total:.2f}")
 ---
-17 changes
-needs files.read "."
+16 changes
 
 totals = {}
 for row in read_csv("ventas.csv") {
@@ -1086,8 +1083,7 @@ with open("b.txt") as lines:
 with open("c.json") as f:
     data = json.load(f)
 ---
-19 changes
-needs files.read "."
+18 changes
 reader = read_csv("a.csv")
 
 # Rows without a price do not count.
@@ -1113,8 +1109,7 @@ with open("log.txt", "a") as f:
 with open("d.json", "w") as f:
     json.dump({"names": names}, f, indent=2, ensure_ascii=False)
 ---
-21 changes
-needs files.write "."
+20 changes
 names = ["Ann", "Bob"]
 write_text("a.txt", "Hello\n")
 if len(names) > 0 {
@@ -1140,8 +1135,7 @@ with open("b.csv", "w", newline="", encoding="utf-8") as f:
     out.writeheader()
     out.writerows(rows)
 ---
-19 changes
-needs files.write "."
+18 changes
 rows = [{"name": "tea", "price": 3}]
 writer = []
 push(writer, ["name", "price"])
@@ -1211,8 +1205,7 @@ print(df[df.price > 100 and df.shop == "A"].price.sum())
 print(df.groupby("shop")["price"].sum())
 print(df.sort_values("price", ascending=False))
 ---
-9 changes
-needs files.read "."
+8 changes
 df = read_csv("sales.csv")
 print(df.first(3))
 print(df["price"].sum(), df.price.mean())
@@ -1485,9 +1478,9 @@ print(SUMIF(rows, "A", rows), VLOOKUP("A", rows, 2))
 集計(明細)
 表示(月末())
 ---
-2:1-2:3 error 名前: 「集計」という名前はどこにも定義されていません
+2:1-2:3 error 名前: 「集計」という名前は、まだ作られていません
   Osumium ではこう書きます: グループ分け(rows, row => row.shop, rows => 合計(rows.price))
-3:4-3:6 error 名前: 「月末」という名前はどこにも定義されていません
+3:4-3:6 error 名前: 「月末」という名前は、まだ作られていません
   Osumium ではこう書きます: 日付(day.year, day.month, 1) + 1 month - 1 day
 
 === a program cannot reach the network

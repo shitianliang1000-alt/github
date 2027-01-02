@@ -374,7 +374,7 @@ ${tools.runtime["frame.js"]}`,
       showTabs();
     },
     waits(folders) {
-      const named = folders.filter((folder) => folder !== ".").join(", ");
+      const named = folders.filter((folder) => folder !== "." && folder !== "/").join(", ");
       find("waits").firstElementChild.textContent = named ? say("waitsin", named) : say("waits");
       find("waits").hidden = false;
       forget();

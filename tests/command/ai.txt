@@ -89,7 +89,7 @@ Osumium in brief:
 - Lists and texts begin at 1: `xs[1]` is the first item, `xs[-1]` the last.
 - Numbers are exact. A unit follows a number: `5 km`, `3 h`, `€1.65/kWh`; `->` converts.
 - `%` is percent; the remainder of a division is `mod`.
-- Files and environment variables need a `needs` line at the top: `needs files.read "./data"`.
+- Files need no permission. `env(name)` needs the line `needs env` at the top.
 - Japanese may put keywords last: `x を 返す` (return x), `条件 なら { … }` (if).
 
 Built-in functions in English:
@@ -130,7 +130,7 @@ AI に聞いています（sh ai.sh）…
 $ show question.txt
 This program is written mostly in Japanese (ja).
 Keywords in Japanese:
-let = 定数, var = 変数, fn = 関数, return = 返す, if = もし, then = なら, else = でなければ, repeat = 繰り返す, for = それぞれ, in = から, true = 真, false = 偽, nil = 無, and = かつ, or = または, not = 否, break = 抜ける, continue = 次へ, test = テスト, expect = 確認, needs = 必要, try = 試す, catch = 失敗したら, throw = 投げる, import = 読み込む, as = として, to = 換算, mod = 余り, class = クラス, self = 自分, match = 場合分け, finally = 最後に
+let = 定数, var = 変数, fn = 関数, return = 返す, if = もし, then = なら, else = そうでなければ, repeat = 繰り返す, for = それぞれ, in = から, true = はい, false = いいえ, nil = なし, and = かつ, or = または, not = 否, break = 抜ける, continue = 次へ, test = テスト, expect = 確認, needs = 必要, try = 試す, catch = 失敗したら, throw = 投げる, import = 読み込む, as = として, to = 換算, mod = 余り, class = クラス, self = 自分, match = 場合分け, finally = 最後に
 
 Built-in functions in Japanese:
 Problems:
@@ -225,7 +225,25 @@ $ OSUMIUM_AI="sh ai.sh" osumium fix notes.os --ai
 +print(read_text("notes.txt"))
 asking the AI (sh ai.sh)…
   the AI mended the program (Osumium checked its answer)
-careful: the new version asks for more permissions: files.read "/"
+careful: the new version does more than the old one: files.read "/"
+to save the changes: osumium fix notes.os --write
+
+=== an answer that uses other files than the program did
++++ notes.os
+print(read_text("notes.txt" + ))
++++ ai.sh
+echo 'write_text("notes.txt", "")'
+echo 'print(read_text("notes.txt"))'
+$ OSUMIUM_AI="sh ai.sh" osumium fix notes.os --ai
+--- notes.os
++++ notes.os
+@@ -1,1 +1,2 @@
+-print(read_text("notes.txt" + ))
++write_text("notes.txt", "")
++print(read_text("notes.txt"))
+asking the AI (sh ai.sh)…
+  the AI mended the program (Osumium checked its answer)
+careful: the new version does more than the old one: read files: notes.txt, write files: notes.txt
 to save the changes: osumium fix notes.os --write
 
 === no AI, or none that runs
@@ -267,7 +285,7 @@ print(1 +
 $ OSUMIUM_AI="kill -9 $$" osumium --lang ja fix bill.os --ai
 AI に聞いています（kill -9 $$）…
 osumium: AI を実行できませんでした: 終了コード 137
-エラー[書き方]: プログラムが途中で終わっています（値（数・文字列・名前など）が必要です）
+エラー[書き方]: プログラムが途中で終わっています。続きに値（数・文字・名前など）を書いてください
   --> bill.os:2:1
   |
 2 | 
@@ -334,8 +352,8 @@ AI が書いたプログラムです。動かす前に読んでください:
 
 <AI>（4 行、書かれている言語: 日本語）
 
-■ 権限（必要）
-  なし — ファイルにも環境変数にも触れられません。
+■ 使うファイルなど
+  なし — ファイルや環境変数は使いません。
 
 ■ 全体として
   • 画面に表示する
@@ -365,8 +383,8 @@ AI が書いたプログラムです。動かす前に読んでください:
 
 九九.os（4 行、書かれている言語: 日本語）
 
-■ 権限（必要）
-  なし — ファイルにも環境変数にも触れられません。
+■ 使うファイルなど
+  なし — ファイルや環境変数は使いません。
 
 ■ 全体として
   • 画面に表示する
@@ -408,7 +426,7 @@ AI が書いたプログラムです。動かす前に読んでください:
 
 <AI>（4 行、書かれている言語: 日本語）
 
-■ 権限（必要）
+■ 使うファイルなど
   • ファイルの読み取り: /  (/)
 
 ■ 全体として
@@ -449,8 +467,8 @@ An AI wrote this program. Read it before you run it:
 
 <AI> (1 line, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   • prints to the screen
@@ -523,8 +541,8 @@ $ OSUMIUM_AI="exit 3" osumium write 並べる.txt
 
 <AI>（2 行、書かれている言語: 日本語）
 
-■ 権限（必要）
-  なし — ファイルにも環境変数にも触れられません。
+■ 使うファイルなど
+  なし — ファイルや環境変数は使いません。
 
 ■ 全体として
   • 画面に表示する
@@ -544,7 +562,7 @@ $ osumium write wish.txt
 osumium: there is no file wish.txt
 exit 2
 $ osumium write 7の段の九九を見せてほしい
-osumium: このコンピューター（KIND）で動く AI は、まだ用意されていません
+osumium: このコンピューター（KIND）で動く AI は、まだありません
 ほかの AI も使えます: https://github.com/shitianliang1000-alt/osumium/blob/main/docs/ai.ja.md#自分のコンピューターの-ai
 exit 1
 $ OSUMIUM_AI="exit 3" osumium write 7の段の九九を表示して
@@ -558,8 +576,8 @@ $ osumium write 1500円を表示して
 
 <AI>（1 行、書かれている言語: 日本語）
 
-■ 権限（必要）
-  なし — ファイルにも環境変数にも触れられません。
+■ 使うファイルなど
+  なし — ファイルや環境変数は使いません。
 
 ■ 全体として
   • 画面に表示する
@@ -626,8 +644,8 @@ An AI wrote this program. Read it before you run it:
 
 <AI> (1 line, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   • prints to the screen
@@ -674,8 +692,8 @@ An AI wrote this program. Read it before you run it:
 
 <AI> (1 line, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   • prints to the screen
@@ -712,8 +730,8 @@ AI が書いたプログラムです。動かす前に読んでください:
 
 <AI>（1 行、書かれている言語: English）
 
-■ 権限（needs）
-  なし — ファイルにも環境変数にも触れられません。
+■ 使うファイルなど
+  なし — ファイルや環境変数は使いません。
 
 ■ 全体として
   • 画面に表示する

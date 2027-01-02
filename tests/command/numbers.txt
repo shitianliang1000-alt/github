@@ -62,7 +62,7 @@ error[unit]: units do not match: 10% (plain number) and 1000円 (money (JPY)) ca
   = hint: the percentage comes after the amount: 1000円 + 10%
 exit 1
 $ osumium 税.os
-エラー[単位]: 単位が合いません: 10%（単位なしの数）と 1000円（お金 (JPY)）は足せません
+エラー[単位]: 単位が合いません: 10%（単位のない数）と 1000円（お金 (JPY)）は足せません
   --> 税.os:2:4
   |
 2 | 表示(10% + 値段)
@@ -242,7 +242,7 @@ $ osumium 割り勘.os
 2 | 表示(1000円/人数)
   |      ^^^^^^^^^^^
   = ヒント: 変数で計算するには 1000円 / 人数 と書きます
-1 件の問題があるため実行しませんでした。
+問題が 1 件あるので、まだ動かしていません。
 exit 1
 $ osumium double.os
 error[unit]: 'x' is a variable of this program, so it cannot be a unit
@@ -380,7 +380,7 @@ $ osumium --allow 合計.os
   |
 3 | 表示(合計(商品, 品 => 品.price))
   |      ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  = ヒント: nil は「値がない」という意味です（表の空のセルなど）。先に x != 無 で確かめます
+  = ヒント: nil は「値がない」という意味です（表の空のセルなど）。先に x != なし で確かめます
 exit 1
 $ osumium --allow checked.os
 apple 360
@@ -402,7 +402,7 @@ $ osumium 文字.os
   |
 3 | 表示(合計(値段))
   |      ^^^^^^^^^^
-  = ヒント: "120円" は文字列です。数値("120円") で数にできます
+  = ヒント: "120円" は文字です。数値("120円") で数に直せます
 exit 1
 
 === a row of a table with a comma too many

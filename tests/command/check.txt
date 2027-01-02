@@ -181,13 +181,13 @@ error[file]: only .os files can be imported (sales.csv)
   |
 1 | import "sales.csv"
   | ^^^^^^^^^^^^^^^^^^
-  = hint: read data files with read_csv and friends after declaring needs files.read "."
+  = hint: read data files with read_csv and friends
 error[file]: only .os files can be imported (lists/names.txt)
   --> data.os:2:1
   |
 2 | import "lists/names.txt" as names
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  = hint: read data files with read_text and friends after declaring needs files.read "lists"
+  = hint: read data files with read_text and friends
 error[file]: only .os files can be imported (tax.py)
   --> data.os:3:1
   |
@@ -201,7 +201,7 @@ $ osumium check ja.os
   |
 1 | 読み込む "売上.csv"
   | ^^^^^^^^^^^^^^^^^^^
-  = ヒント: データファイルは 必要 ファイル.読む "." を宣言して CSV読込 などで読みます
+  = ヒント: データファイルは CSV読込 などで読みます
 エラー 1 件、警告なし
 exit 1
 

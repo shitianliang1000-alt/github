@@ -1,5 +1,11 @@
 # 変更点 / Changes
 
+## 次の版 / Next
+
+日本語の文で書けることが増えました（`今月の明細を費目ごとに分け、金額を合計する` など）。ファイルを使うプログラムも、許可をたずねずに、そのまま動きます。
+
+More can be said in Japanese sentences. Programs that use files run without a question.
+
 ## 0.1.1
 
 Osumium 0.1.1 に合わせた版です。`点が60以上なら` や `点数を並べ替えて表示する` のような、ふつうの日本語にもっと近い文が書けます。

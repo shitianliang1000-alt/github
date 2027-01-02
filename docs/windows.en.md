@@ -403,12 +403,10 @@ These names, too, work in every language:
 
 ## Pictures
 
-`image` shows a photo or a drawing from a file. The program says at its top which
-folder it reads, as with every file:
+`image` shows a photo or a drawing from a file. Its name is looked
+for from the folder in which the program is run:
 
 ```osumium
-needs files.read "photos"
-
 window "Holidays" {
   color("teal")
   card "Three days at the lake" {
@@ -527,8 +525,9 @@ on. Once what was typed is corrected, the window is back.
 
 ## Safety
 
-- A window needs no [permission](spec.en.md#permissions). A program that reads or
-  writes files says so with `needs` at its top, as always.
+- A program with windows can read and write files like any other program. Look at
+  one from somebody else with `osumium explain` before you run it
+  ([more](spec.en.md#files-and-environment-variables)).
 - Only this computer can see the window. Its address has a long number that nobody
   can guess, and it answers no other page. But others who are logged in to the
   same computer at the time may see the address in the list of running programs.

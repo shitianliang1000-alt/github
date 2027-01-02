@@ -529,13 +529,7 @@ fn check_import(c, node) {
     if ending in TABLES {
       reader = "read_csv"
     }
-    language = c.own
-    if language == nil {
-      language = "en"
-    }
-    line = permissions.line_for("files.read", language) + " \"" + folder_of(node.path) + "\""
-    hint = messages.say("read data files with \{\} and friends after declaring \{\}",
-      [languages.named(reader), line])
+    hint = messages.say("read data files with \{\} and friends", [languages.named(reader)])
   }
   add_problem(c, "error", "file", messages.say("only .os files can be imported (\{\})", [node.path]),
     hint, node.start, node.end)
@@ -543,6 +537,10 @@ fn check_import(c, node) {
 
 fn use_permission(c, name, permission, node) {
   c.used[permission] = true
+  if permission != "env" and not any(c.asked, need => need.permission != "env") {
+    # A program that says nothing about files can use all of them.
+    return nil
+  }
   if any(c.asked, need => need.permission == permission) or has(c.reported, permission) {
     return nil
   }

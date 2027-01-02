@@ -1,9 +1,6 @@
 # Household accounts: reads a CSV file and shows it as charts and a table. What
 # you add goes into the file as well. In this folder: osumium budget.os
 
-needs files.read "./data"
-needs files.write "./data"
-
 file = "data/spending.csv"
 records = read_csv(file)
 

@@ -21,7 +21,7 @@ An **error** in this page stops the program with a message, unless the program [
 - [Errors](#errors)
 - [Everyday wording](#everyday-wording)
 - [Programs of several files](#programs-of-several-files)
-- [Permissions](#permissions)
+- [Files and environment variables](#files-and-environment-variables)
 - [Tests](#tests)
 - [Limits](#limits)
 - [What depends on the computer](#what-depends-on-the-computer)
@@ -850,8 +850,6 @@ When no other number of the file shows how `1.250` or `1,250` is meant, or when 
 `sum` and `avg` take numbers and quantities only. A text or `nil` among the values is an error, so that nobody misses it.
 
 ```osumium
-needs files.read "."
-needs files.write "."
 write_text("shopping.csv", "code,item,price\n007,apple,120円\n012,grapes,\"1,280円\"\n013,pear,\n")
 rows = read_csv("shopping.csv")
 for row in rows { print(row) }
@@ -865,12 +863,10 @@ print(sum(rows, r => r.price))
 {code: "013", item: "pear", price: nil}
 1400円
 error[type]: sum needs numbers, but one of the values is nil
-  --> example.os:7
+  --> example.os:5
 ```
 
 ```osumium
-needs files.read "."
-needs files.write "."
 write_text("costs.csv", "what;price\nrent;1.250 €\nbread;3,20 €\n")
 print(read_csv("costs.csv"))
 write_text("costs.csv", "what;price\nrent;1.250 €\nbread;3 €\n")
@@ -882,7 +878,7 @@ print(read_csv("costs.csv"))
 [{what: "rent", price: 1250 €}, {what: "bread", price: 3.20 €}]
 [{what: "rent", price: 1250 €}, {what: "bread", price: 3 €}]
 error[file]: '1.250 €' in line 2 can be 1250 € or 1.25 €
-  --> example.os:7
+  --> example.os:5
 ```
 
 ## Statements
@@ -1116,9 +1112,9 @@ error[thrown]: {code: 7}
 
 An error that nobody catches ends the program. It is shown with its kind, the place, a hint if there is one, and the functions that were running, with where each was called. The kinds are `syntax`, `name`, `type`, `unit`, `math`, `index`, `permission`, `file`, `test`, `thrown` and `limit`. Messages are in the language of the program or of its reader, and are not part of this specification.
 
-These are found before the program starts: anything that does not follow the grammar, names that never get a value, and functions that need a permission the program does not declare. Then nothing of it runs.
+These are found before the program starts: anything that does not follow the grammar, names that never get a value, and environment variables read without the line `needs env`. Then nothing of it runs.
 
-The `osumium` command ends with 0 when all went well, 1 after an error or a failed test, 2 when it was called in a wrong way, and 3 when a permission was not given. `exit(code)` chooses the number.
+The `osumium` command ends with 0 when all went well, 1 after an error or a failed test, 2 when it was called in a wrong way, and 3 when the answer was not yes for a program that reads environment variables. `exit(code)` chooses the number.
 
 ## Everyday wording
 
@@ -1176,7 +1172,7 @@ I have 2 kinds of fruit
 
 A program can use the words of any of the seven languages, and mix them. That changes nothing about what it means: `もし`, `si` and `if` are the same keyword, and `表示`, `imprimir` and `print` the same function. `osumium translate` writes a program in the words of another language. The translation has the same syntax tree. So it calculates and prints the same, and stops at the same mistakes.
 
-Keywords, names of built-in functions and names of permissions are translated, and [everyday wording](#everyday-wording) becomes the usual wording of the other language. Names that the program defines, texts, comments, units and the layout stay as they are. Wherever a new word could mean something else, the translation avoids that:
+Keywords, names of built-in functions and the words in `needs` lines are translated, and [everyday wording](#everyday-wording) becomes the usual wording of the other language. Names that the program defines, texts, comments, units and the layout stay as they are. Wherever a new word could mean something else, the translation avoids that:
 
 - A name that is a keyword in the other language gets [backticks](#names-and-keywords).
 - A built-in function keeps its name if the program has a name of its own like the translated one.
@@ -1203,43 +1199,43 @@ Values look the same in every language: `nil`, `true`, and the names that `type(
 - A file runs once, when a program first comes to an `import` of it. Every `import` of it gives the same map.
 - The map holds the values that the names had at the end of the file. If a function of the file changes a variable later, the map does not follow.
 - Files that import each other in a circle are an error.
-- Only `.os` files can be imported, and no permission is needed for them. An imported file has the permissions of the program that is run; its own `needs` lines do not count.
+- Only `.os` files can be imported. An imported file can use the folders and environment variables of the program that is run; its own `needs` lines do not count.
 
-## Permissions
+## Files and environment variables
 
-A program can calculate, print, read the keyboard, know the time and its arguments. Everything else has to be declared at the top level of the file that is run:
+A program can calculate, print, read the keyboard, know the time and its arguments, and read and write files. Names of files are looked for from the folder in which the `osumium` command is called. **Osumium does not ask before a program uses files.** What you can read and write, the program can too. `osumium explain` says which files these are, without running the program. Where a name is not written in the program, it says "files that it chooses while it runs".
 
-| | allows |
+Lines at the top level of the file that is run settle what it can use:
+
+| | means |
 |---|---|
-| `needs files.read "folder"` | reading the files in this folder and the folders in it |
-| `needs files.write "folder"` | writing there. Folders are made when they are needed |
-| `needs env` | reading environment variables |
+| `needs files.read "folder"` | of all files, it can read only those in this folder and the folders in it |
+| `needs files.write "folder"` | it can write only there. Folders are made when they are needed |
+| `needs env` | it can read environment variables. That always needs this line |
 
-Without a folder, the current one is meant. Folders and the names of files are looked for from the folder in which the `osumium` command is called.
-
-- `osumium` asks before it runs a program with such lines. It shows each folder as the program writes it, and in parentheses the place where it really is. Characters that cannot be seen are shown as codes, such as `\u{202e}`. `--allow` says yes to everything. When Osumium cannot ask, or the answer is no, the program does not run.
-- When a program uses a file, Osumium first finds out which place is meant: it takes `.` and `..` out of the path as it is written, and then follows symbolic links, also those that lead to something that is not there yet. If that place is not in an allowed folder, it is an error of the kind `permission`, in whatever way the function was called. This goes for `file_exists` too: a program cannot find out what there is elsewhere.
-- The permissions are those of the program that is run, and not of a function or a file. A function such as `read_text` can be put in a variable or a list, or handed to another function or an imported file: that changes nothing about the folders it can use. Each call is compared with what the program declares.
-- A function that needs a permission needs it wherever it is named. A program with nothing but `read = read_text` is an error before it starts. When a function of an imported file does what the program has not declared, that is an error when it happens.
-- The allowed folders are followed in the same way. If one is a link, the place that it leads to is allowed; it is the one in parentheses.
+- With one `needs files.…` line, a program can do only what these lines say. One that has only `needs files.read "data"` can neither read outside of `data` nor write anywhere. Without a folder, the current one is meant.
+- When such a program uses a file, Osumium first finds out which place is meant: it takes `.` and `..` out of the path as it is written, and then follows symbolic links, also those that lead to something that is not there yet. If that place is not in one of the folders, it is an error of the kind `permission`, in whatever way the function was called. This goes for `file_exists` too: a program cannot find out what there is elsewhere.
+- The folders in the lines are followed in the same way. If one is a link, the place that it leads to counts.
+- The lines are those of the program that is run, and not of a function or a file. A function such as `read_text` can be put in a variable or a list, or handed to another function or an imported file: that changes nothing about the folders it can use.
+- `osumium` asks before it runs a program with the line `needs env`. `--allow` says yes. When Osumium cannot ask, or the answer is no, the program does not run. A program that reads environment variables without the line is an error before it starts.
 - There are no functions for the network, for starting other programs, or for reaching anything outside in another way.
 
-Permissions do not limit how long a program runs or how much memory it takes. A program that may write to a folder can also replace the files in it. Osumium looks where a path leads when it opens the file: it does not protect against another program that exchanges folders at that very moment, and a hard link is a file like any other.
+These lines do not limit how long a program runs or how much memory it takes. A program that can write to a folder can also replace the files in it. Osumium looks where a path leads when it opens the file: it does not protect against another program that exchanges folders at that very moment, and a hard link is a file like any other.
 
-### Who keeps a program to its permissions
+### Who sees to it
 
-| how it runs | who sees to it | does Osumium ask first? |
+| how it runs | who keeps it to its lines | does Osumium ask before it reads environment variables? |
 |---|---|---|
 | the `osumium` command | the command | yes |
-| the `osumium` command made with the [compiler written in Osumium](../bootstrap/README.md) | the running program, which has in it what was declared | yes |
+| the `osumium` command made with the [compiler written in Osumium](../bootstrap/README.md) | the running program, which has the lines in it | yes |
 | an executable from `osumium build` | the same | no: whoever builds it has said yes |
-| a WebAssembly module, with `node host/run.mjs` | `host/osumium.mjs`, by what the module says was declared | yes |
+| a WebAssembly module, with `node host/run.mjs` | `host/osumium.mjs`, by the lines that the module has in it | yes |
 | a module in [your own JavaScript](javascript.en.md) | the same; besides, it gets only the files that you hand to it | no |
 | the [playground](../web/README.md) | `host/osumium.mjs`; its files are only those in the page | no, but a program that writes files waits until you press Run |
-| Run in VS Code | the extension, with `host/osumium.mjs` | yes, when there are `needs` lines |
+| Run in VS Code | the extension, with `host/osumium.mjs` | yes |
 | programs written in [Python and C](scripts.en.md) | **nobody**: as with python3 and gcc, they can do all that you can | no |
 
-An executable or a module says itself what its program declared. One that you get from somebody else is therefore like any other program from somebody else. Ask for the `.os` file and run that.
+The lines in an executable or a module were written by whoever made it. One that you get from somebody else is therefore like any other program from somebody else. Ask for the `.os` file, look at it with `osumium explain`, and run that.
 
 ## Tests
 
@@ -1248,7 +1244,7 @@ An executable or a module says itself what its program declared. One that you ge
 - What the file and its tests write is shown only for a test that fails.
 - A mistake in one test does not stop the others: not even `exit(…)`, which is a mistake there, or calls that are nested too deeply.
 - When the file itself ends with a mistake, its tests do not run. That counts as one test that fails.
-- Each file runs as a program of its own, with the permissions that it asks for. The tests in the files that it imports do not run.
+- Each file runs as a program of its own, with its own `needs` lines. The tests in the files that it imports do not run.
 
 `expect condition` is an error of the kind `test` when the condition is not true. For a comparison it shows both sides. It can stand anywhere in a program.
 

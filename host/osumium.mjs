@@ -303,8 +303,11 @@ export function open(
       let name = text(p, n);
       if (!everything) {
         const folders = needs.filter(([declared]) => declared === use).map(([, folder]) => folder);
-        name = folders.length > 0 ? within(folders, name) : null;
-        if (name === null) return NOT_ALLOWED;
+        // "/" is all files, also on the other disks of Windows.
+        if (!folders.includes("/")) {
+          name = folders.length > 0 ? within(folders, name) : null;
+          if (name === null) return NOT_ALLOWED;
+        }
       }
       return todo(name);
     } catch (e) {

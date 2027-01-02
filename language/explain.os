@@ -8,6 +8,7 @@ import "languages"
 import "messages"
 import "permissions"
 import "tree"
+import "unseen"
 import "../runtime/units"
 
 # What functions do outside the program, and how that is said, in the order in
@@ -37,8 +38,8 @@ fn report(c, o) {
   program = effects.study(c, o.load, o.folder)
   functions = program.functions
   out = [heading(c, o.name), ""]
-  add_part(out, messages.say("Permissions (\{\})", [languages.spelled("needs")]),
-    asked_for(c, o.where))
+  add_part(out, messages.say("Files and environment variables"),
+    asked_for(c, o.where, program))
   add_part(out, messages.say("When run"), when_run(program.itself))
   if len(functions) > 0 {
     add_part(out, messages.say("Functions"), map(functions, f => "• " + about_function(f)))
@@ -85,23 +86,81 @@ fn heading(c, name) {
   return messages.say("\{\} (\{\} lines, written in \{\})", [name, len(lines), used])
 }
 
-fn asked_for(c, where) {
+fn asked_for(c, where, program) {
   asked = filter(c.tree, node => node.k == "needs" and permissions.known(node.permission) != nil)
-  if len(asked) == 0 {
-    return [messages.say("none — it cannot touch files or environment variables.")]
+  lines = []
+  if not any(asked, node => permissions.known(node.permission) != "env") {
+    lines = map(files_used(c, program), line => "• " + line)
   }
-  return map(asked, node => {
+  if len(asked) + len(lines) == 0 {
+    return [messages.say("none — it does not touch files or environment variables.")]
+  }
+  return lines + map(asked, node => {
     permission = permissions.known(node.permission)
     line = "• " + permissions.described(permission)
     if permission != "env" {
       folder = node.folder
-      if folder == nil {
+      if folder == nil or folder == "" {
         folder = "."
       }
       line += ": " + where(folder)
     }
     line
   })
+}
+
+# What a program without needs lines does with files, and with which. `program`
+# is what effects.study found out, for the files that it imports.
+fn files_used(c, program = nil) {
+  used = {"files.read": [], "files.write": []}
+  note_files(used, c, program)
+  return map(filter(keys(used), permission => len(used[permission]) > 0), permission =>
+    permissions.described(permission) + ": " + messages.listed(unique(used[permission])))
+}
+
+fn note_files(used, c, program) {
+  some = messages.say("files that it chooses while it runs")
+  called = {"files.read": 0, "files.write": 0}
+  named = {"files.read": 0, "files.write": 0}
+  tree.walk(c.tree, node => {
+    if node.k == "call" and node.f.k == "name" {
+      permission = uses(c, node.f)
+      if permission != nil {
+        called[permission] += 1
+        file = some
+        if len(node.args) > 0 and node.args[1].k == "text" {
+          file = unseen.visible(node.args[1].v)
+        }
+        push(used[permission], file)
+      }
+    } else if node.k == "name" {
+      permission = uses(c, node)
+      if permission != nil {
+        named[permission] += 1
+      }
+    }
+  })
+  for permission, count in named {
+    # open_it = read_text: nobody can see what that will be used for.
+    if count > called[permission] {
+      push(used[permission], some)
+    }
+  }
+  if program != nil {
+    for name, module in program.modules {
+      note_files(used, module.c, module)
+    }
+  }
+}
+
+# What a function of Osumium does with files: files.read, files.write or nil.
+fn uses(c, node) {
+  english = c.asks.english(node)
+  if english == nil or english == "image" {
+    return nil
+  }
+  permission = permissions.needed_by(english)
+  if permission in ["files.read", "files.write"] { permission } else { nil }
 }
 
 fn about_import(import_) {

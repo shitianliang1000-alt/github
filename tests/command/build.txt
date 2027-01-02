@@ -61,7 +61,7 @@ $ osumium build app/album.os album --with app/photos
 osumium: --with is only for pages (.html)
 exit 2
 $ osumium --lang ja build app/album.os album.html --with other/x.txt
-osumium: プログラムは other/x.txt を読む許可を求めていません
+osumium: プログラムの「必要」の行に、other/x.txt を読むことが書かれていません
 exit 2
 
 === the output can also come after -o

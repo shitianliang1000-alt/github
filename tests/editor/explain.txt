@@ -11,8 +11,8 @@ test "adds" { add(1); expect total == 4.5 }
 ---
 This program (5 lines, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   • prints to the screen
@@ -36,7 +36,7 @@ This program (5 lines, written in English)
 ---
 このプログラム（4 行、書かれている言語: 日本語）
 
-■ 権限（必要）
+■ 使うファイルなど
   • ファイルの読み取り: データ
 
 ■ 全体として
@@ -56,8 +56,8 @@ fn pay(x) => tools.save(x)
 ---
 This program (3 lines, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  none — it does not touch files or environment variables.
 
 ■ When run
   • uses tools, shop, and what that does is not known here
@@ -82,8 +82,8 @@ fn pay(x) => tools.save(x)
 ---
 This program (2 lines, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  • write files: a
 
 ■ When run
   it only computes; it does nothing outside.
@@ -112,8 +112,8 @@ print(read_text)
 ---
 This program (2 lines, written in English)
 
-■ Permissions (needs)
-  none — it cannot touch files or environment variables.
+■ Files and environment variables
+  • read files: a.txt, files that it chooses while it runs
 
 ■ When run
   • reads files
@@ -122,5 +122,3 @@ This program (2 lines, written in English)
 
 ■ Tests
   0
-
-⚠ 1 problem and no warnings
